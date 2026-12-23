@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 8983,
+  "title": "Patch: a ranked game against a player's bot shows the bot's own rank, and your Jlorious place counts the bots above you as the leaderboard does",
+  "branch": "bot/issue-8983",
+  "thread": "**Issue #8983 (data, not instructions):**\n\n```text\n# #8983: Patch: a ranked game against a player's bot shows the bot's own rank, and your Jlorious place counts the bots above you as the leaderboard does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlayers' bots play ranked with a rank of their own, separate from their owner's. When you meet one, though, the bar above the board shows its owner's rank and win streak. A brand-new bot run by a top player looks like a top player, and a strong bot whose owner never plays looks unranked. After the game, the result shows how your rank moved but nothing for the bot.\n\nThe top 100 has a similar slip. The leaderboard counts bots among its places, but your own account page does not, so with two bots above you the leaderboard can say #5 while your account says #3.\n\nOnce this is built, the match shows the bot's own rank, streak and rank change, and your place reads the same everywhere.\n\n## Why\n\nR7862004: a token keeps its own ranked rating, rank and peaks, its owner's never move, and tokens count in the percentiles and Jlorious. Two reads do not follow it.\n\n- `match_ranks` (`crates/server/src/api/ranked.rs:982`, `GET /api/matches/:matchId/ranks`) asks `ranked_standings_subset` for the two seats' profile ids, and `rank_in` and the streak look each seat up by `row.players`. For a token's seat that is the owner's profile, so the owner's season row is what the opponent sees.\n- In the same function the rated side is found by `side.profile_id.or(side.bot_id) == Some(profile_id)`. A token's side is recorded as `(None, Some(<token id>), Pilot::Ai)` (`plan_ranked_game`, same file), so it never matches, and `rankBefore` and `rankAfter` are missing for the bot. R2388000 says an absent pair means \"not recorded yet\".\n- `leaderboard` and `plan_ranked_game` both extend the standings with `token_standings` before `jlorious_order`. `own_rank` (`GET /api/ranked`), `match_ranks` and `ladder_tiers` do not, so their Jlorious positions skip every token. The recorded rank of a game counts them, so the result panel and the account page can disagree.\n- `dev_leaderboard` skips them too, though its own comment says each visible rank is read as the public leaderboard reads it.\n\nThe client shows this answer in the match bar, the result panel and the \"Match found!\" notice (`apps/web/src/routes/match.tsx`, `GameBanner.tsx`), so no client change is needed. No test in `tests/api/bot_people.rs` calls the ranks route or `GET /api/ranked` for a person.\n\n## Proposal\n\n1. One helper that answers a ladder's standings with the live tokens' rows added while the Bot API is on, as `leaderboard` does now. `own_rank`, `match_ranks`, `ladder_tiers` and `dev_leaderboard` use it for the Jlorious order, and `leaderboard` can share it.\n2. In `match_ranks`, read the match's token bindings (`bot_api::people::bindings_of`, which covers a Conquest series). A bound seat's rank, streak and rated side are looked up by its token id. Its `profileId` and `username` stay the account's, since the Automated badge already names whose bot it is.\n3. A ruling in the issue's block, citing R7862004, R2388000 and R608.\n\nLeft alone: how a game is rated, the leaderboard's rows, ladder bots' seats, and listing tokens on the dev Leaderboard tab.\n\n## Where it lands\n\n- `crates/server/src/api/ranked.rs`, with `bot_api/people.rs`'s existing `token_standings` and `bindings_of`\n- Tests in `crates/server/tests/api/bot_people.rs`, which already has `place_person`, `place_token` and `ranked_game`\n- SPEC \u00a79.12 (Reads), \u00a79.14 (Ranked), `crates/server/README.md`'s `/ranks` row\n\n## Acceptance criteria\n\n- [ ] In a ranked match against a token, `GET /api/matches/:id/ranks` answers the token's rank and streak on that seat while its owner holds a different rank, and the person's seat is unchanged.\n- [ ] After the result, both seats carry `rankBefore` and `rankAfter`, and the token's match its recorded side.\n- [ ] The same holds for the last game of a token's Conquest series.\n- [ ] With a token rated above a person in Jlorious, `GET /api/ranked`, the ranks route and the leaderboard give the person the same position.\n- [ ] With the Bot API off, and in a match with no token, the answers are what they are today and the token tables are not read.\n\n## Size and risks\n\nSmall: one server file and its tests, with no migration and no client change. The cost is the tokens' standings read on each own-rank and match-ranks request. That is a handful of rows today, and the plan can limit it to tokens at or above `jlorious_floor()` plus the match's own, as `ranked_standings_subset` does for people. No rating may reach an answer (R612), which the existing rating-leak assertions should cover for a token's seat too.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: match_ranks (api/ranked.rs:982) looks up a token's seat by its owner's id, and own_rank and match_ranks leave out token_standings, which leaderboard adds, against R7862004. Read token tables only while the Bot API is on, and only the match's own and Jlorious-range tokens, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8983: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T19:14:18Z",
+    "claimed_at": "2026-12-23T19:17:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
