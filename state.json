@@ -72428,17 +72428,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-23T19:12:27Z",
-        "provider": "claude-7",
-        "rejudge": [],
-        "run_id": "51415846475",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-21T15:08:25Z",
     "taken_asks": []
   },
