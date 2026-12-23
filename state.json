@@ -69040,7 +69040,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8958": {
+        "at": "2026-12-23T16:07:36Z",
+        "why": "Confirmed: played() plays two AI games on each of 10 calls (gate_timing.rs:313), the r388 test refolds history for each of 449 versions (patches.rs:6619), and seed_one() replays one game in 10 tests (fuzz.rs:5227). Check that the random trunk still reaches the fork cap."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
