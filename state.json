@@ -37674,8 +37674,16 @@
     "what": "build #8783 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-22T23:41:25Z",
-    "notes": [],
+    "at": "2026-12-22T23:52:24Z",
+    "notes": [
+      "delivered review #8764 on claude-8 (run 51200639809): reviewed",
+      "delivered review #8832 on claude-7 (run 51198476814): approved",
+      "started review #8764 on claude-6 (run 51204075106)",
+      "started build #8803 on claude-7 (run 51204253163)",
+      "started build #8783 on claude-8 (run 51204447709)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8518 behind #8764 (`scripts/ci-scope.sh`), until 18:49 at most",
+      "pruned 4 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -38378,7 +38386,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-22T23:41:25Z",
+  "loop_tick": "2026-12-22T23:52:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
