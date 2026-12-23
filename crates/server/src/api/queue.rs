@@ -1521,7 +1521,7 @@ pub async fn run_matchmaker(app: Arc<App>) {
         }
         // R7861005: the arena's queue, paired or filled by a house bot on the same beat.
         if app.bot_api_live
-            && let Err(error) = crate::bot_api::arena::sweep(&app, now_ms()).await
+            && let Err(error) = Box::pin(crate::bot_api::arena::sweep(&app, now_ms())).await
         {
             tracing::warn!(event = "arena.sweep_failed", message = %error.message);
         }

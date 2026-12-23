@@ -433,7 +433,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
     // As the person's queue (R5418000): the sweep runs on a task of its own, so a cut-off request still
     // leaves each claimed pair started or undone.
     let sweep_app = Arc::clone(app);
-    crate::app::spawn_start(app, async move { sweep(&sweep_app, now_ms()).await })
+    crate::app::spawn_start(app, async move { Box::pin(sweep(&sweep_app, now_ms())).await })
         .await
         .map_err(|error| ApiError::internal(format!("the arena sweep stopped: {error}")))??;
     let ticket = latest_ticket(app, &token_id)

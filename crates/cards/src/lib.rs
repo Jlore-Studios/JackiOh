@@ -597,6 +597,43 @@ pub(crate) fn remembering(
     id
 }
 
+/// R8973000: VG #62.1 Second Jolt, and the cost, damage and heal `numbered_jolt` prints on one.
+#[cfg(test)]
+pub(crate) const JOLT: &str = "vainglorious-062-1";
+#[cfg(test)]
+pub(crate) const JOLT_NUMBERS: [(&str, i32); 3] = [("cost", 4), ("damage", 7), ("heal", 5)];
+
+/// R8973000: prints `JOLT_NUMBERS` on the Second Jolt `card` names, its X set at the cost, as VG #62 makes one;
+/// returns its instance id.
+#[cfg(test)]
+pub(crate) fn numbered_jolt(s: &mut jackioh_engine::testkit::Scenario, card: &str) -> String {
+    let id = s.card(card).id.clone();
+    let live = s.card_mut(&id);
+    live.stamped = Some(
+        JOLT_NUMBERS
+            .iter()
+            .map(|(key, value)| (key.to_string(), *value))
+            .collect(),
+    );
+    live.fixed_x = Some(JOLT_NUMBERS[0].1);
+    id
+}
+
+/// R8973000: `copy` is a Second Jolt with `JOLT_NUMBERS` on it, its X set at `x`.
+#[cfg(test)]
+#[track_caller]
+pub(crate) fn expect_numbers(copy: &jackioh_engine::CardInstance, x: Option<i32>) {
+    assert_eq!(copy.def_id, JOLT);
+    for (key, value) in JOLT_NUMBERS {
+        assert_eq!(
+            jackioh_engine::query::stamped_number(copy, key),
+            Some(value),
+            "{key}"
+        );
+    }
+    assert_eq!(copy.fixed_x, x, "its X");
+}
+
 /// R2476000: the preview `viewer`'s view carries on card `instance_id` wherever shown, as
 /// `[(label, value, display)]`; empty when none. Read off the view's JSON so every place is searched.
 #[cfg(test)]
