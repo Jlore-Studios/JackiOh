@@ -65203,6 +65203,10 @@
       "8892": {
         "at": "2026-12-23T05:08:33Z",
         "why": "Confirmed: only a running sync stamps a change (accountSync.ts:288), and reconcile (:200) lets the account overwrite an unstamped one, against R634; the R634 test writes the stamp by hand. Keep small: one stamping path, and adopted values, another tab's included, never count as a change."
+      },
+      "8893": {
+        "at": "2026-12-23T05:08:36Z",
+        "why": "Confirmed: ChatPanel.tsx:38-41 shows only a short time, drawn at :346, while messages are kept 30 days (config.rs:1178), and TogetherPanels.tsx:37 already shows date and time. Keep it to sentAt and its tests, with no day separators, and check the line wraps at phone width."
       }
     },
     "auto_approved": [
