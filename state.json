@@ -43247,6 +43247,13 @@
     "8982": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T21:16:52Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "rule 3: a new /api/auth/me field that the server's store read and the web client's polling, banner and friends panel must agree on, beyond a call site"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
