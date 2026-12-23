@@ -79,6 +79,7 @@ function takeoverStage(doc: Document, card: FxTakeoverStage): HTMLElement {
 
   const planes = doc.createElement("div");
   planes.className = "fx-takeover-planes";
+  if (card.tinted === true) planes.setAttribute("data-art-tinted", "true");
   if (card.slices !== undefined) {
     // R3350000: a Mythic's diorama: the camera flies through its slices, each toward it by its depth (fx.css).
     card.slices.forEach((slice, i) => {

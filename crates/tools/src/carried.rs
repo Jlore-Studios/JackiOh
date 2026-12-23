@@ -1004,4 +1004,31 @@ mod tests {
         println!("{}", coverage(&tally.unplayed, eras.len()));
         assert!(tally.failures.is_empty(), "{}", report(&tally.failures));
     }
+
+    /// #8815: `scripts/failures.py` reads an era's report by `CARRIED` and its `reproduce:` line.
+    #[test]
+    fn an_era_report_matches_failures_py_reader() {
+        let pattern = crate::fuzz::tests::failures_py_pattern("CARRIED");
+        for through in ["v0.4.5", "v0.4.7"] {
+            let era = Era {
+                through: through.to_string(),
+                ..Era::one("v0.4.5", "classic-039")
+            };
+            let failure = EraFailure {
+                era,
+                stage: "loop cap",
+                message: "no end".to_string(),
+            };
+            let report = failure.report();
+            let caught = pattern
+                .captures(report.lines().next().expect("a first line"))
+                .unwrap_or_else(|| panic!("CARRIED rejects the report: {report}"));
+            assert_eq!(
+                (&caught[1], &caught[2], &caught[3]),
+                ("v0.4.5", "classic-039", "loop cap: no end")
+            );
+            let replay = "  reproduce: cargo jackioh carried --catalog v0.4.5 --card classic-039";
+            assert!(report.lines().any(|line| line == replay), "{report}");
+        }
+    }
 }

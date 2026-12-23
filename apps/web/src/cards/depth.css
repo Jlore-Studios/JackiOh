@@ -56,6 +56,16 @@
   content: none;
 }
 
+/* R8876000: a delivered picture's layers end at the picture's edge, which a plane's parallax would pull into the window, so
+   every layer of a face with depth, the far one too, is drawn a little over its window and its plane clips it. */
+.cf[data-depth] .cf-art[data-art-layers] .cf-art-img {
+  scale: 1.06;
+}
+
+.cf[data-depth] .cf-plane > .cf-art[data-art-layers] {
+  overflow: visible;
+}
+
 /* The glare's layers: one over the art window, blended in the way of an art (`color-dodge`), and one under the face's
    words, over its panel, blended as a frame's sheen is (`overlay`). Each draws in an isolated group, so it blends with
    its own area and nothing else. Drawn only while the face tilts (the motion gate below): a blend mode makes the group

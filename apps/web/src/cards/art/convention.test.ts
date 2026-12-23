@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 
 import { ART_MANIFEST, artFileName, artUrl, type ArtManifest } from "./manifest.ts";
-import { ART_MAX_BYTES, ART_SIDE_PX, artDeliveryProblems, artFileProblem, webpSize } from "./convention.ts";
+import { ART_MAX_BYTES, ART_SIDE_PX, artDeliveryProblems, artFileProblem, webpHasAlpha, webpSize } from "./convention.ts";
 
 const ART_DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), "../../../public/art");
 const CATALOG_IDS: ReadonlySet<string> = new Set(Object.keys(CATALOG));
@@ -122,6 +122,54 @@ describe("R660 artDeliveryProblems", () => {
     expect(artDeliveryProblems(manifest, files, CATALOG_IDS)).toEqual([
       "manifest: core-002 lists neither face",
       "manifest: core-999 is not a catalog card or token",
+    ]);
+  });
+});
+
+describe("R8876000 a delivery in layers", () => {
+  const opaque = bytesOf(LOSSY_512);
+  /** The extended file with its canvas patched to 512 wide: its flags say it holds alpha. */
+  const seeThrough = bytesOf(EXTENDED_300_BY_512);
+  seeThrough.set([0xff, 0x01, 0x00], 24);
+
+  it("R8876000 webpHasAlpha reads each bitstream's own flag", () => {
+    expect(webpHasAlpha(seeThrough)).toBe(true);
+    expect(webpHasAlpha(opaque)).toBe(false);
+    const lossless = bytesOf(LOSSLESS_512_BY_384);
+    expect(webpHasAlpha(lossless)).toBe(false);
+    lossless[24] = (lossless[24] ?? 0) | 0x10; // bit 28 of the header after the signature byte
+    expect(webpHasAlpha(lossless)).toBe(true);
+    expect(webpSize(lossless)).toEqual({ width: 512, height: 384 });
+  });
+
+  it("R8876000 the flat picture, the backdrop and the cut-out subject are a complete delivery", () => {
+    const manifest: ArtManifest = { "core-002": { base: true, planes: ["far", "near"] } };
+    const files = new Map([
+      ["core-002.webp", opaque],
+      ["core-002-far.webp", opaque],
+      ["core-002-near.webp", seeThrough],
+    ]);
+    expect(artDeliveryProblems(manifest, files, CATALOG_IDS)).toEqual([]);
+  });
+
+  it("R8876000 names a layer that is missing or hides what is behind it, and planes without their base, far or near", () => {
+    const manifest: ArtManifest = {
+      "core-002": { base: true, planes: ["far", "near", "nearest"] },
+      "core-003": { radiant: true, planes: ["middle"] },
+    };
+    const files = new Map([
+      ["core-002.webp", opaque],
+      ["core-002-far.webp", opaque],
+      ["core-002-near.webp", opaque],
+      ["core-003-radiant.webp", opaque],
+      ["core-003-middle.webp", seeThrough],
+    ]);
+    expect(artDeliveryProblems(manifest, files, CATALOG_IDS)).toEqual([
+      "core-002-near.webp: has no transparency, so it would hide the layers behind it",
+      "core-002-nearest.webp: listed in the manifest but missing",
+      "manifest: core-003 lists planes but no base face",
+      "manifest: core-003 lists planes without far",
+      "manifest: core-003 lists planes without near",
     ]);
   });
 });

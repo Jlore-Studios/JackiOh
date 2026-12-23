@@ -28,6 +28,11 @@ fn first_param(id: &str) -> Value {
     serde_json::to_value(first).expect("a Param serializes")
 }
 
+/// Whether `text` writes `{key}`, in either of its forms.
+fn writes(text: &str, key: &str) -> bool {
+    param_placeholders(text).iter().any(|placeholder| placeholder.key == key)
+}
+
 fn is_word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
@@ -338,10 +343,6 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         [&card.base, &card.radiant].iter().any(|face| has_keyword(&face.keywords, KeywordKind::Immutable))
     }
 
-    fn writes(text: &str, key: &str) -> bool {
-        param_placeholders(text).iter().any(|placeholder| placeholder.key == key)
-    }
-
     #[test]
     fn r1431_every_number_only_the_base_face_prints_is_tuned_there_alone_and_reads_printed_on_the_radiant_face()
      {
@@ -648,8 +649,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("infiniteassault-098", KEYWORD),
         ("infiniteassault-104", KEYWORD),
         ("infiniteassault-103", PRICE),
-        ("stinkyscapeplus-128", PRICE),
-        ("stinkyscapeplus-129", PRICE),
         ("stinkyscapeplus-138", PRICE),
         ("stinkyscapeplus-139", PRICE),
         ("stinkyscapeplus-142", PRICE),
@@ -856,7 +855,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("core-065", STRUCTURE),
         ("classic-019", STRUCTURE),
         ("meditative-022-1", STRUCTURE),
-        ("stinkyscape-176", STRUCTURE),
         ("stinkyscapeplus-017", STRUCTURE),
         ("stinkyscapeplus-018", STRUCTURE),
         ("felinorsvshumans-100", STRUCTURE),
@@ -976,5 +974,224 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
             assert!(prints, "{id} prints no number: drop it from the list");
             assert!(!reason.is_empty(), "{id}");
         }
+    }
+}
+
+/// R386: an ability's words (`ActivationDecl.label`) print a number its face declares through the
+/// `{key}` its Activate line writes, so the button moves with the card when a patch or a tune moves it
+/// (#7368, #8454, #8783).
+mod r386_the_numbers_an_ability_label_prints {
+    use super::*;
+    use jackioh_engine::fill_text;
+
+    const FACES: [FaceKind; 2] = [FaceKind::Base, FaceKind::Radiant];
+    /// What stands between "Activate" and its colon, besides a count: "Activate Attack:", "Activate ♾️:".
+    const QUALIFIERS: [&str; 2] = [" Attack", " ♾️"];
+
+    /// A face's Activate lines, each from "Activate" on, a quoted `"Activate: …"` included.
+    fn activate_lines(text: &str) -> Vec<&str> {
+        text.lines()
+            .flat_map(|line| line.match_indices("Activate").map(move |(at, _)| &line[at..]))
+            .filter(|line| {
+                let mut rest = &line["Activate".len()..];
+                for qualifier in QUALIFIERS {
+                    rest = rest.strip_prefix(qualifier).unwrap_or(rest);
+                }
+                // A count ("Activate 2:") or a price in brackets ("Activate (2 Durability):").
+                rest = rest.trim_start_matches(|c: char| c == ' ' || c.is_ascii_digit());
+                if rest.starts_with('(') {
+                    rest = rest.split_once(')').map_or(rest, |(_, after)| after);
+                }
+                rest.starts_with(':')
+            })
+            .collect()
+    }
+
+    /// Whether `text` prints `value` as a whole number typed outside any `{…}`.
+    fn types(text: &str, value: i32) -> bool {
+        let mut inside = false;
+        let outside: String = text
+            .chars()
+            .map(|c| {
+                inside = (inside || c == '{') && c != '}';
+                if inside { ' ' } else { c }
+            })
+            .collect();
+        let number = value.to_string();
+        outside.split(|c: char| !c.is_ascii_digit()).any(|run| run == number)
+    }
+
+    /// The declared numbers `label` types by hand: those an Activate line of the face prints through
+    /// their `{key}`. One that line also prints as typed is left alone: the label's may be that fixed one.
+    fn typed_by_hand(card: &CardDef, face: FaceKind, label: &str) -> Vec<String> {
+        let text = match face {
+            FaceKind::Base => &card.base.text,
+            FaceKind::Radiant => &card.radiant.text,
+        };
+        let lines = activate_lines(text);
+        card.params
+            .iter()
+            .flatten()
+            .filter(|param| {
+                let value = param.on(face);
+                lines.iter().any(|line| writes(line, &param.key))
+                    && !lines.iter().any(|line| types(line, value))
+                    && !writes(label, &param.key)
+                    && types(label, value)
+            })
+            .map(|param| param.key.clone())
+            .collect()
+    }
+
+    /// Every ability label of a card's face, as its script declares it.
+    fn labels(id: &str, face: FaceKind) -> Vec<String> {
+        let scripts = jackioh_cards::scripts_of();
+        let Some(script) = scripts.get(id) else {
+            return Vec::new();
+        };
+        let script = match face {
+            FaceKind::Base => &script.base,
+            FaceKind::Radiant => &script.radiant,
+        };
+        script.activations.iter().map(|decl| decl.label.clone()).collect()
+    }
+
+    #[test]
+    fn r386_an_ability_label_writes_no_number_its_activate_line_declares() {
+        jackioh_cards::register_all();
+        let mut wrong: Vec<String> = Vec::new();
+        for card in entries() {
+            for face in FACES {
+                for label in labels(&card.id, face) {
+                    for key in typed_by_hand(card, face, &label) {
+                        wrong.push(format!(
+                            "{} {face}: \"{label}\" types its `{key}`: write {{{key}}} as its Activate line does",
+                            card.id
+                        ));
+                    }
+                }
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+
+        // The check itself: the four cards' labels as they were typed (#8783), face by face.
+        for (id, key, base, radiant) in [
+            (
+                "vainglorious-025",
+                "attacks",
+                "A Unit of yours attacks 3 times, at random targets",
+                "Give a Unit of yours First Strike this turn. It attacks 4 times, at random targets",
+            ),
+            (
+                "vainglorious-116",
+                "trapCost",
+                "Discover a (2) Cost Trap and fuse it with a Scout Mine or Scout Trap",
+                "Discover a Radiant (2) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap",
+            ),
+            (
+                "vainglorious-117",
+                "damage",
+                "Deal 2 damage to a random enemy, once and once more for each Spell Damage you have",
+                "Deal 2 damage to a random enemy, once and once more for each Spell Damage you have",
+            ),
+            (
+                "vainglorious-172",
+                "resources",
+                "Activate Attack: Add 3 random Resources to your hand",
+                "Activate Attack: Add 3 random Radiant Resources to your hand",
+            ),
+        ] {
+            let card = card_def(id);
+            for (face, label) in FACES.into_iter().zip([base, radiant]) {
+                assert_eq!(typed_by_hand(&card, face, label), vec![key.to_string()], "{id} {face}");
+            }
+        }
+
+        // Numbers fixed on purpose: a "(2)" one ability prints as typed beside another's declared 2
+        // (FvH #80 Radiant), Jay Sharp-Shooter's "Pay (1)" and Viola's "last 3 Notes".
+        for (id, fixed) in [
+            ("felinorsvshumans-080", "(2)"),
+            ("felinorsvshumans-053", "Pay (1)"),
+            ("vainglorious-054", "last 3 Notes"),
+        ] {
+            let card = card_def(id);
+            let mut seen = false;
+            for face in FACES {
+                for label in labels(id, face) {
+                    seen |= label.contains(fixed);
+                    assert_eq!(typed_by_hand(&card, face, &label), Vec::<String>::new(), "{id} {face}");
+                }
+            }
+            assert!(seen, "{id} has no ability that says \"{fixed}\"");
+        }
+        // Double Counting's "Pay (1)", on its kept v0.6.9n script (R767000).
+        let counting = card_def("meditative-010");
+        for face in FACES {
+            let label = "Pay (1) to Discover a Cry or Death card";
+            assert_eq!(typed_by_hand(&counting, face, label), Vec::<String>::new(), "Double Counting {face}");
+        }
+    }
+
+    #[test]
+    fn r386_the_four_vainglorious_labels_read_their_declared_numbers() {
+        jackioh_cards::register_all();
+        // The card, its number, a face, a value moved to, and the words printed then; `None` is unmoved.
+        let reads = |id: &str, key: &str, face: FaceKind, value: Option<i32>| -> String {
+            let labels = labels(id, face);
+            assert_eq!(labels.len(), 1, "{id} has one ability");
+            let values: Option<IndexMap<String, i32>> =
+                value.map(|value| [(key.to_string(), value)].into_iter().collect());
+            fill_text(&labels[0], &card_def(id), face, values.as_ref())
+        };
+        let (base, radiant) = (FaceKind::Base, FaceKind::Radiant);
+
+        let tornado = |face, value| reads("vainglorious-025", "attacks", face, value);
+        assert_eq!(tornado(base, None), "A Unit of yours attacks 3 times, at random targets");
+        assert_eq!(tornado(base, Some(5)), "A Unit of yours attacks 5 times, at random targets");
+        assert_eq!(tornado(base, Some(1)), "A Unit of yours attacks 1 time, at random targets");
+        assert_eq!(
+            tornado(radiant, None),
+            "Give a Unit of yours First Strike this turn. It attacks 4 times, at random targets"
+        );
+        assert_eq!(
+            tornado(radiant, Some(1)),
+            "Give a Unit of yours First Strike this turn. It attacks 1 time, at random targets"
+        );
+
+        let contraption = |face, value| reads("vainglorious-116", "trapCost", face, value);
+        assert_eq!(
+            contraption(base, None),
+            "Discover a (2) Cost Trap and fuse it with a Scout Mine or Scout Trap"
+        );
+        assert_eq!(
+            contraption(base, Some(3)),
+            "Discover a (3) Cost Trap and fuse it with a Scout Mine or Scout Trap"
+        );
+        assert_eq!(
+            contraption(radiant, None),
+            "Discover a Radiant (2) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap"
+        );
+        assert_eq!(
+            contraption(radiant, Some(3)),
+            "Discover a Radiant (3) Cost Trap and fuse it with a Radiant Scout Mine or Scout Trap"
+        );
+
+        for face in FACES {
+            let aftershock = |value| reads("vainglorious-117", "damage", face, value);
+            let words = |damage: i32| {
+                format!(
+                    "Deal {damage} damage to a random enemy, once and once more for each Spell Damage you have"
+                )
+            };
+            assert_eq!(aftershock(None), words(2));
+            assert_eq!(aftershock(Some(7)), words(7));
+        }
+
+        let miner = |face, value| reads("vainglorious-172", "resources", face, value);
+        assert_eq!(miner(base, None), "Activate Attack: Add 3 random Resources to your hand");
+        assert_eq!(miner(base, Some(6)), "Activate Attack: Add 6 random Resources to your hand");
+        assert_eq!(miner(base, Some(1)), "Activate Attack: Add 1 random Resource to your hand");
+        assert_eq!(miner(radiant, None), "Activate Attack: Add 3 random Radiant Resources to your hand");
+        assert_eq!(miner(radiant, Some(1)), "Activate Attack: Add 1 random Radiant Resource to your hand");
     }
 }

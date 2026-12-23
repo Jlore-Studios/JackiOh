@@ -8,6 +8,9 @@ delivery meets (R660). `convention.ts` holds its numbers, and `convention.test.t
 directory and `manifest.ts` to them in CI's daily super run (the pull-request web tests leave the
 asset tests out).
 
+What to paint, card by card, and which pictures are done is `docs/art-direction/README.md`: it covers every
+catalog entry, grouped by theme.
+
 ## A delivery is a file plus a manifest line
 
 1. Put the file(s) in `apps/web/public/art/`, named for the card's catalog id
@@ -22,6 +25,31 @@ asset tests out).
    characters), then run `cargo test -p jackioh-tools --test export_card_text`, which writes it into
    `crates/cards/flavour.json`. The inspect views and the Card Almanac show it as "Art by Name". That
    file is not card data, so the credit needs no patch fragment.
+
+## A delivery in layers (R8876000)
+
+A flat file does not move. For a picture that does, deliver the same picture in layers as well, one file a depth plane,
+and list them:
+
+`"core-097": { base: true, planes: ["far", "near", "nearest"] },`
+
+| File | Holds | |
+|---|---|---|
+| `<id>.webp` | the whole picture, flat: grids, lists, a Common or Rare in its normal look, and reduced motion | always |
+| `<id>-far.webp` | the backdrop, painted whole, with nothing missing where the subject stands | always |
+| `<id>-middle.webp` | props between the two, cut out | if it has any |
+| `<id>-near.webp` | the subject, cut out | always |
+| `<id>-nearest.webp` | what lies over the subject: smoke, sparks, light, a foreground branch, cut out | if it has any |
+
+- Every layer is a file as below, full size and in register: stacked in order they are the flat picture. All but the far one
+  have transparency.
+- Deliver layers for every Epic, Legendary and Mythic, and every token printed as one: their faces show depth. For any other
+  card they are optional, and show in its full-art and animated levels.
+- A layer shifts and turns by a few percent, so paint each past what the one over it hides, and let a subject that runs off
+  the picture run off the bottom edge.
+- Nothing else is needed for motion: the far layer runs the card's background loop (`motion.ts`), the middle its props', the
+  near its subject's, the nearest its light's, and the recipe's particles are drawn on top.
+- A Radiant face wears the same layers in gold. A `-radiant` file of its own is flat, and its Radiant face then is too.
 
 ## The file
 
@@ -41,7 +69,8 @@ asset tests out).
 - a manifest line for an id the catalog does not have, or one that lists neither face;
 - a listed file that is missing from `apps/web/public/art/`;
 - a file that is not WebP, is not 512 x 512, or is over 96 KiB;
-- a file in `apps/web/public/art/` that no manifest line lists (a delivery that forgot its line).
+- a file in `apps/web/public/art/` that no manifest line lists (a delivery that forgot its line);
+- `planes` with no base face, or without `far` or `near`, and a layer over the far one with no transparency.
 
 ## The Stinkyscape set's own art
 
@@ -129,8 +158,7 @@ over, light, props, motes), add particles that suit the card, and put per-card k
 picture, transform and opacity only, behind `prefers-reduced-motion`. Without a recipe the picture is
 byte for byte the still one. Every animated level and the signed one above it wear it (R3015002, as the
 Animated art, the Legendary and the Mythic did, R2715000), a few faces at once (`useArtMotion`). A delivered file is still art: a card with real art draws no moving
-version, so delivering a full-art card's file means delivering its motion too, or the card stops
-moving. R3340000: the 21 full-art cards' recipes are hand-written and every other Legendary and Mythic has
+version unless it comes in layers (R8876000). R3340000: the 21 full-art cards' recipes are hand-written and every other Legendary and Mythic has
 one of its own (`RARE_ART_MOTION`, built by `recipe` from the card's type, tags and set, none drawing a gold
 particle: R2725004), so no Legendary or Mythic borrows a motion by id; `motion.test.ts` lists the ones that
 still would and holds the list empty. Every card keeps the motion it borrowed before.
@@ -150,7 +178,7 @@ A card on the board moves its art too, and answers the player (`artLive.ts`, `ar
   backdrop on `.cf-art` itself (the painter's `part` "backdrop" with a *detached* motion, which draws no particles),
   the subject over it (`.cf-art-subject`, part "subject") and the motes (`.cf-art-motes`, `particleLayerUri`: the
   particles alone). So every painter's roles, subject, light and motes, give every card the reactions, and a recipe
-  needs nothing of its own for them. A picture with no parts (a delivered file, a restyle, a Starship's, a Legacy
+  needs nothing of its own for them. A picture with no parts (a file delivered flat, a restyle, a Starship's, a Legacy
   card's, a Battleship's) stays one image and answers as a whole. So does a face that draws depth planes (R3344000, an Epic or rarer face):
   its planes are its layers, so its window is not split again.
 - **The reactions.** Hover or focus: the subject turns and leans toward the pointer (`--art-aim-x`/`-y` from
@@ -269,7 +297,7 @@ nothing (no sky, no vignette), in the same 100-unit box, so the two line up. The
 subject is its subject-role ridges and its emblem; Stinkyscape's and Training Grounds' their
 `moving("subject", …)` group, Training Grounds' shadow staying with the backdrop. The `"whole"`
 picture is the one every face drew before, byte for byte, and keeps its cache key; each part is cached
-apart (`|backdrop`, `|subject`). A delivered file has no parts, so a window drawing one gives way to
+apart (`|backdrop`, `|subject`). A file delivered flat has no parts, so a window drawing one gives way to
 the painter, and a Starship in play and a Legacy card, whose painters draw one picture
 (`hasArtParts`), are never offered Out of frame. The constants were set by eye on the component
 spec's screenshot (`card-versions-part-4`).

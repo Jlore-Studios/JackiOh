@@ -38,7 +38,7 @@ export function upgradeName(kind: AssaultUpgradeKind): string {
 }
 
 /** R4582002: no amount is stated (rule 9). */
-function upgradeLine(kind: AssaultUpgradeKind): string {
+export function upgradeLine(kind: AssaultUpgradeKind): string {
   switch (kind) {
     case "openingCards":
       return t("More cards in its opening hand.");

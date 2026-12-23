@@ -263,8 +263,17 @@ export type DuosLiveGame = {
 
 export type DuosReplayStep = { step: number; turn: number; view: DuosView };
 
-/** R7676001: the co-op replay page, shaped like the 1v1 one. */
-export type DuosReplayPage = { matchId: string; seat: DuosSeat; from: number; steps: DuosReplayStep[]; total: number };
+/** R7676001: the co-op replay page, shaped like the 1v1 one, with the seats people held. */
+export type DuosReplayPage = {
+  matchId: string;
+  seat: DuosSeat;
+  /** Absent from a server older than this page. */
+  seats?: readonly DuosSeat[];
+  from: number;
+  steps: DuosReplayStep[];
+  total: number;
+};
+
 /** R6026000: a time figure, `null` for none. */
 export type Spread = { count: number; median: number | null; high: number | null };
 

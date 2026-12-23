@@ -16,9 +16,9 @@ import { DialogClose } from "../game/Dialog.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { usePathname } from "../net/navigate.ts";
 import { useModalKeys } from "../together/modalKeys.ts";
-import { dioramaOf, dioramaSliceBackground } from "./art/dioramas/index.ts";
+import { dioramaSliceBackground, shownDioramaOf } from "./art/dioramas/index.ts";
 import { ART_PLANES } from "./art/pictures.ts";
-import { artPlaneBackground } from "./art/planes.ts";
+import { artPlaneBackground, artPlanesTinted } from "./art/planes.ts";
 import {
   CARD_TILT_MAX_DEG,
   DIORAMA_TURN_MAX_DEG,
@@ -155,7 +155,7 @@ export function FullScreenArt({ defId, artId: givenArtId, radiant = false, name,
   const { deviceTilt } = useCardSettings();
   // R3350000: a Mythic's diorama, its loops held still where the viewer's motion settings ask for the flat picture and while
   // a tap pauses the view (R3345000): a loop runs inside its slice's own picture, where no play state reaches it.
-  const diorama = artId === null ? null : dioramaOf(artId);
+  const diorama = artId === null ? null : shownDioramaOf(artId, radiant);
   const { flat } = useDepthMotion();
   const tables = useSoundTables();
   const maxDeg = diorama !== null ? DIORAMA_TURN_MAX_DEG : CARD_TILT_MAX_DEG;
@@ -266,7 +266,11 @@ export function FullScreenArt({ defId, artId: givenArtId, radiant = false, name,
       aria-label={name ?? defId}
       onClick={handleClick}
     >
-      <div className="fullscreen-art-planes" data-diorama={diorama !== null ? "true" : undefined}>
+      <div
+        className="fullscreen-art-planes"
+        data-diorama={diorama !== null ? "true" : undefined}
+        data-art-tinted={artId !== null && artPlanesTinted(artId, radiant) ? "true" : undefined}
+      >
         {artId === null ? null : diorama !== null
           ? diorama.slices.map((slice, index) => (
               <div

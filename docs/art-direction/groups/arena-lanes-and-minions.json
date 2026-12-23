@@ -1,0 +1,28 @@
+{
+  "group": "arena-lanes-and-minions",
+  "title": "Lanes, minions, mines and turrets",
+  "shared": "Minions are knee-high, bucket-helmeted, sincere and doomed. Bannered lanes beside a teal river; teal banners against crimson.",
+  "avoid": "Any existing arena game's minions or map.",
+  "cards": {
+    "vainglorious-126": {"name": "Entrench", "status": "todo", "brief": "A front line digs in: shields driven into mud, stakes hammered, a banner used as a tarp; the whole row has clearly decided to live here. Rain."},
+    "vainglorious-129": {"name": "5v5 ARAM", "status": "todo", "brief": "One narrow bridge, ten heroes, every spell in the world going off in a space the size of a hallway. Pure noise in crossed colored light."},
+    "vainglorious-130": {"name": "3v3 ARAM", "status": "todo", "brief": "A shorter bridge, six heroes, exactly as much noise per person. Early evening, one falling off."},
+    "vainglorious-132": {"name": "Turret", "status": "todo", "brief": "A stone-footed turret with a single blue crystal eye, alone in an empty lane, armored to the chin and not complaining. Dusk."},
+    "vainglorious-148": {"name": "Gold Miner", "status": "todo", "brief": "A treasure miner's camp dug far too deep under the river: a stout digger with a lantern stands on a heap of coin, and one great wet eye is open in the dark below him."},
+    "vainglorious-150": {"name": "Munion Seed", "status": "todo", "brief": "A palm-sized seed with a determined face splits a coat pocket from inside, two leaves already up. Garden morning."},
+    "vainglorious-172": {"name": "Crystal Miner", "status": "todo", "brief": "A miner in a teal-dusted coat sells rough crystals off a blanket at the riverbank, pickaxe for a tent pole; a caravan is turning toward him."},
+    "vainglorious-180": {"name": "Minion Miner", "status": "todo", "brief": "A squat miner with a headlamp levers a paving stone out of the lane and hauls a small, blinking armored soldier out of the hole by the collar."},
+    "vainglorious-180-1": {"name": "Stabby Minion", "status": "todo", "brief": "A knee-high minion in a bucket helmet with a very short sword and very short expectations, mid-charge."},
+    "vainglorious-180-2": {"name": "Shooty Minion", "status": "todo", "brief": "A knee-high minion peering over a crossbow as long as itself, one eye shut, the wrong one."},
+    "vainglorious-180-3": {"name": "Big Minion", "status": "todo", "brief": "A minion riding a wheeled cannon as wide as the lane; heroes on both sides are elbowing each other to reach it first."},
+    "vainglorious-180-4": {"name": "Minion Captain", "status": "todo", "brief": "A minion with a captain's plume and a tiny drum leads boldly from the very back, pointing."},
+    "vainglorious-181": {"name": "Minion Trickle", "status": "todo", "brief": "A slow single file of three or four minions trickles through a side gate, trying to look like no one in particular."},
+    "vainglorious-182": {"name": "Minion Wave", "status": "todo", "brief": "A full wave rolls down the lane at sunrise: blades in front, bows behind, one cannon, and possibly a plume. Dust, drums."},
+    "vainglorious-183": {"name": "Minion Cave", "status": "todo", "brief": "A cave mouth under the arena wall with far too many small eyes in it and one helmet rolling out."},
+    "vainglorious-184": {"name": "Minion Tower", "status": "todo", "brief": "Minions stand on each other's shoulders five high in a wobbling tower with a flag on top; the bottom one has regrets."},
+    "vainglorious-185": {"name": "Armory", "status": "todo", "brief": "A squat stone armory bristling with spare breastplates like scales; everyone standing near it is now wearing three of them."},
+    "vainglorious-186": {"name": "Armory Buildout", "status": "todo", "brief": "Four armories rise at once around a blueprint table still wet with ink, scaffolds flying up, no one asking for permits."},
+    "vainglorious-187": {"name": "Halcyon Fold", "status": "todo", "brief": "The river itself folds like a map and everything on it arrives together: a turret, two miners and, at the crease, a tentacle."},
+    "vainglorious-219": {"name": "Sovereigns Rise", "status": "todo", "brief": "Old banners pull themselves out of the mud across a dawn valley, and behind each one a tower, an armory, a crystal, a black dragon and a pale one answer."}
+  }
+}

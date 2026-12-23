@@ -103,7 +103,7 @@
 // R3344000: a face that is Epic or rarer, or prints full art, draws its picture as depth planes by the painter's roles
 // (`data-depth`, depth.ts `hasDepth`, CardArt's `part` a plane): the base window's picture is the far plane and
 // `.cf-planes` stacks the middle, near and nearest over it, with a glare layer over the art and one over the frame
-// (`.cf-glare`, depth.css). A delivered file, a Starship in play, a Legacy card, a restyled picture, Immersive, Out of
+// (`.cf-glare`, depth.css). A file delivered flat (R8876000), a Starship in play, a Legacy card, a restyled picture, Immersive, Out of
 // frame, Extended art and Glitch draw none; nor does any face under reduced motion, the system's setting or the fx
 // intensity off (`useDepthMotion`), which also hold such a face's foil still. A Legendary or Mythic face in the viewer's
 // own hand or in inspect lets its subject break the window's top edge (`data-frame-break`). R3344001: given `tilt`, the face
@@ -121,7 +121,8 @@ import { keywordKey, type CardType, type Rarity } from "@jackioh/shared";
 
 import { CardArt, type ArtShape } from "./art/index.ts";
 import { hasArtParts, hasArtPlanes } from "./art/CardArt.tsx";
-import { dioramaOf } from "./art/dioramas/index.ts";
+import { shownDioramaOf } from "./art/dioramas/index.ts";
+import { artUrl } from "./art/manifest.ts";
 import { ART_PLANES, showcaseFamilyOf } from "./art/pictures.ts";
 import { BoardMarks, boardMarksOf } from "./BoardMarks.tsx";
 import { CardStates } from "./CardStates.tsx";
@@ -459,7 +460,6 @@ function CardFace({
   // the same slot, one per face, Animated or not. R3340000: a card in play moves its art for an animated or signed level and
   // for a Mythic; a hovered or focused one claims a slot to answer in, ranked first (motionSlots.ts).
   const board = !full && onBoard;
-  const artMoves = full ? look.animated : board && (cardLook.animated || rarity === "Mythic");
   // R3015002: one picture per variant at every level, and its own motion at every animated one.
   const picture = artPictureOf(look.version, face.set);
   // R3344000: an Epic or rarer face, or a full-art one, draws its picture as depth planes unless the viewer's motion
@@ -468,7 +468,10 @@ function CardFace({
   const wantsDepth = hasDepth({ rarity, fullArt, version: look.version, glitch, planed: hasArtPlanes(face.defId, starship, picture, face.radiant) });
   const depth = wantsDepth && !flat;
   // R3350000: where it has depth, a Mythic's normal picture draws its diorama in place of the planes.
-  const diorama = depth && picture === "normal" && starship === null && anomaly === null ? dioramaOf(face.defId) : null;
+  const diorama = depth && picture === "normal" && starship === null && anomaly === null ? shownDioramaOf(face.defId, face.radiant) : null;
+  // R8876000: a Mythic whose picture is delivered in layers has no diorama, so its full face moves its layers in its place.
+  const layeredMythic = depth && rarity === "Mythic" && picture === "normal" && artUrl(face.defId, face.radiant) !== null;
+  const artMoves = full ? look.animated || layeredMythic : board && (cardLook.animated || rarity === "Mythic");
   // R2715001, R3340000: a full art's drift, band sweep and signature move in the same one ranked slot as its art's layers.
   // R3350000: and a diorama's loops.
   const live = useArtLive(faceRef, artMoves || moving || signed || board || immersive || cosmeticAppearance.animates || diorama !== null);

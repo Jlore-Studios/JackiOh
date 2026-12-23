@@ -1794,6 +1794,34 @@ fn a_pack_shows_its_size_plus_the_relics_and_only_cards_of_its_kind() {
     );
 }
 
+/// A saved run may still offer a pack of a tag no card carries any more: it opens as a random pack.
+#[test]
+fn r8851003_a_pack_of_a_tag_no_card_carries_opens_as_a_random_one() {
+    let content = content();
+    let mut state = start(&content);
+    state.artifacts.clear();
+    let gone = RunPackKind::Tag {
+        tag: "Faction".into(),
+    };
+    let pack = open_pack(&state, &content, &gone, &mut Rng::new("gone", 0));
+    assert_eq!(pack.len(), RUN_PACK_SIZE);
+    assert_eq!(
+        pack,
+        open_pack(&state, &content, &RunPackKind::Random, &mut Rng::new("gone", 0))
+    );
+
+    let tag = open_pool(&content)
+        .find_map(|c| c.tags.first().cloned())
+        .expect("the pool has a tag");
+    let kept = RunPackKind::Tag { tag: tag.clone() };
+    let pack = open_pack(&state, &content, &kept, &mut Rng::new("kept", 0));
+    assert!(!pack.is_empty());
+    for id in &pack {
+        let card = content.pool.iter().find(|c| &c.id == id).unwrap();
+        assert!(card.tags.contains(&tag), "{id}");
+    }
+}
+
 /// DR3: an artifact's points are its tier's in `RUN_TIER_POINTS`; a non-artifact id is worth nothing.
 #[test]
 fn an_artifacts_points_follow_its_tier() {
