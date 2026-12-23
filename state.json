@@ -42196,6 +42196,9 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-23T15:54:47Z",
+      "requeued": {
+        "a2f7d753cc28a8baf0dfd3dd25383e722f348572": "b60667e176751011d5b74742818610e5a5b56bae"
+      },
       "review_floor": "",
       "review_notes": "",
       "run_id": "51377765321",
