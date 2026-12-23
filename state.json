@@ -34790,6 +34790,8 @@
       }
     },
     "9012": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T20:29:45Z",
@@ -34803,8 +34805,11 @@
         "trail": "ver/src\\\"; sed -n 1512,1530p crates/server/src/api/queue.rs; sed -n 428,440p crates/server/src/bot_api/arena.rs; g\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef r(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nr('crates/server/src/api/queue.rs',\\\"crate::bot_api::arena::sweep(&app, \u2026\n- Bash: {\"command\": \"(cargo clippy --workspace --all-targets --keep-going -- -D warnings > /tmp/clippy2.log 2>&1; echo \\\"exit $?\\\" >> /tmp/clippy2.log; cargo test -p jackioh-cards --lib --no-run > /tmp/cards\u2026\n- Bash: {\"command\": \"for i in $(seq 1 50); do grep -q \\\"^exit\\\" /tmp/ts.log && break; sleep 5; done; tail -n 4 /tmp/ts.log; git status --short apps; git diff apps | head -40; tail -n 5 /tmp/classify.log | cu\u2026\n- said: The sweep is also awaited in several server tests, so one fix inside it beats boxing every caller. Looking at what it holds.\n- Bash: {\"command\": \"grep -n \\\"pub async fn sweep\\\" -B4 -A60 crates/server/src/bot_api/arena.rs; grep -n \\\"async fn \\\" crates/server/src/bot_api/arena.rs; grep -rn \\\"Box::pin\\\" crates/server/src --include=*.\u2026\n- said: The repo already boxes such futures as its standing rule (#8504), and the lint only covers the server's own sources, so my two-line fix is the intended one. Waiting on the remaining builds.\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q \\\"^exit\\\" /tmp/ts.log && break; sleep 5; done; tail -n 3 /tmp/ts.log; git diff apps | head -40; tail -n 5 /tmp/classify.log | cut -c1-500; tail -n 2 /tmp\u2026\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q \\\"^exit\\\" /tmp/classify.log && break; grep -q \\\"^exit\\\" /tmp/ts.log && break; sleep 5; done; tail -n 4 /tmp/ts.log; tail -n 30 /tmp/classify.log | cut -c\u2026\n- said: The export binary is built, so I can run it directly rather than wait for the cargo lock.\n- Bash: {\"command\": \"cd crates/engine; CARGO_MANIFEST_DIR=$PWD timeout 120 $CARGO_TARGET_DIR/debug/deps/jackioh_engine-cf79e43b6d7690c9 export_bindings 2>&1 | tail -n 3; cd ../..; git status --short apps; gi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8973/crates/engine; (CARGO_MANIFEST_DIR=$PWD timeout 280 $CARGO_TARGET_DIR/debug/deps/jackioh_engine-cf79e43b6d7690c9 --test-threads 2 2>&1 | tail -n\u2026\n- said: The generated types are committed-ready and the engine's 771 unit tests pass. Clippy is nearly through (the server lints are behind it now), and `classify` is still playing its games.\n- Bash: {\"command\": \"printf -- '- ts types regenerated; engine lib 771 pass; server: arena sweep future boxed at 2 sites (GameState grew, clippy large_futures); waiting on clippy2, cards2, classify logs in /\u2026\n- Bash: {\"command\": \"date; uptime; (cargo test -p jackioh-tools --test acceptance --no-run > /tmp/acc.log 2>&1; echo \\\"exit $?\\\" >> /tmp/acc.log) & for i in $(seq 1 54); do grep -q \\\"^exit\\\" /tmp/cards2.log \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/patches/pending/a-copy-keeps-the-numbers-printed-on-its-card.json'; s=open(p).read()\\nassert '\\\"plays\\\": []' in s\\ns=s.replace('\\\"plays\\\": []','\\\"plays\\\"\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q \\\"^exit\\\" /tmp/cards2.log && break; sleep 5; done; tail -n 3 /tmp/cards2.log; date\", \"timeout\": 290000}\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q \\\"^exit\\\" /tmp/cards2.log && break; sleep 5; done; tail -n 2 /tmp/cards2.log; date; if grep -q \\\"^exit 0\\\" /tmp/cards2.log; then B=$(sed 's/\\\\x1b\\\\[[0-9;\u2026\n- Bash: {\"command\": \"cd crates/cards; B=$CARGO_TARGET_DIR/debug/deps/jackioh_cards-7bb1aace83d5bcc9; CARGO_MANIFEST_DIR=$PWD timeout 280 $B --test-threads 3 > /tmp/cfull.log 2>&1; grep \\\"test result\\\\|panick\u2026\n- said: All 15,124 card tests pass, 21 of them new. Running CI's fuzz gate next, and checking that no other card's recorded `loc` needed to follow its script.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,subprocess,re,glob\\nc=json.load(open('crates/cards/catalog.json')); \\nrows=c.get('cards',c)\\nsnaps=sorted(glob.glob('crates/cards/patches/v*.json'),key=lambd\u2026\n- said: Fuzz was starved of CPU, not failing. Splitting it into chunks in the background while the acceptance tests finish building.\n- Bash: {\"command\": \"/tmp/head/jackioh fuzz --help 2>&1 | grep -A2 -E \\\"from|seeds\\\" | head -12; for f in 0 100; do nohup sh -c \\\"timeout 1500 /tmp/head/jackioh fuzz --seeds 100 --from $f > /tmp/fuzz$f.log 2\u2026\n- Bash: {\"command\": \"tail -n 3 /tmp/fuzz0.log | cut -c1-300; timeout 200 /tmp/head/jackioh fuzz --seeds 40 --cards vainglorious-062,vainglorious-093,vainglorious-075,vainglorious-080 2>&1 | tail -n 3 | cut -\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-server --test server --no-run > /tmp/srv.log 2>&1; echo \\\"exit $?\\\" >> /tmp/srv.log) & \\ncd crates/tools; CARGO_MANIFEST_DIR=$PWD timeout 270 $CARGO_TARGET_DIR/deb\u2026\n- Bash: {\"command\": \"printf -- '- ALL GREEN: engine rules/golden/lib, cards 15124, acceptance 172, fuzz 200+40, clippy; plays claimed for 4 cards. Left: classify2 confirm (/tmp/classify2.log), server arena t\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q \\\"^exit\\\" /tmp/classify2.log && break; sleep 5; done; tail -n 2 /tmp/srv.log; tail -n 6 /tmp/classify2.log | cut -c1-300; date\", \"timeout\": 290000}\n- said: `classify --claims` now exits 0 with exactly the claimed cards. One last wait for the server binary, then cleanup.\n- Bash: {\"command\": \"git worktree remove --force /tmp/basewt; git worktree list | tail -n 3; for i in $(seq 1 52); do grep -q \\\"^exit\\\" /tmp/srv.log && break; sleep 5; done; tail -n 2 /tmp/srv.log; B=$(sed '\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; /tmp/head/jackioh spec check | tail -n 1; /tmp/head/jackioh patches check | tail -n 1; ls target 2>&1 | head -2; git status --short | wc -l; git status \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a copied Second Jolt, Stable Potion or Mechanic Break keeps the numbers and effect printed on it\"} --> A copy now keeps the numbers printed on the card it copies, however the copy is made. When an X-cost card's numbers include a cost, that cost becomes \u2026"
       },
       "issue": 8973,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T23:58:26Z",
         "from_run": "51431146643",
         "gates": [
           {
@@ -34934,7 +34939,11 @@
         "source": "build",
         "until": "2026-12-24T00:21:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T23:51:12Z",
+      "run_id": "pending:c8a4c162-1798069912",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17719177205,
@@ -34952,6 +34961,9 @@
         "provider": "claude-7",
         "run": "51431146643"
       },
+      "started_at": "2026-12-23T23:58:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34965,9 +34977,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T23:44:05Z",
+    "at": "2026-12-23T23:58:26Z",
     "url": "",
-    "what": "review #9011 on claude-4"
+    "what": "review #9012 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T23:41:55Z",
