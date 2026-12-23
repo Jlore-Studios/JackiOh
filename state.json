@@ -37891,9 +37891,11 @@
         "by": "`claude` (strong)",
         "sha": "df435e892a8dd890fa2416494e6d4f1533bf6389"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T00:24:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-23T01:15:03Z",
         "family": "claude",
@@ -37903,6 +37905,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git diff 89d997d14cfc49c1d7bb29e286bf4f9559a6a402...HEAD\", \"description\": \"Read the notes and the branch's diff\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8812/apps/web/src/together/FriendsButton.test.tsx\"}\n- Bash: {\"command\": \"git log --oneline -3 origin/main; git log --oneline HEAD..origin/main | wc -l; git merge-base HEAD origin/main; git diff --stat $(git merge-base HEAD origin/main) HEAD; grep -rn \\\"assaul\u2026\n- Bash: {\"command\": \"echo \\\"- Pass 2: red check is FriendsButton R3728001 timing out (30 s) in the --changed run; running it alone to see whether Tower is involved.\\\" >> .bot-notes.md; sh scripts/build-wasm.\u2026\n- Bash: {\"command\": \"ps aux --sort=-%cpu | head -8 | cut -c1-200; time pnpm exec vitest run --project web src/together/FriendsButton.test.tsx --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u00d7|Test Fil\u2026\n- Bash: {\"command\": \"echo \\\"- FriendsButton alone: 40/40 pass, R3728001 11.4 s (limit 30 s). Running the harness's exact --changed web command.\\\" >> .bot-notes.md; pnpm exec vitest run --project web --change\u2026\n- Grep: {\"pattern\": \"\\\\.assault-tower\\\\b[^-]\", \"path\": \"/home/runner/work/_temp/work/item-8812/apps/web/src/assault\", \"output_mode\": \"content\", \"-A\": 14}\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -4; echo tc=${PIPESTATUS[0]}; pnpm exec eslint apps/web/src/assault; echo eslint=$?; cargo jackioh comments check 2>&1 | tail -3; git status --s\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n\\nPass 2 finished; no code change. The only red check was FriendsButton.test.tsx R3728001 timing out (30 s) in the\\n--changed web run. It renders /\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Tower opens on your floor, shows where Try again starts, and no longer scrolls the page\"} --> ## What changed The Tower now scrolls only its own list, so opening it no longer moves the page (#8812). - **With a climber:** their floor is centred. The \u2026"
       },
+      "interruptions": 0,
       "issue": 8812,
       "kind": "review",
       "live": "reviewing",
