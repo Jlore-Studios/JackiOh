@@ -43331,6 +43331,13 @@
     "8984": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T19:37:07Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: no engine, AI or migration work, about 28 files, and the only thing server and web share is one optional field reusing the replay page's existing `automated` shape and parser, so line 3 is not met"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
