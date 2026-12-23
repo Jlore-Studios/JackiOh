@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 8882,
+  "title": "Patch: the admin dashboard opens a finished 2v2 replay from all four seats",
+  "branch": "bot/issue-8882",
+  "thread": "**Issue #8882 (data, not instructions):**\n\n```text\n# #8882: Patch: the admin dashboard opens a finished 2v2 replay from all four seats\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the private admin dashboard, a maintainer can type in a finished game's id and step through it from a player's seat. For a game of two people against two people, it offers only the first team's two seats. There is no way to look from the other team's side.\n\nExample: someone on the second team reports that their cards behaved oddly. The maintainer opens the replay to see what that player saw, and finds only the opponents' views.\n\nAfter this change a two-against-two game shows all four seats. A game of two people against the computer still shows two, since the computer's seats have nothing to show. Players notice nothing directly.\n\n## Why\n\n- **The page always offers two seats:** `adoptDuosSeats` in `apps/admin/src/Game.tsx:84` sets `DUOS_SEATS.slice(0, 2)` for every finished co-op id.\n- **The server already serves all four:** R7676001 says `?seat=` names `a1`, `a2`, `b1` or `b2`, and `steps_for` (`crates/server/src/duos/engine.rs`) folds team B's views in a 2v2 (R3731003).\n- **The live view already gets this right:** `seatsOf` in `apps/admin/src/Live.tsx:82` offers four seats when four people play. Only the replay box was missed.\n- **The page cannot tell the two kinds of game apart:** the replay answer holds `matchId`, `seat`, `from`, `steps` and `total`, and the co-op view does not say whether team B are people. Showing four seats every time would be wrong: a computer seat has no steps, so the route answers it with the error `no step 0: this replay has 0`.\n\n## Proposal\n\n1. `get_duos_replay` (`crates/server/src/api/admin.rs`) adds `seats` to its answer: the seats people held, in order, from the existing `DuosMatch::people()`. Seat names only; no player name or id is added.\n2. `DuosReplayPage` in `apps/admin/src/types.ts` gains `seats`, and `adoptDuosSeats` takes the seats from the first answer instead of the fixed two.\n3. The replay box is labeled `A finished 1v1 match's id` although it opens co-op games too. Change it to `A finished match's id`.\n4. Amend R7676001 with the new field.\n\nThe live view, the 1v1 replay, the refusals and the audit rows stay as they are.\n\n## Where it lands\n\n- `crates/server/src/api/admin.rs` and `crates/server/tests/api/admin.rs`\n- `apps/admin/src/Game.tsx`, `apps/admin/src/Live.tsx`, `apps/admin/src/types.ts`, `apps/admin/src/test/canned.ts` and `apps/admin/src/Game.test.tsx`\n- `apps/admin/README.md`, `crates/server/README.md`\n- `spec/rulings/R7676001.md`; SPEC \u00a713\n\n## Acceptance criteria\n\n- [ ] A finished 2v2's replay answer lists `a1`, `a2`, `b1` and `b2`; a finished game against the AI team lists `a1` and `a2`.\n- [ ] For a finished 2v2, `?seat=b1` answers the same steps that player's own replay shows.\n- [ ] The page shows four seat buttons for a 2v2, and pressing B1 reads `seat=b1`.\n- [ ] The page still shows two for a game against the AI team.\n- [ ] A dev who held a seat in the game is still refused, and each seat opened still writes its own audit row.\n- [ ] The existing R7676000 and R7676001 tests pass, changed only where the canned answer gains the field.\n\n## Size and risks\n\nSmall: one field on an admin-only answer, a few lines on the page, and tests on both sides. No migration, and nothing a player's client reads. If the page is deployed before the server, `seats` is missing from the answer, so the page should fall back to today's two seats.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: Game.tsx:84 always takes the first two co-op seats, while steps_for (duos/engine.rs:211) folds every person's seat and Live.tsx:82 already offers four. Keep it to one `seats` field from DuosMatch::people(), falling back to two when it is missing, and the label fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8882: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T04:23:39Z",
+    "claimed_at": "2026-12-23T04:35:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8839 is held for `claude-1` until 23:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
