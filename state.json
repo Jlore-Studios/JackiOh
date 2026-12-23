@@ -42934,6 +42934,13 @@
     "8974": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T18:22:43Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 1 (engine rules): it changes summon placement, death collection, the destroyed event and the state hash in crates/engine/src/"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
