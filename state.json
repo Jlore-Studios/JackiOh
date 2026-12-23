@@ -38899,6 +38899,13 @@
     "8891": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T06:16:49Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: a client-only change to one component (InviteList) reusing usePolled, plus its tests, comments and a ruling note; about 10 files, no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
