@@ -39742,6 +39742,13 @@
     "8906": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T07:22:50Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 1, engine rules: the change edits how in-hand growth is read in crates/engine/src/hand_growth.rs, and adds a static flag in script.rs and fuse.rs so old replays keep the old growth"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
