@@ -291,13 +291,14 @@ pub async fn bind_seats(
     Ok(())
 }
 
-/// R7862009: every token binding of `match_id`, its series' when it is a game of one.
+/// R7862009: every token binding of `match_id`, its series' when it is a game of one, in play or ended
+/// (R8983000: an ended series' game still names the token that played it).
 pub async fn bindings_of(tx: &mut Tx<'_>, match_id: &str) -> Result<Vec<PeopleSeatRow>, StoreError> {
     let direct = tx.bot_people_seats_of_match(match_id).await?;
     if !direct.is_empty() {
         return Ok(direct);
     }
-    match tx.series_by_match(match_id).await? {
+    match tx.series_with_game(match_id).await? {
         Some(series) => tx.bot_people_seats_of_series(&series.id).await,
         None => Ok(Vec::new()),
     }
@@ -349,13 +350,16 @@ pub async fn get_match(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// R7862004: every live token's season row on `ladder` as a standing beside people's (`bot` false: a token
 /// counts toward the percentiles and Jlorious as a person does; `banned` its owner's ban, R3290000), and the
-/// rows behind them.
+/// rows behind them. With `minimum`, only the rows at that ladder position or higher.
 pub async fn token_standings(
     tx: &mut Tx<'_>,
     season_id: &str,
     ladder: Ladder,
+    minimum: Option<i32>,
 ) -> Result<(Vec<SeasonStanding>, Vec<PeopleStanding>), StoreError> {
-    let rows = tx.bot_people_standings(season_id, ladder, now_ms()).await?;
+    let rows = tx
+        .bot_people_standings(season_id, ladder, now_ms(), minimum)
+        .await?;
     let standings = rows
         .iter()
         .map(|row| SeasonStanding {
@@ -412,7 +416,7 @@ pub async fn get_rank(app: &Arc<App>, req: Req) -> ApiResult {
     let mut standings = tx
         .ranked_standings_subset(&season_id, ladder, &[], jlorious_floor())
         .await?;
-    let (tokens, _) = token_standings(&mut tx, &season_id, ladder).await?;
+    let (tokens, _) = token_standings(&mut tx, &season_id, ladder, Some(jlorious_floor())).await?;
     standings.extend(tokens);
     let row = tx.bot_people_rank_get(&season_id, ladder, &token_id).await?;
     tx.commit().await?;

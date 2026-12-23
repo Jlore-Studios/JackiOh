@@ -16733,7 +16733,7 @@ mod r7862000_bot_people {
             "{}",
             harness.name
         );
-        let standings = q!(harness, bot_people_standings(season, Ladder::Random, now_ms()));
+        let standings = q!(harness, bot_people_standings(season, Ladder::Random, now_ms(), None));
         let shown: Vec<(String, String, Option<f64>)> = standings
             .iter()
             .map(|row| (row.row.rank.profile_id.clone(), row.token_name.clone(), row.rating))
@@ -16744,6 +16744,21 @@ mod r7862000_bot_people {
             "{}: a live token's row, its name and rating",
             harness.name
         );
+
+        // R8983000: with a minimum position, a row below it or still placing is left out, one at it kept.
+        let floor = 30;
+        let listed_at = |ladder: Option<i32>| {
+            let mut row = rank(&live, &owner.id);
+            row.rank.ladder = ladder;
+            row
+        };
+        for (held, kept) in [(None, false), (Some(floor - 1), false), (Some(floor), true)] {
+            q!(harness, bot_people_rank_put(&listed_at(held)));
+            let above = q!(harness, bot_people_standings(season, Ladder::Random, now_ms(), Some(floor)));
+            assert_eq!(above.len(), usize::from(kept), "{}: at {held:?}", harness.name);
+            let all = q!(harness, bot_people_standings(season, Ladder::Random, now_ms(), None));
+            assert_eq!(all.len(), 1, "{}: with no minimum, {held:?}", harness.name);
+        }
     }
 
     async fn r7862007_one_report_per_match_and_reporter_and_its_objection(harness: &StoreHarness) {
