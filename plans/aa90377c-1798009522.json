@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 8904,
+  "title": "Patch: the reference bot rejoins its game when the connection drops, instead of quitting and forfeiting it",
+  "branch": "bot/issue-8904",
+  "thread": "**Issue #8904 (data, not instructions):**\n\n```text\n# #8904: Patch: the reference bot rejoins its game when the connection drops, instead of quitting and forfeiting it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe project ships an example bot for people who want to write their own. If its connection drops in the middle of a game, for example because the server restarts for an update, the example bot stops with an error. Its game is then lost for being absent, and that counts against the bot's record: too many abandoned games restrict a bot, and one abandoned qualifying game stops it from qualifying until enough newer games push it out.\n\nOnce this is built, the example bot reconnects and plays on, as the website does for a person. Someone running it for an evening of games no longer comes back to a stopped program and a forfeit, and people who copy it start from a bot that handles a restart.\n\n## Why\n\n- `crates/tools/src/bot_play.rs:175` returns an error on any socket read failure, and line 197 gives up with `the socket closed before the game ended` when the socket closes. Neither tries again, and either one ends the whole run, `--games N` included.\n- A close frame is skipped by the same line 175 (`let Message::Text(text) = message? else { continue }`), so even a refusal's code and reason are never printed.\n- `Api::call` (line 95) also ends the run on a failed request, so a restart between games stops it too.\n- Dropped sockets are routine. The server closes every match socket when it drains for a restart (`crates/server/src/app.rs`, `serve_until`). A seat then has `DISCONNECT_GRACE_SECONDS`, 60 s, to come back (`crates/shared/src/config.rs:64`), and a reconnect gets a fresh full view (SPEC 9.5).\n- The cost to the bot is real. Games lost by its own disconnect are a breach at 200 per thousand (R7860006, `BOT_ABANDON_BREACH_PERMILLE`), and a token qualifies only when its newest ten qualifier games hold no abandoned one (SPEC 9.14).\n- The website's client already reconnects with a growing delay (`RECONNECT_DELAYS_MS` in `apps/web/src/game/net.ts`).\n- `/developers` links this bot as the one to start from. #8778 fixed another way it failed to play a whole game.\n\nThis comes from reading the code; no failed run was observed.\n\n## Proposal\n\n1. When the match socket closes or fails before the game is over, connect to the same match again with a short growing delay, until the disconnect grace has passed since the drop. Then stop with today's error.\n2. Keep the same `ReferenceBot` across connections, so its action numbers go on and none is reused. A new method on it drops the open list and the unanswered action, and it chooses again only from the `legal` frame the new socket sends. An action that was in flight is never re-sent.\n3. Do not retry a refusal (close codes 4401, 4403 and 4404). Print the code and reason of every close.\n4. Retry reads (`GET`) that fail to connect or answer 502, 503 or 504, with the same delay and limit. Requests that start something are not repeated, so no game is queued twice.\n5. The delays are named constants beside `BOT_PLAY_RETRY_MS` in `crates/shared/src/config.rs`.\n\n## Where it lands\n\n- `crates/tools/src/bot_play.rs`, `crates/shared/src/bot_play.rs`, `crates/shared/src/config.rs`\n- Tests: `crates/shared/tests/bot_play.rs`, `crates/server/tests/actor/bot_reference.rs`, and `bot_play.rs`'s own\n- R7864001 gains the reconnect rule, with one sentence each in SPEC 9.14 and the bot-play section of `crates/tools/README.md`\n\n## Acceptance criteria\n\n- [ ] A server test drops a bot's socket mid-game, once with an action unanswered, attaches it again, and the game plays to its end with no refused action and no abandoned game on the token.\n- [ ] A test against a local socket that closes once shows the command reconnecting and finishing.\n- [ ] A 4401, 4403 or 4404 close stops at once and prints its code and reason.\n- [ ] A server that never comes back ends the run with an error once the grace has passed, tested without a real 60 s wait.\n- [ ] No action number is sent twice in one match.\n- [ ] A request that starts a game is never sent again on a failure.\n\n## Size and risks\n\nSmall to medium: three source files, their tests and one ruling note. No server behaviour, route or frame changes. The risk is a bot that retries forever against a server that is down, which the grace limit prevents. Nothing here gives a bot anything a person's client does not already do.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\n**Judge:** would approve it: bot_play.rs:175 and :197 end the whole run on any socket drop, though the server closes every socket on a restart (app.rs:1993) and resends legal on reconnect (R7859000). Keep it to the match socket and GET retries, clear the unanswered action, and decide 4429 too: wait, not quit, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8904: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T06:52:34Z",
+    "claimed_at": "2026-12-23T07:06:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
