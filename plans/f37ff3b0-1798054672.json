@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 8988,
+  "title": "Patch: the Chinese dictionary drops the hundreds of sentences the game no longer says",
+  "branch": "bot/issue-8988",
+  "thread": "**Issue #8988 (data, not instructions):**\n\n```text\n# #8988: Patch: the Chinese dictionary drops the hundreds of sentences the game no longer says\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game's Chinese text is one file that every Chinese reader downloads. When an English sentence is reworded or a screen is removed, its old Chinese line is meant to go too, but many were left behind. Whole screens that no longer exist are still in there, such as the old room screen, a daily test-run page, an earlier card-effect editor and past versions of the tutorial.\n\nThis removes the lines nothing uses. Nobody sees a different word. Chinese readers download a smaller file, and anyone editing the translations has fewer dead lines to read past.\n\n## Why\n\n- The rule exists: `apps/web/WRITING.md:59` says to reword the English, rename its key and 'drop the old key'. The tests check only the other direction, that every sentence has an entry (`apps/web/src/i18n/i18n.test.ts:593` and `:605`), so leftovers pile up unseen.\n- I compared all 5,389 keys of `apps/web/src/i18n/zh-CN.json` with the text of the client, the engine, the server and the card scripts, counting sentences assembled from templates as used:\n  - 476 keys matched nothing, when a template had to supply at least 45% of the sentence's letters.\n  - 172 still matched nothing when a template with a single matching word counted.\n  - The true number lies between, and the build settles each key.\n- Hand-checked examples found only in the dictionary: 'Finished runs that passed' (its tab was removed in #1973), 'Give a keyword', 'Watch the board: nothing to do right now.', 'Unit or hero?', 'New stock on turn {turn}'.\n- Measured without whitespace, removing 476 keys takes the file from 127.8 KB to 110.4 KB gzipped. Removing only the 172 gives 124.3 KB.\n- A key with a `{name}` in it is also a pattern that finished English sentences are tried against (`patternsOf` and `matched` in `i18n.ts`). 128 of the 476 are such patterns, so leftovers add work to each new sentence and could catch one they weren't written for.\n\n## Proposal\n\n- Rebuild the list with a throwaway script: a key is unused when no source holds it as a literal, a joined string or JSON text, no template can produce it, and no table or server list feeds it.\n- Settle the doubtful ones by hand before removing any. Quest titles ('Play 3 Traps'), per-keyword and per-set sentences, lane names and validator messages are put together at run time and must stay unless their source is shown to be gone.\n- Remove the unused keys and change nothing else in the file.\n- Add no new check. A scan that recognizes assembled sentences would be slow and would raise false alarms on every later rewording.\n\n## Where it lands\n\n- `apps/web/src/i18n/zh-CN.json`\n- Any test that uses a removed sentence only as sample text\n- No SPEC section or ruling changes (R711000 stands)\n\n## Acceptance criteria\n\n- [ ] The pull request lists the removed keys by the screen or feature they belonged to, and the doubtful ones it kept with the reason.\n- [ ] Every removed key appears in no source under `apps/`, `crates/` or `packages/`, and no template there produces it.\n- [ ] The diff of `zh-CN.json` only deletes lines, apart from a trailing comma.\n- [ ] The `i18n` tests and the web's tests that switch to Chinese pass with no assertion weakened.\n- [ ] The pull request states the built dictionary chunk's gzipped size before and after.\n\n## Size and risks\n\nMedium in lines, simple in kind: one data file. The risk is removing a sentence that is put together at run time, which would then show in English to a Chinese reader, so when in doubt a key stays. Open pull requests that add Chinese lines (#8979, #8957) may touch neighboring lines, so build this after they merge.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: WRITING.md:59 says to drop old keys, and a rough scan found about 500 of zh-CN.json's 5,389 keys in no non-test source; all five cited examples are only there. Keep any key in doubt, add no check, leave crates/shared's own dictionary alone, build after #8979 and #8957, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8988: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T19:30:26Z",
+    "claimed_at": "2026-12-23T19:38:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
