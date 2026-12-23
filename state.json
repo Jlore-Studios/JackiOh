@@ -38031,11 +38031,6 @@
       "asks": [],
       "audit_tier": "",
       "died": 0,
-      "escalated": {
-        "at": "2026-12-23T11:43:31Z",
-        "consult": true,
-        "why": "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled; `claude-1` (claude, opus) rejected it: `crates/server/src/bot_api/account.rs:162`: BC13 is a server mismatch that the change itself found, but it was neither fixed nor tested. The issue says a mismatc"
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
