@@ -800,7 +800,9 @@ table. So the read files each row as it arrives (`StatsTotalsQuery::cards`, R496
 run (`api::stats::snapshot_filing`) still outgrew production's 4 GiB by 2026-12-16 (#7748), so the snapshot
 reads the records first and folds each card's totals into its window at the build and the one before,
 each under its first version (`api::stats::window_folds`, `CardRows::Folds`, R7748000), and drops the rest;
-any other patch reads its own two windows folded the same way when asked, and the play rates keep one
+any other patch reads its own two windows folded the same way when asked (its own window alone for a live or
+development read, which never falls back, and a live one takes no card total off the statistics files,
+R8340004), and the play rates keep one
 total per card and key. Only the play versions' table and the Hall of Fame read every version's rows, each
 deck card's held as one total per play version cut at the newest major alone (R8714000), and only
 when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
