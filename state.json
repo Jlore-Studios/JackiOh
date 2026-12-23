@@ -40022,9 +40022,11 @@
         "by": "`claude` (strong)",
         "sha": "bd0899593419673da2fdd9621d9322f66a35447f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T05:32:07Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-23T07:25:22Z",
         "family": "claude",
@@ -40034,6 +40036,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; git diff 8cf3feecae25b8343b465ca8a41ecf1c0e1ea474...HEAD\", \"description\": \"Read notes and branch diff\"}\n- said: The only finding is four web tests that timed out, in two Almanac files that don't look connected to the chat. I'll check whether that's true by running them on their own.\n- Bash: {\"command\": \"echo \\\"- pass 2: checking the 4 Almanac timeouts: run both files alone (builds WASM)\\\" >> .bot-notes.md; nproc; free -g; sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; echo wasm $?; pnpm \u2026\n- said: Both files pass alone. Next I'll get the time for each test and check whether these pages import either of the files the branch changed.\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/routes/almanac-preview-stinkyscapeplus.test.tsx apps/web/src/routes/cardText.test.tsx --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u\u2026\n- said: Run alone, each of the heavy tests takes 15\u201320 s of its 30 s limit, so a busy runner could push them over. To confirm that, I'll run the exact gate command that failed.\n- Bash: {\"command\": \"echo \\\"- files pass alone (15-20s each of 30s cap). Running the exact gate command in background\\\" >> .bot-notes.md; (sh scripts/build-wasm.sh && pnpm exec vitest run --project web --cha\u2026\n- Bash: {\"command\": \"git log --oneline origin/main -5; git rev-parse origin/main; grep -rn \\\"idle\\\\b\\\\|/idle\\\\.ts\\\\|from \\\\\\\"\\\\.\\\\./game/idle\\\\|from \\\\\\\"\\\\./idle\\\" apps/web/src --include=*.ts --include=*.tsx\u2026\n- Bash: {\"command\": \"while ! grep -q \\\"^exit \\\" /tmp/gate.log; do sleep 10; done; grep -E \\\"Test Files|^ +.*Tests +|Duration|FAIL|Test timed out|^exit \\\" /tmp/gate.log | tail -30; uptime\", \"description\": \"Wa\u2026\n- Bash: {\"command\": \"wc -l /tmp/gate.log; grep -E \\\"Test Files|Duration|Test timed out|FAIL|^exit \\\" /tmp/gate.log | head -30; grep -cE \\\"\\u2713|\\u2714\\\" /tmp/gate.log; uptime; ps aux --sort=-%cpu | head -8 \u2026\n- Bash: {\"command\": \"cat /tmp/gate.log | cut -c1-200\", \"description\": \"Show gate log so far\"}\n- Bash: {\"command\": \"sleep 570; grep -E \\\"Test Files|^ +.*Tests +|Duration|FAIL|Test timed out|^exit \\\" /tmp/gate.log | tail -30; uptime\", \"description\": \"Wait for gate run to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- gate exit 0 (288 files, 6542 pass): timeouts did not reproduce, no code change. Re-checking new tests on old ChatPanel.tsx (file restored after), typecheck, eslint\\\" >> .bot-not\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (pass 2, done)\\n- Only finding: web tests gate, 4 Almanac timeouts. Did not reproduce: files pass alone, exact gate command exit 0 (288 files, 65\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a chat you scrolled up in stays where you are reading when a message arrives\"} --> A chat you have scrolled up in now stays where you are reading when your friend writes. A reader at the end still sees new messages scroll into view, and sending a messag\u2026"
       },
+      "interruptions": 0,
       "issue": 8887,
       "kind": "review",
       "live": "reviewing",
