@@ -2192,7 +2192,8 @@ pub struct GameState {
     pub generators: IndexMap<String, String>,
     /// R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
     /// (§9.11) and, R8748000, the views of the seats that could read it (`CardView.maker`): unread by rules,
-    /// unhashed (`replay::hash_state`), dropped by AI redaction.
+    /// unhashed (`replay::hash_state`; `duos_hash` drops the readers), kept by AI redaction only where the seat is
+    /// told it.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, MakerRecord>>", optional))]
     pub makers: IndexMap<String, MakerRecord>,

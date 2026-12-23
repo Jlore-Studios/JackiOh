@@ -2978,3 +2978,25 @@ fn r4831000_a_duos_seats_starting_health_is_its_own_hp_spent_or_not() {
     .unwrap();
     assert_eq!(stored.own_start, None);
 }
+
+/// R8748000: the readers of a Created card's maker are a view's alone, so they move no Duos hash, as the
+/// makers themselves (hashed since R4672001) still do.
+#[test]
+fn r8748000_a_makers_readers_move_no_duos_hash() {
+    let mut state = begun("r8748000-duos");
+    let record = |readers| MakerRecord {
+        card: NOOP.to_string(),
+        radiant: false,
+        readers,
+    };
+    state.duels[0]
+        .makers
+        .insert("made-1".to_string(), record(Vec::new()));
+    let bare = duos_hash(&state);
+    state.duels[0]
+        .makers
+        .insert("made-1".to_string(), record(vec![P1, P2]));
+    assert_eq!(duos_hash(&state), bare);
+    state.duels[0].makers.clear();
+    assert_ne!(duos_hash(&state), bare, "the maker itself still hashes");
+}

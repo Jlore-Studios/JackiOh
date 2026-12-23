@@ -326,28 +326,30 @@ mod redact_b9 {
         );
     }
 
-    /// R4672001: the Created cards' makers are the game record's and the views' (R8748000): redact drops every one
+    /// R4672001: a Created card's maker would name what made a hidden card, so redact drops it; R8748000: it keeps
+    /// one the seat's views name, a card the seat reads whose maker it could read
     #[test]
-    fn r4672001_redact_drops_every_maker() {
+    fn r4672001_redact_drops_every_maker_the_seat_is_not_told() {
         let (a, _) = pair();
         let hidden = a.players[PlayerId::P2].hand[0].id.clone();
         let own = a.players[AI].hand[0].id.clone();
-        let mut made = a.clone();
-        for (id, card) in [(own, "core-019"), (hidden, "core-011")] {
-            made.makers.insert(
-                id,
-                MakerRecord {
-                    card: card.to_string(),
-                    radiant: false,
-                    readers: vec![AI],
-                },
-            );
-        }
+        let unseen = a.players[AI].hand[1].id.clone();
+        let record = |card: &str, readers| MakerRecord {
+            card: card.to_string(),
+            radiant: false,
+            readers,
+        };
+        let mut told = a.clone();
+        told.makers.insert(own.clone(), record("core-019", vec![AI]));
+        let mut made = told.clone();
+        made.makers.insert(hidden, record("core-011", vec![AI]));
+        made.makers
+            .insert(unseen, record("core-011", vec![AI.opponent()]));
         let public = redact(&made, AI);
-        assert!(public.makers.is_empty());
+        assert_eq!(public.makers.keys().collect::<Vec<_>>(), vec![&own]);
         assert_eq!(
             serde_json::to_value(&public).expect("serializable"),
-            serde_json::to_value(redact(&a, AI)).expect("serializable")
+            serde_json::to_value(redact(&told, AI)).expect("serializable")
         );
     }
 

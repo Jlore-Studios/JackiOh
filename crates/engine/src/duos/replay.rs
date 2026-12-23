@@ -33,12 +33,19 @@ pub fn duos_hash(state: &DuosState) -> String {
         Ok(value) => value,
         Err(error) => panic!("duos_hash: a DuosState did not serialize: {error}"),
     };
-    // R8517000: causes never move a hash.
     if let Some(Value::Array(duels)) = value.get_mut("duels") {
-        let duels = duels.iter_mut().filter_map(|duel| duel.get_mut("applied"));
-        for entries in duels.filter_map(Value::as_array_mut) {
-            for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
-                entry.remove("causes");
+        for duel in duels.iter_mut() {
+            // R8517000: causes never move a hash.
+            if let Some(Value::Array(entries)) = duel.get_mut("applied") {
+                for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+                    entry.remove("causes");
+                }
+            }
+            // R8748000: nor do the readers of a Created card's maker, which only a view reads.
+            if let Some(Value::Object(makers)) = duel.get_mut("makers") {
+                for maker in makers.values_mut().filter_map(Value::as_object_mut) {
+                    maker.remove("readers");
+                }
             }
         }
     }
