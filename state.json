@@ -67984,6 +67984,10 @@
       "8948": {
         "at": "2026-12-23T14:00:40Z",
         "why": "Confirmed: assault.css:136 comes after and undoes the phone rule at line 97, and tavern.css:129's 440 px cap beats line 9's 64rem (Chrome gives a 440 px panel at 1440). AssaultPage.tsx never resets page scroll as DungeonPage.tsx:25 does. Leave #8812's list scroll alone."
+      },
+      "8949": {
+        "at": "2026-12-23T14:00:43Z",
+        "why": "Confirmed against R711000: sandbox.ts:24, SandboxPanel.tsx:60 and 87, StarshipPieces.tsx:36 and fx/starship.ts:720 read the English def.name. Reuse readerName and filters.ts's readerWords; touch patches/diff.ts:193 only if the client shows it, and keep the GitHub text English."
       }
     },
     "auto_approved": [
