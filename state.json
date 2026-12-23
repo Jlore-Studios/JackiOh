@@ -37376,6 +37376,8 @@
       }
     },
     "8837": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T00:16:38Z",
@@ -37389,8 +37391,11 @@
         "trail": "s; grep -rn \\\"game\\\" crates/shared/src/host/practice/host.rs | head -40\", \"description\": \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808; cat spec/rulings/R768.md; sed -n '/^---$/,$p' spec/rulings/R5125000.md; cat spec/rulings/R668.md spec/rulings/R0668.md 2>/dev/null; ls spec/pen\u2026\n- Grep: {\"pattern\": \"R768|R5125000|kept for (its )?replay|finished game is kept|games? (is|are) kept\", \"path\": \"spec/09-architecture/9.9-practice-ai.md\", \"output_mode\": \"content\", \"-o\": false}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808; grep -n \\\"saveStore\\\\|R768\\\\|src/test\\\\|writeReplays\\\\|test/fixtures\\\" apps/web/README.md | cut -c1-600; ls apps/web/src/test; grep -rn \\\"write\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808; cat spec/rulings/R0768.md; grep -o \\\"[^.]*\\\\(R768\\\\|R5125000\\\\)[^.]*\\\\.\\\" spec/09-architecture/9.9-practice-ai.md; sed -n 685,700p apps/web/REA\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808/apps/web/src; grep -rn \\\"\\\\.replay\\\\b\\\\|replay?\\\\.game\\\\|snapshot\\\\.replay\\\\|shareOnOpen\\\\|ReplayOpening\\\\|request({ type: \\\\\\\"replay\\\" --includ\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808/apps/web/src; sed -n 975,1010p routes/practice.tsx; sed -n 1140,1180p routes/practice.tsx; grep -n \\\"watching\\\\b\\\\|setWatching\\\\|dispose\\\" route\u2026\n- said: Confirmed: the result dialog uses `controller.replaySource`, the same worker that ran the game, so the tab's memory must keep the machine's number. The plan holds; writing the code now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808 && cp apps/web/src/practice/saveStore.ts /tmp/saveStore.orig.ts && cp apps/web/src/practice/driver.ts /tmp/driver.orig.ts && cat > /tmp/edit.py \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808/apps/web/src; cat practice/host.ts; grep -n \\\"replaySource\\\" -A12 practice/client.ts | head -30\", \"description\": \"Read the practice host\"}\n- said: Now the shared fake, with transactions queued per database, a request after commit throwing (so a `put` issued too late fails the tests), and a switch to make `put` throw.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8808/apps/web/src/test/fakeIndexedDb.ts\", \"content\": \"// A minimal IndexedDB fake (jsdom has none). Every factory call shares one database, as a brows\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8808 && cat > /tmp/edit2.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path); s = p.read_text()\\n assert s.count(old) == 1,\u2026\n- said: 22 tests pass. Now checking the two-tab test fails against the old store and driver.\n- Bash: {\"command\": \"cp apps/web/src/practice/saveStore.ts /tmp/saveStore.new.ts && cp apps/web/src/practice/driver.ts /tmp/driver.new.ts && cp /tmp/saveStore.orig.ts apps/web/src/practice/saveStore.ts && cp\u2026\n- said: It fails on the old code for the right reason: only tab B's game survives and tab A's is lost. Fix restored. Now the ruling, the \u00a79.9 link, the pending paragraph and the README.\n- Bash: {\"command\": \"cargo jackioh spec next 8808 2>&1 | tail -2; grep -rliw 'tabs\\\\?' spec/rulings | xargs grep -m1 '^title:' | head -20; grep -n \\\"An Infinite Assault fight is kept with them\\\" spec/09-arch\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8808/spec/rulings/R8808000.md\", \"content\": \"---\\nid: R8808000\\ntitle: \\\"Finished games kept from two tabs are both kept (issue #8808)\\\"\\ncards: \\\"\\u00\u2026\n- Bash: {\"command\": \"cat > /tmp/edit3.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path); s = p.read_text()\\n assert s.count(old) == 1, (path, old)\\n p.write_text(s.replace(old, ne\u2026\n- said: The README sentence reads awkwardly, so I'm tidying it, then running the spec check, typecheck, lint and the related web tests.\n- Bash: {\"command\": \"cat > /tmp/edit4.py <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/README.md\\\"); s = p.read_text()\\nold = \\\"\\\"\\\" catalog version, final hash and a summary to what is stored, the ne\u2026\n- Bash: {\"command\": \"git show --stat --format='%h %s' 51509a825 | head -30; ls crates/cards/patches/pending 2>/dev/null | head; git log --format='%h %s' -6 -- crates/cards/patches/pending\", \"description\": \"C\u2026\n- Bash: {\"command\": \"git add -N . && timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \u2026\n- said: All checks pass, including the 1965 related web tests. A recent client-only `Patch:` commit also added a patch-notes fragment, so I'm checking whether this change needs one.\n- Bash: {\"command\": \"git show 51509a825 -- crates/cards/patches/pending; grep -n -i \\\"fragment\\\\|patch notes\\\\|pending/\\\" docs/issues-and-patches.md | head -30; ls crates/cards/patches/pending crates/cards/p\u2026\n- Bash: {\"command\": \"sed -n 115,135p docs/issues-and-patches.md; sed -n 178,190p docs/issues-and-patches.md; sed -n 323,332p docs/issues-and-patches.md; sed -n 372,400p docs/issues-and-patches.md; cargo jack\u2026\n- said: The docs say a change that ships no card data and doesn't change how cards look takes no fragment. Confirming with the classifier CI runs.\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -20; git diff --stat HEAD; sh scripts/ci-scope.sh 2>&1 | head -20\", \"description\": \"Run the classifier's claims check\", \"ti\u2026\n- said: Classifier says `Internal` and the claims check passes, so no fragment. Updating the notes file to finish.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\".bot-notes.md\\\"); s = p.read_text()\\nstate = \\\"\\\"\\\"## State\\n\\n- DONE (build pass 1, sonnet): the plan is built as written, no de\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one\"} --> A finished practice game or Infinite Assault fight is now added to the list stored on the device, instead of replacing that list with the tab's own c\u2026"
       },
       "issue": 8808,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T00:51:41Z",
         "from_run": "51206417668",
         "gates": [
           {
@@ -37515,7 +37520,11 @@
         "source": "build",
         "until": "2026-12-23T01:20:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T00:50:34Z",
+      "run_id": "pending:a6293e29-1797987074",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17611829272,
@@ -37533,6 +37542,9 @@
         "provider": "claude-6",
         "run": "51206417668"
       },
+      "started_at": "2026-12-23T00:51:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37546,9 +37558,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T00:45:55Z",
+    "at": "2026-12-23T00:51:41Z",
     "url": "",
-    "what": "spot-check #8831 on claude-8"
+    "what": "review #8837 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T00:47:55Z",
