@@ -65132,7 +65132,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8886": {
+        "at": "2026-12-23T05:03:27Z",
+        "why": "Confirmed: stats.tsx:2429 and :2631 and RunningPanel.tsx:306 mount every row, and the catalog has 1,499 non-token cards. Do the grids first, with rows of one height and RunningPanel's onNeed still firing as rows mount; window the Table only if the measurement supports it."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
