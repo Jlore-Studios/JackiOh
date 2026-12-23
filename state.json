@@ -38428,7 +38428,7 @@
       }
     },
     "8884": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 0,
@@ -38467,22 +38467,23 @@
       },
       "interruptions": 0,
       "issue": 8845,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-23T06:25:39Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51265862620",
+      "run_id": "pending:944e3a2e-1798015362",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1420,
-      "started_at": "2026-12-23T06:26:52Z",
+      "started_at": "2026-12-23T08:43:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -40113,9 +40114,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T08:38:40Z",
+    "at": "2026-12-23T08:43:18Z",
     "url": "",
-    "what": "revise #8839 on claude-3"
+    "what": "spot-check #8884 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T08:28:34Z",
@@ -66511,7 +66512,15 @@
         "n": 1420,
         "pr": 8884,
         "queued_at": "2026-12-23T07:59:51Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:944e3a2e-1798015362",
         "sha": "36f8b97ece29802e7c1677371616389758cd163d",
+        "started_at": "2026-12-23T08:43:18Z",
         "status": "queued",
         "title": "Patch: pinning a card to its full-screen inspect on a phone takes a five-second hold",
         "tries": 0
