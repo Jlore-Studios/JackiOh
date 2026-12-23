@@ -43800,7 +43800,16 @@
       "failures": 0,
       "feedback_since": "2026-12-23T19:50:16Z",
       "issue": 8987,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0a1fd774cd91b7f4445b76b6038560cce9320ffe",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
