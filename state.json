@@ -38712,6 +38712,21 @@
         "why": "No line of the rule holds: one client hook, two screens, a kept read and tests in apps/web plus two ruling notes, about 12 files, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8899,
+          8897,
+          8814
+        ],
+        "building": [
+          8814
+        ],
+        "ends": "2026-12-23T08:37:50Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-23T06:37:50Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T05:38:45Z",
