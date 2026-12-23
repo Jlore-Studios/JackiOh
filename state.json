@@ -71707,7 +71707,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-23T17:43:56Z",
     "last_area": "tests",
     "last_run": "2026-12-23T15:37:57Z",
     "provider": null,
