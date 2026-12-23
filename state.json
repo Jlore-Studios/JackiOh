@@ -39592,12 +39592,9 @@
         "behind": [
           8930,
           8919,
-          8894,
-          8906
+          8894
         ],
-        "building": [
-          8906
-        ],
+        "building": [],
         "ends": "2026-12-23T11:38:58Z",
         "paths": [
           "crates/cards/src/scripts/meditative/c021_api_key_fishing.rs",
