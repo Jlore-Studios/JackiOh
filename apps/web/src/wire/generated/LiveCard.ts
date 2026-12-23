@@ -23,7 +23,11 @@ export type LiveCard = { instanceId: string, defId: string, radiant: boolean, ch
 /**
  * R3536005: the card has evolved, or is marked to enter the field evolved.
  */
-evolved?: boolean, createdBy?: string, cost?: number, embiggenCost?: number, fixedX?: number, 
+evolved?: boolean, createdBy?: string, 
+/**
+ * R8748000: `CardView.maker`.
+ */
+maker?: string, cost?: number, embiggenCost?: number, fixedX?: number, 
 /**
  * R5865303, R8566010: `CardView.stamped`, the numbers printed on the card when it was made.
  */
