@@ -41933,6 +41933,7 @@
           }
         ],
         "head": "91b7caa9a6d4172bc2321eca28299c553d18d976",
+        "interruptions": 0,
         "kind": "build",
         "model": "sonnet",
         "provider": "claude-1",
