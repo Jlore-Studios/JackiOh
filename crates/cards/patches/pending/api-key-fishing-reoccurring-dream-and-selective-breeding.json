@@ -1,7 +1,7 @@
 {
   "title": "Patch: API Key Fishing, Reoccurring Dream and Selective Breeding roll with all the Lucky you have, infinite luck included",
   "sources": "#8905",
-  "notes": "API Key Fishing, both Reoccurring Dreams and Selective Breeding roll at the card's net luck (R8905000): player-wide Lucky, infinite luck and, for API Key Fishing and the Breeding, Unlucky count now. API Key Fishing and Selective Breeding call a luck reader, so they join the luck-based pool of VG #105, #170 and #202; games before this fold those three under scripts that draw from the pool without them (R767000). No catalog entry changed.",
+  "notes": "API Key Fishing, both Reoccurring Dreams and Selective Breeding roll at the card's net luck (R8905000): player-wide Lucky, infinite luck and, for API Key Fishing and the Breeding, Unlucky count now. API Key Fishing and Selective Breeding call a luck reader, so they join the luck-based pool of VG #105, #170 and #202; games before this fold those three under scripts that draw from the pool without them (R767000). The plays claimed are the ones `classify` sees diverge; most follow from the pool's new members changing which card a drawer adds. No catalog entry changed.",
   "player": {
     "title": "Lucky reaches every roll",
     "new": [],
@@ -15,5 +15,20 @@
     ]
   },
   "cards": [],
-  "plays": []
+  "plays": [
+    "classicplus-066",
+    "core-023",
+    "core-065",
+    "core-081",
+    "felinorsvshumans-105",
+    "meditative-021",
+    "meditative-036",
+    "stinkyscape-065",
+    "stinkyscape-077",
+    "traininggrounds-049",
+    "vainglorious-069",
+    "vainglorious-105",
+    "vainglorious-170",
+    "vainglorious-202"
+  ]
 }

@@ -42,6 +42,8 @@ import { useSetting } from "../settings/store.ts";
 import type { SeatLoadout } from "./loadouts.ts";
 import type { StarshipLook } from "./art/starshipLooks.ts";
 import { foilFor } from "./frame.ts";
+import { CatalogContext, MatchCardsContext, withMatchDefs } from "../game/catalog.ts";
+import { DORMANT_STARSHIP_ID, isDormantStarship } from "./fused.ts";
 import type { FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, useCardSettings } from "./settings.ts";
 import { localStorageOrNull, readStoredJson, setStored } from "../net/storage.ts";
@@ -814,15 +816,30 @@ export type CosmeticAppearance = {
 };
 
 /**
+ * The card whose picks a face's owner wears: its generator's (R1956001), else its own. A Fuse changes a built
+ * Starship's id, so one in play on the Dormant Starship's hull reads that card's (R8880000); Phantom Shipyard and
+ * the Terminus Starships are other hulls. The fused definition is the match's (R243).
+ */
+function usePickSource(face: FaceModel): string {
+  const catalog = useContext(CatalogContext);
+  const match = useContext(MatchCardsContext);
+  if (face.createdBy != null) return face.createdBy;
+  if (face.starship == null) return face.defId;
+  const lookup = withMatchDefs(catalog, match.defs);
+  return isDormantStarship(face.defId, (id) => lookup?.(id, false)?.def) ? DORMANT_STARSHIP_ID : face.defId;
+}
+
+/**
  * A face's cosmetic attributes: when `worn`, the card's own picks (R1655000) where owned, over its kinds'
- * defaults (R1953001); a Created card's are its generator's (R1956001). Below a `TheirCopy` and not `worn`:
+ * defaults (R1953001); a Created card's are its generator's (R1956001), and a Dormant Starship in play's its
+ * own, whatever is fused into it (R8880000). Below a `TheirCopy` and not `worn`:
  * that seat's picks, all owned (R1834001, R1834004). Rarity rules hold over both; `animatedFoil` stills a
  * foil and a moving finish or border (R1833000). It claims no slot: CardFace or MinionFace combines `animates` with
  * every other moving part of the face and makes one ranked claim (R3340000). Its hooks run on every face, worn or not.
  */
 export function useCosmeticAppearance(face: FaceModel, worn: boolean): CosmeticAppearance {
   const { rarityFoil } = useCardSettings();
-  const source = face.createdBy ?? face.defId;
+  const source = usePickSource(face);
   const card = useCardPicks(source);
   const owned = useContext(OwnershipContext);
   const theirs = useContext(TheirCopyContext);

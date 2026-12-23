@@ -106,7 +106,10 @@ path (`game/boardShown.ts`) takes the navigation away and keeps the screen mount
 panel's button (`FriendsButton`'s `rail`), which opens the panel as the Dialog's drawer down the right edge,
 and the top bar no longer draws it inside the shell. The shell hands the screens a status row
 (`shell/context.ts`'s `useMenuShell`): the live game to go back to, else this tab's queue search with Cancel,
-on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. e2e spec `51` clicks through the
+on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. The shell also holds a
+place in the settings account sync (R634, R8892000) through a reader of its own, keyed on the stored sign-in (`sessionKeyOf`),
+since its `account` is not read again after a sign-in inside the page; `main.tsx`'s `App` times every setting change
+made while no sync runs (`recordSettingsChanges`, `settings/accountSync.ts`). e2e spec `51` clicks through the
 five destinations and closes the drawer each way at every size, and spec `38` runs axe over the shell.
 The shell's column is the page's one `main` landmark, beside its `nav`; `main.tsx` draws a `main` around every
 screen outside the shell, and no screen draws one of its own (R7363000, `src/a11y.test.ts`). A screen whose body
@@ -297,11 +300,12 @@ A menu opens on its last answer (R2125000): `net/readCache.ts` keeps, in tab mem
 menu `GET`, keyed by path (query included) and account (the token's `sub`, so a renewal keeps it). The kept
 reads are `keptPaths` in `net/api.ts` (collection, cosmetics, quests, packs, wallet, tracks, tokens, cosmetic
 packs, decks, leaderboard), `cardStatsPath(options)` for one statistics filter's table (public) and
-`FRIENDS_PATH` in `net/social.ts`. A screen starts its state from `cachedRead` (never an effect's dependency),
+`FRIENDS_PATH` and `SHARED_REPLAYS_PATH` in `net/social.ts`. A screen starts its state from `cachedRead` (never an effect's dependency),
 reads again and takes the new answer; a read that fails behind a kept answer keeps it and says nothing, so a
 skeleton and an error show on a first visit only. A write's answer folds into its entry (`buyPack`, `openPack`,
 `openAllPacks` (its last opening's), `openCosmeticPack`, `buyChase`, both token redemptions, the decks' and trios'
-save, delete, sync (each item that landed) and import, a friend accepted or removed), so a revisit never shows
+save, delete, sync (each item that landed) and import, a friend accepted or removed; a friend removed or blocked
+also takes their replays out of the shared list), so a revisit never shows
 the old value first. `clearSession` empties the cache and the
 first answer kept for another account does too; a reload starts empty. Never kept: a match's, a series',
 a duos room's, a watch's or a replay's reads and anything that is not a `GET` (`getFriends({ keep: false })`
@@ -737,7 +741,8 @@ for work on what a player sees, and nothing else.
 
 Replays (SPEC §9.3, §9.9, R768, R768000) open from three places: `/replays` (`routes/replays.tsx`) lists
 the practice games kept on the device and, signed in, the account's online games a page at a time, a tavern menu like the others with Open replay JSON a button in its page header and each game a card whose answers wrap under its words (R7362001; an account
-that owes the age check or the terms meets the consent screen there first, R970000); the
+that owes the age check or the terms meets the consent screen there first, R970000; closing a replay returns
+to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000); the
 practice result dialog and an online match's result panel offer "Watch the replay" (step 0) and "Share the
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
@@ -846,6 +851,7 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
+shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay stands in for it
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
@@ -1140,7 +1146,8 @@ together/ChatPanel.tsx   a conversation, polled every CHAT_POLL_MS while open an
                          down, and read on its friend's chat push while it is live (R3214000); a message holding
                          this site's room link draws a Join button that navigates in-app (R2094000);
                          a send shows at once, sends go one at a time, a failed one offers Retry and
-                         Discard (R2120000)
+                         Discard (R2120000); a message of another day than today shows its date with its
+                         time (R8893000)
 net/roomLink.ts          R767's room link (/play?room=…&mode=…), R2094000's co-op link
                          (/together?coop=…) and R3730006's lobby link (/lobby/:code): built for the share
                          sheet or the clipboard, read once off the address bar into this tab, through a

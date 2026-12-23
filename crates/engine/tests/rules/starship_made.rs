@@ -1,10 +1,11 @@
-//! R3539000–R3539004 (issue #3539): card-made Starships, per-Starship launch prices, a random launch, a
+//! R3539000–R3539004 (issue #3539), R8846001: card-made Starships, per-Starship launch prices, a random launch, a
 //! whole-board exile and a Starship yard, on `fixtures/starship_made.rs`.
 //!
 //! Hulls arrive by `put`, a real arrival: one written straight into a zone starts no Dormant slumber or
 //! memory, so a 0/0 hull dies in the setup check like any 0/0 Unit.
 
 use jackioh_engine::effects::summon_starships;
+use jackioh_engine::prelude::hull_def_of;
 use jackioh_engine::subsystems::activate::abilities_of;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -243,6 +244,53 @@ fn r3539001_made_starships_never_repeat_until_every_blueprint_is_out() {
     let (first, second, third) = (holding(&s, 3), holding(&s, 2), holding(&s, 4));
     assert_ne!(first, second, "no blueprint repeats until every one is out");
     assert!(third == first || third == second, "the third repeats the round");
+}
+
+/// Two hulls summoned with `lighter` of them on their lighter loadout: (its hull, its pieces) in the order
+/// they landed. `yard_full` is the yard's full loadout; both hulls' lighter one is a cell A alone.
+fn lightened(yard_full: &[&str], lighter: i32) -> [(String, Vec<String>); 2] {
+    let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+    apply(
+        &mut s,
+        summon_starships(json_as(json!({
+            "blueprints": [
+                { "defId": sealed.id, "pieces": [cell_a.id, cell_b.id], "lighter": [cell_a.id] },
+                { "defId": yard.id, "pieces": yard_full, "lighter": [cell_a.id] },
+            ],
+            "count": 2,
+            "lighter": lighter,
+        }))),
+        P1,
+    );
+    [3, 2].map(|lane| {
+        let ship = s
+            .backrow(P1, lane)
+            .unwrap_or_else(|| panic!("a made Starship stands in backrow lane {lane}"));
+        (hull_def_of(s.state(), &ship.def_id), piece_defs(&ship))
+    })
+}
+
+#[test]
+fn r8846001_only_the_weakest_made_starships_come_on_their_lighter_loadout() {
+    let full = [cell_b.id.as_str(), cell_b.id.as_str(), cell_a.id.as_str()];
+    for (made, pieces) in lightened(&full, 1) {
+        let wanted = if made == sealed.id { 1 } else { full.len() };
+        assert_eq!(pieces.len(), wanted, "{made}: (2) of pieces is weaker than (3)");
+    }
+    assert!(
+        lightened(&full, 0).iter().all(|(_, pieces)| pieces.len() > 1),
+        "none asked for, none lighter"
+    );
+    assert!(
+        lightened(&full, 5).iter().all(|(_, pieces)| pieces.len() == 1),
+        "more asked for than there are: every one"
+    );
+}
+
+#[test]
+fn r8846001_a_tie_for_weakest_goes_to_the_starship_summoned_first() {
+    let [first, second] = lightened(&[cell_b.id.as_str(), cell_a.id.as_str()], 1);
+    assert_eq!((first.1.len(), second.1.len()), (1, 2));
 }
 
 #[test]

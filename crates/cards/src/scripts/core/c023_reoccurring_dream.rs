@@ -1,8 +1,8 @@
-//! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000, R8905000).
+//! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000, R8846004, R8905000).
 //! The Radiant face restates the roll only, so it keeps the return (§8). The roll is one seeded draw
 //! (R60), rolled at the card's net luck (`lucky_on`) plus its controller's Luck (R987, R8905000); the kept
 //! scripts roll the face's fixed Lucky plus any given, less its Unlucky (R5414000, R6554000). The return
-//! runs in §2.2's cleanup (R68, §10.5).
+//! runs in §2.2's cleanup (R68, §10.5). Its 18% is its own (R8846004).
 
 use jackioh_engine::prelude::*;
 
@@ -219,18 +219,18 @@ mod tests {
         fn r1748003_chance_moves_with_a_buff_or_a_nerf() {
             crate::register_all();
             let mut s = dream_in("dream-tuned", false, &OTHERS);
-            assert_eq!(crate::upgrade_number(&mut s, DREAM, "chance"), 40);
+            assert_eq!(crate::upgrade_number(&mut s, DREAM, "chance"), 28);
             let mut s = dream_in("dream-tuned", false, &OTHERS);
-            assert_eq!(crate::degrade_number(&mut s, DREAM, "chance"), 20);
-            // Seven Buffs take it to its bound of 100: every roll hits.
-            assert!(SEEDS.iter().all(|seed| radiants_buffed(seed, 7) == 1));
+            assert_eq!(crate::degrade_number(&mut s, DREAM, "chance"), 8);
+            // Nine Buffs reach its bound of 100.
+            assert!(SEEDS.iter().all(|seed| radiants_buffed(seed, 9) == 1));
         }
 
         #[test]
         fn r1748003_r767000_the_v0_4_4b_kept_script_keeps_its_printed_chance() {
             crate::under_kept(DREAM, super::super::script_v0_4_4b(), || {
                 // The kept script rolls its printed 30% whatever the Buffs, so some seed misses and some hits.
-                let rolls: Vec<usize> = SEEDS.iter().map(|seed| radiants_buffed(seed, 7)).collect();
+                let rolls: Vec<usize> = SEEDS.iter().map(|seed| radiants_buffed(seed, 9)).collect();
                 assert!(rolls.contains(&0));
                 assert!(rolls.contains(&1));
             });
@@ -272,7 +272,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r60_the_30_roll_gates_it_and_a_hit_makes_exactly_one_hand_card_radiant() {
+            fn r60_the_18_roll_gates_it_and_a_hit_makes_exactly_one_hand_card_radiant() {
                 crate::register_all();
                 let results: Vec<usize> = SEEDS
                     .iter()
@@ -382,18 +382,18 @@ mod tests {
 
             /// It keeps its printed Lucky 1.
             #[test]
-            fn declares_the_base_30_since_issue_4292() {
+            fn declares_the_base_chance_since_issue_4292() {
                 crate::register_all();
                 for is_radiant in [false, true] {
                     let s = dream_in("dream-declared", is_radiant, &OTHERS);
                     let chance = param_value(s.state(), Some(s.card(DREAM)), "chance", ParamValueOptions::default());
-                    assert_eq!(chance, 30, "radiant {is_radiant}");
+                    assert_eq!(chance, 18, "radiant {is_radiant}");
                 }
                 assert_eq!(crate::card_def(DREAM).radiant.keywords, vec![Keyword::Lucky { n: 1 }]);
             }
 
             #[test]
-            fn lucky_1_at_30_hits_wherever_the_base_hits_and_at_more_seeds_besides() {
+            fn lucky_1_at_18_hits_wherever_the_base_hits_and_at_more_seeds_besides() {
                 crate::register_all();
                 let base_hits: Vec<&str> = SEEDS
                     .iter()
@@ -410,7 +410,7 @@ mod tests {
                 for seed in &base_hits {
                     assert!(radiant_hits.contains(seed));
                 }
-                // Two rolls at 30% beat one: 51% against 30% over enough seeds.
+                // Two rolls: 33% against 18%.
                 assert!(radiant_hits.len() > base_hits.len());
                 assert!(SEEDS.iter().all(|seed| radiants_after_playing(seed, true) <= 1));
             }

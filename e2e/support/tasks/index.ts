@@ -1,6 +1,7 @@
 // Node-side tasks. Registered from cypress.config.ts's setupNodeEvents.
 
 import { awaitServer, type AwaitServerCommand } from "./awaitServer.ts";
+import { legibilityClip, legibilityReport, type LegibilityReport } from "./legibility.ts";
 import { tutorialLessons } from "./lessons.ts";
 import { resetRateLimits } from "./rateLimits.ts";
 import { replayHash, type ReplayHashPayload } from "./replay.ts";
@@ -33,6 +34,14 @@ export function registerTasks(
     /** Spec 01: fold the recorded log through the engine and compare state hashes. */
     replayHash(payload: ReplayHashPayload) {
       return replayHash(config.projectRoot, payload);
+    },
+    /** Spec 64: a recorded scenario's replay file and true tree (#8518). */
+    legibilityClip(name: string) {
+      return legibilityClip(config.projectRoot, name);
+    },
+    /** Spec 64: the benchmark's report, JSON and markdown, under the artifacts folder. */
+    legibilityReport(report: LegibilityReport) {
+      return legibilityReport(config.projectRoot, report);
     },
     /** Specs 22 and 23: the tutorial's lessons as apps/web's source states them. */
     tutorialLessons() {

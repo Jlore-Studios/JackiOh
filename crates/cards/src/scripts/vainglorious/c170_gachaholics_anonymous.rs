@@ -52,10 +52,15 @@ pub(crate) fn face(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
     }
 }
 
+/// R7768001: a call, not a bare function path: `spec index` lists a pool's drawers by their calls.
+fn luck_pool() -> CatalogQueryArgs {
+    crate::query::benefit_from_luck()
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, crate::query::benefit_from_luck),
-        radiant: face(true, crate::query::benefit_from_luck),
+        base: face(false, luck_pool),
+        radiant: face(true, luck_pool),
     }
 }
 

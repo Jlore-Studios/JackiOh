@@ -3282,7 +3282,40 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with",
         crate::scripts::vainglorious::c072_ringo::script_before_8819,
     ),
-    // #8905 (R8905000). VG #105 and #202 declared their numbers from v0.9.0c: a second row each.
+    // R767000: issue #8846.
+    (
+        crate::scripts::classic_plus::c065_5_mythic_grape::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::classic_plus::c065_5_mythic_grape::script_before_8846,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_8846,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_8846,
+    ),
+    (
+        crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::training_grounds::c049_reoccurring_dream::script_before_8846,
+    ),
+    (
+        crate::scripts::vainglorious::c078_1_blastcrystal_potion::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::vainglorious::c078_1_blastcrystal_potion::script_before_8846,
+    ),
+    (
+        crate::scripts::vainglorious::c106_lyra::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::vainglorious::c106_lyra::script_before_8846,
+    ),
+    // #8905 (R8905000). After #8846's rows: while both fragments are pending their keys tie, the first row
+    // wins (`covering_at`), and #8846 merged first, so it ships first.
+    // VG #105 and #202 declared their numbers from v0.9.0c: a second row each.
     (
         crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
         "v0.9.0b",
@@ -3364,7 +3397,8 @@ pub(crate) fn reoccurring_dream_before_8905() -> CardScripts {
 
 /// R767000, R8905000.
 pub(crate) fn legacy_reoccurring_dream_before_8905() -> CardScripts {
-    crate::scripts::training_grounds::c049_reoccurring_dream::dream(true, false)
+    use crate::scripts::training_grounds::c049_reoccurring_dream::{RADIANT_LUCKY, dream};
+    dream(true, RADIANT_LUCKY, false)
 }
 
 /// R767000, R8905000.
@@ -5969,30 +6003,48 @@ mod tests {
                 paper_weights_before_8905,
             ),
         ];
-        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
-        let order = &HISTORY.order;
-        let shipped_as = order
+        // TG #49 has #8846's row too. `patches ship` takes the fragments in the order they merged (R646),
+        // so whichever has not shipped yet is added here in that order: #8846's, then this one.
+        const MERGED_BEFORE: &str = "fragment:vainglorious-balance-changes-iii";
+        let mut order = HISTORY.order.clone();
+        let mut fragments = HISTORY.fragments.clone();
+        for (key, next) in [(MERGED_BEFORE, "next"), (KEY, "after-next")] {
+            let stem = key.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+            if !fragments.values().any(|shipped| shipped == stem) {
+                order.push(next.to_string());
+                fragments.insert(next.to_string(), stem.to_string());
+            }
+        }
+        let ships_at = |key: &str| {
+            let stem = key.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+            order
+                .iter()
+                .position(|version| fragments.get(version).is_some_and(|shipped| shipped == stem))
+                .expect("shipped, or added above")
+        };
+        let keys: Vec<Option<usize>> = KEPT_SCRIPTS
             .iter()
-            .position(|version| {
-                HISTORY
-                    .fragments
-                    .get(version)
-                    .is_some_and(|shipped| shipped == stem)
-            })
-            .unwrap_or(order.len());
+            .map(|(_, key, _)| resolve_kept_key(key, &order, &fragments))
+            .collect();
+        let row = |version: &str, id: &str| covering_at(&order, KEPT_SCRIPTS, &keys, version, id);
+        let shipped_as = ships_at(KEY);
         let newest_before = &order[shipped_as - 1];
         for (id, key, script) in kept {
-            let at = kept_row(newest_before, id).unwrap_or_else(|| panic!("{id}: no kept row"));
+            let at = row(newest_before, id).unwrap_or_else(|| panic!("{id}: no kept row"));
             assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
             assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
             for version in &order[shipped_as..] {
                 assert_ne!(
-                    kept_row(version, id),
+                    row(version, id),
                     Some(at),
                     "{id}: {version} runs the build's script"
                 );
             }
         }
+        let legacy = crate::scripts::training_grounds::c049_reoccurring_dream::ID;
+        let before_both = &order[ships_at(MERGED_BEFORE) - 1];
+        let at = row(before_both, legacy).expect("#8846's row");
+        assert_eq!(KEPT_SCRIPTS[at].1, MERGED_BEFORE, "{before_both}");
         for (id, _, script) in &kept[4..] {
             for version in ["v0.9.0", "v0.9.0b"] {
                 let at = kept_row(version, id).unwrap_or_else(|| panic!("{id}: no kept row at {version}"));
