@@ -38817,6 +38817,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8892": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65279,13 +65282,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -66675,6 +66671,13 @@
         "at": "2026-12-23T05:08:50Z",
         "number": 8891,
         "title": "Patch: the lobby's invite list keeps up with friends coming online",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T05:08:59Z",
+        "number": 8892,
+        "title": "Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
