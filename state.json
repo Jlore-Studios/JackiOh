@@ -67972,7 +67972,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8946": {
+        "at": "2026-12-23T14:00:34Z",
+        "why": "Confirmed in Chrome: tavern.css:355's padding beats run.css:165's 0, so most of a full row's badge centres hit the next node. Build the hit area first; badges have 2 px to spare at a 46 px pitch, so keep #3587's vertical jitter and widen the pitch only where it fits."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
