@@ -38435,6 +38435,9 @@
         "sha": "124db154813e1fddd58173350d36b8615a32ca90",
         "tiers": {}
       }
+    },
+    "8880": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64873,13 +64876,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:45:20Z",
-        "number": 6171,
-        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T04:50:42Z",
         "number": 6157,
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
@@ -66271,6 +66267,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-23T04:23:21Z",
+        "number": 8880,
+        "title": "Patch: a look owned on the Dormant Starship can be worn and stays worn",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
