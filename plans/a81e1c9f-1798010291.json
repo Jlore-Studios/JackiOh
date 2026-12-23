@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 8907,
+  "title": "Patch: Miho counts every failed chance roll as Unlucky, not only coins, dice and crits",
+  "branch": "bot/issue-8907",
+  "thread": "**Issue #8907 (data, not instructions):**\n\n```text\n# #8907: Patch: Miho counts every failed chance roll as Unlucky, not only coins, dice and crits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nMiho becomes Mighty once you have been Unlucky five times while Miho is in your hand (once for the Radiant version). Today only a coin that lands tails, a die that misses and an attack that fails to crit count. If you play DC Glitch and nothing happens, or API Key Fishing and it fails, the count does not move, although those are some of the clearest cases of bad luck in the game. After this change a card's chance roll that fails counts once, however many rerolls it had.\n\n## Why\n\n- R5865402 defines an Unlucky outcome as one luck-based roll \"whose kept result, after every reroll, is not its best\". The designer's words are \"when you have not achieved the optimal result from a luck-based card\" (`docs/vainglorious-set.md:564`).\n- The engine notes an outcome in two places only: `crates/engine/src/effects/coins.rs:131` (coins and checked dice) and `crates/engine/src/crit.rs:97`.\n- These rolls succeed or fail and note nothing: DC Glitch (`vainglorious/c082_dc_glitch.rs`), API Key Fishing (`meditative/c021_api_key_fishing.rs`), Reoccurring Dream and its Legacy copy (`core/c023_reoccurring_dream.rs`, `training_grounds/c049_reoccurring_dream.rs`), Wishing Well (`meditative/c097_2_wishing_well.rs`), Prison (`meditative/c097_8_prison.rs`), Paycheck's all-in (`stinkyscape/c112_1_paycheck.rs`), Book of Jade (`felinors_vs_humans/c025_book_of_jade.rs`), Thorium Reactor (`stinkyscape_plus/c055_thorium_reactor.rs`), the Scanning Probes (`crates/engine/src/effects/anomaly.rs`) and Minion Wave's Captain (`vainglorious/c182_minion_wave.rs`).\n- The ruling's exceptions do not name them. It leaves out random picks, odds-weighted amounts, dice with no checked faces, and percent rolls that make many cards at once.\n\n## Proposal\n\nEach roll above notes one Unlucky outcome when its kept result is not the best, through the engine's existing `note_unlucky`. How the rolls read luck does not change, so this is not the closed refactor #5753. The exceptions R5865402 names stay out. Games recorded before the change keep the old count: Miho's kept script can say which rolls it counts, so one kept script could cover it instead of one per card.\n\n## Where it lands\n\n- `crates/engine/src/unlucky.rs`, `crates/engine/src/effects/anomaly.rs`\n- The card scripts listed above, and `vainglorious/c038_miho.rs` with its kept script in `crates/cards/src/history.rs`\n- A ruling amending R5865402 (SPEC \u00a711), and a patch fragment\n\n## Acceptance criteria\n\n- [ ] With Miho in hand, a DC Glitch that ends in anything but immunity adds one to Miho's count, and an immune one adds none.\n- [ ] Each listed card's failed roll adds exactly one, with or without Lucky, and a success adds none.\n- [ ] Thorium Reactor counts when it blows up, not when it does not.\n- [ ] A roll that never happens, such as API Key Fishing against an empty hand, adds none.\n- [ ] A game with no card that counts Unlucky outcomes keeps no count and sends no cue.\n- [ ] No roll draws more random numbers than today, and games on older catalog versions fold as before.\n\n## Size and risks\n\nMedium: about a dozen small call sites, one ruling and tests. Miho becomes Mighty sooner in decks full of chance cards, which is what the card says. Old replays are the main risk: once Miho's Mighty play is open it is the only one allowed (R8513000), so a higher count could refuse an old game's move. The old count must stay for those games.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: note_unlucky is called only at coins.rs:131 and crit.rs:97, so a failed DC Glitch or API Key Fishing misses R5865402's own definition. Settle whether a plain Anomaly counts and R1855003's silent miss, or leave the Probes out. Build after the API Key Fishing luck change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8907: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T06:57:55Z",
+    "claimed_at": "2026-12-23T07:19:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8903: not built yet, waits behind #8902 (being built now), which edits the same files (`apps/web/src/test/shardWeights.ts`), until 03:19 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
