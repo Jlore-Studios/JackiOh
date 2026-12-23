@@ -1,6 +1,6 @@
 // R8685000: a touch hold kept PIN_HOLD_MS past its preview (R2617000) pins the card: its inspect sheet opens and
 // stays after the lift. The preview says so while the hold runs; a shorter look still closes on the lift.
-// R8747000: that longer hold is 2,400 ms, so the sheet opens 2,850 ms after the finger lands.
+// R8845000: that longer hold is 5,000 ms, so the sheet opens 5,450 ms after the finger lands.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -161,16 +161,11 @@ describe("a long hold pins the card (R8685000)", () => {
 
 // Literal times, not the constants: these fail if the hold's length changes.
 describe("the pin takes a longer hold (R8747000)", () => {
-  it("R8747000 a touch held 2,849 ms shows only the preview, and at 2,850 ms the sheet opens and stays after the lift", () => {
+  it("R8747000 a touch held 2,850 ms still shows only the preview", () => {
     render(<Trigger />);
-    const trigger = screen.getByTestId("t");
-    fireEvent.pointerDown(trigger, touch());
-    advance(2849);
-    expect(open(), "not yet").toEqual([INSPECT_HOVER]);
-    advance(1);
-    expect(open()).toEqual([INSPECT_SHEET]);
-    fireEvent.pointerUp(trigger, touch());
-    expect(open(), "pinned past the lift").toEqual([INSPECT_SHEET]);
+    fireEvent.pointerDown(screen.getByTestId("t"), touch());
+    advance(2850);
+    expect(open()).toEqual([INSPECT_HOVER]);
   });
 
   it("R8747000 a hold lifted at 2,000 ms closes its preview, opens nothing later and swallows its click", () => {
@@ -184,19 +179,54 @@ describe("the pin takes a longer hold (R8747000)", () => {
     fireEvent.click(trigger);
     expect(onClick, "the lift's click").not.toHaveBeenCalled();
     expect(open()).toEqual([]);
-    advance(2850);
+    advance(5450);
     expect(open(), "nothing later").toEqual([]);
   });
 
-  it("R8747000 the pin takes 2400 ms after a preview that still opens at 450 ms", () => {
-    expect(PIN_HOLD_MS).toBe(2400);
-    expect(LONG_PRESS_MS).toBe(450);
+  it("R8747000 the preview still opens at 450 ms", () => {
     render(<Trigger />);
     fireEvent.pointerDown(screen.getByTestId("t"), touch());
     advance(449);
     expect(open(), "not yet").toEqual([]);
     advance(1);
     expect(open()).toEqual([INSPECT_HOVER]);
-    expect(screen.getByTestId(INSPECT_PIN).style.getPropertyValue("--pin-ms")).toBe("2400ms");
+  });
+});
+
+describe("the pin takes a five-second hold (R8845000)", () => {
+  it("R8845000 a touch held 5,449 ms shows only the preview, and at 5,450 ms the sheet opens and stays after the lift", () => {
+    render(<Trigger />);
+    const trigger = screen.getByTestId("t");
+    fireEvent.pointerDown(trigger, touch());
+    advance(5449);
+    expect(open(), "not yet").toEqual([INSPECT_HOVER]);
+    advance(1);
+    expect(open()).toEqual([INSPECT_SHEET]);
+    fireEvent.pointerUp(trigger, touch());
+    expect(open(), "pinned past the lift").toEqual([INSPECT_SHEET]);
+  });
+
+  it("R8845000 a hold lifted at 4,000 ms closes its preview, opens nothing later and swallows its click", () => {
+    const onClick = vi.fn<() => void>();
+    render(<Trigger onClick={onClick} />);
+    const trigger = screen.getByTestId("t");
+    fireEvent.pointerDown(trigger, touch());
+    advance(4000);
+    expect(open()).toEqual([INSPECT_HOVER]);
+    fireEvent.pointerUp(trigger, touch());
+    fireEvent.click(trigger);
+    expect(onClick, "the lift's click").not.toHaveBeenCalled();
+    expect(open()).toEqual([]);
+    advance(5450);
+    expect(open(), "nothing later").toEqual([]);
+  });
+
+  it("R8845000 the pin takes 5000 ms after a preview that opens at 450 ms", () => {
+    expect(PIN_HOLD_MS).toBe(5000);
+    expect(LONG_PRESS_MS).toBe(450);
+    render(<Trigger />);
+    fireEvent.pointerDown(screen.getByTestId("t"), touch());
+    advance(450);
+    expect(screen.getByTestId(INSPECT_PIN).style.getPropertyValue("--pin-ms")).toBe("5000ms");
   });
 });
