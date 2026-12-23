@@ -69382,6 +69382,10 @@
       "8972": {
         "at": "2026-12-23T18:07:40Z",
         "why": "Confirmed: eleven auras filter by controller alone (c026_tyrants_monocle.rs:13, c008_aegis.rs:13, c090_in_too_deep.rs:388) and crit_on and immune_to_spells read auras on any card, while R5237008 says \"your Units\" is Units only. My scan found no twelfth; keep the new test small."
+      },
+      "8973": {
+        "at": "2026-12-23T18:07:44Z",
+        "why": "Confirmed: only copy_riders keeps a stamp (add_to_hand.rs:232); shuffle_into.rs:18, library_copies.rs:52 and VG #93's defId copy drop it, against R5865303. The plan must amend R7773002 (a fresh definition copy) and R1848003 (no set X) in writing, and leave fusions out."
       }
     },
     "auto_approved": [
