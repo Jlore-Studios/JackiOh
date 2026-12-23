@@ -39626,14 +39626,17 @@
     "what": "plan #8903 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-23T06:34:52Z",
+    "at": "2026-12-23T06:50:55Z",
     "notes": [
-      "delivered review #8899 on claude-6 (run 51264768987): approved",
-      "started suggest on claude-6 (run 51268240556)",
-      "started suggest on claude-3 (run 51268420771)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8748 behind #8894 (`crates/engine/src/testkit/golden.rs`), until 01:31 at most; #8880 behind #8884 (`spec/10-engine-guide/10.10-client-rendering.md`), until 00:52 at most; #8882 behind #8870 (being built now) and #8895 (`apps/admin/README.md`, `docs/implicit-states.md`), until 00:52 at most; #8886 behind #8814 (being built now), #8897 and #8899 (`apps/web/README.md`), until 01:32 at most; #8889 behind #8814 (being built now), #8897 and #8899 (`apps/web/README.md`), until 02:37 at most; #8892 behind #8870 (being built now) and #8899 (`spec/09-architecture/9.4-accounts-collection-loadouts.md`, `docs/implicit-states.md`), until 02:38 at most; #8893 behind #8814 (being built now), #8897 and #8899 (`apps/web/README.md`, `spec/09-architecture/9.5-matchmaking-lifecycle.md`), until 02:38 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (64 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered suggest on claude-6 (run 51268240556): suggested",
+      "started review #8901 on claude-6 (run 51270383946)",
+      "started plan #8902 on claude-3 (run 51270527115)",
+      "started plan #8903 on claude-3 (run 51270673441)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8748 behind #8894 (`crates/engine/src/testkit/golden.rs`), until 01:31 at most; #8886 behind #8897, #8899 and #8901 (`apps/web/README.md`), until 01:32 at most; #8889 behind #8897, #8899 and #8901 (`apps/web/README.md`), until 02:37 at most; #8892 behind #8870 (being built now) and #8899 (`spec/09-architecture/9.4-accounts-collection-loadouts.md`, `docs/implicit-states.md`), until 02:38 at most; #8893 behind #8897, #8899 and #8901 (`apps/web/README.md`, `spec/09-architecture/9.5-matchmaking-lifecycle.md`), until 02:38 at most",
+      "#8904: typed it Task",
+      "#8903: typed it Task",
+      "#8902: typed it Task",
+      "runner gate: started 0 of 9 waiting run(s); 9 wait for room (61 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40337,7 +40340,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-23T06:34:52Z",
+  "loop_tick": "2026-12-23T06:50:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
