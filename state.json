@@ -33989,7 +33989,9 @@
     },
     "8748": {
       "action": "build",
-      "asks": [],
+      "asks": [
+        "c:7974474370"
+      ],
       "died": 0,
       "escalated": {
         "at": "2026-12-23T04:45:46Z",
@@ -34042,9 +34044,7 @@
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
-      "taken_asks": [
-        "c:7974474370"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7952084232
     },
