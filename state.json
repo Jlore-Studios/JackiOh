@@ -38982,6 +38982,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8911,
           8901,
           8899,
           8897
@@ -38989,8 +38990,10 @@
         "building": [],
         "ends": "2026-12-23T08:38:04Z",
         "paths": [
-          "apps/web/README.md",
-          "spec/09-architecture/9.5-matchmaking-lifecycle.md"
+          "apps/web/src/together/ChatPanel.tsx",
+          "apps/web/src/together/ChatPanel.test.tsx",
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
+          "apps/web/README.md"
         ],
         "since": "2026-12-23T06:38:04Z"
       },
