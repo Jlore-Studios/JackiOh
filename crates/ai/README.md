@@ -706,6 +706,10 @@ Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEAR
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
 (Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
+One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
+to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives
+for that call alone, #8787). An altered copy, such as a Reborn body or a Unit with its Burn taken off, is read
+afresh, as is a graveyard card.
 `AI_BUDGET` is what the browser plays with; `AI_GATE_BUDGET`, the 1v1 gates' and the sweep's, is the
 same budget, so both measure the AI that ships. The Duos gate plays its AI team at `DUOS_GATE_BUDGET`,
 which is `DUOS_AI_BUDGET`, the budget the server deals every AI-played Duos seat (R6467000). The same state, seed and budget always give the

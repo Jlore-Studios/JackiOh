@@ -8,15 +8,15 @@ use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::crit::crit_amount;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
-    ActionBody, ActionType, AttackTarget, CardInstance, CardType, ConditionZone, CostOptions,
-    FengShuiOutcome, GameState, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView,
-    ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
+    ActionBody, ActionType, AttackTarget, AuraTable, CardInstance, CardType, ConditionZone, CostOptions,
+    FengShuiOutcome, GameState, Keyword, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog,
+    UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
     attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
-    cleave_struck, condition_active, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
-    find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
-    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, permanents_beside,
-    position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for, subsystems,
-    unit_damage_cap, unit_view, units_on_field_of,
+    cleave_struck_in, condition_active, converts_to, damage_pool_of, effective_cost, effective_life,
+    find_def, find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked,
+    lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource,
+    permanents_beside, position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for,
+    subsystems, unit_damage_cap, unit_view, units_on_field_of,
 };
 use serde_json::Value;
 
@@ -25,7 +25,7 @@ use crate::config::{
     AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN,
     AI_SEARCH, AI_TRADED_UNFREED,
 };
-use crate::crits::{crit_strike, pending_rider, strike_pierces};
+use crate::crits::{crit_strike, pending_rider, strike_pierces_in};
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
     exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
@@ -240,7 +240,11 @@ pub(crate) struct Side {
 }
 
 pub(crate) fn side_of(state: &GameState, unit: &CardInstance) -> Side {
-    let view = unit_view(state, unit);
+    side_of_view(state, unit, unit_view(state, unit))
+}
+
+/// `side_of` with the unit's own view already read.
+pub(crate) fn side_of_view(state: &GameState, unit: &CardInstance, view: UnitView) -> Side {
     let read = AI_EVAL.pool_and_conversion_read;
     Side {
         shield: has_keyword(&view.keywords, KeywordKind::DivineShield),
@@ -249,7 +253,7 @@ pub(crate) fn side_of(state: &GameState, unit: &CardInstance) -> Side {
         poisonous: has_keyword(&view.keywords, KeywordKind::Poisonous),
         fragile: has_keyword(&view.keywords, KeywordKind::Fragile),
         // R5865500: a sure crit has Pierce.
-        pierce: strike_pierces(state, unit),
+        pierce: strike_pierces_in(state, unit, &view.keywords),
         cap: unit_damage_cap(state, unit),
         exiles: exiles_what_it_damages(state, unit, &AI_EVAL),
         converts: if read { converts_to(state, unit) } else { None },
@@ -339,17 +343,28 @@ pub(crate) fn cleaved_neighbours(
 /// The units beside `target` on its side that the attacker's Cleave strikes too: with `giga_read`
 /// (R4257000) the engine's walk less the target (a GIGA in both its lanes, met once, R3546001; beside a
 /// backrow Unit only standing Units, R1081000), else the zones beside the target's in its lane.
-pub(crate) fn cleaved_neighbours_with(
+fn cleaved_neighbours_with(
     state: &GameState,
     attacker: &CardInstance,
     target: &CardInstance,
     giga_read: bool,
 ) -> Vec<CardInstance> {
-    if !has_keyword(&unit_view(state, attacker).keywords, KeywordKind::Cleave) {
+    let keywords = unit_view(state, attacker).keywords;
+    cleaved_neighbours_in(state, &keywords, target, giga_read)
+}
+
+/// `cleaved_neighbours_with` over the attacker's layered `keywords`, already read.
+pub(crate) fn cleaved_neighbours_in(
+    state: &GameState,
+    keywords: &[Keyword],
+    target: &CardInstance,
+    giga_read: bool,
+) -> Vec<CardInstance> {
+    if !has_keyword(keywords, KeywordKind::Cleave) {
         return Vec::new();
     }
     if giga_read {
-        return cleave_struck(state, attacker, target)
+        return cleave_struck_in(state, keywords, target)
             .into_iter()
             .filter(|unit| unit.id != target.id)
             .collect();
@@ -1656,7 +1671,7 @@ fn could_attack_next_turn(state: &GameState, enemy: &CardInstance, target: &Atta
         && !(AI_EVAL.brittle_crumbles_before_swing && crumbles_before_swing(state, enemy, &view, false))
         && !(AI_EVAL.affliction_kills_before_swing
             && afflicted_before_swing(
-                state,
+                &AuraTable::per_read(state),
                 enemy,
                 &view,
                 false,

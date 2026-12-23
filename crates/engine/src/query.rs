@@ -23,8 +23,8 @@ use crate::subsystems::lethal::{
     StruckUnit, falls_to_first_strike, is_lethal, projected_damage, projected_damage_with, swept_units,
 };
 use crate::wire::{
-    ActionBody, AttackHealth, CardType, GameEvent, KeywordKind, PLAYER_IDS, PlayerId, Row, Tag, Zone,
-    ZoneName, has_keyword, opponent_of,
+    ActionBody, AttackHealth, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Tag,
+    Zone, ZoneName, has_keyword, opponent_of,
 };
 use crate::zones::{BOTH_ROWS, OffFieldZone, active_units_of, card_at, slot_of, stands_in_backrow};
 
@@ -1004,7 +1004,16 @@ pub fn cleave_struck(
     attacker: &CardInstance,
     defender: &CardInstance,
 ) -> Vec<CardInstance> {
-    if !has_keyword(&unit_view(state, attacker).keywords, KeywordKind::Cleave) {
+    cleave_struck_in(state, &unit_view(state, attacker).keywords, defender)
+}
+
+/// `cleave_struck` over the attacker's layered keywords, already read.
+pub fn cleave_struck_in(
+    state: &GameState,
+    keywords: &[Keyword],
+    defender: &CardInstance,
+) -> Vec<CardInstance> {
+    if !has_keyword(keywords, KeywordKind::Cleave) {
         return vec![defender.clone()];
     }
     // R3546001: beside a GIGA in either of its lanes, in both; a GIGA beside the target is met once.
