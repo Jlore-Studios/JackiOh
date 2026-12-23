@@ -3,17 +3,20 @@
 // second view change.
 
 import { renderHook } from "@testing-library/react";
+import { useLayoutEffect, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setAudioEngineForTests } from "./engine.ts";
+import { createAudioEngine, setAudioEngineForTests } from "./engine.ts";
 import { setMusicPlayerForTests, type MusicPlayer } from "./music.ts";
 import { resetAudioSettingsForTests } from "./settings.ts";
 import { setSoundTablesForTests, type SoundTables } from "./soundTablesLoader.ts";
-import { fakeAudioEngine } from "./test/fakeAudio.ts";
+import { fakeAudioEngine, fakeContextFactory } from "./test/fakeAudio.ts";
 import type { AudioEngine, AudioState, CardAudioTable, VoiceManifest } from "./types.ts";
 import { useGameAudio } from "./useGameAudio.ts";
 import { voiceKeysForView } from "./voiceData.ts";
-import type { AnimationQueue } from "../game/animations.ts";
+import { createAnimationQueue, type AnimationQueue } from "../game/animations.ts";
+import { CROWD_FEEL } from "../game/damageFeel.ts";
+import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
 
 const LINES: CardAudioTable = {
@@ -130,5 +133,145 @@ describe("useGameAudio voice preload across unlock", () => {
     expect(engine.preloadVoices).toHaveBeenCalledTimes(1);
     expect(engine.preloadVoices).toHaveBeenCalledWith(expected);
     unmount();
+  });
+});
+
+describe("useGameAudio crowd at the end of a game (issue #8890)", () => {
+  // Each reaction's band-pass frequency; a patron's murmur sits on none of them.
+  const OOH = 620;
+  const GASP = 430;
+  const CHEER = 510;
+  const ROAR = 270;
+  const APPLAUSE = 360;
+  const REACTIONS: readonly number[] = [OOH, GASP, CHEER, ROAR, APPLAUSE];
+  /** Long enough for the hit's entry, its quiet period and its tail. */
+  const REACTION_PLAYED_MS = 5_000;
+
+  const opened: AudioEngine[] = [];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    for (const engine of opened.splice(0)) engine.dispose();
+    vi.useRealTimers();
+  });
+
+  const hit = (amount: number): GameEvent => ({ type: "damage", sourceId: null, targetId: "hero-p2", amount, combat: false });
+  const won: PlayerView["result"] = { winner: "p1", reason: "hero-death" };
+
+  /**
+   * A board on a real engine and queue, fed as Game feeds it: the hook first, then a layout effect that
+   * enqueues the view's new events. `crowd()` is every sound that reached the crowd bus, by its frequency.
+   */
+  function board(first: PlayerView, reducedMotion = false) {
+    const factory = fakeContextFactory({ state: "running" });
+    const engine = createAudioEngine({ createContext: factory.create, lifecycle: null, speech: null });
+    opened.push(engine);
+    engine.unlock();
+    setAudioEngineForTests(engine);
+    const audio = factory.last();
+    const output = engine.crowdOutput();
+    if (output === null) throw new Error("an unlocked engine exposes its crowd output");
+    const bus = audio.nodeOf(output.crowd);
+    const runner = createAnimationQueue({ reducedMotion });
+
+    const rendered = renderHook(
+      ({ view }: { view: PlayerView }) => {
+        useGameAudio(runner, view);
+        const fed = useRef(view);
+        useLayoutEffect(() => {
+          const previous = fed.current;
+          fed.current = view;
+          const fresh = view.events.slice(previous.events.length);
+          if (previous !== view && fresh.length > 0) runner.enqueue(fresh, previous);
+        }, [view]);
+      },
+      { initialProps: { view: first } },
+    );
+
+    const crowd = (): number[] =>
+      audio
+        .startedSources()
+        .filter((source) => audio.reaches(source, bus))
+        .map((source) => {
+          const filter = source.connections[0];
+          if (filter === undefined || !("kind" in filter)) throw new Error("a crowd sound goes through its filter");
+          return filter.param("frequency").settled();
+        });
+    return {
+      crowd,
+      reactions: (): number[] => crowd().filter((hz) => REACTIONS.includes(hz)),
+      show: (view: PlayerView): void => rendered.rerender({ view }),
+      leave: (): void => rendered.unmount(),
+    };
+  }
+
+  const opening = baseView();
+  const winning = (amount: number): PlayerView => baseView({ events: [hit(amount)], result: won });
+
+  it.each([
+    [7, "ooh", [OOH]],
+    [10, "gasp then cheer", [GASP, CHEER]],
+    [20, "roar then applause", [ROAR, APPLAUSE]],
+  ])("R8890000 the hit that wins the game draws its reaction: %i damage, %s", (amount, _name, expected) => {
+    const table = board(opening);
+    table.show(winning(amount));
+    vi.advanceTimersByTime(REACTION_PLAYED_MS);
+    expect(table.reactions()).toEqual(expected);
+    table.leave();
+  });
+
+  it("R8890000 with Reduce motion on, the winning hit still draws its roar and applause", () => {
+    const table = board(opening, true);
+    table.show(winning(20));
+    vi.advanceTimersByTime(REACTION_PLAYED_MS);
+    expect(table.reactions()).toEqual([ROAR, APPLAUSE]);
+    table.leave();
+  });
+
+  it("R8890000 once the queue is idle with a result, the patrons stop and a later hit draws nothing", () => {
+    const table = board(opening);
+    table.show(winning(20));
+    vi.advanceTimersByTime(REACTION_PLAYED_MS);
+    const heard = table.crowd();
+    vi.advanceTimersByTime(CROWD_FEEL.patronMaxMs * 2);
+    expect(table.crowd()).toEqual(heard);
+
+    table.show(baseView({ events: [hit(20), hit(20)], result: won }));
+    vi.advanceTimersByTime(CROWD_FEEL.patronMaxMs * 2);
+    expect(table.crowd()).toEqual(heard);
+    table.leave();
+  });
+
+  it("R8890000 a result with nothing to animate, as a concession is, stops the patrons", () => {
+    const table = board(opening);
+    table.show(baseView({ result: won }));
+    vi.advanceTimersByTime(CROWD_FEEL.patronMaxMs * 2);
+    expect(table.crowd()).toEqual([]);
+    table.leave();
+  });
+
+  it("R8890000 a board mounted on a finished game makes no crowd sound", () => {
+    const running = board(opening);
+    vi.advanceTimersByTime(CROWD_FEEL.patronMaxMs);
+    expect(running.crowd().length, "a game still on murmurs").toBeGreaterThan(0);
+    running.leave();
+
+    const finished = board(winning(20));
+    vi.advanceTimersByTime(CROWD_FEEL.patronMaxMs * 2);
+    expect(finished.crowd()).toEqual([]);
+    finished.leave();
+  });
+
+  it("R8890000 leaving the board drops the winning hit's waiting reaction", () => {
+    // Reduce motion: the queue is idle, and the crowd ended, inside the reaction's quiet period.
+    const table = board(opening, true);
+    table.show(winning(20));
+    vi.advanceTimersByTime(CROWD_FEEL.reactionDebounceMs - 1);
+    table.leave();
+    vi.advanceTimersByTime(REACTION_PLAYED_MS);
+    expect(table.reactions()).toEqual([]);
   });
 });
