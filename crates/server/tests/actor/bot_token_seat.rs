@@ -1,6 +1,7 @@
 //! A bot token's seat on the match socket (SPEC §9.14, "A bot's seat"; #7859): the upgrade's checks
 //! (R7859004), the `legal` frame (R7859000, R7859001), the `automated` mark (R7859002), the pace against a
-//! person (R7859003) and the conduct written with the result (R7859005). Sockets come in through
+//! person (R7859003), the conduct written with the result (R7859005) and the pilot its game and telemetry
+//! are filed under (R8803000). Sockets come in through
 //! `handle_match_socket`, the upgrade's checks, with the credential `ws_server` reads off the handshake.
 
 use std::sync::Arc;
@@ -16,14 +17,16 @@ use jackioh_server::actor::registry::stored_fold_args;
 use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 use jackioh_server::app::App;
 use jackioh_server::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
+use jackioh_server::cli::timing_fit::fit_think_times;
 use jackioh_server::config::{BOT_MIN_ACTION_GAP_MS, MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS};
+use jackioh_server::db::store::{Pilot, QueueMode};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use crate::support::common::{api_expect, bot_app, mint_bot};
 use crate::support::deps::TEST_CATALOG_VERSION;
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket, settle};
-use crate::support::store::{Account, account, q};
+use crate::support::store::{Account, account, fake_lock, q, to_json};
 
 const MATCH_ID: &str = "00000000-0000-4000-8000-000000007859";
 const PLAY: &[&str] = &["play:ranked", "account:read"];
@@ -32,6 +35,13 @@ const PLAY: &[&str] = &["play:ranked", "account:read"];
 const MOST_STEPS: usize = 6_000;
 /// The pause between two socket actions of a played game: the per-match rate limit's spacing.
 const ACTION_STEP_MS: u64 = 1_000 / MATCH_ACTIONS_PER_SECOND as u64;
+
+/// The card only the rival's deck holds in a match that files its game.
+const RIVAL_CARD: &str = "test-lethal";
+
+fn rival_deck(mode: Option<QueueMode>) -> Vec<String> {
+    fake_deck(if mode.is_some() { &[RIVAL_CARD] } else { &[] })
+}
 
 struct Table {
     app: Arc<App>,
@@ -57,6 +67,17 @@ impl Table {
 
 /// Two accounts with a token each (`scopes`), in a match whose seats `automated` freezes as a bot's.
 async fn token_match(automated: (bool, bool), ranked: bool, scopes: &[&str]) -> Table {
+    token_match_in(automated, ranked, scopes, None).await
+}
+
+/// `token_match` in `mode`, which a match needs to leave a game record (§9.11). The rival's deck holds
+/// `RIVAL_CARD`, so the two decklists differ.
+async fn token_match_in(
+    automated: (bool, bool),
+    ranked: bool,
+    scopes: &[&str],
+    mode: Option<QueueMode>,
+) -> Table {
     install_test_cards();
     let (app, owner) = bot_app().await;
     let rival = account(&app, 2, "Rival").await;
@@ -80,9 +101,10 @@ async fn token_match(automated: (bool, bool), ranked: bool, scopes: &[&str]) -> 
         "seed": "seed-bot-token-seat",
         "catalogVersion": TEST_CATALOG_VERSION,
         "ranked": ranked,
+        "mode": mode,
         "seats": [
             { "profileId": owner.id, "player": "p1", "deck": fake_deck(&[]) },
-            { "profileId": rival.id, "player": "p2", "deck": fake_deck(&[]) },
+            { "profileId": rival.id, "player": "p2", "deck": rival_deck(mode) },
         ],
         "automated": [automated.0, automated.1],
     }))
@@ -547,4 +569,77 @@ async fn r7860017_a_suspended_token_is_refused_at_the_socket_and_returns_as_prob
     let feed = q!(t.app, notifications_page(&t.owner.id, None, 10));
     assert_eq!(feed.len(), 1, "the lapse is one change: {feed:?}");
     assert_eq!(feed[0].payload["standing"], "probation");
+}
+
+/// Every seat keeps its opening hand, then the rival concedes; answers the record the game left.
+async fn file_a_conceded_game(t: &Table, robot: &FakeSocket, rival: &FakeSocket) -> Value {
+    let keep = |seat: PlayerId| {
+        let legal = expected_legal(&t.actor(), seat);
+        legal.into_iter().find(|body| body["type"] == "mulligan").expect("a mulligan")
+    };
+    act(robot, "keep-owner", &keep(P1));
+    act(rival, "keep-rival", &keep(P2));
+    t.idle().await;
+    act(rival, "give-up", &json!({ "type": "concede" }));
+    t.idle().await;
+    // Against a person a token's action may be held for the gap (R7859003).
+    tokio::time::advance(Duration::from_millis(u64::try_from(BOT_MIN_ACTION_GAP_MS).expect("a gap"))).await;
+    t.idle().await;
+    assert!(t.actor().engine_state().result.is_some(), "the rival conceded");
+    let records = to_json(&fake_lock(&t.app).await.tables.game_records);
+    let records = records.as_array().expect("a list");
+    assert_eq!(records.len(), 1, "one game filed");
+    records[0].clone()
+}
+
+/// The decklists the ladder bots are dealt from, each sorted (`bots::pool`).
+async fn peoples_decklists(t: &Table) -> Vec<Vec<String>> {
+    let record = to_json(&fake_lock(&t.app).await.tables.game_records)[0].clone();
+    let patch = record["patch"].as_str().expect("a patch").to_string();
+    q!(t.app, stats_decklists(&patch)).into_iter().map(|list| list.key).collect()
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8803000_two_token_seats_file_ai_and_leave_no_decklist() {
+    let t = token_match_in((true, true), true, PLAY, Some(QueueMode::Bo1)).await;
+    let (robot, rival) = (connect(&t, bot(&t.owner_token)).await, connect(&t, bot(&t.rival_token)).await);
+    let record = file_a_conceded_game(&t, &robot, &rival).await;
+    assert_eq!(record["source"], "live");
+    assert_eq!(record["pilots"], json!({ "p1": "ai", "p2": "ai" }));
+    assert_eq!(peoples_decklists(&t).await, Vec::<Vec<String>>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8803000_a_token_against_a_person_files_ai_and_human_and_keeps_only_the_persons_decklist() {
+    let t = token_match_in((true, false), true, PLAY, Some(QueueMode::Bo1)).await;
+    let (robot, human) = (connect(&t, bot(&t.owner_token)).await, connect(&t, person(&t.rival)).await);
+    let record = file_a_conceded_game(&t, &robot, &human).await;
+    assert_eq!(record["pilots"], json!({ "p1": "ai", "p2": "human" }));
+    let mut persons = rival_deck(Some(QueueMode::Bo1));
+    persons.sort();
+    assert_eq!(peoples_decklists(&t).await, vec![persons]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8803000_a_token_seats_telemetry_is_ai_and_no_think_time_is_fitted_from_it() {
+    let t = token_match_in((true, false), true, PLAY, Some(QueueMode::Bo1)).await;
+    let (robot, human) = (connect(&t, bot(&t.owner_token)).await, connect(&t, person(&t.rival)).await);
+    file_a_conceded_game(&t, &robot, &human).await;
+
+    let played = q!(t.app, play_telemetry_of(MATCH_ID));
+    let pilot_at = |seat: PlayerId| if seat == P1 { Pilot::Ai } else { Pilot::Human };
+    for seat in [P1, P2] {
+        assert!(played.action_timings.iter().any(|row| row.seat == seat), "{seat} left a timing");
+        assert!(played.match_signals.iter().any(|row| row.seat == seat), "{seat} left its signals");
+    }
+    for row in &played.action_timings {
+        assert_eq!(row.pilot, pilot_at(row.seat), "{row:?}");
+    }
+    for row in &played.match_signals {
+        assert_eq!(row.pilot, pilot_at(row.seat), "{row:?}");
+    }
+    // Every fitted sample is one of the person's moves.
+    let fitted: usize = fit_think_times(&played.action_timings, 1).iter().map(|fit| fit.samples).sum();
+    let persons = played.action_timings.iter().filter(|row| row.seat == P2).count();
+    assert_eq!(fitted, persons);
 }

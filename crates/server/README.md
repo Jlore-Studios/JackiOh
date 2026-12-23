@@ -925,7 +925,7 @@ target/release/jackioh-server timing-fit        # human think times and habits f
 ```
 
 Once a live match's result commits, the actor writes how it was played in one transaction
-(`actor::telemetry`): `action_timings` (each person's move, its think time from the push that made
+(`actor::telemetry`): `action_timings` (each person's move, and each bot token's marked `ai`, R8803000, its think time from the push that made
 it the seat's move, the clock left, the rank bucket), `emote_events` and `match_signals` (concedes,
 draws, rematches and timeouts), each keyed by match and seat with no profile id and no client grant
 (migration 0029). A failure is logged as `telemetry.write_failed` and the result stands.
@@ -1309,7 +1309,7 @@ series still makes its picks.
   are `BOT_COSMETIC_FITS` (`crates/shared/src/config.rs`), a row per account-age bucket, pasted from
   `cosmetics-fit` (below), else `BOT_COSMETIC_PRIOR`.
 - `jackioh-server cosmetics-fit` (`cli/cosmetics_fit.rs`, R1834006) reads the loadouts people's
-  seats froze over `BOT_COSMETIC_FIT_WINDOW_DAYS` (`matches.loadouts`, a bot's seat never one) and
+  seats froze over `BOT_COSMETIC_FIT_WINDOW_DAYS` (`matches.loadouts`, never a bot's seat or one a bot token drove, R8803000) and
   what each of those people owns, buckets them by account age (`BOT_COSMETIC_AGE_BUCKETS_DAYS`) and
   prints a `CosmeticFit` row for each bucket of at least `BOT_COSMETIC_FIT_MIN_SAMPLES` seats, to
   paste by hand into `BOT_COSMETIC_FITS` in `crates/shared/src/config.rs`, and a comment keeping the prior for the rest: each slot

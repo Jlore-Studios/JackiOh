@@ -2559,7 +2559,7 @@ impl Tx<'_> {
         dispatch!(self, bots_set_cosmetics(profile_id, cosmetics))
     }
 
-    /// R1834006: people's frozen-loadout seats in matches begun since `since`, oldest first, in seat order.
+    /// R1834006, R8803000: the frozen-loadout seats people played in matches begun since `since`, oldest first, in seat order.
     pub async fn matches_loadout_samples(&mut self, since: i64) -> StoreResult<Vec<LoadoutSample>> {
         dispatch!(self, matches_loadout_samples(since))
     }

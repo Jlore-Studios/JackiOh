@@ -12141,6 +12141,33 @@ mod cosmetic_loadouts {
         );
     }
 
+    /// R8803000: a seat a bot token drove gives no sample, whichever seat; the person across from it does.
+    async fn r8803000_loadout_samples_leave_out_an_automated_seat(harness: &StoreHarness) {
+        let now = harness.now();
+        let [anna, boris] = active_profiles(harness).await;
+        let persons = loadout("table-felt", json!([]));
+        let tokens = Loadout { automated: true, ..loadout("table-wood", json!([])) };
+        for (minutes, loadouts) in [
+            (30, (tokens.clone(), persons.clone())),
+            (20, (persons.clone(), tokens.clone())),
+            (10, (tokens.clone(), tokens.clone())),
+        ] {
+            let mut row = match_row(&id(), &anna.id, &boris.id, harness, now - minutes * MINUTE);
+            row.loadouts = Some(loadouts);
+            q!(harness, matches_create(&row));
+        }
+        let samples = q!(harness, matches_loadout_samples(now - HOUR));
+        let seats: Vec<(&str, i64)> =
+            samples.iter().map(|sample| (sample.profile_id.as_str(), sample.match_created_at)).collect();
+        assert_eq!(
+            seats,
+            [(boris.id.as_str(), now - 30 * MINUTE), (anna.id.as_str(), now - 20 * MINUTE)],
+            "{}",
+            harness.name
+        );
+        assert!(samples.iter().all(|sample| sample.loadout == persons), "{}", harness.name);
+    }
+
     both_stores!(
         r1834000_card_picks_put_upload_get_cascade,
         r2655000_card_picks_keep_a_full_art_id,
@@ -12151,6 +12178,7 @@ mod cosmetic_loadouts {
         r1834005_bots_keep_their_cosmetics,
         r1834005_cosmetic_owners_count_people_and_their_first_grant,
         r1834006_samples_are_people_only,
+        r8803000_loadout_samples_leave_out_an_automated_seat,
     );
 }
 
