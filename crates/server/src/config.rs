@@ -1186,11 +1186,15 @@ pub const CHAT_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 pub const SHARED_REPLAYS_LIST_MAX: i64 = 50;
 /// R3732000: the most opponents `GET /api/friends/recent` lists, newest first: a screen of rows.
 pub const RECENT_OPPONENTS_MAX: usize = 20;
-/// R3732000: the newest games a page of `GET /api/friends/recent`'s read holds, ranked ones included (then left
-/// out).
+/// R3732000: the games a page of `GET /api/friends/recent`'s read holds, all of them games between people
+/// (R8805000).
 pub const RECENT_OPPONENTS_SCAN: i64 = 50;
 /// R3732000: the most such pages it reads.
 pub const RECENT_OPPONENTS_MAX_PAGES: usize = 4;
+/// R8805000: how far that read looks, in each seat's newest finished matches below its cursor, ranked and
+/// bot-driven ones included (then left out). A day of arena games (`BOT_ARENA_GAMES_PER_DAY`, the seat a
+/// coin) for the 90 days a match's moves are kept (`MATCH_ACTION_RETENTION_DAYS`) is about 9,000 a seat.
+pub const RECENT_OPPONENTS_LOOKBACK: i64 = 10_000;
 /// B58: how often an open chat panel rereads its conversation while the tab's `/ws/social` is down
 /// (R3214000).
 pub const CHAT_POLL_MS: i64 = 4_000;
@@ -1664,3 +1668,21 @@ pub const RUSH_SWEEP_MS: u64 = 60_000;
 /// R8358002: how long past its deadline and grace the sweep leaves a run, so an answer that arrived in time is
 /// judged and stored first.
 pub const RUSH_SWEEP_AFTER_MS: i64 = 60_000;
+
+// ---- Rush battles (SPEC §17.11, #8359) ----
+
+/// R8359001: how long before a battle's puzzles are dealt it is made, so both sides see it coming.
+pub const RUSH_BATTLE_COUNTDOWN_MS: i64 = 5_000;
+/// R8359001: the most puzzles a battle draws when it is made: one every three seconds, the least time a
+/// simulated opponent takes on one, so neither side runs out while the pool holds that many.
+pub const RUSH_BATTLE_PUZZLES: usize = 100;
+/// R8359003: how often a client reads its battle, or asks the queue again.
+pub const RUSH_BATTLE_POLL_MS: i64 = 2_000;
+/// R8359003: how long a waiting player may go unheard before the queue drops them: five polls.
+pub const RUSH_BATTLE_STALE_MS: i64 = 5 * RUSH_BATTLE_POLL_MS;
+/// R8359003: how long a player waits for another before a simulated opponent takes the seat.
+pub const RUSH_BATTLE_WAIT_MS: i64 = 15_000;
+/// R8359003: the widest battle-rating gap a player who just joined the queue is paired across.
+pub const RUSH_BATTLE_START_GAP: f64 = 100.0;
+/// R8359003: the widest gap at all, reached at `RUSH_BATTLE_WAIT_MS`.
+pub const RUSH_BATTLE_MAX_GAP: f64 = 400.0;

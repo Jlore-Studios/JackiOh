@@ -8,16 +8,18 @@ reads every log in <dir> that a test step of `.github/workflows/super.yml` or `c
 log's kind is its file name's first word:
 
   fuzz-*.log     `jackioh fuzz`'s report: each failure signature, its seeds and its message, the
-                 wave from the report's header (`fuzz-duos*.log`: the Duos wave's `seed N: …` lines)
+                 wave from the report's header; beside them the changed cards' Duos rotation
+                 (`seed N: …`), fused pairs and carried eras, each only with its own `reproduce:` line
+                 (`fuzz-duos*.log`: the Duos wave's `seed N: …` lines, with that line or without)
   cargo-*.log    `cargo test`: each failed test's full name and its panic, or the first compile error
   cypress-*.log  Cypress: each failing test's spec, title and error block
   vitest-*.log   vitest: each failing test's file, title and error block
   gate-*.log     `jackioh gate merge`: each matchup whose wins fell short of the wins it needs
 
-Each failure carries the command that replays it alone; a forced rotation's failure carries
-the report's own `reproduce:` line (#4369). The file is text only and at most
-FILE_BYTES; what does not fit is counted, not shown. With no failure found it writes nothing, and
-whoever reads it falls back to the job's log (super.yml's `report`, the harness's CI fix).
+Each failure carries the command that replays it alone; a forced rotation's, a fused pair's and
+a carried era's failure carry the report's own `reproduce:` line (#4369). The file is text only
+and at most FILE_BYTES; what does not fit is counted, not shown. With no failure found it writes
+nothing, and whoever reads it falls back to the job's log (super.yml's `report`, the harness's CI fix).
 
 A job that ran out of time ends `cancelled`, not failed (`--status cancelled`, the job's own
 `job.status`): the file then starts with where it was, which is the log written last and that
@@ -40,7 +42,8 @@ left with a table of links it cannot open. Its `count` is 0: it names no failing
 
 Beside it goes `findings.json`, {"job": <name>, "keys": [<key>, …], "more": <keys left out>}: one
 key a finding, the name that lasts from one run to the next (#6077), which scripts/findings.py
-keeps the report-only issue's table by. A fuzz finding's key is its wave, seed and invariant; a
+keeps the report-only issue's table by. A fuzz finding's key is its wave, seed and invariant (a
+fused pair's its two card ids, a carried era's its version and card); a
 test's its full name and binary; the pool probe's the suite's package and the test that leans on a
 roll, at the probe's one rotation; a gate's its matchup and the wins it needs. At most KEYS_BYTES,
 in its own file so the block above keeps its 4 KB.
@@ -55,6 +58,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
+from typing import Callable
 
 #: The most a job's failures.json may hold (#6010: "capped at 4 KB a job").
 FILE_BYTES = 4096
@@ -119,6 +123,12 @@ def failure(test: str, lines: list[str], replay: str, keys: list[str] | None = N
 FUZZ_HEADER = re.compile(r"^(M4 fuzz gate|fuzz-handicap): \d+ of \d+ seeds failed")
 FUZZ_SIGNATURE = re.compile(r"^--- signature \d+/\d+ ")
 DUOS_SEED = re.compile(r"^seed (\d+): (.*)$")
+#: A Duos invariant failure's id, read off the error its `seed N: ` line leads with: after the step, and
+#: after the duel (and seat) that broke it when one did. A later id the message quotes is not read.
+DUOS_INVARIANT = re.compile(r"^at step \d+: (?:duel \d+(?: \(seat \S+\))?: )?(I\d+)\b")
+#: The first lines of a fused pair's failure (fused_pairs.rs `report`) and a carried era's (carried.rs).
+FUSED_PAIR = re.compile(r"^fused pair (\S+) \+ (\S+) \(seed \S+\): (.*)$")
+CARRIED = re.compile(r"^carried (\S+) (\S+?)(?: \(its era through \S+\))?: (.*)$")
 #: An invariant failure's id, read off its `message: ` line, which leads with the id and SPEC
 #: reference (`message: I21 Spell reached Immune to Spells: … (§6.1, R4453000)`). The signature
 #: line cannot carry it: `signature_of` blanks numbers, so `I21` reaches the report as `[invariant] IN …`.
@@ -130,33 +140,64 @@ FUZZ_SIGNATURE_CHARS = 60
 #: A forced rotation bucket's own replay (fuzz.rs `report` and duos_fuzz.rs `failure_report`
 #: print it as `reproduce: <command>`, #4369): the triage files it instead of the synthesized one,
 #: which would replay a different deal. Log text is data, so only a line that starts with our command
-#: counts, and only when it names the seed the failure files.
-REPRODUCE_1V1 = "cargo jackioh fuzz "
+#: counts, and only when it names the seed, pair or era the failure files.
+REPRODUCE_1V1 = "cargo jackioh fuzz --from "
 REPRODUCE_DUOS = "cargo jackioh fuzz --duos "
+#: The lines that open a failure or a report, each ending the block before it.
+BLOCK_STARTS = (DUOS_SEED, FUSED_PAIR, CARRIED, FUZZ_HEADER, FUZZ_SIGNATURE)
+
+
+def reproduce_line(lines: list[str], i: int, ours: Callable[[str], bool]) -> str:
+    """The command of a `reproduce:` line `ours` takes in the block opened at lines[i], or ""."""
+    for j in range(i + 1, len(lines)):
+        if any(start.match(lines[j]) for start in BLOCK_STARTS):
+            break
+        body = lines[j].strip()
+        if body.startswith("reproduce: ") and ours(body[len("reproduce: "):]):
+            return body[len("reproduce: "):]
+    return ""
+
+
+def duos_replay(lines: list[str], i: int, seed: str) -> str:
+    return reproduce_line(lines, i, lambda c: c.startswith(REPRODUCE_DUOS) and f"--from {seed} " in c)
+
+
+def duos_failure(seed: str, error: str, replay: str) -> dict:
+    invariant = DUOS_INVARIANT.match(error)
+    what = f" ({invariant.group(1)})" if invariant else ""
+    return failure(f"duos wave, seed {seed}", [error], replay, [f"fuzz duos seed {seed}{what}"])
+
+
+def changed_failure(lines: list[str], i: int) -> dict | None:
+    """The changed cards' failure opened at lines[i] that the bare gate prints beside its 1v1 reports
+    (#8815): the Duos rotation's, a fused pair's or a carried era's. Only with its own `reproduce:`
+    line, so a line of a message cannot pass for one."""
+    if m := DUOS_SEED.match(lines[i]):
+        replay = duos_replay(lines, i, m.group(1))
+        return duos_failure(m.group(1), m.group(2), replay) if replay else None
+    if m := FUSED_PAIR.match(lines[i]):
+        body, text = m.group(1), m.group(2)
+        test, name = f"fused pair {body} + {text}", f"fuzz fused pair {body}+{text}"
+        command = f"cargo jackioh fused-pairs --pair {body}+{text}"
+    elif m := CARRIED.match(lines[i]):
+        version, card = m.group(1), m.group(2)
+        test, name = f"carried era {version} {card}", f"fuzz carried {version} {card}"
+        command = f"cargo jackioh carried --catalog {version} --card {card}"
+    else:
+        return None
+    if not reproduce_line(lines, i, command.__eq__):
+        return None
+    return failure(test, [m.group(3)], command, [name])
 
 
 def fuzz(lines: list[str], duos: bool) -> list[dict]:
     found: list[dict] = []
     if duos:
-        i = 0
-        while i < len(lines):
-            m = DUOS_SEED.match(lines[i])
-            if m:
+        for i, line in enumerate(lines):
+            if m := DUOS_SEED.match(line):
                 seed = m.group(1)
-                replay = f"cargo jackioh fuzz --duos --from {seed} --seeds 1"
-                j = i + 1
-                while j < len(lines) and not DUOS_SEED.match(lines[j]):
-                    body = lines[j].strip()
-                    if body.startswith("reproduce: "):
-                        command = body[len("reproduce: "):]
-                        if command.startswith(REPRODUCE_DUOS) and f"--from {seed} " in command:
-                            replay = command
-                        break
-                    j += 1
-                found.append(failure(f"duos wave, seed {seed}", [m.group(2)],
-                                     replay,
-                                     [f"fuzz duos seed {seed}"]))
-            i += 1
+                replay = duos_replay(lines, i, seed) or f"cargo jackioh fuzz --duos --from {seed} --seeds 1"
+                found.append(duos_failure(seed, m.group(2), replay))
         return found
     wave, flag = "plain", ""
     i = 0
@@ -168,7 +209,8 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
             signature = lines[i + 1].strip() if i + 1 < len(lines) else ""
             message, seeds, reproduce = "", [], ""
             j = i + 2
-            while j < len(lines) and not FUZZ_SIGNATURE.match(lines[j]) and not FUZZ_HEADER.match(lines[j]):
+            while j < len(lines) and not FUZZ_SIGNATURE.match(lines[j]) and not FUZZ_HEADER.match(lines[j]) \
+                    and not changed_failure(lines, j):
                 body = lines[j].strip()
                 if body.startswith("message: ") and not message:
                     message = body[len("message: "):]
@@ -192,6 +234,8 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
                     [f"fuzz {wave} seed {seed} ({what})" for seed in shown[:FUZZ_SEEDS_SHOWN]]))
             i = j
             continue
+        if changed := changed_failure(lines, i):
+            found.append(changed)
         i += 1
     return found
 

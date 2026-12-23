@@ -91,6 +91,7 @@ import {
   useOptionCardInfo,
   useCopiedDef,
   useFieldPower,
+  withMatchDefs,
   type CardLookup,
 } from "./catalog.ts";
 import { CraftEditor } from "./craft/CraftEditor.tsx";
@@ -705,7 +706,16 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
         items: need.abilities.map((abilityId) => {
           const act = actMap.get(abilityId);
           const rawLabel = act?.label ?? abilityId;
-          const label = info && played?.card ? abilityLabel(info, played.card, rawLabel) : rawLabel;
+          // R5049000: a fused card's words read the numbers of the ingredient that prints them.
+          const printedOn = act?.printedOn;
+          const printer =
+            printedOn === undefined
+              ? undefined
+              : {
+                  def: withMatchDefs(lookup, view.defs)?.(printedOn.defId, printedOn.radiant === true)?.def,
+                  radiant: printedOn.radiant === true,
+                };
+          const label = played === null ? rawLabel : abilityLabel(info, played.card, rawLabel, printer);
           // A choice card says what it does (#2646): how often the ability may still be used.
           const detail = act === undefined ? t("Use this ability.") : usesWords(act.usesLeft);
           // R3291000: it wears the art of the card that prints the ability: a fused ingredient's (a

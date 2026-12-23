@@ -1,8 +1,8 @@
 // R3344000 (#3344): the depth a rare card's picture has. A face that is Epic or rarer, or wears a full-art-shaped level,
 // draws its picture as stacked planes by the roles its painter tags its layers with (art/motion.ts, R2715001): the
 // background far, the props in the middle, the subject near, and what lies over it, its light and its motes nearest
-// (art/pictures.ts `PLANE_OF_ROLE`). Nothing else has planes: a Common in its normal look, a delivered file (it has no
-// layers), a Starship in play and a Legacy card (their painters draw one picture, CardArt `hasArtPlanes`), a restyle of
+// (art/pictures.ts `PLANE_OF_ROLE`). Nothing else has planes: a Common in its normal look, a file delivered flat
+// (R8876000: one delivered in layers has the planes it came in), a Starship in play and a Legacy card (their painters draw one picture, CardArt `hasArtPlanes`), a restyle of
 // the picture (a filter over one plane would not be one over the stack), Immersive, Out of frame and Extended art, which
 // have layers and geometry of their own, and Glitch's blank. The Reduce motion setting, the system's, and the fx
 // intensity off draw the flat picture, its foil still.

@@ -771,7 +771,9 @@ testkit a **thread-local override**: `testkit::register_scripts(scripts)` and
 thread; `#[tokio::test]` defaults to a current-thread runtime, so an actor task spawned in it sees
 it too), and `catalog::registered_catalog()`/`scripts::script_of()` consult it first, under
 `#[cfg(feature = "testkit")]` only. That one `thread_local!` is the only allowed exception to §3's
-`RefCell` ban (`#[allow(clippy::disallowed_types)]` on that item alone).
+`RefCell` ban (`#[allow(clippy::disallowed_types)]` on that item alone). Both leak what they are given, so
+cards that many tests share are built once in a test support `static` and set with
+`testkit::register_shared_cards(defs, scripts)`, which leaks nothing (#8780).
 
 **Stand-in cards** (#3486, `testkit/stand_in.rs`). A test that needs only a card's numbers names a
 card whose id spells them out, `"stand-in (3) 9/9"`, `"stand-in (1) 4/4 R12/12"`, `"stand-in (4) 7/7 Armor 7"`
@@ -990,7 +992,7 @@ db/migrate.rs  (part 20) ← src/db/migrate.ts
 cli/<x>.rs     (part 20) ← src/db/{seed-catalog,mint-code,seed-accounts,season-start,card-stats,import-dev-records}.ts
 daily/<x>.rs   (#3727, SPEC §9.13) daily games over plain HTTPS, no actor: games (read, act, settle, list), invites (challenges, seeks), notify (sweep, email, settings), webpush (RFC 8291, RFC 8292)
 runs.rs        (#6027, R6027000) POST /api/runs/finished: a finished Dungeon run's or Assault attempt's count in run_daily, and its store (pg and fake)
-puzzles/       (#8356, #8357, #8358, SPEC §17.8-§17.11) Infinite's server half, the Daily puzzle and Puzzle Rush: daily (GET /api/puzzles/daily, the day's stream, the streak), mod (GET /api/puzzles/next, POST /api/puzzles/attempts, GET /api/puzzles/:id/solution; the pick, the serve check, the judge, the rating), rush (POST /api/puzzles/rush, GET /api/puzzles/rush/:id, POST /api/puzzles/rush/:id/submit; the aims, the runs, the puzzles.rush sweep), store (pg and fake: puzzles, puzzle_attempts, puzzle_profiles, rush_runs), pool (the puzzles.pool loop)
+puzzles/       (#8356, #8357, #8358, #8359, SPEC §17.8-§17.11) Infinite's server half, the Daily puzzle, Puzzle Rush and Rush battles: daily (GET /api/puzzles/daily, the day's stream, the streak), mod (GET /api/puzzles/next, POST /api/puzzles/attempts, GET /api/puzzles/:id/solution; the pick, the serve check, the judge, the rating), rush (POST /api/puzzles/rush, GET /api/puzzles/rush/:id, POST /api/puzzles/rush/:id/submit; the aims, the runs, the puzzles.rush sweep), battles (/api/puzzles/battles: challenges, the rated queue, GET :id, the settling; the simulated opponent is jackioh-shared's puzzle::ghost), store (pg and fake: puzzles, puzzle_attempts, puzzle_profiles, rush_runs, rush_battles, rush_battle_challenges), pool (the puzzles.pool loop)
 admin/daily.rs (#6026, R6026000) the dev dashboard's figures by day in admin_daily: the reads, the build, the `admin.daily` loop and its store (pg and fake); the routes are api/admin.rs's
 admin/peaks.rs (#6081, R6081000) each day's peaks: the sample the loop takes, memory's held days, and the max-merge a pass and the drain store
 bot_api/       (#7858, SPEC §9.14) bot tokens: mod (format, hash, `Via`, `resolve_bot`, the task-local token `Db::begin` stamps), store (pg and fake: `bot_tokens`, and #7859's `bot_conduct`), account (mint, list, revoke), facade (`/api/bot/v1`) and seat (#7859: the `jackioh.bot.v1.` subprotocol, a bot's upgrade, `SeatDriver`, the seat check and `BotConduct`), and conduct (#7860: `reassess`, `admission`/`admit`, the `HourTally`, `GET /api/bot/v1/standing` answering `jackioh_shared::bot_api::BotApiStanding`, the moderation list; store's `bot_standing_*` and `bot_hour_counts_*`, the feed's `botStanding` kind), and arena and arena_store (#7861: the qualifier and the Bot Arena: `post_qualify`, the arena queue and its `sweep`, `rate_result`, `pays`, the public leaderboard; `bot_arena_matches`, `bot_arena_tickets`, `bot_arena_ratings`, migration 0120), and people and people_store (#7862: the ranked and unranked token queues, `people_tickets`, seat bindings, a token's ladder reads, a token's challenge and Report bot; `queue_ticket_terms`, `bot_people_seats`, `bot_people_ratings`, `bot_people_ranks`, `bot_reports`, `bot_challenges`, migration 0121)
@@ -1011,7 +1013,7 @@ pub struct App {
     pub auth: auth::Auth,
     pub matches: actor::registry::Registry,          // part 19
     pub limiter: api::http::RateLimiter,             // part 18
-    pub catalog: api::catalog::Catalog,              // part 18: defs JSON, version, deployed commit
+    pub catalog: Arc<api::catalog::Catalog>,         // part 18: defs JSON, version, deployed commit; `Arc` so test apps share one (#8780)
 }
 pub async fn build(env: env::Env) -> anyhow::Result<std::sync::Arc<App>>;     // PgStore or, under E2E=1, FakeStore + E2eAuth + fixtures (R144)
 pub fn router(app: std::sync::Arc<App>) -> axum::Router;                       // /ws/match + one fallback that runs api::http::dispatch
@@ -1050,7 +1052,8 @@ impl Tx<'_> {
     // one method per TS Store method, named <substore>_<method> snake_cased, TS's argument order:
     //   profiles_get_by_id, profiles_get_by_user_id, profiles_get_many, profiles_create, profiles_set_status,
     //   profiles_set_glicko, profiles_set_in_match, profiles_remove,
-    //   profiles_username_tag_for, profiles_claim_username, profiles_answer_username_prompt (R1434, R1435),
+    //   profiles_username_tag_for, profiles_default_username_tag,
+    //   profiles_claim_username, profiles_answer_username_prompt (R1434, R1435),
     //   codes_insert, codes_find_by_hash, codes_claim, codes_log_attempt, …,
     //   matches_create, matches_get, matches_append_actions, matches_actions, matches_set_clocks, matches_finish,
     //   matches_live, matches_mode_of, matches_discard_open, matches_forget_voided, …,
@@ -1169,7 +1172,8 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
   `PlayerView`, each built for its seat alone (`jackioh_shared::host::post_game::PostGameFrame`, generated
   to `apps/web/src/wire/generated/PostGameFrame.ts`). A match in no series sends `{ "type": "rematch",
   "v", "youOffered", "opponentOffer", "opponentHere", "matchId", "mode" }` (`mode` `"bo1"` or `"random"`,
-  `RematchMode`), the seat's `GET /api/matches/:matchId/rematch` answer; a Conquest game sends
+  `RematchMode`), the seat's `GET /api/matches/:matchId/rematch` answer, and none when a bot token drives
+  either seat (that GET is 409 `automated_seat`, R8804000); a Conquest game sends
   `{ "type": "series", "v", "series" }`, the seat's `SeriesView` as `GET /api/matches/:matchId/series`
   answers it. Each goes after the portraits of every `hello` and attach, and again when the rematch book,
   a seat's presence or the series changes; `v` is the server's `POST_GAME_FRAME_VERSION` (exported to
@@ -1429,7 +1433,7 @@ log.style: tracing JSON to stdout, server only
 
 Holes the Wave 2 reconcilers found, each settled once and applied to the code (`.fullsend/notes/spec-gaps.md` has the reasoning and `.fullsend/notes/reconcile-decisions.md` the per-crate decisions). Where a section above says otherwise, this section wins.
 
-- **§2, `jsonwebtoken`:** the workspace entry carries `features = ["rust_crypto"]` (without a provider 11.1 panics on the first verify).
+- **§2, `jsonwebtoken`:** the workspace entry carries `features = ["aws_lc_rs"]` (without a provider 11.1 panics on the first verify; `rust_crypto` until #8237).
 - **§4.3, three more TS shapes:** an AI node budget or count (`SearchBudget`, `SearchStats`, `NodeCounter`, `find_lethal`'s limit, `MatchRecord.nodes`) is `usize`, the AI's config counts stay `i32`; a store's counts, caps, positions, sequence numbers and epoch ms are `i64` at the `Tx` boundary; TS's optional nullable `x?: T | null` is `Option<Option<T>>` with `#[serde(default, skip_serializing_if = "Option::is_none", with = "absent_or_null")]`.
 - **§5.1 / §10.1, the web's engine constants:** `engineConfig.ts` carries 13, `LIBRARY_CAP` included.
 - **§6.1, `view_for`'s clock:** `view_for_with_clock(state: &GameState, player: PlayerId, clock_ms: Option<i32>) -> PlayerView` sits beside `view_for` (TS's third argument, R79; the server's actor passes it).

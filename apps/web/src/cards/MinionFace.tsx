@@ -40,7 +40,7 @@ import { memo, useRef, type ReactElement } from "react";
 import { hasKeyword, keywordKey, type Keyword, type UnitView } from "@jackioh/shared";
 
 import { CardArt } from "./art/index.ts";
-import { dioramaOf } from "./art/dioramas/index.ts";
+import { shownDioramaOf } from "./art/dioramas/index.ts";
 import { shipArtOf } from "./art/stinkyscape.ts";
 import { CardStates } from "./CardStates.tsx";
 import { costDigits, hasCrest } from "./CardFace.tsx";
@@ -226,7 +226,7 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
   const ship = shipArtOf(face.defId, unit);
   // R3350000: a moving Mythic with a diorama draws its slices, each on its own loop (and its art's motion where it has one, a
   // token printed Mythic having none), in place of its live layers.
-  const diorama = artActive && (artMoves || engaged) && picture === "normal" && ship === null && dioramaOf(face.defId) !== null;
+  const diorama = artActive && (artMoves || engaged) && picture === "normal" && ship === null && shownDioramaOf(face.defId, face.radiant) !== null;
   const cosmetics = cosmeticAttributes(cosmeticAppearance, artActive);
   // R3340000, R3776000: what its art wears: a glow when buffed, frost when frozen (the view's own); missing health leaves no mark.
   const buffed = attackTone === "buffed" || healthTone === "buffed";

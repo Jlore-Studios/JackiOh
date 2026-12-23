@@ -2,10 +2,11 @@
 //! damage raised by Spell Damage (R5865211 to R5865214, R5865217 to R5865219) on `vg-chains-` fixtures.
 
 use jackioh_engine::damage::{DamageArgs, DamageTarget, deal_damage};
+use jackioh_engine::effects::{ai_plays_out_turn, cancel_attack, destroy};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, live, setup_catalog, sink_for};
+use crate::rules::fixtures::harness::{both, live, mode_options, setup_catalog, sink_for};
 
 const WALL: &str = "vg-chains-wall";
 const ARMORED: &str = "vg-chains-armored";
@@ -22,6 +23,15 @@ const CRYSTAL: &str = "vg-chains-crystal";
 const AMPLIFIER: &str = "vg-chains-amplifier";
 const CHARGED: &str = "vg-chains-charged";
 const CHARGED_CLEAVER: &str = "vg-chains-charged-cleaver";
+const RANGER: &str = "vg-chains-ranger";
+/// Traps on a declared attack: cancel it; destroy its target; ask the attacker's side; cancel it, then play
+/// out its turn (Core #96's shape).
+const CANCELLER: &str = "vg-chains-canceller";
+const REMOVER: &str = "vg-chains-remover";
+const ASKER: &str = "vg-chains-asker";
+const PAWN: &str = "vg-chains-pawn";
+/// Counters a Ranged attack each turn (R3550005).
+const COUNTER: &str = "vg-chains-counter";
 
 const WALL_HEALTH: i32 = 20;
 const ARMOR: i32 = 2;
@@ -101,6 +111,12 @@ fn register() {
             attacker,
             json!([{ "kind": "Cleave" }]),
         ),
+        card(8819001, RANGER, "Unit", attacker, json!([{ "kind": "Ranged" }])),
+        card(8819002, CANCELLER, "Trap", (0, 0), json!([])),
+        card(8819003, REMOVER, "Trap", (0, 0), json!([])),
+        card(8819004, ASKER, "Trap", (0, 0), json!([])),
+        card(8819005, PAWN, "Trap", (0, 0), json!([])),
+        card(8819006, COUNTER, "Field Trap", (0, 0), json!([])),
     ] {
         catalog.insert(def.id.clone(), def);
     }
@@ -128,7 +144,61 @@ fn register() {
         CHARGED_CLEAVER.into(),
         flagged(json!({ "affectedBySpellDamage": true })),
     );
+    scripts.insert(
+        CANCELLER.into(),
+        answering(|_target| vec![cancel_attack(Default::default())]),
+    );
+    scripts.insert(
+        REMOVER.into(),
+        answering(|target| {
+            vec![destroy(json_as(json!({
+                "target": { "of": "instance", "instanceId": target }
+            })))]
+        }),
+    );
+    scripts.insert(ASKER.into(), answering(|_target| vec![ask_attacker()]));
+    scripts.insert(
+        PAWN.into(),
+        answering(|_target| {
+            vec![
+                cancel_attack(Default::default()),
+                ai_plays_out_turn(json_as(json!({ "player": "enemy" }))),
+            ]
+        }),
+    );
+    scripts.insert(COUNTER.into(), flagged(json!({ "countersRanged": 1 })));
     register_scripts(scripts);
+}
+
+/// A trap answering a declared attack with `run`, given the attack's target id.
+fn answering(run: fn(&str) -> Vec<Effect>) -> CardScripts {
+    both(Script {
+        triggers: vec![TriggerDef::new(
+            "vg-chains-answer",
+            &[GameEventType::AttackDeclared],
+            move |_ctx, event| match event {
+                GameEvent::AttackDeclared { target_id, .. } => run(target_id),
+                _ => vec![],
+            },
+        )],
+        ..Script::default()
+    })
+}
+
+/// A question for the attacker's side, the one on turn (R5710000), whose answer does nothing.
+fn ask_attacker() -> Effect {
+    Effect::new("vg-chains:ask", |ctx| {
+        let args = json_as(json!({
+            "player": P1,
+            "kind": "mode",
+            "prompt": "the window pauses here",
+            "options": mode_options(&["a", "b"]),
+            "resume": {
+                "defId": "vg-chains-no-script", "hook": "resume", "step": "none", "radiant": false, "data": {}
+            },
+        }));
+        open_prompt(ctx, args);
+    })
 }
 
 fn atk(list: Value) -> Value {
@@ -146,12 +216,22 @@ fn atk(list: Value) -> Value {
 }
 
 fn board(seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value) -> Scenario {
+    board_against(seed, p1_field, p1_backrow, p2_field, json!([]))
+}
+
+fn board_against(
+    seed: &str,
+    p1_field: Value,
+    p1_backrow: Value,
+    p2_field: Value,
+    p2_backrow: Value,
+) -> Scenario {
     register();
     let mut s = scenario(json!({
         "seed": seed,
         "active": "p1",
         "p1": { "field": atk(p1_field), "backrow": p1_backrow, "hand": [], "library": [WALL, WALL, WALL, WALL] },
-        "p2": { "field": atk(p2_field), "hand": [], "library": [WALL, WALL, WALL, WALL] },
+        "p2": { "field": atk(p2_field), "backrow": p2_backrow, "hand": [], "library": [WALL, WALL, WALL, WALL] },
     }));
     for player in [P1, P2] {
         s.state_mut().players[player].auto_end_turn = Some(false);
@@ -317,6 +397,140 @@ mod r5865217_the_first_attack_each_turn_takes_the_rider {
         assert!(has_keyword(&view.keywords, KeywordKind::Trample));
         s.attack(second.as_str(), "hero");
         assert_eq!(after_first - s.state().players[P2].hero.health, ATTACK);
+    }
+
+    const RIDDEN: i32 = (ATTACK + RIDER_DAMAGE) * 2;
+
+    /// Two p1 Units under the rider against p2's `trap`.
+    fn trapped(seed: &str, attacker: &str, trap: &str, p2_field: Value) -> (Scenario, String, String) {
+        let s = board_against(
+            seed,
+            json!([attacker, STRIKER]),
+            json!([RIDER]),
+            p2_field,
+            json!([trap]),
+        );
+        let first = s.unit_at(P1, 1).id;
+        let second = s.unit_at(P1, 2).id;
+        (s, first, second)
+    }
+
+    /// What `attacker`'s attack on the hero deals.
+    fn dealt(s: &mut Scenario, attacker: &str) -> i32 {
+        let before = s.state().players[P2].hero.health;
+        s.attack(attacker, "hero");
+        before - s.state().players[P2].hero.health
+    }
+
+    /// What the forecast says `attacker` deals to `target`, a crit not counted.
+    fn forecast(s: &Scenario, attacker: &str, target: &str) -> i32 {
+        jackioh_engine::query::combat_forecast(s.state(), P1)
+            .attacks
+            .iter()
+            .find(|entry| entry.attacker_id == attacker && entry.target_id == target)
+            .map(|entry| entry.dealt)
+            .expect("the attack is forecast")
+    }
+
+    fn holds_a_rider(s: &Scenario, id: &str) -> bool {
+        live(s.state(), id).attack_rider.is_some()
+    }
+
+    /// p1's next turn: `second` attacks first and takes the bonus, then `first` hits for its Attack.
+    fn next_turn_only_the_first_attack_rides(s: &mut Scenario, first: &str, second: &str) {
+        assert!(!holds_a_rider(s, first));
+        s.end_turn();
+        while s.state().active != P1 {
+            s.end_turn();
+        }
+        assert_eq!(dealt(s, second), RIDDEN);
+        assert_eq!(dealt(s, first), ATTACK);
+    }
+
+    #[test]
+    fn r5865217_a_cancelled_first_attack_leaves_no_bonus_this_turn_or_later() {
+        let (mut s, first, second) = trapped("r5865217-cancel", STRIKER, CANCELLER, json!([WALL]));
+        let wall = s.unit_at(P2, 1).id;
+        let hero = s.state().players[P2].hero.health;
+        s.attack(first.as_str(), "hero");
+        assert_eq!(s.state().players[P2].hero.health, hero, "cancelled");
+        assert!(!holds_a_rider(&s, &first));
+        // The turn's first attack stays spent, and its keywords stay for the turn.
+        let view = jackioh_engine::layers::unit_view(s.state(), &live(s.state(), &first));
+        assert!(has_keyword(&view.keywords, KeywordKind::Trample));
+        assert_eq!(dealt(&mut s, &second), ATTACK);
+        s.end_turn().end_turn();
+        assert_eq!(forecast(&s, &second, &wall), ATTACK + RIDER_DAMAGE);
+        assert_eq!(dealt(&mut s, &second), RIDDEN);
+        assert_eq!(forecast(&s, &first, &wall), ATTACK, "no stale bonus is forecast");
+        s.attack(first.as_str(), wall.as_str());
+        assert_eq!(live(s.state(), &wall).damage, ATTACK);
+
+        // The canceled Unit takes the next turn's bonus once when it attacks first.
+        let (mut s, first, second) = trapped("r5865217-cancel-again", STRIKER, CANCELLER, json!([]));
+        s.attack(first.as_str(), "hero");
+        s.end_turn().end_turn();
+        assert_eq!(dealt(&mut s, &first), RIDDEN);
+        assert_eq!(dealt(&mut s, &second), ATTACK);
+    }
+
+    #[test]
+    fn r5865217_a_target_gone_before_the_strike_leaves_no_bonus() {
+        let (mut s, first, second) = trapped("r5865217-gone", STRIKER, REMOVER, json!([WALL]));
+        let wall = s.unit_at(P2, 1).id;
+        s.attack(first.as_str(), wall.as_str());
+        assert_eq!(live(s.state(), &wall).zone.z(), ZoneName::Graveyard);
+        next_turn_only_the_first_attack_rides(&mut s, &first, &second);
+    }
+
+    #[test]
+    fn r5865217_a_paused_window_keeps_the_bonus_for_the_strike() {
+        let (mut s, first, second) = trapped("r5865217-paused", STRIKER, ASKER, json!([]));
+        let hero = s.state().players[P2].hero.health;
+        s.attack(first.as_str(), "hero");
+        assert!(s.state().pending.is_some(), "the window waits");
+        assert!(holds_a_rider(&s, &first));
+        assert_eq!(s.state().players[P2].hero.health, hero);
+        s.answer(json!("a"));
+        assert_eq!(hero - s.state().players[P2].hero.health, RIDDEN);
+        assert!(!holds_a_rider(&s, &first));
+        assert_eq!(dealt(&mut s, &second), ATTACK);
+    }
+
+    #[test]
+    fn r5865217_a_cancel_that_plays_out_the_turn_leaves_no_bonus() {
+        let (mut s, first, second) = trapped("r5865217-pawn", STRIKER, PAWN, json!([]));
+        // It can attack again in the turn the trap plays out.
+        s.card_mut(first.as_str())
+            .granted_keywords
+            .push(Keyword::Windfury);
+        let hero = s.state().players[P2].hero.health;
+        s.attack(first.as_str(), "hero");
+        let declared = s
+            .events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::AttackDeclared { .. }))
+            .count() as i32;
+        assert!(declared > 1, "the playout attacks inside the window");
+        assert_eq!(
+            hero - s.state().players[P2].hero.health,
+            (declared - 1) * ATTACK,
+            "none of its attacks has the canceled one's bonus"
+        );
+        // The playout may have left it in Defense Position.
+        s.card_mut(second.as_str()).position = Some(Position::Atk);
+        next_turn_only_the_first_attack_rides(&mut s, &first, &second);
+    }
+
+    #[test]
+    fn r5865217_a_countered_ranged_attack_leaves_no_bonus() {
+        let (mut s, first, second) = trapped("r5865217-counter", RANGER, COUNTER, json!([]));
+        let hero = s.state().players[P2].hero.health;
+        s.attack(first.as_str(), "hero");
+        assert_eq!(s.state().players[P2].hero.health, hero, "countered");
+        // It counters every turn, so it leaves before the later attack.
+        s.state_mut().players[P2].backrow[0] = None;
+        next_turn_only_the_first_attack_rides(&mut s, &first, &second);
     }
 }
 

@@ -7,7 +7,7 @@
 //!    `test-flee` (R1843002, R1843004), and `deal_random_deck` (R258).
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, LazyLock, Mutex, mpsc};
 use std::time::Duration;
 
 use indexmap::IndexMap;
@@ -19,7 +19,7 @@ use jackioh_engine::game_over::end_game;
 use jackioh_engine::prelude::json_as;
 use jackioh_engine::script::Effect;
 use jackioh_engine::state::validate_deck;
-use jackioh_engine::testkit::{register_catalog, register_scripts};
+use jackioh_engine::testkit::{register_catalog, register_scripts, register_shared_cards};
 use jackioh_engine::win_rates::win_rate_leader;
 use jackioh_engine::wire::{GameEvent, GameOverReason, GlitchOutcome, SetName, Winner};
 use jackioh_engine::{
@@ -269,11 +269,15 @@ pub fn test_scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Installs the test catalog and scripts under the testkit override (SURFACE §8).
+static SHARED_CATALOG: LazyLock<CardDefs> = LazyLock::new(test_catalog);
+static SHARED_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(test_scripts);
+
+/// Installs the test catalog and scripts under the testkit override (SURFACE §8), built once and shared
+/// (#8780): a copy for each call kept 11 MB until the process ended. A test that changes a card registers its
+/// own `test_catalog()`.
 pub fn install_test_cards() {
     jackioh_cards::register_all();
-    register_catalog(test_catalog());
-    register_scripts(test_scripts());
+    register_shared_cards(&SHARED_CATALOG, &SHARED_SCRIPTS);
 }
 
 /// #1035: a 0-cost Quickdraw Spell whose play, while its `FoldGate` is armed, parks the fold that

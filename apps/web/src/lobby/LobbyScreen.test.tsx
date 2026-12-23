@@ -1,4 +1,4 @@
-// The private lobby screen (R3730000 to R3730006, R4021000, R5801000, R5801001), against a stubbed server.
+// The private lobby screen (R3730000 to R3730006, R4021000, R5801000, R5801001, R8891000), against a stubbed server.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -14,9 +14,11 @@ import { navTestid } from "../routes/nav.tsx";
 import { expectLoadFailed } from "../test/failed.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { settle } from "../test/settle.ts";
+import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
+import { FRIENDS_POLL_MS } from "../together/config.ts";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import type { LobbyRead, LobbySeat, LobbyView } from "./api.ts";
 import { LOBBY_POLL_MS } from "./config.ts";
@@ -1118,6 +1120,135 @@ describe("R5801000 the invite panel's friends read", () => {
     show();
     expect(await screen.findByText(/Add friends on Play together/, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId(lobbyTestid.friendsRetry)).toBeNull();
+  });
+});
+
+describe("R8891000 the invite list follows who is online", () => {
+  const OPEN = lobby({ seats: [seat(), seat({ role: "guest", player: null })] });
+  type Status = "online" | "inMatch" | "offline";
+
+  /** A lobby with an empty seat and one friend, whose status and reads each test moves. */
+  function serveCy(first: Status): { server: StubServer; cy: { status: Status; fails: boolean; seatFilled: boolean } } {
+    const cy = { status: first, fails: false, seatFilled: false };
+    const server = serve([OPEN], (call) => {
+      if (call.method !== "GET") return undefined;
+      if (call.path === `/api/lobbies/${CODE}` && cy.seatFilled) return { status: 200, body: lobby() };
+      if (call.path !== "/api/friends") return undefined;
+      if (cy.fails) return refusal(500, "internal", "The friends are out of reach.");
+      const friends = [{ profileId: "p-cy", username: "Cy#3", status: cy.status }];
+      return { status: 200, body: { friends, incoming: [], outgoing: [], blocked: [] } };
+    });
+    return { server, cy };
+  }
+
+  const friendReads = (server: StubServer): number => server.to("GET", "/api/friends").length;
+  const cyRow = (): HTMLElement => must(screen.getByText("Cy#3").closest("li"), "Cy's row");
+
+  async function open(): Promise<void> {
+    vi.useFakeTimers();
+    show();
+    await settle({ advance: 0 });
+  }
+
+  afterEach(() => {
+    resetVisibility();
+    setSocialSocketFactory(null);
+  });
+
+  it("R8891000 a friend read as offline and online on the next poll gains an Invite button, with no push and no click", async () => {
+    const { server, cy } = serveCy("offline");
+    await open();
+    expect(cyRow()).toHaveAttribute("data-status", "offline");
+    expect(screen.queryByTestId(lobbyTestid.inviteFriend)).toBeNull();
+    cy.status = "online";
+    await settle({ advance: FRIENDS_POLL_MS - 1 });
+    expect(friendReads(server), "no faster than the friends panel").toBe(1);
+    await settle({ advance: 1 });
+    expect(friendReads(server)).toBe(2);
+    expect(cyRow()).toHaveAttribute("data-status", "online");
+    expect(screen.getByTestId(lobbyTestid.inviteFriend)).toBeEnabled();
+  });
+
+  it("R8891000 a friend who goes offline between polls loses the Invite button", async () => {
+    const { cy } = serveCy("online");
+    await open();
+    expect(screen.getByTestId(lobbyTestid.inviteFriend)).toBeInTheDocument();
+    cy.status = "offline";
+    await settle({ advance: FRIENDS_POLL_MS });
+    expect(cyRow()).toHaveAttribute("data-status", "offline");
+    expect(screen.queryByTestId(lobbyTestid.inviteFriend)).toBeNull();
+  });
+
+  it("R8891000 a friends push reads the list at once, before the next poll", async () => {
+    const fake = fakeSockets();
+    setSocialSocketFactory(fake.factory);
+    const { server, cy } = serveCy("offline");
+    await open();
+    const socket = must(fake.sockets.at(-1), "the tab's social socket");
+    socket.open();
+    cy.status = "online";
+    socket.deliver({ type: "friends" });
+    await settle({ advance: 0 });
+    expect(friendReads(server)).toBe(2);
+    expect(screen.getByTestId(lobbyTestid.inviteFriend)).toBeInTheDocument();
+  });
+
+  it("R8891000 a hidden tab reads no friends, and the list refreshes once when it shows", async () => {
+    const { server, cy } = serveCy("offline");
+    await open();
+    act(() => {
+      setVisibility("hidden");
+    });
+    cy.status = "online";
+    await settle({ advance: FRIENDS_POLL_MS * 3 });
+    expect(friendReads(server)).toBe(1);
+    act(() => {
+      setVisibility("visible");
+    });
+    await settle({ advance: 0 });
+    expect(friendReads(server)).toBe(2);
+    expect(cyRow()).toHaveAttribute("data-status", "online");
+    expect(screen.getByTestId(lobbyTestid.inviteFriend)).toBeInTheDocument();
+  });
+
+  it("R8891000 a friend already invited stays Invited after a refresh", async () => {
+    const { server, cy } = serveCy("online");
+    await open();
+    fireEvent.click(screen.getByTestId(lobbyTestid.inviteFriend));
+    await settle({ advance: 0 });
+    expect(screen.getByTestId(lobbyTestid.inviteFriend)).toHaveTextContent("Invited");
+    for (const status of ["inMatch", "offline", "online"] as const) {
+      cy.status = status;
+      await settle({ advance: FRIENDS_POLL_MS });
+      expect(cyRow()).toHaveAttribute("data-status", status);
+    }
+    expect(friendReads(server)).toBe(4);
+    const invite = screen.getByTestId(lobbyTestid.inviteFriend);
+    expect(invite).toHaveTextContent("Invited");
+    expect(invite).toBeDisabled();
+  });
+
+  it("R8891000 a later poll that fails keeps the list", async () => {
+    const { server, cy } = serveCy("online");
+    await open();
+    cy.fails = true;
+    await settle({ advance: FRIENDS_POLL_MS });
+    expect(friendReads(server)).toBe(2);
+    expect(cyRow()).toHaveAttribute("data-status", "online");
+    expect(screen.getByTestId(lobbyTestid.inviteFriend)).toBeInTheDocument();
+    expect(screen.queryByTestId(lobbyTestid.friendsRetry)).toBeNull();
+  });
+
+  it("R8891000 once the seat fills, the invite list is gone and no more friends reads are made", async () => {
+    const { server, cy } = serveCy("online");
+    await open();
+    expect(screen.getByTestId(lobbyTestid.inviteFriend)).toBeInTheDocument();
+    cy.seatFilled = true;
+    await settle({ advance: LOBBY_POLL_MS });
+    expect(screen.queryByText("Cy#3")).toBeNull();
+    const before = friendReads(server);
+    await settle({ advance: FRIENDS_POLL_MS * 2 });
+    expect(friendReads(server)).toBe(before);
   });
 });
 

@@ -1,6 +1,6 @@
 // #936 review (finding 8): how often the social screens ask the server again. The friends list is the
 // social layer's dearest read, so off its screen it is read only while the friends panel is open
-// (#1831); an open conversation keeps CHAT_POLL_MS (`ChatPanel.test.tsx`). R3214000: while the tab's
+// (#1831) or a lobby's invite list is shown (R8891000, `LobbyScreen.test.tsx`); an open conversation keeps CHAT_POLL_MS (`ChatPanel.test.tsx`). R3214000: while the tab's
 // social socket is live the poll sends nothing, and a push stands in for it. R3576000: a tab hidden for
 // HIDDEN_QUIET_MS lets its socket go, so the server can sleep.
 // The server is a stubbed `fetch` (`test/stubServer.ts`), the social socket a fake one

@@ -774,14 +774,6 @@ mod the_graceful_shutdown {
 
     use crate::support::deps::record_logs;
 
-    /// One seated match on a server whose puzzle pool stays shut: these tests run the server's own loops, and
-    /// a real generation (R8356003) would run for most of a minute under each.
-    async fn served_match() -> (Arc<App>, Vec<String>) {
-        let (app, tokens) = seed_matches(1).await;
-        app.puzzles.set_open(false);
-        (app, tokens)
-    }
-
     async fn request(port: u16, path: &str) -> TcpStream {
         let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("the listener accepts");
         stream
@@ -814,7 +806,7 @@ mod the_graceful_shutdown {
         let logs = record_logs();
         let shutdown = shutdown_signal().expect("the shutdown signal installs");
         let drain = Duration::from_secs(u64::try_from(SHUTDOWN_DRAIN_SECONDS).unwrap_or(0));
-        let (app, tokens) = served_match().await;
+        let (app, tokens) = seed_matches(1).await;
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let port = listener.local_addr().expect("a bound address").port();
         let server = tokio::spawn(serve_until(Arc::clone(&app), listener, shutdown, drain));
@@ -881,7 +873,7 @@ mod the_graceful_shutdown {
         let logs = record_logs();
         let (stop, waiting) = tokio::sync::oneshot::channel::<()>();
         let drain = Duration::from_millis(500);
-        let (app, tokens) = served_match().await;
+        let (app, tokens) = seed_matches(1).await;
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let port = listener.local_addr().expect("a bound address").port();
         let server = tokio::spawn(serve_until(
@@ -916,7 +908,7 @@ mod the_graceful_shutdown {
         let logs = record_logs();
         let (stop, waiting) = tokio::sync::oneshot::channel::<()>();
         let (go, held) = tokio::sync::oneshot::channel::<()>();
-        let (app, _tokens) = served_match().await;
+        let (app, _tokens) = seed_matches(1).await;
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let mut server = tokio::spawn(serve_until(
             Arc::clone(&app),
