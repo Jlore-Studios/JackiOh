@@ -41220,6 +41220,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8939": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T10:38:35Z",
+      "issue": 8923,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
