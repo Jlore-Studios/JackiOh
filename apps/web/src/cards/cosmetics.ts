@@ -42,6 +42,7 @@ import { useSetting } from "../settings/store.ts";
 import type { SeatLoadout } from "./loadouts.ts";
 import type { StarshipLook } from "./art/starshipLooks.ts";
 import { foilFor } from "./frame.ts";
+import { DORMANT_STARSHIP_ID } from "./fused.ts";
 import type { FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, useCardSettings } from "./settings.ts";
 import { localStorageOrNull, readStoredJson, setStored } from "../net/storage.ts";
@@ -815,14 +816,17 @@ export type CosmeticAppearance = {
 
 /**
  * A face's cosmetic attributes: when `worn`, the card's own picks (R1655000) where owned, over its kinds'
- * defaults (R1953001); a Created card's are its generator's (R1956001). Below a `TheirCopy` and not `worn`:
+ * defaults (R1953001); a Created card's are its generator's (R1956001), and a Starship in play's the Dormant
+ * Starship's, whatever is fused into it (R8880000). Below a `TheirCopy` and not `worn`:
  * that seat's picks, all owned (R1834001, R1834004). Rarity rules hold over both; `animatedFoil` stills a
  * foil and a moving finish or border (R1833000). It claims no slot: CardFace or MinionFace combines `animates` with
  * every other moving part of the face and makes one ranked claim (R3340000). Its hooks run on every face, worn or not.
  */
 export function useCosmeticAppearance(face: FaceModel, worn: boolean): CosmeticAppearance {
   const { rarityFoil } = useCardSettings();
-  const source = face.createdBy ?? face.defId;
+  // R8880000: only a hull carries a Starship's memory, so a face with one is the Dormant Starship's, whose
+  // definition id a Fuse has changed.
+  const source = face.createdBy ?? (face.starship != null ? DORMANT_STARSHIP_ID : face.defId);
   const card = useCardPicks(source);
   const owned = useContext(OwnershipContext);
   const theirs = useContext(TheirCopyContext);
