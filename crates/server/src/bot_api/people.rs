@@ -297,7 +297,12 @@ pub async fn bindings_of(tx: &mut Tx<'_>, match_id: &str) -> Result<Vec<PeopleSe
     if !direct.is_empty() {
         return Ok(direct);
     }
-    match tx.series_by_match(match_id).await? {
+    // The game in play is not among the series' games yet, and a finished one is in play no more.
+    let series = match tx.series_by_match(match_id).await? {
+        Some(series) => Some(series),
+        None => tx.series_with_game(match_id).await?,
+    };
+    match series {
         Some(series) => tx.bot_people_seats_of_series(&series.id).await,
         None => Ok(Vec::new()),
     }

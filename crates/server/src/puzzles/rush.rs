@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     AttemptMode, AttemptRow, PuzzleProfile, PuzzleRow, battles, check_stored, ensure_log_fits, ensure_open,
-    retired, verify,
+    retired, uuid_param, verify,
 };
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, bad_request, caller_of, log_warn,
@@ -418,13 +418,9 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// The caller's run named by the path; another's is no run.
 async fn own_run(app: &App, req: &Req, profile: &str) -> Result<RushRun, ApiError> {
-    let id = req
-        .params
-        .get("id")
-        .and_then(|id| uuid::Uuid::parse_str(id).ok())
-        .ok_or_else(no_run)?;
+    let id = uuid_param(req).ok_or_else(no_run)?;
     let mut tx = app.db.begin(Some(profile)).await?;
-    let run = tx.rush_get(&id.to_string(), false).await?;
+    let run = tx.rush_get(&id, false).await?;
     tx.commit().await?;
     run.filter(|run| run.profile_id == profile).ok_or_else(no_run)
 }
@@ -455,7 +451,7 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_of(&req)?.profile.id.clone();
     // R8359001: held until this returns, so an opponent's read does not settle the battle over this answer.
-    let judging = app.puzzles.judging(req.params.get("id"));
+    let judging = uuid_param(&req).map(|id| app.puzzles.judging(id));
     allowed(
         &app.puzzles.rush_submits,
         &profile,

@@ -27,7 +27,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::rush::{RushKind, RushRun, allowed, choose, end};
-use super::{PuzzleProfile, PuzzleRow, RatingMove, check_stored, ensure_open, whole};
+use super::{PuzzleProfile, PuzzleRow, RatingMove, check_stored, ensure_open, uuid_param, whole};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, account_key, caller_of, lock, log_info, log_warn, ok, ok_of,
     rate_limited, str as text_field,
@@ -43,7 +43,7 @@ use crate::db::store::{Profile, StoreResult, Tx};
 use crate::social::friends::are_friends;
 use crate::social::live::{push_social, push_social_after};
 use crate::social::presence::{Status, standings};
-use crate::social::{PlayerRef, created, iso, no_content, not_found, param, profiles_by_id, refused};
+use crate::social::{PlayerRef, created, iso, no_content, not_found, profiles_by_id, refused};
 use crate::username::{render_username, username_key};
 
 /// Migration 0127's `rush_battles.kind`.
@@ -723,12 +723,6 @@ pub async fn get_battle(app: &Arc<App>, req: Req) -> ApiResult {
             after: whole(after),
         }),
     })
-}
-
-fn uuid_param(req: &Req) -> Option<String> {
-    uuid::Uuid::parse_str(&param(req, "id"))
-        .ok()
-        .map(|id| id.to_string())
 }
 
 /// The battle and its runs, for a player in it; another's is no battle.

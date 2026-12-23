@@ -19,7 +19,7 @@ import { t } from "../i18n/i18n.ts";
 import type { StatusLine } from "../statusLine.ts";
 import { messageOf } from "../net/errors.ts";
 import { reportFinishedRun } from "../net/runCounts.ts";
-import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
+import { readJson, removeStored, setStored } from "../net/storage.ts";
 import {
   assaultConstants,
   assaultContent,
@@ -133,14 +133,6 @@ function parseFile(raw: unknown, constants: AssaultConstants): AssaultFile | nul
   const actions = raw.actions.map(parseAction);
   if (setup === null || record === null || actions.some((action) => action === null)) return null;
   return { version: raw.version, setup, record, actions: actions as AssaultAction[] };
-}
-
-function readJson(key: string): unknown {
-  return readStoredJson<unknown>(
-    key,
-    (parsed) => parsed,
-    () => null,
-  );
 }
 
 function parseAttempt(raw: unknown, constants: AssaultConstants): AssaultFile | null {

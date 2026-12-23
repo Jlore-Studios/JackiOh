@@ -74,6 +74,15 @@ export function readStoredJson<T>(
   return parseStoredJson(getStored(key, store), project, fallback);
 }
 
+/** `key`'s JSON object in `localStorage`, unvalidated, or null: `readStoredJson` for a caller with its own parser. */
+export function readJson(key: string): unknown {
+  return readStoredJson<unknown>(
+    key,
+    (parsed) => parsed,
+    () => null,
+  );
+}
+
 /**
  * Keeps `value` at `key` in `store` (`localStorage` unless named). False when it was not kept (no
  * storage, blocked, or full); a caller that ignores that keeps the value in memory for this page.

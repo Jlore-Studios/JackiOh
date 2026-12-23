@@ -2,8 +2,8 @@
 //! (R7862001, R7862003), one human-facing game per account (R7862002), a token's own ladder (R7862004), the
 //! leaderboard's mark (R7862005), the account's one Jlorious reward (R7862006), Report bot (R7862007), a
 //! token's friend challenge (R7862008), queue churn (R7862010) and a queued token that can no longer play
-//! (R8774000). The pure rules are `crates/shared/tests/bot_people.rs`'; the seat check's (R7862009),
-//! `bot_api::seat`'s unit tests.
+//! (R8774000). The pure rules are `crates/shared/tests/bot_people.rs`'; the seat check's (R7862009) are
+//! `bot_api::seat`'s unit tests, and a series game's and a challenge's seat are here.
 
 use std::sync::Arc;
 
@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use jackioh_engine::{GameOverReason, Winner};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
+use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::ranked::{RankedGameInput, leaderboard, rate_ranked_game};
@@ -34,6 +35,7 @@ use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 use jackioh_shared::ranked::glicko2::Glicko;
 
 use crate::support::common::{JsonLogs, api, api_expect, bot_app, bot_call, mint_bot};
+use crate::support::socket::{create_fake_socket, settle};
 use crate::support::store::{Account, account, befriend, fake_lock, from, q, record_calls, to_json, uuid};
 
 const PEOPLE: &[&str] = &["play:ranked", "play:casual", "account:read"];
@@ -792,6 +794,9 @@ async fn r7862008_a_tokens_challenge_reaches_only_a_friend_and_shows_as_from_a_b
     );
     let found = bot_get(&app, &bot, "/api/bot/v1/match").await;
     assert_eq!(found["matchId"].as_str(), Some(match_id.as_str()), "{found}");
+    // R7862009: the seat takes the token, never its owner.
+    assert_eq!(refused_with(&app, &match_id, as_person(&bot.owner)).await, Some(WS_CLOSE.forbidden));
+    assert_eq!(refused_with(&app, &match_id, as_bot(&bot.token)).await, None);
 }
 
 /// The social list badges every token-made challenge with its owner's tokens read in one query.
@@ -889,19 +894,16 @@ async fn save_trio(app: &App, profile_id: &str, n: u32) -> String {
     trio_id
 }
 
-#[tokio::test]
-async fn r7862004_a_tokens_ranked_conquest_series_rates_the_token_and_the_person_never_its_owner() {
-    let (app, _) = bot_app().await;
-    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
-    admit(&app, &bot).await;
-    let rival = person(&app, 3, "Rival").await;
-    let bot_trio = save_trio(&app, &bot.owner.id, 1).await;
-    let rival_trio = save_trio(&app, &rival.id, 2).await;
-    let owner_before = q!(app, profiles_get_by_id(&bot.owner.id)).expect("the owner");
-    let rival_before = q!(app, profiles_get_by_id(&rival.id)).expect("the rival").rating;
+/// A ranked Conquest series between an admitted token and a person, paired through both queues.
+async fn ranked_series(app: &Arc<App>) -> (Bot, Account, String) {
+    let bot = bot_of(app, account(app, 2, "Owner").await).await;
+    admit(app, &bot).await;
+    let rival = person(app, 3, "Rival").await;
+    let bot_trio = save_trio(app, &bot.owner.id, 1).await;
+    let rival_trio = save_trio(app, &rival.id, 2).await;
 
     let (status, _, body) = bot_call(
-        &app,
+        app,
         "POST",
         "/api/bot/v1/ranked/queue",
         &bot.token,
@@ -911,12 +913,22 @@ async fn r7862004_a_tokens_ranked_conquest_series_rates_the_token_and_the_person
     .await;
     assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
     let (status, body) =
-        api(&app, "POST", "/api/queue", &rival.token, json!({ "mode": "bo3", "trioId": rival_trio })).await;
+        api(app, "POST", "/api/queue", &rival.token, json!({ "mode": "bo3", "trioId": rival_trio })).await;
     assert_eq!(status, 200, "{body}");
 
-    // The pairing made a ranked series whose owner's side the token drives, every game of it.
-    let found = bot_get(&app, &bot, "/api/bot/v1/match").await;
+    let found = bot_get(app, &bot, "/api/bot/v1/match").await;
     let series_id = found["seriesId"].as_str().unwrap_or_else(|| panic!("a series: {found}")).to_string();
+    (bot, rival, series_id)
+}
+
+#[tokio::test]
+async fn r7862004_a_tokens_ranked_conquest_series_rates_the_token_and_the_person_never_its_owner() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, series_id) = ranked_series(&app).await;
+    let owner_before = q!(app, profiles_get_by_id(&bot.owner.id)).expect("the owner");
+    let rival_before = q!(app, profiles_get_by_id(&rival.id)).expect("the rival").rating;
+
+    // The pairing made a ranked series whose owner's side the token drives, every game of it.
     let bound = q!(app, bot_people_seats_of_series(&series_id));
     assert_eq!(bound.len(), 1, "{bound:?}");
     assert_eq!(
@@ -957,6 +969,65 @@ async fn r7862004_a_tokens_ranked_conquest_series_rates_the_token_and_the_person
     );
     let rival_rank = q!(app, ranked_rank(&season, &rival.id, Ladder::Constructed)).expect("the person's row");
     assert_eq!((rival_rank.games, rival_rank.losses), (1, 1));
+}
+
+/// Both sides pick their first deck, and the series' first game starts.
+async fn first_game(app: &Arc<App>, bot: &Bot, rival: &Account, series_id: &str) -> String {
+    let path = format!("/api/bot/v1/series/{series_id}/pick");
+    let (status, _, body) = bot_call(app, "POST", &path, &bot.token, json!({ "slot": 0 }), None).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) =
+        api(app, "POST", &format!("/api/series/{series_id}/pick"), &rival.token, json!({ "slot": 0 })).await;
+    assert_eq!(status, 200, "{body}");
+    let match_id = in_match(app, &rival.id).await.expect("game 1 starts");
+    assert!(q!(app, bot_people_seats_of_match(&match_id)).is_empty(), "the series holds the binding");
+    match_id
+}
+
+/// The code `/ws/match` closes `credential`'s socket with; `None` for one it seats.
+async fn refused_with(app: &Arc<App>, match_id: &str, credential: MatchCredential) -> Option<u16> {
+    let socket = create_fake_socket();
+    let uri: axum::http::Uri = format!("/ws/match?matchId={match_id}").parse().expect("a uri");
+    handle_match_socket(app, &socket.socket(), &uri, credential).await;
+    settle().await;
+    socket.close_code()
+}
+
+fn as_bot(token: &str) -> MatchCredential {
+    MatchCredential::Bot { token: token.to_string(), address: "127.0.0.1".to_string() }
+}
+
+fn as_person(who: &Account) -> MatchCredential {
+    MatchCredential::Bearer(Some(who.token.clone()))
+}
+
+#[tokio::test]
+async fn r7862009_a_series_games_seat_takes_the_series_token_and_no_other() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, series_id) = ranked_series(&app).await;
+    let other = mint_bot(&app, &bot.owner, PEOPLE).await;
+    let match_id = first_game(&app, &bot, &rival, &series_id).await;
+    let forbidden = Some(WS_CLOSE.forbidden);
+    assert_eq!(refused_with(&app, &match_id, as_bot(&other)).await, forbidden);
+    assert_eq!(refused_with(&app, &match_id, as_person(&bot.owner)).await, forbidden);
+    assert_eq!(refused_with(&app, &match_id, as_bot(&bot.token)).await, None);
+    assert_eq!(refused_with(&app, &match_id, as_person(&rival)).await, None);
+    app.matches.stop(&match_id).await;
+}
+
+#[tokio::test]
+async fn r7862007_a_finished_series_game_against_a_bot_can_be_reported() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, series_id) = ranked_series(&app).await;
+    let match_id = first_game(&app, &bot, &rival, &series_id).await;
+    finish(&app, &match_id, &bot.owner.id, Some((&bot.token_id, &bot.owner.id))).await;
+    let path = format!("/api/matches/{match_id}/report-bot");
+    let (status, body) = api(&app, "POST", &path, &bot.owner.token, Value::Null).await;
+    assert_eq!(status, 403, "never the bot's own seat: {body}");
+    let (status, body) = api(&app, "POST", &path, &rival.token, Value::Null).await;
+    assert_eq!(status, 204, "{body}");
+    let conduct = fake_lock(&app).await.tables.bot_conduct.clone();
+    assert!(conduct.iter().any(|row| row.match_id == match_id && row.objected), "{conduct:?}");
 }
 
 // ---- R8774000: a queued token that can no longer play ----

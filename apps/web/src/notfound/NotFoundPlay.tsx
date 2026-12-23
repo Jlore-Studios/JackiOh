@@ -12,6 +12,7 @@ import { readerName } from "../cards/chinese.ts";
 import { flavourFor, useFlavour } from "../cards/flavour.ts";
 import { GlitchBlob } from "../cards/GlitchBlob.tsx";
 import { faceModel } from "../cards/model.ts";
+import { focusedByKeyboard } from "../focusedByKeyboard.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { EngineFailedNotice } from "../wasm/EngineFailedNotice.tsx";
 import { useEngineLoad } from "../wasm/useEngineReady.ts";
@@ -63,15 +64,6 @@ export function GlitchPath({ path }: { path: string }): ReactElement {
       {path}
     </code>
   );
-}
-
-/** Keyboard focus (a tap's is not), read in a try/catch for an engine without `:focus-visible`. */
-function focusedByKeyboard(element: Element): boolean {
-  try {
-    return element.matches(":focus-visible");
-  } catch {
-    return false;
-  }
 }
 
 /** A face-down card that turns over (a tap, a mouse over it or keyboard focus) into where it leads. */

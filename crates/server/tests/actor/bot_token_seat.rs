@@ -417,6 +417,35 @@ async fn r7859004_a_token_on_a_persons_seat_and_a_person_on_a_bot_seat_are_refus
 }
 
 #[tokio::test(start_paused = true)]
+async fn r7862009_a_bound_seat_refuses_the_accounts_other_token() {
+    let t = token_match((true, false), true, PLAY).await;
+    let bound = q!(t.app, bot_tokens_list(&t.owner.id))[0].id.clone();
+    let other = mint_bot(&t.app, &t.owner, PLAY).await;
+    let refused = connect(&t, bot(&other)).await;
+    assert_eq!(refused.close_code(), Some(WS_CLOSE.forbidden));
+    let error = refused.of_type("error");
+    assert!(error[0]["message"].as_str().is_some_and(|text| text.contains("another bot token")), "{error:?}");
+    // R7860010: the refusal is the other token's, not the bound one's.
+    assert!(t.app.bot_tally.take(&bound).is_empty());
+    assert!(connect(&t, bot(&t.owner_token)).await.is_open());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7859002_a_seat_whose_token_is_revoked_still_refuses_its_person() {
+    let t = token_match((true, false), true, PLAY).await;
+    let seated = connect(&t, bot(&t.owner_token)).await;
+    let id = q!(t.app, bot_tokens_list(&t.owner.id))[0].id.clone();
+    let path = format!("/api/account/bots/{id}");
+    api_expect(200, &t.app, "DELETE", &path, &t.owner.token, Value::Null).await;
+    t.idle().await;
+    // The mark is the match's, not the token's.
+    assert_eq!(connect(&t, person(&t.owner)).await.close_code(), Some(WS_CLOSE.forbidden));
+    // The token comes back no more, and the socket it had is left open: no source says it should close.
+    assert_eq!(connect(&t, bot(&t.owner_token)).await.close_code(), Some(WS_CLOSE.unauthorized));
+    assert!(seated.is_open());
+}
+
+#[tokio::test(start_paused = true)]
 async fn r7859005_r7860000_a_bot_seats_conduct_is_counted_and_written_with_the_result() {
     let t = token_match((true, false), true, PLAY).await;
     let robot = connect(&t, bot(&t.owner_token)).await;

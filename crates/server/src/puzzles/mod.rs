@@ -365,9 +365,8 @@ impl PuzzleState {
         }
     }
 
-    /// R8359001: marks an answer to the run a path names as being judged.
-    fn judging(&self, run: Option<&String>) -> Judging<'_> {
-        let run = run.map(|id| id.to_ascii_lowercase()).unwrap_or_default();
+    /// R8359001: marks an answer to `run`, by its stored id, as being judged.
+    fn judging(&self, run: String) -> Judging<'_> {
         *lock(&self.judging).entry(run.clone()).or_insert(0) += 1;
         Judging { state: self, run }
     }
@@ -405,6 +404,12 @@ impl PuzzleState {
 /// R8356002: a rating as the wire shows it.
 pub fn whole(rating: f64) -> i32 {
     rating.round() as i32
+}
+
+/// The path's `:id` as the store spells it, whatever spelling of the UUID the path used; none for no UUID.
+fn uuid_param(req: &Req) -> Option<String> {
+    let id = uuid::Uuid::parse_str(req.params.get("id")?).ok()?;
+    Some(id.to_string())
 }
 
 fn closed() -> ApiError {

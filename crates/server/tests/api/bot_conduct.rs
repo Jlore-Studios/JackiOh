@@ -330,6 +330,23 @@ async fn r7860012_me_reads_an_ended_suspension_as_probation() {
     assert_eq!(standing["standing"], body["standing"], "both routes read one standing");
 }
 
+// #8870, state 38 (BC5): the owner's read is the first to meet the ended suspension (R7863000).
+#[tokio::test(start_paused = true)]
+async fn r7863000_the_owners_read_lapses_an_ended_suspension() {
+    let b = bench().await;
+    played(&b, 1, now_ms(), flooding).await;
+    reassess(&b.app, &b.token_id, now_ms()).await.expect("suspended");
+    let path = format!("/api/account/bots/{}/standing", b.token_id);
+    let read = api_expect(200, &b.app, "GET", &path, &b.owner.token, json!(null)).await;
+    assert_eq!(read["standing"]["standing"], "suspended", "{read}");
+    tokio::time::advance(std::time::Duration::from_millis(
+        u64::try_from(BOT_SUSPENSION_BASE_MS).expect("a length"),
+    ))
+    .await;
+    let read = api_expect(200, &b.app, "GET", &path, &b.owner.token, json!(null)).await;
+    assert_eq!(read["standing"]["standing"], "probation", "{read}");
+}
+
 // #8441, state 38 (BC8): counts held in memory for an hour that has passed judge nothing (R7860010 judges
 // the current hour), and the next count drops them, so a token that never flushes them holds no memory.
 #[tokio::test]

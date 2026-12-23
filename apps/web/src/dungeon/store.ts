@@ -17,7 +17,7 @@ import type { StatusLine } from "../statusLine.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
 import { reportFinishedRun } from "../net/runCounts.ts";
-import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
+import { readJson, removeStored, setStored } from "../net/storage.ts";
 import { clearStoredRunFight } from "../practice/saveStore.ts";
 import {
   catalogVersion,
@@ -258,14 +258,6 @@ function writeHeldReport(held: HeldReport): void {
 
 function clearHeldReport(): void {
   removeStored(DUNGEON_HELD_KEY);
-}
-
-function readJson(key: string): unknown {
-  return readStoredJson<unknown>(
-    key,
-    (parsed) => parsed,
-    () => null,
-  );
 }
 
 function writeJson(key: string, value: unknown): boolean {

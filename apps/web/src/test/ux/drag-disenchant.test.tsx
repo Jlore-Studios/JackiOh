@@ -1,7 +1,7 @@
 // R7760023 (#7760): a Disenchant card dropped on the viewer's Graveyard sends its `disenchant` (R7760020) or
 // shows `disenchantReason`, as drag-trade.test.tsx's Trade does (R5705000); `elementsFromPoint` is stubbed.
 
-import type { ActionBody, PlayerView } from "@jackioh/shared";
+import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,7 @@ import Game from "../../game/Game.tsx";
 import { DISENCHANT_DROP_TESTID, DRAG_THRESHOLD_PX } from "../../game/drag/model.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/index.ts";
 import { testid } from "../../game/contract.ts";
-import { baseView, card, emptySide, unit } from "../fixtures.ts";
+import { baseView, card, emptySide, unit, withEvents } from "../fixtures.ts";
 
 const REASON = "Only in your main phase";
 
@@ -145,6 +145,28 @@ describe("R7760023 dragging a card with Disenchant onto your Graveyard Disenchan
     lift(el("hand-card-d1"));
     expect(document.documentElement).not.toHaveAttribute("data-dragging");
     expect(el(DISENCHANT_DROP_TESTID)).not.toHaveAttribute("data-glow");
+  });
+});
+
+describe("layer states 8870: a Disenchant lifted while a burst holds the board", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("G28 a press on a card whose shown view gives a disenchantReason lifts it while a burst holds the board, and its drop there shows the reason", () => {
+    vi.useFakeTimers();
+    const opening: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 3 }];
+    const hit: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 3, combat: false };
+    const onAction = vi.fn();
+    const { rerender } = render(<Game view={withEvents(disenchantView(REASON), opening)} legal={[PLAY_P1]} onAction={onAction} />);
+    rerender(<Game view={withEvents(disenchantView(REASON), [...opening, hit])} legal={[PLAY_P1]} onAction={onAction} />);
+    expect(el("animation-queue")).toBeInTheDocument();
+
+    lift(el("hand-card-d1"));
+    expect(document.documentElement).toHaveAttribute("data-dragging", "play");
+    dropOn(...graveyard());
+    expect(onAction).not.toHaveBeenCalled();
+    expect(el("attack-reason")).toHaveTextContent(REASON);
   });
 });
 

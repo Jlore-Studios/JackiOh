@@ -412,12 +412,14 @@ async fn r8359001_a_battle_settles_when_both_have_ended_or_at_the_deadline() {
     assert!(ended.iter().all(|run| run.finished_at == Some(run.deadline)), "{ended:?}");
 }
 
-#[tokio::test]
-async fn r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read() {
+/// Ada answers in time, naming her run as `spell` writes it, and Bea reads the battle past its grace while the
+/// answer waits for a judge.
+async fn read_while_judged(spell: fn(&str) -> String) {
     let (app, ada, bea) = arena(4).await;
     let id = friends_battle(&app, &ada, &bea).await;
     begin(&app, &id).await;
-    let state = run(&app, &ada, &id).await;
+    let mut state = run(&app, &ada, &id).await;
+    state["id"] = json!(spell(state["id"].as_str().expect("a run id")));
     move_to(stored(&app, &id).await.deadline).await;
     let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
     let busy = app.puzzles.verifications.acquire_many(judges).await.expect("the judges");
@@ -434,6 +436,16 @@ async fn r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read() 
     assert_eq!((status, &body["score"]), (200, &json!(1)), "{body}");
     let over = read(&app, &bea, &id).await;
     assert_eq!((&over["result"], &over["opponent"]["score"]), (&json!("loss"), &json!(1)), "{over}");
+}
+
+#[tokio::test]
+async fn r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read() {
+    read_while_judged(str::to_string).await;
+}
+
+#[tokio::test]
+async fn r8359001_an_answer_sent_under_another_spelling_of_its_run_is_not_cut_off() {
+    read_while_judged(|id| id.replace('-', "")).await;
 }
 
 #[tokio::test]
@@ -848,4 +860,101 @@ async fn r8359004_a_simulated_opponents_rating_never_moves() {
     assert_eq!(profile(&app, &ada).await.battle, moved.a);
     assert_eq!((battle.a_move, battle.b_move), (Some((before.rating, moved.a.rating)), None));
     assert!(matches!(&battle.b, Rival::Ghost(ghost) if ghost.rating == before.rating));
+}
+
+/// What the code does today, which R8359004 leaves open: a player who struck out against a ghost is free before
+/// that battle settles, so a second rated battle may settle first and the first is then rated from its result.
+#[tokio::test]
+async fn a_player_struck_out_against_a_ghost_may_queue_before_it_settles() {
+    let (app, ada, bea) = arena(8).await;
+    let first = ghost_battle(&app, &ada).await;
+    let ghost = Ghost { name: "Ghosty".to_string(), rating: 1000.0, timeline: Vec::new() };
+    fake_lock(&app).await.tables.puzzles.battles[0].b = Rival::Ghost(ghost);
+    begin(&app, &first).await;
+    strike_out(&app, &ada, &first).await;
+    let second = rated_battle(&app, &ada, &bea).await;
+    begin(&app, &second).await;
+    strike_out(&app, &ada, &second).await;
+    answer(&app, &bea, &second, true).await;
+    strike_out(&app, &bea, &second).await;
+    assert_eq!(stored(&app, &first).await.settled_at, None);
+    let (_, after) = stored(&app, &second).await.a_move.expect("the second is settled");
+    time_up(&app, &first).await;
+    assert_eq!(read(&app, &ada, &first).await["state"], "over");
+    let (before, _) = stored(&app, &first).await.a_move.expect("the first is rated");
+    assert_eq!(before, after);
+    assert_ne!(before, PuzzleProfile::start(&ada.id, 1).battle.rating);
+}
+
+/// Turns before a request starts, so that `contend` has the store's lock by then.
+const LOCK_TURNS: usize = 8;
+
+async fn turns(count: usize) {
+    for _ in 0..count {
+        tokio::task::yield_now().await;
+    }
+}
+
+/// `who` asks the queue once the store's lock is contended.
+async fn late_queue(app: &Arc<App>, who: &Account) -> Value {
+    turns(LOCK_TURNS).await;
+    queue(app, who).await
+}
+
+/// Gives up the store's lock and takes it back, so whoever waits for it runs one transaction at a time.
+async fn contend(app: &App) {
+    loop {
+        let held = fake_lock(app).await;
+        tokio::task::yield_now().await;
+        drop(held);
+    }
+}
+
+#[tokio::test]
+async fn r8359003_leaving_while_the_battle_is_being_made_is_refused() {
+    let (mut left, mut refused) = (0, 0);
+    for steps in 0..32 {
+        let (app, ada, bea) = arena(4).await;
+        queue(&app, &ada).await;
+        let leaving = async {
+            turns(steps).await;
+            api(&app, "DELETE", QUEUE, &ada.token, Value::Null).await.0
+        };
+        let (made, status) = tokio::select! {
+            biased;
+            both = async { tokio::join!(late_queue(&app, &bea), leaving) } => both,
+            () = contend(&app) => unreachable!("it never ends"),
+        };
+        match status {
+            204 => left += 1,
+            409 => {
+                refused += 1;
+                assert_eq!(made["state"], "matched", "after {steps} steps");
+            }
+            other => panic!("leaving answered {other}"),
+        }
+        tokio::time::resume();
+    }
+    assert!(left > 0 && refused > 0, "{left} left, {refused} refused");
+}
+
+#[tokio::test]
+async fn r8359003_a_dropped_request_lets_both_players_wait_on() {
+    let mut dropped = 0;
+    for steps in 0..32 {
+        let (app, ada, bea) = arena(4).await;
+        queue(&app, &ada).await;
+        tokio::select! {
+            biased;
+            () = turns(steps) => dropped += 1,
+            _ = late_queue(&app, &bea) => {}
+            () = contend(&app) => unreachable!("it never ends"),
+        }
+        queue(&app, &bea).await;
+        let id = battle_id(&queue(&app, &ada).await);
+        assert_eq!(battle_id(&queue(&app, &bea).await), id, "after {steps} steps");
+        assert_eq!(fake_lock(&app).await.tables.puzzles.battles.len(), 1);
+        tokio::time::resume();
+    }
+    assert!(dropped > 0);
 }

@@ -213,6 +213,30 @@ describe("R8750000 the Deck wears the drop area while its Trade is listed", () =
     expect(document.documentElement).toHaveAttribute("data-dragging", "play");
     expect(area()).toBeNull();
   });
+
+  it("R8750000 a press begun inside the Deck's drop area takes no drop there until the pointer has left it", () => {
+    const onAction = vi.fn();
+    render(<Game view={tradeView()} legal={[TRADE_T1]} onAction={onAction} />);
+    /** Lifts t1 with the area over the press, then moves through `stops` and releases on the area. */
+    const liftUnderTheArea = (...stops: { over: Element; y: number }[]): void => {
+      lift(el("hand-card-t1"));
+      const mark = area();
+      if (mark === null) throw new Error("no drop area");
+      mark.getBoundingClientRect = () => ({ left: 180, right: 260, top: 370, bottom: 420, width: 80, height: 50, x: 180, y: 370, toJSON: () => ({}) });
+      for (const { over, y } of stops) {
+        under = [over];
+        fireEvent.pointerMove(window, { pointerId: POINTER, clientX: START.x, clientY: y });
+      }
+      under = [mark, el(TRADE_DROP_TESTID)];
+      fireEvent.pointerMove(window, { pointerId: POINTER, clientX: START.x, clientY: 380 });
+      fireEvent.pointerUp(window, { pointerId: POINTER, button: 0, clientX: START.x, clientY: 380 });
+    };
+
+    liftUnderTheArea();
+    expect(onAction).not.toHaveBeenCalled();
+    liftUnderTheArea({ over: el("board"), y: 200 });
+    expect(onAction.mock.calls).toEqual([[TRADE_T1]]);
+  });
 });
 
 describe("R8750002 a click does not cast a card that may also be Traded", () => {
