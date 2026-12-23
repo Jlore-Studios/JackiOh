@@ -34,6 +34,7 @@ import { downloadFile, onlineGame, practiceGame, readReplayJsonFile, replayJsonF
 import type { ReplayJsonGame } from "../replay/download.ts";
 import { memoryReplaySource, replayFailureOf, replayFailureText } from "../replay/source.ts";
 import type { ReplayFailure, ReplaySource } from "../replay/source.ts";
+import { useKeptScroll } from "../shell/useKeptScroll.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { WhenEngineReady } from "../wasm/WhenEngineReady.tsx";
 import { onlineReplaySource, practiceReplaySource } from "../replay/sources.ts";
@@ -242,6 +243,8 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
    * read is dropped when it lands, so it never puts back the rows of a list read since (#6533).
    */
   const onlineRead = useRef(0);
+  /** R768000: the list's place, taken as a replay opens. */
+  const { box, remember } = useKeptScroll(open !== null);
 
   useEffect(() => {
     const made = hostFactory();
@@ -298,13 +301,17 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
     );
   };
 
+  const show = (opened: Open): void => {
+    remember();
+    setOpen(opened);
+  };
   const openPractice = (row: PracticeReplayListing): void => {
     // R5125000: an Infinite Assault fight names its enemy on the enemy's hero.
     const opponentLabel = row.assault === undefined ? t("AI") : t(row.assault.enemy);
-    if (host.current !== null) setOpen({ key: `practice-${String(row.game)}`, source: practiceReplaySource(host.current, row), practice: true, opponentLabel });
+    if (host.current !== null) show({ key: `practice-${String(row.game)}`, source: practiceReplaySource(host.current, row), practice: true, opponentLabel });
   };
   const openOnline = (row: OnlineReplayListing): void => {
-    if (token !== null) setOpen({ key: `online-${row.matchId}`, source: onlineReplaySource(token, row), matchId: row.matchId, opponentLabel: opponentName(row) });
+    if (token !== null) show({ key: `online-${row.matchId}`, source: onlineReplaySource(token, row), matchId: row.matchId, opponentLabel: opponentName(row) });
   };
 
   if (agreeing && consentOwed) {
@@ -352,9 +359,9 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
     // R7362001
     <div className="app-shell tavern replays one-screen" data-testid={replaysTestid.root}>
       <BackLink title={t("Replays")}>
-        <OpenReplayJson ready={lookup !== null} onOpen={setOpen} onFailed={setFileFailed} />
+        <OpenReplayJson ready={lookup !== null} onOpen={show} onFailed={setFileFailed} />
       </BackLink>
-      <div className="one-screen__body one-screen__stack replays__body">
+      <div ref={box} className="one-screen__body one-screen__stack replays__body">
         {fileFailed === null ? null : (
           <p role="alert" className="notice replays__file-failed" data-testid={replaysTestid.openFailed}>
             {replayFailureText(fileFailed)}

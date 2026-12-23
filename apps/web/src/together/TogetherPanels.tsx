@@ -15,6 +15,7 @@ import {
   cancelFriendRequest,
   declineFriendRequest,
   getRecentOpponents,
+  cachedSharedReplays,
   getSharedReplays,
   sendFriendRequest,
   unblockPlayer,
@@ -244,7 +245,7 @@ export function BlockedTab({ list, actions }: { list: FriendsList | null; action
  */
 export function SharedTab({ onOpen, wanted = null }: { onOpen: (replay: SharedReplay) => void; wanted?: string | null }): ReactElement {
   useLocale();
-  const [shared, reloadShared] = usePolled(getSharedReplays, null);
+  const [shared, reloadShared] = usePolled(getSharedReplays, null, cachedSharedReplays);
   const opened = useRef<string | null>(null);
   const open = useRef(onOpen);
   useLayoutEffect(() => {

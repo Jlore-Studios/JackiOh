@@ -116,6 +116,7 @@ export async function removeFriend(profileId: string, options: SendOptions = {})
       ...before,
       friends: before.friends.filter((friend) => friend.profileId !== profileId),
     }));
+    dropSharesFrom(token, profileId);
   });
 }
 
@@ -123,7 +124,10 @@ export async function removeFriend(profileId: string, options: SendOptions = {})
 
 /** Also ends the friendship and any request either way. */
 export async function blockPlayer(profileId: string): Promise<void> {
-  await sessionRequest<null>("/api/blocks", { method: "POST", body: { profileId } });
+  await withSession(async (token) => {
+    await apiRequest<null>("/api/blocks", { method: "POST", body: { profileId }, token });
+    dropSharesFrom(token, profileId);
+  });
 }
 
 export async function unblockPlayer(profileId: string): Promise<void> {
@@ -206,6 +210,28 @@ export function getRecentOpponents(): Promise<{ recent: RecentOpponent[] }> {
   return sessionRequest<{ recent: RecentOpponent[] }>("/api/friends/recent");
 }
 
-export function getSharedReplays(): Promise<{ shared: SharedReplay[] }> {
-  return sessionRequest<{ shared: SharedReplay[] }>("/api/replays/shared");
+/** R2125000 */
+export const SHARED_REPLAYS_PATH = "/api/replays/shared";
+
+type SharedList = { shared: SharedReplay[] };
+
+/** R2125000 */
+export function cachedSharedReplays(): SharedList | undefined {
+  const session = readSession();
+  return session === null ? undefined : cachedRead<SharedList>(session.accessToken, SHARED_REPLAYS_PATH);
+}
+
+export function getSharedReplays(): Promise<SharedList> {
+  return withSession(async (token) => {
+    const answer = await apiRequest<SharedList>(SHARED_REPLAYS_PATH, { token });
+    keepRead(token, SHARED_REPLAYS_PATH, answer);
+    return answer;
+  });
+}
+
+/** A friendship's end deletes its shares on the server, so the kept list loses them too. */
+function dropSharesFrom(token: string, profileId: string): void {
+  updateCachedRead<SharedList>(token, SHARED_REPLAYS_PATH, (before) => ({
+    shared: before.shared.filter((replay) => replay.sharer.profileId !== profileId),
+  }));
 }
