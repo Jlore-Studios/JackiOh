@@ -3030,8 +3030,8 @@ classicplus-065-5: # Mythic Grape
     cast: The grape of legend, at last.
   zh:
     name: 神话葡萄
-    base: 将你的手牌替换为随机神话牌。它们的法力值消耗为({setCost})。
-    radiant: 将你的手牌替换为随机光辉神话牌。它们的法力值消耗为({setCost})。
+    base: 将你的手牌替换为随机神话牌。
+    radiant: 将你的手牌替换为随机光辉神话牌。
 classicplus-066: # Vine of Grapes
   flavour: A whole vine, every grape a gamble.
   voice:
@@ -8128,7 +8128,7 @@ traininggrounds-049: # Legacy: Reoccurring Dream
   zh:
     name: 传统：反复梦境
     base: "你手牌中的一张随机牌有{chance}%的几率变为光辉。\n回合结束时：将这张牌移回手牌。"
-    radiant: "幸运1\n你手牌中的一张随机牌有{chance}%的几率变为光辉。\n回合结束时：将这张牌移回手牌。"
+    radiant: "幸运2\n你手牌中的一张随机牌有{chance}%的几率变为光辉。\n回合结束时：将这张牌移回手牌。"
 traininggrounds-050: # Legacy: Glowy Jelly Bean
   flavour: Tastes like lemon and destiny.
   voice:
@@ -9202,8 +9202,8 @@ stinkyscapeplus-080: # The Last Voyage
     delayed: Launch the next!
   zh:
     name: 最后的航行
-    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。
-    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。
+    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射，且你最弱的3艘所持星舰部件的法力值消耗总和减少(1)点。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。
+    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射，且你最弱的3艘所持星舰部件的法力值消耗总和减少(1)点。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。
 stinkyscapeplus-081: # Doomsayer
   flavour: He predicts the end every morning. Technically he keeps being early.
   voice:
@@ -9230,8 +9230,8 @@ stinkyscapeplus-082: # Endless Expedition
     delayed: Supplies from nowhere.
   zh:
     name: 无尽远征
-    base: 放逐你的手牌。在本局对战剩余时间内，你的法力值减少({mana})点，并且每隔一个你的回合，在回合开始时，将一张随机终点牌置入你的手牌。其法力值消耗为(3)。
-    radiant: 放逐你的手牌。在本局对战剩余时间内，你的法力值减少({mana})点，并且每隔一个你的回合，在回合开始时，将一张随机光辉终点牌置入你的手牌。其法力值消耗为(3)。
+    base: 放逐你的手牌。在本局对战剩余时间内，每隔一个你的回合，在回合开始时，将一张随机终点牌置入你的手牌。其法力值消耗为(3)。
+    radiant: 放逐你的手牌。在本局对战剩余时间内，每隔一个你的回合，在回合开始时，将一张随机光辉终点牌置入你的手牌。其法力值消耗为(3)。
 stinkyscapeplus-083: # Offworld Replicant
   flavour: Always has a spare. It is also the spare.
   voice:
@@ -9385,8 +9385,8 @@ stinkyscapeplus-096: # Open Enrollment
       - Doors wide open!
   zh:
     name: 开放招生
-    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗减少(1)点。"
-    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+3)：它们的法力值消耗为(0)。"
+    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗减少(1)点。"
+    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗为(0)。"
 stinkyscapeplus-097: # Selective Enrollment
   flavour: The waiting list is a rumor and the interview is a fight.
   voice:
@@ -14052,8 +14052,8 @@ vainglorious-078-1: # Blastcrystal Potion
     cast: Blast!
   zh:
     name: "爆晶药水"
-    base: "消灭一个单位和你的一个法力水晶。"
-    radiant: "顺劈\n消灭一个单位和你的一个法力水晶。"
+    base: "过载({overload})。\n消灭一个单位。"
+    radiant: "顺劈\n过载({overload})。\n消灭一个单位。"
 vainglorious-078-2: # Volcanic Potion
   flavour: Lava in a bottle, cork optional.
   voice:
@@ -14472,8 +14472,8 @@ vainglorious-106: # Lyra
     death: Office hours over.
   zh:
     name: "莱拉"
-    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围区域中的其他牌被白板化。"
-    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围区域中的其他牌被白板化。"
+    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
+    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
 vainglorious-107: # Professor's Pet
   flavour: First seat, raised hand, apple polished to a mirror shine.
   voice:
@@ -15260,8 +15260,8 @@ vainglorious-189: # Blackclaw
     death: Black claws go cold.
   zh:
     name: "黑爪"
-    base: "献祭3，护甲2\n只能打出到第3纵列。\n此单位造成的伤害同时附加燃烧。\n每个玩家的回合结束时：沿此纵列攻击：先是对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
-    radiant: "献祭3，护甲4\n只能打出到第3纵列。\n此单位造成的伤害同时附加燃烧。\n每个玩家的回合结束时：沿此纵列攻击：先是对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
+    base: "献祭3，护甲4\n只能打出到第3纵列。\n此单位造成的伤害同时附加燃烧。\n每个玩家的回合结束时：沿此纵列攻击：先是对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
+    radiant: "献祭3，护甲8\n只能打出到第3纵列。\n此单位造成的伤害同时附加燃烧。\n每个玩家的回合结束时：沿此纵列攻击：先是对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
 vainglorious-190: # Deal with the Devil
   flavour: The contract is long, the font is tiny, and the devil reads it aloud for you.
   voice:

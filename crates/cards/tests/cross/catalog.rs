@@ -98,7 +98,7 @@ const CORE: &[SpecRow] = &[
     row("20", "Pointmaster", c(2), T::Unit, &[G::Human], R::Common, st(6, 1), st(12, 2)),
     row("21", "Hinder", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("22", "Carnivorous Cube", c(2), T::Unit, &[], R::Epic, st(4, 6), st(8, 12)),
-    row("23", "Reoccurring Dream", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("23", "Reoccurring Dream", c(0), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
     row("24", "Efficiency Dividend", X, T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("25", "4-mana 7/7", c(4), T::Unit, &[], R::Common, st(7, 7), st(14, 14)),
     row("26", "Glowy Jelly Bean", c(3), T::Spell, &[G::JellyBean], R::Rare, NO_STATS, NO_STATS),
@@ -1433,7 +1433,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("93", "Recessive Replicators", c(2), T::Unit, &[], R::Rare, st(4, 4), st(8, 8)),
     row("94", "PIP", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
     row("95", "JC Backed", c(4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
-    row("96", "Open Enrollment", emb(0, 3), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("96", "Open Enrollment", emb(0, 2), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("97", "Selective Enrollment", c(4), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("98", "Doomed Ship", c(2), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("99", "Big Time Recruits", c(1), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
@@ -3754,7 +3754,7 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("186", "Armory Buildout", c(4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("187", "Halcyon Fold", c(12), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("188", "Ghostwing", c(2), T::Unit, &[], R::Epic, st(5, 4), st(10, 8)),
-    row("189", "Blackclaw", c(4), T::Unit, &[], R::Epic, st(4, 16), st(8, 32)),
+    row("189", "Blackclaw", c(4), T::Unit, &[], R::Epic, st(6, 20), st(12, 40)),
     row("190", "Deal with the Devil", c(0), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
     row("191", "Vain Crystal", c(4), T::Unit, &[G::Losecon], R::Legendary, st(4, 8), st(8, 16)),
     row("191.1", "Rupture Cascade", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
@@ -5816,7 +5816,7 @@ fn r4285001_no_entry_prints_both_starship_piece_and_equip() {
     assert!(pieces >= 53, "{pieces}");
 }
 
-/// R4751000: Overload (X) is the printed name of the next-turn mana loss on both faces of the 12 cards, none
+/// R4751000: Overload (X) is the printed name of the next-turn mana loss on both faces of the 13 cards, none
 /// the old "mana next turn" / "less mana".
 #[test]
 fn r4751000_overload_is_the_printed_name_of_the_next_turn_mana_loss() {
@@ -5833,6 +5833,7 @@ fn r4751000_overload_is_the_printed_name_of_the_next_turn_mana_loss() {
         "traininggrounds-052",
         "stinkyscapeplus-056",
         "stinkyscapeplus-072",
+        "vainglorious-078-1",
     ] {
         let def = &CATALOG[id];
         for face in [&def.base, &def.radiant] {

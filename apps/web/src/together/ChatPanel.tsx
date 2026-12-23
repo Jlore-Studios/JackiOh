@@ -36,9 +36,13 @@ const REPORT_WORDS: Readonly<Record<ReportReason, string>> = {
   other: "Something else",
 };
 
+/** R8893000: the time alone for a message of today by the reader's own calendar, else its date and time. */
 function sentAt(iso: string): string {
   const at = Date.parse(iso);
-  return Number.isFinite(at) ? formatDateTime(at, { timeStyle: "short" }) : "";
+  if (!Number.isFinite(at)) return "";
+  // `toDateString` is the local year, month and day.
+  const today = new Date(at).toDateString() === new Date().toDateString();
+  return formatDateTime(at, today ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** By time sent, then id, so two reads draw alike. */

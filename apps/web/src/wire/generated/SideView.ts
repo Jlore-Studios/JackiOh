@@ -131,6 +131,6 @@ tripwires?: Array<Row>,
  */
 laneSigils?: Array<LaneSigil>, 
 /**
- * R7770011: this side's standing bulwarks and the lanes each covers, public; absent with none.
+ * R7770011: this side's standing bulwarks and the zones each covers, public; absent with none.
  */
 bulwarks?: Array<BulwarkView>, };

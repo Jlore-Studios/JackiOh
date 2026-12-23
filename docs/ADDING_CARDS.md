@@ -87,9 +87,10 @@ reads: `SetName`, the catalog order, the sets that ship, the deck codes' set off
   between its words>/`, with its first card.
 - Run the workspace tests, which regenerate `apps/web/src/wire/generated/SetName.ts` (and `engineConfig.ts` when the set ships);
   commit the diff.
-- The release that ships it changes its row's `Held` to `Shipped`, nothing else of the table. A single-player set (R1846001)
-  built card by card before its mode ships is appended `stage: HeldSinglePlayer` instead, which no pool reaches but one that
-  names the set, and the release that opens its mode turns it to `SinglePlayer` (R4577000).
+- The release that ships it changes its row's `Held` to `Shipped`, nothing else of the table. It also adds the set's row
+  (a sample card and its mark) to `ROWS` in `apps/web/src/routes/almanac-sets.test.tsx`, which fails naming the set without it.
+  A single-player set (R1846001) built card by card before its mode ships is appended `stage: HeldSinglePlayer` instead,
+  which no pool reaches but one that names the set, and the release that opens its mode turns it to `SinglePlayer` (R4577000).
 
 Its cards still need their own files, row by row above: the catalog entries, the fixture rows, the FX table
 (`apps/web/src/fx/cards/<set>.json5`), the art, the sounds and the text.

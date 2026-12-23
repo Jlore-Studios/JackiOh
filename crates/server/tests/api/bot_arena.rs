@@ -1,9 +1,10 @@
 //! The qualifier and the Bot Arena (SPEC §9.14, #7861): a qualifier's start and its house bot (R7861003),
 //! qualifying through its results (R7861000, R7861001), the arena queue's pairing and house fill (R7861004,
 //! R7861005), the account's caps (R7861006), the arena ladder beside the human one (R7861007), the pay
-//! (R7861008), the public leaderboard (R7861009), the token-bound seat and churn (R7861010) and a ticket from
-//! before a card patch (R8555000), and Recently played leaving these games out (R8805000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat check's,
-//! `bot_api::seat`'s unit tests.
+//! (R7861008), the public leaderboard (R7861009), the token-bound seat and churn (R7861010), a ticket from
+//! before a card patch (R8555000), Recently played leaving these games out (R8805000) and an account whose bot
+//! is playing not being deleted (R8923000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat
+//! check's, `bot_api::seat`'s unit tests.
 
 use std::sync::Arc;
 
@@ -920,4 +921,91 @@ async fn r8805000_no_arena_or_qualifier_opponent_is_recently_played() {
         assert!(read.is_empty(), "the read passes over it: {read:?}");
         assert!(recently_played(&app, &who.account).await.is_empty());
     }
+}
+
+const IN_BOT_GAME: &str =
+    "One of your bots is playing a game. Revoke its token and wait for its games to end, then try again.";
+
+async fn delete_account(app: &Arc<App>, who: &Account) -> (u16, Value) {
+    let (status, _, body) = call(app, "DELETE", "/api/account", Some(&who.token), Value::Null).await;
+    (status, body)
+}
+
+/// R8923000: `o`'s deletion is refused while `match_id` runs, and changes nothing.
+async fn refused_while_playing(app: &Arc<App>, o: &Owner, match_id: &str) {
+    let read = || async {
+        (
+            q!(app, profiles_get_by_id(&o.account.id)).expect("the owner"),
+            match_of(app, match_id).await,
+            arena_row(app, match_id).await,
+            q!(app, bot_tokens_list(&o.account.id)),
+        )
+    };
+    let before = read().await;
+    let (status, body) = delete_account(app, &o.account).await;
+    assert_eq!(
+        (status, body["error"]["code"].as_str(), body["error"]["message"].as_str()),
+        (409, Some("conflict"), Some(IN_BOT_GAME)),
+        "{body}"
+    );
+    assert_eq!(read().await, before, "nothing changed");
+}
+
+async fn deleted(app: &Arc<App>, o: &Owner) {
+    let (status, body) = delete_account(app, &o.account).await;
+    assert_eq!(status, 204, "{body}");
+    assert_eq!(q!(app, profiles_get_by_id(&o.account.id)), None);
+}
+
+#[tokio::test]
+async fn r8923000_an_account_whose_bot_is_playing_is_deleted_only_once_the_game_ends() {
+    // A qualifier against the house bot.
+    let (app, o) = bench().await;
+    house(&app, 1, 0).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 200, "{body}");
+    let qualifier = match_id_of(&body);
+    refused_while_playing(&app, &o, &qualifier).await;
+    finish(&app, &qualifier, &o.account.id).await;
+    deleted(&app, &o).await;
+
+    // An arena match between two owners' bots: each is held.
+    let (app, a, b) = waiting_rivals().await;
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    let arena = report.started[0].clone();
+    assert_eq!(arena_row(&app, &arena).await.kind, ArenaKind::Arena);
+    refused_while_playing(&app, &a, &arena).await;
+    refused_while_playing(&app, &b, &arena).await;
+    finish(&app, &arena, &a.account.id).await;
+    deleted(&app, &a).await;
+    deleted(&app, &b).await;
+}
+
+#[tokio::test]
+async fn r8923000_an_open_arena_ticket_does_not_hold_its_account() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    deleted(&app, &o).await;
+    assert!(q!(app, bot_arena_tickets_open()).is_empty(), "the ticket went with the account");
+}
+
+/// A game that ends with the Bot API off never stamps its arena row's `finished_at` (`record_result`), so the
+/// refusal reads whether the match itself is live.
+#[tokio::test]
+async fn r8923000_a_game_that_ended_with_the_bot_api_off_does_not_hold_its_account() {
+    let (mut app, o) = bench().await;
+    house(&app, 1, 0).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 200, "{body}");
+    let match_id = match_id_of(&body);
+    // Its actor holds the app's other handle; the match row stays live without it.
+    app.matches.stop(&match_id).await;
+    Arc::get_mut(&mut app).expect("one handle").bot_api_live = false;
+    refused_while_playing(&app, &o, &match_id).await;
+    finish(&app, &match_id, &o.account.id).await;
+    assert_eq!(arena_row(&app, &match_id).await.finished_at, None, "the arena row was never stamped");
+    deleted(&app, &o).await;
 }
