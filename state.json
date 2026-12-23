@@ -41537,6 +41537,8 @@
       "suggestion": true
     },
     "8950": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T13:33:43Z",
@@ -41550,8 +41552,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | sed -n '/^# Notes/,$p'; echo ----; tail -40 .bot-journal.md; echo ----; git status --porcelain; git log --oneline -3\", \"description\": \"Read notes, journal tail and st\u2026\n- Bash: {\"command\": \"git diff 4b24d94d5 -- apps spec\", \"description\": \"Show branch diff against base\"}\n- Bash: {\"command\": \"git diff 4b24d94d5 -- apps/web/src/stats ':!*.test.ts' ':!*.test.tsx' apps/web/src/game apps/web/src/routes/match.tsx apps/web/src/daily/DailyBoard.tsx spec\", \"description\": \"Show non-te\u2026\n- Bash: {\"command\": \"cat apps/web/src/stats/useGameStats.ts apps/web/src/stats/gameLogs.ts\", \"description\": \"Read hook and store\"}\n- Bash: {\"command\": \"git diff 4b24d94d5 -- apps/web/src/stats/useGameStats.test.tsx apps/web/src/stats/gameLogs.test.ts apps/web/src/routes/match.test.tsx\", \"description\": \"Show test diff\"}\n- Bash: {\"command\": \"git diff 4b24d94d5 -- spec apps/web/src/stats/config.ts apps/web/src/stats/model.ts apps/web/src/stats/store.ts apps/web/src/stats/track.ts; git log origin/main --oneline -3\", \"descripti\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- sonnet (run 2): diff reviewed, implementation complete; re-running checks (wasm+vitest, typecheck, eslint, spec/comments check, cargo tests).\\nEOF\\ngit gr\u2026\n- Bash: {\"command\": \"grep -rn \\\"resetPlayerStats\\\\|clearPlayerStats\\\\|wipePlayerStats\\\\|removeItem(PLAYER\\\\|jackioh\\\\.settings\\\\.v1\\\\|jackioh\\\\.decks\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\u2026\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; echo wasm $?; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/sr\u2026\n- Bash: {\"command\": \"cat apps/web/src/stats/track.ts; sed -n 255,330p apps/web/src/stats/model.ts; cat spec/rulings/R8940000.md spec/pending/8940.md; git diff 4b24d94d5 -- spec/rulings/R0639.md spec/09-archi\u2026\n- Bash: {\"command\": \"sed -n 80,400p apps/web/src/stats/track.ts\", \"description\": \"Read the observe function\"}\n- Bash: {\"command\": \"cat spec/rulings/R8940000.md spec/pending/8940.md; git diff 4b24d94d5 -- spec/rulings/R0639.md spec/09-architecture\", \"description\": \"Read the new ruling and spec edits\"}\n- Bash: {\"command\": \"grep -n \\\"export function observe\\\" -A70 apps/web/src/stats/track.ts; grep -n \\\"function countCreated\\\\|function countBoard\\\\|function countEvent\\\" -B4 -A22 apps/web/src/stats/track.ts\",\u2026\n- Bash: {\"command\": \"sleep 240; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8940/06bcf727-ce50-4382-9134-6840547ce44b/tasks/bmtvc5t90.output\", \"description\": \"Wait and check the web test run\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"trackStats\\\\|statsGameId\\\" apps/web/src --include=*.tsx | grep -v \\\"test\\\\.\\\" \", \"description\": \"List all stats-tracking call sites\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R8940000.md'\\ns=open(p).read()\\nold=\\\"Moves made while the board was closed, uncounted per card.\\\"\\nnew=\\\"Moves made while the board was closed, uncoun\u2026\n- said: Typecheck, eslint and `spec check` pass. Last check: the tools acceptance tests, which scan files across the repo, including `spec/`.\n- Bash: {\"command\": \"echo \\\"- typecheck, eslint, spec/comments/patches check, fmt, 261 web test files green; running tools acceptance\\\" >> .bot-notes.md\\ntimeout 590 cargo test -p jackioh-tools --test accept\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('# Notes')\\ntail=s[i:]\\nlog=tail[tail.index('## Log'):]\\nopen(p,'w').write(s[:i]+\\\"# Notes\\\\n\\\\n## State\\\\nDONE (run 2).\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a daily game that ends while you are away counts in your own record, so its losses are no longer left out\"} --> A daily game or online match that was open on this device while live now counts once, the next time it is seen over. The log of an unfinished\u2026"
       },
       "issue": 8940,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T14:15:22Z",
         "from_run": "51345008653",
         "gates": [
           {
@@ -41676,7 +41681,11 @@
         "source": "build",
         "until": "2026-12-23T14:44:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-23T14:14:01Z",
+      "run_id": "pending:a626b071-1798035288",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17669189560,
@@ -41694,6 +41703,9 @@
         "provider": "claude-4",
         "run": "51345008653"
       },
+      "started_at": "2026-12-23T14:15:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41707,9 +41719,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T14:10:08Z",
+    "at": "2026-12-23T14:15:22Z",
     "url": "",
-    "what": "build #8946 on claude-7"
+    "what": "review #8950 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T14:09:24Z",
