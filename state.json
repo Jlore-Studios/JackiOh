@@ -38521,6 +38521,13 @@
     "8882": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T04:42:13Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 3, design across crates: the new `seats` field is a wire contract crates/server and apps/admin must agree on, with a fallback for deploy order; small, but torn cases go to hard"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
