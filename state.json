@@ -40099,6 +40099,13 @@
         "sha": "d5b7cc2c03a5426351832528f6cd0cac663eb655",
         "tiers": {}
       }
+    },
+    "8911": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T05:32:07Z",
+      "issue": 8887,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
