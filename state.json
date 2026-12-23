@@ -40941,9 +40941,11 @@
         "by": "`claude` (strong)",
         "sha": "187fdcdc83f4d6c1f9f1650804d7846683895f35"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T09:05:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-23T11:13:22Z",
         "family": "claude",
@@ -40953,6 +40955,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git diff 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568...HEAD --stat; git status; nproc; uptime\"}\n- Bash: {\"command\": \"git diff 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568...HEAD -- apps docs spec\"}\n- Bash: {\"command\": \"ps aux --sort=-%cpu | head -12 | cut -c1-200; nproc; free -g; grep -n \\\"testTimeout\\\\|pool\\\\|maxWorkers\\\\|environment\\\\|fileParallelism\\\" vitest.config.* apps/web/vite.config.* 2>/dev/nu\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-4/claude/projects/-home-runner-work--temp-work-item-8892/abaebfc4-90fe-415d-ab10-fff8c1a46255/tool-results/b6phymm5p.txt\"}\n- Bash: {\"command\": \"uptime; ls apps/web/src/wasm/pkg 2>/dev/null | head; time pnpm exec vitest run --project web apps/web/src/i18n/i18n.test.ts apps/web/src/routes/decks.test.tsx apps/web/src/together/Frien\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n## State (pass 2)\\n- Only finding: gate's web tests had 5 timeouts (i18n x3, decks, FriendsButton). Alone here: 136/136 pass. Checking base timings + full g\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-8892/abaebfc4-90fe-415d-ab10-fff8c1a46255/tasks/bav8oloxy.output; for i in $(seq 1 58); do grep -q EXIT $f && break; sleep 10; done; \u2026\n- Bash: {\"command\": \"sh scripts/worktree.sh base8892 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568 2>&1 | tail -3 && mkdir -p ../jackioh-wt/base8892/apps/web/src/wasm && cp -r apps/web/src/wasm/pkg ../jackioh-wt/\u2026\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/base8892 && git branch -d wt/base8892; cat >> .bot-notes.md <<'EOF'\\n- Full gate web command: exit 0, 293 files, 6583 passed, 17 skipped. Base v\u2026\n- Bash: {\"command\": \"for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\" \\\"classify --base origin/main --claims\\\"; do echo \\\"== $c\\\"; cargo run --release -q -p jackioh-tools -- $c \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account\"} --> A sound, gameplay or effects setting changed anywhere in the client is now timed on the device and sent to the account, including on screen\u2026"
       },
+      "interruptions": 0,
       "issue": 8892,
       "kind": "review",
       "live": "reviewing",
