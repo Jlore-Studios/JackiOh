@@ -7,7 +7,9 @@ use std::time::Duration;
 
 use indexmap::IndexMap;
 use jackioh_engine::rng::Rng;
-use jackioh_run::puzzle::{Generated, GoalFamily, Puzzle, Refused, ServeCheck, Tier, puzzle_day_seed};
+use jackioh_run::puzzle::{
+    Generated, GoalFamily, Puzzle, Refused, ServeCheck, Tier, generate, puzzle_day_seed,
+};
 use serde::Serialize;
 use serde_json::json;
 use tokio::sync::watch;
@@ -48,9 +50,9 @@ pub struct DailyMaker {
 }
 
 impl DailyMaker {
-    pub(super) fn new(generator: DailyGenerator) -> DailyMaker {
+    pub(super) fn new() -> DailyMaker {
         DailyMaker {
-            generator: Mutex::new(generator),
+            generator: Mutex::new(Arc::new(generate)),
             generating: tokio::sync::Semaphore::new(1),
             making: Mutex::new(IndexMap::new()),
             tried: Mutex::new(IndexMap::new()),

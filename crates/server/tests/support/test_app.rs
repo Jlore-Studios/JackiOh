@@ -161,6 +161,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
         upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
+    app.puzzles.daily.set_generator(Arc::new(refuse_puzzle));
     if options.e2e && !options.skip_fixtures && !restarted {
         jackioh_server::api::e2e::seed_e2e_fixtures(&app)
             .await
