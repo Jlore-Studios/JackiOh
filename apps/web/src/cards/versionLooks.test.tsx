@@ -89,16 +89,45 @@ describe("R2940001 every card offered a new version draws it", () => {
     }
   });
 
-  /** How many offered cards one test draws (up to ten faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 12;
+  /**
+   * How many faces one test draws at most, so that no test nears the timeout on a loaded runner. A card draws its
+   * normal face and each version it is offered, base and Radiant (`facesOf`, two to twelve), and a test's time follows
+   * its faces, not its cards: twelve cards a test came to 122 faces on Stinkyscape+'s busiest run, which took 2 to 4.5 s
+   * on `main`'s runners and timed out at 5 s in a merge queue build (run 51205995163).
+   */
+  const FACES_PER_TEST = 36;
+  /** The faces `drawsEachVersion` draws for `id`. */
+  const facesOf = (id: string): number => 2 * (1 + VERSIONS.filter((version) => offeredOn(version, id)).length);
+  /** Each drawing test's set and cards. */
+  const TESTS: { set: string; ids: string[] }[] = [];
   for (const [set, ids] of BY_SET) {
-    for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
-      const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);
-      it(`R2940001 every ${set} card ${some[0] ?? ""} to ${some.at(-1) ?? ""} draws each version it is offered, base and Radiant, apart from its normal face and every other version`, () => {
-        drawsEachVersion(some);
-      });
+    // Cards in the registry's order, a new test whenever the next card would take this one past FACES_PER_TEST.
+    const tests: string[][] = [];
+    let faces = 0;
+    for (const id of ids) {
+      const last = tests.at(-1);
+      if (last === undefined || faces + facesOf(id) > FACES_PER_TEST) {
+        tests.push([id]);
+        faces = facesOf(id);
+      } else {
+        last.push(id);
+        faces += facesOf(id);
+      }
     }
+    for (const some of tests) TESTS.push({ set, ids: some });
   }
+  for (const { set, ids } of TESTS) {
+    it(`R2940001 every ${set} card ${ids[0] ?? ""} to ${ids.at(-1) ?? ""} draws each version it is offered, base and Radiant, apart from its normal face and every other version`, () => {
+      drawsEachVersion(ids);
+    });
+  }
+
+  it("R2940001 the drawing tests draw every offered card once, in order, and none draws more than FACES_PER_TEST faces", () => {
+    expect(TESTS.flatMap((test) => test.ids)).toEqual([...BY_SET.values()].flat());
+    for (const { ids } of TESTS) {
+      expect(ids.reduce((sum, id) => sum + facesOf(id), 0), ids.join(" ")).toBeLessThanOrEqual(FACES_PER_TEST);
+    }
+  });
 
   /** R2940001: each of `ids` draws its normal face and each version it is offered, every face and picture apart. */
   function drawsEachVersion(ids: readonly string[]): void {
