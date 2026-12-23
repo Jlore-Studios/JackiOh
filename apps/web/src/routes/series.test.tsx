@@ -9,9 +9,10 @@ import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { formatNumber, formatSeconds } from "../i18n/i18n.ts";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
-import { ApiRequestError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
+import { ApiRequestError, ApiUnreachableError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -637,5 +638,20 @@ describe("the series screen", () => {
     render(<SeriesRoute seriesId={SERIES_ID} token={TOKEN} />);
 
     expect(await screen.findByTestId(seriesTestid.error)).toHaveTextContent("No such series.");
+  });
+
+  it("R7364000 a series that didn't load offers Try again, which reads it at once", async () => {
+    vi.mocked(getSeries).mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")));
+    render(<SeriesRoute seriesId={SERIES_ID} token={TOKEN} />);
+
+    const root = expectLoadFailed(await screen.findByTestId(seriesTestid.error), "The series didn't load.");
+    expect(root).toHaveAttribute("role", "status");
+    const reads = vi.mocked(getSeries).mock.calls.length;
+    fireEvent.click(screen.getByTestId(seriesTestid.retry));
+    // The press reads by itself, a few microtasks later: the next poll is SERIES_POLL_SECONDS away.
+    await settle({ ticks: 2 });
+    expect(vi.mocked(getSeries).mock.calls.length).toBe(reads + 1);
+    await screen.findByTestId(seriesTestid.score);
+    expect(screen.queryByTestId(seriesTestid.error)).toBeNull();
   });
 });

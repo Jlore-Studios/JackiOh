@@ -108,6 +108,10 @@
 //!      duel; the listing half also on I14's sampled branches.
 //!   I33 an option captioned with a card's name is drawn as a card: the chooser's view names it (`defId`), so
 //!      no card choice reaches the client as a word (R8688000, R8688001, `card_option_findings`).
+//!   I34 every event of a recorded step has a cause (R8517000, `cause_findings`): one per event, each parent
+//!      before its child, each depth its parent's plus one (0 at a root), each source the card whose span the
+//!      run record puts it in (R5432000), none in a game step's; a span with no instance is not judged. Played
+//!      path; not I14's branches.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -1349,6 +1353,62 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// A board replacement carries nothing (R4599014 is I21's); an event no span covers is no card's (R5432000).
 /// A card still the same instance, Dormant and on the field after, neither freed nor carried, keeps its
 /// `SLUMBER_KEPT` record. One turning Dormant mid-step is judged from the next. Draws nothing.
+/// I34 (R8517000) over `state`'s newest `applied` entry, unjudged when that entry is another's (setup, a
+/// replayed nonce).
+pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let Some(entry) = state.applied.last().filter(|entry| entry.events == events) else {
+        return found;
+    };
+    let causes = &entry.causes;
+    if causes.len() != events.len() {
+        found.push(format!(
+            "I34 cause count: action {} holds {} causes for {} events on turn {} (R8517000)",
+            entry.nonce,
+            causes.len(),
+            events.len(),
+            state.turn
+        ));
+        return found;
+    }
+    for (at, (cause, event)) in causes.iter().zip(events).enumerate() {
+        let kind = event.event_type().as_str();
+        let want_depth = match cause.parent.map(|parent| parent as usize) {
+            Some(parent) if parent >= at => {
+                found.push(format!(
+                    "I34 parent after child: event {at} ({kind}) names event {parent} as its parent on turn {} \
+                     (R8517000)",
+                    state.turn
+                ));
+                continue;
+            }
+            Some(parent) => causes[parent].depth + 1,
+            None => 0,
+        };
+        if cause.depth != want_depth {
+            found.push(format!(
+                "I34 depth drift: event {at} ({kind}) is at depth {}, but its parent puts it at {want_depth} on \
+                 turn {} (R8517000)",
+                cause.depth, state.turn
+            ));
+        }
+        let want_source: Option<Option<&str>> = match log.span_at(at).map(|span| &log.spans[span].by) {
+            Some(SpanBy::Card(card)) => card.instance_id.as_deref().map(Some),
+            Some(SpanBy::Game(_)) | None => Some(None),
+        };
+        if let Some(want) = want_source
+            && cause.source_id.as_deref() != want
+        {
+            found.push(format!(
+                "I34 source drift: event {at} ({kind}) names source {:?}, but the run record says {want:?} pushed \
+                 it on turn {} (R8517000, R5432000)",
+                cause.source_id, state.turn
+            ));
+        }
+    }
+    found
+}
+
 fn slumber_reach_findings(
     step: &SlumberStep,
     events: &[GameEvent],
@@ -7503,6 +7563,10 @@ impl InvariantMonitor {
         }
         // I22: every random target draw aimed where its source may (R452, R1200).
         found.extend(draws.iter().flat_map(target_draw_findings));
+        // I34 (R8517000).
+        if record.is_some() {
+            found.extend(cause_findings(events, state, &log));
+        }
         // I18: a plain attack did what its seat's forecast said (R3100000, R4111000).
         if let Some(kept) = kept
             && kept.foreseeable
@@ -10191,5 +10255,163 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains(&owed), "{}", found[0]);
         assert!(found[0].contains("R5865010"), "{}", found[0]);
+    }
+
+    /// I34 (R8517000): a fabricated step's state, `causes` laid beside `events` in its newest `applied` entry.
+    fn i34_state(events: &[GameEvent], causes: Vec<crate::wire::EventCause>) -> GameState {
+        let mut state =
+            crate::testkit::duos_scenario::duos_scenario("i34", test_decks(), None).duels[0].clone();
+        state.applied.push(crate::state::AppliedAction {
+            nonce: "i34".into(),
+            events: events.to_vec(),
+            causes,
+        });
+        state
+    }
+
+    fn i34_events(count: usize) -> Vec<GameEvent> {
+        (0..count)
+            .map(|_| GameEvent::DrawOffered { player: PlayerId::P1 })
+            .collect()
+    }
+
+    fn i34_cause(source: Option<&str>, parent: Option<u32>, depth: u32) -> crate::wire::EventCause {
+        crate::wire::EventCause {
+            source_id: source.map(str::to_string),
+            parent,
+            depth,
+        }
+    }
+
+    fn i34_only(found: Vec<String>) -> Vec<String> {
+        found.into_iter().filter(|f| f.starts_with("I34")).collect()
+    }
+
+    #[test]
+    fn i34_flags_a_parent_after_its_child() {
+        let events = i34_events(3);
+        let causes = vec![
+            i34_cause(None, None, 0),
+            i34_cause(None, Some(2), 1),
+            i34_cause(None, None, 0),
+        ];
+        let state = i34_state(&events, causes);
+        let found = i34_only(cause_findings(&events, &state, &RunLog::default()));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("I34 parent after child: event 1"),
+            "{}",
+            found[0]
+        );
+        let sound = vec![
+            i34_cause(None, None, 0),
+            i34_cause(None, Some(0), 1),
+            i34_cause(None, Some(1), 2),
+        ];
+        let state = i34_state(&events, sound);
+        assert_eq!(
+            cause_findings(&events, &state, &RunLog::default()),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i34_flags_a_depth_off_by_one() {
+        let events = i34_events(3);
+        let causes = vec![
+            i34_cause(None, None, 0),
+            i34_cause(None, Some(0), 2),
+            i34_cause(None, None, 1),
+        ];
+        let state = i34_state(&events, causes);
+        let found = i34_only(cause_findings(&events, &state, &RunLog::default()));
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].starts_with("I34 depth drift: event 1"), "{}", found[0]);
+        assert!(found[1].starts_with("I34 depth drift: event 2"), "{}", found[1]);
+        let state = i34_state(&events, vec![i34_cause(None, None, 0)]);
+        let found = cause_findings(&events, &state, &RunLog::default());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I34 cause count"), "{}", found[0]);
+    }
+
+    #[test]
+    fn i34_flags_a_source_the_run_record_disagrees_with() {
+        let events = i34_events(4);
+        let log = RunLog {
+            spans: vec![
+                crate::testkit::seams::RunSpan::card(0..2, RunCard::named("c9", "core-001")),
+                crate::testkit::seams::RunSpan::game(2..3, GameStep::StateCheck),
+            ],
+            ..RunLog::default()
+        };
+        let causes = vec![
+            // Wrong card, right card, a card under a game step, a card under no span.
+            i34_cause(Some("c8"), None, 0),
+            i34_cause(Some("c9"), None, 0),
+            i34_cause(Some("c9"), None, 0),
+            i34_cause(Some("c9"), None, 0),
+        ];
+        let state = i34_state(&events, causes);
+        let found = i34_only(cause_findings(&events, &state, &log));
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found[0].starts_with("I34 source drift: event 0"), "{}", found[0]);
+        assert!(found[1].starts_with("I34 source drift: event 2"), "{}", found[1]);
+        assert!(found[2].starts_with("I34 source drift: event 3"), "{}", found[2]);
+        // A span with no instance (a gone continuation's) is not judged.
+        let gone = RunLog {
+            spans: vec![crate::testkit::seams::RunSpan::card(
+                0..4,
+                RunCard {
+                    instance_id: None,
+                    ..RunCard::named("c9", "core-001")
+                },
+            )],
+            ..RunLog::default()
+        };
+        let causes = (0..4).map(|_| i34_cause(Some("c1"), None, 0)).collect();
+        let state = i34_state(&events, causes);
+        assert_eq!(cause_findings(&events, &state, &gone), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i34_holds_on_a_played_game() {
+        let mut state =
+            crate::testkit::duos_scenario::duos_scenario("i34-played", test_decks(), None).duels[0].clone();
+        let mut monitor = create_invariant_monitor(&state);
+        let mut caused = 0;
+        for step in 0..60 {
+            if state.result.is_some() {
+                break;
+            }
+            let player = state
+                .pending
+                .as_ref()
+                .map_or(state.active, |pending| pending.player_id);
+            let legal = crate::reduce::legal_actions(&state, player);
+            let Some(body) = legal
+                .iter()
+                .find(|body| !matches!(body, ActionBody::EndTurn | ActionBody::Concede))
+                .filter(|_| step % 4 != 3)
+                .or_else(|| legal.iter().find(|body| matches!(body, ActionBody::EndTurn)))
+                .or(legal.first())
+                .cloned()
+            else {
+                break;
+            };
+            let before = monitor.before(&state, player, &body);
+            assert_eq!(i34_only(before), Vec::<String>::new());
+            let result = crate::reduce::reduce(&state, &Action::new(body, player, format!("i34-{step}")));
+            if result.error.is_some() {
+                let _ = crate::testkit::seams::take_run_record();
+                continue;
+            }
+            state = result.state;
+            let found = monitor.after(&result.events, &state);
+            assert_eq!(i34_only(found), Vec::<String>::new(), "step {step}");
+            let entry = state.applied.last().expect("a played step is remembered");
+            assert_eq!(entry.causes.len(), entry.events.len(), "step {step}");
+            caused += entry.causes.len();
+        }
+        assert!(caused > 0, "the game kept causes");
     }
 }

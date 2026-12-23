@@ -5,6 +5,7 @@
 use std::cell::{Cell, OnceCell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+use jackioh_engine::effects::is_contained;
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
@@ -297,9 +298,18 @@ impl SimMemo {
         self.entries.set(entries);
         let mut stepped = found?;
         let mut applied = state.applied.clone();
+        // R8517000
+        let causes = stepped
+            .state
+            .applied
+            .last()
+            .filter(|entry| entry.events == stepped.events)
+            .map(|entry| entry.causes.clone())
+            .unwrap_or_default();
         applied.push(AppliedAction {
             nonce: nonce.to_string(),
             events: stepped.events.clone(),
+            causes,
         });
         let excess = applied.len().saturating_sub(NONCE_HISTORY);
         applied.drain(0..excess);
@@ -1219,14 +1229,28 @@ fn grants_signature(card: &CardInstance) -> String {
     signature
 }
 
-/// What a card off the field is, for `search_signature` (B5 E39; its grants, R4793000).
+/// R8786000: a card's Vanilla mark and Brittle count, each only while held; a Unit signs both itself
+/// (`unit_play_signature`). The raw count: one a Vanilla switches off comes back with the card's text.
+fn marks_signature(card: &CardInstance) -> String {
+    let mut signature = String::new();
+    if card.vanilla {
+        signature.push_str(";v");
+    }
+    if let Some(brittle) = card.brittle {
+        signature.push_str(&format!(";n{}", brittle.count));
+    }
+    signature
+}
+
+/// What a card off the unit zones is, for `search_signature` (B5 E39; its grants, R4793000; its marks,
+/// R8786000).
 fn card_signature(card: &CardInstance) -> String {
     let enchantments = match &card.enchantments {
         Some(enchantments) if !enchantments.is_empty() => format!(";e{enchantments:?}"),
         _ => String::new(),
     };
     format!(
-        "{}={}{}{}/{:?}{}{enchantments}{}",
+        "{}={}{}{}/{:?}{}{enchantments}{}{}",
         card.id,
         card.def_id,
         if card.radiant { "*" } else { "" },
@@ -1234,7 +1258,30 @@ fn card_signature(card: &CardInstance) -> String {
         card.cost_override,
         rides_signature(card),
         grants_signature(card),
+        marks_signature(card),
     )
+}
+
+/// R8786000: what a Unit was given that its view does not show, each only while held and sorted: a containment
+/// still running, its granted abilities and tags, and the Heroic options it resolved with (in printed order).
+fn given_signature(state: &GameState, unit: &CardInstance) -> String {
+    let mut signature = String::new();
+    if let Some(held) = unit.contained.filter(|_| is_contained(state, unit)) {
+        signature.push_str(&format!(";u{}", held.until_turn));
+    }
+    if let Some(grants) = unit.grants.as_ref().filter(|grants| !grants.is_empty()) {
+        let grants = sorted(grants.iter().map(|grant| format!("{grant:?}")));
+        signature.push_str(&format!(";g{grants}"));
+    }
+    if let Some(tags) = unit.granted_tags.as_ref().filter(|tags| !tags.is_empty()) {
+        let tags = sorted(tags.iter().map(|tag| format!("{tag:?}")));
+        signature.push_str(&format!(";a{tags}"));
+    }
+    let options = unit.heroic.as_ref().and_then(|heroic| heroic.options.as_ref());
+    if let Some(options) = options.filter(|options| !options.is_empty()) {
+        signature.push_str(&format!(";o{}", options.join(",")));
+    }
+    signature
 }
 
 /// A unit's part of `search_signature`: its layered view (§10.4) and freeze thaw (R1174000).
@@ -1251,7 +1298,7 @@ fn unit_play_signature(state: &GameState, unit: &CardInstance) -> String {
         .map(|chain| format!(":x{chain}"))
         .unwrap_or_default();
     format!(
-        "{}{}{}:{}/{}/{}/{}:{:?}:{:?}/{:?}:{}:{:?}:{:?}{}{frozen}{shared}{split}",
+        "{}{}{}:{}/{}/{}/{}:{:?}:{:?}/{:?}:{}:{:?}:{:?}{}{frozen}{shared}{split}{}",
         unit.def_id,
         if unit.radiant { "*" } else { "" },
         if unit.vanilla { "~" } else { "" },
@@ -1266,11 +1313,12 @@ fn unit_play_signature(state: &GameState, unit: &CardInstance) -> String {
         unit.counters,
         unit.enchantments,
         rides_signature(unit),
+        given_signature(state, unit),
     )
 }
 
 /// A side's non-default `search_signature` parts (mana, riders R844, locks, fatigue, graveyard; R1854003,
-/// R4331001, R1224).
+/// R4331001, R1224, R8786000).
 fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>) {
     let side = &state.players[player];
     let mana = &side.mana;
@@ -1370,6 +1418,18 @@ fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>)
             .collect::<Vec<_>>()
             .join("/");
         parts.push(format!("P{player}{piles}"));
+    }
+    if let Some(rows) = side.tripwires.as_ref().filter(|rows| !rows.is_empty()) {
+        let rows = sorted(rows.iter().map(|row| format!("{row:?}")));
+        parts.push(format!("I{player}{rows}"));
+    }
+    if let Some(sigils) = side.lane_sigils.as_ref().filter(|sigils| !sigils.is_empty()) {
+        let sigils = sorted(sigils.iter().map(|sigil| format!("{sigil:?}")));
+        parts.push(format!("A{player}{sigils}"));
+    }
+    if let Some(bulwarks) = side.bulwarks.as_ref().filter(|bulwarks| !bulwarks.is_empty()) {
+        let bulwarks = sorted(bulwarks.iter().map(|bulwark| format!("{bulwark:?}")));
+        parts.push(format!("B{player}{bulwarks}"));
     }
 }
 
@@ -1612,6 +1672,9 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
         });
         parts.push(format!("V{last}"));
     }
+    if let Some(lane) = state.slashed_lane {
+        parts.push(format!("U{lane}"));
+    }
     parts.join("|")
 }
 
@@ -1643,4 +1706,204 @@ pub fn unit_lanes(state: &GameState) -> String {
 /// `search_signature` and `unit_lanes`.
 pub(crate) fn position_key(state: &GameState, seat: PlayerId) -> String {
     format!("{}|{}", search_signature(state, seat), unit_lanes(state))
+}
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::PlayerState;
+
+    use super::*;
+
+    /// What `position_signature` does with a field.
+    enum Mark {
+        Signed,
+        LeftOut(&'static str),
+    }
+    use Mark::{LeftOut, Signed};
+
+    const PROBED: &str =
+        "unsigned: #8786's probe of 1,794 cards' plays from one board saw no choice merge on it";
+    const RAMP: &str = "issue #8725 owns it";
+    const LIBRARY: &str = "the owner's record of a library card (R311), and a library signs its size alone";
+    const CLEARED: &str = "R1845000: `forget_hidden_nerfs` clears it on every card before the search";
+    const DEALT: &str = "fixed as the game is dealt, so alike in every position compared";
+
+    /// Marks every field with no rest pattern, so a new one stops this module building until it is judged.
+    macro_rules! judged {
+        ($of:ident => $($field:ident: $mark:expr),+ $(,)?) => {{
+            let _ = |value: &$of| {
+                let $of { $($field: _),+ } = value;
+            };
+            vec![$((stringify!($field), $mark)),+]
+        }};
+    }
+
+    /// R8786000: a field signs on the field, off it or through `unit_view`, or is left out for a reason.
+    /// `Signed` means wherever a play's choice can change it, a backrow card included: this list only names
+    /// the fields, and `tests/ai/position_model.rs` and `signature_gaps.rs` hold it to that.
+    #[test]
+    fn r8786000_every_card_and_side_field_is_signed_or_left_out_for_a_reason() {
+        let card = judged!(CardInstance =>
+            id: Signed,
+            def_id: Signed,
+            owner: LeftOut(PROBED),
+            controller: Signed,
+            radiant: Signed,
+            zone: Signed,
+            position: Signed,
+            summoned_turn: Signed,
+            damage: Signed,
+            buffs: Signed,
+            granted_keywords: Signed,
+            vanilla: Signed,
+            cost_mod: Signed,
+            cost_override: Signed,
+            x: LeftOut(PROBED),
+            embiggened: LeftOut(PROBED),
+            embiggen_cost_override: LeftOut(PROBED),
+            no_embiggen_premium: LeftOut(PROBED),
+            counters: Signed,
+            memory: Signed,
+            exertion: Signed,
+            stats_override: Signed,
+            armor_override: Signed,
+            return_to_hand_at_end_of_turn: LeftOut(PROBED),
+            taunt_suppressed_turn: Signed,
+            turn_buff: Signed,
+            timed_buffs: Signed,
+            face_up: Signed,
+            revealed: Signed,
+            last_damaged_by: LeftOut(PROBED),
+            divine_shield_spent: Signed,
+            marked_destroyed: LeftOut(PROBED),
+            marked_exiled: LeftOut(PROBED),
+            unpreventable_destroy: LeftOut(PROBED),
+            reborn_spent: Signed,
+            known_as: LeftOut(LIBRARY),
+            tuning: Signed,
+            brittle: Signed,
+            durability_spent: LeftOut(PROBED),
+            crit_spent: LeftOut(PROBED),
+            damaged_on_turn: LeftOut(PROBED),
+            attack_ramp: LeftOut(RAMP),
+            attack_rider: LeftOut(PROBED),
+            became: LeftOut(PROBED),
+            temporary: LeftOut(PROBED),
+            enchantments: Signed,
+            berserk: LeftOut(PROBED),
+            frozen: Signed,
+            slumber: Signed,
+            awakened: LeftOut(PROBED),
+            starship: Signed,
+            times_played: LeftOut(PROBED),
+            flashback_spent: LeftOut(PROBED),
+            chinese: LeftOut(PROBED),
+            created: LeftOut(PROBED),
+            set_as: LeftOut(PROBED),
+            granted_tags: Signed,
+            grants: Signed,
+            fixed_x: LeftOut(PROBED),
+            stamped: LeftOut(PROBED),
+            tracked_plays: LeftOut(PROBED),
+            hidden_nerfs: LeftOut(CLEARED),
+            shown_to_opponent: LeftOut(PROBED),
+            evolved: LeftOut(PROBED),
+            enters_evolved: LeftOut(PROBED),
+            giga: LeftOut(PROBED),
+            wide: LeftOut(PROBED),
+            woozy: LeftOut(PROBED),
+            half: LeftOut(PROBED),
+            shared_chain: Signed,
+            split_chain: Signed,
+            started_in: LeftOut(PROBED),
+            attack_this_turn: Signed,
+            contained: Signed,
+            heroic: Signed,
+            given_luck_cancelled: LeftOut(PROBED),
+            rank: LeftOut(PROBED),
+            rank_shift: LeftOut(PROBED),
+        );
+        let side = judged!(PlayerState =>
+            hero: Signed,
+            mana: Signed,
+            hand: Signed,
+            library: Signed,
+            graveyard: Signed,
+            exile: Signed,
+            resolving: LeftOut(PROBED),
+            units: Signed,
+            backrow: Signed,
+            locks: Signed,
+            mods: Signed,
+            turn_log: Signed,
+            draw_offer: LeftOut(PROBED),
+            fatigue_count: Signed,
+            turns_started: LeftOut(PROBED),
+            owed_instalments: Signed,
+            ai_turn: LeftOut(PROBED),
+            handicap: LeftOut(DEALT),
+            deck_sets: LeftOut(DEALT),
+            auto_end_turn: LeftOut(PROBED),
+            backrow_piles: Signed,
+            carried: Signed,
+            game_log: LeftOut(PROBED),
+            last_played_rank: LeftOut(PROBED),
+            recursion: LeftOut(PROBED),
+            draws: LeftOut(PROBED),
+            trades: LeftOut(PROBED),
+            trades_per_turn: LeftOut(PROBED),
+            death_watch_casts: LeftOut(PROBED),
+            launch_watch_casts: LeftOut(PROBED),
+            hand_cap: Signed,
+            revealed_hand_cards: LeftOut(PROBED),
+            jade: Signed,
+            jade_beauty: LeftOut(PROBED),
+            lost_refresh_through: Signed,
+            mana_crystals: Signed,
+            stolen_mana_crystals: Signed,
+            mana_cap_bonus: LeftOut(PROBED),
+            tripwires: Signed,
+            lane_sigils: Signed,
+            bulwarks: Signed,
+            last_float: LeftOut(PROBED),
+            hero_damaged_on_turn: LeftOut(PROBED),
+            hero_health_lent: LeftOut(PROBED),
+            extra_turns: Signed,
+            rift_extra_turn: LeftOut(PROBED),
+            won_by_effect: LeftOut(PROBED),
+            duos: LeftOut(PROBED),
+            autopilot: LeftOut(PROBED),
+            pareto_hint: LeftOut(PROBED),
+            answer_chain: LeftOut(PROBED),
+            market_credits: Signed,
+            market_sets: LeftOut(PROBED),
+            opened_packs: LeftOut(PROBED),
+            votes: LeftOut(PROBED),
+            fled: LeftOut(PROBED),
+            starscape: LeftOut(PROBED),
+            anomaly_misses: LeftOut(PROBED),
+            evolutions: LeftOut(PROBED),
+            hero_burn: LeftOut(PROBED),
+            hero_toxic: LeftOut(PROBED),
+            woozy: LeftOut(PROBED),
+            once_a_game: LeftOut(PROBED),
+            unlucky: LeftOut(PROBED),
+            subdued: LeftOut(PROBED),
+        );
+        for (field, mark) in card.iter().chain(&side) {
+            if let LeftOut(reason) = mark {
+                assert!(!reason.is_empty(), "`{field}` is left out with no reason");
+            }
+        }
+        let is_signed = |list: &[(&str, Mark)], name: &str| {
+            list.iter()
+                .any(|(field, mark)| *field == name && matches!(mark, Signed))
+        };
+        for name in ["contained", "grants", "granted_tags", "heroic"] {
+            assert!(is_signed(&card, name), "{name}");
+        }
+        for name in ["tripwires", "lane_sigils", "bulwarks"] {
+            assert!(is_signed(&side, name), "{name}");
+        }
+    }
 }

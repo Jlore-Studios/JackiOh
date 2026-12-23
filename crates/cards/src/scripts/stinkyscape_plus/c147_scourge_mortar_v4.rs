@@ -1,10 +1,7 @@
-//! SPEC §8.12 S+ #147 Scourge Mortar mk4 (R1420, R3535000, R4285001, R1852000, R430, R767000).
-//! Equip fuses a piece into a Unit (R1086), which then takes the Activate (R1751000), a piece only if it was
-//! one (R1852001). 1 use a turn on the base face, 2 on the Radiant (R384, R1857003); the target is a declared
-//! enemy Unit, never a hero (R81, R1862000); the verb adds Toxic, no damage (R3540000, R3544000). The number
-//! is the declared `toxic` (R386).
+//! SPEC §8.12 S+ #147 Scourge Mortar mk4 (R1420, R3535000, R4285001, R1852000, R430, R767000, R1086,
+//! R1751000, R1852001, R384, R1857003, R81, R1862000, R3540000, R3544000, R386).
 
-use jackioh_engine::effects::{AfflictArgs, TargetSpec, toxic};
+use crate::scripts::series::scourge_mortar;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-147";
@@ -13,37 +10,8 @@ const USES: i32 = 1;
 
 const RADIANT_USES: i32 = 2;
 
-fn mortar(uses: i32) -> Script {
-    let activation = ActivationDecl {
-        id: "toxic".into(),
-        label: "Toxic an enemy Unit".into(),
-        uses: ActivationUses::Count(uses),
-        cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
-        modes: vec![],
-        can_activate: Some(condition_hook(|c| {
-            // R430: needs an enemy Unit to name.
-            !active_units_of(c.state, opponent_of(c.controller)).is_empty()
-        })),
-        has: None,
-        run: hook(|ctx| {
-            vec![toxic(AfflictArgs {
-                to: TargetSpec::Chosen { index: None },
-                amount: param(ctx, "toxic"),
-            })]
-        }),
-    };
-    Script {
-        activations: vec![activation],
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: mortar(USES),
-        radiant: mortar(RADIANT_USES),
-    }
+    scourge_mortar::script(USES, RADIANT_USES)
 }
 
 #[cfg(test)]

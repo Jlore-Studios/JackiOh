@@ -144,6 +144,7 @@ pub mod endgame;
 pub mod endings;
 pub mod enters_hand;
 pub mod equip;
+pub mod event_causes;
 pub mod evolution;
 pub mod exile_on_damage;
 pub mod extra_turns;

@@ -549,6 +549,7 @@ mod r1242_the_hand_fusion {
         state.applied = vec![AppliedAction {
             nonce: "fuse".into(),
             events,
+            causes: Vec::new(),
         }];
         let seen: Vec<Value> = view_for(&state, P2)
             .events
@@ -787,6 +788,7 @@ mod the_other_entries {
         state.applied = vec![AppliedAction {
             nonce: "bounce".into(),
             events,
+            causes: Vec::new(),
         }];
         let read: Vec<Value> = view_for(&state, P1)
             .events

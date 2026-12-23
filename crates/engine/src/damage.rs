@@ -489,12 +489,12 @@ pub fn pierces(state: &GameState, source: Option<&CardInstance>, flags: Option<&
     if flags.is_some_and(|flags| flags.ignore_armor == Some(true)) {
         return true;
     }
-    source.is_some_and(|source| {
-        has_keyword(
-            &crate::layers::unit_view(state, source).keywords,
-            KeywordKind::Pierce,
-        )
-    })
+    source.is_some_and(|source| pierces_in(&crate::layers::unit_view(state, source).keywords))
+}
+
+/// `pierces` of a hit with no `ignore_armor`, over the source's layered keywords, already read.
+pub fn pierces_in(keywords: &[Keyword]) -> bool {
+    has_keyword(keywords, KeywordKind::Pierce)
 }
 
 /// Whether the source reads `kind` through the layers (§10.4).
@@ -901,6 +901,7 @@ fn land(
         // R5865000: the client's "!".
         crit: flags.and_then(|flags| flags.crit),
     });
+    let damage_at = sink.events.len() - 1;
     // R5183000: past step 4a, its Armor wears (a canceled or moved hit spent no pool either, R4022000).
     wear_hero_armor(sink, target, absorbed, wears);
 
@@ -937,6 +938,16 @@ fn land(
                 card.last_damaged_by = Some(killer);
             }
             note_death_via(sink, &live.id, KeywordKind::Fragile);
+        }
+    }
+
+    // R8517000: a hit that dooms the unit (lethal, Poisonous, Fragile) is what its `destroyed` answers.
+    if let Some(live) = &unit {
+        let doomed = find_instance(sink.state, &live.id).is_some_and(|card| {
+            card.marked_destroyed == Some(true) || crate::layers::unit_view(sink.state, card).health <= 0
+        });
+        if doomed {
+            crate::causes::note_doomed(sink, &live.id, damage_at);
         }
     }
 

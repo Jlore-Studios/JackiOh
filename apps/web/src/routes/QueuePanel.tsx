@@ -8,13 +8,14 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 import type { LoadoutResult } from "@jackioh/validator";
 import type { FormatPick, LeanPick } from "@jackioh/shared";
 
-import { TryAgainButton } from "../auth/AccountError.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { ladderPath, type Ladder, type OwnRankResponse, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
+import type { ReadFailure } from "../net/gate.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { rankCaption } from "../rank/rank.ts";
@@ -100,7 +101,7 @@ function RankPanel({ rank, ladder }: { rank: OwnRankResponse | null; ladder: Lad
 /** What the picks read: the decks while they load, a failed read, or the saved decks and the ones shown. */
 export type QueuePicks =
   | { kind: "loading" }
-  | { kind: "failed"; message: string; retryAfterMs?: number; retry: () => void }
+  | { kind: "failed"; failure: ReadFailure; retry: () => void }
   | { kind: "ready"; decks: readonly SavedDeck[]; trios: readonly SavedTrio[]; deck: SavedDeck | null; trio: SavedTrio | null };
 
 export type QueuePanelProps = {
@@ -175,14 +176,14 @@ export function QueuePanel({
 
       {picks.kind === "loading" && mode !== "random" ? <Skeleton variant="panel" label={t("Loading your decks…")} /> : null}
       {picks.kind === "failed" && mode !== "random" ? (
-        <>
-          <p className="notice" role="alert">
-            {t("Your decks could not be loaded: {message}", { message: t(picks.message) })}
-          </p>
-          <div className="row">
-            <TryAgainButton retryAfterMs={picks.retryAfterMs} testId={playTestid.decksRetry} onRetry={picks.retry} />
-          </div>
-        </>
+        <LoadFailed
+          compact
+          alert
+          what={t("Your decks didn't load.")}
+          failure={picks.failure}
+          retryTestId={playTestid.decksRetry}
+          onRetry={picks.retry}
+        />
       ) : null}
 
       {ready !== null && mode === "bo1" ? (

@@ -15,21 +15,18 @@
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use jackioh_cards::{CATALOG, POOLS};
 use jackioh_engine::wire::set_row;
 use jackioh_engine::{CardDef, KeywordKind, Tag, has_keyword};
 
-use crate::classify::script_id;
+use crate::card_lists::Sources;
 
 pub(crate) const CARDS_NOTE: &str = "CARDS.md";
 
 pub(crate) const CARDS_STEM: &str = "CARDS";
-
-const SCRIPTS_REL: &str = "crates/cards/src/scripts";
 
 const KEYWORDS_HEADING: &str = "Keywords";
 
@@ -146,42 +143,17 @@ fn tag_rows(out: &mut String) -> Result<()> {
     Ok(())
 }
 
-/// Every card script under `scripts` and its catalog id, code above its tests with comments and strings
-/// blanked; no scripts, so every pool is drawn by none.
-fn script_code(scripts: &Path) -> Result<Vec<(String, String)>> {
-    let mut files = Vec::new();
-    if scripts.is_dir() {
-        walk(scripts, &mut files)?;
-    }
-    let mut out = Vec::new();
-    for file in files
-        .iter()
-        .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
-    {
-        let source = fs::read_to_string(file).with_context(|| format!("reading {}", file.display()))?;
-        let Some(id) = script_id(&source) else {
-            continue;
-        };
-        let above_tests = source.split("#[cfg(test)]").next().unwrap_or("");
-        out.push((id, crate::spec::rust_code_only(above_tests)));
-    }
-    Ok(out)
-}
-
-fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
-    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
-        .with_context(|| format!("reading {}", dir.display()))?
-        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
-        .collect();
-    paths.sort();
-    for path in paths {
-        if path.is_dir() {
-            walk(&path, out)?;
-        } else {
-            out.push(path);
-        }
-    }
-    Ok(())
+/// Every card script under `root` and its catalog id, code above its tests with comments and strings
+/// blanked, a series card's with its series' body (R8784000); no scripts, so every pool is drawn by none.
+fn script_code(root: &Path) -> Result<Vec<(String, String)>> {
+    Ok(Sources::working(root)?
+        .code()?
+        .into_iter()
+        .map(|(id, code)| {
+            let above_tests = code.flagged.split("#[cfg(test)]").next().unwrap_or("");
+            (id, crate::spec::rust_code_only(above_tests))
+        })
+        .collect())
 }
 
 fn calls(code: &str, function: &str) -> bool {
@@ -224,7 +196,7 @@ fn pool_sections(out: &mut String, scripts: &[(String, String)]) -> Result<()> {
 
 pub(crate) fn render(root: &Path) -> Result<String> {
     jackioh_cards::register_all();
-    let scripts = script_code(&root.join(SCRIPTS_REL))?;
+    let scripts = script_code(root)?;
     let mut out = String::from(HEADER);
     out.push('\n');
     keyword_rows(&mut out)?;

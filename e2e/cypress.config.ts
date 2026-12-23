@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "cypress";
+import { hoverGate } from "../apps/web/hover-gate.ts";
 import { patchMeta } from "../apps/web/patch-meta.ts";
 import { jackiohAliases } from "../apps/web/vite.config.ts";
 import { pinChrome } from "./support/chrome-pin.ts";
@@ -92,6 +93,7 @@ export default defineConfig({
         // The plugins apps/web/vite.config.ts uses, so a spec compiles the client the way the
         // client is built rather than through a second, nearly-identical pipeline.
         plugins: [react(), patchMeta()],
+        css: { postcss: { plugins: [hoverGate()] } },
         // ONE React in the page: `cypress/react` resolves react from e2e/node_modules and apps/web/src from
         // apps/web/node_modules, and two copies are two dispatchers ("Invalid hook call"). `dedupe` resolves both
         // ids from this root. The client's `@jackioh/*` specifiers resolve to its wire layer as its build does

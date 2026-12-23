@@ -11,7 +11,8 @@
 //!
 //!   1. The pull request's diff, when `HEAD` is its merge commit (`rust (classify)` takes the base the
 //!      same way, #3071): a card script whose code changed, as `catalog loc` counts it, and a catalog
-//!      entry added or changed in a field that plays (not `WORDING_FIELDS`). Held sets count.
+//!      entry added or changed in a field that plays (not `WORDING_FIELDS`). Held sets count. A changed
+//!      series file is a change to each card that names it (R8784000).
 //!   2. The pending fragments' claims, `cards` and `plays` (R1366000): `classify --claims` (R1370000)
 //!      holds those to what `classify` names. With a base, a fragment it already held unchanged is an
 //!      earlier pull request's.
@@ -25,6 +26,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::card_lists::{Sources, series_name};
 use crate::claims::{PENDING_DIR, fragments_at};
 use crate::classify::{CATALOG_PATH, WORDING_FIELDS, code_changed, script_id, show};
 use crate::patches::patches_io::{Catalog, ChangeKind, NamedFragment, PendingFragment, diff_catalogs};
@@ -229,16 +231,25 @@ fn since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
         &[],
     )?;
     let mut ids = BTreeSet::new();
+    let mut series = BTreeSet::new();
     for path in listing.lines() {
         let (before, after) = (show(root, base, path), show(root, "HEAD", path));
         if path == CATALOG_PATH {
             ids.extend(catalog_changes(before.as_deref(), after.as_deref())?);
-        } else if path.ends_with(".rs")
-            && code_changed(path, before.as_deref(), after.as_deref())
-            && let Some(id) = after.as_deref().and_then(script_id)
-        {
-            ids.insert(id);
+        } else if path.ends_with(".rs") && code_changed(path, before.as_deref(), after.as_deref()) {
+            series.extend(series_name(path));
+            ids.extend(after.as_deref().and_then(script_id));
         }
+    }
+    if !series.is_empty() {
+        let named = Sources::at_rev(root, "HEAD")?.by_series()?;
+        ids.extend(
+            series
+                .iter()
+                .filter_map(|name| named.get(*name))
+                .flatten()
+                .cloned(),
+        );
     }
     Ok(ids)
 }
@@ -489,6 +500,27 @@ mod tests {
         let (repo, base) = base_repo();
         repo.write(CATALOG, &catalog(&[entry("core-001", 1, "a")]));
         assert_eq!(named_after(&repo, &base), set(&[]), "a removed card");
+    }
+
+    /// R8784000: a series file's edit names each card that names it, and no other; a comment's names none.
+    #[test]
+    fn r8784000_a_changed_series_names_its_cards() {
+        const BEAM: &str = "crates/cards/src/scripts/series/beam.rs";
+        let named = |id: &str| {
+            format!(
+                "use crate::scripts::series::beam;\n{}",
+                script(id, "beam::script()")
+            )
+        };
+        let (repo, _base) = base_repo();
+        repo.write("crates/cards/src/scripts/core/c002.rs", &named("core-002"));
+        repo.write("crates/cards/src/scripts/held/c003.rs", &named("held-003"));
+        repo.write(BEAM, "pub fn script() { one() }\n");
+        let base = repo.commit("a series");
+        repo.write(BEAM, "// A comment.\npub fn script() { one() }\n");
+        assert_eq!(named_after(&repo, &base), set(&[]));
+        repo.write(BEAM, "pub fn script() { two() }\n");
+        assert_eq!(named_after(&repo, &base), set(&["core-002", "held-003"]));
     }
 
     #[test]

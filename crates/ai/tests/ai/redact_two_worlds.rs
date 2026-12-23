@@ -58,6 +58,8 @@ fn shown(state: &GameState) -> Value {
     let mut view = js(view_for(state, AI));
     if let Some(map) = view.as_object_mut() {
         map.remove("events");
+        // R8517001
+        map.remove("causes");
         map.remove("defs");
     }
     view

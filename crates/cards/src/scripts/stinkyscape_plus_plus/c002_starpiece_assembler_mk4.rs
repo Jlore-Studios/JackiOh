@@ -1,7 +1,7 @@
 //! SPEC §8.15 S++ #2 Starpiece Assembler mk4 (R1852000, R384, R380, R64, R5682000, R688, R53, R5966000, R767000).
 //! A random (1) piece attacks an enemy Unit.
 
-use jackioh_engine::effects::{forced_attacks, summon_random_with};
+use crate::scripts::series::starpiece_assembler;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-002";
@@ -11,62 +11,8 @@ const USES: i32 = 1;
 /// The printed price of the piece the Activate summons.
 const PIECE_COST: i32 = 1;
 
-fn assemble(radiant: bool) -> Script {
-    let label = if radiant {
-        "Summon a random Radiant Starship Piece to attack an enemy Unit"
-    } else {
-        "Summon a random Starship Piece to attack an enemy Unit"
-    };
-    let activation = ActivationDecl {
-        id: "assemble".to_string(),
-        label: label.to_string(),
-        uses: ActivationUses::Count(USES),
-        cost: None,
-        targets: vec![TargetDecl::target(
-            1,
-            1,
-            json!({ "side": "enemy", "of": ["unit"] }),
-        )],
-        modes: Vec::new(),
-        can_activate: Some(condition_hook(|c| {
-            // R430, R5966000: the piece's whole fit, read for the whole pool before any draw.
-            pool_summon_lands(c.state, c.controller)
-                && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
-        })),
-        has: None,
-        run: hook(move |ctx| {
-            if ctx.targets.is_empty() {
-                return Vec::new();
-            }
-            vec![
-                summon_random_with(json_as(json!({
-                    "query": {
-                        "type": "Unit",
-                        "cost": PIECE_COST,
-                        "keywords": [KeywordKind::StarshipPiece],
-                        "notTags": [Tag::Weapon],
-                    },
-                    "player": "self",
-                    "radiant": radiant,
-                }))),
-                forced_attacks(json_as(json!({
-                    "attackers": { "side": "self", "summonedThisScript": true },
-                    "target": { "spec": { "of": "chosen" } },
-                }))),
-            ]
-        }),
-    };
-    Script {
-        activations: vec![activation],
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: assemble(false),
-        radiant: assemble(true),
-    }
+    starpiece_assembler::script(USES, PIECE_COST)
 }
 
 #[cfg(test)]

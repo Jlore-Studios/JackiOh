@@ -795,8 +795,9 @@ async fn cancel_fenced(app: &Arc<App>, ticket: &Ticket, now: i64) -> Result<bool
 
 /// One pairing sweep. R166: the oldest ticket is paired first, against the oldest opponent its window
 /// admits, not the closest in rating; ties break on ticket id. A failed claim or start is logged
-/// (`queue.start_failed`) and the sweep moves on; only its opening reads can make it `Err`. R5159000: an
-/// open ticket of another catalog version is canceled first. R5418000: an enqueue awaits it through
+/// (`queue.start_failed`) and the sweep moves on; only its opening reads and its cancels can make it `Err`.
+/// R5159000: an open ticket of another catalog version is canceled first. R8774000: so, before any pair, is
+/// a token's ticket its token can no longer play. R5418000: an enqueue awaits it through
 /// `app::spawn_start`; the matchmaker loop calls it directly.
 pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let now = now_ms();
@@ -846,49 +847,44 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         tx = app.db.begin(None).await?;
     }
 
-    // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` is canceled before pairing, so an
+    // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` leaves the sweep before pairing, so an
     // absent player is never seated nor takes a phantom ranked loss. A profile never heard from gets
-    // `enqueued_at`'s grace; a restarted server judges nothing until it has listened one window. A claim
-    // landed since stands (`tickets_cancel` closes only an open ticket). The cancel takes the claims' fence
-    // (R1523000, R6313000), as the catalog cancel does: a draining older server hears nothing once the
-    // players' requests reach the newer one, and must not end the newer server's tickets.
-    if app.queue_presence.expiry_due(now) {
-        let mut live = Vec::with_capacity(open.len());
-        let mut stale = Vec::new();
-        for ticket in open {
-            let heard = app
-                .queue_presence
-                .last_heard(&ticket.profile_id)
-                .unwrap_or(ticket.enqueued_at);
-            if now - heard > QUEUE_TICKET_STALE_MS {
-                stale.push(ticket);
-            } else {
-                live.push(ticket);
+    // `enqueued_at`'s grace.
+    let (stale, live): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(|ticket| {
+        let heard = app
+            .queue_presence
+            .last_heard(&ticket.profile_id)
+            .unwrap_or(ticket.enqueued_at);
+        now - heard > QUEUE_TICKET_STALE_MS
+    });
+    open = live;
+    // R8775000: a restarted server cancels nothing until it has listened one window; until then a stale
+    // ticket stays open and only sits this sweep out. A claim landed since stands (`tickets_cancel` closes
+    // only an open ticket). The cancel takes the claims' fence (R1523000, R6313000), as the catalog cancel
+    // does: a draining older server hears nothing once the players' requests reach the newer one, and must
+    // not end the newer server's tickets.
+    if !stale.is_empty() && app.queue_presence.expiry_due(now) {
+        tx.commit().await?;
+        for ticket in &stale {
+            // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
+            if cancel_fenced(app, ticket, now).await? {
+                forget_e2e_holds(&ticket.id);
+                app.queue_presence.forget(&ticket.profile_id);
+                tracing::info!(
+                    event = "queue.expired",
+                    profileId = %ticket.profile_id,
+                    ticketId = %ticket.id,
+                );
             }
         }
-        open = live;
-        if !stale.is_empty() {
-            tx.commit().await?;
-            for ticket in &stale {
-                // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
-                if cancel_fenced(app, ticket, now).await? {
-                    forget_e2e_holds(&ticket.id);
-                    app.queue_presence.forget(&ticket.profile_id);
-                    tracing::info!(
-                        event = "queue.expired",
-                        profileId = %ticket.profile_id,
-                        ticketId = %ticket.id,
-                    );
-                }
-            }
-            if open.is_empty() {
-                return Ok(SweepReport {
-                    made: 0,
-                    failed: Vec::new(),
-                });
-            }
-            tx = app.db.begin(None).await?;
-        }
+        tx = app.db.begin(None).await?;
+    }
+    if open.is_empty() {
+        tx.commit().await?;
+        return Ok(SweepReport {
+            made: 0,
+            failed: Vec::new(),
+        });
     }
 
     // §9.5's "not in a match" holds at pairing too: a ticket whose owner joined a room match, a series
@@ -915,6 +911,20 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let mut win_rates: Option<WinRateTable> = None;
     // R7862001, R7862003: each ticket's queue, token, linked addresses and opt-in.
     let people = crate::bot_api::people::people_tickets(app, &open).await?;
+    // R8774000: a ticket `people_tickets` left out is a token's whose seat would refuse it. It is out of this
+    // sweep whether or not its cancel lands, so a fenced server tries no claim for it (R1523000).
+    for ticket in open.iter().filter(|ticket| !people.contains_key(&ticket.id)) {
+        taken.insert(ticket.id.clone());
+        if cancel_fenced(app, ticket, now).await? {
+            forget_e2e_holds(&ticket.id);
+            app.queue_presence.forget(&ticket.profile_id);
+            tracing::info!(
+                event = "queue.token_refused",
+                profileId = %ticket.profile_id,
+                ticketId = %ticket.id,
+            );
+        }
+    }
     let meet = |a: &Ticket, b: &Ticket| match (people.get(&a.id), people.get(&b.id)) {
         (Some(a), Some(b)) => jackioh_shared::bot_people::may_meet(a, b),
         _ => false,
