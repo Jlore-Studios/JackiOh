@@ -65199,6 +65199,10 @@
       "8891": {
         "at": "2026-12-23T05:08:30Z",
         "why": "Confirmed: LobbyScreen.tsx:903-920 rereads friends only on a push or Try again, status is never pushed (social/live.rs), and an offline friend gets no Invite button (:946). Reuse usePolled at FRIENDS_POLL_MS, never faster, only while the list shows, and amend R3214000."
+      },
+      "8892": {
+        "at": "2026-12-23T05:08:33Z",
+        "why": "Confirmed: only a running sync stamps a change (accountSync.ts:288), and reconcile (:200) lets the account overwrite an unstamped one, against R634; the R634 test writes the stamp by hand. Keep small: one stamping path, and adopted values, another tab's included, never count as a change."
       }
     },
     "auto_approved": [
