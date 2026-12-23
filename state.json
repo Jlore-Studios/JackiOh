@@ -42262,6 +42262,13 @@
     "8958": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T17:32:25Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No hard line holds: the change is test-only in four crates/tools files plus a Clone derive, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
