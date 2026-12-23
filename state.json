@@ -43786,12 +43786,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-8",
       "queued_at": "2026-12-23T20:20:09Z",
-      "run_id": "51435250009",
+      "run_id": "pending:4192fe01-1798068254",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1460,
-      "started_at": "2026-12-23T20:51:06Z",
+      "started_at": "2026-12-23T23:24:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44794,9 +44795,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T23:13:25Z",
+    "at": "2026-12-23T23:24:43Z",
     "url": "",
-    "what": "review #9002 on claude-6"
+    "what": "spot-check #8993 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-23T23:13:15Z",
@@ -71187,7 +71188,15 @@
         "n": 1460,
         "pr": 8993,
         "queued_at": "2026-12-23T23:08:46Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:4192fe01-1798068254",
         "sha": "174b9a6b6dccdfa95633eb41cb7d88b3f3a7ec3d",
+        "started_at": "2026-12-23T23:24:43Z",
         "status": "queued",
         "title": "Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten",
         "tries": 0
