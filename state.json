@@ -38402,11 +38402,14 @@
           8870
         ],
         "ends": "2026-12-23T06:52:17Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T06:53:43Z",
         "paths": [
           "apps/admin/README.md",
           "docs/implicit-states.md"
         ],
-        "since": "2026-12-23T04:52:17Z"
+        "since": "2026-12-23T04:52:17Z",
+        "why": "it waited 120 minutes behind #8870 and #8895, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
