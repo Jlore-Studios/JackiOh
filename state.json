@@ -42545,10 +42545,10 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-23T16:28:53Z",
-        "built_by": "claude-7",
+        "at": "2026-12-23T18:27:14Z",
+        "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "fcb08e865afde3b2f6df7cec5f6bdfc2a8c9f3aa"
+        "sha": "409050c360bd5d75739fe738f649460fce4181fc"
       },
       "cross_rounds": 0,
       "died": 0,
