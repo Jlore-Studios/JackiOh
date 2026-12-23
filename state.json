@@ -44418,7 +44418,7 @@
       },
       "issue": 8982,
       "kind": "revise",
-      "queued_at": "2026-12-23T21:18:28Z",
+      "queued_at": "2026-12-23T21:19:23Z",
       "session": {
         "action": "build",
         "artifact": 17707167351,
@@ -44436,6 +44436,8 @@
         "provider": "claude-6",
         "run": "51416688511"
       },
+      "source": "conflict",
+      "stop_requested": false,
       "votes": {
         "approvals": [],
         "builder": "claude",
