@@ -37732,17 +37732,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "51215378757",
+            "provider": "claude-4",
+            "run": "51233613461",
             "tier": "strong"
           }
         ],
-        "sha": "7b0e1bff301e61abd7b495637fb9b8343c70e70c",
+        "sha": "d395ce487103af34f286404e80c1bea1e36070e5",
         "tiers": {
           "claude": "strong"
         }
