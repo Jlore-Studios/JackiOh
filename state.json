@@ -42151,12 +42151,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-23T15:56:01Z",
-      "run_id": "51375188383",
+      "run_id": "pending:bffef759-1798047037",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1445,
-      "started_at": "2026-12-23T15:57:08Z",
+      "started_at": "2026-12-23T17:31:05Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42702,9 +42703,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T17:26:49Z",
+    "at": "2026-12-23T17:31:05Z",
     "url": "",
-    "what": "build #8924 on claude-7"
+    "what": "spot-check #8956 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T17:23:01Z",
@@ -69093,7 +69094,15 @@
         "n": 1445,
         "pr": 8956,
         "queued_at": "2026-12-23T17:30:00Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:bffef759-1798047037",
         "sha": "ab635132491baf95ed7d8aeacc74591b39ca699b",
+        "started_at": "2026-12-23T17:31:05Z",
         "status": "queued",
         "title": "Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection",
         "tries": 0
