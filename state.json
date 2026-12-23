@@ -38076,6 +38076,7 @@
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_tier": "strong",
+      "pr": 8961,
       "previous_branch": "bot/old/issue-8870-20261223-1143",
       "previous_pr": 8910,
       "previous_why": "it failed 3 times (a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled; `claude-1` (claude, opus) rejected it: `crates/server/src/bot_api/account.rs:162`: BC13 is a server mismatch that the change itself found, but it was neither fixed nor tested. The issue says a mismatc), so it is planned anew",
