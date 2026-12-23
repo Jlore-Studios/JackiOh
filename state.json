@@ -70362,6 +70362,10 @@
       "8995": {
         "at": "2026-12-23T20:22:25Z",
         "why": "Confirmed: packs.css:357 delays each haul face by 60 ms times an uncapped --haul-index (PackOpening.tsx:920), and the tally is drawn after the last face (:925). R7052000 later let hauls reach 100 packs. Amend R5570000; keep three packs' timing as it is."
+      },
+      "8996": {
+        "at": "2026-12-23T20:22:29Z",
+        "why": "Confirmed: match.tsx:603-606 prints both rank moves as plain rankWords in a dim result-overlay__note ordered after the buttons, while the match bar (:670) draws RankCrest. R2388000 does not ask for words. Keep the reserved room simple, and release it when the reads end with no record."
       }
     },
     "auto_approved": [
