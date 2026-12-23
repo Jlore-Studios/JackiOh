@@ -43481,6 +43481,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8984": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69930,13 +69933,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -71326,6 +71322,13 @@
         "at": "2026-12-23T19:14:14Z",
         "number": 8983,
         "title": "Patch: a ranked game against a player's bot shows the bot's own rank, and your Jlorious place counts the bots above you as the leaderboard does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T19:14:25Z",
+        "number": 8984,
+        "title": "Patch: your bot's games stop counting as yours, in your record and win rate, match history, matchmaking and the dev dashboard's days",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
