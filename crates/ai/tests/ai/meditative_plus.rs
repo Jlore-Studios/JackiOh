@@ -1,6 +1,7 @@
 //! The Meditative+ set (issue #1173) meets the AI (issue #1186): its health price (R1180004), declared
 //! modes (R1185004) and two prices (R1181001, R1181002) need nothing new, since `legal_actions` lists
-//! every play. Supply Drop's countdown is a payoff and a threat past the reply (#1995).
+//! every play. Supply Drop's countdown is a payoff and a threat past the reply (#1995), and several at once
+//! each count by their own wait (R8980000).
 
 use std::cell::Cell;
 
@@ -606,4 +607,238 @@ fn the_ais_own_countdown_is_blended_in_at_its_share_per_turn_it_still_waits() {
         "{} {blended}",
         score(&ended)
     );
+}
+
+/// FvH #151 and #144, Units whose countdowns destroy every enemy Unit and deal 20 to the enemy hero.
+const LOGIC_BOMB: &str = "felinorsvshumans-151";
+const DOOMSDAY_CLOCK: &str = "felinorsvshumans-144";
+/// FvH #196: its controller wins the game when its countdown ends.
+const SINGULARITY: &str = "felinorsvshumans-196";
+/// S++ #42: five countdowns, one at the start of each of the caster's next five turns.
+const FIVE_YEAR_PLAN: &str = "stinkyscapeplusplus-042";
+
+/// `reply_score` of `end`, a line of the AI's that passed the turn just before this one.
+fn passed_score(end: &GameState, counter: &dyn NodeCounter) -> Option<f64> {
+    reply_score(
+        end,
+        AI,
+        end.turn - 1,
+        counter,
+        &hidden_card_ids(end, AI),
+        Prices::NONE,
+    )
+}
+
+/// The one countdown of `player`'s whose badge holds `label`.
+fn countdown_of<'a>(state: &'a mut GameState, player: PlayerId, label: &str) -> &'a mut DelayedEffect {
+    state
+        .delayed
+        .iter_mut()
+        .find(|entry| {
+            has_countdown(entry)
+                && entry.at.player == player
+                && entry.label.as_deref().is_some_and(|text| text.contains(label))
+        })
+        .expect("the countdown")
+}
+
+/// The AI's turn after p2 played a Logic Bomb and a Doomsday Clock, the AI's Curvature on its field
+/// (`on_field`) or in hand. `bomb` and `clock` are the badges' counts; `None` drops that countdown.
+fn facing_bomb_and_clock(bomb: Option<i32>, clock: Option<i32>, on_field: bool) -> GameState {
+    register_cards();
+    let mut p1 = json!({ "library": library() });
+    if on_field {
+        p1["field"] = json!([{ "def": CURVATURE, "lane": 4 }]);
+    } else {
+        p1["hand"] = json!([CURVATURE]);
+    }
+    let mut s = scenario(json!({
+        "seed": "ai-r8980000-bomb",
+        "active": "p2",
+        "p1": p1,
+        "p2": { "hand": [LOGIC_BOMB, DOOMSDAY_CLOCK], "mana": 3, "library": library() },
+    }));
+    s.state_mut().players[HUMAN].auto_end_turn = Some(false);
+    s.play(LOGIC_BOMB, json!({ "zone": 1 }));
+    s.play(DOOMSDAY_CLOCK, json!({ "zone": 2 }));
+    s.end_turn();
+    let mut state = s.state().clone();
+    assert_eq!(state.active, AI);
+    let started = state.players[HUMAN].turns_started;
+    for (label, left) in [("Logic Bomb", bomb), ("Doomsday Clock", clock)] {
+        let entry = countdown_of(&mut state, HUMAN, label);
+        match left {
+            Some(left) => entry.due_own_turn = Some(started + left),
+            None => {
+                let id = entry.id.clone();
+                state.delayed.retain(|entry| entry.id != id);
+            }
+        }
+    }
+    state
+}
+
+#[test]
+fn r8980000_a_bomb_due_in_2_holds_a_unit_back_whatever_slower_clock_ticks() {
+    let scores = |bomb, clock| {
+        [true, false].map(|on_field| scored_after_ending(&facing_bomb_and_clock(bomb, clock, on_field)))
+    };
+    let [field, hand] = scores(None, None);
+    assert!(field > hand, "PREMISE: no countdown: {field} {hand}");
+    for clock in [None, Some(3), Some(4), Some(5)] {
+        let [field, hand] = scores(Some(2), clock);
+        assert!(field < hand, "the clock due in {clock:?}: {field} {hand}");
+    }
+}
+
+/// The AI's turn just passed, a Singularity on each side, `first`'s played first. `ours` and `theirs` are
+/// the badges' counts as the AI's turn stood: due in 1, theirs would come as that turn ended and the AI's
+/// comes inside the reply.
+fn singularity_race(first: PlayerId, ours: i32, theirs: i32) -> GameState {
+    register_cards();
+    let side = json!({ "hand": [SINGULARITY], "mana": 10, "library": library() });
+    let mut s = scenario(json!({
+        "seed": "ai-r8980000-race",
+        "active": first,
+        "p1": side,
+        "p2": side,
+    }));
+    for player in PLAYER_IDS {
+        s.state_mut().players[player].auto_end_turn = Some(false);
+    }
+    for _ in PLAYER_IDS {
+        s.play(SINGULARITY, json!({ "zone": 1 }));
+        s.end_turn();
+    }
+    if first == AI {
+        s.end_turn();
+    }
+    let mut state = s.state().clone();
+    assert_eq!(state.active, HUMAN);
+    let started = PLAYER_IDS.map(|player| (player, state.players[player].turns_started));
+    for (player, started) in started {
+        // The human's turn has started since the counts were read.
+        let due = if player == AI {
+            started + ours
+        } else {
+            started - 1 + theirs
+        };
+        countdown_of(&mut state, player, "Singularity").due_own_turn = Some(due);
+    }
+    let seq = |player| countdown_of(&mut state.clone(), player, "Singularity").seq;
+    assert_eq!(seq(AI) < seq(HUMAN), first == AI, "PREMISE: the order of play");
+    state
+}
+
+fn race_score(state: &GameState) -> f64 {
+    passed_score(state, &budget_counter()).expect("a score")
+}
+
+#[test]
+fn r8980000_the_singularity_due_first_decides_the_race_whoever_played_first() {
+    for first in PLAYER_IDS {
+        let won = race_score(&singularity_race(first, 2, 4));
+        assert!(won > 0.0, "ours in 2, theirs in 4, {first:?} first: {won}");
+        let lost = race_score(&singularity_race(first, 4, 2));
+        assert!(lost < 0.0, "ours in 4, theirs in 2, {first:?} first: {lost}");
+    }
+}
+
+#[test]
+fn r8980000_a_clock_due_inside_the_reply_stays_ahead_of_an_older_slower_one() {
+    let race = singularity_race(HUMAN, 1, 3);
+    let mut alone = race.clone();
+    alone.delayed.retain(|entry| entry.at.player == AI);
+    let won = race_score(&alone);
+    assert!(won > 0.0, "PREMISE: ours wins inside the reply: {won}");
+    let raced = race_score(&race);
+    assert!((raced - won).abs() < 1e-9, "{raced} {won}");
+}
+
+/// After the reply the opponent's turn start comes before the AI's.
+#[test]
+fn r8980000_on_equal_waits_the_opponents_clock_goes_first() {
+    for left in [2, 3] {
+        let score = race_score(&singularity_race(AI, left, left));
+        assert!(score < 0.0, "both due in {left}: {score}");
+    }
+}
+
+/// The AI's turn just passed with 5 Year Plan cast, against an empty board and hand, where a reply is one
+/// node.
+fn five_year_plan_cast() -> GameState {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "ai-r8980000-plan",
+        "p1": { "hand": [FIVE_YEAR_PLAN], "mana": 1, "library": library() },
+        "p2": { "library": library() },
+    }));
+    s.play(FIVE_YEAR_PLAN, json!({}));
+    let state = s.state().clone();
+    assert_eq!(state.active, HUMAN, "the cast ends the AI's turn");
+    let started = state.players[AI].turns_started;
+    let dues: Vec<i32> = state
+        .delayed
+        .iter()
+        .filter(|entry| has_countdown(entry))
+        .filter_map(|entry| entry.due_own_turn)
+        .collect();
+    let years: Vec<i32> = (1..=5).map(|year| started + year).collect();
+    assert_eq!(
+        dues, years,
+        "Year 1 comes in the reply, the rest wait 0 to 3 turns"
+    );
+    state
+}
+
+#[test]
+fn r8980000_5_year_plan_counts_each_year_at_its_own_share_up_to_the_cap() {
+    assert_eq!(AI_REPLY.countdown_groups, 3, "Years 4 and 5 share the last");
+    let ended = five_year_plan_cast();
+    let next_start = ended.players[AI].turns_started + 1;
+    // The first `years` due at the AI's next turn start, the later ones dropped.
+    let through = |years: i32| {
+        let mut copy = ended.clone();
+        copy.delayed
+            .retain(|entry| entry.due_own_turn.is_some_and(|due| due < next_start + years));
+        for entry in &mut copy.delayed {
+            entry.due_own_turn = Some(next_start);
+        }
+        race_score(&copy)
+    };
+    let mut expected = through(1);
+    for (years, before, wait) in [(2, 1, 0), (3, 2, 1), (5, 3, 3)] {
+        let gain = through(years) - through(before);
+        assert!(
+            gain.abs() > 1e-9,
+            "PREMISE: through Year {years} is worth something"
+        );
+        expected += AI_REPLY.countdown_share.powi(wait) * gain;
+    }
+    let score = race_score(&ended);
+    assert!((score - expected).abs() < 1e-9, "{score} {expected}");
+}
+
+#[test]
+fn r8980000_the_extra_replies_stop_at_the_cap() {
+    let ended = five_year_plan_cast();
+    let counter = budget_counter();
+    passed_score(&ended, &counter).expect("a score");
+    assert_eq!(
+        counter.used(),
+        1 + AI_REPLY.countdown_groups,
+        "four waits, one node a reply"
+    );
+}
+
+/// R4809000: a score never depends on how much of the budget was left.
+#[test]
+fn r8980000_a_cut_among_the_extra_replies_cuts_the_score() {
+    let ended = five_year_plan_cast();
+    let enough = 1 + AI_REPLY.countdown_groups;
+    assert!(passed_score(&ended, &create_node_counter(enough, None)).is_some());
+    for nodes in 0..enough {
+        let cut = passed_score(&ended, &create_node_counter(nodes, None));
+        assert_eq!(cut, None, "{nodes} nodes");
+    }
 }

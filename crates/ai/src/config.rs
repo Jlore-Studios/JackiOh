@@ -3050,10 +3050,14 @@ pub struct AiReply {
     /// making, of the opponent's units in Defense Position without Deft whose switch `legal_actions`
     /// lists, in that order, after the `defense_switches` tries and weighed with them; 0 turns them off.
     pub attack_switches: i32,
-    /// #1995: per turn a countdown (R1181000) still waits past its owner's next turn start, the share
-    /// of a line's second score, the one with every countdown fired at the seat's next turn start, that
-    /// `reply_score` blends in: `first + share^wait · (second − first)`.
+    /// #1995: per turn a countdown (R1181000) still waits past its owner's next turn start, the share of
+    /// what its firing changes that `reply_score` counts. Countdowns fire at the seat's next turn start on
+    /// copies of the line, the soonest first, each group of one wait adding `share^wait` times its score
+    /// less the group's before it (R8980000).
     pub countdown_share: f64,
+    /// R8980000: the most groups of countdowns `reply_score` prices apart, a reply each: past it the later
+    /// ones fire with the last group, at the farthest wait. At 1 all are weighed at the farthest.
+    pub countdown_groups: usize,
 }
 
 /// The opponent's reply that the best lines are scored after (reply.rs, SPEC §9.9).
@@ -3082,6 +3086,9 @@ pub const AI_REPLY: AiReply = AiReply {
     // #1995: 0.5; #4286's screens of 0 and 0.25 kept neither (R4319000). At 0.75 or 1.0 the AI casts
     // Supply Drop before a Vanilla in meditative_plus.rs's R3696000 and R4159000 test.
     countdown_share: 0.5,
+    // R8980000: 3. Forced pairs on 5 Year Plan, games 1 to 100: 48% to 47%, paired -0.010 (-0.062 to +0.042),
+    // 7 decided (3–4) vs control 6dc74c0a4: inconclusive (R4319000), kept by its scenes.
+    countdown_groups: 3,
 };
 
 /// R3696001: the stream the reply's one guess against a secret of the seat's is drawn on, beside the
