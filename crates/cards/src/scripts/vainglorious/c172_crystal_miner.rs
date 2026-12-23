@@ -13,9 +13,9 @@ const RESOURCES: i32 = 3;
 
 fn miner(radiant: bool) -> Script {
     let label = if radiant {
-        "Activate Attack: Add 3 random Radiant Resources to your hand"
+        "Activate Attack: Add {resources|random Radiant Resource|random Radiant Resources} to your hand"
     } else {
-        "Activate Attack: Add 3 random Resources to your hand"
+        "Activate Attack: Add {resources|random Resource|random Resources} to your hand"
     };
     Script {
         activations: vec![ActivationDecl {
