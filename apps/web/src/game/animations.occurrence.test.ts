@@ -99,7 +99,7 @@ const PAIRS: readonly (readonly [string, GameEvent, GameEvent])[] = [
       radiant: true,
       animated: true,
       diedAs: "Unit",
-      via: "Lethal",
+      via: "Poisonous",
     },
   ],
   [
