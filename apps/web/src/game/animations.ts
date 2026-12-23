@@ -2007,16 +2007,21 @@ export const HIDDEN_ID = "hidden";
 /**
  * The fields R97 rewrites with a card's identity (the engine's `view_for.rs`), besides the ids that become
  * the sentinel, each only when the event's own `instanceId` is the one hidden: `costChanged` blanks its
- * `cost` (R177), `cardAnnounced` reads a face-down card as a Trap (R448). `burned` (R317) changes nothing
- * but its ids, and `fatigue` (R315) is public. A type missing here makes its two copies stop matching, so
- * `newEventsSince` animates the whole window again.
+ * `cost` (R177), `cardAnnounced` reads a face-down card as a Trap (R448). `fatigue` (R315) is public. A
+ * type or field missing here makes its two copies stop matching, so `newEventsSince` animates the whole
+ * window again.
  */
 const REWRITTEN_WITH_IDENTITY: Partial<Record<GameEventType, readonly string[]>> = {
   cardResolved: ["radiant"],
   // R1046: a Cloaked card set face-down hides its `x` and `embiggened` too, shown again once it is revealed;
   // R7600000: a Smoothie's Fruits (`runs`) go with its identity.
   cardPlayed: ["formerId", "x", "embiggened", "runs"],
-  summoned: ["formerId"],
+  // R2783001: the keyword a Unit came back by is the card's.
+  summoned: ["formerId", "via"],
+  // R4395001, R4423000, R2783001: what it stood as, what it died as and the keyword it died by, with its face.
+  destroyed: ["radiant", "animated", "diedAs", "via"],
+  // R5355000: a burned card's face.
+  burned: ["radiant"],
   controlChanged: ["formerId"],
   buffed: ["attack", "health"],
   costChanged: ["cost"],
@@ -2031,12 +2036,19 @@ const REWRITTEN_WITH_IDENTITY: Partial<Record<GameEventType, readonly string[]>>
   marketBought: ["radiant"],
 };
 
+/** R2783001: the fields that go with a hidden `sourceId` instead: a hit's keyword is its source's. */
+const REWRITTEN_WITH_SOURCE: Partial<Record<GameEventType, readonly string[]>> = {
+  damage: ["via"],
+  damageAbsorbed: ["via"],
+};
+
 const NOTHING_REWRITTEN: readonly string[] = [];
 
 /**
  * Whether two copies of an event, from two views, are the same occurrence. R97 judges a card by where it
  * sits NOW, so an event still in the window can change between views: the sentinel matches any id, and
- * where either copy hides the `instanceId`, `REWRITTEN_WITH_IDENTITY` is not compared.
+ * where either copy hides the `instanceId`, `REWRITTEN_WITH_IDENTITY` is not compared, nor
+ * `REWRITTEN_WITH_SOURCE` where either hides the `sourceId`.
  */
 export function sameOccurrence(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -2045,8 +2057,10 @@ export function sameOccurrence(a: unknown, b: unknown): boolean {
     return a.length === b.length && a.every((item, i) => sameOccurrence(item, b[i]));
   }
   if (!isRecord(a) || !isRecord(b)) return false;
-  const redacted = a["instanceId"] === HIDDEN_ID || b["instanceId"] === HIDDEN_ID;
-  const rewritten = redacted ? (REWRITTEN_WITH_IDENTITY[a["type"] as GameEventType] ?? NOTHING_REWRITTEN) : NOTHING_REWRITTEN;
+  const type = a["type"] as GameEventType;
+  const skipped = (id: string, fields: Partial<Record<GameEventType, readonly string[]>>): readonly string[] =>
+    a[id] === HIDDEN_ID || b[id] === HIDDEN_ID ? (fields[type] ?? NOTHING_REWRITTEN) : NOTHING_REWRITTEN;
+  const rewritten = [...skipped("instanceId", REWRITTEN_WITH_IDENTITY), ...skipped("sourceId", REWRITTEN_WITH_SOURCE)];
   // A field one copy lacks matches only another that lacks it: nothing else is the same as undefined.
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
     if (!rewritten.includes(key) && !sameOccurrence(a[key], b[key])) return false;

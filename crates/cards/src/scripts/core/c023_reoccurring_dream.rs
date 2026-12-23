@@ -1,7 +1,8 @@
-//! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000).
+//! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000, R8846004).
 //! The Radiant face restates the roll only, so it keeps the return (§8). The roll is one seeded draw
 //! (R60), its luck the face's Lucky plus any given, less the card's Unlucky (R5414000) and what that
-//! cancelled off the face's Lucky (R6554000); the return runs in §2.2's cleanup (R68, §10.5).
+//! cancelled off the face's Lucky (R6554000); the return runs in §2.2's cleanup (R68, §10.5). Its 18% and
+//! the Legacy card's 40% have been their own since #8846 (R8846004).
 
 use jackioh_engine::prelude::*;
 

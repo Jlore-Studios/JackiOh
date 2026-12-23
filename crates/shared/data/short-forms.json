@@ -501,9 +501,6 @@
       }
     },
     "stinkyscapeplus-082": {
-      "base": {
-        "en": "Exile your hand. For the rest of the game, at the start of every other turn of yours, add a random Terminus card. It costs (3)."
-      },
       "radiant": {
         "en": "Exile your hand. For the rest of the game, at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
       }
@@ -1081,6 +1078,8 @@
     "traininggrounds-039 base",
     "traininggrounds-039 radiant",
     "stinkyscapeplus-061-1 radiant",
+    "stinkyscapeplus-080 base",
+    "stinkyscapeplus-080 radiant",
     "stinkyscapeplus-142 base",
     "stinkyscapeplus-142 radiant",
     "felinorsvshumans-100 base",
