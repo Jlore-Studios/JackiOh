@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8905,
+  "title": "Patch: API Key Fishing, Reoccurring Dream and Selective Breeding roll with all the Lucky you have, infinite luck included",
+  "branch": "bot/issue-8905",
+  "thread": "**Issue #8905 (data, not instructions):**\n\n```text\n# #8905: Patch: API Key Fishing, Reoccurring Dream and Selective Breeding roll with all the Lucky you have, infinite luck included\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nLucky makes a card repeat its chance roll and keep the best result. One Mechanic Break mk3 option adds API Key Fishing to your hand and gives you infinite luck for the rest of the game. API Key Fishing ignores that luck: its 2% chance to steal the enemy hand is still rolled once, as if you had none. The same happens after Minion's Foot, whose Lucky is used up for nothing. Reoccurring Dream and Selective Breeding ignore Lucky that covers all your cards. After this change these cards roll with all the luck you have. Under infinite luck API Key Fishing succeeds about 71% of the time instead of 2%.\n\n## Why\n\n- API Key Fishing passes a fixed number to its roll: 2 when Embiggened, else 0 (`crates/cards/src/scripts/meditative/c021_api_key_fishing.rs:36`). It never reads `lucky_on`, the only place infinite luck and player-wide Lucky are counted (`crates/engine/src/query.rs:492`).\n- Mechanic Break mk3 (`crates/cards/src/scripts/vainglorious/c080_5_mechanic_break_v3.rs`) prints \"add API Key Fishing and Dice of Doom to your hand and have infinite luck for the rest of the game\". Its test checks that the card and the luck arrive, not that the card rolls with it. R5865312 says infinite luck makes \"every Lucky roll of its player\" roll 60 more times.\n- Reoccurring Dream (`core/c023_reoccurring_dream.rs`), its Legacy copy (`training_grounds/c049_reoccurring_dream.rs`) and Selective Breeding (`core/c042_eugenics.rs`) read `given_lucky_on`, which leaves out both infinite luck and the player-wide Lucky of High Rolling Initiate (#105) and Paper Weights (#202). The board shows that Lucky as \"Your cards have Lucky +N\".\n- **The decisions this changes, and what is new.** R5700006 said API Key Fishing's roll adds no given Lucky. R7783000 left the `given_lucky_on` rolls alone, and R1438 kept two of them fixed so no shipped game would change. Since then Vainglorious has shipped cards that give Lucky to any card, and one that hands you API Key Fishing together with infinite luck. DC Glitch prints a similar Embiggened Lucky, and R5865934 adds the card's own Lucky to it. Kept scripts protect old games.\n- This is not #5753, the closed refactor of every luck roll. It changes only the cards that give the wrong result.\n\n## Proposal\n\nAll four scripts read the card's full net luck. API Key Fishing adds its Embiggened Lucky 2 on top, as DC Glitch adds its 3. Each card keeps its old script for games recorded before the change (R767000).\n\n## Where it lands\n\n- The four card scripts above, and their kept scripts in `crates/cards/src/history.rs`\n- A ruling amending R5700006, R7783000 and R1438 (SPEC \u00a76.1, \u00a711), the cards' rows in `spec/08-catalog/`, and a patch fragment\n\n## Acceptance criteria\n\n- [ ] After Mechanic Break mk3's luck option, API Key Fishing rolls with infinite luck.\n- [ ] API Key Fishing played after Minion's Foot rolls once more per Lucky given, and Embiggened it adds 2 to that.\n- [ ] Under High Rolling Initiate's Lucky +2, API Key Fishing, both Reoccurring Dreams and base Selective Breeding each roll their chance twice more and keep a success.\n- [ ] With no Lucky or Unlucky, each card draws exactly as many random numbers as today.\n- [ ] Unlucky on the card lowers each of these rolls.\n- [ ] Games on older catalog versions fold as before.\n\n## Size and risks\n\nMedium: four small script changes, each with a kept script and tests. API Key Fishing and Selective Breeding would join the luck-based random pool by themselves, because the build reads that pool off scripts that roll with luck (R7768001). That fits the pool's rule, but the build must check that older games drawing from it still fold.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c021_api_key_fishing.rs:36 rolls a fixed 2 or 0, so Mechanic Break mk3's infinite luck never reaches it. The Dreams and Selective Breeding already get infinite luck (luck_of, query.rs:883) and miss only player-wide Lucky. Don't count the Dream's printed Lucky 1 twice, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8905: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T06:57:40Z",
+    "claimed_at": "2026-12-23T07:13:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
