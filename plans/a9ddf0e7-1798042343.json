@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 8958,
+  "title": "Patch: the tools' slowest tests play each game once instead of up to twenty times, and walk the patch history once",
+  "branch": "bot/issue-8958",
+  "thread": "**Issue #8958 (data, not instructions):**\n\n```text\n# #8958: Patch: the tools' slowest tests play each game once instead of up to twenty times, and walk the patch history once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome of the slowest checks in our own test tools do the same work again and again. One group plays 20 full AI games when three would answer every question it asks. Another plays the same game from scratch ten times. A third rebuilds the whole patch history from the first version for every one of the 449 versions shipped so far, so it gets slower each time a patch ships.\n\nOnce this is built, each game is played once and shared, and the history is walked once. The maintainer and the bots notice: every change to the engine, cards or tools gets its result sooner. No check is removed or loosened, and players see nothing.\n\n## Why\n\nMeasured on `main` (f14e02269) with the `jackioh` unit-test binary at the test profile, on 4 cores. The groups were timed apart from the rest of the suite, some of them side by side.\n\n- **`crates/tools/src/gate_timing.rs`: 205 s of CPU for 8 tests.** The helper `played(n)` plays two whole AI games per call, one timed and one plain. It is called ten times (lines 334 to 542), so 20 games are played for three distinct ones that are read: game 1 timed, game 1 plain, game 3 timed. Only `r7024000_a_timed_game_plays_exactly_as_an_untimed_one` compares the pair. The two tests that also ask for game 3 took 85 s and 82 s; the other six took 5 to 7 s each.\n- **`crates/tools/src/patches.rs`, `r388_derives_each_patchs_card_by_card_changes_and_the_per_card_index_from_the_snapshots_alone`: 74 s.** For each version it calls `snapshot(version)`, which is `read_snapshot`, which folds every delta from v0.1.0 again. At 449 versions that is about 101,000 delta reads where 449 would do. Its neighbour `r5268000_the_real_history_keeps_each_version_as_the_least_delta_that_folds_to_it` walks the same history once through `snapshots(&dir)`, also comparing each version with the one before, in 17 s. The web bounded its own per-ship growth for the same reason (#3629).\n- **`crates/tools/src/fuzz.rs`, `mod fuzz_serial_restart`: 108 s of CPU for 12 tests.** `seed_one()` plays gate seed 1 from the start in ten tests, about 10 s each. Every test then edits its own copy.\n- **`crates/tools/src/fork_screen.rs`: 74 s and 32 s** for `r4397000_an_always_differing_candidate_forks_every_game_at_the_cap` and `r4397000_a_candidate_differing_once_finds_exactly_that_fork`. Both play the real AI and then check only fork counts, move numbers, nonces and hashes. The file already has `random_trunk_game`, whose comment says it is for tests that read counts, not play. The sibling test that uses it takes 4 s. #6676 made this same swap for the daily fork-screen tests.\n\nTogether that is about 500 s of CPU. By these timings about 90 s would be left; that second figure is an estimate. The whole binary without the Assault tests used about 2,300 s of CPU before a ten-minute cap stopped my run.\n\nThe cost is felt in two places. `scripts/ci-shards.toml` records `rust (test tools, wasm 3/3)` at a 10m 52s median (#7788) and asks for slow tests to be made faster before a count is raised. By the shard hash, `tools, wasm 1/3` now holds two of these tests and was the heaviest of the three in my run. `scripts/mutants.sh` sizes a tools shard at 8 mutants because each one runs this suite, 1,092 s of it this binary.\n\n## Proposal\n\n1. `gate_timing.rs` tests: keep each game in a `OnceLock` (game 1 timed, game 1 plain, game 3 timed) and hand out clones. `TimedGateGame` already derives `Clone`. If another fixture game is much shorter than game 3 and serves both tests as well, use it.\n2. `patches.rs`: the r388 test iterates `snapshots(&patches_dir())`, zipped with `patches()`, and asserts both hold the same versions in the same order.\n3. `fuzz.rs`: `seed_one()` returns a clone of one shared `GameRun`, first played with every set previewed, as each caller does today.\n4. `fork_screen.rs`: the two tests take `random_trunk_game`. `r4397000_self_against_self_finds_no_fork_and_reads_inconclusive` keeps the real AI on the trunk.\n\n## Where it lands\n\n`crates/tools/src/gate_timing.rs`, `patches.rs`, `fuzz.rs` and `fork_screen.rs`, in their test modules, plus a `Clone` derive on `GameRun`. No SPEC section, ruling, command or output changes.\n\n## Acceptance criteria\n\n- [ ] Every test named above still exists under its name and keeps its assertions.\n- [ ] The `gate_timing` tests play at most three games between them, and `fuzz_serial_restart` plays seed 1 through `seed_one()` once.\n- [ ] The r388 test makes one pass over the history and still fails when a recorded change is altered.\n- [ ] At least one per-pull-request fork-screen test still plays the real AI.\n- [ ] The pull request gives each group's time before and after on one machine.\n- [ ] No shard count, timeout or ignore attribute changes.\n\n## Size and risks\n\nSmall: four files, tests only. Sharing a game could hide a test that changes it, so each caller gets a clone. The preview of held sets is tied to a guard, so the shared fuzz game must be played while one is held. In the fork tests the random policy must still reach the fork cap; the sibling test already asserts that it does on its own deal.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: played() plays two AI games on each of 10 calls (gate_timing.rs:313), the r388 test refolds history for each of 449 versions (patches.rs:6619), and seed_one() replays one game in 10 tests (fuzz.rs:5227). Check that the random trunk still reaches the fork cap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8958: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T16:07:50Z",
+    "claimed_at": "2026-12-23T16:12:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8924 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8928 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8929 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8941 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8942 is held for `claude-3` until 11:00 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
