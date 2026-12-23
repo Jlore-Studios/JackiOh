@@ -2,7 +2,8 @@
 //! R3563000, R3565000, R3565001, R5382004).
 //! At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the Automa
 //! Units (`query::AUTOMA`, R3565001, R8851000) printed (2), cost read out of play (R65): Fortress and Zenith.
-//! "It has no Overload" is the add's `noOverload` rider (R5382004): the card's Cry pays nothing when played, and the field's reset (R78) or a graveyard (R215) takes the rider off. `script_before_5382`
+//! "It has no Overload" is the add's `noOverload` rider (R5382004): the card's Cry pays nothing when
+//! played, and the field's reset (R78) or a graveyard (R215) takes the rider off. `script_before_5382`
 //! replays the "no Tribute" rider, the add's `tribute` set to 0 (R3565000, R767000). Radiant adds it Radiant.
 //! A full hand burns it (§2.4).
 
