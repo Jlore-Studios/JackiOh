@@ -57,13 +57,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4751000_gains_3_now_and_overloads_only_1() {
+        fn r4751000_gains_3_now_and_overloads_only_2() {
             let mut s = board(true);
             s.play(ID, json!({}));
             s.expect_mana(P1, MAX_MANA + 3);
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
             next_turn_of(&mut s, P1);
-            s.expect_mana(P1, MAX_MANA - 1);
+            s.expect_mana(P1, MAX_MANA - 2);
         }
     }
 }

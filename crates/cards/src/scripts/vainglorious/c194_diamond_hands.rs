@@ -75,7 +75,12 @@ mod tests {
     }
 
     #[test]
-    fn r7772000_radiant_the_first_hit_below_half_stops_at_half_gains_10_credits_and_its_cry_draws() {
-        held(true, 10);
+    fn r7772000_radiant_the_first_hit_below_half_stops_at_half_gains_3_credits_and_its_cry_draws() {
+        held(true, 3);
+    }
+
+    #[test]
+    fn r767000_the_script_before_8853_gains_10_on_its_radiant_face() {
+        crate::under_kept(ID, script_before_8853(), || held(true, 10));
     }
 }

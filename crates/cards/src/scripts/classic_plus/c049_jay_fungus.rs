@@ -323,7 +323,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn t_6_12_taunt_the_card_costs_20_less_which_takes_any_such_card_to_0() {
+        fn t_6_12_taunt_the_card_costs_4_less_which_takes_a_3_to_0() {
             crate::register_all();
             let mut s = grown(Grown {
                 radiant: true,
@@ -332,7 +332,7 @@ mod tests {
             s.expect_stats(FUNGUS, json!({ "attack": 6, "health": 12 }));
             s.end_turn();
             let three = s.card(THREE).clone();
-            assert_eq!(three.cost_mod, -20);
+            assert_eq!(three.cost_mod, -4);
             assert_eq!(effective_cost(s.state(), &three, Default::default()), 0);
             assert_eq!(s.card(X_SPELL).cost_mod, 0);
         }

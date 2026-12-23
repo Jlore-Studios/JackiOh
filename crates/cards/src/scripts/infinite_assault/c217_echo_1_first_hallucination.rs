@@ -164,7 +164,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4594000_a_figments_reveal_hits_the_attacker_for_6() {
+        fn r4594000_a_figments_reveal_hits_the_attacker_for_4() {
             let mut s = standing(true, "echo-radiant-hit");
             s.attack(ATTACKER, "hero");
             s.expect_in_zone(ATTACKER, "graveyard");

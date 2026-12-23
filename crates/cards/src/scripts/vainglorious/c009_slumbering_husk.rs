@@ -76,13 +76,13 @@ mod tests {
     }
 
     #[test]
-    fn radiant_a_hit_takes_at_most_forty_percent() {
+    fn radiant_a_hit_takes_at_most_25_percent() {
         let mut s = attacked(true);
         let wall = s.unit_at(P1, 1);
         let (first, second) = (s.unit_at(P2, 1), s.unit_at(P2, 2));
         s.attack(&first, &wall);
-        s.expect_stats(&wall, json!({ "health": 6 }));
+        s.expect_stats(&wall, json!({ "health": 7 }));
         s.attack(&second, "hero");
-        s.expect_health(P1, HERO_HEALTH - HERO_HEALTH * 40 / 100);
+        s.expect_health(P1, HERO_HEALTH - HERO_HEALTH * 25 / 100);
     }
 }

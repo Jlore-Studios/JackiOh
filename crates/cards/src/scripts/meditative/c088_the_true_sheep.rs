@@ -251,7 +251,7 @@ mod tests {
             fn worth_reads_through_param() {
                 let def = crate::card_def(ID);
                 let param = def.params.as_ref().and_then(|params| params.iter().find(|entry| entry.key == "worth")).expect("worth");
-                assert_eq!((param.base, param.radiant), (5, 500));
+                assert_eq!((param.base, param.radiant), (5, 12));
                 let entry = registered_entry(ID).expect("registered");
                 assert_eq!(flags(&entry.base).tribute_worth, Some(5));
             }
@@ -261,7 +261,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn the_pick_is_radiant_and_the_worth_is_500() {
+            fn the_pick_is_radiant_and_the_worth_is_12() {
                 let mut s = holding("sheep-radiant", true);
                 s.play(ID, json!({ "zone": 1 }));
                 let picked = s.prompt_modes().into_iter().next().expect("three options");
@@ -270,7 +270,7 @@ mod tests {
                 assert!(pick.radiant);
                 assert_eq!(pick.cost_override, Some(0));
                 let entry = registered_entry(ID).expect("registered");
-                assert_eq!(flags(&entry.radiant).tribute_worth, Some(500));
+                assert_eq!(flags(&entry.radiant).tribute_worth, Some(12));
                 let stats = s.stats(ID);
                 assert_eq!((stats.attack, stats.health), (2, 2));
             }

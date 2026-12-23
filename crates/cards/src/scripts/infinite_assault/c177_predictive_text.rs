@@ -78,17 +78,17 @@ mod tests {
         use super::*;
 
         #[test]
-        fn draws_three_normally() {
-            let mut s = board(true, 3);
+        fn draws_four_normally() {
+            let mut s = board(true, 4);
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 3);
+            assert_eq!(s.hand(P1).len(), 4);
         }
 
         #[test]
         fn draws_one_more_if_opponent_has_more() {
-            let mut s = board(true, 5);
+            let mut s = board(true, 6);
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 4);
+            assert_eq!(s.hand(P1).len(), 5);
         }
     }
 

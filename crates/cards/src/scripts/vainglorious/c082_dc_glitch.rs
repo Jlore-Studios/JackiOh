@@ -105,8 +105,8 @@ mod tests {
             let p = params.iter().find(|p| p.key == key).expect(key);
             (p.base, p.radiant)
         };
-        assert_eq!(weight("ban"), (10, 1));
-        assert_eq!(weight("nothing"), (40, 24));
+        assert_eq!(weight("ban"), (10, 4));
+        assert_eq!(weight("nothing"), (40, 21));
         assert_eq!(weight("immune"), (50, 75));
     }
 

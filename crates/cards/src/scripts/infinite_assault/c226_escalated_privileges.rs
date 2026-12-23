@@ -90,15 +90,15 @@ mod tests {
         use super::*;
 
         #[test]
-        fn three_random_cards_change_hands() {
+        fn four_random_cards_change_hands() {
             let s = played(
                 true,
                 "privileges-radiant",
                 json!([STOCKPILE]),
-                json!([STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE]),
+                json!([STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE]),
             );
-            assert_eq!(s.hand(P1).len(), 1 + 3);
-            assert_eq!(s.hand(P2).len(), 4 - 3);
+            assert_eq!(s.hand(P1).len(), 1 + 4);
+            assert_eq!(s.hand(P2).len(), 5 - 4);
         }
     }
 

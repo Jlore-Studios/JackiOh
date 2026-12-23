@@ -63,25 +63,25 @@ mod tests {
             .collect()
     }
 
-    fn check_one_brittle_utility_item(s: &Scenario) {
+    fn check_one_utility_item_with_brittle(s: &Scenario, brittle: i32) {
         let landed = summoned(s);
         assert_eq!(landed.len(), 1, "one Utility-Item permanent");
         let def = card_def(&landed[0].def_id);
         assert!(def.tags.contains(&Tag::UtilityItem), "{} is no Utility-Item", def.id);
         assert!(matches!(def.type_, CardType::FieldSpell | CardType::Trap | CardType::FieldTrap));
-        assert_eq!(active_brittle_count(&landed[0]), Some(super::BRITTLE));
+        assert_eq!(active_brittle_count(&landed[0]), Some(brittle));
     }
 
     #[test]
     fn r5865704_r385_base_summons_a_utility_item_permanent_with_brittle_2() {
         let s = invented(false, json!([]));
-        check_one_brittle_utility_item(&s);
+        check_one_utility_item_with_brittle(&s, 2);
     }
 
     #[test]
-    fn r5865704_r385_radiant_summons_the_same_with_brittle_2() {
+    fn r5865704_r385_radiant_summons_the_same_with_brittle_4() {
         let s = invented(true, json!([]));
-        check_one_brittle_utility_item(&s);
+        check_one_utility_item_with_brittle(&s, 4);
     }
 
     #[test]

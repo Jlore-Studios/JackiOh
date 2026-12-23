@@ -179,14 +179,13 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r1181_r1828003_the_radiant_face_summons_base_bodies_15_15_down_to_3_3() {
+            fn r1181_r1828003_the_radiant_face_summons_base_bodies_12_12_down_to_3_3() {
                 let mut s = game(json!([card_spec(ID, true)]), 6);
                 let start = s.unit(P1, 1).unwrap_or_else(|| panic!("the card"));
                 s.expect_stats(&start, json!({ "attack": 18, "maxHealth": 18 }));
                 assert_eq!(
                     run_chain(&mut s),
                     vec![
-                        (15, 15, false),
                         (12, 12, false),
                         (9, 9, false),
                         (6, 6, false),
@@ -199,20 +198,21 @@ mod tests {
             #[test]
             fn r1181_r1828003_a_radiant_one_keeps_its_override_and_shrinks_by_the_radiant_numbers_into_a_base_body() {
                 let mut s = game(
-                    json!([{ "def": ID, "radiant": true, "statsOverride": { "attack": 6, "health": 8 } }]),
+                    json!([{ "def": ID, "radiant": true, "statsOverride": { "attack": 8, "health": 11 } }]),
                     1,
                 );
                 let next = shrink(&mut s).unwrap_or_else(|| panic!("the next body"));
                 assert!(!next.radiant);
-                s.expect_stats(&next, json!({ "attack": 3, "maxHealth": 5 }));
+                s.expect_stats(&next, json!({ "attack": 2, "maxHealth": 5 }));
             }
 
             #[test]
             fn r386_the_radiant_attack_shrink_is_never_tuned_below_1() {
                 let mut s = game(json!([card_spec(ID, true)]), 1);
                 let id = unit_id(&s);
-                assert_eq!(crate::upgrade_number(&mut s, &id, "shrinkAttack"), 2);
-                assert_eq!(crate::upgrade_number(&mut s, &id, "shrinkAttack"), 1);
+                for shrink in (1..6).rev() {
+                    assert_eq!(crate::upgrade_number(&mut s, &id, "shrinkAttack"), shrink);
+                }
                 assert!(!crate::can_upgrade_number(&s, &id, "shrinkAttack"));
             }
         }

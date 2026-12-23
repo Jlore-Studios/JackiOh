@@ -51,6 +51,7 @@ mod tests {
     const SPELL1: &str = "core-016";
     const SPELL2: &str = "core-014";
     const SPELL3: &str = "core-088";
+    const FOURTH: &str = "stand-in (1) Spell";
 
     fn board(radiant: bool, opp_graveyard: Value) -> Scenario {
         scenario(json!({
@@ -92,20 +93,21 @@ mod tests {
         use super::*;
 
         #[test]
-        fn adds_copies_of_three_cards_from_graveyard() {
-            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3]));
+        fn adds_copies_of_four_cards_from_graveyard() {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FOURTH]));
             s.play(ID, json!({}));
             let hand = s.hand(P1);
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert!(hand.iter().any(|c| c.def_id == SPELL3));
+            assert!(hand.iter().any(|c| c.def_id == FOURTH));
         }
 
         #[test]
-        fn takes_only_three_of_four() {
-            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FILLER]));
+        fn takes_only_four_of_five() {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FOURTH, FILLER]));
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
+            assert_eq!(s.hand(P1).len(), 5, "the filler and four copies");
         }
     }
 

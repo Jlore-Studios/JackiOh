@@ -109,7 +109,7 @@ mod tests {
     const MANA: i32 = 10;
     const COST: i32 = 3;
     const GAIN: i32 = 1;
-    const RADIANT_GAIN: i32 = 5;
+    const RADIANT_GAIN: i32 = 3;
 
     struct Piles {
         hand: Vec<String>,

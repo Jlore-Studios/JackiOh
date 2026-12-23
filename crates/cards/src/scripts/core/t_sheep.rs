@@ -107,6 +107,13 @@ mod tests {
             }
         }
 
+        #[test]
+        fn r767000_the_kept_script_is_worth_3_on_its_radiant_face() {
+            let kept = script_before_8853();
+            assert!(is_only_tribute_worth(&kept.base, SHEEP_TRIBUTE_VALUE));
+            assert!(is_only_tribute_worth(&kept.radiant, RADIANT_WORTH_BEFORE_8853));
+        }
+
         mod base {
             use super::*;
 
@@ -212,8 +219,8 @@ mod tests {
             }
         }
 
-        // §7's radiant face: R74 sets the flag, which selects the 2/2 face and its Script (worth 3).
-        mod radiant_s7_2_2_worth_3_tributes {
+        // §7's radiant face: R74 sets the flag, which selects the 2/2 face and its Script (worth 4).
+        mod radiant_s7_2_2_worth_4_tributes {
             use super::*;
 
             #[test]
@@ -227,7 +234,7 @@ mod tests {
             }
 
             #[test]
-            fn s3_2_s7_a_radiant_sheep_token_is_worth_3_tributes_where_the_base_one_is_worth_2() {
+            fn s3_2_s7_a_radiant_sheep_token_is_worth_4_tributes_where_the_base_one_is_worth_2() {
                 let s = scenario(json!({
                     "seed": SEED,
                     "p1": { "field": [{ "def": "core-t-sheep", "radiant": true }, { "def": "core-t-felinor", "radiant": true }] },
@@ -235,7 +242,7 @@ mod tests {
 
                 let first = s.unit(P1, 1).expect("a radiant Sheep Token in p1's lane 1");
                 let second = s.unit(P1, 2).expect("a radiant Felinor Token in p1's lane 2");
-                assert_eq!(tribute_value_of(s.state(), &first), 3);
+                assert_eq!(tribute_value_of(s.state(), &first), 4);
                 assert_eq!(tribute_value_of(s.state(), &second), 1);
 
                 let base = scenario(json!({ "seed": SEED, "p1": { "field": [{ "def": "core-t-sheep" }] } }));

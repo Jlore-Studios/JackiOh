@@ -987,7 +987,7 @@ The Training Grounds set's cards #1–#40 and its token #39.1 (SPEC §8.11, §7)
 
 ## The 2.5× pass (issue #8853, 2026-12-23)
 
-R8853000 and R8853001 amend the standard above: a Radiant effect aims at **2.5 times** its base, and **nothing is more than 3 times** it, an amount that lands more than once a use counted by its whole. Every card in the catalog was read against that. 55 faces changed, listed here and on their own rows; every other row's verdict stands, and the cards worth a word are below. The tables above and below keep the face text of their own pass, so the numbers here are the ones the catalog prints now.
+R8853000 and R8853001 amend the standard above: a Radiant effect aims at **2.5 times** its base, and **nothing is more than 3 times** it, an amount that lands more than once a use counted by its whole. Every card in the catalog was read against that. 54 faces changed, listed here and on their own rows; every other row's verdict stands, and the cards worth a word are below. The tables above and below keep the face text of their own pass, so the numbers here are the ones the catalog prints now.
 
 ### Exempt: flavor numbers
 
@@ -1058,7 +1058,6 @@ R8853000 and R8853001 amend the standard above: a Radiant effect aims at **2.5 t
 | vainglorious-140 | Scrappy Inventor | Brittle 2 | Brittle 4 | the same effect → 2× |
 | vainglorious-148 | Gold Miner | 20 Credits, 20 more a turn | 40 and 40 | the same effect → 2× |
 | vainglorious-150 | Munion Seed | +2/+2 a turn | +4/+4 | the same effect → 2× |
-| infiniteassault-039 | Shell Game | up to 5 cards | up to 6 | 1.7× → 2× |
 | infiniteassault-172 | Training Data | 3 cards | 4 | 1.5× → 2× |
 | infiniteassault-177 | Predictive Text | draw 3 | draw 4 | 1.5× → 2× |
 | infiniteassault-186 | Identity Theft | draw 3 | draw 4 | 1.5× → 2× |
@@ -1070,6 +1069,7 @@ R8853000 and R8853001 amend the standard above: a Radiant effect aims at **2.5 t
 ### Read and left
 
 - **Alike on the line, stronger elsewhere.** A Radiant rider, keyword or wider scope is the upgrade and gets no number: Infinite Scroll (its copy costs (1) less), Spell Casting Initiate and High Rolling Initiate (the cards they add are Radiant), Paycheck and Fortify Flesh (Lucky 1, the designer's numbers), Impenetrable, Grubby Gloves.
+- **Bounded by the board.** Shell Game counts up to five face-down cards against three: a backrow holds five, so a higher number would only read higher.
 - **A price gone.** Straaza, The True Sheep, Keymaster Kalabaster and Book of Treants take a Cost to (0): the drawback leaves, no ratio.
 - **No base to scale.** Risky Die's threshold is 0 on its base face.
 - **A countdown.** Logic Bomb and Singularity come one turn sooner, as every countdown does.
@@ -1574,7 +1574,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | infiniteassault-036 | Deepfake | Meets | The same chosen-enemy copy on both faces, whose Brittle 2 fade is gone on the Radiant face: a lighter drawback as the upgrade. |
 | infiniteassault-037 | Bluff Called | Meets | The same counter on a played Spell on both faces, and the Radiant face sets a Figment besides: an added rider. |
 | infiniteassault-038 | Imaginary Friend | Meets | Stats double 2/2 → 4/4, Divine Shield on both faces, and the Death sets two Figments instead of one (2×), so both halves meet R275. |
-| infiniteassault-039 | Shell Game | Meets, raised by #8853 | The same Figment plus a card per face-down card of yours on both faces, counted to three on the base face and to five on Radiant: a broader count. Issue #8853: up to 5 cards → up to 6 (1.7× → 2×). |
+| infiniteassault-039 | Shell Game | Meets | The same Figment plus a card per face-down card of yours on both faces, counted to three on the base face and to five on Radiant: a broader count. |
 | infiniteassault-040 | Hall of Mirrors | Meets | Each card you set face-down summons a Reflection on both faces, Radiant ones (twice the stats) on the Radiant face: about 2×. |
 | infiniteassault-040-1 | Reflection | Designer's word (effect half) | A keyword-only token: its stats double 1/3 → 2/6, the stat half exactly, and its Taunt is the designer's printed word on both faces, kept by the token rule. |
 | infiniteassault-041 | Phantom Army | Meets | The same full board of Phantoms on both faces, Radiant ones (twice the stats) on the Radiant face: about 2×. |

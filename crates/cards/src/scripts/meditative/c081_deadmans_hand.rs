@@ -141,14 +141,14 @@ mod tests {
             }
 
             #[test]
-            fn r1144_paid_rolls_per_copy() {
+            fn r1144_paid_rolls_per_copy_25_percent_and_60_radiant() {
                 // Each copy rolls once before it goes in, in hand order then this card's; over these seeds both outcomes occur.
                 let (mut saw_radiant, mut saw_plain) = (false, false);
-                for n in 0..16 {
+                for (n, (radiant, chance)) in (0..32).zip([(false, 25), (true, 60)].into_iter().cycle()) {
                     let seed = format!("deadman-{n}");
-                    let mut s = holding(&seed, false, json!([VANILLA, FILLER, VANILLA]), 3);
+                    let mut s = holding(&seed, radiant, json!([VANILLA, FILLER, VANILLA]), 9);
                     let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-                    let rolls: Vec<bool> = (0..4).map(|_| rng.chance(f64::from(25) / f64::from(PERCENT))).collect();
+                    let rolls: Vec<bool> = (0..if radiant { 3 } else { 4 }).map(|_| rng.chance(f64::from(chance) / f64::from(PERCENT))).collect();
                     s.play(ID, paid(true));
                     let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
                     assert_eq!(faces, rolls, "{seed}");
@@ -231,12 +231,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn radiant_paid_all_radiant_then_draws_3() {
+            fn radiant_paid_then_draws_3_and_its_own_copy_is_radiant() {
                 let mut s = holding("deadman-radiant", true, json!([VANILLA, FILLER]), 0);
                 s.play(ID, paid(true));
                 let copied = copies(&s);
                 assert_eq!(copied.len(), 3);
-                assert!(copied.iter().all(|card| card.radiant));
+                assert!(copied.iter().any(|card| card.def_id == ID && card.radiant));
                 assert_eq!(s.hand(P1).len(), 5);
                 assert_eq!(s.pile(P1, "library").len(), 0);
                 assert_eq!(s.state().players[P1].fatigue_count, 0);

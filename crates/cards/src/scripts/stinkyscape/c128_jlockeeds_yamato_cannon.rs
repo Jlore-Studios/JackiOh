@@ -120,9 +120,9 @@ mod tests {
     }
 
     #[test]
-    fn r5700007_it_is_2_1_radiant_4_2_with_pierce_and_embiggened_3_1_radiant_8_2() {
+    fn r5700007_r8853000_it_is_2_1_radiant_4_2_with_pierce_and_embiggened_3_1_radiant_7_2() {
         for (radiant, embiggened, attack, health) in
-            [(false, false, 2, 1), (false, true, 3, 1), (true, false, 4, 2), (true, true, 8, 2)]
+            [(false, false, 2, 1), (false, true, 3, 1), (true, false, 4, 2), (true, true, 7, 2)]
         {
             let mut s = played(radiant, embiggened);
             let cannon = s.unit(P1, 3).expect("the Cannon").id;
@@ -152,6 +152,17 @@ mod tests {
                 let cannon = s.unit(P1, 3).expect("the Cannon").id;
                 s.expect_stats(cannon.as_str(), json!({ "attack": attack }));
                 assert!(is_piece(&s, &cannon), "radiant {radiant}");
+            }
+        });
+    }
+
+    #[test]
+    fn r767000_the_script_before_8853_embiggens_a_radiant_one_to_8_attack() {
+        crate::under_kept(CANNON, script_before_8853(), || {
+            for (radiant, attack) in [(false, 3), (true, 8)] {
+                let mut s = played(radiant, true);
+                let cannon = s.unit(P1, 3).expect("the Cannon").id;
+                s.expect_stats(cannon.as_str(), json!({ "attack": attack }));
             }
         });
     }

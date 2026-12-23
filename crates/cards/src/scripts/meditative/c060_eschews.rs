@@ -205,13 +205,18 @@ mod tests {
             use super::*;
 
             #[test]
-            fn fifty_deaths_before_the_tribute() {
+            fn twelve_deaths_before_the_tribute() {
                 let mut s = boarded("eschews-radiant-count", true);
                 s.play(ESCHEWS, json!({}));
-                for lane in 1..=5 {
+                for lane in 1..=4 {
                     kill_timmy(&mut s, lane);
                 }
+                // Four counted by play; the rest are set, one short of the declared 12.
+                let eschews = s.card(ESCHEWS).id.clone();
+                s.card_mut(&eschews).memory.insert(DEATHS.to_string(), json!(11));
                 assert!(eschews_on_field(&s));
+                kill_timmy(&mut s, 5);
+                assert!(!eschews_on_field(&s), "the twelfth");
             }
 
             #[test]

@@ -140,7 +140,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4589002_radiant_shuffles_cheaper_and_draws_four() {
+        fn r4589002_radiant_shuffles_cheaper_and_draws_six() {
             let s = returned(true);
             let copies = shuffled(&s);
             assert_eq!(copies.len(), 2, "both Spells, never itself");
@@ -151,7 +151,7 @@ mod tests {
                 s.pile(P1, "library").iter().all(|card| card.def_id != ID),
                 "never itself"
             );
-            assert_eq!(s.hand(P1).len(), 4, "spent, then drew four");
+            assert_eq!(s.hand(P1).len(), 6, "spent, then drew six");
         }
     }
 

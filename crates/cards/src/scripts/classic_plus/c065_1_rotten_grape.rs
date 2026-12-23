@@ -87,7 +87,7 @@ mod tests {
     }
 
     #[test]
-    fn r386_an_upgrade_loses_4_and_a_degrade_6_and_the_radiant_1_is_at_its_floor() {
+    fn r386_an_upgrade_loses_4_and_a_degrade_6_and_the_radiant_2_falls_to_its_floor_of_1() {
         crate::register_all();
         for (upgrade, loss) in [(true, 4), (false, 6)] {
             let mut s = scenario(json!({ "p1": { "hand": [ROTTEN, FILLER] }, "p2": { "hand": [FILLER] } }));
@@ -100,7 +100,8 @@ mod tests {
             s.play(ROTTEN, json!({}));
             s.expect_health(PlayerId::P1, 30 - loss);
         }
-        let s = scenario(json!({ "p1": { "hand": [card_spec(ROTTEN, true), FILLER] } }));
+        let mut s = scenario(json!({ "p1": { "hand": [card_spec(ROTTEN, true), FILLER] } }));
+        assert_eq!(crate::upgrade_number(&mut s, ROTTEN, "loss"), 1);
         assert!(!crate::can_upgrade_number(&s, ROTTEN, "loss"));
     }
 
@@ -194,14 +195,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r275_its_upgrade_is_the_smaller_loss_your_hero_loses_1() {
+        fn r275_its_upgrade_is_the_smaller_loss_your_hero_loses_2() {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(ROTTEN, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));
-            s.expect_health(PlayerId::P1, 29);
-            assert_eq!(health_lost(&s), vec![GameEvent::HealthLost { player: PlayerId::P1, amount: 1 }]);
+            s.expect_health(PlayerId::P1, 28);
+            assert_eq!(health_lost(&s), vec![GameEvent::HealthLost { player: PlayerId::P1, amount: 2 }]);
         }
 
         #[test]
@@ -214,13 +215,13 @@ mod tests {
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));
-            s.expect_health(PlayerId::P1, 29);
+            s.expect_health(PlayerId::P1, 28);
         }
 
         #[test]
-        fn s4_5_at_1_health_the_radiant_face_still_loses_you_the_game() {
+        fn s4_5_at_2_health_the_radiant_face_still_loses_you_the_game() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(ROTTEN, true), FILLER], "health": 1 },
+                "p1": { "hand": [card_spec(ROTTEN, true), FILLER], "health": 2 },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));

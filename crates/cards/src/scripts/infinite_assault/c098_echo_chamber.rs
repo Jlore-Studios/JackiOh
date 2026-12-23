@@ -50,7 +50,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const BODY: &str = "stand-in (2) 5/5";
+    const BODY: &str = "stand-in (2) 5/6";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -67,10 +67,10 @@ mod tests {
             let mut s = board(false);
             let body = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&body)));
-            s.expect_stats(&body, json!({ "health": 3 }));
+            s.expect_stats(&body, json!({ "health": 4 }));
             assert!(s.state().pending.is_some(), "the Echo repeat asks its target");
             s.answer(pick::instance(&body));
-            s.expect_stats(body.id.as_str(), json!({ "health": 1 }));
+            s.expect_stats(body.id.as_str(), json!({ "health": 2 }));
         }
     }
 
@@ -78,13 +78,28 @@ mod tests {
         use super::*;
 
         #[test]
-        fn echo_2_hits_three_times() {
-            let mut s = board(true);
+        fn r8853000_echo_3_hits_four_times() {
+            hits(4);
+        }
+
+        #[test]
+        fn r767000_the_script_before_8853_hits_three_times() {
+            crate::under_kept(ID, script_before_8853(), || hits(3));
+        }
+
+        /// The Radiant cast at a Unit of 20 Health: 2 damage from it and from each Echo.
+        fn hits(casts: i32) {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, true)] },
+                "p2": { "field": ["stand-in (2) 1/20"] },
+            }));
             let body = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&body)));
-            s.answer(pick::instance(&body));
-            s.answer(pick::instance(&body));
-            s.expect_in_zone(body.id.as_str(), "graveyard");
+            for _ in 1..casts {
+                s.answer(pick::instance(&body));
+            }
+            assert!(s.state().pending.is_none(), "no Echo is left");
+            s.expect_stats(body.id.as_str(), json!({ "health": 20 - 2 * casts }));
         }
     }
 }

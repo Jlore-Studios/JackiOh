@@ -70,15 +70,15 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4586000_three_figments_and_two_cards() {
+        fn r4586000_four_figments_and_two_cards() {
             let (s, before) = cast(true, "mirrors-radiant");
-            assert_eq!(figments(&s).len(), 3);
+            assert_eq!(figments(&s).len(), 4);
             assert_eq!(s.hand(P1).len(), before + 1, "played one, drew two");
         }
     }
 
     #[test]
-    fn r7239000_a_buffed_radiant_cast_sets_four_figments_and_draws_three() {
+    fn r7239000_a_buffed_radiant_cast_sets_five_figments_and_draws_three() {
         let mut s = scenario(json!({
             "seed": "mirrors-buffed",
             "p1": { "hand": [card_spec(ID, true), STOCKPILE], "library": crate::filler(6) },
@@ -88,7 +88,7 @@ mod tests {
         step_param(s.card_mut(ID), "draw", 1);
         let before = s.hand(P1).len();
         s.play(ID, json!({}));
-        assert_eq!(figments(&s).len(), 4);
+        assert_eq!(figments(&s).len(), 5);
         assert_eq!(s.hand(P1).len(), before + 2, "played one, drew three");
     }
 }

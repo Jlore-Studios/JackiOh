@@ -125,14 +125,14 @@ mod tests {
     }
 
     #[test]
-    fn its_radiant_death_gains_20_credits() {
-        assert_eq!(credits_on_death_of(true, 0), 20);
+    fn its_radiant_death_gains_40_credits() {
+        assert_eq!(credits_on_death_of(true, 0), 40);
     }
 
     #[test]
-    fn r7775003_radiant_each_end_of_your_turn_mines_20_more() {
-        assert_eq!(credits_on_death_of(true, 1), 40);
-        assert_eq!(credits_on_death_of(true, 3), 80);
+    fn r7775003_radiant_each_end_of_your_turn_mines_40_more() {
+        assert_eq!(credits_on_death_of(true, 1), 80);
+        assert_eq!(credits_on_death_of(true, 3), 160);
     }
 
     fn becomes_the_kraken_past_turn_15(radiant: bool) {

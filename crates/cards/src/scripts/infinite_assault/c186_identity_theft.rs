@@ -75,10 +75,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn shuffles_copies_and_draws_three() {
+        fn shuffles_copies_and_draws_four() {
             let mut s = board(true);
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 3);
+            assert_eq!(s.hand(P1).len(), 4);
         }
     }
 

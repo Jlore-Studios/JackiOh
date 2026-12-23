@@ -73,7 +73,7 @@ mod tests {
 
     /// What the line deals (the catalog's `damage`), and the Radiant face's health.
     const DAMAGE: i32 = 5;
-    const RADIANT_DAMAGE: i32 = 8;
+    const RADIANT_DAMAGE: i32 = 6;
     const RADIANT_HEALTH: i32 = 12;
     /// The tile straight ahead of lane 3: x is the lane less one, y 2 the enemy Units' row.
     const AHEAD: &str = "2,2";
@@ -203,7 +203,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3554005_it_deals_eight_through_armor() {
+        fn r3554005_it_deals_six_through_armor() {
             let build = |seed: &str| {
                 board(true, seed, json!([]), json!([{ "def": ARMORED, "lane": 3 }]))
             };

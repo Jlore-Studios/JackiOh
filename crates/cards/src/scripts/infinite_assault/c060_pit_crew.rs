@@ -33,6 +33,7 @@ mod tests {
     use crate::testing::*;
 
     const TWO: &str = "stand-in (2) 2/2";
+    const FIVE: &str = "stand-in (5) 2/2";
     const SPELL: &str = "stand-in (1) Spell";
 
     fn board(hand: Value) -> Scenario {
@@ -79,14 +80,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn the_next_unit_costs_3_less_and_the_one_after_full_price() {
-            let mut s = board(hand(true));
+        fn the_next_unit_costs_4_less_and_the_one_after_full_price() {
+            let mut s = board(json!([card_spec(ID, true), FIVE, TWO, SPELL]));
             s.play(ID, json!({ "zone": 1 }));
-            s.play(TWO, json!({ "zone": 2 }));
-            s.expect_mana(P1, 9);
+            s.play(FIVE, json!({ "zone": 2 }));
+            s.expect_mana(P1, 8);
 
             s.play(TWO, json!({ "zone": 3 }));
-            s.expect_mana(P1, 7);
+            s.expect_mana(P1, 6);
         }
 
         #[test]

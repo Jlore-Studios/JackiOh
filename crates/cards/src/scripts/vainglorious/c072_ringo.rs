@@ -149,8 +149,13 @@ mod tests {
     }
 
     #[test]
-    fn radiant_it_attacks_twelve_times_a_turn() {
-        assert_eq!(count_attacks(true), 12);
+    fn radiant_it_attacks_eight_times_a_turn() {
+        assert_eq!(count_attacks(true), 8);
+    }
+
+    #[test]
+    fn r767000_the_script_before_8853_attacks_twelve_times() {
+        crate::under_kept(ID, script_before_8853(), || assert_eq!(count_attacks(true), 12));
     }
 
     fn crit_freezes(radiant: bool) {

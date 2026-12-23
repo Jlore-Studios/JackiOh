@@ -72,10 +72,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn swaps_decks_and_draws_three() {
+        fn swaps_decks_and_draws_four() {
             let mut s = board(true);
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 3);
+            assert_eq!(s.hand(P1).len(), 4);
             assert_eq!(s.hand(P1)[0].def_id, CARD_P2);
         }
     }

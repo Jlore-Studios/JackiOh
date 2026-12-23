@@ -60,18 +60,21 @@ mod tests {
     const FILLER: &str = "stand-in (0) Spell";
     const BOLT: &str = "stand-in (0) Spell";
 
-    /// p1 casts four Bolts, then Rerun: the base face casts the last three again, the Radiant
-    /// face the last four.
+    /// p1 casts Bolts, then Rerun: of four the base face casts the last three again, and of seven the
+    /// Radiant face the last six.
     fn rerun(radiant: bool) -> Scenario {
+        let cast = if radiant { 7 } else { 4 };
+        let mut hand = vec![json!(BOLT); cast];
+        hand.push(json!(card_spec(ID, radiant)));
         let mut s = scenario(json!({
             "p1": {
-                "hand": [BOLT, BOLT, BOLT, BOLT, card_spec(ID, radiant)],
+                "hand": hand,
                 "library": ["infiniteassault-097", FILLER, FILLER, FILLER],
                 "mana": 10,
             },
             "p2": { "hand": [FILLER], "library": crate::filler(3) },
         }));
-        for _ in 0..4 {
+        for _ in 0..cast {
             s.play(BOLT, json!({}));
         }
         s.play(ID, json!({}));
@@ -134,10 +137,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4589002_radiant_casts_the_last_four() {
+        fn r4589002_radiant_casts_the_last_six() {
             let s = rerun(true);
-            assert_eq!(bolts(&s), 8);
-            assert_eq!(played_this_game(s.state(), P1).len(), 9);
+            assert_eq!(bolts(&s), 7 + 6);
+            assert_eq!(played_this_game(s.state(), P1).len(), 14);
         }
     }
 

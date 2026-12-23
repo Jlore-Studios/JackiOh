@@ -104,7 +104,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn death_shuffles_two_radiant_copies_with_2_2_into_the_deck() {
+        fn death_shuffles_two_radiant_copies_with_1_1_into_the_deck() {
             let mut s = board(true);
             let scrap = s.unit_at(P1, 1);
             s.expect_stats(&scrap, json!({ "attack": 2, "health": 4 }));
@@ -112,7 +112,7 @@ mod tests {
             let copies = copies(&s);
             assert_eq!(copies.len(), 2);
             for copy in nonempty(copies, "the copies") {
-                assert_eq!((copy.buffs.attack, copy.buffs.health), (2, 2));
+                assert_eq!((copy.buffs.attack, copy.buffs.health), (1, 1));
                 assert!(copy.radiant, "the face that died");
             }
         }

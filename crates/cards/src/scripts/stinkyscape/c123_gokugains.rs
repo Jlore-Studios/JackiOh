@@ -119,10 +119,10 @@ mod tests {
     }
 
     #[test]
-    fn r1845000_radiant_is_a_4_2_and_nerfs_thirty_times() {
+    fn r1845000_radiant_is_a_4_2_and_nerfs_seven_times() {
         let mut s = board(true, "gokugains-radiant", json!([VANILLA]));
         s.play(ID, json!({ "zone": 1 }));
-        assert_eq!(hidden(&s), vec![(VANILLA.to_string(), Some(30))]);
+        assert_eq!(hidden(&s), vec![(VANILLA.to_string(), Some(7))]);
         let me = s.unit(P1, 1).expect("Gokugains").id;
         let stats = s.stats(me.as_str());
         assert_eq!((stats.attack, stats.health), (4, 2));

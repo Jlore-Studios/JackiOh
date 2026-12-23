@@ -39,12 +39,13 @@ mod tests {
     const SPELL1: &str = "core-016";
     const SPELL2: &str = "core-088";
     const SPELL3: &str = "core-014"; // Jlockeed's Weapons: Shield Slam
+    const FOURTH: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": { "hand": [card_spec(ID, radiant), FILLER], "mana": 10 },
             // The Stockpile keeps p2's turn from ending between its plays.
-            "p2": { "hand": [SPELL1, SPELL2, SPELL3, FILLER], "mana": 20, "library": crate::filler(3) },
+            "p2": { "hand": [SPELL1, SPELL2, SPELL3, FOURTH, FILLER], "mana": 20, "library": crate::filler(3) },
             "active": "p2",
         }))
     }
@@ -93,8 +94,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4592000_adds_copies_of_last_three_cards_opponent_played() {
+        fn r4592000_adds_copies_of_last_four_cards_opponent_played() {
             let mut s = board(true);
+            s.play(FOURTH, json!({}));
             s.play(SPELL1, json!({}));
             s.play(SPELL2, json!({}));
             s.play(SPELL3, json!({}));
@@ -104,6 +106,7 @@ mod tests {
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert!(hand.iter().any(|c| c.def_id == SPELL3));
+            assert!(hand.iter().any(|c| c.def_id == FOURTH));
         }
     }
 
