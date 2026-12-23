@@ -39650,6 +39650,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8908": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T06:30:39Z",
+      "issue": 8888,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
