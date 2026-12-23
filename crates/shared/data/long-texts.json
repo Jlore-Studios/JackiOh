@@ -460,10 +460,10 @@
     },
     "classicplus-065-5": {
       "base": {
-        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Mythic card. With no other card in hand, nothing arrives."
       },
       "radiant": {
-        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Radiant Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Radiant Mythic card. With no other card in hand, nothing arrives."
       }
     },
     "classicplus-066": {
@@ -1102,7 +1102,7 @@
         "en": "{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
       },
       "radiant": {
-        "en": "Lucky 1: the chance is rolled twice and either success counts.\n{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+        "en": "Lucky 2: the chance is rolled three times and any success counts.\n{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
       }
     },
     "traininggrounds-057": {
@@ -1367,10 +1367,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The 3 weakest of them, which launch first, hold Pieces that cost (1) less in all than usual. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The 3 weakest of them, which launch first, hold Pieces that cost (1) less in all than usual. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
       }
     },
     "stinkyscapeplus-081": {

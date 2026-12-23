@@ -1,20 +1,24 @@
-//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R11, R380, R60, R387, R129, R97, R3563000, §5).
+//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R11, R380, R60, R387, R129, R97, R3563000, R8846003, R74, §5).
 //! The Grape is resolving, so "each other card" is the whole hand. `replaceHandWithRandom` MOVES each card to
 //! the graveyard (a unit-token card ceases to exist, R11), not a discard, so nothing that answers a discard
 //! sees it; then adds as many random non-token Mythics of every set (R380, #76 Field of Dreams' reading),
 //! no repeat until the pool runs out (R3563000). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
-//! moves nothing and draws nothing from the rng (R129).
+//! moves nothing and draws nothing from the rng (R129). Since #8846 they keep their printed Costs (R8846003);
+//! `script_before_8846` keeps the declared `setCost` (R386, R767000).
 
 use jackioh_engine::effects::replace_hand_with_random;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-5";
 
-/// "They cost (0)": the declared `setCost` (R386).
-fn mythic_grape(radiant: bool) -> Script {
+/// `priced`: each costs the declared `setCost` (R386), as before #8846.
+fn mythic_grape(radiant: bool, priced: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let mut args = json!({ "query": { "rarity": "Mythic" }, "costOverride": param(&*ctx, "setCost") });
+            let mut args = json!({ "query": { "rarity": "Mythic" } });
+            if priced {
+                args["costOverride"] = json!(param(&*ctx, "setCost"));
+            }
             if radiant {
                 args["radiant"] = json!(true);
             }
@@ -25,11 +29,18 @@ fn mythic_grape(radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    let base = mythic_grape(false);
+    CardScripts {
+        base: mythic_grape(false, false),
+        radiant: mythic_grape(true, false),
+    }
+}
 
-    let radiant = mythic_grape(true);
-
-    CardScripts { base, radiant }
+/// R767000: until issue #8846 the Mythics cost (0) (R8846003).
+pub fn script_before_8846() -> CardScripts {
+    CardScripts {
+        base: mythic_grape(false, true),
+        radiant: mythic_grape(true, true),
+    }
 }
 
 #[cfg(test)]
@@ -45,22 +56,42 @@ mod tests {
         events.iter().any(|event| event.event_type().as_str() == kind)
     }
 
+    /// R767000, R386: the script kept for before #8846 prices them at its `setCost`, which a Nerf raises.
     #[test]
-    fn r386_a_degrade_makes_the_mythics_cost_1_and_an_upgrade_finds_the_cost_at_its_floor_of_0() {
-        let mut s = scenario(json!({ "p1": { "hand": [MYTHIC_GRAPE, FILLER, TIMMY] }, "p2": { "hand": [FILLER] } }));
-        assert!(!crate::can_upgrade_number(&s, MYTHIC_GRAPE, "setCost"));
-        assert_eq!(crate::degrade_number(&mut s, MYTHIC_GRAPE, "setCost"), 1);
-        s.play(MYTHIC_GRAPE, json!({}));
-        let hand = s.hand(P1);
-        assert_eq!(hand.len(), 2);
-        assert!(hand.iter().all(|card| card.cost_override == Some(1)));
+    fn r8846003_r767000_the_script_kept_for_before_8846_makes_the_mythics_cost_0() {
+        for radiant in [false, true] {
+            for (nerfed, cost) in [(false, 0), (true, 1)] {
+                crate::under_kept_as(
+                    MYTHIC_GRAPE,
+                    script_before_8846(),
+                    |def| {
+                        def.params = json_as(json!([
+                            { "key": "setCost", "base": 0, "radiant": 0, "better": "down", "step": 1, "min": 0 }
+                        ]));
+                    },
+                    || {
+                        let mut s = scenario(json!({
+                            "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": radiant }, FILLER, TIMMY] },
+                            "p2": { "hand": [FILLER] },
+                        }));
+                        if nerfed {
+                            assert_eq!(crate::degrade_number(&mut s, MYTHIC_GRAPE, "setCost"), 1);
+                        }
+                        s.play(MYTHIC_GRAPE, json!({}));
+                        let hand = s.hand(P1);
+                        assert_eq!(hand.len(), 2);
+                        assert!(hand.iter().all(|card| card.cost_override == Some(cost)));
+                    },
+                );
+            }
+        }
     }
 
     mod base {
         use super::*;
 
         #[test]
-        fn s6_3_each_other_hand_card_goes_to_your_graveyard_and_is_replaced_one_for_one_by_a_mythic_costing_0() {
+        fn s6_3_each_other_hand_card_goes_to_your_graveyard_and_is_replaced_one_for_one_by_a_mythic_at_its_own_cost() {
             let mut s = scenario(json!({ "p1": { "hand": [MYTHIC_GRAPE, FILLER, TIMMY, FILLER] }, "p2": { "hand": [FILLER] } }));
             let old: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id != MYTHIC_GRAPE).collect();
             s.play(MYTHIC_GRAPE, json!({}));
@@ -72,11 +103,9 @@ mod tests {
                 let mythic = def_of(Some(s.state()), &card.def_id);
                 assert_eq!(mythic.rarity, Rarity::Mythic);
                 assert!(!mythic.token);
-                assert_eq!(card.cost_override, Some(0));
+                assert_eq!((card.cost_override, card.cost_mod), (None, 0), "R8846003");
                 assert!(!card.radiant);
             }
-            let view = js(&s.view(P1).you.hand);
-            assert!(view.as_array().unwrap().iter().any(|card| card["cost"] == json!(0)));
         }
 
         #[test]
@@ -181,7 +210,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r74_the_mythics_are_radiant_and_cost_0() {
+        fn r74_r8846003_the_mythics_are_radiant_and_keep_their_cost() {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }, FILLER, TIMMY] },
                 "p2": { "hand": [FILLER] }
@@ -189,7 +218,7 @@ mod tests {
             s.play(MYTHIC_GRAPE, json!({}));
             let hand = s.hand(P1);
             assert_eq!(hand.len(), 2);
-            assert!(hand.iter().all(|card| card.radiant && card.cost_override == Some(0)));
+            assert!(hand.iter().all(|card| card.radiant && card.cost_override.is_none()));
             assert!(hand.iter().all(|card| def_of(Some(s.state()), &card.def_id).rarity == Rarity::Mythic));
         }
 

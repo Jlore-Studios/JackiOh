@@ -494,18 +494,18 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn start."
+        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand, the 3 weakest with (1) less mana of Pieces. Launch the weakest now and each turn start."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn end."
+        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand, the 3 weakest with (1) less mana of Pieces. Launch the weakest now and each turn end."
       }
     },
     "stinkyscapeplus-082": {
       "base": {
-        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Terminus card. It costs (3)."
+        "en": "Exile your hand. For the rest of the game, at the start of every other turn of yours, add a random Terminus card. It costs (3)."
       },
       "radiant": {
-        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
+        "en": "Exile your hand. For the rest of the game, at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
       }
     },
     "stinkyscapeplus-098": {
@@ -921,10 +921,10 @@
     },
     "vainglorious-189": {
       "base": {
-        "en": "Tribute 3, Armor 2\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+        "en": "Tribute 3, Armor 4\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
       },
       "radiant": {
-        "en": "Tribute 3, Armor 4\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+        "en": "Tribute 3, Armor 8\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
       }
     },
     "vainglorious-190": {

@@ -31,6 +31,7 @@ fn starflight(radiant: bool) -> Script {
                 blueprints: vec![StarshipBlueprint {
                     def_id: DORMANT_STARSHIP_DEF_ID.to_string(),
                     pieces,
+                    lighter: None,
                 }],
                 count: 1,
                 radiant: radiant.then_some(true),

@@ -141,6 +141,7 @@ fn made_blueprints() -> Vec<StarshipBlueprint> {
     vec![StarshipBlueprint {
         def_id: sealed.id.clone(),
         pieces: vec![booster.id.clone(), gunner.id.clone()],
+        lighter: None,
     }]
 }
 

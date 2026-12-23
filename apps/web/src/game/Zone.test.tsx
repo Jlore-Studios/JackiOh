@@ -213,17 +213,27 @@ describe("R7770010 R7770011 a lane sigil and a bulwark are drawn on their zones"
     expect(screen.getByTestId(testid.zone("you", "units", 3)).getAttribute("data-sigil")).toBeNull();
   });
 
-  it("R7770011 a bulwark marks its side's zones in the lanes it covers", () => {
-    const view = baseView({ you: emptySide("p1", { bulwarks: [{ anchorId: "lyra", turnsLeft: 3, lanes: [2, 4] }] }) });
+  it("R7770011 R8846000 a bulwark marks the zones it covers, on either side", () => {
+    const zones = [
+      { player: "p1" as const, row: "units" as const, lane: 4 },
+      { player: "p2" as const, row: "units" as const, lane: 3 },
+    ];
+    const view = baseView({ you: emptySide("p1", { bulwarks: [{ anchorId: "lyra", turnsLeft: 3, zones }] }) });
     render(
       <CatalogContext.Provider value={lookup}>
         <Zone view={view} side="you" row="units" lane={4} />
         <Zone view={view} side="you" row="units" lane={3} />
+        <Zone view={view} side="you" row="backrow" lane={4} />
+        <Zone view={view} side="opponent" row="units" lane={3} />
         <Zone view={view} side="opponent" row="units" lane={4} />
       </CatalogContext.Provider>,
     );
-    expect(screen.getByTestId(testid.zone("you", "units", 4)).getAttribute("data-bulwark")).toBe("true");
-    expect(screen.getByTestId(testid.zone("you", "units", 3)).getAttribute("data-bulwark")).toBeNull();
-    expect(screen.getByTestId(testid.zone("opponent", "units", 4)).getAttribute("data-bulwark")).toBeNull();
+    const marked = (side: "you" | "opponent", row: "units" | "backrow", lane: number) =>
+      screen.getByTestId(testid.zone(side, row, lane)).getAttribute("data-bulwark");
+    expect(marked("you", "units", 4)).toBe("true");
+    expect(marked("you", "units", 3)).toBeNull();
+    expect(marked("you", "backrow", 4)).toBeNull();
+    expect(marked("opponent", "units", 3)).toBe("true");
+    expect(marked("opponent", "units", 4)).toBeNull();
   });
 });

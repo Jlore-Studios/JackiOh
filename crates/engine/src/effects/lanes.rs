@@ -9,7 +9,7 @@ use crate::damage::DamageTarget;
 use crate::resolve::lazy_part;
 use crate::script::{Effect, EffectPart};
 use crate::state::{CardInstance, GameState};
-use crate::wire::{PlayerId, Row, ZoneName, opponent_of};
+use crate::wire::{PlayerId, Row, ZoneName, ZoneRef, opponent_of};
 use crate::zones::ZoneSlot;
 
 /// What "Attack down this lane" meets first (R7770000).
@@ -621,6 +621,10 @@ pub(crate) fn pulse_at_turn_end(sink: &mut crate::script::EngineSink<'_>) {
 pub struct Bulwark {
     pub anchor_id: String,
     pub turns_left: i32,
+    /// R8846000: it covers the square around its anchor and reaches Units alone; absent, R7770011's lanes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub square: Option<bool>,
 }
 
 /// `raise_bulwark`'s arguments.
@@ -630,6 +634,8 @@ pub struct Bulwark {
 pub struct RaiseBulwarkArgs {
     /// How many turn ends it stands for, either player's, the first the end of this turn.
     pub turns: i32,
+    /// R8846000: the Units in the eight zones around it, either side's, rather than the cards beside it.
+    pub square: bool,
 }
 
 /// R7770011 (VG #106 Lyra's Bright Bulwark): the running card raises a bulwark around itself.
@@ -647,11 +653,12 @@ pub fn raise_bulwark(args: RaiseBulwarkArgs) -> Effect {
             .push(Bulwark {
                 anchor_id: anchor.id.clone(),
                 turns_left: args.turns,
+                square: args.square.then_some(true),
             });
     })
 }
 
-/// R7770011: a bulwark as both seats see it: its anchor, the turn ends left and the lanes it covers.
+/// R7770011: a bulwark as both seats see it: its anchor, the turn ends left and the zones it covers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -662,7 +669,7 @@ pub fn raise_bulwark(args: RaiseBulwarkArgs) -> Effect {
 pub struct BulwarkView {
     pub anchor_id: String,
     pub turns_left: i32,
-    pub lanes: Vec<i32>,
+    pub zones: Vec<ZoneRef>,
 }
 
 /// R7770011: `player`'s standing bulwarks for the view, absent with none.
@@ -672,18 +679,21 @@ pub fn bulwark_views(state: &GameState, player: PlayerId) -> Option<Vec<BulwarkV
         .iter()
         .flatten()
         .map(|bulwark| {
-            let mut lanes: Vec<i32> = bulwark_zones(state, &bulwark.anchor_id)
+            let zones = bulwark_zones(state, bulwark)
                 .into_iter()
-                .map(|slot| slot.lane)
+                .map(|slot| ZoneRef {
+                    player: slot.player,
+                    row: slot.row,
+                    lane: slot.lane,
+                })
                 .collect();
-            lanes.dedup();
             BulwarkView {
                 anchor_id: bulwark.anchor_id.clone(),
                 turns_left: bulwark.turns_left,
-                lanes,
+                zones,
             }
         })
-        .filter(|view| !view.lanes.is_empty())
+        .filter(|view| !view.zones.is_empty())
         .collect();
     (!views.is_empty()).then_some(views)
 }
@@ -691,9 +701,10 @@ pub fn bulwark_views(state: &GameState, player: PlayerId) -> Option<Vec<BulwarkV
 /// R7770011: the memory key marking a card a bulwark made Vanilla, so its end gives back only what it took.
 pub const BULWARK_KEY: &str = "bulwarked";
 
-/// R7770011: the zones a bulwark covers: its anchor's side, the lanes beside the anchor's, both rows.
-pub fn bulwark_zones(state: &GameState, anchor_id: &str) -> Vec<ZoneSlot> {
-    let Some(anchor) = crate::state::find_instance(state, anchor_id) else {
+/// R7770011: the zones a bulwark covers: its anchor's side, the lanes beside the anchor's, both rows; or
+/// the square around the anchor (`square_around`).
+pub fn bulwark_zones(state: &GameState, bulwark: &Bulwark) -> Vec<ZoneSlot> {
+    let Some(anchor) = crate::state::find_instance(state, &bulwark.anchor_id) else {
         return Vec::new();
     };
     if !crate::zones::acts_on_field(state, anchor) {
@@ -702,6 +713,9 @@ pub fn bulwark_zones(state: &GameState, anchor_id: &str) -> Vec<ZoneSlot> {
     let Some(at) = crate::zones::slot_of(state, anchor) else {
         return Vec::new();
     };
+    if bulwark.square == Some(true) {
+        return square_around(state, anchor, at);
+    }
     [at.lane - 1, at.lane + 1]
         .into_iter()
         .filter(|lane| (1..=crate::config::UNIT_ZONES).contains(lane))
@@ -715,19 +729,68 @@ pub fn bulwark_zones(state: &GameState, anchor_id: &str) -> Vec<ZoneSlot> {
         .collect()
 }
 
-/// R7770011: the ids of the cards standing bulwarks make Vanilla now: each covered zone's top card, never an
-/// anchor, an Immutable card (R23) or one Vanilla already by other means.
+/// R8846000: the zones touching `anchor`'s own, corners included, on the board's four rows laid out as the
+/// table shows them, so a Unit in its unit row reaches the enemy's unit row. A GIGA's or a wide Unit's own
+/// zones count as one body, and a slash (R3554003) stops the square at the anchor's half.
+fn square_around(state: &GameState, anchor: &CardInstance, at: ZoneSlot) -> Vec<ZoneSlot> {
+    let own = if crate::giga::is_giga(anchor) {
+        crate::giga::spanned_slots(at)
+    } else if crate::giga::is_wide(anchor) {
+        crate::giga::wide_slots(at)
+    } else {
+        None
+    }
+    .unwrap_or_else(|| vec![at]);
+    let foe = opponent_of(at.player);
+    let table = [
+        (at.player, Row::Backrow),
+        (at.player, Row::Units),
+        (foe, Row::Units),
+        (foe, Row::Backrow),
+    ];
+    let depth = |slot: &ZoneSlot| {
+        table
+            .iter()
+            .position(|(player, row)| *player == slot.player && *row == slot.row)
+    };
+    let half = crate::geometry::half_of_card(state, anchor);
+    let mut zones: Vec<ZoneSlot> = Vec::new();
+    for (row_at, (player, row)) in table.into_iter().enumerate() {
+        for slot in crate::zones::slots_of(player, row) {
+            let touches = own.iter().any(|mine| {
+                (mine.lane - slot.lane).abs() <= 1 && depth(mine).is_some_and(|at| at.abs_diff(row_at) <= 1)
+            });
+            if touches && !own.contains(&slot) && crate::geometry::lane_in_half(state, slot.lane, half) {
+                zones.push(slot);
+            }
+        }
+    }
+    zones
+}
+
+/// R7770011: the card `bulwark` meets in a zone it covers: its top card, or for a square (R8846000) the Unit
+/// there, a GIGA or wide Unit reaching into it included.
+fn bulwarked_card<'a>(state: &'a GameState, bulwark: &Bulwark, slot: ZoneSlot) -> Option<&'a CardInstance> {
+    let top = crate::zones::card_at(state, slot);
+    if bulwark.square != Some(true) {
+        return top;
+    }
+    top.or_else(|| crate::giga::covering(state, slot))
+        .filter(|card| crate::zones::in_units_row_or_standing(state, card))
+}
+
+/// R7770011: the ids of the cards standing bulwarks make Vanilla now: each covered zone's `bulwarked_card`,
+/// never an anchor, an Immutable card (R23) or one Vanilla already by other means.
 fn bulwarked_ids(state: &GameState) -> Vec<String> {
-    let anchors: Vec<String> = crate::wire::PLAYER_IDS
+    let bulwarks: Vec<&Bulwark> = crate::wire::PLAYER_IDS
         .into_iter()
-        .flat_map(|player| state.players[player].bulwarks.clone().unwrap_or_default())
-        .map(|bulwark| bulwark.anchor_id)
+        .flat_map(|player| state.players[player].bulwarks.iter().flatten())
         .collect();
     let mut ids: Vec<String> = Vec::new();
-    for anchor in &anchors {
-        for slot in bulwark_zones(state, anchor) {
-            if let Some(card) = crate::zones::card_at(state, slot)
-                && !anchors.contains(&card.id)
+    for bulwark in &bulwarks {
+        for slot in bulwark_zones(state, bulwark) {
+            if let Some(card) = bulwarked_card(state, bulwark, slot)
+                && !bulwarks.iter().any(|other| other.anchor_id == card.id)
                 && !ids.contains(&card.id)
                 && (card.memory.contains_key(BULWARK_KEY)
                     || (!card.vanilla
@@ -792,7 +855,7 @@ pub(crate) fn sync_bulwarks(state: &mut GameState) -> bool {
             .clone()
             .unwrap_or_default()
             .into_iter()
-            .filter(|bulwark| !bulwark_zones(state, &bulwark.anchor_id).is_empty())
+            .filter(|bulwark| !bulwark_zones(state, bulwark).is_empty())
             .collect();
         let side = &mut state.players[player];
         if side.bulwarks.as_ref().map_or(0, Vec::len) != standing.len() {

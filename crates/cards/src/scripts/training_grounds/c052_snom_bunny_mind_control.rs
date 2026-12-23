@@ -146,7 +146,7 @@ mod tests {
     }
 
     fn loss(radiant: bool) -> i32 {
-        if radiant { 1 } else { 2 }
+        if radiant { 1 } else { 3 }
     }
 
     mod n49_snom_bunny_mind_control {
@@ -257,7 +257,7 @@ mod tests {
             ));
             g.expect_in_zone(MIND_CONTROL, "graveyard");
             assert!(!g.events().iter().any(|event| event.event_type().as_str() == "controlChanged"));
-            assert_eq!(next_refresh(&g), -2);
+            assert_eq!(next_refresh(&g), -3);
         }
 
         /// Both faces offer an enemy Unit only.
@@ -456,7 +456,7 @@ mod tests {
             g.play(id, json!({ "targets": [{ "pick": "instance", "instanceId": prey.id }] }));
             (g.card(&prey).radiant, next_refresh(&g))
         };
-        assert_eq!(game(MIND_CONTROL, false), (false, -2));
+        assert_eq!(game(MIND_CONTROL, false), (false, -3));
         assert_eq!(game("core-049", false), (false, 0));
         assert_eq!(game(MIND_CONTROL, true), (false, -1));
         assert_eq!(game("core-049", true), (true, 0));
