@@ -37523,7 +37523,7 @@
       }
     },
     "8839": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -37561,13 +37561,13 @@
           "where": "crates/cards/src/scripts/vainglorious/c121_cull.rs:84"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-23T08:36:40Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "51287328266",
+      "run_id": "pending:e1db8a1a-1798015056",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -37587,7 +37587,7 @@
         "run": "51213872935"
       },
       "source": "cross-review",
-      "started_at": "2026-12-23T08:31:17Z",
+      "started_at": "2026-12-23T08:38:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40222,9 +40222,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T08:31:17Z",
+    "at": "2026-12-23T08:38:40Z",
     "url": "",
-    "what": "review #8839 on claude-3"
+    "what": "revise #8839 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-23T08:28:34Z",
