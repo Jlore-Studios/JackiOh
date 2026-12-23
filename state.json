@@ -41099,6 +41099,8 @@
       }
     },
     "8936": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T09:06:10Z",
@@ -41112,8 +41114,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ---; git diff 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568...HEAD; git status --short; git log --oneline -3\"}\n- said: The only red check is five 30 s timeouts in Almanac preview tests. I'll check whether this change can reach them, and how long they take when run alone.\n- Bash: {\"command\": \"git rev-parse origin/main; git merge-base origin/main HEAD; git diff --stat origin/main...HEAD | tail -3; git diff --stat 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568 origin/main | tail -5; \u2026\n- Grep: {\"pattern\": \"ChatPanel(\\\\.tsx)?[\\\"']\", \"path\": \"/home/runner/work/_temp/work/item-8893/apps/web/src\", \"output_mode\": \"content\"}\n- said: The almanac test draws no chat messages, so `sentAt` never runs there. Next I'll time the three failing files on their own, on this branch.\n- Bash: {\"command\": \"printf '\\\\n## State (pass 2)\\\\n- Only red check: 5x 30s timeouts in almanac-preview-{stinkyscape,stinkyscapeplus,traininggrounds}.test.tsx. Checking whether load-only.\\\\n\\\\n## Log (pass \u2026\n- Bash: {\"command\": \"ps -eo pid,pcpu,etime,comm --sort=-pcpu | head -8; scripts/worktree.sh base8893 3f60d2a541a22ed9235ae1d6ba8e43b8c398d568 2>&1 | tail -3; ls ../jackioh-wt/base8893/apps/web/src/wasm 2>/de\u2026\n- Bash: {\"command\": \"for d in . ../jackioh-wt/base8893; do echo \\\"=== $d $(git -C $d rev-parse --short HEAD)\\\"; (cd $d && timeout 300 pnpm exec vitest run --project web --no-file-parallelism --reporter=verbo\u2026\n- Bash: {\"command\": \"printf -- '- alone, sequential: branch and base identical (14-18s per heavy test, 11/11 pass). Running the exact web gate.\\\\n' >> .bot-notes.md; (sh scripts/build-wasm.sh && timeout 560 \u2026\n- Bash: {\"command\": \"sleep 570; grep -acE '\\u2713' /tmp/gate8893.log; grep -aE 'Test Files| Tests |Duration|FAIL|\\u00d7' /tmp/gate8893.log | head -30; uptime\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8893/680e9540-de5b-44e4-8d5b-646f7933edbb/tasks/b7xvfiah5.output; wc -l /tmp/gate8893.log; tail -c 2500 /tmp/gate8893.log\"}\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/gate8893.log 2>&1; ec\u2026\n- said: While that runs, I'll check how CI itself runs these files (a read only, so it doesn't skew the timing).\n- Grep: {\"pattern\": \"vitest|--shard|testTimeout|maxWorkers|almanac-preview\", \"path\": \"/home/runner/work/_temp/work/item-8893/.github/workflows/ci.yml\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"almanac-preview|testTimeout|maxWorkers|fileParallelism\", \"glob\": \"{vitest*.ts,apps/web/vite*.ts,apps/web/vitest*.ts,apps/web/src/test/daily.ts}\", \"path\": \"/home/runner/work/_temp/work/it\u2026\n- Bash: {\"command\": \"sleep 590; grep -aE 'Test Files| Tests |Duration|FAIL|exit' /tmp/gate8893.log | head -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 595; grep -aE 'Test Files| Tests |Duration|FAIL|exit' /tmp/gate8893.log | head -30\", \"timeout\": 600000}\n- said: The exact gate passes on this branch: 267 files, 6114 tests passed, 17 skipped. I'll confirm the exit code, rerun the cheap checks and remove the comparison worktree.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8893/680e9540-de5b-44e4-8d5b-646f7933edbb/tasks/b0ujbxamb.output; grep -ac 'almanac-preview' /tmp/gate8893.log; grep -a 'almanac-pr\u2026\n- Bash: {\"command\": \"for tz in UTC Pacific/Kiritimati America/Los_Angeles; do echo \\\"== $tz\\\"; TZ=$tz pnpm exec vitest run --project web apps/web/src/together/ChatPanel.test.tsx 2>&1 | grep -aE 'Test Files| \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a chat message from an earlier day shows its date\"} --> ## What changed and why Chat messages showed only a time, and they are kept for 30 days, so last week's message looked like one just sent. A message sent today still shows the short time. Any other\u2026"
       },
       "issue": 8893,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T11:32:58Z",
         "from_run": "51293783279",
         "gates": [
           {
@@ -41238,7 +41243,11 @@
         "source": "build",
         "until": "2026-12-23T12:01:05Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T11:31:05Z",
+      "run_id": "pending:b0cf86b2-1798025521",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17658005191,
@@ -41256,6 +41265,9 @@
         "provider": "claude-6",
         "run": "51293783279"
       },
+      "started_at": "2026-12-23T11:32:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41269,9 +41281,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T11:21:43Z",
+    "at": "2026-12-23T11:32:58Z",
     "url": "",
-    "what": "revise #8920 on claude-6"
+    "what": "review #8936 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T11:16:30Z",
