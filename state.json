@@ -42598,17 +42598,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "51380561786",
+            "run": "51382300615",
             "tier": "strong"
           }
         ],
-        "sha": "fcb08e865afde3b2f6df7cec5f6bdfc2a8c9f3aa",
+        "sha": "409050c360bd5d75739fe738f649460fce4181fc",
         "tiers": {
           "claude": "strong"
         }
