@@ -1182,7 +1182,7 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          crown, the deck state; an empty seat invites a friend; co-op's other two the
                          AI's; a 2v2's four in two team rows, Switch team for a guest, the host's Move
                          and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready, the
-                         friends to invite, Leave, the host's Remove and Start, and the countdown to the
+                         friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
