@@ -983,7 +983,7 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
     );
     let played = in_play("meditative-081", false, Locale::En, json!({}));
     assert_eq!(played.short.map(|short| short.full), face.short.map(|short| short.full));
-    let radiant = printed("stinkyscapeplus-082", true, Locale::En);
+    let radiant = printed("stinkyscapeplus-157", true, Locale::En);
     let spans = radiant.short.expect("a written Radiant face").spans;
     assert!(marked(&spans).iter().any(|mark| mark.contains("Radiant")), "{spans:?}");
 }

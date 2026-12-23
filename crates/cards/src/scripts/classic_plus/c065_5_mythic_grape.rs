@@ -11,36 +11,26 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-5";
 
-/// `priced`: each costs the declared `setCost` (R386), as before #8846.
-fn mythic_grape(radiant: bool, priced: bool) -> Script {
-    Script {
+/// Both faces; `priced`: each Mythic costs the declared `setCost` (R386), as before #8846.
+fn faces(priced: bool) -> CardScripts {
+    let [base, radiant] = [false, true].map(|radiant| Script {
         cry: Some(hook(move |ctx| {
-            let mut args = json!({ "query": { "rarity": "Mythic" } });
-            if priced {
-                args["costOverride"] = json!(param(&*ctx, "setCost"));
-            }
-            if radiant {
-                args["radiant"] = json!(true);
-            }
+            let cost = priced.then(|| param(&*ctx, "setCost"));
+            let args = json!({ "query": { "rarity": "Mythic" }, "costOverride": cost, "radiant": radiant });
             vec![replace_hand_with_random(json_as(args))]
         })),
         ..Script::default()
-    }
+    });
+    CardScripts { base, radiant }
 }
 
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: mythic_grape(false, false),
-        radiant: mythic_grape(true, false),
-    }
+    faces(false)
 }
 
 /// R767000: until issue #8846 the Mythics cost (0) (R8846003).
 pub fn script_before_8846() -> CardScripts {
-    CardScripts {
-        base: mythic_grape(false, true),
-        radiant: mythic_grape(true, true),
-    }
+    faces(true)
 }
 
 #[cfg(test)]
@@ -85,6 +75,13 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// R5560000: a pool narrowed to its simplest level still holds it: its kept script must not grow it out.
+    #[test]
+    fn r5560000_it_stays_a_simple_fruit() {
+        let lines = jackioh_engine::catalog::code_lines_of(MYTHIC_GRAPE).expect("a listed script");
+        assert!(lines <= jackioh_engine::config::SIMPLE_LEVEL_CODE_LINES, "{lines} lines");
     }
 
     mod base {
