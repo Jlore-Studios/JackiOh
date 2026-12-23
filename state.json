@@ -41289,6 +41289,13 @@
     "8940": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T13:30:24Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: client-only change in apps/web (one hook, one small localStorage map, three call sites) plus tests and a ruling, about 17 files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
