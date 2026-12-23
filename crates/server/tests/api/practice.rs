@@ -25,7 +25,7 @@ use jackioh_engine::{
 use jackioh_server::actor::engine::{self, Pinned};
 use jackioh_server::api::practice::{Swept, sweep_unsettled};
 use jackioh_server::api::retention::run_purge;
-use jackioh_server::app::{App, now_ms, serve_until};
+use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     API_MAX_BODY_BYTES, ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, JLORE_GAMES_DAILY_CAP,
     JLORE_PRACTICE_LOSS, JLORE_PRACTICE_WIN, PRACTICE_PAY_ATTEMPTS, PRACTICE_SEED_TTL_SECONDS,
@@ -45,7 +45,7 @@ use jackioh_shared::economy::math::{level_span_xp, xp_to_next_level};
 use jackioh_shared::economy::track_rewards::reward_for_level;
 use jackioh_shared::host::practice::{AiAsk, PracticeEvent, PracticeHost, PracticeOutput, ai_never_takes};
 
-use crate::support::common::{api_expect, economy_app};
+use crate::support::common::{api_expect, economy_app, spawn_server};
 use crate::support::deps::{RecordingLogger, add_user, call, record_logs};
 use crate::support::store::{fail_on, fake_ref, store};
 
@@ -1586,14 +1586,14 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     let drain = Duration::from_secs(u64::try_from(SHUTDOWN_DRAIN_SECONDS).expect("a drain"));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let server = tokio::spawn(serve_until(
-        Arc::clone(&app),
+    let server = spawn_server(
+        &app,
         listener,
         async move {
             let _ = stopped.await;
         },
         drain,
-    ));
+    );
     stop.send(()).expect("the server waits for its stop");
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert!(!server.is_finished(), "the drain waits for the claim, so the store stays open under its pay");

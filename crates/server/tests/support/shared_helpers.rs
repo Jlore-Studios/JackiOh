@@ -76,6 +76,7 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "app_with_accounts",
             "api_expect",
             "not_offered",
+            "spawn_server",
         ],
     },
     SharedHelpers { home: "tests/support/socket.rs", names: &["read_frame_now"] },
@@ -179,6 +180,41 @@ fn helpers_each_server_test_takes_its_shared_helpers_from_their_home() {
     assert!(
         copies.is_empty(),
         "a server test defines its own copy of a shared helper (#2385): import the one in {homes:?}, or give a helper whose body differs another name: {copies:?}"
+    );
+}
+
+/// The files that call `serve_until` themselves: `spawn_server`'s, which shuts the puzzle pool first, and the
+/// pool's own test, which ends on `run_to_end`.
+const SERVER_BOOTS: &[&str] = &["tests/loops/puzzle_pool.rs", "tests/support/common.rs"];
+
+/// The files under `root` that call `serve_until`, a `//` comment aside.
+fn server_boots(root: &Path) -> Vec<String> {
+    // Split so this file is not one of them.
+    let boot = concat!("serve_until", "(");
+    let mut files = Vec::new();
+    for dir in SERVER_SUPPORT_READERS {
+        rust_sources(&root.join(dir), &mut files);
+    }
+    let mut boots: Vec<String> = files
+        .iter()
+        .filter(|file| {
+            let text = fs::read_to_string(file).unwrap_or_default();
+            text.lines().any(|line| line.split("//").next().unwrap_or("").contains(boot))
+        })
+        .map(|file| file.strip_prefix(root).unwrap_or(file).display().to_string())
+        .collect();
+    boots.sort();
+    boots
+}
+
+/// R8356003: a test that booted the server with its puzzle pool open took 8 seconds or over 16 minutes, by the
+/// generation's random seed, and cut merge queue builds off at their job's limit.
+#[test]
+fn r8356003_a_server_test_boots_the_server_with_its_puzzle_pool_shut() {
+    assert_eq!(
+        server_boots(Path::new(env!("CARGO_MANIFEST_DIR"))),
+        SERVER_BOOTS,
+        "boot a test's server with `support::common::spawn_server`, which shuts the puzzle pool"
     );
 }
 

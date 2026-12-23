@@ -769,18 +769,11 @@ mod a_socket_paths_plain_request_is_the_apis {
 mod the_graceful_shutdown {
     use super::*;
 
-    use jackioh_server::app::{serve_until, shutdown_signal, spawn_start};
+    use jackioh_server::app::{shutdown_signal, spawn_start};
     use jackioh_server::config::SHUTDOWN_DRAIN_SECONDS;
 
+    use crate::support::common::spawn_server;
     use crate::support::deps::record_logs;
-
-    /// One seated match on a server whose puzzle pool stays shut: these tests run the server's own loops, and
-    /// a real generation (R8356003) would run for most of a minute under each.
-    async fn served_match() -> (Arc<App>, Vec<String>) {
-        let (app, tokens) = seed_matches(1).await;
-        app.puzzles.set_open(false);
-        (app, tokens)
-    }
 
     async fn request(port: u16, path: &str) -> TcpStream {
         let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("the listener accepts");
@@ -814,10 +807,10 @@ mod the_graceful_shutdown {
         let logs = record_logs();
         let shutdown = shutdown_signal().expect("the shutdown signal installs");
         let drain = Duration::from_secs(u64::try_from(SHUTDOWN_DRAIN_SECONDS).unwrap_or(0));
-        let (app, tokens) = served_match().await;
+        let (app, tokens) = seed_matches(1).await;
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let port = listener.local_addr().expect("a bound address").port();
-        let server = tokio::spawn(serve_until(Arc::clone(&app), listener, shutdown, drain));
+        let server = spawn_server(&app, listener, shutdown, drain);
         let mut client = open_as(port, "match-1", &tokens[0]).await.open();
         assert_eq!(client.first_view().await["viewer"], "p1");
 
@@ -881,17 +874,17 @@ mod the_graceful_shutdown {
         let logs = record_logs();
         let (stop, waiting) = tokio::sync::oneshot::channel::<()>();
         let drain = Duration::from_millis(500);
-        let (app, tokens) = served_match().await;
+        let (app, tokens) = seed_matches(1).await;
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let port = listener.local_addr().expect("a bound address").port();
-        let server = tokio::spawn(serve_until(
-            Arc::clone(&app),
+        let server = spawn_server(
+            &app,
             listener,
             async move {
                 let _ = waiting.await;
             },
             drain,
-        ));
+        );
         let mut client = open_as(port, "match-1", &tokens[0]).await.open();
         assert_eq!(client.first_view().await["viewer"], "p1");
 
@@ -916,16 +909,16 @@ mod the_graceful_shutdown {
         let logs = record_logs();
         let (stop, waiting) = tokio::sync::oneshot::channel::<()>();
         let (go, held) = tokio::sync::oneshot::channel::<()>();
-        let (app, _tokens) = served_match().await;
+        let (app, _tokens) = seed_matches(1).await;
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
-        let mut server = tokio::spawn(serve_until(
-            Arc::clone(&app),
+        let mut server = spawn_server(
+            &app,
             listener,
             async move {
                 let _ = waiting.await;
             },
             READ_TIMEOUT,
-        ));
+        );
         let start = spawn_start(&app, async move {
             let _ = held.await;
             "made"

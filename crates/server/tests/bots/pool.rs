@@ -1052,12 +1052,12 @@ mod r6004000_the_kept_win_rates {
     use super::*;
 
     use jackioh_server::api::stats::{kept_win_rates, match_win_rates};
-    use jackioh_server::app::serve_until;
     use jackioh_server::bots::pool::refresh_pool_after;
     use jackioh_server::config::BOT_DECKS_MIN;
     use jackioh_server::db::store::StartMatchInput;
     use tokio::net::TcpListener;
 
+    use crate::support::common::spawn_server;
     use crate::support::deps::{TestAppOptions, call, record_logs, test_app_with};
     use crate::support::store::{MATCH_WIN_RATES_READ, record_calls};
 
@@ -1115,14 +1115,14 @@ mod r6004000_the_kept_win_rates {
 
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let (stop, stopping) = tokio::sync::oneshot::channel::<()>();
-        let server = tokio::spawn(serve_until(
-            Arc::clone(&app),
+        let server = spawn_server(
+            &app,
             listener,
             async move {
                 let _ = stopping.await;
             },
             Duration::from_secs(5),
-        ));
+        );
         let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
         loop {
             let refreshed = !logs.named("bots.pool.refreshed").is_empty();

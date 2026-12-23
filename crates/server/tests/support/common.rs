@@ -1,7 +1,9 @@
 //! Helpers that more than one test file of the `server` binary used to copy (#5321). The one-home scan
 //! (`shared_helpers.rs`) keeps each defined here only.
 
+use std::future::Future;
 use std::sync::Arc;
+use std::time::Duration;
 
 use jackioh_engine::wire::PortraitId;
 use jackioh_server::api::catalog::Catalog;
@@ -16,7 +18,9 @@ use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason, InventoryGrant, InventoryItem};
 use serde::Serialize;
 use serde_json::{Value, json};
+use tokio::net::TcpListener;
 use tokio::sync::watch;
+use tokio::task::JoinHandle;
 
 use crate::support::deps::{
     AppHandle, TEST_CATALOG_VERSION, add_user, call, empty_test_app, test_app as built_app,
@@ -26,6 +30,19 @@ use crate::support::store::{Account, account, fake, uuid};
 
 /// The profile the economy suites (`cosmetic_packs`, `packs`, `tokens`) seed and spend from.
 pub const PROFILE: &str = "p1";
+
+/// The whole server (`serve_until`) on a task of its own, its puzzle pool shut. The booted loops would start a
+/// real generation (R8356003), which runs from seconds to many minutes by its random seed, and a
+/// `#[tokio::test]`'s runtime waits for it when it drops.
+pub fn spawn_server(
+    app: &Arc<App>,
+    listener: TcpListener,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+    drain: Duration,
+) -> JoinHandle<anyhow::Result<()>> {
+    app.puzzles.set_open(false);
+    tokio::spawn(app::serve_until(Arc::clone(app), listener, shutdown, drain))
+}
 
 pub async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body).await;
