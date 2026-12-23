@@ -218,7 +218,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET` | `/api/username/preview?name=…` | active | the exact username a save would give, tag included, or why it is refused (R1432–R1435) |
 | `PUT` | `/api/username` | active | save the previewed username: 200 `{ username }`; saving the name the caller already has writes nothing and answers 200 `{ username, preview }`, `preview` the cooldown verdict while the clock runs and the unchanged one otherwise; 409 with a fresh preview when the outcome changed or the cooldown blocks a new name (R1434, R1435) |
 | `POST` | `/api/username/skip` | active | answer the username prompt by keeping `Player#n` (R1435) |
-| `DELETE` | `/api/account` | user | delete the caller's account and every row only it owns; 409 in a live match, series, co-op match or running daily game (each past its deadline lost on time first, R3727008) |
+| `DELETE` | `/api/account` | user | delete the caller's account and every row only it owns; 409 in a live match, series, co-op match or running daily game (each past its deadline lost on time first, R3727008), or while its bot is in a running arena or qualifier game (R8923000) |
 | `POST` | `/api/account/bots` | active | `{ name, scopes, expiresInDays }`: mints a bot token, 201 `{ token, bot }`, the token's only showing; 409 while `BOT_API_LIVE` is false or at `BOT_TOKENS_MAX` live tokens, 403 `email_unverified` or `forbidden` (younger than `BOT_ACCOUNT_MIN_AGE_DAYS`), 400 for a bad name, scope or life (R7858003) |
 | `GET` | `/api/account/bots` | active | `{ bots }`: every token of the account, newest first, never its hash (R7858003) |
 | `DELETE` | `/api/account/bots/:id` | active | revokes a token, again harmlessly; 404 for one the account lacks (R7858003) |
@@ -511,7 +511,8 @@ standing lets it play; the socket's seat check asks with the match's mode, and p
 The qualifier and the Bot Arena (SPEC §9.14, #7861) are `bot_api/arena.rs`'s over `jackioh_shared::bot_arena`,
 their rows `bot_api/arena_store.rs`'s (`bot_arena_matches`, `bot_arena_tickets`, `bot_arena_ratings`,
 migration 0120; a ticket's `catalog_version`, migration 0123). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
-in-match flag (R7861010); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
+in-match flag (R7861010), so `DELETE /api/account` reads its live matches itself (`bot_arena_playing`,
+R8923000); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
 qualifier plays at `BOT_QUALIFY_STRENGTH` (`registry::bots_of`, R7861003). `conduct::reassess` moves a token on
 probation to good once `arena::judge_qualifier` finds it qualified (R7861000, R7861001). `arena::sweep` pairs the
 arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005),
