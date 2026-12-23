@@ -38664,6 +38664,13 @@
     "8887": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T07:28:38Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "No hard line holds: one web component, its constant, its tests and one spec sentence (4 files), with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
