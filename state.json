@@ -39385,6 +39385,13 @@
         "sha": "2787d436612106945c8d91f43b91634506db615d",
         "tiers": {}
       }
+    },
+    "8899": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T05:37:41Z",
+      "issue": 8891,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
