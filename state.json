@@ -40238,17 +40238,23 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [],
+          "from": "eef627b390919d09fd7a55eb215c9ce74102a476",
+          "main": "cb5332f049fde7bffbf23ff064282db5a35de754"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "51292420199",
+            "provider": "claude-8",
+            "run": "51327145771",
             "tier": "strong"
           }
         ],
-        "sha": "eef627b390919d09fd7a55eb215c9ce74102a476",
+        "sha": "81f924c3847a9cba267363773d73e39a888b9ad4",
         "tiers": {
           "claude": "strong"
         }
