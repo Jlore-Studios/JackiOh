@@ -43479,6 +43479,17 @@
         "why": "no hard line holds: one web data file (apps/web/src/i18n/zh-CN.json) loses unused lines, with no engine, AI, migration or cross-crate design change and far under 40 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8979
+        ],
+        "building": [],
+        "ends": "2026-12-23T22:11:13Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-23T20:11:13Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T19:43:30Z",
