@@ -43788,6 +43788,7 @@
       "queued_at": "2026-12-23T20:20:09Z",
       "run_id": "51435250009",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1460,
       "started_at": "2026-12-23T20:51:06Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71155,9 +71156,33 @@
         "title": "Patch: a game you are playing or watching reconnects as soon as your network comes back",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0a1fd774cd91b7f4445b76b6038560cce9320ffe",
+        "issue": 8987,
+        "merged_at": "2026-12-23T23:08:46Z",
+        "n": 1460,
+        "pr": 8993,
+        "queued_at": "2026-12-23T23:08:46Z",
+        "sha": "174b9a6b6dccdfa95633eb41cb7d88b3f3a7ec3d",
+        "status": "queued",
+        "title": "Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten",
+        "tries": 0
       }
     ],
-    "count": 1459
+    "count": 1460
   },
   "statistics": {
     "at": "2026-12-23T23:03:02Z"
