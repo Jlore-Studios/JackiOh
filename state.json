@@ -34041,9 +34041,7 @@
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
-      "taken_asks": [
-        "c:7974474370"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7952084232
     },
