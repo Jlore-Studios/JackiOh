@@ -59,6 +59,21 @@
   mix-blend-mode: color;
 }
 
+/* R8876000: a layered picture's Radiant gold. The tint above covers a whole window, which would paint the empty part of a
+   cut-out layer, so each layer takes it on its own pixels. */
+:root {
+  --art-radiant-layer: sepia(0.6) saturate(1.5);
+}
+
+.cf-art[data-art-tinted="true"] .cf-art-img {
+  filter: var(--art-radiant-layer);
+}
+
+/* R8876000: a layer over the backdrop has no ground of its own. */
+.cf-art--plane[data-art-layers] {
+  background-color: transparent;
+}
+
 /* Shapes. Each clips the whole box, background and <img> alike. */
 
 /* Unit, full card: an upright oval-topped portrait. */

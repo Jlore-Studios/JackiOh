@@ -2881,7 +2881,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     }
 
     /// R5679005: the four lifted cards. R7563000: a later sweep watches them, so they leave the unban lane.
-    /// R8388000: the 2026-12-19 sweep bans four others.
+    /// R8388000: the 2026-12-19 sweep bans four others, and the 2026-12-23 one clears #6 and #9 of theirs.
     #[test]
     fn r5679005_r7563000_r8388000_the_four_swept_again_stay_out_and_only_the_2026_12_19_bans_hold() {
         jackioh_cards::register_all();
@@ -2909,23 +2909,19 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             .collect();
         assert_eq!(
             banned,
-            [
-                "stinkyscapeplusplus-006",
-                "stinkyscapeplusplus-009",
-                "stinkyscapeplusplus-024",
-                "stinkyscapeplusplus-041",
-            ],
-            "the 2026-12-19 sweep's Stinkyscape++ bans (R8388000)"
+            ["stinkyscapeplusplus-024", "stinkyscapeplusplus-041"],
+            "the 2026-12-19 sweep's Stinkyscape++ bans that stand (R8388000)"
         );
     }
 
     /// R7563000: a sweep of every lifted card empties the unban lane. R8388000: 10 of the 2026-12-15 rows
-    /// and the 2026-12-19 sweep's 50 stand, less its 27 Vainglorious ones (R8000000, R8001000).
+    /// and the 2026-12-19 sweep's 50 stand, less its 27 Vainglorious ones (R8000000, R8001000) and the four the
+    /// 2026-12-23 sweep clears.
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27), "{SHADOW_BAN_IDS:?}");
+        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27 - 4), "{SHADOW_BAN_IDS:?}");
         for def_id in [
             "meditative-021",
             "meditative-033",

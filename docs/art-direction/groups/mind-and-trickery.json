@@ -1,0 +1,25 @@
+{
+  "group": "mind-and-trickery",
+  "title": "Mind control and trickery",
+  "shared": "Strings, mirrors and wrong shadows; magenta-violet light behind the eyes marks a controlled mind.",
+  "avoid": "Spiral-eye cliches.",
+  "cards": {
+    "core-036": {"name": "Magic Jammed", "status": "todo", "brief": "A spellbook slammed shut and padlocked in crackling purple chains, sparks spitting from its jammed pages, on a cluttered wizard's-tower workbench."},
+    "core-048": {"name": "5pek Controller", "status": "todo", "brief": "A huge two-stick game controller tilting as toy soldiers on a tabletop battlefield all flip from standing to crouching at once; bright playroom."},
+    "core-049": {"name": "Snom Bunny Mind Control", "status": "todo", "brief": "A fluffy white snow bunny with hypnotic swirling eyes, a dazed enemy knight trailing after it across a sparkling snowfield."},
+    "core-096": {"name": "My Pawn", "status": "todo", "brief": "A vast glass chessboard floats above a mirrored sea; an enemy king's sword freezes inches from a fallen hero as puppet strings snap taut from the sky to every enemy piece; high above, a calm hooded mastermind's gloved hand tilts one finger and the whole enemy army begins to march on its own, shards of light scattering in indigo and silver."},
+    "classic-011": {"name": "Mind Melt", "status": "todo", "brief": "A seer's hand passes through a rival's translucent skull and plucks one glowing memory, which melts into smoke; hushed reading room, violet candle haze."},
+    "classic-020": {"name": "The Power to Punish", "status": "todo", "brief": "A stern tribunal hall: a giant balance on its dais holds a spear, a dropped card and an executioner's axe on three pans; crimson torchlight."},
+    "meditative-001": {"name": "Disruptive Disruptor", "status": "todo", "brief": "A mountain monastery's council room: robed monks around a long low table, each hand of cards bound with red cord, incense haze, calm gray morning."},
+    "meditative-006": {"name": "Me no Likey", "status": "todo", "brief": "Foreground: a sulking hand shoving a ribbon-wrapped little warrior across a go board to the far player; middle: blue mana crystals sliding back as payment; background: a lamplit pavilion over a lotus pond, playful afternoon."},
+    "meditative-007": {"name": "Introspection", "status": "todo", "brief": "A meditation cave behind a waterfall: a monk sits cross-legged in still water while glowing thought-shapes orbit him; on one side they pour mending light over kneeling allies, on the other they snap outward as white darts into shadowy foes; shafts of dawn cut through the falling curtain of water."},
+    "meditative-021": {"name": "API Key Fishing", "status": "todo", "brief": "A hooded angler on a fog-bound dock casting a line baited with a glowing key toward a rival's fan of cards across the gray water."},
+    "meditative-022": {"name": "Mind Games", "status": "todo", "brief": "Foreground: two players each hiding a hand behind a folding fan; middle: three ghostly choices hovering over the table between them, a heap of mana, a fireball and a shield; background: a pagoda's top room, one hanging lamp."},
+    "meditative-022-1": {"name": "Fortify Mind", "status": "todo", "brief": "A calm student meditating in a bare stone tower room, a translucent shield of thought forming around her head as she guesses, candlelight."},
+    "meditative-076": {"name": "Do or Die", "status": "todo", "brief": "A pickpocket tying a crimson thread from her finger to one card in a rival's hand, aboard a crowded river ferry, dice rattling nearby."},
+    "meditative-099": {"name": "Paranoia", "status": "todo", "brief": "Foreground: red string pinned between cards on a cork wall; middle: a hunched figure peering through blinds, cloaked spell-cards hidden in his coat; background: a rainy hillside town of watching windows, dim green light."},
+    "traininggrounds-052": {"name": "Legacy: Snom Bunny Mind Control", "status": "todo", "brief": "A fluffy white bunny with swirling hypnotic eyes leads a dazed ogre by the ear past a carrot bucket in the vegetable patch; pastel haze.", "basedOn": "core-049"},
+    "stinkyscapeplus-t-the-enigmata": {"name": "The Enigmata", "status": "todo", "brief": "An endless round table in starless dark; two seated figures take turns opening the same small puzzle box, and every ring of light it throws reveals another pair of players beyond. Terror as politeness."},
+    "stinkyscapeplusplus-019": {"name": "Icy Heart", "status": "todo", "brief": "A living heart carved of blue ice beats on a pedestal in a frozen cave, faint pink light inside; a frosted soldier leans toward it, smiling."}
+  }
+}

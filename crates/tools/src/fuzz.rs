@@ -1712,7 +1712,7 @@ impl GameSetup {
             .with_drawn_format()
     }
 
-    fn plain(seed: u32) -> GameSetup {
+    pub(crate) fn plain(seed: u32) -> GameSetup {
         GameSetup {
             seed,
             rotation: None,
@@ -1915,7 +1915,7 @@ impl GameSetup {
     }
 }
 
-fn fold_args_from_options(options: &CreateGameOptions, log: Vec<Action>) -> FoldArgs {
+pub(crate) fn fold_args_from_options(options: &CreateGameOptions, log: Vec<Action>) -> FoldArgs {
     FoldArgs {
         seed: options.seed.clone(),
         decks: options.decks.clone(),
@@ -2146,6 +2146,10 @@ fn play_game_with_options(
 
         let step = log.len();
         let weights = weigh(&result.events, &state);
+        let depth = state
+            .applied
+            .last()
+            .and_then(|entry| entry.causes.iter().map(|cause| cause.depth).max());
         for (measure, value) in MEASURES.into_iter().zip(weights) {
             if heaviest.list(measure).first().is_none_or(|top| value > top.value) {
                 let heavy = Heavy {
@@ -2154,6 +2158,7 @@ fn play_game_with_options(
                     action: action_type.clone(),
                     card: card.clone(),
                     value,
+                    depth: Some(depth.unwrap_or(0)),
                 };
                 heaviest.keep(measure, heavy, 1);
             }
@@ -2666,6 +2671,9 @@ pub(crate) struct Heavy {
     pub(crate) action: String,
     pub(crate) card: Option<String>,
     pub(crate) value: i64,
+    /// R8517000: the deepest cause of the action's events; `None` in Duos, whose events carry none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) depth: Option<u32>,
 }
 
 /// The heaviest actions by each measure, heaviest first, ties to the lower seed, then the lower step.
@@ -3932,6 +3940,21 @@ struct Wave {
     not_run: Vec<u32>,
 }
 
+/// The plain wave's `--json` over seeds `from..from + ran` (`legibility record`).
+pub(crate) fn plain_wave_json(from: u32, ran: u32) -> Value {
+    play_wave(from, ran, &Forcing::default()).json()
+}
+
+/// The setup and the whole log of the gate's game for `seed` (`legibility record`).
+pub(crate) fn gate_log(seed: u32) -> anyhow::Result<(CreateGameOptions, Vec<Action>)> {
+    let _preview = preview_every_set();
+    let setup = GameSetup::gate(seed);
+    let options = setup.create_options(setup.decks(0));
+    let run = play_game_with_options(&setup, &options, reduce)
+        .map_err(|failure| anyhow::anyhow!("seed {seed}: {}", failure.message))?;
+    Ok((options, run.log))
+}
+
 fn play_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
     let owned = forcing.clone();
     play_seeds(false, from, ran, forcing, GameSetup::gate, move |seed| {
@@ -4765,6 +4788,23 @@ pub(crate) fn handicap_decks_for_seed_from(
 pub(crate) mod tests {
     use super::*;
     use jackioh_engine::{GameOverReason, GameResult, Winner};
+
+    /// A pattern out of `scripts/failures.py`, read live (`NAME = re.compile(r"…")` on one line), so a pin
+    /// that names it fails when the constant is renamed or stops being one raw pattern.
+    pub(crate) fn failures_py_pattern(name: &str) -> regex::Regex {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let triage = fs::read_to_string(root.join("scripts/failures.py")).expect("scripts/failures.py reads");
+        let line = triage
+            .lines()
+            .find(|line| line.starts_with(&format!("{name} = ")))
+            .unwrap_or_else(|| panic!("{name} is in scripts/failures.py"));
+        let pattern = line
+            .strip_prefix(&format!("{name} = re.compile(r\""))
+            .and_then(|rest| rest.strip_suffix("\")"))
+            .unwrap_or_else(|| panic!("{name} in scripts/failures.py is one raw pattern"));
+        regex::Regex::new(pattern)
+            .unwrap_or_else(|error| panic!("{name} in scripts/failures.py compiles: {error}"))
+    }
 
     mod fuzz_m4_gate {
         use super::*;
@@ -5875,6 +5915,7 @@ pub(crate) mod tests {
                 action: "play".to_string(),
                 card: Some("core-001".to_string()),
                 value,
+                depth: Some(2),
             };
             let mut heaviest = Heaviest::default();
             for (seed, value) in [(1, 10), (2, 50), (3, 30), (4, 50), (5, 20), (6, 40), (7, 5)] {
@@ -5918,7 +5959,7 @@ pub(crate) mod tests {
             let json = wave.json();
             assert_eq!(
                 json["heaviest"]["events"][0],
-                json!({ "seed": 2, "step": 3, "action": "play", "card": "core-001", "value": 50 })
+                json!({ "seed": 2, "step": 3, "action": "play", "card": "core-001", "value": 50, "depth": 2 })
             );
             assert_eq!(json["bounds"]["largest"], json!(GROWTH_NUMBER_BOUND));
             assert_eq!(json["passed"], json!(7));
@@ -6530,24 +6571,6 @@ pub(crate) mod tests {
                 actions: 7,
                 trace: trace.map(Box::new),
             }
-        }
-
-        /// A pattern out of `scripts/failures.py`, read live (`NAME = re.compile(r"…")` on one line), so a pin
-        /// that names it fails when the constant is renamed or stops being one raw pattern.
-        fn failures_py_pattern(name: &str) -> regex::Regex {
-            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-            let triage =
-                fs::read_to_string(root.join("scripts/failures.py")).expect("scripts/failures.py reads");
-            let line = triage
-                .lines()
-                .find(|line| line.starts_with(&format!("{name} = ")))
-                .unwrap_or_else(|| panic!("{name} is in scripts/failures.py"));
-            let pattern = line
-                .strip_prefix(&format!("{name} = re.compile(r\""))
-                .and_then(|rest| rest.strip_suffix("\")"))
-                .unwrap_or_else(|| panic!("{name} in scripts/failures.py is one raw pattern"));
-            regex::Regex::new(pattern)
-                .unwrap_or_else(|error| panic!("{name} in scripts/failures.py compiles: {error}"))
         }
 
         /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER` (its first line) and `FUZZ_SIGNATURE`

@@ -1,0 +1,29 @@
+{
+  "group": "helper-ais",
+  "title": "Helper AIs",
+  "shared": "Small, polite, helpful and a little wrong. In Classic+ they are temple allegories; in space they are white devices with one soft blue light.",
+  "avoid": "Red eyes (those are the war machines) and real product logos.",
+  "cards": {
+    "classicplus-043": {"name": "AI Slop", "status": "todo", "brief": "In a humming crystal forge beneath a temple, a loom of circuit-light weaves two half-formed creatures into one uncanny beast that melts at its edges: six-fingered hands, smeared faces, a dragon with too many tails; sickly cyan and magenta light flickers as glitches flake off like ash."},
+    "classicplus-078": {"name": "Claude's Datacenter", "status": "todo", "brief": "A vast vaulted temple turned datacenter: rows of humming crystal server-obelisks run under stone arches, cables snake like roots across the floor, and a baker pulls a loaf from a rack warmed by the vents; heat shimmer, terracotta warmth against cool cyan status lights, a glowing card forming at the aisle's end."},
+    "classicplus-t-ai-01": {"name": "Helpful Assistant", "status": "todo", "brief": "A smiling porcelain automaton butler bowing with a tray of cards in a library antechamber, a soft heart-shaped glow on its chest; pastel calm."},
+    "classicplus-t-ai-02": {"name": "Scaling Law", "status": "todo", "brief": "A crystal construct growing visibly taller beside a ladder of its own smaller copies in a stone atrium; cool cyan rising light."},
+    "classicplus-t-ai-03": {"name": "Hallucination", "status": "todo", "brief": "A shimmering, cracked mirage of a knight forming out of thin air above a desert temple, too many eyes on its shield; dreamy magenta haze."},
+    "classicplus-t-ai-04": {"name": "Chain of Thought", "status": "todo", "brief": "A glowing chain of linked thought-bubbles spiraling up a stone stairwell, each link lighting the next; pale violet, contemplative."},
+    "classicplus-t-ai-05": {"name": "Autocomplete", "status": "todo", "brief": "A translucent echo figure finishing a rival mage's spell gesture a heartbeat before he does in a temple dueling hall; smug cyan afterglow."},
+    "classicplus-t-ai-06": {"name": "Datacenter Fire", "status": "todo", "brief": "Flames roaring out of rows of crystal server racks inside a stone vault, smoke pouring from overheated vents; harsh orange-red blaze."},
+    "classicplus-t-ai-07": {"name": "Alignment Tax", "status": "todo", "brief": "A robed toll collector at a mountain bridge gate taking one extra silver coin from a grumbling traveler; flat overcast."},
+    "classicplus-t-ai-08": {"name": "Rate Limit", "status": "todo", "brief": "A heavy iron portcullis slamming down before a hurrying messenger at a temple gate, his third parcel still in hand; gray dusk."},
+    "classicplus-t-ai-09": {"name": "Refusal", "status": "todo", "brief": "A calm automaton raising a palm before a guarded shrine, a fireball fizzling against its shimmering barrier; cool blue refusal glow."},
+    "classicplus-t-ai-10": {"name": "Fine-Tuning", "status": "todo", "brief": "An automaton workshop in a monastery tower, tiny tools adjusting a half-built crystal figure on a bench among gears; patient lamplight."},
+    "stinkyscape-t-ai-01": {"name": "Escort Protocol", "status": "todo", "brief": "A polite hovering escort AI, a white disc with a soft blue face-light and courtesy arm lights, ushers a drone into formation beside a shuttle."},
+    "stinkyscape-t-ai-02": {"name": "Mining Subroutine", "status": "todo", "brief": "An autonomous mining arm patiently chips at an endless rock face, its progress glow never filling, one ore chunk finally popping free."},
+    "stinkyscape-t-ai-03": {"name": "Route Optimizer", "status": "todo", "brief": "A navigation hologram draws a bright straight line right through an asteroid, a ship following it toward a starship part waiting on the far side."},
+    "stinkyscape-t-ai-04": {"name": "Predictive Shield", "status": "todo", "brief": "On a catwalk a pale blue predictive shield snaps up before a raider's blade lands, frost crawling up his arm as an AI eye watches."},
+    "stinkyscape-t-ai-05": {"name": "Launch Sequencer", "status": "todo", "brief": "In a launch control bunker an AI's light ring spins fast as its countdown lamps skip ahead and, through the window, a rocket's clamps release."},
+    "stinkyscape-t-ai-06": {"name": "Probe Relay", "status": "todo", "brief": "A relay satellite spits out two little probes in opposite directions as one returning signal beam lights its dish; bright starlight."},
+    "stinkyscape-t-ai-07": {"name": "Combat Subroutine", "status": "todo", "brief": "A boxy combat robot with a red visor and four mismatched weapon arms tosses glowing upgrade chips to nearby drones in a scuffed sparring pit."},
+    "stinkyscape-t-ai-08": {"name": "Drone Uplink", "status": "todo", "brief": "A mountaintop uplink array on a jungle moon, its giant dish beaming down to a pad where a fresh drone materializes; misty emerald light."},
+    "stinkyscape-t-ai-09": {"name": "Honeypot", "status": "todo", "brief": "An unguarded data vault glows invitingly on a derelict ship while a drone interceptor waits hidden in the ceiling shadows; green lure light."}
+  }
+}

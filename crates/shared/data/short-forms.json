@@ -415,6 +415,19 @@
         "en": "Replace your side of the field with a random rich Anomaly's board. Every Cry on it fires, at random."
       }
     },
+    "stinkyscape-137": {
+      "base": {
+        "en": "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover one of the four Doctrines and cast it."
+      },
+      "radiant": {
+        "en": "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover a Radiant one of the four Doctrines and cast it."
+      }
+    },
+    "stinkyscape-176": {
+      "radiant": {
+        "en": "If you have a Dormant Starship, launch it, then Discover a Radiant one of the four Doctrines and cast it."
+      }
+    },
     "traininggrounds-016": {
       "radiant": {
         "en": "Taunt, Divine Shield, Armor 6\nCry: Summon a Radiant Chosen by the Sun to the left and a Radiant Chosen by the Moon to the right."
@@ -494,18 +507,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn start."
+        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, 3 holding (1) less. Launch the weakest now and each turn start."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn end."
-      }
-    },
-    "stinkyscapeplus-082": {
-      "base": {
-        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Terminus card. It costs (3)."
-      },
-      "radiant": {
-        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
+        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, 3 holding (1) less. Launch the weakest now and each turn end."
       }
     },
     "stinkyscapeplus-098": {
@@ -533,8 +538,11 @@
       }
     },
     "stinkyscapeplus-132": {
+      "base": {
+        "en": "At random: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first to your hand. The first play of each adds the next."
+      },
       "radiant": {
-        "en": "Choose one: α or β.\nAdd a Radiant Dagger/Flare. The first play of each cost of Automa-α/β adds the next cost's, Radiant."
+        "en": "Choose one: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first. The first play of each adds the next, Radiant."
       }
     },
     "stinkyscapeplus-142": {
@@ -613,6 +621,19 @@
     "stinkyscapeplus-t-terminus-starship-cinder-barge": {
       "radiant": {
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1."
+      }
+    },
+    "stinkyscapeplus-133": {
+      "radiant": {
+        "en": "Add a Radiant Daglare to your hand. The first play of each from Daglare to Sceptumbra adds the next, Radiant, up to Reignclipse."
+      }
+    },
+    "stinkyscapeplus-140": {
+      "base": {
+        "en": "Discover one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece."
+      },
+      "radiant": {
+        "en": "Discover a Radiant one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece."
       }
     },
     "felinorsvshumans-042": {
@@ -911,6 +932,14 @@
         "en": "Disciple of Miho: Add a Radiant Miho; summon a Minion's Foot. If Mighty, instead summon a random Radiant Dormant Unit; give her a new skin."
       }
     },
+    "vainglorious-180": {
+      "base": {
+        "en": "Flexible, Can't attack\nAura: Your four kinds of Minion have +{buff}/+{buff}.\nActivate: Summon a random one of them."
+      },
+      "radiant": {
+        "en": "Flexible, Can't attack\nAura: Your four kinds of Minion have +{buff}/+{buff}.\nActivate 2: Summon a random one of them with Lucky 1."
+      }
+    },
     "vainglorious-185": {
       "base": {
         "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; Immune with a friend in this lane.\nAura: 3+ Armories: hero Immune to damage.\nDeath: A random Minion."
@@ -921,10 +950,10 @@
     },
     "vainglorious-189": {
       "base": {
-        "en": "Tribute 3, Armor 2\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+        "en": "Tribute 3, Armor 4\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
       },
       "radiant": {
-        "en": "Tribute 3, Armor 4\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+        "en": "Tribute 3, Armor 8\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
       }
     },
     "vainglorious-190": {
@@ -949,6 +978,14 @@
       },
       "radiant": {
         "en": "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos."
+      }
+    },
+    "vainglorious-192-1": {
+      "base": {
+        "en": "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Minion|random Minions}."
+      },
+      "radiant": {
+        "en": "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Radiant Minion|random Radiant Minions}."
       }
     },
     "vainglorious-193": {
@@ -1081,6 +1118,8 @@
     "traininggrounds-039 base",
     "traininggrounds-039 radiant",
     "stinkyscapeplus-061-1 radiant",
+    "stinkyscapeplus-080 base",
+    "stinkyscapeplus-080 radiant",
     "stinkyscapeplus-142 base",
     "stinkyscapeplus-142 radiant",
     "felinorsvshumans-100 base",
@@ -1095,6 +1134,8 @@
     "vainglorious-097 radiant",
     "vainglorious-123 radiant",
     "vainglorious-124 radiant",
+    "vainglorious-185 base",
+    "vainglorious-185 radiant",
     "vainglorious-190 base",
     "vainglorious-190 radiant",
     "vainglorious-191 base",

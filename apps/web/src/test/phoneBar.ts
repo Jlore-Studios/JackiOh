@@ -2,6 +2,7 @@
 // for the one query the hook reads; the returned function puts the original back, for an `afterEach`.
 
 import { upTo } from "../breakpoints.ts";
+import { MAP_WIDE_QUERY } from "../dungeon/config.ts";
 import { PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY, TURN_PLATE_QUERY } from "../game/config.ts";
 import { PATCH_LEGEND_PHONE_QUERY } from "../patches/constants.ts";
 
@@ -37,6 +38,11 @@ export function stubPhonePortrait(matches: boolean): () => void {
 /** R7329001 (`useTurnPlate`): the layouts where board.css draws the turn plate. */
 export function stubTurnPlate(matches: boolean): () => void {
   return stubQueries([TURN_PLATE_QUERY], matches);
+}
+
+/** #8946: the window the dungeon map draws its wide layout in. */
+export function stubWideMap(matches: boolean): () => void {
+  return stubQueries([MAP_WIDE_QUERY], matches);
 }
 
 /** R3012000 (`usePatchLegendCollapsed`). */

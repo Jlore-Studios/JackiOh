@@ -106,7 +106,10 @@ path (`game/boardShown.ts`) takes the navigation away and keeps the screen mount
 panel's button (`FriendsButton`'s `rail`), which opens the panel as the Dialog's drawer down the right edge,
 and the top bar no longer draws it inside the shell. The shell hands the screens a status row
 (`shell/context.ts`'s `useMenuShell`): the live game to go back to, else this tab's queue search with Cancel,
-on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. e2e spec `51` clicks through the
+on `/play` too (R3729001), which BackLink draws as its last slot and Home under its corner. The shell also holds a
+place in the settings account sync (R634, R8892000) through a reader of its own, keyed on the stored sign-in (`sessionKeyOf`),
+since its `account` is not read again after a sign-in inside the page; `main.tsx`'s `App` times every setting change
+made while no sync runs (`recordSettingsChanges`, `settings/accountSync.ts`). e2e spec `51` clicks through the
 five destinations and closes the drawer each way at every size, and spec `38` runs axe over the shell.
 The shell's column is the page's one `main` landmark, beside its `nav`; `main.tsx` draws a `main` around every
 screen outside the shell, and no screen draws one of its own (R7363000, `src/a11y.test.ts`). A screen whose body
@@ -228,7 +231,10 @@ e2e spec `62` holds all of this with no server.
 The dungeon map's node icons are drawn SVGs (`dungeon/map/NodeIcon.tsx`): single color in `currentColor` on a
 24-unit grid, colored by `data-kind` in `dungeon/map/run.css` from the palette. No system emoji appears
 anywhere under `dungeon/`, held by `dungeon/noEmoji.test.ts`; add a node kind's glyph there, never a
-character.
+character. A node's button is its badge and nothing more, so a tap never reaches the node beside it
+(#8946): its captions and tip hang outside it and take no pointer events. `MapGraph.tsx` has two column
+pitches, a narrow one for a phone, whose captions are a badge wide with the full name in the tip, and a
+wide one from `over("narrow")`; `e2e/cypress/component/dungeon-map.cy.tsx` measures both in a browser.
 
 A menu panel waiting on a read draws a skeleton, `skeleton/Skeleton.tsx` (R2115000), in one of five
 shapes: a card `grid`, list `rows`, `table` rows, a generic `panel` or a top-bar `control`'s pill, each a fixed number of blocks
@@ -297,11 +303,12 @@ A menu opens on its last answer (R2125000): `net/readCache.ts` keeps, in tab mem
 menu `GET`, keyed by path (query included) and account (the token's `sub`, so a renewal keeps it). The kept
 reads are `keptPaths` in `net/api.ts` (collection, cosmetics, quests, packs, wallet, tracks, tokens, cosmetic
 packs, decks, leaderboard), `cardStatsPath(options)` for one statistics filter's table (public) and
-`FRIENDS_PATH` in `net/social.ts`. A screen starts its state from `cachedRead` (never an effect's dependency),
+`FRIENDS_PATH` and `SHARED_REPLAYS_PATH` in `net/social.ts`. A screen starts its state from `cachedRead` (never an effect's dependency),
 reads again and takes the new answer; a read that fails behind a kept answer keeps it and says nothing, so a
 skeleton and an error show on a first visit only. A write's answer folds into its entry (`buyPack`, `openPack`,
 `openAllPacks` (its last opening's), `openCosmeticPack`, `buyChase`, both token redemptions, the decks' and trios'
-save, delete, sync (each item that landed) and import, a friend accepted or removed), so a revisit never shows
+save, delete, sync (each item that landed) and import, a friend accepted or removed; a friend removed or blocked
+also takes their replays out of the shared list), so a revisit never shows
 the old value first. `clearSession` empties the cache and the
 first answer kept for another account does too; a reload starts empty. Never kept: a match's, a series',
 a duos room's, a watch's or a replay's reads and anything that is not a `GET` (`getFriends({ keep: false })`
@@ -497,8 +504,10 @@ animation table's `drawOffered` and `drawAnswered` rows play on), inside an alwa
 them to its controller's own view of a card acting on the field) wears one control on the card itself
 (`ActivateControl.tsx`), however many abilities it lists: a lightning glyph and a badge with the uses
 left this turn ("∞" for Activate ♾️; on a card listing several, the sum of its usable abilities'), the
-ability's words (its `{key}`s filled from the card's `params`) as tooltip and accessible name. It is
-`activate-<instanceId>` with its badge `activate-uses-<instanceId>`; each ability counts its own uses and
+ability's words (its `{key}`s filled from the card's `params`) as tooltip and accessible name. A fused card's
+definition declares no numbers, so its words, the picker's too, fill from the ingredient that prints the ability
+(`printedOn`, R5049000): the card's `params` for a key its `tuning` moved, else the ingredient's printed number.
+It is `activate-<instanceId>` with its badge `activate-uses-<instanceId>`; each ability counts its own uses and
 cooldown (R1751000). It is
 live exactly when `legal` lists that card's `activate`; otherwise it is greyed and its tooltip gives the
 view's `reason`, and a press shows that reason in the board's reason line and sends nothing (R3768000). A press reports `{ on: "activate" }`, and `actions.ts` builds the activation exactly as a
@@ -735,7 +744,8 @@ for work on what a player sees, and nothing else.
 
 Replays (SPEC §9.3, §9.9, R768, R768000) open from three places: `/replays` (`routes/replays.tsx`) lists
 the practice games kept on the device and, signed in, the account's online games a page at a time, a tavern menu like the others with Open replay JSON a button in its page header and each game a card whose answers wrap under its words (R7362001; an account
-that owes the age check or the terms meets the consent screen there first, R970000); the
+that owes the age check or the terms meets the consent screen there first, R970000; closing a replay returns
+to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000); the
 practice result dialog and an online match's result panel offer "Watch the replay" (step 0) and "Share the
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
@@ -844,6 +854,7 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
+shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay stands in for it
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
@@ -876,6 +887,8 @@ net/clientErrors.ts     #3619: a crash in this browser told to the owners: the r
                         uncaught error and an unhandled rejection each POST one small report (message,
                         trimmed stack, route pattern, catalog version) to /api/client-errors; never state,
                         a query or an id; lazy-chunk failures and stacks with no file of ours are left out
+net/useCopied.ts        #8814: a Copy button's state: the write, Copied for COPIED_MS, and whether the
+                        browser refused it, which only the new bot token's panel says (BotsPage.tsx)
 net/roomLink.ts         R767, R3730006: the room link (/play?room=…&mode=…) and the lobby link
                         (/lobby/:code): built for the share sheet or the clipboard, read once off the
                         address bar into this tab, through a sign-in, for the lobby screen
@@ -967,6 +980,12 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         holds the panels (OwnedCards, WalletPanel, TracksPanel), their
                         model and CosmeticLook.tsx, a cosmetic's look in the reveals and the shop's rows;
                         every one renders the server's answers and decides nothing (rule 7)
+routes/stats.tsx        /stats (§9.11, R654). Its Grid views (the Cards tab's and Experimental's) are drawn by
+                        stats/VirtualGrid.tsx, virtual as the Collection's grid is (#8886): only the rows near the
+                        view are mounted, every cell of a view one height (routes/stats.css reserves each figure's
+                        tallest case, so a new figure reserves its own there), and Plain text, whose cells are
+                        uneven, draws every card. Its tables mount every row, each memoized, so a keystroke or an
+                        opened card redraws only the rows that changed
 routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /api/quests: each held quest's progress and
                         reward, and the countdown to the next; moved from /account (#1307), and Replace on each, behind
                         a confirm, while a replace is left today (R2210000). The landing's bookmark
@@ -1136,7 +1155,8 @@ together/ChatPanel.tsx   a conversation, polled every CHAT_POLL_MS while open an
                          down, and read on its friend's chat push while it is live (R3214000); a message holding
                          this site's room link draws a Join button that navigates in-app (R2094000);
                          a send shows at once, sends go one at a time, a failed one offers Retry and
-                         Discard (R2120000)
+                         Discard (R2120000); a message of another day than today shows its date with its
+                         time (R8893000)
 net/roomLink.ts          R767's room link (/play?room=…&mode=…), R2094000's co-op link
                          (/together?coop=…) and R3730006's lobby link (/lobby/:code): built for the share
                          sheet or the clipboard, read once off the address bar into this tab, through a
@@ -1180,7 +1200,7 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          crown, the deck state; an empty seat invites a friend; co-op's other two the
                          AI's; a 2v2's four in two team rows, Switch team for a guest, the host's Move
                          and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready, the
-                         friends to invite, Leave, the host's Remove and Start, and the countdown to the
+                         friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
@@ -1385,12 +1405,16 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   route forgets it when the player leaves. A visit with no parameter that starts a game sends
   `{ type: "resume", config }`, and the machine folds the log back under the same nonces to the saved
   hash, with the AI's stream at its saved cursor, or answers `failed` and the route shows the setup.
+  Only a `failed` marked `refused` (the machine will not fold the save, or this build cannot parse it)
+  forgets the game; a worker, engine or IndexedDB that did not start leaves it, kept as `saved`, and the
+  setup says it could not be opened just now (R8807000).
   A lesson is never kept, so only a lesson in progress asks before the page unloads.
 - Keeping a free game is the player's choice when they leave it (R765). "Leave this game?" offers
   Save and leave beside Leave without saving: the first marks the remembered setup `saved`, and the
   next `/practice` shows the setup with a banner at its top (`routes/GameBanner.tsx`) whose Resume
   sends the same `resume`; the second forgets it. A reload while the player is in the game still
   resumes it at once, and starting any game from the setup or the lesson path ends the saved one.
+  A Resume that is refused drops the game and says so; one that only fails keeps the banner (R8807000).
   The same lobby shows the live online game's banner (Rejoin) for a signed-in player in a match.
 - A finished free game is kept for its replay (R768): when it ends the worker appends its config, log,
   catalog version, final hash and a summary to what is stored, so two tabs keep both (R8808000): the

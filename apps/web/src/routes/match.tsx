@@ -538,6 +538,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       aim={aim}
       choiceHover={choiceHover}
       trackStats
+      statsGameId={matchId}
       wearCosmetics
       {...(opponentName === undefined ? {} : { enemyLabel: opponentName })}
       deckCosmetics={deckCosmetics}

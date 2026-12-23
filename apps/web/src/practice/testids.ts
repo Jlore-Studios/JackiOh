@@ -44,6 +44,8 @@ export const practiceTestid = {
   leaveStay: "practice-leave-stay",
   /** R765: after the banner's Resume found no game; role="status". */
   resumeLost: "practice-resume-lost",
+  /** R8807000: after a pickup failed and kept the game; role="status". */
+  resumeUnopened: "practice-resume-unopened",
   /** R6915000: after a Save and leave the device could not keep; role="status". */
   resumeUnkept: "practice-resume-unkept",
   /** R7047000: over the board, when the device could not remember the game's start; role="status". */

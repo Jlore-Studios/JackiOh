@@ -6,9 +6,8 @@
 // The Card Almanac (R630) browses with the same filter and sort over `almanacPool` (every catalog card, tokens
 // included: L3's reason is a deck's) and its `ALMANAC_TAGS`.
 // Chips follow what ships (R1380, R1381): `SHIPPED_SETS`, and a tag chip shows only while a shipped card carries it
-// (`shippedTags`). Issue #2521's two tags reach a shipped set, so their chips show from its patch: Faction in both
-// lists, Resource in the almanac's alone. The almanac's also follow the Infinite Assault's set, which it shows
-// (`ALMANAC_SETS`, R5131000).
+// (`shippedTags`). The almanac's also follow the Infinite Assault's set while its switch shows it (R5131000, R8851002).
+// R8851000: the tags the great tag removal took off every card have no chip, and `keepOffered` drops one a filter names.
 
 import { CATALOG } from "@jackioh/cards";
 import {
@@ -25,13 +24,13 @@ import {
 } from "@jackioh/shared";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
-import { chineseDef, readerName, readerTerms } from "../../cards/chinese.ts";
+import { chineseDef, readerName, readerTerms, type ChineseTerms } from "../../cards/chinese.ts";
 import { isGlitch } from "../../cards/glitch.ts";
-import { DEFAULT_LOCALE, getLocale, type Locale } from "../../i18n/i18n.ts";
+import { getLocale, nameCollator, type Locale } from "../../i18n/i18n.ts";
 import { foldForSearch } from "../../i18n/searchFold.ts";
 import { PATCH_LOG } from "../../patches/ribbon.ts";
 import { poolFrom } from "./loadout.ts";
-import { ALMANAC_SETS, almanacShelf, almanacShows } from "./shelf.ts";
+import { ALMANAC_SETS, almanacSets, almanacShelf, almanacShows } from "./shelf.ts";
 
 /** Cost filter chips and mana-curve buckets: every price from 6 up (Classic+ #64's 10, Ceaseless
  *  Void's 100) shares "6+". */
@@ -71,9 +70,8 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Quest",
   "Otherworldly",
   "Jelly Bean",
-  // The Stinkyscape set's (R1857000, R1883000): #27 to #36 the Drone Cores and the Weapons. "War Doctrine"
-  // is left out: only #137's four Doctrines carry it; "Swarm" too: no card carries it since issue #7619
-  // (R7619000).
+  // The Stinkyscape set's (R1857000, R1883000): #27 to #36 the Drone Cores and the Weapons. "Swarm"
+  // is left out: no card carries it since issue #7619 (R7619000).
   "Drone Core",
   "Weapon",
   // R2511000: Training Grounds #41 to #60, the Legacy cards.
@@ -81,19 +79,9 @@ export const FILTER_TAGS: readonly Tag[] = [
   // R5524000: S #89 Spice, the one card a deck may hold that carries "Resource" (the Resources
   // themselves are tokens).
   "Resource",
-  // Issue #2521: the Stinkyscape set's five Faction cards, #95 and #159 to #162, which a deck may
-  // hold.
-  "Faction",
-  // R3572000: the Stinkyscape+ set's (S26): the Mindustrial, Mineral and Paperclip cards and the five
-  // Automa families a deck may hold. "Automa-ζ" is left out: only its five tokens carry it.
+  // R3572000: the Stinkyscape+ set's (S26): the Mindustrial and Mineral cards.
   "Mindustrial",
   "Mineral",
-  "Automa-α",
-  "Automa-β",
-  "Automa-γ",
-  "Automa-δ",
-  "Automa-Ω",
-  "Paperclip",
   // R5235002: the Felinors vs Humans set's: its 82 Plagiarized reprints (FvH #116 to #197) and its two
   // Roblox-Tool Field Spells (FvH #19 and #20). "Golem" is left out: only Golem tokens carry it, the set's
   // two and since issue #5382 the earlier sets' seven.
@@ -105,8 +93,7 @@ export const FILTER_TAGS: readonly Tag[] = [
   // R5680001: the Miners, S #62 to #66 Miner mk1 to mk5, and the Stinkyscape++ set's six since it ships (R5677000).
   "Miner",
   // R5865100, R7758000: the Vainglorious set's since it ships (R8144000): its Items and their five kinds, its
-  // Heroes and their Disciples, its Traces and its Roll Locks. "Minion" is left out: only the lanes' four
-  // Minion tokens carry it.
+  // Heroes and their Disciples, and its Traces.
   "Item",
   "Defense-Item",
   "Power-Item",
@@ -116,7 +103,6 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Heroic",
   "Disciple",
   "Trace",
-  "Roll-Lock",
 ];
 
 /** R4596000: the Infinite Assault's tags, its eight doctrines then its Commanders' (docs/infinite-assault.md IA11). */
@@ -124,14 +110,13 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
 
 /**
  * The almanac's tag chips (R630): the deck builder's, then the tags no deckable card carries: "Prime" (R1421),
- * "AI", "Other-Origins" (Classic+ #32.1 to #32.3, R1837000), "War Doctrine" (#137.1 to #137.4, R1883000),
- * "Starship" (the Dormant Starship, which only a rule makes, R3038000), "Automa-ζ"
- * (Stinkyscape+'s five Automa-ζ tokens, R3572000), the Infinite Assault's eight doctrines and "Commander"
+ * "AI", "Other-Origins" (Classic+ #32.1 to #32.3, R1837000), "Starship" (the Dormant Starship, which only a
+ * rule makes, R3038000), the Infinite Assault's eight doctrines and "Commander"
  * (R4596000: a single-player set's, which no deck holds, R1846001), "Golem" (Felinors vs Humans #100.1 and
  * #100.2, tokens both, R5235002, and the earlier sets' Golem tokens, R5382000) and "Token".
  * Every tag a catalog card carries.
  */
-export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Minion", "Token"];
+export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Token"];
 
 /** R1381: the tags of `order` a card of a shipped set carries (R1420), in order; Glitch lends none (R674). `shows`
  *  picks the sets that lend theirs: the almanac's are every set it shows (R5131000). */
@@ -152,11 +137,14 @@ export const DECK_CHIP_TAGS: readonly Tag[] = shippedTags(FILTER_TAGS, BUNDLED);
 /** R1381, R5131000: the almanac's tag chips, the tags of the cards it shows, the Infinite Assault's among them. */
 export const ALMANAC_CHIP_TAGS: readonly Tag[] = shippedTags(ALMANAC_TAGS, BUNDLED, almanacShows);
 
+/** R8851002: the almanac's tag chips with its Infinite Assault switch off: the tags of the cards of the sets that ship. */
+export const ALMANAC_SHIPPED_CHIP_TAGS: readonly Tag[] = shippedTags(ALMANAC_TAGS, BUNDLED);
+
 /** The sets a deck may draw on (R380: one format, every set that ships, R1380), in catalog order. */
 export const FILTER_SETS: readonly SetName[] = SHIPPED_SETS;
 
 /** R5131000: the almanac's set chips, the sets it shows: `FILTER_SETS`, then the Infinite Assault's. */
-export { ALMANAC_SETS };
+export { ALMANAC_SETS, almanacSets };
 
 export const FILTER_RARITIES: readonly Rarity[] = ["Common", "Rare", "Epic", "Legendary", "Mythic"];
 
@@ -258,10 +246,8 @@ export function tileCost(cost: CardCost | undefined): string {
   return cost === undefined ? "" : String(printedPrice(cost));
 }
 
-/** R711000: a card's words as a reader with a card table reads them (none for English). Read at each
- *  call, never cached across a language switch. */
-function readerWords(def: CardDef): string[] {
-  const terms = readerTerms();
+/** R711000: a card's words as a reader with a card table reads them (`terms` is `readerTerms()`; none for English). */
+function readerWords(def: CardDef, terms: ChineseTerms | undefined): string[] {
   if (terms === undefined) return [];
   const read = chineseDef(def);
   return [
@@ -279,10 +265,18 @@ function keywordKindsOf(def: CardDef): KeywordKind[] {
   return [...def.base.keywords, ...def.radiant.keywords].map((keyword) => keyword.kind);
 }
 
+/** #8947: each definition's search text, and the reader's terms it was built with. A definition is never changed
+ *  in place, so only the reader's language and card tables can date the text. */
+const haystacks = new WeakMap<CardDef, { terms: ChineseTerms | undefined; text: string }>();
+
 /** Everything a search term may match, folded by `foldForSearch` (issue #5769). Fields are newline-separated,
- *  and a term never holds whitespace, so no term can match across two fields. */
+ *  and a term never holds whitespace, so no term can match across two fields. Kept per card, and built again
+ *  when `readerTerms()` answers otherwise: after a language switch, or once the tables arrive (R711000). */
 function haystackOf(def: CardDef): string {
-  return foldForSearch(
+  const terms = readerTerms();
+  const kept = haystacks.get(def);
+  if (kept !== undefined && kept.terms === terms) return kept.text;
+  const text = foldForSearch(
     [
       def.name,
       def.type,
@@ -292,9 +286,11 @@ function haystackOf(def: CardDef): string {
       fillParams(def, "base"),
       fillParams(def, "radiant"),
       ...keywordKindsOf(def),
-      ...readerWords(def),
+      ...readerWords(def, terms),
     ].join("\n"),
   );
+  haystacks.set(def, { terms, text });
+  return text;
 }
 
 /** Issue #4203: the stat term's grammar lives in the client's own constants (CLAUDE.md rule 9):
@@ -338,6 +334,14 @@ function statTermMatches(def: CardDef, term: string): boolean | null {
   );
 }
 
+/** A search's terms, folded as the text they are looked for in. A filter pass takes them once. */
+export function searchTerms(query: string): readonly string[] {
+  return foldForSearch(query)
+    .trim()
+    .split(/\s+/)
+    .filter((term) => term.length > 0);
+}
+
 /**
  * Every term has to occur, however its case, accents and apostrophes are typed (`foldForSearch`, issue
  * #5769), in the card's name, type, tags, rarity, either face's text or keywords, or, for a reader of
@@ -345,10 +349,10 @@ function statTermMatches(def: CardDef, term: string): boolean | null {
  * A stat term (issue #4203) matches the base face's stats instead, and never the text.
  */
 export function searchMatches(def: CardDef, query: string): boolean {
-  const terms = foldForSearch(query)
-    .trim()
-    .split(/\s+/)
-    .filter((term) => term.length > 0);
+  return termsMatch(def, searchTerms(query));
+}
+
+function termsMatch(def: CardDef, terms: readonly string[]): boolean {
   if (terms.length === 0) return true;
   const haystack = haystackOf(def);
   return terms.every((term) => {
@@ -361,9 +365,9 @@ export function searchMatches(def: CardDef, query: string): boolean {
  * Chips OR within a group and AND across groups, and an empty group is no constraint. An excluded
  * chip hides every card that matches it in its group, whatever the group's includes say (R5528000):
  * a card carrying one excluded tag or keyword among others is hidden. Ownership is `visiblePool`'s
- * job, not this function's.
+ * job, not this function's. `terms` is `searchTerms(filter.search)`, for a caller that filters many cards.
  */
-export function matchesFilter(def: CardDef, filter: PoolFilter): boolean {
+export function matchesFilter(def: CardDef, filter: PoolFilter, terms: readonly string[] = searchTerms(filter.search)): boolean {
   if (filter.excludedSets.has(def.set)) return false;
   if (filter.excludedCosts.has(costBucket(def.cost))) return false;
   if (filter.excludedTypes.has(def.type)) return false;
@@ -376,7 +380,7 @@ export function matchesFilter(def: CardDef, filter: PoolFilter): boolean {
   if (filter.tags.size > 0 && !def.tags.some((tag) => filter.tags.has(tag))) return false;
   if (filter.keywords.size > 0 && !keywordKindsOf(def).some((kind) => filter.keywords.has(kind))) return false;
   if (filter.rarities.size > 0 && !filter.rarities.has(def.rarity)) return false;
-  return searchMatches(def, filter.search);
+  return termsMatch(def, terms);
 }
 
 /** Never subtraction: `Infinity - Infinity` is NaN, and X costs are Infinity. */
@@ -386,14 +390,9 @@ function compareNumbers(left: number, right: number): number {
   return 0;
 }
 
-/** R711000: the language names are compared in: the reader's, or for English the browser's own
- *  (stats.tsx compares its names the same way). */
-function collationTag(locale: Locale): string | undefined {
-  return locale === DEFAULT_LOCALE ? undefined : locale;
-}
-
-function compareNames(left: CardDef, right: CardDef, locale: Locale): number {
-  return readerName(left).localeCompare(readerName(right), collationTag(locale), { sensitivity: "base" });
+/** R711000: `names` is `nameCollator`'s, taken once per sort (#8947). */
+function compareNames(left: CardDef, right: CardDef, names: Intl.Collator): number {
+  return names.compare(readerName(left), readerName(right));
 }
 
 /** Issue #3734: the position of the patch of `PATCH_LOG` that added each card, so a later patch is a larger number;
@@ -410,7 +409,7 @@ function comparePrimary(
   key: "cost" | "name" | "rarity" | "type" | "set" | "newest",
   left: CardDef,
   right: CardDef,
-  locale: Locale,
+  names: Intl.Collator,
 ): number {
   switch (key) {
     case "set":
@@ -421,7 +420,7 @@ function comparePrimary(
     case "cost":
       return compareNumbers(costOrder(left.cost), costOrder(right.cost));
     case "name":
-      return compareNames(left, right, locale);
+      return compareNames(left, right, names);
     case "rarity":
       return compareNumbers(RARITY_ORDER.indexOf(left.rarity), RARITY_ORDER.indexOf(right.rarity));
     case "type":
@@ -430,10 +429,10 @@ function comparePrimary(
 }
 
 /** Ties, always ascending whatever `dir` says: cost, then name, then the numeric catalog index. */
-function compareTies(left: CardDef, right: CardDef, locale: Locale): number {
+function compareTies(left: CardDef, right: CardDef, names: Intl.Collator): number {
   const byCost = compareNumbers(costOrder(left.cost), costOrder(right.cost));
   if (byCost !== 0) return byCost;
-  const byName = compareNames(left, right, locale);
+  const byName = compareNames(left, right, names);
   if (byName !== 0) return byName;
   // §5: `index` is "43" or "51.1", so it compares as a number.
   return compareNumbers(Number.parseFloat(left.index), Number.parseFloat(right.index));
@@ -452,6 +451,7 @@ export function sortPool(
   locale: Locale = getLocale(),
 ): string[] {
   const flip = sort.dir === "desc" ? -1 : 1;
+  const names = nameCollator(locale);
   return [...ids].sort((leftId, rightId) => {
     const left = catalog.cards[leftId];
     const right = catalog.cards[rightId];
@@ -469,7 +469,7 @@ export function sortPool(
         const byRate = compareNumbers(leftRate.winRate, rightRate.winRate) * flip;
         if (byRate !== 0) return byRate;
       }
-      return compareTies(left, right, locale);
+      return compareTies(left, right, names);
     }
 
     if (sort.key === "attack" || sort.key === "health") {
@@ -481,12 +481,12 @@ export function sortPool(
         const byStat = compareNumbers(leftStat, rightStat) * flip;
         if (byStat !== 0) return byStat;
       }
-      return compareTies(left, right, locale);
+      return compareTies(left, right, names);
     }
 
-    const primary = comparePrimary(sort.key, left, right, locale) * flip;
+    const primary = comparePrimary(sort.key, left, right, names) * flip;
     if (primary !== 0) return primary;
-    return compareTies(left, right, locale);
+    return compareTies(left, right, names);
   });
 }
 
@@ -505,10 +505,23 @@ export function visiblePool(
   return filteredAndSorted(poolFrom(catalog, filter.ownedOnly ? collection : null), catalog, filter, sort, winRates, locale);
 }
 
+/** R8851002: `filter` with the set and tag chips `sets` and `tags` no longer offer turned off, so none it cannot show
+ *  empties the grid. */
+export function keepOffered(filter: PoolFilter, sets: readonly SetName[], tags: readonly Tag[]): PoolFilter {
+  const kept = <T>(chosen: ReadonlySet<T>, offered: readonly T[]): ReadonlySet<T> => new Set(offered.filter((item) => chosen.has(item)));
+  return {
+    ...filter,
+    sets: kept(filter.sets, sets),
+    excludedSets: kept(filter.excludedSets, sets),
+    tags: kept(filter.tags, tags),
+    excludedTags: kept(filter.excludedTags, tags),
+  };
+}
+
 /**
  * What the almanac's grid shows (R630): every catalog card, tokens included, but Glitch (R674) and a set
- * not shipped (R1420) other than the Infinite Assault's (R5131000), filtered, then sorted. There is no
- * collection, so `filter.ownedOnly` is not read.
+ * not shipped (R1420) other than the Infinite Assault's (R5131000), which `assault` false leaves out too
+ * (R8851002), filtered, then sorted. There is no collection, so `filter.ownedOnly` is not read.
  */
 export function almanacPool(
   catalog: CatalogSnapshot,
@@ -516,8 +529,9 @@ export function almanacPool(
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
   locale: Locale = getLocale(),
+  assault = false,
 ): readonly string[] {
-  return filteredAndSorted(almanacShelf(catalog.cards), catalog, filter, sort, winRates, locale);
+  return filteredAndSorted(almanacShelf(catalog.cards, assault), catalog, filter, sort, winRates, locale);
 }
 
 /**
@@ -547,9 +561,10 @@ function filteredAndSorted(
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
   locale: Locale = getLocale(),
 ): readonly string[] {
+  const terms = searchTerms(filter.search);
   const kept = shelf.filter((id) => {
     const def = catalog.cards[id];
-    return def !== undefined && matchesFilter(def, filter);
+    return def !== undefined && matchesFilter(def, filter, terms);
   });
   return sortPool(kept, catalog, sort, winRates, locale);
 }
@@ -582,6 +597,7 @@ export function manaCurve(
  * order the player built it, never this.
  */
 export function deckListOrder(cardIds: readonly string[], catalog: CatalogSnapshot, locale: Locale = getLocale()): string[] {
+  const names = nameCollator(locale);
   return [...cardIds].sort((leftId, rightId) => {
     const left = catalog.cards[leftId];
     const right = catalog.cards[rightId];
@@ -592,7 +608,7 @@ export function deckListOrder(cardIds: readonly string[], catalog: CatalogSnapsh
     }
     const byCost = compareNumbers(costOrder(left.cost), costOrder(right.cost));
     if (byCost !== 0) return byCost;
-    const byName = compareNames(left, right, locale);
+    const byName = compareNames(left, right, names);
     if (byName !== 0) return byName;
     return leftId < rightId ? -1 : leftId > rightId ? 1 : 0;
   });

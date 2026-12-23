@@ -2,8 +2,8 @@
 //! Spell while a copier of it is in the seat's reach (C #57 Echo), the damage chain a Blood Bonder put a
 //! Unit in (S+ #7), and the lane of a Dormant card and of an animated card's home zone. Each part only
 //! when there is one, so every other position signs as before. R8786000 (#8786): which Unit a containment, a
-//! granted ability or a Heroic option went on, the tripwires, lane sigils and slash of the board, and (#8828)
-//! which backrow card a Radiant Silence made Vanilla.
+//! granted ability or a Heroic option went on, the tripwires, lane sigils and slash of the board, (#8828)
+//! which backrow card a Radiant Silence made Vanilla, and (#8725) an attack ramp a re-triggered Cry gave.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -466,6 +466,46 @@ fn r8786000_violas_four_options_sign_apart() {
 fn r8786000_yatess_flail_and_maw_sign_apart() {
     let root = holding(YATES, json!([]), json!([{ "def": VANILLA, "lane": 1 }]));
     assert_all_sign_apart(&["devastationFlail", "wolfsMaw"].map(|option| in_mode(&root, YATES, option)));
+}
+
+const REWIND: &str = "classic-054";
+
+/// R8786000 (#8725): C #54 Rewind runs a fielded Yates's Cry again, which records no Heroic option, so the
+/// Flail's ramp is all that tells its answer from the Maw's, which moves nothing here.
+#[test]
+fn r8786000_a_flail_from_a_triggered_cry_signs_apart_from_a_maw() {
+    let wall = json!([{ "def": VANILLA, "lane": 1, "statsOverride": { "attack": 0, "health": 40 } }]);
+    let root = holding(REWIND, json!([{ "def": YATES, "lane": 1 }]), wall);
+    let yates = unit_in(&root, AI, 1);
+    let wall = unit_in(&root, PlayerId::P2, 1);
+    let asked = aimed_at(&root, REWIND, &yates);
+    let answered_with = |option: &str| {
+        let answer = legal_actions(&asked, AI)
+            .into_iter()
+            .find(|action| matches!(action, ActionBody::Answer { .. }) && action_key(action).contains(option))
+            .unwrap_or_else(|| panic!("no {option} in {:?}", keys(&legal_actions(&asked, AI))));
+        step(&asked, &answer, 2)
+    };
+    let children = ["devastationFlail", "wolfsMaw"].map(answered_with);
+    let [flail, maw] = children
+        .each_ref()
+        .map(|state| find_instance(state, &yates).expect("Yates"));
+    assert!(flail.attack_ramp.is_some());
+    assert!(maw.attack_ramp.is_none());
+    assert_eq!(flail.heroic, maw.heroic, "a triggered Cry records no option");
+
+    let attacks_again = children.each_ref().map(|state| {
+        let attack = |state: &GameState| {
+            legal_actions(state, AI).into_iter().find(|action| {
+                matches!(action, ActionBody::Attack { attacker_id, target_id, .. }
+                    if *attacker_id == yates && *target_id == wall)
+            })
+        };
+        let first = attack(state).expect("Yates can attack the wall");
+        attack(&step(state, &first, 3)).is_some()
+    });
+    assert_eq!(attacks_again, [true, false], "only the ramp gives another attack");
+    assert_all_sign_apart(&children);
 }
 
 #[test]

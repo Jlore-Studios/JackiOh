@@ -1,5 +1,6 @@
 // `resume.ts` holds only page setup; worker-side logs name hidden AI cards (§9.9, R668; rule 7).
-// R768 keeps finished games for replay. Unavailable storage is no save; failed writes never end play.
+// R768 keeps finished games for replay. No IndexedDB is no save; one that fails to open or read says so
+// (R8807000); failed writes never end play.
 
 import type { PracticeReplay } from "../wire/generated/PracticeReplay.ts";
 import type { PracticeReplaySetup } from "../wire/generated/PracticeReplaySetup.ts";
@@ -11,6 +12,8 @@ export type { PracticeReplay, PracticeReplaySetup, PracticeSave };
 export type PracticeSaveStore = {
   /** Settles once the stored save is read; never rejects. */
   readonly ready: Promise<void>;
+  /** R8807000: once `ready`, whether storage was there but did not open or read, so an empty slot is not "no save". */
+  unread(): boolean;
   read(): PracticeSave | null;
   write(save: PracticeSave | null): void;
   /** R3476000: the run fight in progress, in its own slot. */
@@ -45,6 +48,7 @@ export function memorySaveStore(
   let kept = [...replays];
   return {
     ready: Promise.resolve(),
+    unread: () => false,
     read: () => save,
     write: (next) => {
       save = next;
@@ -135,6 +139,7 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
   let assaultFight: PracticeSave | null = null;
   let replays: PracticeReplay[] = [];
   let db: IDBDatabase | null = null;
+  let unread = false;
 
   async function boot(): Promise<void> {
     const open = factory.open(PRACTICE_SAVE_DB, 1);
@@ -153,6 +158,7 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
   }
 
   const ready = boot().catch(() => {
+    unread = true;
     db = null;
     save = null;
     runFight = null;
@@ -162,6 +168,7 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
 
   return {
     ready,
+    unread: () => unread,
     read: () => save,
     write(next) {
       save = next;

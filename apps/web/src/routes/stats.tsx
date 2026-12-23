@@ -123,6 +123,7 @@ import { TierChip, adjustedText, decisivenessText, tierRank } from "../stats/Tie
 import { cardTierFit } from "../stats/tierFit.ts";
 import { COST_X, TRAITS, TRAIT_LABELS, costBadge, matchesTraits, traitsOf } from "../stats/traits.ts";
 import { useVersionSnapshots } from "../stats/versionDefs.ts";
+import { VirtualGrid } from "../stats/VirtualGrid.tsx";
 import { VersionDrillDown, type VersionRead } from "../stats/VersionDrillDown.tsx";
 import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { StatsFace } from "../wire/generated/StatsFace.ts";
@@ -227,6 +228,11 @@ function tokensOf(def: CardDef): CardDef[] {
   return referencesOf(def).filter((named) => named.token);
 }
 
+/** R3887000: the catalog's definition of `id`, which its plain text prints, or null for an id it holds none of. */
+function catalogDefOf(id: string): CardDef | null {
+  return catalog()[id] ?? null;
+}
+
 /** R3887000: a card as plain text, or null for an id the catalog holds no card of. */
 function plainCardOf(id: string): ReactElement | null {
   const def = catalog()[id];
@@ -269,6 +275,105 @@ const StatsDrillDownTokenFace = memo(function StatsDrillDownTokenFace({ def }: {
     <span className="stats-drilldown-token-face">
       <CardFace face={face} layout="full" lazyArt />
     </span>
+  );
+});
+
+/**
+ * #8886: one row of the Cards table, redrawn only when its card, its figures or what the table shows changes, never
+ * for a keystroke that keeps it listed or for a card opened. It subscribes to the language itself (R711000).
+ */
+const CardTableRow = memo(function CardTableRow({
+  card,
+  columns,
+  showRanges,
+  tiers,
+  plain,
+  onOpen,
+}: {
+  card: CardRow;
+  columns: StatsColumns;
+  showRanges: boolean;
+  tiers: PublicStatsCardsResponse["tiers"];
+  plain: boolean;
+  onOpen: (id: string, opener: HTMLElement) => void;
+}): ReactElement {
+  useLocale();
+  const plainCard = plain ? plainCardOf(card.id) : null;
+  return (
+    <tr
+      className="stats-tr"
+      data-card-id={card.id}
+      onClick={(e) => onOpen(card.id, e.currentTarget)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(card.id, e.currentTarget);
+        }
+      }}
+    >
+      {columns.thumbnail && (
+        <td className="stats-td stats-td--thumb">
+          <span className="stats-card-thumb-badge" data-rarity={card.rarity}>
+            {costBadge(card)}
+          </span>
+        </td>
+      )}
+      <td className="stats-td stats-td--name">
+        {plainCard ?? <span className="stats-card-name-link">{shownName(card.id, card.name)}</span>}
+      </td>
+      {columns.games && <td className="stats-td">{formatNumber(card.games)}</td>}
+      <td className="stats-td">
+        <TierChip tier={card.hasEnoughGames ? card.tier : null} testid={statsTestid.tierCell} />
+        {showRanges && <TierFitText fit={cardTierFit(card, tiers)} />}
+      </td>
+      {/* R4084000: the bar lives in the Adjusted cell, sized by the adjusted rate on the same 0–100% scale the Win rate bar used. */}
+      <td className="stats-td" data-testid={statsTestid.adjustedCell}>
+        {card.hasEnoughGames && typeof card.adjustedWinRate === "number" ? (
+          <div className="stats-winrate-cell">
+            <span className="stats-winrate-text">{adjustedText(card.adjustedWinRate)}</span>
+            <div className="stats-confidence-bar">
+              <div className="stats-confidence-fill" style={{ width: `${Math.round(card.adjustedWinRate * 100)}%` }} />
+            </div>
+            {showRanges && (
+              <RangeText low={card.adjustedLow} high={card.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
+            )}
+          </div>
+        ) : (
+          "—"
+        )}
+      </td>
+      {columns.decisiveness && (
+        <td className="stats-td" data-testid={statsTestid.decisivenessCell}>
+          {card.hasEnoughGames ? (
+            decisivenessText(card.decisiveness)
+          ) : (
+            <span className="stats-not-enough">{t("not enough games")}</span>
+          )}
+        </td>
+      )}
+      {columns.winRate && (
+        <td className="stats-td stats-td--winrate">
+          {card.created === true ? (
+            "—"
+          ) : card.hasEnoughGames && card.winRate !== null ? (
+            <>
+              <span className="stats-winrate-text">{Math.round(card.winRate * 100)}%</span>
+              {showRanges && (
+                <RangeText low={card.winRateLow} high={card.winRateHigh} digits={WIN_RATE_RANGE_DIGITS} testid={statsTestid.winRateRange} />
+              )}
+            </>
+          ) : (
+            <span className="stats-not-enough">{t("not enough games")}</span>
+          )}
+        </td>
+      )}
+      <td className="stats-td" data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(card.id))}>
+        {competenceText(competenceOf(card.id))}
+      </td>
+      {columns.playRate && <td className="stats-td">{card.playRate === null ? "—" : `${Math.round(card.playRate * 100)}%`}</td>}
+    </tr>
   );
 });
 
@@ -1593,12 +1698,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownOpener = useRef<HTMLElement | null>(null);
   const drillDownOpen = Boolean(cardDrillDownId);
 
-  const openDrillDown = (id: string, opener: HTMLElement): void => {
+  // #8886: one function for the life of the page, so a memoized table row is not redrawn for a new one.
+  const openDrillDown = useCallback((id: string, opener: HTMLElement): void => {
     drillDownOpener.current = opener;
     setCardDrillDownId(id);
     setDrillDownVersion(null);
     setExtended(null);
-  };
+  }, []);
   // R4679001: an output row opens its card in the same dialog, its details shown. The row is gone with the panel, so
   // the focus moves to the Extended stats toggle, which the new card keeps, and still comes back to whatever opened
   // the dialog once it closes.
@@ -1764,17 +1870,20 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   );
 
   // R2089000, R4083000, R8229000: the Created cards as rows, `filteredCards` staying what Experimental reads.
-  const tokenRows = useMemo<CardRow[]>(
+  // #8886: built before they are filtered, so a keystroke keeps each row's object and redraws none that stays.
+  const createdRows = useMemo<CardRow[]>(
+    () => (cardStatsData?.created ?? []).map((card) => ({ ...card, winRate: null, playRate: null, created: true })),
+    [cardStatsData],
+  );
+  const tokenRows = useMemo(
     () =>
-      (cardStatsData?.created ?? [])
-        .filter(
-          (card) =>
-            matchesSearch(card, search) &&
-            (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)) &&
-            matchesTraits(card, traitFilter),
-        )
-        .map((card) => ({ ...card, winRate: null, playRate: null, created: true })),
-    [cardStatsData, search, keywordFilter, traitFilter],
+      createdRows.filter(
+        (card) =>
+          matchesSearch(card, search) &&
+          (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)) &&
+          matchesTraits(card, traitFilter),
+      ),
+    [createdRows, search, keywordFilter, traitFilter],
   );
   const listedCards = useMemo(
     () =>
@@ -1853,19 +1962,22 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     const read = readVersion(version);
     return read ? <StatsVersionGridFace def={read.def} /> : null;
   };
-  const versionPlainOf = (id: string): ReactNode => {
+  const versionDefOf = (id: string): CardDef | null => {
     const version = versionById.get(id);
     const read = version === undefined ? null : readVersion(version);
-    return read ? <PlainCard def={read.def} /> : null;
+    return read?.def ?? null;
   };
-  const openVersion = (id: string, opener: HTMLElement): void => {
-    const version = versionById.get(id);
-    if (version === undefined) return;
-    drillDownOpener.current = opener;
-    setCardDrillDownId(version.card);
-    setDrillDownVersion(version.first);
-    setExtended(null);
-  };
+  const openVersion = useCallback(
+    (id: string, opener: HTMLElement): void => {
+      const version = versionById.get(id);
+      if (version === undefined) return;
+      drillDownOpener.current = opener;
+      setCardDrillDownId(version.card);
+      setDrillDownVersion(version.first);
+      setExtended(null);
+    },
+    [versionById],
+  );
   // R4681001: a Hall of Fame entry side's face from its own catalog, as the drill-down draws it; the
   // version's name stands in for it until that catalog loads.
   const hallFaceOf = (version: PublicPlayVersion): ReactNode => {
@@ -2425,12 +2537,21 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             ) : listedCards.length === 0 ? (
               tokensEmpty
             ) : view === "grid" ? (
-              <ul className={`stats-grid${plain.shown ? " stats-grid--plain" : ""}`} data-testid={statsTestid.cardsGrid}>
-                {listedCards.map((card) => {
+              <VirtualGrid
+                keys={listedCards.map(rowKey)}
+                testid={statsTestid.cardsGrid}
+                plain={plain.shown}
+                ranges={showRanges}
+                holdOpen={drillDownOpen}
+                figures={`${locale}|${String(showRanges)}|${String(visibleCols.decisiveness)}|${String(visibleCols.winRate)}`}
+                dataOf={(at) => ({ "data-card-id": listedCards[at]?.id })}
+                render={(at) => {
+                  const card = listedCards[at];
+                  if (card === undefined) return null;
                   const plainCard = plain.shown ? plainCardOf(card.id) : null;
 
                   return (
-                    <li key={rowKey(card)} className="stats-grid-item" data-card-id={card.id}>
+                    <>
                       <button
                         type="button"
                         className={`stats-grid-card${plainCard === null ? "" : " stats-grid-card--plain"}`}
@@ -2441,12 +2562,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       </button>
                       <dl className="stats-grid-figures">
                         <dt>{t("Tier")}</dt>
-                        <dd>
+                        <dd data-figure="tier">
                           <TierChip tier={card.hasEnoughGames ? card.tier : null} testid={statsTestid.tierCell} />
                           {showRanges && <TierFitText fit={cardTierFit(card, tiers)} />}
                         </dd>
                         <dt>{t("Adjusted")}</dt>
-                        <dd>
+                        <dd data-figure="adjusted">
                           {card.hasEnoughGames ? adjustedText(card.adjustedWinRate) : "—"}
                           {showRanges && card.hasEnoughGames && (
                             <RangeText low={card.adjustedLow} high={card.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
@@ -2455,13 +2576,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         {visibleCols.decisiveness && (
                           <>
                             <dt>{t("Decisiveness")}</dt>
-                            <dd>{card.hasEnoughGames ? decisivenessText(card.decisiveness) : t("not enough games")}</dd>
+                            <dd data-figure="decisiveness">{card.hasEnoughGames ? decisivenessText(card.decisiveness) : t("not enough games")}</dd>
                           </>
                         )}
                         {visibleCols.winRate && (
                           <>
                             <dt>{t("Win rate")}</dt>
-                            <dd>
+                            <dd data-figure="winrate">
                               {card.created === true
                                 ? "—"
                                 : card.hasEnoughGames && card.winRate !== null
@@ -2481,10 +2602,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         <dt>{t("Games")}</dt>
                         <dd>{formatNumber(card.games)}</dd>
                       </dl>
-                    </li>
+                    </>
                   );
-                })}
-              </ul>
+                }}
+              />
             ) : (
               <TableScroll labeledBy="stats-tab-cards">
                 <table className="stats-table" data-testid={statsTestid.cardsTable}>
@@ -2628,91 +2749,17 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     </tr>
                   </thead>
                   <tbody>
-                    {listedCards.map((card) => {
-                      const plainCard = plain.shown ? plainCardOf(card.id) : null;
-                      return (
-                        <tr
-                          key={rowKey(card)}
-                          className="stats-tr"
-                          data-card-id={card.id}
-                          onClick={(e) => openDrillDown(card.id, e.currentTarget)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              openDrillDown(card.id, e.currentTarget);
-                            }
-                          }}
-                        >
-                          {visibleCols.thumbnail && (
-                            <td className="stats-td stats-td--thumb">
-                              <span className="stats-card-thumb-badge" data-rarity={card.rarity}>
-                                {costBadge(card)}
-                              </span>
-                            </td>
-                          )}
-                          <td className="stats-td stats-td--name">
-                            {plainCard ?? <span className="stats-card-name-link">{shownName(card.id, card.name)}</span>}
-                          </td>
-                          {visibleCols.games && <td className="stats-td">{formatNumber(card.games)}</td>}
-                          <td className="stats-td">
-                            <TierChip tier={card.hasEnoughGames ? card.tier : null} testid={statsTestid.tierCell} />
-                            {showRanges && <TierFitText fit={cardTierFit(card, tiers)} />}
-                          </td>
-                          {/* R4084000: the bar lives in the Adjusted cell, sized by the adjusted rate on the same 0–100% scale the Win rate bar used. */}
-                          <td className="stats-td" data-testid={statsTestid.adjustedCell}>
-                            {card.hasEnoughGames && typeof card.adjustedWinRate === "number" ? (
-                              <div className="stats-winrate-cell">
-                                <span className="stats-winrate-text">{adjustedText(card.adjustedWinRate)}</span>
-                                <div className="stats-confidence-bar">
-                                  <div
-                                    className="stats-confidence-fill"
-                                    style={{ width: `${Math.round(card.adjustedWinRate * 100)}%` }}
-                                  />
-                                </div>
-                                {showRanges && (
-                                  <RangeText low={card.adjustedLow} high={card.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
-                                )}
-                              </div>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          {visibleCols.decisiveness && (
-                            <td className="stats-td" data-testid={statsTestid.decisivenessCell}>
-                              {card.hasEnoughGames ? (
-                                decisivenessText(card.decisiveness)
-                              ) : (
-                                <span className="stats-not-enough">{t("not enough games")}</span>
-                              )}
-                            </td>
-                          )}
-                          {visibleCols.winRate && (
-                            <td className="stats-td stats-td--winrate">
-                              {card.created === true ? (
-                                "—"
-                              ) : card.hasEnoughGames && card.winRate !== null ? (
-                                <>
-                                  <span className="stats-winrate-text">{Math.round(card.winRate * 100)}%</span>
-                                  {showRanges && (
-                                    <RangeText low={card.winRateLow} high={card.winRateHigh} digits={WIN_RATE_RANGE_DIGITS} testid={statsTestid.winRateRange} />
-                                  )}
-                                </>
-                              ) : (
-                                <span className="stats-not-enough">{t("not enough games")}</span>
-                              )}
-                            </td>
-                          )}
-                          <td className="stats-td" data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(card.id))}>
-                            {competenceText(competenceOf(card.id))}
-                          </td>
-                          {visibleCols.playRate && (
-                            <td className="stats-td">{card.playRate === null ? "—" : `${Math.round(card.playRate * 100)}%`}</td>
-                          )}
-                        </tr>
-                      );
-                    })}
+                    {listedCards.map((card) => (
+                      <CardTableRow
+                        key={rowKey(card)}
+                        card={card}
+                        columns={visibleCols}
+                        showRanges={showRanges}
+                        tiers={tiers}
+                        plain={plain.shown}
+                        onOpen={openDrillDown}
+                      />
+                    ))}
                   </tbody>
                 </table>
               </TableScroll>
@@ -3065,12 +3112,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     labeledBy="stats-tab-experimental"
                     nameOf={shownName}
                     faceOf={versionFaceOf}
-                    plainCardOf={plain.shown ? versionPlainOf : undefined}
+                    plainDefOf={plain.shown ? versionDefOf : undefined}
                     visibleThumbnail={visibleCols.thumbnail}
                     visibleGames={visibleCols.games}
                     visiblePlayRate={visibleCols.playRate}
                     onOpen={openVersion}
                     onNeed={needSnapshot}
+                    holdOpen={drillDownOpen}
                   />
                 ) : (
                   <RunningPanel
@@ -3084,11 +3132,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     labeledBy="stats-tab-experimental"
                     nameOf={shownName}
                     faceOf={gridFaceOf}
-                    plainCardOf={plain.shown ? plainCardOf : undefined}
+                    plainDefOf={plain.shown ? catalogDefOf : undefined}
                     visibleThumbnail={visibleCols.thumbnail}
                     visibleGames={visibleCols.games}
                     visiblePlayRate={visibleCols.playRate}
-                    onOpen={(id, opener) => openDrillDown(id, opener)}
+                    onOpen={openDrillDown}
+                    holdOpen={drillDownOpen}
                   />
                 )}
               </>

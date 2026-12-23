@@ -36,6 +36,10 @@ created?: true,
  */
 createdBy?: string, 
 /**
+ * R8748000: `CardView.maker`.
+ */
+maker?: string, 
+/**
  * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
  */
 evolved?: true, 

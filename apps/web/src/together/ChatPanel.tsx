@@ -4,7 +4,8 @@
 // holds that read until it shows (R3205000). Rule 7: `CHAT_MAX_CHARS` and no empty send are UX; what a
 // message may say, the rate and the word filter are the server's. A message is drawn as text, never as
 // markup. R3221000: a modal sheet (Escape, Back, ✕), focus in the box; R3732002: from the friends drawer or
-// page, the Dialog's drawer instead (`drawer`).
+// page, the Dialog's drawer instead (`drawer`). A new message scrolls into view only for a reader at the
+// list's end (#8887); the player's own send always does.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 
@@ -18,7 +19,7 @@ import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate } from "../net/navigate.ts";
 import { findRoomLinkInText } from "../net/roomLink.ts";
 import { getChat, reportMessage, sendChat, type ChatMessage, type PlayerRef } from "../net/social.ts";
-import { CHAT_EARLIER_EDGE_PX } from "./config.ts";
+import { CHAT_EARLIER_EDGE_PX, CHAT_PIN_TOLERANCE_PX } from "./config.ts";
 import { onChatPush, useSocialReads } from "./socialPoll.ts";
 import { chatTestid } from "./testids.ts";
 import { Named } from "./words.tsx";
@@ -35,9 +36,13 @@ const REPORT_WORDS: Readonly<Record<ReportReason, string>> = {
   other: "Something else",
 };
 
+/** R8893000: the time alone for a message of today by the reader's own calendar, else its date and time. */
 function sentAt(iso: string): string {
   const at = Date.parse(iso);
-  return Number.isFinite(at) ? formatDateTime(at, { timeStyle: "short" }) : "";
+  if (!Number.isFinite(at)) return "";
+  // `toDateString` is the local year, month and day.
+  const today = new Date(at).toDateString() === new Date().toDateString();
+  return formatDateTime(at, today ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** By time sent, then id, so two reads draw alike. */
@@ -90,8 +95,13 @@ export function ChatPanel({
     latestHeld.current = messages;
   }, [messages]);
   const input = useRef<HTMLInputElement>(null);
-  /** #4444: the gap above the oldest message when an earlier page was asked for. */
+  /** #4444: the gap above the oldest message when an earlier page answered. */
   const anchor = useRef<number | null>(null);
+  /**
+   * #8887: the reader is at the list's end, as of the last scroll. Never measured when a message arrives:
+   * by then the new row is in `scrollHeight`, and a reader at the end would measure as scrolled up.
+   */
+  const pinned = useRef(true);
   /** The poll's read, for Try again to make at once (#1898). */
   const readNow = useRef<() => void>(() => undefined);
   const sendCount = useRef(0);
@@ -139,6 +149,8 @@ export function ChatPanel({
             setMessages((held) => mergeMessages(held, fresh));
             if (wasFirst) setEarlier(page.nextCursor);
           } else {
+            // #8887: the rows being read are gone, so there is no place to keep.
+            pinned.current = true;
             setMessages([...fresh].sort(byTime));
             setEarlier(page.nextCursor);
           }
@@ -189,9 +201,10 @@ export function ChatPanel({
 
   const newest = messages.at(-1)?.id ?? null;
   const newestSend = outgoing.at(-1)?.key ?? null;
-  useEffect(() => {
+  // #8887: a layout effect, so no scroll event can measure the taller list before it has scrolled.
+  useLayoutEffect(() => {
     const box = list.current;
-    if (box !== null) box.scrollTop = box.scrollHeight;
+    if (pinned.current && box !== null) box.scrollTop = box.scrollHeight;
   }, [newest, newestSend]);
 
   // #4444: an earlier page keeps the oldest message where it was.
@@ -205,20 +218,20 @@ export function ChatPanel({
 
   const loadEarlier = useCallback((): void => {
     if (earlier === null || loadingEarlier) return;
-    const box = list.current;
-    if (box !== null) anchor.current = box.scrollHeight - box.scrollTop;
     setLoadingEarlier(true);
     setError(null);
     attempt(() => getChat(friendId, earlier))
       .then(
         (page) => {
+          // #8887: measured now, not when asked: a newest-page read that answered during the load
+          // would use the gap up early.
+          const box = list.current;
+          if (box !== null) anchor.current = box.scrollHeight - box.scrollTop;
           setMessages((held) => mergeMessages(held, page.messages));
           setEarlier(page.nextCursor);
           setError(null);
         },
         (cause: unknown) => {
-          // The page never arrived: a later read must not apply this gap as a scroll jump.
-          anchor.current = null;
           setError(messageOf(cause));
         },
       )
@@ -254,6 +267,8 @@ export function ChatPanel({
     const entry: Outgoing = { key: `send-${String(sendCount.current)}`, body, state: "sending" };
     setOutgoing((sends) => [...sends, entry]);
     setDraft("");
+    // #8887: a player's own send shows, wherever they were reading.
+    pinned.current = true;
     input.current?.focus({ preventScroll: true });
     dispatch(entry.key, body);
   };
@@ -306,7 +321,10 @@ export function ChatPanel({
         ref={list}
         aria-live="polite"
         onScroll={() => {
-          if (list.current !== null && list.current.scrollTop <= CHAT_EARLIER_EDGE_PX) loadEarlier();
+          const box = list.current;
+          if (box === null) return;
+          pinned.current = box.scrollHeight - box.scrollTop - box.clientHeight <= CHAT_PIN_TOLERANCE_PX;
+          if (box.scrollTop <= CHAT_EARLIER_EDGE_PX) loadEarlier();
         }}
       >
         {earlier !== null ? (

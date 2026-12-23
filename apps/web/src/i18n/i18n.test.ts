@@ -47,6 +47,7 @@ import {
   getLocaleSwitch,
   initLocale,
   isLocaleUnsaved,
+  nameCollator,
   resetLocale,
   resetLocaleForTests,
   retryLocalePersist,
@@ -296,6 +297,22 @@ describe("R711000 internationalisation and reader language", () => {
       Object.defineProperty(Intl, "NumberFormat", { value: RealNumberFormat, configurable: true, writable: true });
       Object.defineProperty(Intl, "DateTimeFormat", { value: RealDateTimeFormat, configurable: true, writable: true });
     }
+  });
+
+  it("R711000 nameCollator keeps one collator per locale and follows its argument, not the language in force", async () => {
+    const english = nameCollator("en");
+    const chinese = nameCollator("zh-CN");
+    expect(chinese).not.toBe(english);
+    expect(nameCollator("en")).toBe(english);
+    expect(nameCollator("zh-CN")).toBe(chinese);
+    expect(nameCollator()).toBe(english);
+    expect(english.resolvedOptions()).toEqual(new Intl.Collator(undefined, { sensitivity: "base" }).resolvedOptions());
+    expect(chinese.resolvedOptions().locale).toBe("zh-CN");
+    expect(chinese.resolvedOptions().sensitivity).toBe("base");
+
+    await setLocale("zh-CN");
+    expect(nameCollator()).toBe(chinese);
+    expect(nameCollator("en")).toBe(english);
   });
 
   it("R711000 reuses one PluralRules, NumberFormat and DateTimeFormat per locale and options shape", async () => {

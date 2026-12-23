@@ -487,6 +487,91 @@ describe("R4619000 Back closes a replay open on /replays", () => {
   });
 });
 
+describe("R768000 leaving a replay returns to the list where it was left", () => {
+  /** The list's scrolling box: a new element each time the list is drawn again. */
+  function box(): HTMLElement {
+    const found = screen.getByTestId(replaysTestid.root).querySelector<HTMLElement>(".one-screen__body");
+    if (found === null) throw new Error("the list has no scrolling box");
+    return found;
+  }
+
+  async function watch(rowId: string): Promise<void> {
+    fireEvent.click(within(await screen.findByTestId(rowId)).getByRole("button", { name: "Watch" }));
+    const player = await screen.findByTestId(replayTestid.player);
+    await waitFor(() => expect(player).toHaveAttribute("data-step", "0"));
+  }
+
+  const arrow = (): void => {
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+  };
+
+  it("R768000 closing an online replay by its arrow puts the list back where it was, the older games still listed", async () => {
+    signIn();
+    serveSteps();
+    vi.mocked(getReplays)
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: "0_m-1" })
+      .mockResolvedValueOnce({ replays: [listing({ matchId: "m-older" })], nextBefore: null });
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-1"));
+    fireEvent.click(screen.getByTestId(replaysTestid.more));
+    await screen.findByTestId(replaysTestid.online("m-older"));
+    box().scrollTop = 400;
+
+    await watch(replaysTestid.online("m-older"));
+    arrow();
+    expect(screen.getByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
+    expect(screen.getByTestId(replaysTestid.online("m-older"))).toBeInTheDocument();
+    expect(box().scrollTop).toBe(400);
+    expect(getReplays).toHaveBeenCalledTimes(2);
+  });
+
+  it("R768000 closing a practice replay by its arrow or by Back puts the list back where it was", async () => {
+    arriveFromPlay();
+    renderRoute(await storeWithGame());
+    await screen.findByTestId(replaysTestid.practice(1));
+    box().scrollTop = 250;
+    await watch(replaysTestid.practice(1));
+    arrow();
+    expect(box().scrollTop).toBe(250);
+
+    box().scrollTop = 120;
+    await watch(replaysTestid.practice(1));
+    await pressBack();
+    expect(screen.getByTestId(replaysTestid.practice(1))).toBeInTheDocument();
+    expect(box().scrollTop).toBe(120);
+  });
+
+  it("R768000 in a short window the page's own scroll is put back", async () => {
+    renderRoute(await storeWithGame());
+    await screen.findByTestId(replaysTestid.practice(1));
+    vi.stubGlobal("scrollY", 600);
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    try {
+      await watch(replaysTestid.practice(1));
+      vi.stubGlobal("scrollY", 0);
+      arrow();
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 600);
+    } finally {
+      scrollTo.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("R768000 a fresh /replays starts at the top", async () => {
+    const saves = await storeWithGame();
+    renderRoute(saves);
+    await screen.findByTestId(replaysTestid.practice(1));
+    box().scrollTop = 300;
+    await watch(replaysTestid.practice(1));
+    arrow();
+    cleanup();
+
+    renderRoute(saves);
+    await screen.findByTestId(replaysTestid.practice(1));
+    expect(box().scrollTop).toBe(0);
+  });
+});
+
 describe("R970000 /replays and the consent screen", () => {
   it("R970000 an account that owes the terms sees the practice half, and its online half only once it agrees", async () => {
     signIn({ termsOwed: true });
@@ -775,6 +860,19 @@ describe("R1141000 Open replay JSON", () => {
     expect(screen.queryByTestId(replaysTestid.openFailed)).toBeNull();
     // The input was emptied, so the same file can be chosen again.
     expect(screen.getByTestId<HTMLInputElement>(replaysTestid.openFile).value).toBe("");
+  });
+
+  it("R768000 a replay opened from a file returns to the same place in the list", async () => {
+    const input = await openInput();
+    const box = (): HTMLElement | null => screen.getByTestId(replaysTestid.root).querySelector<HTMLElement>(".one-screen__body");
+    const before = box();
+    if (before === null) throw new Error("the list has no scrolling box");
+    before.scrollTop = 300;
+    choose(input, await downloaded());
+    await screen.findByTestId(replayTestid.player);
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    expect(box()).not.toBe(before);
+    expect(box()?.scrollTop).toBe(300);
   });
 
   it("R3976000 a downloaded file draws the portraits it holds, and a file without them draws vanilla", async () => {

@@ -157,6 +157,18 @@ describe("B37 with a Worker constructor, the host is a module worker", () => {
     unloaded.dispose();
   });
 
+  it("R8807000 a worker that never starts fails a resume unmarked", async () => {
+    vi.stubGlobal("Worker", SpyWorker);
+    const host = createPracticeHost();
+    const first = host.request({ type: "resume", config: CONFIG });
+    await flush();
+    onlyWorker().onerror?.({ preventDefault() {} });
+    // Exactly these fields: no `refused`, so the page keeps the game.
+    await expect(first).resolves.toStrictEqual({ id: expect.any(Number), type: "failed", message: expect.any(String) });
+    await expect(host.request({ type: "resume", config: CONFIG })).resolves.not.toHaveProperty("refused");
+    host.dispose();
+  });
+
   it("B37 dispose terminates the worker", () => {
     vi.stubGlobal("Worker", SpyWorker);
     const host = createPracticeHost();

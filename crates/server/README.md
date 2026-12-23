@@ -218,7 +218,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET` | `/api/username/preview?name=…` | active | the exact username a save would give, tag included, or why it is refused (R1432–R1435) |
 | `PUT` | `/api/username` | active | save the previewed username: 200 `{ username }`; saving the name the caller already has writes nothing and answers 200 `{ username, preview }`, `preview` the cooldown verdict while the clock runs and the unchanged one otherwise; 409 with a fresh preview when the outcome changed or the cooldown blocks a new name (R1434, R1435) |
 | `POST` | `/api/username/skip` | active | answer the username prompt by keeping `Player#n` (R1435) |
-| `DELETE` | `/api/account` | user | delete the caller's account and every row only it owns; 409 in a live match, series, co-op match or running daily game (each past its deadline lost on time first, R3727008) |
+| `DELETE` | `/api/account` | user | delete the caller's account and every row only it owns; 409 in a live match, series, co-op match or running daily game (each past its deadline lost on time first, R3727008), or while its bot is in a running arena or qualifier game (R8923000) |
 | `POST` | `/api/account/bots` | active | `{ name, scopes, expiresInDays }`: mints a bot token, 201 `{ token, bot }`, the token's only showing; 409 while `BOT_API_LIVE` is false or at `BOT_TOKENS_MAX` live tokens, 403 `email_unverified` or `forbidden` (younger than `BOT_ACCOUNT_MIN_AGE_DAYS`), 400 for a bad name, scope or life (R7858003) |
 | `GET` | `/api/account/bots` | active | `{ bots }`: every token of the account, newest first, never its hash (R7858003) |
 | `DELETE` | `/api/account/bots/:id` | active | revokes a token, again harmlessly; 404 for one the account lacks (R7858003) |
@@ -295,7 +295,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET` | `/api/admin/matches/:matchId` | active | `?seat=p1\|p2` (the home seat, R677): a 1v1 match held in memory as a watcher of that seat sees it (R6024000): `{ matchId, seat, finished, behindMs, view }`, `view` the seat's newest `view_for` at least `SPECTATE_DELAY_MS` old (its hand, none of the other's), `behindMs` how long ago its state was reached, both `null` before one is that old. Adds no watcher. 400 for another `seat`, 404 for a match not held (a co-op one included), 403 to a dev seated in it. A 200 writes one audit row a dev, match, seat and `ADMIN_GAME_AUDIT_WINDOW_MS` |
 | `GET` | `/api/admin/replays/:matchId` | active | `?seat=p1\|p2&from=&count=`: the `ReplaySteps` page a seat holder of the finished 1v1 match reads from its own seat (`GET /api/replays/:matchId`), for any match whose log is kept (R6024000), under the same limit and fold pool. 404 unknown, 404 naming the 1v1-only scope for a co-op id, 409 live, 410 `expired`, `replay_unavailable`, 403 to a dev seated in it; the audit row as above |
 | `GET` | `/api/admin/duos/matches/:matchId` | active | `?seat=a1\|a2\|b1\|b2` (the person's seat): a co-op game held in memory as a watcher of that seat sees it (R7676000): `{ matchId, seat, finished, behindMs, view }`, `view` the seat's newest recorded view at least `SPECTATE_DELAY_MS` old (its duel and its teammate's in full), `behindMs` how long ago its state was reached, both `null` before one is that old. Adds no watcher. 400 for another `seat`, 404 for a match not held and for an AI-team seat, 403 to a dev seated in it; the audit row as above |
-| `GET` | `/api/admin/duos/replays/:matchId` | active | `?seat=a1\|a2\|b1\|b2&from=&count=`: the page of the finished co-op match's replay from the person's seat, folded as the players read it (`GET /api/duos/matches/:matchId/replay`), `{ matchId, seat, from, steps, total }` (R7676001), under the same limit and fold pool. 404 unknown, 409 live, 410 `expired`, `replay_unavailable`, 403 to a dev seated in it; the audit row as above |
+| `GET` | `/api/admin/duos/replays/:matchId` | active | `?seat=a1\|a2\|b1\|b2&from=&count=`: the page of the finished co-op match's replay from the person's seat, folded as the players read it (`GET /api/duos/matches/:matchId/replay`), `{ matchId, seat, seats, from, steps, total }`, `seats` the seats people held (R7676001), under the same limit and fold pool. 404 unknown, 409 live, 410 `expired`, `replay_unavailable`, 403 to a dev seated in it; the audit row as above |
 | `GET` | `/api/admin/stats/daily` | active | `?days=` (1 to `ADMIN_DAILY_DAYS_MAX`, the default; else 400): the stored figures of the last `days` UTC days, today included, `{ rows: [{ day, figures, builtAt, final }] }`, oldest first, no row for a day never built; `final` once the day is older than every day a build names (R6026000, [The dashboard's figures by day](#the-dashboards-figures-by-day-r6026000)) |
 | `POST` | `/api/admin/stats/daily/rebuild` | active | `{ day }` (`YYYY-MM-DD`, today back `ADMIN_DAILY_DAYS_MAX - 1` days; else 400): builds the day's figures again, a final day's too, `{ row }`, and an audit row with the figures before (`null` for a day never built) and after (R6026000) |
 | `POST` | `/api/dev/bar/:bar` | active | a dev tool: fills the caller's `card` or `cosmetic` token bar so it pays at once, a card token or the cosmetic token cycle's next step, the cosmetic bar to its current step's size (R1305000, R1305001, R2728000), every row reason `dev`, marked `dev`; 404 `no such bar` for any other `:bar`. 403 `forbidden` to any account that is not a dev account (R1310003) |
@@ -337,7 +337,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET`, `PUT` | `/api/stats/player` | active | the caller's own tracked statistics and privacy setting (R654); a PUT keeps only R1142000's summary inputs, for catalog cards (R1771000) |
 | `GET` | `/api/replays`, `/api/replays/:matchId` | active | the caller's finished matches whose log is kept, each with the opponent's `profileId` and `username` (R1436); one seat's steps of one (R768), or the sharer's seat's to a friend holding a share (§9.5), each page with both seats' frozen `loadouts` and the `cardLoadouts` of the cards its steps show (R1834003) and both seats' `portraits` (R3976000, `vanilla` before them); a page of a replay kept in memory waits for nothing, while an opening that is not kept folds its whole game behind `REPLAY_FOLDS_RUNNING_MAX` folds at once for the whole server (the co-op replays' too), a concurrent opening of the same match sharing that fold, and one that waits past `REPLAY_FOLD_WAIT_MS` is 429 `rate_limited` with `retryAfterMs` (`REPLAY_FOLD_RETRY_AFTER_MS`, R192, R3500000) |
 | `GET` | `/api/friends` | active | the caller's friends with their status (`offline`, `online`, `inMatch`), whether they may be watched and, `duos: true`, whether the game holding them is a co-op one (R2881000), for an offline friend `lastSeenAt` when presence kept a heartbeat, for a friend in a watchable 1v1 game its `turn`, for an online friend with an unstarted lobby with an empty seat its `lobbyCode` (R3732001), the requests in and out, and the players the caller blocks (§9.4), read in one transaction by a fixed number of set-based queries whatever the number of friends |
-| `GET` | `/api/friends/recent` | active | `{ recent: [{ profileId, username, playedAt }] }`: the opponents of the caller's games that were not ranked, read a page of `RECENT_OPPONENTS_SCAN` at a time for up to `RECENT_OPPONENTS_MAX_PAGES` pages (a room, lobby, challenge or daily game, never one the queue paired, so a ladder bot is never listed, R1452), newest first, at most `RECENT_OPPONENTS_MAX`, each once, leaving out the caller, friends and anyone a block stands between (R3732000) |
+| `GET` | `/api/friends/recent` | active | `{ recent: [{ profileId, username, playedAt }] }`: the opponents of the caller's games between people, unranked and with no seat a bot token drove (R8805000), read a page of `RECENT_OPPONENTS_SCAN` at a time for up to `RECENT_OPPONENTS_MAX_PAGES` pages, each seat looking no further than its newest `RECENT_OPPONENTS_LOOKBACK` finished matches (a room, lobby, challenge, daily or unranked queue game, never one the ranked queue paired, so a ladder bot is never listed, R1452), newest first, at most `RECENT_OPPONENTS_MAX`, each once, leaving out the caller, friends and anyone a block stands between (R3732000) |
 | `POST`, `DELETE` | `/api/friends/requests`, `/:id/accept`, `/:id/decline`, `/api/friends/requests/:id`, `/api/friends/:profileId` | active | a request by exact `name#tag` (an unknown name and a blocked pair answer the same 404; `self`, `already_friends`, `already_requested`, `friend_cap` are 409; past `FRIEND_REQUESTS_PER_HOUR` per account, `FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR` per address (R4008001), is 429; a mutual request is accepted at once), its answer or its cancel, and removing a friend (which deletes the replay shares between the two, either way, cancels every open challenge between them and frees its room (R1689000), and lets go a watch of either by the other) |
 | `POST`, `DELETE` | `/api/blocks`, `/api/blocks/:profileId` | active | block (removing the friendship, every request and every replay share either way, letting go a watch of either by the other, and muting the two's emotes in a live match between them, R1351000) and unblock |
 | `POST` | `/api/presence` | active | the heartbeat, which a client sends only after `PRESENCE_HEARTBEAT_MS` with no other signed-in request (R3210000); a friend reads as online for `PRESENCE_TTL_MS` after the last write; records nothing while the account owes the terms (R970002) |
@@ -511,7 +511,8 @@ standing lets it play; the socket's seat check asks with the match's mode, and p
 The qualifier and the Bot Arena (SPEC §9.14, #7861) are `bot_api/arena.rs`'s over `jackioh_shared::bot_arena`,
 their rows `bot_api/arena_store.rs`'s (`bot_arena_matches`, `bot_arena_tickets`, `bot_arena_ratings`,
 migration 0120; a ticket's `catalog_version`, migration 0123). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
-in-match flag (R7861010); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
+in-match flag (R7861010), so `DELETE /api/account` reads its live matches itself (`bot_arena_playing`,
+R8923000); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
 qualifier plays at `BOT_QUALIFY_STRENGTH` (`registry::bots_of`, R7861003). `conduct::reassess` moves a token on
 probation to good once `arena::judge_qualifier` finds it qualified (R7861000, R7861001). `arena::sweep` pairs the
 arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005),
@@ -934,7 +935,7 @@ target/release/jackioh-server timing-fit        # human think times and habits f
 ```
 
 Once a live match's result commits, the actor writes how it was played in one transaction
-(`actor::telemetry`): `action_timings` (each person's move, its think time from the push that made
+(`actor::telemetry`): `action_timings` (each person's move, and each bot token's marked `ai`, R8803000, its think time from the push that made
 it the seat's move, the clock left, the rank bucket), `emote_events` and `match_signals` (concedes,
 draws, rematches and timeouts), each keyed by match and seat with no profile id and no client grant
 (migration 0029). A failure is logged as `telemetry.write_failed` and the result stands.
@@ -1318,7 +1319,7 @@ series still makes its picks.
   are `BOT_COSMETIC_FITS` (`crates/shared/src/config.rs`), a row per account-age bucket, pasted from
   `cosmetics-fit` (below), else `BOT_COSMETIC_PRIOR`.
 - `jackioh-server cosmetics-fit` (`cli/cosmetics_fit.rs`, R1834006) reads the loadouts people's
-  seats froze over `BOT_COSMETIC_FIT_WINDOW_DAYS` (`matches.loadouts`, a bot's seat never one) and
+  seats froze over `BOT_COSMETIC_FIT_WINDOW_DAYS` (`matches.loadouts`, never a bot's seat or one a bot token drove, R8803000) and
   what each of those people owns, buckets them by account age (`BOT_COSMETIC_AGE_BUCKETS_DAYS`) and
   prints a `CosmeticFit` row for each bucket of at least `BOT_COSMETIC_FIT_MIN_SAMPLES` seats, to
   paste by hand into `BOT_COSMETIC_FITS` in `crates/shared/src/config.rs`, and a comment keeping the prior for the rest: each slot
@@ -1804,13 +1805,16 @@ R3727008). Both stores read an emptied seat back as `""` (`remove_daily_rows` em
 `tests/sql/53_daily_games.sql` checks the keys, the emptied seat and the running game's refusal.
 
 Migration 0101 only adds five indexes (#4712), for three reads that read rows they threw away, and the reaper
-gets a read of its own. `replays_list_with_modes` (`GET /api/replays`, `GET /api/friends/recent`) finds its page
+gets a read of its own. `replays_list_with_modes` (`GET /api/replays`) finds its page
 first, one arm per seat, each walking `matches_p1_over_ended_idx` or `matches_p2_over_ended_idx` (a seat, then
 the list's `order by`, partial on `status = 'over'`) in order, keeping the rows strictly below the page's
 keyset cursor (`ended_at`, then `id`) and stopping after `limit` rows, and joins
 only the page; it answers `ReplayListRow`, the seats, catalog version, ranked flag, portraits, result, log length
-and mode the two routes read, never a deck, board, loadout or win-rate snapshot (a change to that `order by`
-needs a migration that rebuilds both indexes). `results_record_for` (`GET /api/auth/me`) sums one count per seat,
+and mode the route reads, never a deck, board, loadout or win-rate snapshot (a change to that `order by`
+needs a migration that rebuilds both indexes). `replays_recent_people` (`GET /api/friends/recent`, R8805000)
+walks the same two indexes, each seat's arm taking at most its newest `RECENT_OPPONENTS_LOOKBACK` finished
+matches before it leaves out ranked games and those a bot token drove (`matches.loadouts`), so an account whose
+bot plays thousands of games costs a bounded read; `tests/store/admin_plans.rs` holds its generic plans. `results_record_for` (`GET /api/auth/me`) sums one count per seat,
 each read from `results_p1_record_idx` or `results_p2_record_idx` alone, the second leaving out a row that seats
 the player twice, as the `or` it replaces counted such a row once. `last_boards_sample_others` (every match
 start, R678) takes the boards from a random key on in profile order through `last_boards_server_sample_idx`,
@@ -1978,7 +1982,8 @@ runs every case against `Db::Fake` always and against `Db::Pg` when `DATABASE_UR
 what `tests/db/run.sh` sets, so a change to the store goes there. RLS and triggers are a property of
 real Postgres, so only the three Docker suites check them (CI's `db` job).
 `tests/store/stats_plans.rs` seeds the statistics' tables and holds each read's generic plan to its key (R5369000).
-`tests/store/admin_plans.rs` does the same for the dev dashboard's player search and an account's matches (R6080000).
+`tests/store/admin_plans.rs` does the same for the dev dashboard's player search and an account's matches (R6080000),
+and for Recently played's read (R8805000).
 `tests/store/notifications_plans.rs` does the same for a lobby's invitees (R5476000).
 
 `actor::perf` (#3429) plays random-policy matches at once through the actor on the in-memory store, on

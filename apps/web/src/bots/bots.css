@@ -56,6 +56,10 @@
   background: var(--bg-sunken);
   font-family: var(--font-mono);
   overflow-wrap: anywhere;
+  /* #8814: selectable under a coarse pointer too (#3260), one press taking it whole: the line a failed
+     copy shows asks for that. */
+  -webkit-user-select: all;
+  user-select: all;
 }
 
 .bots-signals {

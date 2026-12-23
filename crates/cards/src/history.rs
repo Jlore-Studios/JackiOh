@@ -3276,6 +3276,48 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:alternating-current-no-longer-pays-out-for-a-unit-that-can-t",
         alternating_current_before_8782,
     ),
+    // #8819 (R5865852).
+    (
+        crate::scripts::vainglorious::c072_ringo::ID,
+        "fragment:storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with",
+        crate::scripts::vainglorious::c072_ringo::script_before_8819,
+    ),
+    (
+        crate::scripts::vainglorious::c150_munion_seed::ID,
+        "fragment:a-buffed-munion-seed-grows-in-your-hand-by-the-number-on-its",
+        crate::scripts::vainglorious::c150_munion_seed::script_before_8906,
+    ),
+    // R767000: issue #8846.
+    (
+        crate::scripts::classic_plus::c065_5_mythic_grape::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::classic_plus::c065_5_mythic_grape::script_before_8846,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_8846,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_8846,
+    ),
+    (
+        crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::training_grounds::c049_reoccurring_dream::script_before_8846,
+    ),
+    (
+        crate::scripts::vainglorious::c078_1_blastcrystal_potion::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::vainglorious::c078_1_blastcrystal_potion::script_before_8846,
+    ),
+    (
+        crate::scripts::vainglorious::c106_lyra::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::vainglorious::c106_lyra::script_before_8846,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -5894,6 +5936,35 @@ mod tests {
         let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
         let kept: fn() -> CardScripts = alternating_current_before_8782;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    #[test]
+    fn r8906000_r767000_games_before_it_fold_munion_seed_under_the_kept_script() {
+        const KEY: &str = "fragment:a-buffed-munion-seed-grows-in-your-hand-by-the-number-on-its";
+        let id = crate::scripts::vainglorious::c150_munion_seed::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = crate::scripts::vainglorious::c150_munion_seed::script_before_8906;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         for version in &order[shipped_as..] {
             assert_ne!(

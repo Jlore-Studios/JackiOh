@@ -40,13 +40,13 @@ use crate::db::store::{
     MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
-    QueueReadout, RatedGameRow, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayRow,
-    ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
-    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
-    TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome,
-    UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats,
-    totals_read,
+    QueueReadout, RatedGameRow, RecentGame, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow,
+    ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season,
+    SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows,
+    StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait,
+    TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord,
+    UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable,
+    thin_stats, totals_read,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -1122,13 +1122,14 @@ pub fn seats_bump_epoch(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
     Ok(tables.seat_epoch)
 }
 
-/// [`remove_profile_rows`], first refusing a profile in a live co-op match, as Postgres (R1497000).
+/// [`remove_profile_rows`], first refusing a profile in a live co-op match or a live match's seat, as
+/// Postgres (R1497000, R8923000).
 pub fn profiles_remove(f: &mut FakeTx<'_>, profile_id: &str) -> Result<bool, StoreError> {
     call(f, "profiles.remove")?;
     let tables = f.tables();
     if tables.profiles.iter().any(|row| row.id == profile_id) {
         crate::duos::store::refuse_live_seat(&tables.duos, profile_id)?;
-        refuse_running_daily_seat(tables, profile_id)?;
+        refuse_live_match_seat(tables, profile_id)?;
     }
     Ok(remove_profile_rows(tables, profile_id))
 }
@@ -1337,7 +1338,8 @@ pub fn matches_create(f: &mut FakeTx<'_>, row: &MatchRow) -> Result<(), StoreErr
     Ok(())
 }
 
-/// R1834006: as `Tx::matches_loadout_samples` (ties on id), without bots' or deleted accounts' seats.
+/// R1834006: as `Tx::matches_loadout_samples` (ties on id), without bots', tokens' (R8803000) or deleted
+/// accounts' seats.
 pub fn matches_loadout_samples(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     call(f, "matches.loadoutSamples")?;
     let tables = f.tables();
@@ -1356,6 +1358,9 @@ pub fn matches_loadout_samples(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<Loa
             (&row.players.0, &row.decks.0, first),
             (&row.players.1, &row.decks.1, second),
         ] {
+            if loadout.automated {
+                continue;
+            }
             let Some(profile) = tables
                 .profiles
                 .iter()
@@ -1754,6 +1759,68 @@ fn replay_page_in(
             ReplayListRow::of(replay, mode)
         })
         .collect()
+}
+
+/// R8805000: as Postgres's read: each seat looks at its newest `lookback` finished matches below `before`,
+/// then drops those with no result or log, ranked ones and those a bot token drove a seat of.
+pub fn replays_recent_people(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    limit: i64,
+    lookback: i64,
+    before: Option<ReplayCursor>,
+) -> Result<Vec<RecentGame>, StoreError> {
+    call(f, "replays.recentPeople")?;
+    let tables: &FakeTables = f.tables();
+    let limit = usize::try_from(limit).unwrap_or(0);
+    let lookback = usize::try_from(lookback).unwrap_or(0);
+    let mut found: Vec<RecentGame> = Vec::new();
+    for first_seat in [true, false] {
+        let mut seat: Vec<(i64, &MatchRow)> = tables
+            .matches
+            .iter()
+            .filter(|row| row.status == MatchStatus::Finished)
+            .filter(|row| {
+                let held = if first_seat {
+                    &row.players.0
+                } else {
+                    &row.players.1
+                };
+                held == profile_id
+            })
+            .filter_map(|row| Some((row.finished_at?, row)))
+            .filter(|(ended_at, row)| {
+                before
+                    .as_ref()
+                    .is_none_or(|cursor| (*ended_at, row.id.as_str()) < (cursor.ended_at, cursor.id.as_str()))
+            })
+            .collect();
+        seat.sort_by(|a, b| (b.0, &b.1.id).cmp(&(a.0, &a.1.id)));
+        found.extend(
+            seat.into_iter()
+                .take(lookback)
+                .filter(|(_, row)| row.ranked != Some(true))
+                .filter(|(_, row)| {
+                    !row.loadouts
+                        .as_ref()
+                        .is_some_and(|(a, b)| a.automated || b.automated)
+                })
+                .filter(|(_, row)| replay_row_in(tables, row).is_some_and(|replay| replay.actions > 0))
+                .take(limit)
+                .map(|(ended_at, row)| RecentGame {
+                    id: row.id.clone(),
+                    opponent: if first_seat {
+                        row.players.1.clone()
+                    } else {
+                        row.players.0.clone()
+                    },
+                    ended_at,
+                }),
+        );
+    }
+    found.sort_by(|a, b| (b.ended_at, &b.id).cmp(&(a.ended_at, &a.id)));
+    found.truncate(limit);
+    Ok(found)
 }
 
 /// R6080000: `replays_list_with_modes` with the purged logs kept.
@@ -5356,20 +5423,16 @@ pub fn remove_daily_rows(daily: &mut DailyTables, profile_id: &str) {
     keep_only(&mut daily.push_subs, |row| row.profile_id != profile_id);
 }
 
-/// `matches_seats_filled_unless_over_check` (R3727008): a profile seated in a running daily game is not
-/// deleted, as its seat would empty mid-game.
-fn refuse_running_daily_seat(tables: &FakeTables, profile_id: &str) -> Result<(), StoreError> {
-    let running = tables.daily.games.iter().find(|row| {
-        (row.players.0 == profile_id || row.players.1 == profile_id)
-            && tables
-                .matches
-                .iter()
-                .any(|game| game.id == row.match_id && game.status != MatchStatus::Finished)
+/// `matches_seats_filled_unless_over_check` (R3727008, R8923000): a profile seated in a live match, a
+/// daily or a bot's arena game among them, is not deleted, as its seat would empty mid-game.
+fn refuse_live_match_seat(tables: &FakeTables, profile_id: &str) -> Result<(), StoreError> {
+    let live = tables.matches.iter().find(|row| {
+        row.status == MatchStatus::Live && (row.players.0 == profile_id || row.players.1 == profile_id)
     });
-    match running {
+    match live {
         Some(row) => Err(StoreError::from(format!(
-            "matches_seats_filled_unless_over_check: profile {profile_id} holds a seat in running daily game {}",
-            row.match_id
+            "matches_seats_filled_unless_over_check: profile {profile_id} holds a seat in live match {}",
+            row.id
         ))),
         None => Ok(()),
     }

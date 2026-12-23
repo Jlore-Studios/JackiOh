@@ -3,7 +3,7 @@
 // only hides tiles. Pure; the route holds the state, so it survives a switch of tab.
 
 import { COSMETIC_RARITIES, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
-import { DEFAULT_LOCALE, getLocale, t } from "../i18n/i18n.ts";
+import { nameCollator, t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import type { Ownership } from "../game/deckbuilder/filters.ts";
 import type { AccountTile } from "./collection.ts";
@@ -39,7 +39,6 @@ export function cosmeticsFiltersOn(browse: CosmeticsBrowse): number {
  */
 export function browseTiles(tiles: readonly AccountTile[], browse: CosmeticsBrowse): AccountTile[] {
   const words = foldForSearch(browse.search.trim()).split(/\s+/u).filter((word) => word.length > 0);
-  const locale = getLocale();
   const kept = tiles.filter(({ cosmetic, owned }) => {
     if (browse.rarities.size > 0 && !browse.rarities.has(cosmetic.rarity)) return false;
     if (browse.ownership !== "all" && owned !== (browse.ownership === "owned")) return false;
@@ -48,15 +47,14 @@ export function browseTiles(tiles: readonly AccountTile[], browse: CosmeticsBrow
   });
   if (browse.sort === "registry") return kept;
   const order = (tile: AccountTile): number => COSMETIC_RARITIES.indexOf(tile.cosmetic.rarity);
+  const names = nameCollator();
   return kept
     .map((tile, at) => ({ tile, at }))
     .sort((left, right) => {
       const byKey =
         browse.sort === "rarity"
           ? order(left.tile) - order(right.tile)
-          : t(left.tile.cosmetic.name).localeCompare(t(right.tile.cosmetic.name), locale === DEFAULT_LOCALE ? undefined : locale, {
-              sensitivity: "base",
-            });
+          : names.compare(t(left.tile.cosmetic.name), t(right.tile.cosmetic.name));
       return byKey !== 0 ? byKey : left.at - right.at;
     })
     .map(({ tile }) => tile);

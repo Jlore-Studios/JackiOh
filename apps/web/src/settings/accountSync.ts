@@ -1,6 +1,7 @@
-// Account/device settings sync (SPEC §9.1, §9.4; R321, R633, R634).
+// Account/device settings sync (SPEC §9.1, §9.4; R321, R633, R634, R8892000).
 // A per-group timestamp chooses the newer side without delaying the game; one request at a time,
-// and a failed request leaves device settings intact for a later retry.
+// and a failed request leaves device settings intact for a later retry. Every change made here is timed,
+// whether or not a sync is running.
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
@@ -106,9 +107,56 @@ function readClock(): Record<string, number> {
   );
 }
 
-function writeClock(clock: Record<string, number>): void {
+/** The page's clock, shared by every sync and the recorder, and mirrored to storage. */
+let clock: Record<string, number> = {};
+
+/** Takes storage's later times (another tab's) into the page's clock, but for the groups just `lowered`. */
+function mergeStoredClock(lowered?: ReadonlySet<string>): void {
+  for (const [id, at] of Object.entries(readClock())) {
+    if (!lowered?.has(id)) clock[id] = Math.max(at, clock[id] ?? 0);
+  }
+}
+
+function persist(lowered?: ReadonlySet<string>): void {
+  mergeStoredClock(lowered);
   // Unavailable storage leaves the in-memory clock.
   setStored(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify(clock));
+}
+
+/** True while an account value is applied to its store. */
+let adopting = false;
+
+/**
+ * R8892000: whether a store's notification is a change made here: not the account's copy being applied, nor
+ * another tab's write, which every store passes on from inside its `storage` listener.
+ */
+function isChangeHere(): boolean {
+  return !adopting && window.event?.type !== "storage";
+}
+
+/** The time a change takes: now, or just after any time already held for the group. */
+function stamp(id: string, now: number): void {
+  mergeStoredClock();
+  clock[id] = Math.max(now, (clock[id] ?? 0) + 1);
+  persist();
+}
+
+/** Syncs listening now. Each times the changes it hears, so the recorder leaves those to it. */
+let listeningSyncs = 0;
+
+/**
+ * R8892000: times each change made while no sync runs (signed out, or on a screen that holds none), so the next
+ * sync sends it. Held for the page's life (`App`); returns what stops it.
+ */
+export function recordSettingsChanges(now: () => number = Date.now): () => void {
+  const unsubscribes = SETTINGS_GROUPS.map((group) =>
+    group.subscribe(() => {
+      if (listeningSyncs === 0 && isChangeHere()) stamp(group.id, now());
+    }),
+  );
+  return () => {
+    for (const unsubscribe of unsubscribes) unsubscribe();
+  };
 }
 
 function sameValues(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
@@ -158,35 +206,21 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
   const groups = options.groups ?? SETTINGS_GROUPS;
   const now = options.now ?? Date.now;
   const debounceMs = options.debounceMs ?? SETTINGS_SYNC_DEBOUNCE_MS;
-  const clock = readClock();
+  mergeStoredClock();
 
   let stopped = false;
   let loaded = false;
-  /** Avoid restamping a group while applying its account value. */
-  let applying = false;
   const owed = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let running: Promise<void> | null = null;
   let again = false;
 
-  /** Clock entries intentionally lowered to the server's time. */
-  const lowered = new Set<string>();
-
-  /** Another tab's higher timestamp wins unless this sync lowered it. */
-  const persist = (): void => {
-    for (const [id, at] of Object.entries(readClock())) {
-      if (!lowered.has(id)) clock[id] = Math.max(at, clock[id] ?? 0);
-    }
-    lowered.clear();
-    writeClock(clock);
-  };
-
   const adopt = (group: SettingsGroup, held: PlayerSettingsGroup): void => {
-    applying = true;
+    adopting = true;
     try {
       group.apply(held.values);
     } finally {
-      applying = false;
+      adopting = false;
     }
     clock[group.id] = held.at;
     owed.delete(group.id);
@@ -224,6 +258,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     // Use the server's lower timestamp for unchanged values, or a fast device resends forever. A group
     // changed again while the request was out keeps its own time, or its next send would tie the
     // server's and be refused (R634: "with this device's values").
+    const lowered = new Set<string>();
     for (const [id, mine] of Object.entries(sent)) {
       const held = answer.groups[id];
       if (held !== undefined && held.at < mine.at && clock[id] === mine.at && sameValues(held.values, mine.values)) {
@@ -231,7 +266,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
         lowered.add(id);
       }
     }
-    persist();
+    // Another tab's higher time wins unless this sync has just lowered it.
+    persist(lowered);
     reconcile(answer);
     setState("saved");
   };
@@ -240,6 +276,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     setState("syncing");
     const copy = accountCopy(await options.api.load(options.token()));
     if (stopped) return;
+    // Another tab may have timed a change since this sync started.
+    mergeStoredClock();
     reconcile(copy);
     loaded = true;
     await send();
@@ -286,9 +324,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
   };
 
   const onChange = (id: string): void => {
-    if (applying || stopped) return;
-    clock[id] = Math.max(now(), (clock[id] ?? 0) + 1);
-    persist();
+    if (stopped || !isChangeHere()) return;
+    stamp(id, now());
     owed.add(id);
     // `reconcile` preserves changes made before the first load returns; once it has failed, this change
     // loads again (R634: the next change sends what is owed).
@@ -305,6 +342,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
       onChange(group.id);
     }),
   );
+  listeningSyncs += 1;
 
   const flushNow = (): void => {
     if (owed.size === 0 || !loaded) return;
@@ -335,7 +373,9 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
 
   return {
     stop: () => {
+      if (stopped) return;
       stopped = true;
+      listeningSyncs -= 1;
       clearTimer();
       for (const unsubscribe of unsubscribes) unsubscribe();
       document.removeEventListener("visibilitychange", onVisibility);
@@ -350,11 +390,23 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
 }
 
 
+/** One screen's place in the page's sync: how to read its token and api. */
+type Holder = { token: () => string; api: () => SettingsAccountApi };
+
+/**
+ * R8892000: the screens holding a sync, in the order they joined. Each request reads the last to join that is
+ * still mounted (one that has left holds a token nothing renews or clears), or, through the grace, the last to leave.
+ */
+type Places = { holders: Holder[]; left: Holder };
+
+function reader(places: Places): Holder {
+  return places.holders.at(-1) ?? places.left;
+}
+
 type Shared = {
   profileId: string;
   sync: SettingsAccountSync;
-  users: number;
-  setToken: (token: () => string) => void;
+  places: Places;
   stopTimer: ReturnType<typeof setTimeout> | null;
 };
 
@@ -367,34 +419,29 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
     activeSync = null;
     setState("signedOut");
   }
+  const holder: Holder = { token, api };
   if (shared === null) {
-    let readToken = token;
+    const places: Places = { holders: [holder], left: holder };
     const sync = startSettingsAccountSync({
-      token: () => readToken(),
+      token: () => reader(places).token(),
       api: {
-        load: (bearer) => api().load(bearer),
-        save: (bearer, groups) => api().save(bearer, groups),
+        load: (bearer) => reader(places).api().load(bearer),
+        save: (bearer, groups) => reader(places).api().save(bearer, groups),
       },
     });
-    shared = {
-      profileId,
-      users: 0,
-      sync,
-      setToken: (next) => {
-        readToken = next;
-      },
-      stopTimer: null,
-    };
+    shared = { profileId, sync, places, stopTimer: null };
     activeSync = sync;
+  } else {
+    shared.places.holders.push(holder);
   }
   const mine = shared;
   clearTimeout(mine.stopTimer ?? undefined);
   mine.stopTimer = null;
-  mine.users += 1;
-  mine.setToken(token);
   return () => {
-    mine.users -= 1;
-    if (mine.users > 0 || shared !== mine) return;
+    const { holders } = mine.places;
+    holders.splice(holders.indexOf(holder), 1);
+    mine.places.left = holder;
+    if (holders.length > 0 || shared !== mine) return;
     mine.stopTimer = setTimeout(() => {
       // A page gone by then has no listener left to remove; only a test file's jsdom can go first (#1969).
       // No screen holds `mine` here: `attach` clears this timer whenever one joins it.
@@ -409,8 +456,8 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
 
 /**
  * R634: while `account` is an active one, this screen holds a place in a page-wide sync, which `attach`
- * joins or starts for the profile. A renewed token and a new `api` reach it through its readers; another
- * profile restarts it.
+ * joins or starts for the profile. A renewed token and a new `api` reach it through the readers of a screen
+ * that is still mounted; another profile restarts it.
  */
 export function useAccountSync<Api>(
   account: Account,
@@ -446,6 +493,7 @@ export function __resetSettingsSyncForTests(): void {
   shared?.sync.stop();
   shared = null;
   activeSync = null;
+  clock = {};
   state = { phase: "signedOut" };
   stateListeners.clear();
 }

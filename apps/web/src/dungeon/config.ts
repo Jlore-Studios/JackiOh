@@ -1,6 +1,8 @@
 // The dungeon page's and device store's numbers (DR14 part D, #2705, rule 9). The run's own numbers
 // are `crates/run`'s, read through `wasm/index.ts`; the client states none of them.
 
+import { over } from "../breakpoints.ts";
+
 /** DR14: the player's unlocks and Embers on this device. */
 export const DUNGEON_PROGRESS_KEY = "jackioh.dungeon.progress";
 /** DR14: the run in progress as its `RunFile`, replayed on load (B19). */
@@ -37,3 +39,6 @@ export const DUNGEON_ELAPSED_START_MS = 0;
 
 /** B15: as `runDailySeed` reads it. */
 export const DUNGEON_DATE_FORMAT = "YYYY-MM-DD";
+
+/** #8946: the window the run's map draws its wide layout from; the wide map is 616 px at seven columns. */
+export const MAP_WIDE_QUERY = over("narrow");

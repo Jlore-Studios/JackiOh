@@ -1186,11 +1186,15 @@ pub const CHAT_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 pub const SHARED_REPLAYS_LIST_MAX: i64 = 50;
 /// R3732000: the most opponents `GET /api/friends/recent` lists, newest first: a screen of rows.
 pub const RECENT_OPPONENTS_MAX: usize = 20;
-/// R3732000: the newest games a page of `GET /api/friends/recent`'s read holds, ranked ones included (then left
-/// out).
+/// R3732000: the games a page of `GET /api/friends/recent`'s read holds, all of them games between people
+/// (R8805000).
 pub const RECENT_OPPONENTS_SCAN: i64 = 50;
 /// R3732000: the most such pages it reads.
 pub const RECENT_OPPONENTS_MAX_PAGES: usize = 4;
+/// R8805000: how far that read looks, in each seat's newest finished matches below its cursor, ranked and
+/// bot-driven ones included (then left out). A day of arena games (`BOT_ARENA_GAMES_PER_DAY`, the seat a
+/// coin) for the 90 days a match's moves are kept (`MATCH_ACTION_RETENTION_DAYS`) is about 9,000 a seat.
+pub const RECENT_OPPONENTS_LOOKBACK: i64 = 10_000;
 /// B58: how often an open chat panel rereads its conversation while the tab's `/ws/social` is down
 /// (R3214000).
 pub const CHAT_POLL_MS: i64 = 4_000;

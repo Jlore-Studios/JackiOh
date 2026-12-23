@@ -531,7 +531,8 @@ are one position). A position also holds the last Spell played while a card that
 in the seat's hand or graveyard, and each unit's Blood Bonder chain; its units' lanes include a Dormant card's
 lane and an animated card's home zone (R4808000). It holds, each while there is one, what a Unit was given that
 its view does not show (a running containment, granted abilities and tags, the Heroic options it resolved
-with), a side's tripwires, lane sigils and bulwarks, and the slashed lane, so containing one enemy Unit and
+with, its attack ramp, the first-attack rider of an attack that waits on a prompt), a side's tripwires, lane
+sigils and bulwarks, and the slashed lane, so containing one enemy Unit and
 another are two positions; `simulate.rs`'s tests list every card and side field as signed or left out with a
 reason, so a new one does not build until it is judged (R8786000). A card off the field signs its buffs and granted
 keywords, each only when it holds some and the keywords sorted (`grants_signature`,

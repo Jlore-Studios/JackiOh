@@ -2753,6 +2753,27 @@ mod b24_fold {
         assert_eq!(json_of(&replayed.state), state_json);
     }
 
+    /// The hash counted each maker before its readers were kept, so it leaves out only those.
+    #[test]
+    fn r8748000_a_makers_readers_move_no_duos_hash() {
+        let mut state = Live::begin("makers").state;
+        let maker = |card: &str, readers: Vec<PlayerId>| MakerRecord {
+            card: card.to_string(),
+            radiant: false,
+            readers,
+        };
+        let mut hash_with = |record: MakerRecord| {
+            state.duels[0].makers.insert("made".to_string(), record);
+            duos_hash(&state)
+        };
+        let bare = hash_with(maker("core-005", Vec::new()));
+        assert_eq!(
+            hash_with(maker("core-005", vec![PlayerId::P1, PlayerId::P2])),
+            bare
+        );
+        assert_ne!(hash_with(maker("core-008", Vec::new())), bare);
+    }
+
     #[test]
     fn b24_a_refused_action_stops_the_fold_and_reports_its_index() {
         let mut live = Live::begin("b24-refused");

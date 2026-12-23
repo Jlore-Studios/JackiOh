@@ -7,22 +7,14 @@ import type { RunContent, RunState } from "@jackioh/run";
 
 import { Dialog } from "../../game/Dialog.tsx";
 import { t } from "../../i18n/i18n.ts";
-import { attempt } from "../../net/errors.ts";
+import { useCopied } from "../../net/useCopied.ts";
 import { CurseChoice, PassiveChoice, RunCardFace } from "./RunDisplay.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import "./run-panel.css";
 
 function SeedRow({ seed }: { seed: string }): ReactElement {
-  const [copied, setCopied] = useState(false);
-  const copy = (): void => {
-    attempt(() => navigator.clipboard.writeText(seed)).then(
-      () => {
-        setCopied(true);
-      },
-      // A refused or missing clipboard stays silent: the seed stays on screen to be read out.
-      () => undefined,
-    );
-  };
+  // A refused or missing clipboard stays silent: the seed stays on screen to be read out.
+  const { copied, copy } = useCopied();
   return (
     <section className="dungeon-run-panel__section">
       <h3 className="dungeon-run-panel__heading">{t("Seed")}</h3>
@@ -34,7 +26,9 @@ function SeedRow({ seed }: { seed: string }): ReactElement {
           type="button"
           className="button-secondary"
           data-testid={dungeonMapTestid.panelSeedCopy}
-          onClick={copy}
+          onClick={() => {
+            copy(seed);
+          }}
         >
           {copied ? t("Copied") : t("Copy seed")}
         </button>
