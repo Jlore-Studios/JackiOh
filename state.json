@@ -42505,6 +42505,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8961": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-23T13:52:06Z",
+      "issue": 8870,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
