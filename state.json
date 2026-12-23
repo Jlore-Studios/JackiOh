@@ -43996,6 +43996,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8999": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T18:14:03Z",
+      "issue": 8975,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
