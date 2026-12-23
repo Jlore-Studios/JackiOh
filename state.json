@@ -43204,6 +43204,19 @@
         "why": "line 2 (The AI): it changes how reply_score and countdowns_due in crates/ai/src/reply.rs score lines, and so the AI's decisions"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8976,
+          8970
+        ],
+        "building": [],
+        "ends": "2026-12-23T21:24:07Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-23T19:24:07Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T19:17:50Z",
