@@ -37415,12 +37415,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "queued_at": "2026-12-23T00:50:34Z",
-      "run_id": "51212528216",
+      "run_id": "pending:b0a7e72a-1797994209",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1410,
-      "started_at": "2026-12-23T00:51:41Z",
+      "started_at": "2026-12-23T02:50:37Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -38319,9 +38320,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T02:24:39Z",
+    "at": "2026-12-23T02:50:37Z",
     "url": "",
-    "what": "plan #8871 on claude-3"
+    "what": "spot-check #8837 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-23T02:43:53Z",
@@ -64720,7 +64721,15 @@
         "n": 1410,
         "pr": 8837,
         "queued_at": "2026-12-23T02:21:34Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:b0a7e72a-1797994209",
         "sha": "e67c039ee584774b3304e6a9b5619d6bfa7c0c7c",
+        "started_at": "2026-12-23T02:50:37Z",
         "status": "queued",
         "title": "Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one",
         "tries": 0
