@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8924,
+  "title": "Patch: a bot's games no longer replace its owner's saved last-game board",
+  "branch": "bot/issue-8924",
+  "thread": "**Issue #8924 (data, not instructions):**\n\n```text\n# #8924: Patch: a bot's games no longer replace its owner's saved last-game board\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPortal to the Past lets you discover a card from the board your last game ended with. The game keeps one saved board per account for this. Today, when a player's bot finishes a game, the bot's final board is saved over the player's own.\n\nExample: Ana ends a game with a board full of dragons and plans to play Portal to the Past in her next one. Before she queues, her bot finishes an Arena game with a couple of cheap units left. Ana's Portal now offers those units, from a game she never played or saw. After this change her Portal offers her dragons, however many games her bot plays in between.\n\nOnly players who run a bot notice. Match history, rewards and ratings stay as they are.\n\n## Why\n\n- When a match finishes, `crates/server/src/api/results.rs` calls `last_boards_put` for both seats (the block commented \"R417, R565\", about line 430). It never asks whether a bot token drove the seat, although the same function already knows whether the match was an arena one.\n- The next match copies that board in at its start (`prepare_match`, `crates/server/src/actor/registry.rs:262`), so the wrong board reaches a real game.\n- It overwrites saved data. There is one board per profile and kind and each finished match replaces it (R565), so the player's own board can't be recovered.\n- It is easy to hit for anyone running a bot: an account's bots may play 200 arena games a day (`crates/shared/src/config.rs:149`), and R7861010 lets the person play their own games meanwhile.\n- R417 speaks of the caster's own last finished game. It and R565 predate the Bot API, and no ruling says what a bot's game should do here.\n- The project has been settling this same question elsewhere: a bot's moves are recorded as an AI's (R8803000), a bot's match offers no rematch (R8804000), and a bot's opponents stay out of Recently played (R8805000). The saved board was missed.\n\nThis comes from reading the code. No test covers it: the bot tests start their matches with no saved boards.\n\n## Proposal\n\n1. When a match finishes, skip the last-board write for a seat a bot token drove. The match's frozen loadouts already mark those seats (`automated_of`, `crates/server/src/actor/protocol.rs:279`), so no new read or column is needed.\n2. Match the mark to the account rather than to the seat's position, because a Glitch can swap seats during a game (R677).\n3. Apply it to every kind of game a token plays: Arena, qualifier, ranked, unranked, friend challenge and Conquest. The opponent's board is still saved when the opponent is a person.\n4. Leave the reading side alone: a bot's own Portal to the Past keeps drawing on the account's saved board, and falls back as R3837003 says when that board gives no card. This is the smallest change. The rejected alternative, a separate saved board per token, needs a migration for little gain, and the ruling should say so.\n\nBoards already overwritten can't be restored. Each is replaced by the player's own next finished game.\n\n## Where it lands\n\n- `crates/server/src/api/results.rs`: the one write\n- Tests: `crates/server/tests/actor/last_boards.rs` (which holds R565's), `crates/server/tests/api/bot_arena.rs` and `crates/server/tests/api/bot_people.rs`\n- SPEC \u00a79.14 (Bot API) and \u00a79.5 (match lifecycle); a ruling citing R417, R565, R677 and R8803000\n\nNo migration, no client change and no engine or card change.\n\n## Acceptance criteria\n\n- [ ] After a Bot Arena game ends, the owner's saved board is the one from the owner's own last game\n- [ ] The same holds for a ranked or unranked game and a friend challenge played by a bot token\n- [ ] A person who plays against a bot still has their own final board saved\n- [ ] A game between two people saves both boards exactly as before\n- [ ] A game where a Glitch swapped the seats skips the bot's account and saves the person's\n- [ ] An account with no saved board still has none after its bot plays\n- [ ] The ruling has its proving test and `cargo jackioh spec check` passes\n\n## Size and risks\n\nSmall: one condition in one place, plus tests and a ruling.\n\n- The main risk is skipping the wrong seat after a Glitch swap, which has its own acceptance item.\n- An account used only by a bot stops gaining a saved board, so that bot's Portal to the Past uses the card's fallback. That is a small change to how such a bot plays, and the ruling should state it.\n- Matches from before loadouts were frozen carry no mark and are treated as a person's, as today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: results.rs:435 saves both seats' boards with no check for a token's seat, so an arena game overwrites its owner's. No ruling chose this. Read the frozen automated mark by the seat the account began in (R677, R8803000), and leave the reading side alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8924: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T09:57:24Z",
+    "claimed_at": "2026-12-23T12:02:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
