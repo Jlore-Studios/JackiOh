@@ -4502,7 +4502,7 @@ meditative-092: # Unan
   zh:
     name: 乌南
     base: "护甲1\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
-    radiant: "护甲4\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
+    radiant: "护甲2\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
 meditative-093: # Growing Felinor
   flavour: Every kitten thinks it's a lion. This one is working on it.
   voice:
@@ -6775,7 +6775,7 @@ stinkyscape-128: # Jlockeed's Yamato Cannon
   zh:
     name: Jlockeed的大和炮
     base: "突袭，远程，顺劈\n加码(+1)：星舰部件，+1攻击力。"
-    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+4攻击力。"
+    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+3攻击力。"
 stinkyscape-129: # Jlockeed's Missile Pod
   flavour: Small enough to bolt onto anything. Loud enough to wake the whole sector.
   voice:
@@ -6786,7 +6786,7 @@ stinkyscape-129: # Jlockeed's Missile Pod
   zh:
     name: Jlockeed的导弹舱
     base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
-    radiant: "回合结束时：造成等同于此单位攻击力两倍的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
+    radiant: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
 stinkyscape-130: # Jlockeed's Starship Retrofitting Program
   flavour: New fins, new paint, the same invoice. Now with a launch clause.
   voice:
@@ -6837,7 +6837,7 @@ stinkyscape-134: # Felinor Containment Chamber
   zh:
     name: 猫族收容舱
     base: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值与此单位相同。"
-    radiant: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值为此单位的两倍。它获得圣盾。"
+    radiant: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值与此单位相同。它获得圣盾。"
 stinkyscape-135: # Sacked
   flavour: Into the sack it goes, kicking, until somebody lets it out.
   voice:
@@ -8670,7 +8670,7 @@ stinkyscapeplus-035: # Scatter
   zh:
     name: 散射炮
     base: "灵活\n激活：对所有敌人造成0~2点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
-    radiant: "灵活\n激活2：对所有敌人造成1~3点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
+    radiant: "灵活\n激活2：对所有敌人造成0~2点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
 stinkyscapeplus-036: # Duo
   flavour: One barrel is good, two is better, and the third is somebody else's problem.
   voice:
@@ -15061,7 +15061,7 @@ vainglorious-170: # Gachaholics Anonymous
   zh:
     name: "抽卡成瘾者互助会"
     base: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，有时还获得幸运+1。"
-    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，有时还获得幸运+1至+5。"
+    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，有时还获得幸运+1至+4。"
 vainglorious-171: # Swear Roll
   flavour: Pick a role for life. Life lasts one match.
   voice:
@@ -16776,7 +16776,7 @@ infiniteassault-098: # Echo Chamber
   zh:
     name: 回响室
     base: "回响1\n对一个敌方单位造成{damage}点伤害。"
-    radiant: "回响2\n对一个敌方单位造成{damage}点伤害。"
+    radiant: "回响3\n对一个敌方单位造成{damage}点伤害。"
 infiniteassault-099: # Recall
   flavour: Customer support found your unit. It kept the receipt this time.
   voice:
