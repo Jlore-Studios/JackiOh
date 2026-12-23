@@ -748,6 +748,9 @@ mod both_faces_r186 {
         );
     }
 
+    /// A game of `core-011`'s Radiant pass-2 sweep that ends early (game 1 is a whole long one).
+    const SHORT_RADIANT_GAME: i32 = 2;
+
     /// One real pass-2 game on the Radiant face, every pool card at risk: the deck mark is accepted (a
     /// refused one would panic), the forced card counts for its Radiant face, fillers for their base face.
     #[test]
@@ -764,7 +767,7 @@ mod both_faces_r186 {
                 tier: Some(Difficulty::Easy),
                 banned: None,
                 face: Some(SweepFace::Radiant),
-                first: None,
+                first: Some(SHORT_RADIANT_GAME),
             },
         );
         assert_eq!(pass2.cards[0].def_id, "core-011");
@@ -1450,6 +1453,9 @@ mod a_slow_decision_timed_again_r977000 {
         (out, handed.get(), budget.get())
     }
 
+    /// A game of `core-011`'s sweep that ends early: one slow decision needs no whole long game.
+    const SHORT_SWEEP_GAME: i32 = 5;
+
     #[test]
     #[ignore = "daily: the same rule in pass 1; r977000_pass_2_charges_both_counts_to_the_forced_card holds it in pass 2 per pull request"]
     fn r977000_a_decision_the_clock_found_slow_and_the_retimer_found_fast_is_a_raw_timeout_not_a_timeout() {
@@ -1469,7 +1475,13 @@ mod a_slow_decision_timed_again_r977000 {
     #[test]
     fn r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout() {
         jackioh_cards::register_all();
-        let (result, handed, _) = with_one_slow_decision(true, |options| sweep_card("core-011", options));
+        let (result, handed, _) = with_one_slow_decision(true, |options| {
+            let short = SweepOptions {
+                first: Some(SHORT_SWEEP_GAME),
+                ..*options
+            };
+            sweep_card("core-011", &short)
+        });
         assert_eq!(handed, 1);
         assert_eq!(result.errors, 0);
         assert_eq!((result.timeouts, result.raw_timeouts), (1, 1));
