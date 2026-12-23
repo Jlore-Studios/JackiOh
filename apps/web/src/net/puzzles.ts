@@ -1,0 +1,86 @@
+// The puzzles' REST surface (#8351, §17.8-§17.11). A guest sends no credential (R8356004); an account goes through
+// the tab's session. Rule 7: verdicts, ratings and counts shown for an account are the server's.
+
+import type { Action } from "@jackioh/shared";
+
+import type { Puzzle } from "../wire/generated/Puzzle.ts";
+import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
+import type { PickedTier } from "../puzzles/config.ts";
+import { apiRequest } from "./api.ts";
+import { sessionRequest } from "./gate.ts";
+
+/** Who asks: an active account, or a guest, whose tries leave nothing stored. */
+export type Puzzler = "account" | "guest";
+
+type Asked = { method?: "POST" | "DELETE"; body?: unknown };
+
+function ask<T>(who: Puzzler, path: string, options: Asked = {}): Promise<T> {
+  return who === "account" ? sessionRequest<T>(path, options) : apiRequest<T>(path, options);
+}
+
+export type TierCounts = Record<PickedTier, number>;
+export type RatingMove = { before: number; after: number };
+
+/** `GET /api/puzzles/next`. */
+export type NextPuzzle = { puzzle: Puzzle; rating: number };
+
+/** `GET /api/puzzles/me` (R8360000). */
+export type OwnPuzzles = {
+  rating: number;
+  rated: number;
+  battleRating: number;
+  battleGames: number;
+  solved: TierCounts;
+  dailies: TierCounts;
+  rushBest: TierCounts & { mixed: number };
+  streak: number;
+  hallSolved: number;
+};
+
+export type AttemptMode = "infinite" | "daily";
+
+/** `POST /api/puzzles/attempts`; the ratings are null when the attempt moved none. */
+export type AttemptAnswer = {
+  verdict: PuzzleVerdict;
+  rated: boolean;
+  counted: boolean;
+  tooFast: boolean;
+  rating: RatingMove | null;
+  puzzleRating: RatingMove | null;
+  solved: TierCounts | null;
+};
+
+export type DailyPuzzleState = "unattempted" | "failed" | "solved";
+
+/** `GET /api/puzzles/daily`; `puzzle` null while it is still being made. */
+export type DailyPuzzles = {
+  day: string;
+  puzzles: { tier: PickedTier; puzzle: Puzzle | null; state: DailyPuzzleState }[];
+};
+
+/** `GET /api/puzzles/:id/solution`. */
+export type PuzzleSolution = { puzzleId: string; log: Action[]; finalHash: string };
+
+/** 503 when no puzzle of the tier is ready. */
+export function getNextPuzzle(who: Puzzler, tier: PickedTier): Promise<NextPuzzle> {
+  return ask<NextPuzzle>(who, `/api/puzzles/next?tier=${tier}`);
+}
+
+export function getOwnPuzzles(): Promise<OwnPuzzles> {
+  return sessionRequest<OwnPuzzles>("/api/puzzles/me");
+}
+
+/** Today's by default; 404 for a past day nobody opened. */
+export function getDailyPuzzles(who: Puzzler, day: string | null): Promise<DailyPuzzles> {
+  return ask<DailyPuzzles>(who, day === null ? "/api/puzzles/daily" : `/api/puzzles/daily?day=${encodeURIComponent(day)}`);
+}
+
+/** 409 once the puzzle was retired. */
+export function sendAttempt(who: Puzzler, attempt: { puzzleId: string; mode: AttemptMode; log: readonly Action[]; clientMs: number }): Promise<AttemptAnswer> {
+  return ask<AttemptAnswer>(who, "/api/puzzles/attempts", { method: "POST", body: attempt });
+}
+
+/** An account's only, and only after an attempt (404 before); no later solve of that puzzle counts. */
+export function getSolution(puzzleId: string): Promise<PuzzleSolution> {
+  return sessionRequest<PuzzleSolution>(`/api/puzzles/${encodeURIComponent(puzzleId)}/solution`);
+}

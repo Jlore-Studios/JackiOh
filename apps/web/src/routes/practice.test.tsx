@@ -74,7 +74,8 @@ import { MenuShell } from "../shell/MenuShell.tsx";
 import { menuShellTestid } from "../shell/testids.ts";
 import { must } from "../test/stubServer.ts";
 import { navTestid } from "./nav.tsx";
-import PracticeRoute, { readPracticeParams, useBoardAnimating } from "./practice.tsx";
+import { useBoardAnimating } from "../practice/aiTable.ts";
+import PracticeRoute, { readPracticeParams } from "./practice.tsx";
 import type { PracticeRouteProps } from "./practice.tsx";
 
 // R768000: "Share the last turn" makes a GIF at once; the export itself is `gif/export.test.ts`'s.

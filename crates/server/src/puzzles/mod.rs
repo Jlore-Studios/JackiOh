@@ -4,6 +4,8 @@
 //!
 //! ```text
 //!   GET  /api/puzzles/next?tier=easy|medium|hard          -> { puzzle, rating }             (active or guest)
+//!   GET  /api/puzzles/me
+//!        -> { rating, rated, battleRating, battleGames, solved, dailies, rushBest, streak, hallSolved } (active)
 //!   GET  /api/puzzles/daily[?day=YYYY-MM-DD]
 //!        -> { day, puzzles: [{ tier, puzzle, state }] }                                      (active or guest)
 //!   POST /api/puzzles/attempts <- { puzzleId, mode, log, clientMs }
@@ -581,6 +583,48 @@ async fn check_stored(app: &Arc<App>, mut row: PuzzleRow) -> Result<Option<Puzzl
     };
     tx.commit().await?;
     Ok(kept)
+}
+
+/// `GET /api/puzzles/me`'s answer.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OwnAnswer {
+    rating: i32,
+    /// Rated attempts behind `rating`.
+    rated: i64,
+    battle_rating: i32,
+    battle_games: i64,
+    solved: TierCounts,
+    dailies: TierCounts,
+    rush_best: RushBests,
+    /// R8357001: the streak as it stands, 0 once a day was missed.
+    streak: i64,
+    hall_solved: i64,
+}
+
+/// `GET /api/puzzles/me` (`active`), R8360000: the caller's own puzzle numbers, a new player's before any
+/// attempt; writes nothing.
+pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
+    ensure_open(app)?;
+    let caller = caller_of(&req)?;
+    let now = now_ms();
+    let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
+    let player = tx
+        .puzzle_profiles_get(&caller.profile.id)
+        .await?
+        .unwrap_or_else(|| PuzzleProfile::start(&caller.profile.id, now));
+    tx.commit().await?;
+    ok_of(&OwnAnswer {
+        rating: whole(player.puzzle.rating),
+        rated: player.puzzle_rated,
+        battle_rating: whole(player.battle.rating),
+        battle_games: player.battle_games,
+        solved: player.solved,
+        dailies: player.dailies,
+        rush_best: player.rush_best,
+        streak: daily::standing_streak(&player, now),
+        hall_solved: player.hall_solved,
+    })
 }
 
 #[derive(Deserialize)]

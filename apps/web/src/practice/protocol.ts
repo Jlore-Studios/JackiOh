@@ -5,7 +5,7 @@
 // Run fights (R2706000) and Assault fights (R4582000) answer their result once over, never their log.
 
 import { LEAN_NEWEST } from "@jackioh/shared";
-import type { ActionBody, CardDefs, DistributiveOmit, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
+import type { Action, ActionBody, CardDefs, DistributiveOmit, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
 import type { ReplayStep } from "@jackioh/engine";
 import type { Difficulty } from "@jackioh/engine/config";
 import type { AssaultAction, AssaultFightSetup, RunAction, RunFightSetup } from "@jackioh/run";
@@ -106,6 +106,9 @@ export type PracticeTimer =
   | { command: "set"; key: TimerKey; timer: number; inMs: number }
   | { command: "cancel"; key: TimerKey; timer: number };
 
+/** R8355002: a finished puzzle's verdict and the log judged, which the page sends to the server (R8360001). */
+export type PuzzleReport = { verdict: PuzzleVerdict; log: Action[] };
+
 export type PracticeRequest =
   | { id: number; type: "start"; config: PracticeStartConfig }
   /** R668: resume the game saved on this device; R3476000: a run fight from its own slot. */
@@ -157,7 +160,7 @@ export type PracticeResponse =
   /** R4582000: the attempt's `fightOver`, or the Assault's refusal to read the fight. */
   | { id: number; type: "assaultReport"; action: AssaultAction }
   | { id: number; type: "assaultReport"; error: string }
-  | { id: number; type: "puzzleReport"; verdict: PuzzleVerdict }
+  | ({ id: number; type: "puzzleReport" } & PuzzleReport)
   /** R8807000: `refused` when the save asked for is no game; a failure without it says nothing of the save. */
   | { id: number; type: "failed"; message: string; refused?: true };
 
