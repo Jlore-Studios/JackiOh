@@ -67094,6 +67094,10 @@
       "8927": {
         "at": "2026-12-23T10:13:07Z",
         "why": "Confirmed: SHADOW_BAN (shadow_ban.rs:70) holds 13 error-only bans, all `ai:hidden` in sweep-2026-12-19.md:1856-1886; R7985001 fixed that panic, no later sweep judged them, and R8618000 leaves the bans to such a sweep. Start from the table #8879 leaves, and sweep only what fits the run."
+      },
+      "8928": {
+        "at": "2026-12-23T10:13:10Z",
+        "why": "Confirmed: search.rs:340, :348 and :500 each rebuild position_signature, evaluate.rs:2403 walks the field's grants per graveyard card, and :2279 counts turns before upkeep_crystals finds no upkeep. Measure each alone, drop any with no gain; the hook count pinned at evaluate_auras.rs:99 will move."
       }
     },
     "auto_approved": [
