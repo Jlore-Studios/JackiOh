@@ -220,6 +220,18 @@ pub(crate) fn stats_as_it_died(
         })
 }
 
+/// Whether a Spell an Activate casts at its declared target could take it (R5865659): not Immune to Spells
+/// (E35, R5865204) nor Evasive (R4353002), and its discards (R450) payable again once the Activate paid them.
+pub(crate) fn cast_spell_takes(args: jackioh_engine::prelude::TargetCheckArgs<'_>) -> bool {
+    use jackioh_engine::prelude::{Selection, evasive_in_play, hero_immune_to_spells, immune_to_spells};
+    let Some(unit) = args.candidate else {
+        return matches!(args.selection, Selection::Hero { player } if !hero_immune_to_spells(args.state, *player));
+    };
+    let discards = jackioh_engine::targeting::targeting_discards_of(args.state, unit);
+    let held = args.state.players[args.player].hand.len() as i32;
+    !immune_to_spells(args.state, unit) && !evasive_in_play(args.state, unit) && held - discards >= discards
+}
+
 /// #3483: the Stinkyscape families' shared card-test bodies, one per family.
 #[cfg(test)]
 pub(crate) mod stinkyscape_family;
