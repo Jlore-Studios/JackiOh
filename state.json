@@ -38028,24 +38028,16 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "last_findings": [
-        {
-          "claim": "BC13 is a server mismatch that the change itself found, but it was neither fixed nor tested. The issue says a mismatch outside the engine, the cards and the AI is fixed with a test that fails first. For a token that was suspended and then revoked, GET /api/account/bots/:id/standing keeps answering `suspended` after the suspension has ended, although R7863000 says 'An ended suspension reads as ended'.",
-          "evidence": "get_bot_standing calls admission(), which calls reassess() when lapse() is Some. reassess_in_tx (conduct.rs:112) returns early on revoked_at, so the stored `suspended` row is what standing_view shows. bot_tokens_list does not filter revoked tokens, so the route answers for them. The map's BC13 row says 'Mismatch named, not fixed ... Not checked', and the PR gives no reason. Fix it on the read side only: in get_bot_standing, when lapse(row.standing, row.suspended_until, now) is Some, show that standing with no suspended_until and write nothing, because R7860012's revoked token must stay unjudged. Add a test in tests/api/bot_conduct.rs that suspends, revokes, advances the clock past the end and reads; it must fail before the fix. Then update the BC13 row and the For a person notes.",
-          "severity": "blocking",
-          "where": "crates/server/src/bot_api/account.rs:162"
-        },
-        {
-          "claim": "O20 is a mismatch outside the engine that was left unfixed for a reason that is wrong for the 1v1 book. RematchBook::sweep drops an offer recorded just after the sweep read its clock, against R3694000. The PR says a fix 'means changing assertions #8682 added on purpose', but the 1v1 book can be fixed with every existing assertion kept.",
-          "evidence": "The only #8682 assertion on the 1v1 sweep is r2685000_a_pre_end_clock_sweeps_and_lapses_the_rematch_entry (tests/rematch.rs:341), which sweeps at END - 1, before the match's end. RematchEntry already holds finished_at, so the two cases can be told apart. Keep an entry when now - entry.at <= REMATCH_OFFER_TTL_MS and now is not before entry.finished_at, in place of now >= entry.at. A sweep at END - 1 still drops, and a sweep at END + 4 of an offer at END + 5 is kept. The file's other sweep assertions (lines 261, 274, 307-310, 389) keep their results. Add that second case as a test; the map says 'the sweep past the match's end, no test'. The co-op AgainBook differs: AgainEntry has no finished_at, and its test (offer at END, sweep at END - 1) has the same shape as the race. Name that half alone for a person, and correct the reason in the PR body and in docs/implicit-states.md (O20 and the #8870 notes).",
-          "severity": "blocking",
-          "where": "crates/shared/src/host/rematch.rs:192"
-        }
-      ],
+      "last_findings": [],
       "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-23T11:59:58Z",
       "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T12:33:22Z",
+      "paused": {
+        "at": "2026-12-23T13:47:45Z",
+        "interrupt": "usage",
+        "provider": "claude-3"
+      },
       "pending_request": false,
       "planned_at": "2026-12-23T13:47:31Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -38057,7 +38049,7 @@
       "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-23T11:43:40Z",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "51326839986",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-23T11:59:58Z",
