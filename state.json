@@ -65932,7 +65932,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8902": {
+        "at": "2026-12-23T06:52:05Z",
+        "why": "Recounted from cosmeticOffers.ts: 25,038 faces drawn, 13,642 distinct; versionLooks3-5 still pack 8 cards a test (versionLooks3.test.tsx:122). Keep versionLooks5's window-only picture read beside facePicture, name card, face and version in failures, and time before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
