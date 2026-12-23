@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8941,
+  "title": "Patch: every server refusal a player can meet reads in Chinese, on the friends, chat, lobby, daily, quest and shop screens",
+  "branch": "bot/issue-8941",
+  "thread": "**Issue #8941 (data, not instructions):**\n\n```text\n# #8941: Patch: every server refusal a player can meet reads in Chinese, on the friends, chat, lobby, daily, quest and shop screens\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe client can be read in Chinese, but when the server says no, the reason often still appears in English. Someone playing in Chinese who adds a friend they already have sees \"You're already friends.\" In a lobby they see \"Only the host can do that.\", in a daily game \"Your opponent has the move.\", and on the quests panel \"You've already replaced a quest today. You can replace another tomorrow.\"\n\nOnce built, those sentences read in Chinese like the rest of the screen. English players see no change.\n\n## Why\n\n- R711000 already asks for this: the server's refusals stay English on the wire and are \"looked up where the client displays it\", and \"a sentence the dictionary lacks stays English\".\n- The screens already do their half. Each passes the server's message through `t()`: `together/FriendRows.tsx:74`, `together/FriendsDrawer.tsx:127`, `together/ChatPanel.tsx:426`, `together/ChallengeDialog.tsx:338`, `lobby/LobbyScreen.tsx:400`, `daily/DailyRoute.tsx:218`, `daily/NewDailyDialog.tsx:200`, `routes/QuestsPanel.tsx:166`, `shop/CosmeticPacks.tsx:391`. Only the dictionary entries are missing.\n- A scan of the refusals in `crates/server/src` against `apps/web/src/i18n/zh-CN.json` found about 80 distinct sentences with no entry in the files behind these screens. Among them: social 18, lobby 15, daily games and challenges 13, co-op 8, card and cosmetic tokens 8, quests 4. Some answer requests the client never sends, so the real list is shorter.\n- Examples with no entry: `social/friends.rs:234-252`, `social/challenges.rs:86-97`, `lobby/mod.rs:70-74` and `941-948`, `daily/games.rs:840-842` and `914`, `daily/invites.rs:116` and `229`, `api/quests.rs:132-139`.\n- This bug class has been fixed a few sentences at a time in #6254, #7098, #7012 and #8809, each time for the screen someone happened to read. The existing test cannot see it: it checks sentences written inside `t(\"\u2026\")`, and these reach `t()` through a variable.\n\nThis covers every case left at once, so no further one-screen fix is needed.\n\n**Keep small:** dictionary entries and one table test. No scan of the Rust source and no change to the server's words.\n\n## Proposal\n\n1. List the refusals a player can reach from a screen in the areas above, plus rooms, rematch, practice, packs and news. Leave out malformed-request messages (`\"count\" must be a whole number\u2026`), admin, dev and Bot API routes.\n2. Add a `zh-CN.json` entry for each. Sentences the server fills in use a `{name}` key with at least two words of its own, as R711000 requires (\"A message holds at most {max} characters.\").\n3. Replace the separate #6254 and #7098 tests with one table of these sentences, grouped by server file, asserting that each reads in Chinese and is unchanged in English. Their existing sentences stay in the table.\n4. If a listed screen turns out to print a refusal without `t()`, wrap it.\n\n## Where it lands\n\n- `apps/web/src/i18n/zh-CN.json`\n- `apps/web/src/i18n/i18n.test.ts`\n- Possibly one or two screens, if step 4 finds any\n- R711000 already states the rule, so no new ruling is expected\n\n## Acceptance criteria\n\n- [ ] In Chinese, each of these reads in Chinese on its screen: adding yourself, adding an existing friend, challenging someone already in a game, a non-host changing a lobby, moving when the opponent holds the move, and replacing a second quest in one day.\n- [ ] Every sentence in the table has a Chinese entry, and filled-in ones match with real values in them.\n- [ ] English output is unchanged for every sentence in the table.\n- [ ] The sentences the #6254 and #7098 tests held are still held.\n- [ ] No existing engine or server sentence becomes half translated (the current R711000 test for that still passes).\n\n## Size and risks\n\nSmall: mostly dictionary lines and one test. The risk is translation quality, so wording should reuse the terms already in the dictionary for lobby, deck, friend and daily game. A later reword of a server sentence would fall back to English, as it does today. The table costs later changes nothing unless they add a refusal worth listing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: friends.rs:241, lobby/mod.rs:74, daily/games.rs:914 and quests.rs:132 have no zh-CN.json entry, though their screens pass them through t(), as R711000 asks. Build entries and one table test for refusals a player can reach; skip malformed-request, admin, dev and Bot API ones; no Rust scan, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8941: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T12:53:15Z",
+    "claimed_at": "2026-12-23T12:55:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
