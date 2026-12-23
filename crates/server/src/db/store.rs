@@ -641,8 +641,7 @@ pub struct ReplayCursor {
     pub id: String,
 }
 
-/// R768: a row of `GET /api/replays` and `GET /api/friends/recent`, in one query; a fold reads
-/// `replays_get`.
+/// R768: a row of `GET /api/replays`, in one query; a fold reads `replays_get`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayListRow {
@@ -676,6 +675,15 @@ impl ReplayListRow {
             format: replay.row.format,
         }
     }
+}
+
+/// R8805000: a game `GET /api/friends/recent` reads: unranked, and no bot token drove either seat.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecentGame {
+    pub id: String,
+    /// The other seat's profile; empty when that account is deleted.
+    pub opponent: String,
+    pub ended_at: i64,
 }
 
 // The match host clock's deadlines (`matches.clocks`).
@@ -2257,6 +2265,20 @@ impl Tx<'_> {
         before: Option<ReplayCursor>,
     ) -> StoreResult<Vec<ReplayListRow>> {
         dispatch!(self, replays_list_with_modes(profile_id, limit, before))
+    }
+
+    /// R8805000: the games between people `profile_id` sat in: over, with a result and an unpurged log,
+    /// not ranked, and no seat a bot token drove (`Loadout::automated`). Newest ended first (the id breaks
+    /// ties), at most `limit` rows strictly below `before`. Each seat looks no further than its newest
+    /// `lookback` finished matches below `before`, whatever they are.
+    pub async fn replays_recent_people(
+        &mut self,
+        profile_id: &str,
+        limit: i64,
+        lookback: i64,
+        before: Option<ReplayCursor>,
+    ) -> StoreResult<Vec<RecentGame>> {
+        dispatch!(self, replays_recent_people(profile_id, limit, lookback, before))
     }
 
     /// R6080000: as `replays_list_with_modes`, purged logs included.
