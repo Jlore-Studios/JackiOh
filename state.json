@@ -37209,12 +37209,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-22T23:25:37Z",
-      "run_id": "51197606443",
+      "run_id": "pending:d1895c3b-1797986725",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1405,
-      "started_at": "2026-12-22T23:27:04Z",
+      "started_at": "2026-12-23T00:45:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -37368,9 +37369,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T00:24:23Z",
+    "at": "2026-12-23T00:45:55Z",
     "url": "",
-    "what": "build #8812 on claude-6"
+    "what": "spot-check #8831 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-23T00:39:57Z",
@@ -63761,7 +63762,15 @@
         "n": 1405,
         "pr": 8831,
         "queued_at": "2026-12-23T00:36:29Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:d1895c3b-1797986725",
         "sha": "8cbc8e71bcc8c2d67e9663549b20f04c9524161f",
+        "started_at": "2026-12-23T00:45:55Z",
         "status": "queued",
         "title": "Patch: the AI's evaluation reads each card's stats once instead of many times over",
         "tries": 0
