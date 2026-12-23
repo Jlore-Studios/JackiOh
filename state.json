@@ -68594,15 +68594,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-23T06:41:06Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "51268240556",
-        "taken_asks": []
-      },
       "2": {
         "area": "rules",
         "count": 4,
