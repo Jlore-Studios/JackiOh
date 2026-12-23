@@ -43010,6 +43010,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8973": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -69458,13 +69461,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:12Z",
-        "number": 6237,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T14:51:54Z",
         "number": 6226,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
@@ -70854,6 +70850,13 @@
         "at": "2026-12-23T18:07:57Z",
         "number": 8972,
         "title": "Patch: cards that say \"Your Units have\" stop giving Crit, Lifesteal and Immune to Spells to Spells, Traps and Field Spells",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T18:08:06Z",
+        "number": 8973,
+        "title": "Patch: a copied Second Jolt, Stable Potion or Mechanic Break keeps the numbers and effect printed on it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
