@@ -10,11 +10,12 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-121";
 
 const KILLS: &str = "cullKills";
+const GOAL: &str = "cull";
 
 fn stages() -> Vec<QuestStage> {
     json_as(json!([{
         "name": "Cull",
-        "goals": [{ "id": "cull", "text": "Destroy Units", "goal": { "kind": "byEffect" } }],
+        "goals": [{ "id": GOAL, "text": "Destroy Units", "goal": { "kind": "byEffect" } }],
         "reward": { "id": "culled", "text": "Gain Credits, then Tribute this" },
     }]))
 }
@@ -24,6 +25,11 @@ fn kills(ctx: &EffectContext<'_>) -> i32 {
         .and_then(|value| value.as_i64())
         .and_then(|value| i32::try_from(value).ok())
         .unwrap_or(0)
+}
+
+fn goal_open(me: &CardInstance) -> bool {
+    subsystems::quest_memory_of(me)
+        .is_some_and(|line| line.active.iter().any(|id| id == GOAL) && !line.met.iter().any(|id| id == GOAL))
 }
 
 fn on_kill() -> TriggerDef {
@@ -37,7 +43,9 @@ fn on_kill() -> TriggerDef {
             heal(json_as(json!({ "target": { "of": "selfHero" }, "amount": param(ctx, "heal") }))),
             remember(json_as(json!({ "key": KILLS, "value": count }))),
         ];
-        if count >= param(ctx, "kills") {
+        let goal = param(ctx, "kills");
+        // Past the goal only its own open goal completes: fused, the same kill would complete another card's.
+        if count == goal || (count > goal && MODE() && ctx.self_.as_ref().is_some_and(goal_open)) {
             effects.push(complete_this_quest());
         }
         effects
@@ -73,8 +81,43 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
+thread_local!{pub static M: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };}
+#[allow(non_snake_case)]
+fn MODE()->bool{M.with(|m|m.get())}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn zz_diff() {
+        use jackioh_engine::effects::fuse_cards;
+        for other in ["classic-090","vainglorious-199","vainglorious-096","vainglorious-200","vainglorious-215","stinkyscape-112","stinkyscape-007",ID] {
+            for kept_cull in [false,true] { for sweep in [false,true] { for rad in [false,true] {
+                let mut outs=vec![];
+                for mode in [false,true] {
+                    super::M.with(|m|m.set(mode));
+                    let mut s = scenario(json!({"seed":"d","p1":{"hand":[FLAME_STRIKE],"field":[BIG,BIG,BIG,BIG],"backrow":[card_spec(other,rad),card_spec(ID,rad)],"library":crate::filler(9),"mana":10},
+                        "p2":{"field":[VANILLA,VANILLA,VANILLA,VANILLA],"library":crate::filler(9)}}));
+                    let ids:Vec<String>=s.state().players[P1].backrow.iter().flatten().map(|c|c.id.clone()).collect();
+                    let (k,o)=if kept_cull {(1,0)} else {(0,1)};
+                    if ids.len()<2 {outs.push(format!("no backrow {ids:?}"));continue}
+                    let effect = fuse_cards(json_as(json!({"targetInstanceId":ids[k],"instanceIds":[ids[o]]})));
+                    crate::run_as(&mut s, effect, P1);
+                    if let Some(c)=s.state_mut().players[P1].backrow.iter_mut().flatten().next() { c.memory.insert(KILLS.to_string(),json!(9)); }
+                    let mut out=String::new();
+                    let r=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{
+                        if sweep { s.play(FLAME_STRIKE,json!({})); }
+                        else { for l in 1..=3 { let b=s.unit_at(P1,l).id; let t=s.unit_at(P2,l); s.attack(&b,t);
+                          if s.state().pending.is_some() {break} } }
+                    }));
+                    let c=s.state().players[P1].backrow.iter().flatten().map(|c|format!("{} {:?}",c.def_id,c.memory)).collect::<Vec<_>>();
+                    out+=&format!("ok={} credits={} {:?} pend={}",r.is_ok(),market_credits_of(s.state(),P1),c,s.state().pending.is_some());
+                    outs.push(out);
+                }
+                println!("{} {other} keptcull={kept_cull} sweep={sweep} rad={rad}\n   {}\n   {}", if outs[0]==outs[1]{"SAME"}else{"DIFF"},outs[0],outs[1]);
+            }}}
+        }
+    }
+
     use super::{ID, KILLS};
     use crate::testing::*;
 
