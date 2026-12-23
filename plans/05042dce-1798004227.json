@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 8891,
+  "title": "Patch: the lobby's invite list keeps up with friends coming online",
+  "branch": "bot/issue-8891",
+  "thread": "**Issue #8891 (data, not instructions):**\n\n```text\n# #8891: Patch: the lobby's invite list keeps up with friends coming online\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen you open a private lobby, you get a list of your friends with an Invite button beside each one who is online. That list is read once and then never checked again. If you open a lobby, text a friend to come online and wait, they keep showing as offline with no Invite button, even though they are sitting in the game. The reverse happens too: a friend who left ten minutes ago is still offered. After this change the list follows who is online while the lobby is open, as the friends panel already does.\n\n## Why\n- `apps/web/src/lobby/LobbyScreen.tsx`, `InviteList` (from about line 895): the friends are read in an effect that depends only on `round`, and `round` moves only on a friends push or Try again.\n- The server does not push a friend's status. `crates/server/src/social/live.rs:18` says a friend's status is not pushed, and R3214000 says the list keeps its `FRIENDS_POLL_MS` read instead. The lobby never got that read.\n- At `LobbyScreen.tsx:946` an offline friend gets no Invite button at all, so a stale status removes the action rather than just mislabeling it.\n- The friends panel does it right: `apps/web/src/together/FriendsDrawer.tsx` uses `usePolled(getFriends, FRIENDS_POLL_MS, cachedFriends)` and also reloads on a push.\n- A 1v1 lobby stays open for 15 minutes from its last change and a co-op one for 10 (R3730004), so waiting for a friend to arrive is the normal use of this screen.\n- This was found by reading the code; it was not reproduced in a browser.\n\n## Proposal\nRead the invite list with the same `usePolled` helper and the same `FRIENDS_POLL_MS` (45 seconds) as the friends panel, and keep the reload on a friends push. The helper already pauses in a hidden tab, keeps the last good list when a later read fails and reports only a first failure, which is what R5801000 asks of this list.\n\nThe comment on `FRIENDS_POLL_MS` in `apps/web/src/together/config.ts` and the ruling say only Play together and the open friends panel make this read, so both gain the lobby's invite list, which is shown only while a seat is empty.\n\n## Where it lands\n- `apps/web/src/lobby/LobbyScreen.tsx` (`InviteList`)\n- `apps/web/src/lobby/LobbyScreen.test.tsx`\n- `apps/web/src/together/config.ts` (the comment)\n- SPEC \u00a79.5 and \u00a713.9: a ruling note amending R3214000's list of where the friends read runs, and its paragraph in `spec/pending/`\n\n## Acceptance criteria\n- [ ] A test named after the ruling: a friend read as offline and then as online on the next poll gains an Invite button with no push and no click.\n- [ ] A friend who goes offline between polls loses the Invite button.\n- [ ] A friends push still refreshes the list at once.\n- [ ] A hidden tab makes no friends reads, and the list refreshes when the tab is shown again.\n- [ ] The three R5801000 behaviors still pass: a failed first read offers Try again, a failed later read keeps the list, and an empty list shows its note.\n- [ ] The friends already invited stay marked as invited after a refresh.\n- [ ] Once the invite list is gone, no more friends reads are made.\n\n## Size and risks\nSmall: one component, its tests, a comment and a ruling note. The friends read is the social layer's most expensive one, so the cost is one extra read every 45 seconds for a player with a visible lobby and an empty seat, never faster than the panel. The list is sorted by status, so a row can move when a friend's status changes; keying rows by friend, as today, keeps each button with its friend.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: LobbyScreen.tsx:903-920 rereads friends only on a push or Try again, status is never pushed (social/live.rs), and an offline friend gets no Invite button (:946). Reuse usePolled at FRIENDS_POLL_MS, never faster, only while the list shows, and amend R3214000, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8891: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:08:53Z",
+    "claimed_at": "2026-12-23T05:37:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
