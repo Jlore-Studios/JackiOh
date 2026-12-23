@@ -65140,6 +65140,10 @@
       "8887": {
         "at": "2026-12-23T05:03:30Z",
         "why": "Confirmed: ChatPanel.tsx:192-195 scrolls to the end on every new message, wherever the reader is, and no ruling or test chose that. The game log's same bug is already fixed (Log.tsx:116-130). A small fix to a bug players hit in normal use."
+      },
+      "8888": {
+        "at": "2026-12-23T05:03:33Z",
+        "why": "Confirmed: Briefing.tsx:68 prints boost names only, :56 plain card names, and :85 keeps the abandon question in an aria-label. The effect lines exist, translated (UpgradeTray.tsx:41), and docs/infinite-assault.md:232 asks for the Commander's cards to be shown."
       }
     },
     "auto_approved": [
