@@ -38806,6 +38806,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8891": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65268,13 +65271,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -66664,6 +66660,13 @@
         "at": "2026-12-23T05:08:42Z",
         "number": 8890,
         "title": "Patch: the crowd reacts to the hit that wins the game",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T05:08:50Z",
+        "number": 8891,
+        "title": "Patch: the lobby's invite list keeps up with friends coming online",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
