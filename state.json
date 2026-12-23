@@ -65235,24 +65235,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8890": {
-        "at": "2026-12-23T05:08:27Z",
-        "why": "Confirmed: useGameAudio.ts:169-172 ends the crowd on the newest view's result, and crowd.ts:251 clears a waiting reaction, so the winning hit is silent; no ruling asks for that. Keep: on mount the idle effect runs before the crowd exists, so a finished board must still end it."
-      },
-      "8891": {
-        "at": "2026-12-23T05:08:30Z",
-        "why": "Confirmed: LobbyScreen.tsx:903-920 rereads friends only on a push or Try again, status is never pushed (social/live.rs), and an offline friend gets no Invite button (:946). Reuse usePolled at FRIENDS_POLL_MS, never faster, only while the list shows, and amend R3214000."
-      },
-      "8892": {
-        "at": "2026-12-23T05:08:33Z",
-        "why": "Confirmed: only a running sync stamps a change (accountSync.ts:288), and reconcile (:200) lets the account overwrite an unstamped one, against R634; the R634 test writes the stamp by hand. Keep small: one stamping path, and adopted values, another tab's included, never count as a change."
-      },
-      "8893": {
-        "at": "2026-12-23T05:08:36Z",
-        "why": "Confirmed: ChatPanel.tsx:38-41 shows only a short time, drawn at :346, while messages are kept 30 days (config.rs:1178), and TogetherPanels.tsx:37 already shows date and time. Keep it to sentAt and its tests, with no day separators, and check the line wraps at phone width."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
@@ -65297,7 +65280,11 @@
       "2026-12-23T05:03:37Z",
       "2026-12-23T05:03:37Z",
       "2026-12-23T05:03:37Z",
-      "2026-12-23T05:03:37Z"
+      "2026-12-23T05:03:37Z",
+      "2026-12-23T05:08:39Z",
+      "2026-12-23T05:08:39Z",
+      "2026-12-23T05:08:39Z",
+      "2026-12-23T05:08:39Z"
     ],
     "decided": [
       {
