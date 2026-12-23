@@ -40676,6 +40676,8 @@
       }
     },
     "8920": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T07:35:30Z",
@@ -40689,8 +40691,11 @@
         "trail": "s/-home-runner-work--temp-work-item-8748/2b010d2f-a8c0-4ec2-9d84-6b5160a2c8a1/tool-results/bidon5526.txt\"}\n- Bash: {\"command\": \"grep -n '<<<<<<<\\\\|>>>>>>>\\\\|=======' crates/engine/src/testkit/golden.rs; sed -n 60,190p crates/engine/src/testkit/golden.rs; git branch -a | head -20; git ls-remote --heads origin 2>&1\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n\\n## State\\n- 2026-12-23 pass (claude-7): #8842's handoff lists CI failures of this same build; fixing them here too: duos_hash drops makers' readers; R185 B1\u2026\n- Bash: {\"command\": \"grep -rn \\\"visual\\\" crates/tools/src --include=*.rs | head -40; ls crates/cards/patches/pending; grep -rln '\\\"visual\\\": true' crates/cards/patches | head; grep -n \\\"visual\\\" -i docs/issu\u2026\n- Bash: {\"command\": \"sed -n 85,150p crates/tools/src/classify.rs; sed -n 725,775p crates/tools/src/classify.rs; sed -n 1530,1680p crates/tools/src/classify.rs; ls crates/cards/patches/pending; grep -n \\\"play\u2026\n- Bash: {\"command\": \"sed -n 230,290p crates/ai/tests/ai/observe.rs; sed -n 325,365p crates/ai/tests/ai/observe.rs; sed -n 935,1000p crates/ai/tests/ai/observe.rs; git diff b85a7aa12 -- crates/engine/tests cr\u2026\n- Bash: {\"command\": \"grep -n -i \\\"visual\\\" -B3 -A12 crates/tools/src/claims.rs | head -120; sed -n 370,420p docs/issues-and-patches.md; grep -n \\\"fn hidden_instance_ids\\\" -A60 crates/ai/src/observe.rs; grep \u2026\n- Bash: {\"command\": \"sed -n 100,150p crates/engine/tests/rules/event_causes.rs; grep -n \\\"duos_hash\\\" crates/engine/tests/rules/duos.rs | head; sed -n 880,1240p crates/engine/tests/rules/rule_benders.rs; sed\u2026\n- Bash: {\"command\": \"sed -n 1455,1490p crates/engine/src/play_steps.rs; cat crates/tools/comment-density.json; grep -n \\\"fn acceptance\\\\|same_name\\\\|duplicate\\\" crates/tools/tests/acceptance.rs | head -20; g\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b,*n in pairs:\\n n=n[0] if n else 1\\n assert s.count(a)==n,(p,a,s.count(a))\\n s=s.replace(a,b)\\n open(p,'w').wri\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,a,s.count(a))\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/ai/src/observe.r\u2026\n- Bash: {\"command\": \"cargo fmt; grep -n \\\"transient_defs\\\" crates/ai/src/*.rs | head; grep -n \\\"AI_REDACT\\\\|KEPT_KEYS\\\" crates/ai/tests/ai/observe.rs | head -5\\ncat >> .bot-notes.md <<'E'\\n- edits done (gold\u2026\n- Bash: {\"command\": \"(time cargo build --release -p jackioh-tools) > /tmp/release.log 2>&1; tail -5 /tmp/release.log\", \"description\": \"Build the release tooling binary\", \"timeout\": 2400000, \"run_in_backgroun\u2026\n- Bash: {\"command\": \"E0=\\\"--config profile.test.package.jackioh-engine.opt-level=0 --config profile.test.package.jackioh-cards.opt-level=0\\\"\\n(while sleep 10; do free -m | awk '/Mem/{print $7}'; done > /tmp/\u2026\n- Bash: {\"command\": \"tail -3 /tmp/release.log; tail -5 /tmp/lib.log; tail -5 /tmp/shared.log 2>/dev/null; echo \\\"min free: $(sort -n /tmp/mem.log | head -1)\\\"\\nJ=target/release/jackioh\\nfor c in \\\"spec check\u2026\n- Bash: {\"command\": \"pwd; echo \\\"T=$CARGO_TARGET_DIR\\\"; cat /tmp/release.log | tail -12; cargo metadata --no-deps --format-version 1 | grep -o '\\\"target_directory\\\":\\\"[^\\\"]*\\\"'; ls -d target target/* 2>&1 | \u2026\n- said: The build works. The target directory is shared and lives elsewhere, so I had the wrong path.\n- Bash: {\"command\": \"J=$CARGO_TARGET_DIR/release/jackioh\\nfor c in \\\"spec check\\\" \\\"patches check\\\" \\\"catalog check\\\" \\\"comments check\\\"; do ( $J $c > \\\"/tmp/c-${c% *}.log\\\" 2>&1; echo \\\"$c: exit $?\\\" ) & do\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- GREEN: engine rules r8748000/r1956001/duos/r8517; engine lib+export_config; shared; spec/patches/catalog/comments check; fuzz 200 and --duos 200. TS types r\u2026\n- Bash: {\"command\": \"(sh scripts/build-wasm.sh) > /tmp/wasm.log 2>&1; echo \\\"wasm $?\\\"; tail -3 /tmp/wasm.log\\npnpm exec vitest run --project web apps/web/src/cards/cardState.test.tsx apps/web/src/cards/face\u2026\n- said: While those finish, I'll use the time to re-read my own diff, which costs no CPU.\n- Bash: {\"command\": \"git diff f011de74d -- crates/engine/src/generators.rs crates/engine/src/duos/replay.rs crates/ai/src/observe.rs spec/rulings/R8748000.md crates/engine/src/testkit/golden.rs | grep '^[+-]\u2026\n- Bash: {\"command\": \"git diff --name-only origin/main; git diff --diff-filter=U --name-only; grep -rn '^<<<<<<<\\\\|^>>>>>>>' crates/engine/src spec/rulings/R8748000.md | head; git diff origin/main -- apps/web\u2026\n- Bash: {\"command\": \"git add crates/engine/src/testkit/golden.rs; grep -hE \\\"^test result\\\" /tmp/t-*.log; tail -n 3 /tmp/clippy.log; tail -n 12 /tmp/web.log; tail -n 3 /tmp/tsc.log; tail -n 3 /tmp/eslint.log\u2026\n- Bash: {\"command\": \"bash /tmp/whole.sh\", \"description\": \"Run the whole rules, cards and AI suites from built binaries\", \"timeout\": 2400000, \"run_in_background\": true}\n- Bash: {\"command\": \"for i in $(seq 1 56); do sleep 10; if grep -q \\\"clippy [0-9]\\\" /tmp/rust2.log && ! pgrep -f 'vitest run' >/dev/null && ! pgrep -f 'tsc -p' >/dev/null; then break; fi; done\\ngrep clippy /\u2026\n- Bash: {\"command\": \"while pgrep -f 'deps/(ai|cards|rules)' >/dev/null; do sleep 3; done\\ngrep -hE \\\"^test result|^test .*FAILED|panicked\\\" /tmp/w-*.log\\ntime pnpm exec vitest run --project web apps/web/src/\u2026\n- Bash: {\"command\": \"E0=\\\"--config profile.test.package.jackioh-engine.opt-level=0 --config profile.test.package.jackioh-cards.opt-level=0\\\"\\n(time cargo test -p jackioh-tools --test acceptance --features ja\u2026\n- Bash: {\"command\": \"tail -n 6 /tmp/fuzz.log; tail -n 6 /tmp/duos.log\\ncat >> .bot-notes.md <<'E'\\n- DONE 2026-12-23: every check above green, plus whole rules/cards/ai suites, golden, clippy, tsc, eslint, a\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Created card names the card that made it, in place of \\\"Created: made during the game\\\"\"} --> A Created card's hover preview and inspect sheet now say \"Created by {name}\", naming the card whose effect made it, when the viewer could read that card as i\u2026"
       },
       "issue": 8748,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T09:02:50Z",
         "from_run": "51277467177",
         "gates": [
           {
@@ -40828,7 +40833,11 @@
         "source": "build",
         "until": "2026-12-23T09:31:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T09:01:08Z",
+      "run_id": "pending:e1bf84db-1798016521",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17643539218,
@@ -40846,6 +40855,9 @@
         "provider": "claude-7",
         "run": "51277467177"
       },
+      "started_at": "2026-12-23T09:02:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40859,9 +40871,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T08:59:04Z",
+    "at": "2026-12-23T09:02:50Z",
     "url": "",
-    "what": "review #8919 on claude-4"
+    "what": "review #8920 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T08:51:53Z",
