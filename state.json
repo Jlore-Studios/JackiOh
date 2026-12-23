@@ -41449,6 +41449,9 @@
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-23T14:40:39Z",
+      "requeued": {
+        "dacdc18bc4dcf29009bad44527899eb3498bd7ee": "df6b1c64a155b4eda0a09806e7ab8071a29882b0"
+      },
       "round_tier": "strong",
       "run_id": "51360626700",
       "runs_on": "ubuntu-latest",
