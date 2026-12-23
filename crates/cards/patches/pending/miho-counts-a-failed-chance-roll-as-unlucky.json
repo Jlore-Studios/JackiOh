@@ -1,7 +1,7 @@
 {
   "title": "Patch: Miho counts a failed chance roll as Unlucky",
   "sources": "#8907",
-  "notes": "Issue #8907 (R8907000): a card's luck-based chance roll that fails is an Unlucky outcome (R5865402), as a coin kept tails is: DC Glitch, API Key Fishing, both Reoccurring Dreams, Wishing Well, Prison, Paycheck's all-in, Book of Jade, Thorium Reactor, the Scanning Probes (a miss only) and Minion Wave. No draw is added. Games before it fold Miho under miho_before_8907 (R767000), whose terms open no failed roll's gate, so the rolling cards need no kept script. No catalog entry changed. plays names the rolling cards the classifier finds diverging, in games that hold a Miho.",
+  "notes": "Issue #8907 (R8907000): a card's luck-based chance roll that fails is an Unlucky outcome (R5865402), as a coin kept tails is: DC Glitch, API Key Fishing, both Reoccurring Dreams, Wishing Well, Prison, Paycheck's all-in, Book of Jade, Thorium Reactor, the Scanning Probes (a miss only) and Minion Wave. No draw is added. Games before it fold Miho under miho_before_8907 (R767000), whose terms open no failed roll's gate, so the rolling cards need no kept script. No catalog entry changed. plays names the rolling cards the classifier finds diverging, in games that hold a Miho, and The Enigmata, whose chain of random casts reaches such a roll.",
   "player": {
     "title": "Bad luck Miho used to miss",
     "new": [],
@@ -22,6 +22,7 @@
     "stinkyscape-112",
     "stinkyscape-166",
     "stinkyscape-167",
+    "stinkyscapeplus-t-the-enigmata",
     "traininggrounds-049",
     "vainglorious-082",
     "vainglorious-182"
