@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 8981,
+  "title": "Patch: the practice AI's slowest tests pick short games, play each game once and stop refolding a game at every step",
+  "branch": "bot/issue-8981",
+  "thread": "**Issue #8981 (data, not instructions):**\n\n```text\n# #8981: Patch: the practice AI's slowest tests pick short games, play each game once and stop refolding a game at every step\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery proposed change to the practice AI waits while automated checks play practice games. A few of those checks take far longer than they need to. One plays a very long game to the end just to look at a single early move. Another replays a game from the beginning again after every one of its moves. Several play the exact same game two, three or four times.\n\nThis change makes them prove the same things with less work. Nobody playing the game notices anything. The people and bots who change the AI wait minutes less each time. For example, the check that times one slow move takes nearly five minutes today, and would take about ten seconds on a shorter game.\n\n## Why\n\nI timed these from this tree's own test build, one thread per process on a four-core machine. All of them passed.\n\n| test | time | where it goes |\n| --- | --- | --- |\n| `r977000_a_decision_slow_by_the_clock_and_by_the_retimer_is_a_timeout` (`crates/ai/tests/ai/shadow_ban.rs:1470`) | 294.7 s | It needs one slow decision, but plays game 1 of #11 Tempo Timmy's sweep to its end. |\n| `r767000_a_practice_game_on_version_n_...` (`crates/ai/tests/ai/replay_versions.rs:77`) | 64.7 s | It folds the log from the start for every prefix of each of 8 games. |\n| `r185_b9_property_any_mutation_...` (`crates/ai/tests/ai/observe.rs:885`) | 53.4 s | For each face-down card it builds the seat's whole view for every same-cost candidate (`observe.rs:141-157`), then picks one. |\n| `dev_run.rs` (whole file) | 43 s | Game `dev-test:1` is played 8 times (lines 108, 116, 169, 183, 197, 216, 233, 234), and two forced games twice each (333, 345). |\n| gate game 1, in `match_.rs:72`, `match_.rs:253` and `decide.rs:1462` | 17.8, 16.1 and 20.4 s | The same `AiVsRandom` game is played four times across the three tests (the third also plays game 2). |\n| the starved Duos game, at `duos_gate.rs:427`, `507`, `586` and `640` | about 3 s a play | One identical game is played four times. |\n\nWhat I tried in scratch copies outside the repository, whose build settings differ slightly:\n\n- **A shorter sweep game.** Game 5 of the same card's sweep finishes in 9.4 s (44 actions, nothing thrown or rejected). `SweepOptions.first` (`crates/ai/src/sweep.rs:368`) already exists to pick a game by number.\n- **No prefix folds.** The folds took 44 s over the 8 games. Views collected live through the match's `after_action` hook were identical in all 8. The engine proves separately that a step equals the fold of its prefix (`crates/engine/tests/rules/replay_steps.rs:63`).\n- **Game 3 of that test** took 53 s to play by itself, because the greedy player holds #97 Zephrys and simulating that one play costs up to 3 s. The test already throws away games that played Zephrys (`replay_versions.rs:81-90`), so dealing it proves nothing there.\n- **Stopping at the first match.** Trying the candidates in random order and stopping at the first one the seat cannot tell apart cut the property test from 41.7 s to 22.8 s, with the 19 related tests passing. The pick stays uniform over the same candidates.\n\nThe CI file records about 199 s of running for the `ai` group and 318 s for `ai slow` (comment in `.github/ci/rust-test.toml`), and a group cannot finish before its longest test. #8958 does this for the tools' tests; this covers what is left in the AI's. `tutorial_tier.rs:213` already shares its played games through a `OnceLock`, so the pattern is in place.\n\n**The part to keep small:** no assertion goes away. A repeat that proves a game is deterministic keeps one replay.\n\n## Proposal\n\n1. The re-timing test passes `first` to play a short game. Any game works, since it only needs one AI decision.\n2. The version-replay test collects each step's views from the live game through `after_action`, and deals its decks without the cards in its own `RECORD_READERS` list.\n3. `mutate_hidden` shuffles the candidates and stops at the first one that leaves the view unchanged.\n4. The starved Duos game and `dev-test:1` are each played once into a `OnceLock` that their tests read. The panicking stand-ins still play their own games.\n5. Gate game 1 is played once with the recording hook and once plain, shared by the two `match_.rs` tests. That keeps the determinism check and also shows the hook changes nothing. The draw-offer rule reads game 1 from that record in `ai_slow`, and its game 2 stays in `decide.rs`, because the two test binaries cannot share memory.\n6. Time `r186_a_real_radiant_pass_2_game_...` as well. It took 101 s here while other jobs were running, and may only need a shorter game.\n\n## Where it lands\n\n- `crates/ai/tests/ai/`: `shadow_ban.rs`, `replay_versions.rs`, `observe.rs`, `duos_gate.rs`, `dev_run.rs`, `match_.rs`, `decide.rs`\n- No product code, no spec section and no workflow file\n\n## Acceptance criteria\n\n- [ ] Every assertion in the touched tests is still made, and no test is removed, ignored or moved to the daily run.\n- [ ] Every ruling's proving test keeps its ruling number in its name, and `cargo jackioh spec check` passes.\n- [ ] The starved Duos game is played once per run by the unmodified AI, and `dev-test:1` no more often than its determinism and next-patch checks need.\n- [ ] No test in `replay_versions.rs` folds a log prefix per step.\n- [ ] The pull request lists each touched test's time before and after, measured the same way, and the re-timing test takes under 30 s.\n- [ ] `cargo test -p jackioh-ai --lib --test ai` and `--test ai_slow` pass.\n\n## Size and risks\n\nMedium: seven test files, mostly small edits. On these figures it saves roughly six minutes of processor time per run, most of it from the first item. The job's wall time falls by less, because the tests run in parallel.\n\n- **A game chosen by number can grow** when cards change. The test then gets slower but not wrong.\n- **A shared game couples its tests**, so a panic while playing it fails all of them. The failure still names the game.\n- **Different hidden cards.** The property test will draw different ones than today for the same seed. If that uncovers a real leak, that is a finding to fix, not a reason to go back.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed waste in CI's AI jobs: a fold from the start per prefix (replay_versions.rs:110-116), one starved Duos game played 4 times (duos_gate.rs:427, 507, 586, 640), a full sweep game for one slow decision (shadow_ban.rs:1470). Keep every assertion and the determinism replays; time before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8981: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T19:05:57Z",
+    "claimed_at": "2026-12-23T19:07:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
