@@ -64818,7 +64818,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8880": {
+        "at": "2026-12-23T04:23:11Z",
+        "why": "Confirmed: card_picks.rs:33 refuses the Dormant Starship, yet it can be owned (roll.rs:88) and tokens buy looks for it (tokens.rs:175). #7122's premise fails: cosmetics.ts:825 dresses the owner's own by card id. Keep it to the pick check plus a ruling; leave proficiency stamps alone."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
