@@ -43285,9 +43285,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-23T21:18:28Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-6` is busy: its lanes are all taken",
+      "owner": "claude-6",
+      "owner_since": "2026-12-23T21:55:47Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-23T21:16:55Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
@@ -44454,6 +44454,8 @@
       }
     },
     "9002": {
+      "action": "revise",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T19:16:36Z",
@@ -44468,7 +44470,12 @@
       },
       "issue": 8982,
       "kind": "revise",
+      "live": "resolving",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-23T21:19:23Z",
+      "run_id": "pending:0662fc3c-1798062908",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17707167351,
@@ -44487,7 +44494,9 @@
         "run": "51416688511"
       },
       "source": "conflict",
+      "started_at": "2026-12-23T21:55:47Z",
       "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44832,9 +44841,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T21:48:10Z",
+    "at": "2026-12-23T21:55:47Z",
     "url": "",
-    "what": "spot-check #8977 on claude-6"
+    "what": "revise #9002 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T21:46:24Z",
