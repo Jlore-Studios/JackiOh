@@ -40680,7 +40680,16 @@
       "failures": 0,
       "feedback_since": "2026-12-23T07:35:30Z",
       "issue": 8748,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8b8232040d1d63adb66778c3b2cc886cd98e3402",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
