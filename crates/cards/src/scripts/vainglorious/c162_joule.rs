@@ -2,7 +2,9 @@
 //! Jump: `move_to_lane` to a declared open zone of its row, or since issue #8389 an empty Locked one (`lockedOk`,
 //! R8389004); the base face goes to Attack Position until its turn ends (R7777002). Blast: Pierce damage to
 //! each Unit in its lane, itself included. `script_before_balance_vg_i` keeps the open zones alone for replays.
+//! R3546001, R5865215: Blast meets a GIGA or wide Unit once from any of its lanes; a GIGA Joule Blasts both.
 
+use jackioh_engine::giga::{lanes_of, occupant_at};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-162";
@@ -71,19 +73,38 @@ fn back_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-fn blast(ctx: &mut EffectContext<'_>, amount: i32) -> Vec<Effect> {
-    let Some(me) = ctx.live_self() else {
+/// The cards Blast meets, the active player's first.
+type Struck = fn(&GameState, &CardInstance) -> Vec<CardInstance>;
+
+fn in_its_lanes(state: &GameState, me: &CardInstance) -> Vec<CardInstance> {
+    let mut met: Vec<CardInstance> = Vec::new();
+    for player in [state.active, opponent_of(state.active)] {
+        for lane in lanes_of(me) {
+            let slot = ZoneSlot {
+                player,
+                row: Row::Units,
+                lane,
+            };
+            if let Some(card) = occupant_at(state, slot)
+                && met.iter().all(|other| other.id != card.id)
+            {
+                met.push(card.clone());
+            }
+        }
+    }
+    met
+}
+
+/// R767000: before #8820.
+fn in_first_lane(state: &GameState, me: &CardInstance) -> Vec<CardInstance> {
+    let Some(lane) = slot_of(state, me).map(|slot| slot.lane) else {
         return vec![];
     };
-    let Some(lane) = slot_of(ctx.state, me).map(|slot| slot.lane) else {
-        return vec![];
-    };
-    let active = ctx.state.active;
-    [active, opponent_of(active)]
+    [state.active, opponent_of(state.active)]
         .into_iter()
         .filter_map(|player| {
             card_at(
-                ctx.state,
+                state,
                 ZoneSlot {
                     player,
                     row: Row::Units,
@@ -91,13 +112,20 @@ fn blast(ctx: &mut EffectContext<'_>, amount: i32) -> Vec<Effect> {
                 },
             )
         })
-        .filter(|card| card_type_of(ctx.state, card) == CardType::Unit)
-        .map(|card| card.id.clone())
-        .collect::<Vec<String>>()
+        .cloned()
+        .collect()
+}
+
+fn blast(ctx: &mut EffectContext<'_>, amount: i32, struck: Struck) -> Vec<Effect> {
+    let Some(me) = ctx.live_self() else {
+        return vec![];
+    };
+    struck(ctx.state, me)
         .into_iter()
-        .map(|id| {
+        .filter(|card| card_type_of(ctx.state, card) == CardType::Unit)
+        .map(|card| {
             damage(json_as(
-                json!({ "to": instance(&id), "amount": amount, "ignoreArmor": true }),
+                json!({ "to": instance(&card.id), "amount": amount, "ignoreArmor": true }),
             ))
         })
         .collect()
@@ -117,7 +145,7 @@ fn activation(id: &str, label: &str, targets: Vec<TargetDecl>, run: Hook) -> Act
     }
 }
 
-fn joule(radiant: bool, locked_ok: bool) -> Script {
+fn joule(radiant: bool, locked_ok: bool, struck: Struck) -> Script {
     let amount = if radiant {
         RADIANT_BLAST_DAMAGE
     } else {
@@ -150,7 +178,7 @@ fn joule(radiant: bool, locked_ok: bool) -> Script {
                 vec![],
                 hook(move |ctx| {
                     let amount = param_or(&*ctx, "damage", amount);
-                    blast(ctx, amount)
+                    blast(ctx, amount, struck)
                 }),
             ),
         ],
@@ -165,15 +193,22 @@ fn joule(radiant: bool, locked_ok: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: joule(false, true),
-        radiant: joule(true, true),
+        base: joule(false, true, in_its_lanes),
+        radiant: joule(true, true, in_its_lanes),
+    }
+}
+
+pub fn script_before_8820() -> CardScripts {
+    CardScripts {
+        base: joule(false, true, in_first_lane),
+        radiant: joule(true, true, in_first_lane),
     }
 }
 
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
-        base: joule(false, false),
-        radiant: joule(true, false),
+        base: joule(false, false, in_first_lane),
+        radiant: joule(true, false, in_first_lane),
     }
 }
 
@@ -411,5 +446,90 @@ mod tests {
         s.attack(cleaver.as_str(), wall.as_str());
         assert_eq!(health - s.stats(&me).health, STRIKE - NEAR_ARMOR);
         assert_eq!(splash.dealt, STRIKE - NEAR_ARMOR);
+    }
+
+    const WIDE: &str = "vainglorious-071";
+    const GIGA_BODY: &str = "stand-in (1) 0/30 GIGA";
+
+    /// p1's Joule (`radiant` its face) in `lane`, p2's side `enemy`.
+    fn blast_board(radiant: bool, lane: i32, enemy: Value) -> Scenario {
+        crate::weapon_board(
+            "joule-lanes",
+            json!({ "field": [{ "def": ID, "radiant": radiant, "lane": lane, "position": "DEF" }] }),
+            json!({ "field": enemy }),
+        )
+    }
+
+    fn amount(radiant: bool) -> i32 {
+        if radiant { RADIANT_BLAST_DAMAGE } else { BLAST_DAMAGE }
+    }
+
+    /// p2's Mr. Wide in lanes 1 to 3; how often and how hard Blast from `lane` hits him.
+    fn blast_at_wide(radiant: bool, lane: i32) -> (usize, i32) {
+        let mut s = blast_board(radiant, lane, json!([{ "def": WIDE, "lane": 1 }]));
+        let wide = s.unit_at(P2, 1).id;
+        crate::stamp_wide(&mut s, &wide);
+        let health = s.stats(&wide).health;
+        s.activate(ID, json!({ "ability": "blast" }));
+        (crate::hits_on(&s, &wide), health - s.stats(&wide).health)
+    }
+
+    #[test]
+    fn r5865215_blast_hits_a_wide_unit_from_each_lane_it_fills_once() {
+        for radiant in [false, true] {
+            for lane in [1, 2, 3] {
+                assert_eq!(blast_at_wide(radiant, lane), (1, amount(radiant)), "radiant {radiant}, lane {lane}");
+            }
+            assert_eq!(blast_at_wide(radiant, 5), (0, 0), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3546001_blast_hits_a_giga_unit_from_both_its_lanes() {
+        for radiant in [false, true] {
+            for (lane, hits) in [(2, 1), (3, 1), (4, 0)] {
+                let mut s = blast_board(radiant, lane, json!([{ "def": GIGA_BODY, "lane": 2 }]));
+                let giga = s.unit_at(P2, 2).id;
+                s.activate(ID, json!({ "ability": "blast" }));
+                assert_eq!(crate::hits_on(&s, &giga), hits, "radiant {radiant}, lane {lane}");
+            }
+        }
+    }
+
+    #[test]
+    fn r3546001_a_giga_joule_blasts_both_its_lanes_and_each_unit_once() {
+        for radiant in [false, true] {
+            let mut s = blast_board(radiant, 2, json!([{ "def": GIGA_BODY, "lane": 2 }]));
+            let me = joule(&s).id;
+            crate::stamp_giga(&mut s, &me);
+            let giga = s.unit_at(P2, 2).id;
+            s.activate(ID, json!({ "ability": "blast" }));
+            assert_eq!(crate::hits_on(&s, &me), 1, "radiant {radiant}: itself");
+            assert_eq!(crate::hits_on(&s, &giga), 1, "radiant {radiant}: the GIGA across both lanes");
+
+            let enemy = json!([
+                { "def": ARMORED, "lane": 2 },
+                { "def": ARMORED, "lane": 3 },
+                { "def": ARMORED, "lane": 4 },
+            ]);
+            let mut s = blast_board(radiant, 2, enemy);
+            let me = joule(&s).id;
+            crate::stamp_giga(&mut s, &me);
+            let across = [2, 3, 4].map(|lane| s.unit_at(P2, lane).id);
+            s.activate(ID, json!({ "ability": "blast" }));
+            assert_eq!(across.map(|id| crate::hits_on(&s, &id)), [1, 1, 0], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r767000_the_kept_scripts_blast_a_big_unit_only_in_its_first_lane() {
+        for kept in [super::script_before_8820(), super::script_before_balance_vg_i()] {
+            crate::under_kept(ID, kept, || {
+                for radiant in [false, true] {
+                    assert_eq!(blast_at_wide(radiant, 1), (1, amount(radiant)), "radiant {radiant}");
+                    assert_eq!(blast_at_wide(radiant, 2), (0, 0), "radiant {radiant}");
+                }
+            });
+        }
     }
 }
