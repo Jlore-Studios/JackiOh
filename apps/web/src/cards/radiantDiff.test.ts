@@ -1,44 +1,19 @@
 // R277: a Radiant face prints its whole catalog text and marks what its base face's text does not
-// have. The diff itself (jackioh-shared `face/diff.rs`, through the module), then every real card rendered through it.
+// have. The diff itself (jackioh-shared `face/diff.rs`, through the module) and the mark's stylesheet rule; every real
+// card rendered through it is the face sweep's (test/faceSweep.tsx).
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cleanup, render } from "@testing-library/react";
-import { createElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 import { fillParams, type CardDef } from "@jackioh/shared";
 
-import { CardFace, faceText } from "./CardFace.tsx";
-import { Extended } from "./inspect/Extended.tsx";
-import { faceModel } from "./model.ts";
-import { CardDefsProvider } from "./refContext.tsx";
-import { defaultLookOf, isFullBleed } from "./versions.ts";
 import { markedText, radiantMarks } from "../test/faceData.ts";
 
-afterEach(cleanup);
-
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
-
-/** The runs of marked text in `root`, in reading order: consecutive text inside a `.cf-mark` is one run. */
-function markedStretches(root: Element): string[] {
-  const out: string[] = [];
-  let current: string | null = null;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    const marked = node.parentElement?.closest(".cf-mark") !== null;
-    if (marked) current = (current ?? "") + (node.textContent ?? "");
-    else if (current !== null && (node.textContent ?? "") !== "") {
-      out.push(current);
-      current = null;
-    }
-  }
-  if (current !== null) out.push(current);
-  return out;
-}
 
 function marks(base: string, radiant: string): string[] {
   return markedText(radiant, radiantMarks(base, radiant));
@@ -177,32 +152,6 @@ describe("R277 the word diff", () => {
 });
 
 describe("R277 every Radiant face renders its marks gold, bold and underlined", () => {
-  it("R277 R279 every catalog card's Radiant face shows each marked stretch in a .cf-mark, references and all, and its base face none", () => {
-    for (const card of DEFS) {
-      // Each face as it prints, its `{key}` numbers filled in (B3.4 rule 5).
-      const expected = marks(fillParams(card, "base"), fillParams(card, "radiant"));
-      // Inside the catalog, so the names its refs link are references and nest with the marks. A face
-      // that prints less than its whole text (a short form, or full art's none) prints it, marks and
-      // all, in its extended description (#1017, R1017001). R3343001: a Mythic's Default prints full art while the
-      // Full-art cards setting is on, so a Mythic's words are read there as a full-art card's are.
-      const face = faceModel({ defId: card.id, def: card, radiant: true });
-      const whole = faceText(face).shown.full === face.text.full && !isFullBleed(defaultLookOf(card.id));
-      const { container, unmount } = render(
-        createElement(CardDefsProvider, {
-          defs: CATALOG,
-          children: whole ? createElement(CardFace, { face, layout: "full" }) : createElement(Extended, { face }),
-        }),
-      );
-      // A mark a reference's end splits ("Rush Tokens. Each": the mark runs out of the name) is one
-      // stretch of marked text still, so the stretches are read off the text nodes in order.
-      expect(markedStretches(container).join("|"), card.id).toBe(expected.join("|"));
-      unmount();
-      const base = render(createElement(CardFace, { face: faceModel({ defId: card.id, def: card, radiant: false }), layout: "full" }));
-      expect(base.container.querySelector(".cf-mark"), `${card.id} base`).toBeNull();
-      base.unmount();
-    }
-  }, 60_000);
-
   it("R277 the mark is a non-color cue too: bold and underlined, in the stylesheet every face loads", () => {
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "cards.css"), "utf8");
     const rule = /\.cf-mark\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
