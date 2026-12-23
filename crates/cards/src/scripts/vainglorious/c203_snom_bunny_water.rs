@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #203 Snom Bunny Water (R5865100, R59, R174, R7773000).
+//! SPEC §8.16 VG #203 Snom Bunny Water (R5865100, R59, R174, R7773000, R8817000).
 //! IA #8's kill check (`left_field_after`, R174), then a fresh copy for its caster (R7773000).
 
 use jackioh_engine::effects::after_state_check;
@@ -20,13 +20,15 @@ pub fn script() -> CardScripts {
             let Some(unit) = unit else {
                 return vec![hit];
             };
+            // R8817000: read before the hit, as a dead card is reset (R78).
+            let copy = DeadCopy::of_card(ctx.state, &unit);
             vec![
                 hit,
                 after_state_check(move |after| {
                     if !left_field_after(after.state, mark, &unit.id) {
                         return vec![];
                     }
-                    vec![summon(json_as(json!({ "defId": unit.def_id, "radiant": unit.radiant })))]
+                    vec![summon(copy.summon_args())]
                 }),
             ]
         })),
@@ -130,6 +132,15 @@ mod tests {
         #[test]
         fn a_hit_on_a_hero_summons_nothing() {
             a_hero_hit_summons_nothing(true, 10);
+        }
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, x_x(GHOUL, 3));
+            let dead = splash(&mut s).id;
+            expect_x_x_copy(&s, P1, GHOUL, &dead, 3);
         }
     }
 }

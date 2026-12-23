@@ -2,7 +2,7 @@
 //! `infiniteassault-097` in a library turns it on.
 
 use jackioh_engine::recursion_log::{
-    deaths_since_last_turn, deaths_this_game, deaths_this_turn, played_this_game,
+    DeathRecord, RecursionLog, deaths_since_last_turn, deaths_this_game, deaths_this_turn, played_this_game,
 };
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -138,4 +138,84 @@ fn r4589001_since_last_turn_reads_this_turn_and_the_one_before() {
     assert!(deaths_since_last_turn(s.state(), P1).is_empty());
     assert!(deaths_this_turn(s.state(), P2).is_empty());
     assert_eq!(deaths_since_last_turn(s.state(), P2).len(), 1);
+}
+
+#[test]
+fn r8817000_a_death_record_keeps_the_token_s_face() {
+    let x = AttackHealth { attack: 6, health: 6 };
+    let mut s = game(
+        json!({
+            "field": [{ "def": "core-t-rush", "statsOverride": x }, { "def": DIER }],
+            "hand": [BOLT, BOLT],
+            "library": [RETRY_BOT],
+        }),
+        json!({}),
+    );
+    for lane in [1, 2] {
+        let unit = s.unit(P1, lane).expect("a Unit of p1's");
+        s.card_mut(&unit).damage = s.stats(&unit).max_health - 1;
+        s.play(BOLT, json!({ "targets": [instance(&unit)] }));
+    }
+    let faces: Vec<_> = deaths_this_game(s.state(), P1)
+        .iter()
+        .map(|death| death.token_face.and_then(|face| face.stats_override))
+        .collect();
+    assert_eq!(
+        faces,
+        vec![Some(x), None],
+        "the token's, and none for a card of its own size"
+    );
+}
+
+#[test]
+fn r8817000_the_hash_leaves_out_a_reported_face() {
+    use jackioh_engine::replay::hash_state;
+    use jackioh_engine::testkit::golden::hashed_state_text;
+    use jackioh_engine::zones::TokenFace;
+
+    let face = Some(TokenFace {
+        stats_override: Some(AttackHealth { attack: 6, health: 6 }),
+        armor_override: None,
+    });
+    let s = game(json!({}), json!({}));
+    let holding = |token_face: Option<TokenFace>, waits: bool| {
+        let mut state = s.state().clone();
+        if waits {
+            state.dispatch.push(DispatchItem {
+                id: "e1".into(),
+                seq: 1,
+                event: GameEvent::Destroyed {
+                    instance_id: "c9".into(),
+                    def_id: "core-t-bread".into(),
+                    owner: P1,
+                    controller: P1,
+                    attack: 6,
+                    max_health: 6,
+                    killer_id: None,
+                    radiant: None,
+                    animated: None,
+                    died_as: None,
+                    token_face,
+                    via: None,
+                },
+            });
+        } else {
+            state.players[P1].recursion = Some(RecursionLog {
+                deaths: vec![DeathRecord {
+                    def_id: "core-t-bread".into(),
+                    radiant: false,
+                    turn: 1,
+                    token_face,
+                }],
+                ..RecursionLog::default()
+            });
+        }
+        state
+    };
+    for waits in [false, true] {
+        let (with, bare) = (holding(face, waits), holding(None, waits));
+        assert_ne!(json!(with), json!(bare), "the state holds it");
+        assert_eq!(hash_state(&with), hash_state(&bare), "waits: {waits}");
+        assert_eq!(hashed_state_text(&with), hashed_state_text(&bare));
+    }
 }

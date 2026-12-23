@@ -9,6 +9,7 @@ use jackioh_engine::loop_cap::{begin_interaction, events_since};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::golden::{events_text, view_texts};
 use jackioh_engine::testkit::*;
+use jackioh_engine::zones::TokenFace;
 
 use crate::rules::fixtures::harness::{
     act, act_ok, act_with_nonce, both, hand_ids, json_of, new_game, put_at, run_on_sink, slot,
@@ -967,6 +968,7 @@ fn r4395001_golden_texts_leave_out_a_destroyed_events_animated() {
         radiant: None,
         animated,
         died_as: None,
+        token_face: None,
         via: None,
     };
     assert_eq!(events_text(&[died(Some(true))]), events_text(&[died(None)]));
@@ -1001,6 +1003,7 @@ fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<C
             radiant: None,
             animated: None,
             died_as,
+            token_face: None,
             via: None,
         }],
         causes: Vec::new(),
@@ -1036,6 +1039,55 @@ fn r4423000_golden_texts_leave_out_a_destroyed_events_died_as() {
     // Premise: both seats read the card, so the view keeps the field.
     for player in [P1, P2] {
         assert_eq!(seen_destroyed(&state, player)["diedAs"], "Field Trap");
+    }
+    assert_eq!(view_texts(&state), view_texts(&bare));
+    assert_eq!(
+        events_text(&state.applied[state.applied.len() - 1].events),
+        events_text(&bare.applied[bare.applied.len() - 1].events)
+    );
+}
+
+/// R8817000: the last action's `destroyed` of `card`, with `face`.
+fn token_face_applied(state: &mut GameState, card: &CardInstance, face: Option<TokenFace>) {
+    died_as_applied(state, card, None);
+    let event = state
+        .applied
+        .last_mut()
+        .and_then(|action| action.events.last_mut());
+    let Some(GameEvent::Destroyed { token_face, .. }) = event else {
+        unreachable!("a destroyed was just pushed");
+    };
+    *token_face = face;
+}
+
+fn six_six() -> Option<TokenFace> {
+    Some(TokenFace {
+        stats_override: Some(AttackHealth { attack: 6, health: 6 }),
+        armor_override: None,
+    })
+}
+
+#[test]
+fn r8817000_a_seat_that_cannot_read_the_card_sees_no_token_face() {
+    let mut state = playing("token-face-hidden");
+    let held = in_hand(&mut state, &quiet().id, P1);
+    token_face_applied(&mut state, &held, six_six());
+    let mine = seen_destroyed(&state, P1);
+    assert_eq!(mine["tokenFace"]["statsOverride"]["attack"], 6, "{mine}");
+    let theirs = seen_destroyed(&state, P2);
+    assert!(theirs.get("tokenFace").is_none(), "{theirs}");
+}
+
+#[test]
+fn r8817000_golden_texts_leave_out_the_token_face() {
+    let mut state = playing("token-face-golden");
+    let shown = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 1));
+    let mut bare = state.clone();
+    token_face_applied(&mut state, &shown, six_six());
+    token_face_applied(&mut bare, &shown, None);
+    // Premise: both seats read the card, so the view keeps the field.
+    for player in [P1, P2] {
+        assert!(seen_destroyed(&state, player).get("tokenFace").is_some());
     }
     assert_eq!(view_texts(&state), view_texts(&bare));
     assert_eq!(

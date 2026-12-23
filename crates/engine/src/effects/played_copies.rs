@@ -112,7 +112,8 @@ pub struct SummonFromDeathsArgs {
     pub buff: Option<AttackHealth>,
 }
 
-/// R5865310: a death's printed Attack plus Health on the face it died with, then its cost.
+/// R5865310: a death's printed Attack plus Health on the face it died with, then its cost. R8817000: a
+/// token's summoned X/X is its printed one (R175), doubled where it wears it so (R349).
 fn strength_of(state: &crate::state::GameState, death: &crate::recursion_log::DeathRecord) -> (i32, i32) {
     let def = crate::catalog::def_of(Some(state), &death.def_id);
     let face = if death.radiant { &def.radiant } else { &def.base };
@@ -121,7 +122,14 @@ fn strength_of(state: &crate::state::GameState, death: &crate::recursion_log::De
         crate::wire::CardCost::Embiggen { base, .. } => base,
         crate::wire::CardCost::X => 0,
     };
-    (face.attack.unwrap_or(0) + face.health.unwrap_or(0), cost)
+    let stats = match death.token_face.and_then(|face| face.stats_override) {
+        Some(x) => crate::layers::worn_x(def, death.radiant, x),
+        None => AttackHealth {
+            attack: face.attack.unwrap_or(0),
+            health: face.health.unwrap_or(0),
+        },
+    };
+    (stats.attack + stats.health, cost)
 }
 
 /// R5865310 (VG #81.5 Mimicked Bloodreaver): "Fill your board (front spaces only) with random friendly Units
@@ -156,8 +164,9 @@ pub fn summon_from_deaths(args: SummonFromDeathsArgs) -> Effect {
             let death = pool.remove(index);
             let at = SummonPlacement {
                 lane: Some(slot.lane),
-                radiant: death.radiant.then_some(true),
-                ..Default::default()
+                ..crate::effects::dead_copy::DeadCopy::from(&death)
+                    .summon_args()
+                    .placement()
             };
             let Some(summoned) = summon_fresh(ctx, &death.def_id, player, &at) else {
                 continue;

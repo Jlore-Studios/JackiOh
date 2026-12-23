@@ -13,8 +13,8 @@ use crate::config::{Handicap, REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS};
 use crate::state::{CreateGameOptions, GameState, LastBoardInput, create_recorded_game};
 use crate::view_for::view_for;
 use crate::wire::{
-    Action, CardDefs, GameEvent, PerPlayerOpt, PlayerId, ReplayCheckpoints, ReplayOpen, ReplayPage,
-    ReplayRecord, ReplayRefusal, ReplayStep,
+    Action, CardDefs, GameEvent, PLAYER_IDS, PerPlayerOpt, PlayerId, ReplayCheckpoints, ReplayOpen,
+    ReplayPage, ReplayRecord, ReplayRefusal, ReplayStep,
 };
 
 /// Canonical JSON: `JSON.stringify`'s text, object keys sorted by UTF-16 code units; an absent `Option` is no
@@ -114,8 +114,12 @@ pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
 }
 
 /// FNV-1a over the canonical state, minus the nonce log and late fields that moved no recorded hash
-/// (R676's opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`). Both writers agree.
+/// (R676's opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`, R8817000's reported
+/// token faces). Both writers agree.
 pub fn hash_state(state: &GameState) -> String {
+    if let Some(bare) = without_token_faces(state) {
+        return hash_state(&bare);
+    }
     if !dispatch_names_a_win(state)
         && let Some(text) =
             direct::canonical_text(state, &["applied", "opening", "generators", "makers", "winCards"])
@@ -135,6 +139,43 @@ pub fn hash_state(state: &GameState) -> String {
     }
     strip_dispatched_won_by(&mut value);
     fnv1a32_utf16(&canonical(&value))
+}
+
+/// R8817000: `state` with no `tokenFace` in its waiting events and recursion logs, so a game moves only once a
+/// copy reads one; `None` when it holds none.
+pub fn without_token_faces(state: &GameState) -> Option<GameState> {
+    let waiting = state.dispatch.iter().any(|item| {
+        matches!(
+            item.event,
+            GameEvent::Destroyed {
+                token_face: Some(_),
+                ..
+            }
+        )
+    });
+    let logged = PLAYER_IDS
+        .into_iter()
+        .filter_map(|player| state.players[player].recursion.as_ref())
+        .any(|log| log.deaths.iter().any(|death| death.token_face.is_some()));
+    if !waiting && !logged {
+        return None;
+    }
+    let mut bare = state.clone();
+    for item in &mut bare.dispatch {
+        if let GameEvent::Destroyed { token_face, .. } = &mut item.event {
+            *token_face = None;
+        }
+    }
+    for player in PLAYER_IDS {
+        for death in bare.players[player]
+            .recursion
+            .iter_mut()
+            .flat_map(|log| &mut log.deaths)
+        {
+            death.token_face = None;
+        }
+    }
+    Some(bare)
 }
 
 fn dispatch_names_a_win(state: &GameState) -> bool {

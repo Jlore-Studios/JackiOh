@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #133 Plagiarized: Redundant Copy (R2195003, R4577000, R4423000, R4577002, R1, R4589001,
-//! R5235001).
+//! R5235001, R8817000).
 //! A copy of IA #111 as of the set's founding (FV4), not a re-export; no change. C #14 Shadowstep's trigger
 //! shape: the trap answers its controller's Unit deaths (`is_unit_death`, R4423000), summoning a fresh copy of
 //! the card that died on its face (R4577002), no Cry (R1). Radiant then buffs every copy the firing summoned
@@ -16,16 +16,10 @@ fn redundant_copy(face_radiant: bool) -> Script {
             &[GameEventType::Destroyed],
             move |ctx, event| {
                 let view: &EffectContext = ctx;
-                let GameEvent::Destroyed {
-                    def_id, radiant, ..
-                } = event
-                else {
+                let Some(copy) = DeadCopy::of_event(event) else {
                     return vec![];
                 };
-                let mut effects = vec![summon(json_as(json!({
-                    "defId": def_id.clone(),
-                    "radiant": *radiant == Some(true),
-                })))];
+                let mut effects = vec![summon(copy.summon_args())];
                 if face_radiant {
                     let gain = param(view, "buff");
                     effects.push(for_each_card(ForEachCardArgs {
@@ -116,5 +110,56 @@ mod tests {
                 s.expect_stats(&copy, json!({ "attack": 4, "health": 4 }));
             }
         }
+    }
+
+    /// `unit` of p1's dies to Hit Job behind its base Redundant Copy; the state after, and the dead one's id.
+    fn copied_of(unit: Value) -> (Scenario, String) {
+        copied_of_armored(unit, None)
+    }
+
+    fn copied_of_armored(unit: Value, armor: Option<i32>) -> (Scenario, String) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [HIT_JOB],
+                "field": [unit],
+                "backrow": [{ "def": ID, "faceUp": false, "lane": 1 }],
+                "library": crate::filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        let dead = s.unit_at(P1, 1).id;
+        s.card_mut(&dead).armor_override = armor;
+        s.play(HIT_JOB, pick::targets(pick::id(&dead)));
+        (s, dead)
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        let (s, dead) = copied_of(x_x(BREAD, 6));
+        expect_x_x_copy(&s, P1, BREAD, &dead, 6);
+    }
+
+    #[test]
+    fn r8817000_a_radiant_bread_token_s_copy_keeps_its_armor_x() {
+        let mut bread = x_x(BREAD, 6);
+        bread["radiant"] = json!(true);
+        let (s, dead) = copied_of_armored(bread, Some(6));
+        let copy = expect_x_x_copy(&s, P1, BREAD, &dead, 6);
+        assert!(s.stats(&copy).keywords.contains(&Keyword::Armor { n: 6 }));
+    }
+
+    #[test]
+    fn r8817000_a_radiant_ghoul_token_s_copy_is_doubled_once() {
+        let mut ghoul = x_x(GHOUL, 3);
+        ghoul["radiant"] = json!(true);
+        let (s, dead) = copied_of(ghoul);
+        expect_x_x_copy(&s, P1, GHOUL, &dead, 6);
+    }
+
+    #[test]
+    fn r8817000_a_buffed_unit_s_copy_is_its_printed_size() {
+        let (s, dead) = copied_of(json!({ "def": FODDER, "buffs": { "attack": 5, "health": 5 } }));
+        expect_x_x_copy(&s, P1, FODDER, &dead, 2);
     }
 }

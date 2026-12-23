@@ -1,0 +1,20 @@
+{
+  "title": "A copy of a dead X/X token keeps its X/X",
+  "sources": "#8817",
+  "notes": "A card that copies a dead Unit gives a unit token's copy the X/X and Armor X the token was summoned with, instead of its printed 0/0 (R8817000). The death carries that face (`destroyed.tokenFace`, `DeathRecord.tokenFace`). Recessive Replicators and Frostspatula keep the scripts they replace for older replays (R767000).",
+  "player": {
+    "title": "Copies of dead tokens keep their size",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A card that copies a dead Bread Token or Ghoul Token, such as Redundant Copy, now brings it back at the size it was summoned with, instead of as a 0/0 that died at once."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-012",
+    "meditativeplus-025"
+  ]
+}

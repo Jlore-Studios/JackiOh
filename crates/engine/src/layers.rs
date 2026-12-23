@@ -47,14 +47,18 @@ pub struct BuffedStats {
 /// R349: a summon's X/X on the face worn: a `radiantFallback` card made Radiant doubles it, else X on both
 /// (§7).
 pub fn worn_stats_override(def: &CardDef, instance: &CardInstance) -> Option<AttackHealth> {
-    let stats = instance.stats_override?;
-    if !instance.radiant || def.radiant_fallback != Some(true) {
-        return Some(stats);
+    Some(worn_x(def, instance.radiant, instance.stats_override?))
+}
+
+/// R349: the X/X `stats` as the face worn shows it.
+pub(crate) fn worn_x(def: &CardDef, radiant: bool, stats: AttackHealth) -> AttackHealth {
+    if !radiant || def.radiant_fallback != Some(true) {
+        return stats;
     }
-    Some(AttackHealth {
+    AttackHealth {
         attack: RADIANT_FALLBACK_FACTOR * stats.attack,
         health: RADIANT_FALLBACK_FACTOR * stats.health,
-    })
+    }
 }
 
 /// B2.7: "[3X/3X]" stats (Classic+ #69) are multiples of the tuned X, 0/0 without one, an X-cost X at most

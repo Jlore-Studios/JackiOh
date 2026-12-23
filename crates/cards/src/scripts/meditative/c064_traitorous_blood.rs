@@ -1,5 +1,5 @@
 //! Meditative #64, Traitorous Blood (SPEC §8.8 row 64): the attack half of §6.3 Redirect
-//! (MD-D19, R1122, R121, R44, R409, R1750000, R33).
+//! (MD-D19, R1122, R121, R44, R409, R1750000, R33, R8817000).
 //! Reveals on an enemy Unit's declared, unforced attack with an adjacent Unit (Taunt no wall, random of
 //! two, M10) and re-aims it at that neighbour, so §4.3 resolves a combat between allies. Radiant: then
 //! summon a copy of each Unit that combat destroyed (MD-D20, R1123).
@@ -349,5 +349,18 @@ mod tests {
             .unwrap_or_else(|| panic!("p1 should hold the copied Scarab"));
         assert_eq!(copy.def_id, SCARAB);
         assert!(!copy.radiant);
+    }
+
+    #[test]
+    fn r8817000_the_radiant_redirect_s_copy_of_an_x_x_token_keeps_its_x_x() {
+        let mut s = scenario(json!({
+            "p1": { "backrow": [{ "def": ID, "faceDown": true }] },
+            "p2": { "field": [VANILLA, x_x(BREAD, 2)] },
+        }));
+        make_radiant(&mut s, ID);
+        let (foe, dead) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
+        s.end_turn();
+        s.attack(&foe, "hero");
+        expect_x_x_copy(&s, P1, BREAD, &dead, 2);
     }
 }

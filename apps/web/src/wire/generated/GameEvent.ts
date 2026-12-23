@@ -32,6 +32,7 @@ import type { SecretChoice } from "./SecretChoice";
 import type { SpellAnswer } from "./SpellAnswer";
 import type { StarscapeReward } from "./StarscapeReward";
 import type { SwapWhat } from "./SwapWhat";
+import type { TokenFace } from "./TokenFace";
 import type { TuningChange } from "./TuningChange";
 import type { Winner } from "./Winner";
 import type { Zone } from "./Zone";
@@ -146,6 +147,10 @@ animated?: true,
  * card (R97).
  */
 diedAs?: CardType, 
+/**
+ * R8817000: a dead unit token's summoned X/X and Armor X, for its copies; hidden with the card (R97).
+ */
+tokenFace?: TokenFace, 
 /**
  * R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
  * with the card (R97).

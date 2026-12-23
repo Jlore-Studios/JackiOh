@@ -3276,6 +3276,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:alternating-current-no-longer-pays-out-for-a-unit-that-can-t",
         alternating_current_before_8782,
     ),
+    // R767000, R8817000.
+    (
+        c093_recessive_replicators::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        c093_recessive_replicators::script_before_8817,
+    ),
+    (
+        crate::scripts::classic_plus::c012_8_frostspatula::ID,
+        "fragment:a-copy-of-a-dead-x-x-token-keeps-its-x-x",
+        crate::scripts::classic_plus::c012_8_frostspatula::script_before_8817,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under

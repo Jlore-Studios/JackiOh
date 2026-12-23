@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85).
+//! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85, R8817000).
 //! Also R767000.
 //! A Field Spell token of #81. Cry: `summon_from_deaths`, a Unit of its controller's that died this game per
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
@@ -140,6 +140,7 @@ mod tests {
                 def_id: (*def_id).to_string(),
                 radiant: false,
                 turn: 0,
+                token_face: None,
             })
             .collect();
         s.state_mut().players.p1.recursion = Some(RecursionLog {
@@ -234,5 +235,24 @@ mod tests {
         assert_eq!(armor_from_cry(super::ID, false, None), 3);
         assert_eq!(armor_from_cry(super::ID, true, None), 6);
         assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for (radiant, size) in [(false, 6), (true, 8)] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB, FILLER],
+                    "field": [x_x(BREAD, 6)],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER] },
+            }));
+            let dead = s.unit_at(P1, 1).id;
+            s.play(HIT_JOB, pick::targets(pick::id(&dead)));
+            s.play(ID, json!({}));
+            // Radiant: +2/+2 on the 6/6.
+            expect_x_x_copy(&s, P1, BREAD, &dead, size);
+        }
     }
 }

@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #99 Recall (R4577000, R7239000).
+//! SPEC §8.13 IA #99 Recall (R4577000, R7239000, R8817000).
 //! IA #110 Infinite Loop's shape, adding to hand: one match-rng pick (R60) over `deaths_this_game`
 //! (R4589000), a fresh copy on the face it died with (R4577002), two copies from the one pick on
 //! the Radiant face (R4589001); no deaths, nothing (R129).
@@ -19,12 +19,7 @@ fn recall(copies: i32) -> Script {
                 return vec![];
             };
             (0..param_or(&*ctx, "copies", copies))
-                .map(|_| {
-                    add_to_hand(json_as(json!({
-                        "defId": picked.def_id.clone(),
-                        "radiant": picked.radiant,
-                    })))
-                })
+                .map(|_| add_to_hand(DeadCopy::from(&picked).add_to_hand_args()))
                 .collect()
         })),
         ..Script::default()
@@ -119,5 +114,23 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
         s.play(ID, json!({}));
         assert_eq!(recalled_count(&s), 3);
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [HIT_JOB, card_spec(ID, false)],
+                "field": [x_x(BREAD, 6)],
+                "library": crate::filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        let dead = s.unit_at(P1, 1).id;
+        s.play(HIT_JOB, pick::targets(pick::id(&dead)));
+        s.play(ID, json!({}));
+        s.play(BREAD, json!({ "zone": 1 }));
+        expect_x_x_copy(&s, P1, BREAD, &dead, 6);
     }
 }

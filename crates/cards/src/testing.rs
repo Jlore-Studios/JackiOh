@@ -75,3 +75,33 @@ pub(crate) fn trace_held_to_turn_end(id: &str, radiant: bool) -> CardDef {
     assert_eq!(became.radiant, radiant);
     card_def(&became.def_id)
 }
+
+/// Unit tokens that print 0/0: whoever makes one sets its X/X.
+pub(crate) const BREAD: &str = "core-t-bread";
+pub(crate) const GHOUL: &str = "core-t-ghoul";
+
+/// Token `id` summoned `x`/`x`, as a scenario deals it.
+pub(crate) fn x_x(id: &str, x: i32) -> Value {
+    json!({ "def": id, "statsOverride": { "attack": x, "health": x } })
+}
+
+/// R8817000: `player`'s one `def_id` on the field, a copy other than `dead`, standing at `x`/`x`.
+#[track_caller]
+pub(crate) fn expect_x_x_copy(
+    s: &Scenario,
+    player: PlayerId,
+    def_id: &str,
+    dead: &str,
+    x: i32,
+) -> CardInstance {
+    let found: Vec<CardInstance> = active_units_of(s.state(), player)
+        .into_iter()
+        .filter(|unit| unit.def_id == def_id)
+        .cloned()
+        .collect();
+    assert_eq!(found.len(), 1, "one copy of {def_id} stands");
+    assert_ne!(found[0].id, dead, "a copy, not the dead one");
+    let view = s.stats(&found[0]);
+    assert_eq!((view.attack, view.health), (x, x));
+    found[0].clone()
+}

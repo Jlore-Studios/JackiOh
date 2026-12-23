@@ -38,7 +38,7 @@ fn source_of<'a>(state: &'a GameState, id: Option<&str>) -> Option<&'a CardInsta
 }
 
 /// `shuffleInto`'s argument.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ShuffleIntoArgs {
@@ -71,6 +71,12 @@ pub struct ShuffleIntoArgs {
     /// `shuffleRandomFromCatalog`'s do.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
+    /// R8817000: a dead token's summoned X/X, as R57's `statsOverride`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats_override: Option<AttackHealth>,
+    /// R8817000: its Armor X.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub armor_override: Option<i32>,
     /// R8566002: Buffs once in the library.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub buffs: Option<i32>,
@@ -88,6 +94,12 @@ pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
             }
             let source = source_of(ctx.state, args.copy_of.as_deref()).cloned();
             carry_from(&mut card, source.as_ref());
+            if args.stats_override.is_some() {
+                card.stats_override = args.stats_override;
+            }
+            if args.armor_override.is_some() {
+                card.armor_override = args.armor_override;
+            }
             // R5238004: after `carry_from` writes enchantments whole.
             for enchantment in args.enchantments.iter().flatten() {
                 crate::enchantments::add_enchantment(&mut card, enchantment);

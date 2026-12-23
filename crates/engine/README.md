@@ -147,9 +147,11 @@ random pools prefer the format's sets and fall back to every set when none fits 
 - `recursion_log.rs` (R4589000–R4589004) is the Infinite Assault's one game history: the face-up plays
   (with their player-turn) and Unit deaths each side keeps once the game holds an Infinite Assault card,
   a Plagiarized one (R5237013) or a Call to Chaos whose table casts those (R7087000), read by the Recursion, Scraper (R4592000) and Commander (R4594005, R4594009) cards, and
-  `returned_by_reborn`; `origin.rs` stamps a card's deck of origin under the same gate (R4592002);
+  `returned_by_reborn` (a dead unit token's record keeps its summoned X/X, R8817000); `origin.rs` stamps a card's deck of origin under the same gate (R4592002);
   `Script.death_extra` and `Script.reborn_extra` are IA #118's Death-only and Reborn multipliers, and
   `reset_side_keeping_self` is IA #119's reset that leaves its own card standing.
+- `effects/dead_copy.rs` turns a death (a `destroyed`, a `DeathRecord` or a card read before it died) into
+  the arguments of a fresh copy of it, for `summon`, `add_to_hand` and `shuffle_into` (R8817000).
 - `prelude` is what a card file names: `use jackioh_engine::prelude::*;`.
 - `damage_rules.rs` is Vainglorious engine I's damage rules (issue #7772, E30), static flags read at §4.4's
   steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward

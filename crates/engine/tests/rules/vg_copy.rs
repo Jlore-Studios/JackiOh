@@ -1,10 +1,10 @@
 //! VG copies and returning deaths (B7, R5865309, R5865310).
 
 use jackioh_engine::effects::{self, CastLastPlayedArgs, SummonFromDeathsArgs, last_played_copy_price};
-use jackioh_engine::recursion_log::{RecursionLog, deaths_this_game};
+use jackioh_engine::recursion_log::{DeathRecord, RecursionLog, deaths_this_game};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
-use jackioh_engine::zones::active_units_of;
+use jackioh_engine::zones::{TokenFace, active_units_of};
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
@@ -232,5 +232,49 @@ mod r5865310_filling_the_board_with_units_that_died {
             effects::summon_from_deaths(SummonFromDeathsArgs::default()),
         );
         assert!(active_units_of(s.state(), P1).is_empty());
+    }
+
+    /// R175, R349: a token ranks by the X/X it was summoned with, doubled where its Radiant face doubles it.
+    #[test]
+    fn r8817000_the_strongest_death_reads_a_token_s_summoned_face() {
+        const GHOUL: &str = "vg-copy-ghoul";
+        let mut s = board("vg-copy-token", json!([]), json!([]));
+        let mut catalog: CardDefs = registered_catalog().clone();
+        let mut ghoul = card(8817000, GHOUL, "Unit", 0, 0);
+        ghoul.token = true;
+        ghoul.radiant_fallback = Some(true);
+        catalog.insert(ghoul.id.clone(), ghoul);
+        register_catalog(catalog);
+        let death = |def_id: &str, radiant: bool, x: Option<i32>| DeathRecord {
+            def_id: def_id.to_string(),
+            radiant,
+            turn: 0,
+            token_face: x.map(|n| TokenFace {
+                stats_override: Some(AttackHealth { attack: n, health: n }),
+                armor_override: None,
+            }),
+        };
+        // 1/1, the Orc's printed 3/3, 2/2 worn 4/4, 6/6.
+        s.state_mut().players.p1.recursion = Some(RecursionLog {
+            deaths: vec![
+                death(GHOUL, false, Some(1)),
+                death(ORC, false, None),
+                death(GHOUL, true, Some(2)),
+                death(GHOUL, false, Some(6)),
+            ],
+            ..RecursionLog::default()
+        });
+        run(
+            &mut s,
+            effects::summon_from_deaths(SummonFromDeathsArgs {
+                strongest: Some(true),
+                buff: None,
+            }),
+        );
+        let back: Vec<i32> = active_units_of(s.state(), P1)
+            .iter()
+            .map(|unit| jackioh_engine::layers::unit_view(s.state(), unit).attack)
+            .collect();
+        assert_eq!(back, vec![6, 4, 3, 1]);
     }
 }

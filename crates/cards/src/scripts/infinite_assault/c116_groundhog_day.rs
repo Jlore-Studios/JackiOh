@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #116 Groundhog Day (R4577000).
+//! SPEC §8.13 IA #116 Groundhog Day (R4577000, R8817000).
 //! One summon per record of `deaths_since_last_turn` (R4589000, R4589001), oldest first, every Unit
 //! not one pick, each a fresh copy on the face it died with (R4577002), no Cry (R1); Rush as IA #7's.
 
@@ -10,16 +10,12 @@ fn groundhog(rush: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             deaths_since_last_turn(&*ctx.state, ctx.controller)
-                .into_iter()
+                .iter()
                 .map(|death| {
-                    let mut args = json!({
-                        "defId": death.def_id,
-                        "radiant": death.radiant,
-                    });
-                    if rush {
-                        args["keywords"] = json!([{ "kind": "Rush" }]);
-                    }
-                    summon(json_as(args))
+                    summon(SummonArgs {
+                        keywords: rush.then(|| vec![Keyword::Rush]),
+                        ..DeadCopy::from(death).summon_args()
+                    })
                 })
                 .collect()
         })),
@@ -94,6 +90,25 @@ mod tests {
             for copy in nonempty(back, "the copies") {
                 assert!(has_keyword(&s.stats(&copy).keywords, KeywordKind::Rush));
             }
+        }
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB, card_spec(ID, radiant), FILLER],
+                    "field": [x_x(BREAD, 6)],
+                    "library": crate::filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let dead = s.unit_at(P1, 1).id;
+            s.play(HIT_JOB, pick::targets(pick::id(&dead)));
+            s.play(ID, json!({}));
+            expect_x_x_copy(&s, P1, BREAD, &dead, 6);
         }
     }
 }

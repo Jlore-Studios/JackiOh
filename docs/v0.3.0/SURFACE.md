@@ -565,7 +565,10 @@ optional `diedAs: CardType`, the card's type as it died (`faces::card_type_of`, 
 `state_check.rs` before any collected card moves), serialized only when it differs from the printed
 face's: a Field Trap or Trap for a card set by its Cloaked, a Unit for an Animated one in a unit zone.
 Unlike `via` the rules read it (`as_rules_read` keeps it; `query::is_unit_death`); `view_for` removes it
-with the card's identity, and the golden texts leave it out (R4423000).
+with the card's identity, and the golden texts leave it out (R4423000). Since #8817 `destroyed` and
+`DeathRecord` carry an optional `tokenFace: TokenFace { statsOverride?, armorOverride? }`, a dead unit
+token's summoned X/X and Armor X, read, hidden and left out of the golden texts as `diedAs` is, and out of
+`hash_state` too (R8817000).
 
 ### 6.5 Mutation convention and the per-call sink
 

@@ -1,4 +1,4 @@
-//! C+ #12.8 Frostspatula (SPEC §8.7 row 12.8, R409, R383, R1062, R2476000, R2271000, R688, R572, R83, R78, R42, R11, R1, §2.2, §3.2, §4.5, R171, R64).
+//! C+ #12.8 Frostspatula (SPEC §8.7 row 12.8, R409, R383, R1062, R2476000, R2271000, R688, R572, R83, R78, R42, R11, R1, §2.2, §3.2, §4.5, R171, R64, R8817000, R767000).
 //! Animated on your turn and Rush are catalog keywords the engine runs (B3.1). It remembers each Unit it
 //! killed (R42's killer) by definition and face, in memory, which its animations keep (R383); its Death,
 //! as a Unit or destroyed in the backrow, summons a fresh copy of each, tokens included, until the board
@@ -16,8 +16,8 @@ const KILLS: &str = "kills";
 #[serde(rename_all = "camelCase")]
 struct Kill {
     id: String,
-    def_id: String,
-    radiant: bool,
+    #[serde(flatten)]
+    copy: DeadCopy,
 }
 
 fn kills_of(ctx: &EffectContext) -> Vec<Kill> {
@@ -45,12 +45,11 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn kill_in(ctx: &EffectContext, event: &GameEvent) -> Option<Kill> {
+/// `faces`: whether a token's summoned X/X is remembered (R8817000).
+fn kill_in(ctx: &EffectContext, event: &GameEvent, faces: bool) -> Option<Kill> {
     let GameEvent::Destroyed {
         instance_id,
-        def_id,
         killer_id,
-        radiant,
         ..
     } = event
     else {
@@ -60,22 +59,23 @@ fn kill_in(ctx: &EffectContext, event: &GameEvent) -> Option<Kill> {
     if killer_id.as_deref() != Some(me.id.as_str()) {
         return None;
     }
+    let mut copy = DeadCopy::of_event(event)?;
+    copy.token_face = copy.token_face.filter(|_| faces);
     Some(Kill {
         id: instance_id.clone(),
-        def_id: def_id.clone(),
-        radiant: *radiant == Some(true),
+        copy,
     })
 }
 
-fn frostspatula(radiant: bool) -> Script {
+fn frostspatula(radiant: bool, faces: bool) -> Script {
     Script {
         triggers: vec![TriggerDef::new(
             "frostspatula-kill",
             &[GameEventType::Destroyed],
             // The condition is read in `run`, as a `when` would be for a trigger that is no trap (R2271000).
-            |ctx, event| {
+            move |ctx, event| {
                 let view: &EffectContext = ctx;
-                match kill_in(view, event) {
+                match kill_in(view, event, faces) {
                     None => Vec::new(),
                     Some(kill) => {
                         let mut kills = kills_of(view);
@@ -93,13 +93,13 @@ fn frostspatula(radiant: bool) -> Script {
             let late: Vec<Kill> = view
                 .events
                 .iter()
-                .filter_map(|event| kill_in(view, event))
+                .filter_map(|event| kill_in(view, event, faces))
                 .filter(|kill| !known.iter().any(|seen| seen.id == kill.id))
                 .collect();
             known
                 .iter()
                 .chain(late.iter())
-                .map(|kill| summon(json_as(json!({ "defId": kill.def_id, "radiant": radiant || kill.radiant }))))
+                .map(|kill| summon(kill.copy.clone().or_radiant(radiant).summon_args()))
                 .collect()
         })),
         ..Script::default()
@@ -108,8 +108,16 @@ fn frostspatula(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: frostspatula(false),
-        radiant: frostspatula(true),
+        base: frostspatula(false, true),
+        radiant: frostspatula(true, true),
+    }
+}
+
+/// R767000: before issue #8817 a token's copy was its printed 0/0 (R8817000).
+pub fn script_before_8817() -> CardScripts {
+    CardScripts {
+        base: frostspatula(false, false),
+        radiant: frostspatula(true, false),
     }
 }
 
@@ -434,5 +442,47 @@ mod tests {
             let copy = (1..=5).filter_map(|lane| s.unit(P1, lane)).find(|unit| unit.def_id == TOKENS);
             assert_eq!(copy.map(|unit| unit.radiant), Some(true));
         }
+    }
+
+    /// The Spatula kills p2's 2/2 Bread Token and lives, then dies in the backrow on p2's turn.
+    fn bread_killed_then_jammed() -> (Scenario, String) {
+        let mut s = played(
+            false,
+            1,
+            json!({}),
+            json!({ "field": [x_x(BREAD, 2)], "hand": [MAGIC_JAMMED, FILLER] }),
+        );
+        let dead = s.unit_at(P2, 1).id;
+        s.attack(SPATULA, &dead);
+        s.end_turn();
+        let id = spatula_id(&s);
+        s.play(MAGIC_JAMMED, json!({ "targets": pick::id(&id) }));
+        s.expect_in_zone(&id, "graveyard");
+        (s, dead)
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        let (s, dead) = bread_killed_then_jammed();
+        expect_x_x_copy(&s, P1, BREAD, &dead, 2);
+    }
+
+    #[test]
+    fn r8817000_so_does_the_copy_of_one_killed_in_the_pass_of_its_own_death() {
+        let mut s = played(false, 1, json!({}), json!({ "field": [x_x(BREAD, 6)] }));
+        let (id, dead) = (spatula_id(&s), s.unit_at(P2, 1).id);
+        s.attack(SPATULA, &dead); // 7 kills the 6/6; the 6/6 kills the 7/3
+        s.expect_in_zone(&id, "gone");
+        expect_x_x_copy(&s, P1, BREAD, &dead, 6);
+    }
+
+    #[test]
+    fn r767000_r8817000_the_script_before_8817_summons_the_printed_0_0() {
+        crate::under_kept(ID, script_before_8817(), || {
+            let (s, _) = bread_killed_then_jammed();
+            let summoned = |event: &GameEvent| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == BREAD);
+            assert!(s.events().iter().any(summoned), "the copy was summoned");
+            assert!(active_units_of(s.state(), P1).is_empty(), "and died at once");
+        });
     }
 }

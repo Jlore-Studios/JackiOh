@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #180 Plagiarized: Rollback Point, a frozen copy of IA #224 (R2195003, R4577000, FV4; §8.13,
-//! R5235001, R5237013, R7239000).
+//! R5235001, R5237013, R7239000, R8817000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `deaths_this_game` (R4589000): one record per death under its controller (R172), tokens in; a discard is
 //! no death. The three most expensive by printed cost (`query_cost`), stable-sorted highest first; a tie at
@@ -19,11 +19,11 @@ fn rollback(radiant: bool, copies_radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             // The controller's dead, highest printed cost first (a stable sort keeps the oldest of
             // equals first); defs the catalog has lost are passed by.
-            let mut scored: Vec<(i32, String)> = deaths_this_game(&*ctx.state, ctx.controller)
+            let mut scored: Vec<(i32, DeadCopy)> = deaths_this_game(&*ctx.state, ctx.controller)
                 .iter()
                 .filter_map(|death| {
                     find_def(Some(&*ctx.state), &death.def_id)
-                        .map(|def| (query_cost(def), death.def_id.clone()))
+                        .map(|def| (query_cost(def), DeadCopy::from(death)))
                 })
                 .collect();
             scored.sort_by_key(|scored| std::cmp::Reverse(scored.0));
@@ -32,30 +32,27 @@ fn rollback(radiant: bool, copies_radiant: bool) -> Script {
             }
             let take = param_or(&*ctx, "units", COPIES).min(scored.len() as i32).max(0) as usize;
             // A tie at the cut is drawn; without one the first three stand, oldest first.
-            let mut chosen: Vec<String> = scored.iter().take(take).map(|(_, id)| id.clone()).collect();
+            let mut chosen: Vec<DeadCopy> = scored.iter().take(take).map(|(_, copy)| copy.clone()).collect();
             if take < scored.len() && scored[take - 1].0 == scored[take].0 {
                 let cutoff = scored[take - 1].0;
-                let above: Vec<String> = scored
+                let above: Vec<DeadCopy> = scored
                     .iter()
                     .filter(|(cost, _)| *cost > cutoff)
-                    .map(|(_, id)| id.clone())
+                    .map(|(_, copy)| copy.clone())
                     .collect();
-                let tied: Vec<String> =
-                    scored.iter().filter(|(cost, _)| *cost == cutoff).map(|(_, id)| id.clone()).collect();
-                let drawn: Vec<String> = ctx.rng.shuffle(&tied);
+                let tied: Vec<DeadCopy> =
+                    scored.iter().filter(|(cost, _)| *cost == cutoff).map(|(_, copy)| copy.clone()).collect();
+                let drawn: Vec<DeadCopy> = ctx.rng.shuffle(&tied);
                 chosen = above.into_iter().chain(drawn).take(take).collect();
             }
             chosen
                 .into_iter()
-                .map(|def_id| {
-                    let mut args = json!({ "defId": def_id });
-                    if copies_radiant {
-                        args["radiant"] = json!(true);
-                    }
-                    if radiant {
-                        args["keywords"] = json!([{ "kind": "Rush" }]);
-                    }
-                    summon(json_as(args))
+                .map(|mut copy| {
+                    copy.radiant = copies_radiant;
+                    summon(SummonArgs {
+                        keywords: radiant.then(|| vec![Keyword::Rush]),
+                        ..copy.summon_args()
+                    })
                 })
                 .collect()
         })),
@@ -244,5 +241,24 @@ mod tests {
         s.end_turn();
         s.play(ID, json!({}));
         assert_eq!(field_ids(&s).len(), 4);
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_copy_keeps_its_x_x() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [x_x(BREAD, 6)],
+                    "hand": [HIT_JOB, card_spec(ID, radiant), STOCKPILE],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+                "p2": idle(),
+            }));
+            let dead = s.unit_at(P1, 1).id;
+            s.play(HIT_JOB, pick::targets(pick::id(&dead)));
+            s.play(ID, json!({}));
+            expect_x_x_copy(&s, P1, BREAD, &dead, 6);
+        }
     }
 }
