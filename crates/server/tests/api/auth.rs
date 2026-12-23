@@ -399,7 +399,7 @@ pub(crate) fn sign_at(gotrue: &GoTrue, user_id: &str, mut claims: Value, exp: i6
     jsonwebtoken::encode(
         &Header::new(Algorithm::HS256),
         &claims,
-        &EncodingKey::from_secret(JWT_SECRET.as_bytes()),
+        &EncodingKey::from_secret(JWT_SECRET.as_bytes()).expect("the shared secret is a key"),
     )
     .expect("an HS256 token")
 }
@@ -1873,6 +1873,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
 mod an_expired_token_is_refused {
     use super::*;
     use crate::api::es256_test_only as es256;
+    use crate::api::rs256_test_only as rs256;
 
     const LONG_PAST: i64 = 1_000_000_000;
 
@@ -1924,6 +1925,32 @@ mod an_expired_token_is_refused {
         // PREMISE: the same claims, unexpired, verify through the same set.
         let live = es256::sign_with_kid(es256::TEST_ONLY_ES256_KID, &gotrue.issuer(), ALICE, claims(ALICE));
         assert_eq!(auth.verify(&live).await.expect("a live token").user_id, ALICE);
+    }
+
+    #[tokio::test]
+    async fn an_rs256_token_verifies_by_the_published_set_and_an_altered_or_expired_one_does_not() {
+        let gotrue = GoTrue::start().await;
+        let auth = supabase_auth_no_secret(&gotrue, &Clock::new());
+        gotrue.answer_jwks(JwksReply::Serve(rs256::jwks_body()));
+        let token_for = |user_id: &str, exp: i64| {
+            let mut claims = claims(user_id);
+            claims["sub"] = json!(user_id);
+            claims["iss"] = json!(gotrue.issuer());
+            claims["aud"] = json!("authenticated");
+            claims["exp"] = json!(exp);
+            rs256::sign(&claims)
+        };
+
+        let live = token_for(ALICE, FAR_FUTURE);
+        assert_eq!(auth.verify(&live).await.expect("a live token").user_id, ALICE);
+
+        // Another user's claims under ALICE's signature.
+        let (_, signature) = live.rsplit_once('.').expect("a signed token");
+        let other = token_for("mallory", FAR_FUTURE);
+        let (unsigned, _) = other.rsplit_once('.').expect("a signed token");
+        assert!(auth.verify(&format!("{unsigned}.{signature}")).await.is_err());
+        assert!(auth.verify(&token_for(ALICE, LONG_PAST)).await.is_err());
+        assert_eq!(gotrue.user_calls(), 0, "the published key answers all three");
     }
 
     #[tokio::test]
@@ -1983,8 +2010,12 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let mut claims = claims;
         claims["sub"] = json!(user_id);
         claims["exp"] = json!(FAR_FUTURE);
-        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &EncodingKey::from_secret(secret))
-            .expect("an HS256 token")
+        jsonwebtoken::encode(
+            &Header::new(Algorithm::HS256),
+            &claims,
+            &EncodingKey::from_secret(secret).expect("a non-empty secret"),
+        )
+        .expect("an HS256 token")
     }
 
     fn sign_claims(gotrue: &GoTrue, user_id: &str, claims: Value) -> String {

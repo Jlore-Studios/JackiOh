@@ -922,7 +922,8 @@ impl SupabaseAuth {
 
     fn verify_against_secret(&self, token: &str, key: &[u8]) -> Option<LocalClaims> {
         let validation = self.verify_options(AlgorithmFamily::Hmac.algorithms().to_vec());
-        let data = jsonwebtoken::decode::<Value>(token, &DecodingKey::from_secret(key), &validation).ok()?;
+        let data =
+            jsonwebtoken::decode::<Value>(token, &DecodingKey::from_secret(key).ok()?, &validation).ok()?;
         Self::claims_from(&data.claims)
     }
 

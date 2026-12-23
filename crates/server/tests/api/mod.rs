@@ -65,6 +65,7 @@ pub mod replays;
 pub mod results;
 pub mod retention;
 pub mod rewards;
+pub mod rs256_test_only;
 pub mod runs;
 pub mod seats;
 pub mod secret_comparisons;
