@@ -42983,6 +42983,7 @@
       "queued_at": "2026-12-23T18:30:23Z",
       "run_id": "51407625744",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1455,
       "started_at": "2026-12-23T18:31:39Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70545,9 +70546,33 @@
         "title": "Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "83cb7b1cafe03d199d6ec83cd01592b1f9e5358e",
+        "issue": 8942,
+        "merged_at": "2026-12-23T21:06:26Z",
+        "n": 1455,
+        "pr": 8977,
+        "queued_at": "2026-12-23T21:06:26Z",
+        "sha": "ca79fea36c1de5780386cd529db210f47315ee49",
+        "status": "queued",
+        "title": "Patch: a game you are playing or watching reconnects as soon as your network comes back",
+        "tries": 0
       }
     ],
-    "count": 1454
+    "count": 1455
   },
   "statistics": {
     "at": "2026-12-23T21:05:44Z"
