@@ -37792,6 +37792,7 @@
       "run_id": "51234958798",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1415,
       "started_at": "2026-12-23T03:09:45Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65551,9 +65552,33 @@
         "title": "Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "73666f888fc2a98d351f07d601bc5ba0c11d8079",
+        "issue": 8803,
+        "merged_at": "2026-12-23T05:42:26Z",
+        "n": 1415,
+        "pr": 8843,
+        "queued_at": "2026-12-23T05:42:26Z",
+        "sha": "bee71c4eb367a88393a910a00c50b4a2cc31a03f",
+        "status": "queued",
+        "title": "Patch: a seat a bot token plays counts as a bot's in the card statistics and in what the ladder bots learn from people, not as a person's",
+        "tries": 0
       }
     ],
-    "count": 1414
+    "count": 1415
   },
   "statistics": {
     "at": "2026-12-23T05:42:10Z"
