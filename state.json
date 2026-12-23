@@ -181,8 +181,11 @@
     "what": "build #8872 on claude-squishy"
   },
   "last_sweep": {
-    "at": "2026-12-23T18:53:10Z",
-    "notes": [],
+    "at": "2026-12-23T19:05:52Z",
+    "notes": [
+      "#8981: typed it Task",
+      "#8980: typed it Task"
+    ],
     "since": "2026-10-06T07:15:07Z"
   },
   "needs_decision_synced": "d4c5f9 A bot asks a person to decide: its comment explains the problem and suggests; a reply revises it",
