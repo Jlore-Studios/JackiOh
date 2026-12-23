@@ -69386,6 +69386,10 @@
       "8973": {
         "at": "2026-12-23T18:07:44Z",
         "why": "Confirmed: only copy_riders keeps a stamp (add_to_hand.rs:232); shuffle_into.rs:18, library_copies.rs:52 and VG #93's defId copy drop it, against R5865303. The plan must amend R7773002 (a fresh definition copy) and R1848003 (no set X) in writing, and leave fusions out."
+      },
+      "8974": {
+        "at": "2026-12-23T18:07:48Z",
+        "why": "Confirmed: lanes.rs:125 places unbound cards in list order, so Flexible Turrets and Armories fill Vain Crystal's only row, against R7770006's aim, and destroyer_of (market_auras.rs:225) can't find a dead token. Amend both rulings; try the existing kill_snapshots first."
       }
     },
     "auto_approved": [
