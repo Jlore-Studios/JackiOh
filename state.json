@@ -61182,41 +61182,6 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-14T12:44:05Z",
-        "every": 5,
-        "findings": 0,
-        "head": "1612568c3c3323e39cb541636f7ad6e4e03cb9d0",
-        "issue": 7211,
-        "merged_at": "2026-12-14T12:36:32Z",
-        "n": 910,
-        "pr": 7220,
-        "queued_at": "2026-12-14T12:36:32Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49287946413",
-        "sha": "20ad343cb92c191d5766898343dc7ee9f72d30da",
-        "started_at": "2026-12-14T12:37:45Z",
-        "status": "done",
-        "title": "Patch: the deck editor's Owned only box says why it is off when the collection is unknown",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-14T14:41:38Z",
         "every": 5,
         "findings": 0,
@@ -64691,7 +64656,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-23T02:55:32Z",
         "every": 5,
+        "findings": 0,
         "head": "28372e5ccc51d6443d04079ea23025f4da6e9b23",
         "issue": 8808,
         "merged_at": "2026-12-23T02:21:34Z",
@@ -64704,12 +64671,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:b0a7e72a-1797994209",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51231930800",
         "sha": "e67c039ee584774b3304e6a9b5619d6bfa7c0c7c",
         "started_at": "2026-12-23T02:50:37Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1411
