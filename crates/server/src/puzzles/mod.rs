@@ -367,9 +367,8 @@ impl PuzzleState {
         }
     }
 
-    /// R8359001: marks an answer to the run a path names as being judged.
-    fn judging(&self, run: Option<&String>) -> Judging<'_> {
-        let run = run.map(|id| id.to_ascii_lowercase()).unwrap_or_default();
+    /// R8359001: marks an answer to `run` as being judged.
+    fn judging(&self, run: String) -> Judging<'_> {
         *lock(&self.judging).entry(run.clone()).or_insert(0) += 1;
         Judging { state: self, run }
     }
@@ -419,6 +418,12 @@ fn ensure_open(app: &App) -> Result<(), ApiError> {
     } else {
         Err(closed())
     }
+}
+
+/// The path's `:id` as the store writes one, however it is spelled; none for what is no uuid.
+fn uuid_param(req: &Req) -> Option<String> {
+    let id = uuid::Uuid::parse_str(req.params.get("id")?).ok()?;
+    Some(id.to_string())
 }
 
 fn guest_allowed(limiter: &RateLimiter, req: &Req) -> Result<(), ApiError> {

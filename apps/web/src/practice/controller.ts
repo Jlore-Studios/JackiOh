@@ -55,8 +55,8 @@ export type PracticeController = {
   subscribe(fn: () => void): () => void;
   /** R7047000: false when the game was remembered with a write the device refused; else true. */
   start(config: PracticeStartConfig): Promise<boolean>;
-  /** R668, R8807000: a save that is refused is forgotten; one that only failed to open is left. */
-  resume(config: PracticeStartConfig): Promise<void>;
+  /** R668, R8807000: a save that is refused is forgotten; one that only failed to open is left. Answers as `start`. */
+  resume(config: PracticeStartConfig): Promise<boolean>;
   /** Queued behind any in-flight request. */
   act(action: ActionBody): void;
   /** While the board animates a view, the AI's next step waits. */
@@ -356,9 +356,9 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
       return begin(config, { type: "start", config: keep ? config : { ...config, lastBoard: board } });
     },
 
-    resume(config: PracticeStartConfig): Promise<void> {
+    resume(config: PracticeStartConfig): Promise<boolean> {
       // The worker's save holds the last board the game began with.
-      return begin(config, { type: "resume", config }).then(() => undefined);
+      return begin(config, { type: "resume", config });
     },
 
     act(action: ActionBody): void {

@@ -16,6 +16,7 @@
 
 use std::sync::Arc;
 
+use indexmap::IndexMap;
 use jackioh_engine::wire::PlayerId;
 use jackioh_shared::bot_api::{
     ArenaLeaderboard, ArenaLeaderboardEntry, BotApiArenaRating, BotApiArenaTicket, BotApiQualifier,
@@ -35,7 +36,9 @@ use crate::api::decks::{FrozenChoice, ModeChoiceInput, freeze_choice};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok_of, rate_limited};
 use crate::api::queue::{discard_open, new_seed, new_uuid, seat_coin_p1_first};
 use crate::app::{App, now_ms};
-use crate::config::{ARENA_LEADERBOARD_SIZE, BOT_ARENA_DAY_MS, BOT_QUALIFY_GAMES, BOT_QUALIFY_STRENGTH};
+use crate::config::{
+    ARENA_LEADERBOARD_SIZE, BOT_ARENA_DAY_MS, BOT_CONDUCT_HOUR_MS, BOT_QUALIFY_GAMES, BOT_QUALIFY_STRENGTH,
+};
 use crate::db::store::{BotRow, MatchSeat, QueueMode, StartMatchInput, StoreError, Tx};
 use crate::seats::Seat;
 
@@ -498,6 +501,19 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<ArenaSweep, ApiError> {
         }
     }
     let owners = tx.bot_tokens_list_of(&owner_ids).await?;
+    // R7860017: a throttled token's hour may have filled since it queued; no other standing counts its games.
+    let mut hour_games: IndexMap<String, u32> = IndexMap::new();
+    for ticket in &open {
+        let throttled = owners.get(&ticket.profile_id).into_iter().flatten().any(|token| {
+            token.id == ticket.token_id && BotStanding::parse(&token.standing) == Some(BotStanding::Throttled)
+        });
+        if throttled {
+            let games = tx
+                .bot_conduct_arena_since(&ticket.token_id, now - BOT_CONDUCT_HOUR_MS)
+                .await?;
+            hour_games.insert(ticket.token_id.clone(), u32::try_from(games).unwrap_or(u32::MAX));
+        }
+    }
     tx.commit().await?;
     for ticket in &outdated {
         if cancel_outdated(app, ticket, now).await? {
@@ -510,10 +526,11 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<ArenaSweep, ApiError> {
         let token = tokens_of(&ticket.profile_id)
             .iter()
             .find(|token| token.id == ticket.token_id);
+        let games = hour_games.get(&ticket.token_id).copied().unwrap_or(0);
         let plays = token.is_some_and(|token| {
             token.is_live(now)
                 && BotStanding::parse(&token.standing)
-                    .is_some_and(|standing| admits(standing, BotPlayMode::Arena, 0).is_ok())
+                    .is_some_and(|standing| admits(standing, BotPlayMode::Arena, games).is_ok())
         });
         if !plays {
             let mut tx = app.db.begin(None).await?;

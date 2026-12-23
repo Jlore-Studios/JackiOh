@@ -2292,6 +2292,25 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(await screen.findByTestId(T.startUnkept)).toBeInTheDocument();
   });
 
+  it("R7047000 an in-page Resume whose write lands clears the notice a refused Save and leave raised", async () => {
+    visit("?seed=unkept10&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+    expect(await screen.findByTestId(T.resumeUnkept)).toBeInTheDocument();
+    refuse.mockRestore();
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    // The device holds the game again, so a reload picks it up.
+    expect(readPracticeResumeState()?.saved).toBe(false);
+    await waitFor(() => expect(screen.queryByTestId(T.startUnkept)).toBeNull());
+  });
+
   it("R7047000 a game that was kept raises no start notice", async () => {
     visit("?seed=kept7&difficulty=easy&deck=random&seat=p1");
     renderRoute(routeHost());
@@ -2587,6 +2606,18 @@ describe("R8807000 a pickup that failed without refusing the game keeps it", () 
     await screen.findByTestId(T.setup);
     expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
     expect(screen.queryByTestId(T.resumeUnopened)).toBeNull();
+  });
+
+  it("R8807000 R6915000 a pickup that fails unrefused on a full device says both, and a reload finds nothing", async () => {
+    keep();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    renderRoute(routeHost({ resume: "unopened" }));
+    expect(await screen.findByTestId(T.resumeUnopened)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeUnkept)).toBeInTheDocument();
+    expect(readPracticeResumeState()).toBeNull();
   });
 
   it("R8807000 a refused reload shows neither the banner nor the notice", async () => {
