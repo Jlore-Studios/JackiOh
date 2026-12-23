@@ -26,6 +26,8 @@ TRACKER = ROOT / "docs/art-direction"
 SEEN = TRACKER / "seen.json"
 STATUSES = ("todo", "review", "redo", "done")
 MEDIUMS = (None, "webp", "scene")
+#: The rarities whose faces show depth, so whose pictures are delivered in layers (ART.md, R8876000).
+LAYERED = ("Epic", "Legendary", "Mythic")
 
 
 def read(path: pathlib.Path):
@@ -36,6 +38,11 @@ def fingerprint(card: dict) -> str:
     """What a picture could depend on; numbers are left out, since a balance change repaints nothing."""
     text = "|".join([card["name"], card["type"], ",".join(sorted(card["tags"])), re.sub(r"\d+", "", card["base"]["text"])])
     return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
+def rarity_of(card: dict) -> str:
+    """The rarity its frame shows: a token's is the one it is printed at, when it is printed at one."""
+    return card.get("printedRarity") or card["rarity"]
 
 
 class Tracker:
@@ -89,13 +96,13 @@ class Tracker:
         kin = [other for other in self.cards if other == root or other.startswith(f"{root}-")]
         return [other for other in dict.fromkeys([*([based] if based else []), *kin]) if other != card_id]
 
-    def manifest(self) -> set[str]:
-        """The ids ART_MANIFEST lists, keyed one a line as ART.md shows."""
+    def manifest(self) -> dict[str, bool]:
+        """Each id ART_MANIFEST lists, one entry a line as ART.md shows, and whether it comes in layers."""
         text = (ROOT / "apps/web/src/cards/art/manifest.ts").read_text(encoding="utf-8")
         body = re.search(r"ART_MANIFEST[^=]*= \{(.*?)\};", text, re.DOTALL)
         if body is None:
             sys.exit("ART_MANIFEST is not where apps/web/src/cards/art/manifest.ts had it")
-        return set(re.findall(r'"([a-z0-9-]+)":\s*\{', body.group(1)))
+        return {found[1]: "planes" in found[2] for found in re.finditer(r'"([a-z0-9-]+)":\s*\{([^}]*)\}', body.group(1))}
 
 
 def check(tracker: Tracker) -> int:
@@ -125,7 +132,9 @@ def check(tracker: Tracker) -> int:
     if direction["medium"] == "webp":
         done = {card_id for card_id, card in tracker.cards.items() if card["status"] == "done"}
         listed = tracker.manifest()
-        errors += [f"{i} is done but ART_MANIFEST does not list it" for i in sorted(done - listed)]
+        errors += [f"{i} is done but ART_MANIFEST does not list it" for i in sorted(done - set(listed))]
+        errors += [f"{i} is done without its layers, which {rarity_of(catalog[i])} cards need" for i in sorted(done & set(listed) & set(catalog))
+                   if rarity_of(catalog[i]) in LAYERED and not listed[i]]
         errors += [f"{i} is in ART_MANIFEST but still todo" for i in sorted(listed) if tracker.cards.get(i, {}).get("status") == "todo"]
     drift = [i for i in tracker.cards if i in catalog and tracker.seen.get(i) != fingerprint(catalog[i])]
     for error in errors:
@@ -150,7 +159,7 @@ def status(tracker: Tracker) -> None:
 def show(tracker: Tracker, card_id: str) -> None:
     entry, card, direction = tracker.cards[card_id], tracker.catalog[card_id], tracker.direction
     group = tracker.groups[tracker.group_of[card_id]]
-    rarity = card["printedRarity"] if card["rarity"] == "Token" and card.get("printedRarity") else card["rarity"]
+    rarity = rarity_of(card)
     print(f"# {card['name']} ({card_id})")
     print(f"{card['set']}, {rarity} {card['type']}{' token' if card['token'] else ''}. Tags: {', '.join(card['tags']) or 'none'}. Status: {entry['status']}.")
     print(f"Card text: {card['base']['text'] or 'none'}")
@@ -168,8 +177,8 @@ def show(tracker: Tracker, card_id: str) -> None:
     print(f"Detail, {rarity}: {direction['rarity'][rarity]}")
     print(f"Style: {direction['style']}\nComposition: {direction['composition']}\nRadiant: {direction['radiant']}")
     print("Never: " + " ".join(direction["forbidden"]))
-    if rarity in ("Legendary", "Mythic"):
-        print("Motion: this card's drawn picture moves today, and a delivered image file does not (README, Open decisions).")
+    need = "needed" if rarity in LAYERED else "optional at this rarity"
+    print(f"Layers, {need}: {direction['layers']}")
     kin = tracker.family(card_id)
     if kin:
         print("\nMust match:")

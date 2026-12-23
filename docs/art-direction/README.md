@@ -44,20 +44,20 @@ python3 scripts/art_direction.py check                           # before you co
 
 No CI job runs `check`.
 
-## Open decisions
+## Decided
 
-The owner's to make, before the first group is painted:
+By the owner, in issue #8876:
 
-1. **The medium.** `direction.json`'s `medium` is `null`. `"webp"` means delivered image files, and `check` then holds
-   `done` to `ART_MANIFEST`. `"scene"` means the client's drawn scene recipes, redone from these briefs.
-2. **Motion, if the medium is `webp`.** A delivered file is one flat image. Today's Legendary and Mythic pictures move,
-   every Mythic has a layered diorama, and a board face's subject and backdrop move apart (`ART.md`). A file
-   replaces all of that until someone builds its equal.
-3. **The style.** `direction.json`'s `style` is a proposal. Briefs hold no style, so changing it is that one line.
-4. **Radiant.** The default is no separate file: the frame tints the base picture.
+1. **Image files.** `direction.json`'s `medium` is `"webp"`, so `check` holds `done` to `ART_MANIFEST`.
+2. **They move.** A picture is delivered flat and in layers, and the client gives the layers their parallax and motion
+   (`ART.md`, A delivery in layers). `check` refuses an Epic, Legendary or Mythic, or a token printed as one, that is
+   `done` without its layers. They are optional for the rest.
+3. **The style is close to Hearthstone's.** `style` says it in words of its own, because a prompt names no other game and
+   no artist, and no picture copies one of theirs.
+4. **No separate Radiant pictures.**
 
-Two kinds of picture follow the game's state, and one flat file cannot replace them: a launched or Dormant
-Starship is drawn from its pieces, and the Drone Battleship's layers stack into one ship.
+Two kinds of picture follow the game's state, and stay drawn whatever is delivered: a launched or Dormant Starship is
+drawn from its pieces, and a Drone Battleship in play stacks its layers into one ship.
 
 ## Not here
 

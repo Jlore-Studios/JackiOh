@@ -2517,6 +2517,11 @@
   background-repeat: no-repeat;
 }
 
+/* R8876000: a delivered picture's Radiant gold (art.css). */
+.fx-takeover-planes[data-art-tinted="true"] .fx-takeover-plane {
+  filter: var(--art-radiant-layer);
+}
+
 .fx-takeover-plane[data-plane="far"] {
   animation: fx-takeover-dolly-far var(--fx-land) var(--ease-out) both;
 }
