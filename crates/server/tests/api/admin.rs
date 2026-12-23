@@ -1889,6 +1889,37 @@ mod duos_opens {
         format!("/api/admin/duos/replays/{match_id}?seat={seat}&from=0")
     }
 
+    const SEATS: [&str; 4] = ["a1", "a2", "b1", "b2"];
+
+    /// A 2v2 of `lobby`'s four, started by its first: the match id, and the account at each of [`SEATS`]
+    /// read from the row, since the seed's coin picks which lobby pair is team A (R3731001).
+    async fn versus_match<'a>(app: &Arc<App>, lobby: [&'a Account; 4]) -> (String, [&'a Account; 4]) {
+        jackioh_cards::register_all();
+        let host = &lobby[0].token;
+        let created = expect(app, "POST", "/api/lobbies", host, json!({ "format": "2v2" }), 201).await;
+        let code = created["code"].as_str().expect("a lobby code").to_string();
+        for (n, who) in lobby.iter().enumerate() {
+            let enter = (n > 0).then(|| ("enter", json!({})));
+            let verbs = enter
+                .into_iter()
+                .chain([("pick", json!({ "random": true })), ("ready", json!({ "ready": true }))]);
+            for (verb, body) in verbs {
+                let (status, answer) =
+                    api(app, "POST", &format!("/api/lobbies/{code}/{verb}"), &who.token, body).await;
+                assert!(status == 200 || status == 204, "{verb}: {status} {answer}");
+            }
+        }
+        let start = format!("/api/lobbies/{code}/start");
+        let started = expect(app, "POST", &start, host, json!({ "seed": "seed-r7676001" }), 200).await;
+        let match_id = started["matchId"].as_str().expect("a match id").to_string();
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        let row = tx.duos_matches_get(&match_id).await.expect("the read").expect("the 2v2's row");
+        tx.commit().await.expect("the commit");
+        let seated = [&row.a1, &row.a2, &row.b1, &row.b2]
+            .map(|id| *lobby.iter().find(|who| who.id == *id).expect("a lobby member at each seat"));
+        (match_id, seated)
+    }
+
     /// Both people concede through the live actor, which ends the match (B11).
     async fn finish_duos(app: &Arc<App>, match_id: &str) {
         let actor = registry(app).get(match_id).expect("the live actor");
@@ -2043,6 +2074,7 @@ mod duos_opens {
         assert_eq!(devs["seat"], "a1", "{devs}");
         assert_eq!(devs["from"], 0, "{devs}");
         assert_eq!(devs["total"], total, "{devs}");
+        assert_eq!(devs["seats"], json!(["a1", "a2"]), "the AI team's seats are not offered: {devs}");
         let steps = devs["steps"].as_array().expect("the dev's steps");
         assert_eq!(steps.len(), total, "{devs}");
         for (index, step) in steps.iter().enumerate() {
@@ -2062,10 +2094,61 @@ mod duos_opens {
         )
         .await;
         assert_eq!(page["from"], from, "{page}");
+        assert_eq!(page["seats"], json!(["a1", "a2"]), "every page names them: {page}");
         assert_eq!(page["steps"][0]["view"], own["steps"][from], "{page}");
 
         let past = format!("/api/admin/duos/replays/{match_id}?seat=a1&from={total}");
         expect(&app, "GET", &past, &tokens.dev, Value::Null, 400).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7676001_a_finished_2v2_lists_four_seats_and_opens_each_as_its_player_saw_it() {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let (cy, dee) = (person(&app, 5, "Cy").await, person(&app, 6, "Dee").await);
+        let (match_id, seated) = versus_match(&app, [&ada, &bea, &cy, &dee]).await;
+        finish_duos(&app, &match_id).await;
+
+        for (seat, who) in SEATS.into_iter().zip(seated) {
+            let own_path = format!("/api/duos/matches/{match_id}/replay");
+            let own = expect(&app, "GET", &own_path, &who.token, Value::Null, 200).await;
+            let own = own["steps"].as_array().expect("the player's steps");
+            assert!(own.len() > 1, "more than the opening step: {seat}");
+            let devs =
+                expect(&app, "GET", &replay_path(&match_id, seat), &tokens.dev, Value::Null, 200).await;
+            assert_eq!(devs["seat"], seat);
+            assert_eq!(devs["seats"], json!(SEATS), "seat names, and no player's id");
+            assert_eq!(devs["total"], own.len(), "{seat}");
+            let steps = devs["steps"].as_array().expect("the dev's steps");
+            assert_eq!(steps.len(), own.len(), "{seat}");
+            for (index, step) in steps.iter().enumerate() {
+                assert_eq!(step["view"]["seat"], seat, "step {index}");
+                assert_eq!(step["view"], own[index], "step {index} is what {seat}'s player reads");
+            }
+        }
+        let route = format!("GET /api/admin/duos/replays/{match_id}");
+        assert_eq!(
+            game_rows(&app).await,
+            SEATS.map(|seat| (route.clone(), json!({ "matchId": match_id, "seat": seat }))).to_vec(),
+            "one audit row a seat"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7676001_a_dev_seated_in_a_2v2_is_refused_every_seat() {
+        let (app, tokens) = admin_app(false).await;
+        let dev = dev_account(&tokens);
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let cy = person(&app, 5, "Cy").await;
+        let (match_id, seated) = versus_match(&app, [&ada, &bea, &dev, &cy]).await;
+        assert!(seated[2..].iter().any(|who| who.id == DEV), "the seed seats the dev on team B");
+        finish_duos(&app, &match_id).await;
+        for seat in SEATS {
+            let refused =
+                expect(&app, "GET", &replay_path(&match_id, seat), &tokens.dev, Value::Null, 403).await;
+            assert_eq!(refused["error"]["code"], "forbidden", "{seat}: {refused}");
+        }
+        assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
     }
 
     #[tokio::test(start_paused = true)]

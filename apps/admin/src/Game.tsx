@@ -16,6 +16,7 @@ import {
   type AnySeat,
   type DuosLiveGame,
   type DuosReplayPage,
+  type DuosSeat,
   type DuosView,
   type LiveGame,
   type ReplayPage,
@@ -81,8 +82,9 @@ export function Game({ api, opened, back }: { api: AdminApi; opened: Opened; bac
   const again = useCallback(() => {
     setRound((count) => count + 1);
   }, []);
-  const adoptDuosSeats = useCallback(() => {
-    setSeats(DUOS_SEATS.slice(0, 2));
+  // R7676001: an answer without `seats` is an older server's, which offers team A's two.
+  const adoptDuosSeats = useCallback((held: readonly DuosSeat[] | undefined) => {
+    setSeats(held ?? DUOS_SEATS.slice(0, 2));
     setSeat("a1");
   }, []);
   const duos = isDuosSeat(seat);
@@ -238,7 +240,7 @@ function ReplaySeat({
   seat: AnySeat;
   /** R7676001: the replay box retries a 1v1 404 on the co-op route. */
   mayFallback: boolean;
-  onDuosFallback: () => void;
+  onDuosFallback: (held: readonly DuosSeat[] | undefined) => void;
 }): ReactElement {
   // Page starts read so far: a Glitch swap (R677) can end a page early, so Previous walks back these.
   const [froms, setFroms] = useState<number[]>([0]);
@@ -276,7 +278,7 @@ function ReplaySeat({
             (answer) => {
               if (!live) return;
               show(true)(answer);
-              onDuosFallback();
+              onDuosFallback(answer.seats);
             },
             fail,
           );

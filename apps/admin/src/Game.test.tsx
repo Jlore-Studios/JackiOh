@@ -1,6 +1,6 @@
 // R6024000: an opened game, live and replayed.
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
@@ -9,6 +9,7 @@ import { GAME_POLL_MS, Game, LIVE_UNREAD, WAITING_TEXT, settleLive, type Opened 
 import { DUOS_LIVE_GAME, DUOS_REPLAY_PAGE, LIVE_GAME, REPLAY_PAGE, duosView, seatView } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
+import type { DuosSeat } from "./types.ts";
 
 const P1 = "/api/admin/matches/m-1?seat=p1";
 const P2 = "/api/admin/matches/m-1?seat=p2";
@@ -100,6 +101,58 @@ describe("Game", () => {
     const views = screen.getAllByTestId(testids.gameView);
     expect(views).toHaveLength(2);
     expect(views[0]).toHaveAttribute("data-viewer", "a1");
+  });
+
+  describe("R7676001 the seats a finished co-op id offers", () => {
+    const one = "/api/admin/replays/m-2?seat=p1&from=0";
+    const read = (seat: DuosSeat): string => `/api/admin/duos/replays/m-2?seat=${seat}&from=0`;
+    const notFound: Route = { status: 404, body: { error: { code: "not_found", message: "no such replay" } } };
+    const offered = (): string[] =>
+      within(screen.getByRole("group", { name: "Seat" }))
+        .getAllByRole("button")
+        .map((button) => button.textContent);
+
+    it("R7676001 a finished 2v2 offers all four seats, and B1 reads seat=b1", async () => {
+      const seats = ["a1", "a2", "b1", "b2"] as const;
+      const { fake } = await show(
+        { kind: "replay", matchId: "m-2", names: [] },
+        {
+          [`GET ${one}`]: notFound,
+          [`GET ${read("a1")}`]: { body: { ...DUOS_REPLAY_PAGE, seats } },
+          [`GET ${read("b1")}`]: {
+            body: { ...DUOS_REPLAY_PAGE, seat: "b1", seats, steps: [{ step: 0, turn: 0, view: duosView("b1", 0) }] },
+          },
+        },
+      );
+      await advance(0);
+      expect(offered()).toEqual(["A1", "A2", "B1", "B2"]);
+      expect(screen.getByTestId(testids.gameSeat("a1"))).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(screen.getByTestId(testids.gameSeat("b1")));
+      await advance(0);
+      expect(fake.sent("GET", read("b1"))).toHaveLength(1);
+      expect(screen.getByTestId(testids.gameSeat("b1"))).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByTestId(testids.gameView)).toHaveAttribute("data-viewer", "b1");
+      expect(offered()).toEqual(["A1", "A2", "B1", "B2"]);
+    });
+
+    it("R7676001 a finished game against the AI team offers two seats", async () => {
+      await show(
+        { kind: "replay", matchId: "m-2", names: [] },
+        { [`GET ${one}`]: notFound, [`GET ${read("a1")}`]: { body: DUOS_REPLAY_PAGE } },
+      );
+      await advance(0);
+      expect(offered()).toEqual(["A1", "A2"]);
+    });
+
+    it("R7676001 an answer without seats falls back to a1 and a2", async () => {
+      const { seats: _seats, ...older } = DUOS_REPLAY_PAGE;
+      await show(
+        { kind: "replay", matchId: "m-2", names: [] },
+        { [`GET ${one}`]: notFound, [`GET ${read("a1")}`]: { body: older } },
+      );
+      await advance(0);
+      expect(offered()).toEqual(["A1", "A2"]);
+    });
   });
 
   it("R7676001 a duos replay read that fails after the 1v1 404 shows its own message and keeps the 1v1 seats", async () => {
