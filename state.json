@@ -40530,6 +40530,13 @@
     "8923": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T12:28:47Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "No line of the hard rule holds: one server crate (a check, a read, the in-memory store's refusal) plus one translated sentence, with no engine, AI or migration change and about 13 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
