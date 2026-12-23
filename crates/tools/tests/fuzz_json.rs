@@ -189,3 +189,14 @@ fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
         }
     }
 }
+
+/// #8518: the 1v1 waves' heaviest actions say how deep their causes ran.
+#[test]
+fn fuzz_json_heaviest_events_carry_their_chain_depth() {
+    let report = play(&[], 1);
+    let events = report["heaviest"]["events"].as_array().expect("heaviest events");
+    assert!(!events.is_empty(), "{report}");
+    for heavy in events {
+        assert!(heavy["depth"].is_u64(), "no `depth`: {heavy}");
+    }
+}

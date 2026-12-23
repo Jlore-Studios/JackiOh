@@ -1266,7 +1266,7 @@ pub(crate) fn force_into(deck: &[String], forced: &[String]) -> Vec<String> {
 }
 
 /// R4850000: both seats' marks pinning the first `count` deck indices Radiant (the forced slots).
-fn radiant_marks(count: usize) -> Option<PerPlayerOpt<Vec<DeckMark>>> {
+pub(crate) fn radiant_marks(count: usize) -> Option<PerPlayerOpt<Vec<DeckMark>>> {
     if count == 0 {
         return None;
     }
