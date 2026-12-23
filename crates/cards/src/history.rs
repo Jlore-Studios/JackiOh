@@ -3265,6 +3265,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-ii",
         crate::scripts::vainglorious::c200_in_pursuit_of_arcane_dust::script_before_balance_vg_ii,
     ),
+    // #8819 (R5865852).
+    (
+        crate::scripts::vainglorious::c072_ringo::ID,
+        "fragment:storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with",
+        crate::scripts::vainglorious::c072_ringo::script_before_8819,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
