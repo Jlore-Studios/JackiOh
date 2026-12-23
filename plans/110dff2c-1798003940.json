@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8888,
+  "title": "Patch: the Infinite Assault briefing says what each boost does, opens the Commander's cards, and shows its question before you abandon",
+  "branch": "bot/issue-8888",
+  "thread": "**Issue #8888 (data, not instructions):**\n\n```text\n# #8888: Patch: the Infinite Assault briefing says what each boost does, opens the Commander's cards, and shows its question before you abandon\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore each Infinite Assault fight, a briefing tells you what you are up against, but mostly in names. It says \"Parallel Inference \u00d7 2\" without saying that this means an extra draw each turn. It names the Commander's two cards with no way to see them. You can only read what a boost does once the fight has started. Once this is built, each boost has its one-line explanation in the briefing, and you can hover or tap a Commander's card to see it.\n\nIt also fixes a small gap. Pressing \"Abandon attempt\" swaps the button for \"Cancel\" and another \"Abandon attempt\", with no question on the screen. The question will be shown, as it is everywhere else in the game.\n\n## Why\n\n- **Boosts:** `apps/web/src/assault/day/Briefing.tsx:68` prints only the name and the stacks. The explanations already exist, translated, in `apps/web/src/assault/fight/UpgradeTray.tsx:41` (`upgradeLine`), but only the in-fight list uses them. R4582002 says the fight lists each boost \"by name, stacks and effect\". The briefing is the only other place that lists boosts by name, so this covers every case left.\n- **Commander's cards:** `Briefing.tsx:56` prints the two names as plain list items. Everywhere a card's text names another card in an interactive view, that name opens the card (`apps/web/src/cards/CardRef.tsx`, R279). #8702 recently made card choices show the card rather than its name for the same reason.\n- **Abandon:** SPEC \u00a716.5 says abandoning ends the attempt, \"the page asking first\". `Briefing.tsx:85` puts \"Abandon this attempt?\" only in an `aria-label`, so nobody looking at the screen sees it. The other inline confirms show their sentence: the dungeon's (`apps/web/src/dungeon/start/StartScreen.tsx:108`), the series forfeit in `routes/series.tsx`, the quest replacement in `routes/QuestsPanel.tsx` and the friend block in `together/FriendRows.tsx`.\n\n## Proposal\n\n1. Export `upgradeLine` and print it under each boost's name in the briefing, keeping the \"New this level\" mark.\n2. Draw the Commander's card names through `CardRef` inside `RefsInteractive`, reading the definitions the briefing already looks up. A card the catalog lacks stays plain text, as now.\n3. Show \"Abandon this attempt?\" as visible text above Cancel and Abandon attempt.\n4. Update the briefing line in SPEC \u00a716.7 to say that boosts carry their effect and the Commander's cards open.\n\nNo fight, boost or card changes, and no new wording to translate.\n\n## Where it lands\n\n- `apps/web/src/assault/day/Briefing.tsx`, `apps/web/src/assault/fight/UpgradeTray.tsx`, `apps/web/src/assault/assault.css`\n- `apps/web/src/assault/day/Briefing.test.tsx`\n- `spec/16-infinite-assault.md` \u00a716.7\n\n## Acceptance criteria\n\n- [ ] Each boost in the briefing shows its name, stacks and effect line, in the reader's language.\n- [ ] Hovering or tapping a Commander's card name opens that card's face.\n- [ ] A card id the catalog lacks still shows as plain text.\n- [ ] Pressing Abandon attempt shows \"Abandon this attempt?\" as visible text; Cancel puts the button back and changes nothing.\n- [ ] The existing briefing tests still pass.\n\n## Size and risks\n\nSmall: one screen, one exported function, a little CSS and one spec line. At high levels the boost list gets longer, so the lines should be small and dim to keep Fight easy to reach on a phone. Nothing hidden is revealed: the briefing already names these cards and boosts.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: Briefing.tsx:68 prints boost names only, :56 plain card names, and :85 keeps the abandon question in an aria-label. The effect lines exist, translated (UpgradeTray.tsx:41), and docs/infinite-assault.md:232 asks for the Commander's cards to be shown, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8888: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T05:04:01Z",
+    "claimed_at": "2026-12-23T05:32:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
