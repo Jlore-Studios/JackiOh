@@ -42842,7 +42842,6 @@
       "file_wait": {
         "behind": [
           8976,
-          8964,
           8953,
           8930,
           8919
@@ -42851,18 +42850,7 @@
         "ends": "2026-12-23T20:29:23Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
-          "crates/engine/src/state_check.rs",
-          "crates/engine/src/wire/events.rs",
-          "crates/engine/src/view_for.rs",
-          "crates/engine/src/replay.rs",
-          "crates/engine/src/testkit/golden.rs",
-          "crates/engine/src/testkit/invariants.rs",
-          "crates/engine/tests/rules/hook_marks.rs",
-          "crates/engine/tests/rules/invariants.rs",
-          "crates/engine/tests/rules/stays.rs",
-          "crates/engine/tests/rules/destroyed_face.rs",
           "crates/cards/src/history.rs",
-          "apps/web/src/wire/generated/GameEvent.ts",
           "spec/08-catalog/8.16-vainglorious.md"
         ],
         "since": "2026-12-23T18:29:23Z"
