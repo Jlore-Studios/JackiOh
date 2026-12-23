@@ -41408,6 +41408,7 @@
     "8943": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-23T12:33:45Z",
