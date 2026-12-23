@@ -282,6 +282,8 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
             data-testid={lobbyTestid.copyCode}
             onClick={() => {
               void attempt(() => navigator.clipboard.writeText(view.code)).then(() => {
+                // #8814: the note draws the link's error first, so an earlier one would hide Copied.
+                setCopyLinkError(null);
                 setCopied("code");
               }, () => undefined);
             }}

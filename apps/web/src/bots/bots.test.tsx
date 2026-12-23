@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOT_ACCOUNT_MIN_AGE_DAYS, BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS, BOT_TOKENS_MAX } from "@jackioh/server-config";
 
 import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { COPIED_MS } from "../net/useCopied.ts";
 import { settle } from "../test/settle.ts";
 import { stubServer, refusal, type Call } from "../test/stubServer.ts";
 import type { BotTokenHealth } from "../wire/generated/BotTokenHealth.ts";
@@ -27,9 +28,28 @@ const MINTED_TOKEN = `jkb_${"ab".repeat(32)}`;
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "clipboard");
   resetLocaleForTests();
 });
+
+/** Mints a token and leaves its panel up, then fakes the timers: the mint's own requests are done. */
+async function mintToken(): Promise<HTMLElement> {
+  botsServer([]);
+  render(<BotsPage token={SESSION} live />);
+  await screen.findByTestId(botsTestid.empty);
+  fireEvent.change(screen.getByTestId(botsTestid.mintName), { target: { value: "Alpha" } });
+  fireEvent.click(screen.getByTestId(botsTestid.mintSubmit));
+  const panel = await screen.findByTestId(botsTestid.minted);
+  await screen.findByTestId(botsTestid.health);
+  vi.useFakeTimers();
+  return panel;
+}
+
+function stubClipboard(writeText: (text: string) => Promise<void>): void {
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+}
 
 function bot(id: string, name: string, extra: Partial<BotToken> = {}): BotToken {
   return {
@@ -142,6 +162,47 @@ describe("#7863 /account/bots", () => {
     expect(screen.queryByTestId(botsTestid.minted)).toBeNull();
     expect(document.body.textContent).not.toContain(MINTED_TOKEN);
     expect(screen.getByTestId(botsTestid.mintForm)).toBeTruthy();
+  });
+
+  it("#8814 the token's Copy reads Copied, then Copy again, and Copied on a second press", async () => {
+    const panel = await mintToken();
+    const writeText = vi.fn(async (_text: string): Promise<void> => {});
+    stubClipboard(writeText);
+    const copy = within(panel).getByTestId(botsTestid.mintedCopy);
+    // The button's change must not make a screen reader read the token again.
+    expect(panel.getAttribute("aria-atomic")).toBe("false");
+    expect(copy.textContent).toBe("Copy");
+
+    for (let press = 1; press <= 2; press += 1) {
+      fireEvent.click(copy);
+      await settle({ advance: 0 });
+      expect(copy.textContent).toBe("Copied");
+      await settle({ advance: COPIED_MS });
+      expect(copy.textContent).toBe("Copy");
+    }
+    expect(writeText.mock.calls).toEqual([[MINTED_TOKEN], [MINTED_TOKEN]]);
+    expect(screen.queryByTestId(botsTestid.mintedCopyFailed)).toBeNull();
+  });
+
+  it("#8814 a refused or missing clipboard says so and leaves the token on screen", async () => {
+    const panel = await mintToken();
+    const copy = within(panel).getByTestId(botsTestid.mintedCopy);
+    for (const clipboard of ["missing", "refused"] as const) {
+      if (clipboard === "refused") stubClipboard(() => Promise.reject(new Error("denied")));
+      else Reflect.deleteProperty(navigator, "clipboard");
+      fireEvent.click(copy);
+      await settle({ advance: 0 });
+      expect(screen.getByTestId(botsTestid.mintedCopyFailed).textContent, clipboard).toBe(
+        "The copy failed. Select the token and copy it yourself.",
+      );
+      expect(copy.textContent, clipboard).toBe("Copy");
+      expect(screen.getByTestId(botsTestid.mintedToken).textContent, clipboard).toBe(MINTED_TOKEN);
+      // The next round's line is a new one: a copy that works takes this one away.
+      stubClipboard(async () => {});
+      fireEvent.click(copy);
+      await settle({ advance: 0 });
+      expect(screen.queryByTestId(botsTestid.mintedCopyFailed), clipboard).toBeNull();
+    }
   });
 
   it("shows the server's refusal of a mint in its words and drops it once the mint changes", async () => {

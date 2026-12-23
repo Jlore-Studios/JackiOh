@@ -200,6 +200,43 @@ describe("the lobby screen", () => {
     }
   });
 
+  /** A lobby whose Copy link has just been refused, with `writeText` on the clipboard for the Copy. */
+  async function refusedLink(writeText: (text: string) => Promise<void>): Promise<void> {
+    serve([lobby()]);
+    Reflect.deleteProperty(navigator, "share");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    show();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.copyLink, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.copyNote, undefined, SLOW)).toHaveTextContent("denied");
+  }
+
+  it("#8814 a successful Copy after a failed Copy link says Copied. and drops the error", async () => {
+    const writeText = vi.fn(async (_text: string): Promise<void> => {}).mockRejectedValueOnce(new Error("denied"));
+    try {
+      await refusedLink(writeText);
+      fireEvent.click(screen.getByTestId(lobbyTestid.copyCode));
+      expect(await screen.findByText("Copied.", undefined, SLOW)).toBeInTheDocument();
+      expect(screen.queryByTestId(lobbyTestid.copyNote)).toBeNull();
+      expect(writeText).toHaveBeenLastCalledWith(CODE);
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("#8814 a refused Copy says nothing and leaves the link's error", async () => {
+    const writeText = vi.fn((_text: string): Promise<void> => Promise.reject(new Error("denied")));
+    try {
+      await refusedLink(writeText);
+      fireEvent.click(screen.getByTestId(lobbyTestid.copyCode));
+      await settle();
+      expect(writeText).toHaveBeenLastCalledWith(CODE);
+      expect(screen.getByTestId(lobbyTestid.copyNote)).toHaveTextContent("denied");
+      expect(screen.queryByText("Copied.")).toBeNull();
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("dismissing the share sheet stays silent", async () => {
     vi.useFakeTimers();
     serve([lobby()]);
