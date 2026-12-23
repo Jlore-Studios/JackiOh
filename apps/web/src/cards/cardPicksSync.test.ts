@@ -3,10 +3,12 @@
 // the cards it holds no row for, a change patches one card, and every answer is all of them.
 
 import { act, renderHook } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CardPickPut, CardPicksEntry, CardPicksResponse } from "../net/api.ts";
+import { ApiRequestError, ApiUnreachableError, type CardPickPut, type CardPicksEntry, type CardPicksResponse } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
+import { useAccountSync } from "../settings/accountSync.ts";
 import {
   CARD_PICKS_UPLOADED_KEY,
   resetCardPicksSyncForTests,
@@ -42,6 +44,8 @@ type FakeAccount = CardPicksAccountApi & {
   puts: CardPickPut[];
   /** Makes the named request fail at the network until set back to null. */
   failing: "load" | "upload" | "put" | null;
+  /** What a failing `put` throws: the network's own error unless set. */
+  putError: Error;
 };
 
 function fakeAccount(initial: CardPicksEntry[] = []): FakeAccount {
@@ -52,6 +56,7 @@ function fakeAccount(initial: CardPicksEntry[] = []): FakeAccount {
     uploads: [],
     puts: [],
     failing: null,
+    putError: new TypeError("Failed to fetch"),
     load: vi.fn(async (token: string) => {
       account.calls.push(`load ${token}`);
       if (account.failing === "load") throw new TypeError("Failed to fetch");
@@ -67,7 +72,7 @@ function fakeAccount(initial: CardPicksEntry[] = []): FakeAccount {
     put: vi.fn(async (token: string, change: CardPickPut) => {
       account.calls.push(`put ${token}`);
       account.puts.push({ ...change });
-      if (account.failing === "put") throw new TypeError("Failed to fetch");
+      if (account.failing === "put") throw account.putError;
       const next: Record<string, unknown> = { ...account.stored.get(change.cardId), cardId: change.cardId };
       for (const [field, value] of Object.entries(change)) {
         if (field === "cardId") continue;
@@ -326,5 +331,323 @@ describe("R1834000 each card's picks live on the account", () => {
     await start(account).settled();
     expect(readAllCardPicks()).toEqual({ "core-004": { foil: FOIL } });
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+});
+
+const unreachable = (): ApiUnreachableError => new ApiUnreachableError(new TypeError("Failed to fetch"));
+
+const answered = (status: number): ApiRequestError => new ApiRequestError(status, { code: "bad_request", message: "no" });
+
+/** An account whose `PUT`s fail as `error`, unreachable unless said, until `failing` is cleared. */
+function offlineAccount(error: Error = unreachable(), initial: CardPicksEntry[] = []): FakeAccount {
+  const account = fakeAccount(initial);
+  account.failing = "put";
+  account.putError = error;
+  return account;
+}
+
+/** The tab shows, or the network comes back, and what that sends has been answered. */
+async function wake(sync: CardPicksAccountSync, ...events: ("online" | "visibilitychange")[]): Promise<void> {
+  for (const event of events) (event === "online" ? window : document).dispatchEvent(new Event(event));
+  await sync.settled();
+}
+
+/** Holds each `PUT` until the returned function lets the oldest one held go on. */
+function holdPuts(account: FakeAccount): () => void {
+  const held: (() => void)[] = [];
+  const put = account.put;
+  account.put = vi.fn(
+    (token: string, change: CardPickPut) =>
+      new Promise<CardPicksResponse>((resolve, reject) => {
+        held.push(() => {
+          put(token, change).then(resolve, reject);
+        });
+      }),
+  );
+  return () => {
+    held.shift()?.();
+  };
+}
+
+async function flush(): Promise<void> {
+  await act(async () => {
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+  });
+}
+
+function ready(profileId: string): Account {
+  return {
+    kind: "ready",
+    token: `tok-${profileId}`,
+    me: { profile: { id: profileId, status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: `${profileId}@example.com` },
+  };
+}
+
+describe("R8985000 a pick the account has not taken is sent again", () => {
+  it("R8985000 a pick that never reached the account is sent again on online and when the tab shows, then no more", async () => {
+    for (const events of [["online"], ["visibilitychange"], ["online", "visibilitychange"]] as const) {
+      resetCardPicksSyncForTests();
+      resetCosmeticsForTests();
+      window.localStorage.clear();
+      const account = offlineAccount();
+      const sync = start(account);
+      await sync.settled();
+      writeCardPick("core-004", "border", BORDER);
+      await sync.settled();
+      expect(account.puts).toHaveLength(1);
+
+      // Still offline: the wake sends it, and it stays owed.
+      await wake(sync, ...events);
+      expect(account.puts).toHaveLength(2);
+
+      account.failing = null;
+      await wake(sync, ...events);
+      expect(account.puts).toHaveLength(3);
+      expect(account.puts[2]).toEqual({ cardId: "core-004", border: BORDER });
+      expect(account.stored.get("core-004")).toEqual({ cardId: "core-004", border: BORDER });
+
+      await wake(sync, ...events);
+      expect(account.puts).toHaveLength(3);
+
+      // A stopped sync hears no wake.
+      account.failing = "put";
+      writeCardPick("core-005", "foil", FOIL);
+      await sync.settled();
+      sync.stop();
+      await wake(sync, ...events);
+      expect(account.puts).toHaveLength(4);
+    }
+  });
+
+  it("R8985000 a pick the account missed is still worn after the sync stops, starts and loads a copy without it", async () => {
+    const account = offlineAccount(unreachable(), [{ cardId: "core-004", border: OTHER_BORDER, fullArt: true }]);
+    const first = start(account);
+    await first.settled();
+    writeCardPick("core-004", "border", BORDER);
+    await first.settled();
+    first.stop();
+
+    const second = start(account);
+    await second.settled();
+    expect(readAllCardPicks()).toEqual({ "core-004": { border: BORDER, fullArt: true } });
+    expect(account.puts).toHaveLength(2);
+
+    account.failing = null;
+    await wake(second, "online");
+    expect(account.stored.get("core-004")).toEqual({ cardId: "core-004", border: BORDER, fullArt: true });
+    second.stop();
+    await start(account).settled();
+    expect(account.puts).toHaveLength(3);
+    expect(readAllCardPicks()).toEqual({ "core-004": { border: BORDER, fullArt: true } });
+  });
+
+  it("R8985000 a pick made during a load the stop cut off is sent by the next sync", async () => {
+    const account = fakeAccount();
+    const first = start(account);
+    writeCardPick("core-004", "border", BORDER);
+    first.stop();
+    await first.settled();
+    expect(account.puts).toEqual([]);
+
+    await start(account).settled();
+    expect(account.puts).toEqual([{ cardId: "core-004", border: BORDER }]);
+    expect(readAllCardPicks()).toEqual({ "core-004": { border: BORDER } });
+  });
+
+  it("R8985000 two failed picks on one card and field send only the newer", async () => {
+    const account = offlineAccount(unreachable(), [{ cardId: "core-008", foil: FOIL }]);
+    const sync = start(account);
+    await sync.settled();
+    writeCardPick("core-004", "border", BORDER);
+    writeCardPick("core-004", "border", OTHER_BORDER);
+    writeCardPick("core-004", "foil", FOIL);
+    writeCardPick("core-008", "foil", null);
+    await sync.settled();
+
+    account.failing = null;
+    account.puts.length = 0;
+    await wake(sync, "online");
+    expect(account.puts).toEqual([
+      { cardId: "core-004", border: OTHER_BORDER, foil: FOIL },
+      { cardId: "core-008", foil: null },
+    ]);
+    expect(account.stored.get("core-008")).toEqual({ cardId: "core-008" });
+  });
+
+  it("R8985000 a resend that cannot reach the account stops at the first card", async () => {
+    const account = offlineAccount();
+    const sync = start(account);
+    await sync.settled();
+    writeCardPick("core-004", "border", BORDER);
+    writeCardPick("core-005", "foil", FOIL);
+    await sync.settled();
+    account.puts.length = 0;
+    await wake(sync, "online");
+    expect(account.puts).toEqual([{ cardId: "core-004", border: BORDER }]);
+  });
+
+  it("R8985000 a newer pick the account took is not undone by an older failed one", async () => {
+    const account = offlineAccount();
+    const sync = start(account);
+    await sync.settled();
+    writeCardPick("core-004", "border", BORDER);
+    await sync.settled();
+    account.failing = null;
+    writeCardPick("core-004", "border", OTHER_BORDER);
+    await sync.settled();
+    await wake(sync, "online");
+    expect(account.puts).toHaveLength(2);
+    expect(account.stored.get("core-004")).toEqual({ cardId: "core-004", border: OTHER_BORDER });
+  });
+
+  it("R8985000 a resend leaves a pick whose own request is still waiting to that request", async () => {
+    const account = fakeAccount();
+    const release = holdPuts(account);
+    const sync = start(account);
+    await sync.settled();
+
+    writeCardPick("core-004", "border", BORDER);
+    await flush();
+    // The wake's resend waits behind the request out; two newer picks of one field queue behind the resend.
+    window.dispatchEvent(new Event("online"));
+    writeCardPick("core-005", "foil", FOIL);
+    writeCardPick("core-005", "foil", OTHER_FOIL);
+    for (let request = 0; request < 3; request += 1) {
+      release();
+      await flush();
+    }
+    await sync.settled();
+    expect(account.puts).toEqual([
+      { cardId: "core-004", border: BORDER },
+      { cardId: "core-005", foil: FOIL },
+      { cardId: "core-005", foil: OTHER_FOIL },
+    ]);
+  });
+
+  it("R8985000 a pick refused with 400 is not sent again and the account's copy replaces it", async () => {
+    const account = offlineAccount(unreachable(), [{ cardId: "core-004", border: OTHER_BORDER }]);
+    const sync = start(account);
+    await sync.settled();
+    writeCardPick("core-005", "foil", FOIL);
+    await sync.settled();
+
+    account.putError = answered(400);
+    writeCardPick("core-004", "border", BORDER);
+    await sync.settled();
+    expect(account.calls.filter((call) => call.startsWith("load"))).toHaveLength(2);
+    // The refused pick is gone; the one still owed stays worn over the copy.
+    expect(readAllCardPicks()).toEqual({ "core-004": { border: OTHER_BORDER }, "core-005": { foil: FOIL } });
+
+    account.failing = null;
+    account.puts.length = 0;
+    await wake(sync, "online");
+    expect(account.puts).toEqual([{ cardId: "core-005", foil: FOIL }]);
+  });
+
+  it("R8985000 a signed-out screen's wake sends nothing, and a refusal after the stop reads nothing", async () => {
+    let token = "tok-u1";
+    const account = offlineAccount();
+    const sync = startCardPicksAccountSync({ profileId: "u1", token: () => token, api: account });
+    running.push(sync);
+    await sync.settled();
+    writeCardPick("core-004", "border", BORDER);
+    await sync.settled();
+
+    token = "";
+    await wake(sync, "online");
+    expect(account.puts).toHaveLength(1);
+
+    token = "tok-u1";
+    account.putError = answered(400);
+    const release = holdPuts(account);
+    window.dispatchEvent(new Event("online"));
+    await flush();
+    sync.stop();
+    release();
+    await sync.settled();
+    expect(account.calls).toEqual(["load tok-u1", "put tok-u1", "put tok-u1"]);
+  });
+
+  it("R8985000 a 401, 429, 500 or malformed answer keeps the pick owed", async () => {
+    for (const status of [401, 403, 429, 500, 200]) {
+      resetCardPicksSyncForTests();
+      resetCosmeticsForTests();
+      window.localStorage.clear();
+      const account = fakeAccount();
+      const put = account.put;
+      let failing = true;
+      account.put = vi.fn(async (token: string, change: CardPickPut) => {
+        if (!failing) return put(token, change);
+        if (status === 200) return {} as CardPicksResponse;
+        throw answered(status);
+      });
+      const sync = start(account);
+      await sync.settled();
+      writeCardPick("core-004", "border", BORDER);
+      await sync.settled();
+
+      failing = false;
+      await wake(sync, "online");
+      expect(account.stored.get("core-004"), String(status)).toEqual({ cardId: "core-004", border: BORDER });
+      expect(readAllCardPicks(), String(status)).toEqual({ "core-004": { border: BORDER } });
+      sync.stop();
+    }
+  });
+
+  it("R8985000 one profile's owed picks are never sent for another", async () => {
+    const account = fakeAccount();
+    const release = holdPuts(account);
+    const hook = renderHook((who: Account) => useCardPicksAccountSync(who, account), { initialProps: ready("u1") });
+    await flush();
+    writeCardPick("core-004", "border", BORDER);
+    writeCardPick("core-005", "foil", FOIL);
+    await flush();
+
+    // One `PUT` is in flight and another queued when the account changes.
+    hook.rerender(ready("u2"));
+    account.failing = "put";
+    release();
+    await flush();
+    window.dispatchEvent(new Event("online"));
+    await flush();
+    expect(account.calls.filter((call) => call.startsWith("put"))).toEqual(["put tok-u1"]);
+
+    // The first profile returns: both are sent, under its own token.
+    account.failing = null;
+    hook.rerender(ready("u1"));
+    await flush();
+    release();
+    await flush();
+    release();
+    await flush();
+    expect(account.calls.filter((call) => call.startsWith("put"))).toEqual(["put tok-u1", "put tok-u1", "put tok-u1"]);
+    expect(account.puts.slice(1)).toEqual([
+      { cardId: "core-004", border: BORDER },
+      { cardId: "core-005", foil: FOIL },
+    ]);
+    hook.unmount();
+  });
+
+  it("R8985000 a screen that has moved to another profile gives the last one's sync no token", () => {
+    const tokens: (() => string)[] = [];
+    const attach = (_profileId: string, token: () => string): (() => void) => {
+      tokens.push(token);
+      return () => undefined;
+    };
+    const seen: (string | undefined)[] = [];
+    const hook = renderHook(
+      (who: Account) => {
+        useAccountSync(who, null, attach);
+        // After the hook's own layout effect and before the effect that stops the last profile's sync.
+        useLayoutEffect(() => {
+          seen.push(tokens[0]?.());
+        });
+      },
+      { initialProps: ready("u1") },
+    );
+    hook.rerender(ready("u2"));
+    expect(seen).toEqual([undefined, ""]);
+    expect(tokens[1]?.()).toBe("tok-u2");
+    hook.unmount();
   });
 });
