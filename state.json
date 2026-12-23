@@ -38017,7 +38017,16 @@
       "failures": 0,
       "feedback_since": "2026-12-22T23:58:38Z",
       "issue": 8819,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "ff9a14802ba4516fc48afa741575286493cfe1e1",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
