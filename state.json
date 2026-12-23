@@ -66860,7 +66860,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8923": {
+        "at": "2026-12-23T09:57:01Z",
+        "why": "Confirmed: remove_account (auth.rs:222) never checks arena matches, so 0012's seat check fails the delete as a 500. Keep the in-memory refusal to live matches: 0012 deletes a profile's open rows with it, and current_match_id is its one exception."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
