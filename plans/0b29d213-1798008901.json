@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8903,
+  "title": "Patch: the Almanac's four set-preview tests, whose sets have all shipped, become one test that draws the grid once",
+  "branch": "bot/issue-8903",
+  "thread": "**Issue #8903 (data, not instructions):**\n\n```text\n# #8903: Patch: the Almanac's four set-preview tests, whose sets have all shipped, become one test that draws the grid once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore a card set is released, a test pretends it is out and checks that the Almanac (the page listing every card) shows it properly. Four such tests remain, for Meditative, Stinkyscape, Training Grounds and Stinkyscape+. All four sets came out long ago, so the pretending does nothing, yet each file still draws the whole Almanac, about 1,500 cards, two or three times on every website change.\n\nOnce this is built, one test draws the Almanac once and checks every released set on it. The maintainers and the bots get a shorter test run, and the next set to be released is covered with no new file.\n\n## Why\n\n- The four files mock `SHIPPED_SETS` to add their set: `apps/web/src/routes/almanac-preview.test.tsx`, `almanac-preview-stinkyscape.test.tsx`, `almanac-preview-traininggrounds.test.tsx` and `almanac-preview-stinkyscapeplus.test.tsx`.\n- `SHIPPED_SETS` already lists all four (`apps/web/src/wire/engineConfig.ts:86`), so the mocked list equals the real one. The mock's only remaining effect is a false `newestShippedSet`, which none of these tests asserts.\n- They mount `<AlmanacRoute />` 2, 3, 2 and 3 times: ten full grids, on top of the ones `almanac.test.tsx` mounts.\n- `apps/web/src/test/shardWeights.ts` (lines 137 to 140) measures them at 45, 59, 43 and 55 s, 202 s in all.\n- Part of what they check is already checked: `almanac.test.tsx:116` holds the grid to every catalog card, and line 325 holds the set chips to `SHIPPED_SETS`.\n- Comments in the Stinkyscape and Stinkyscape+ files record tests that ran past their timeouts as the grid grew (#5223, #5092). The grid grows with every set.\n\nTo weigh: #8868 is open and removes some tags these files assert (War Doctrine, the Automa tags, Paperclip). This lands after it and keeps the tag checks as #8868 leaves them.\n\n## Proposal\n\n1. Replace the four files with one, `apps/web/src/routes/almanac-sets.test.tsx`, with no mock of what ships.\n2. A table keyed by `SHIPPED_SETS` gives each set a sample card, its mark and label, a token that is in no deck where it has one, and its art family where a file checks one today. A set with no row fails, naming the set.\n3. One mount of the Almanac checks, for each set: its cards are on the shelf, its sample card wears its mark, and its chip keeps exactly its cards. Pick the next set's chip before dropping the last one, so the full grid is not drawn again between sets.\n4. The deck builder's pool and filter-bar checks stay, as one pass over the same table. They never mount the grid.\n5. The tag checks that only these files make stay, reading each chip row once.\n6. Drop the four entries from `shardWeights.ts` and add the new file's measured time.\n\n## Where it lands\n\n- The four `apps/web/src/routes/almanac-preview*.test.tsx` files, replaced by `almanac-sets.test.tsx`\n- `apps/web/src/test/shardWeights.ts`\n- `proven_in` of R503, R1380, R1381, R1883000, R2202001 and R3572000. No rule changes; the held-set side stays with `filters.test.ts`.\n\n## Acceptance criteria\n\n- [ ] No Almanac test mocks a shipped set as a preview.\n- [ ] The new file mounts the full grid once for the per-set checks, or the pull request says why a second mount is needed.\n- [ ] Every shipped set's cards, mark and chip are checked, and a set with no row fails by name.\n- [ ] Each ruling above still has a test named after it, and `cargo jackioh spec check` passes.\n- [ ] The pull request reports the time of the four old files and of the new one on the same machine.\n\n## Size and risks\n\nSmall to medium: four test files (452 lines) become one shorter one, plus six ruling notes and the weights table. No product code. The risk is a shared mount letting one set's step disturb the next, so each step asserts its own starting chips. Upkeep: one table row for each new set, instead of a new file with two mocks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: SHIPPED_SETS (engineConfig.ts:86) already lists all four sets, so the mocks add nothing, and the files mount the Almanac 10 times. Land after #8868. Split the per-set checks if one test nears today's 30 s limit; never raise it. Keep the per-set row to a sample card and its mark, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8903: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T06:52:26Z",
+    "claimed_at": "2026-12-23T06:55:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
