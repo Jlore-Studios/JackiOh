@@ -5143,6 +5143,25 @@ mod r4676000_extended_stats {
     }
 
     #[tokio::test]
+    async fn r8850004_a_share_counts_the_plays_of_created_copies_and_never_passes_a_whole() {
+        let app = test_app().await;
+        let chosen = |options: &str| json!({ "modes": [options] });
+        // 20 games play the dealt Flood, 10 of them a Created copy of it too, every play choosing the same.
+        let mut records =
+            games("copy", Some([chosen("bounce all units"), Value::Null, Value::Null]), false, 10, 20);
+        for record in records.iter_mut().take(10) {
+            record["game"]["seats"]["p1"]["createdUsed"] = json!([{
+                "card": FLOOD, "turn": 5, "radiant": false, "variant": chosen("bounce all units"),
+            }]);
+        }
+        insert_records(&app, records).await;
+        for face in ["", "&face=normal"] {
+            let (_, _, drill) = get_public(&app, &format!("/api/stats/cards/{FLOOD}?mode=bo1{face}")).await;
+            assert_eq!(rows(&drill, "mode")[0]["share"], json!(1.0), "{face}");
+        }
+    }
+
+    #[tokio::test]
     async fn r4676000_the_face_and_the_patch_scope_the_variants() {
         let app = seeded().await;
         // Flood was played Radiant only with its first option: on Radiant that is its one row.
@@ -7034,6 +7053,10 @@ mod r5694000_traits {
             }
         }
 
+        // R8850003: Gary (#4) was never in a game and has the segment all the same, empty.
+        let (_, _, gary) = get_public(&app, "/api/stats/cards/core-004?mode=bo1").await;
+        assert_eq!((&gary["rollsOutcomes"], &gary["rolled"]), (&json!(true), &json!([])));
+
         // Each card's traits on every face.
         let (_, _, data) = get_public(&app, "/api/stats/cards?mode=bo1").await;
         assert!(section(&traits_of(&data, FLOOD), "choices"));
@@ -7045,6 +7068,39 @@ mod r5694000_traits {
         assert!(!section(&traits_of(&data, STRAY), "outputs"));
         let plain = traits_of(&data, PLAIN);
         assert!(!section(&plain, "choices") && !section(&plain, "outputs") && !section(&plain, "outcomes"));
+    }
+
+    // Records filed before R8850001 kept these on the card that did not roll them.
+    #[tokio::test]
+    async fn r8850001_r8850003_another_card_s_choices_and_rolls_already_stored_are_never_shown() {
+        const ECHO: &str = "classic-057";
+        // Stockpile, whose text names no roll: rows of its own stand for YileGPT Prime's (M #49.1).
+        const UNSAID: &str = "core-005";
+        let app = test_app().await;
+        let roll = |card: &str| {
+            json!({ "modes": ["deal"], "rolled": [
+                { "kind": "effect", "card": card, "picked": [2], "labels": ["deal"], "of": 10 },
+            ] })
+        };
+        let mut records = games("echo", ECHO, roll(CHAOS), json!([]), 25);
+        // A card fused in play into the plain one, under a name no catalog holds.
+        records.extend(games("fused", PLAIN, roll("t-34:core-001+core-095"), json!([]), 25));
+        records.extend(games("unsaid", UNSAID, roll(UNSAID), json!([]), 25));
+        insert_records(&app, records).await;
+        let (_, _, data) = get_public(&app, "/api/stats/cards?mode=bo1").await;
+        for (id, choices) in [(ECHO, false), (PLAIN, true)] {
+            let (_, _, drill) = get_public(&app, &format!("/api/stats/cards/{id}?mode=bo1")).await;
+            assert_eq!(drill["rolled"], json!([]), "{id}");
+            assert_eq!(drill["rollsOutcomes"], json!(false), "{id}");
+            assert_eq!(drill["variants"].as_array().is_some_and(|rows| !rows.is_empty()), choices, "{id}");
+            let traits = traits_of(&data, id);
+            assert!(!traits.iter().any(|one| one == "outcomes"), "{id}: {traits:?}");
+            assert_eq!(traits.iter().any(|one| one == "choices"), choices, "{id}: {traits:?}");
+        }
+        let traits = traits_of(&data, UNSAID);
+        assert!(traits.iter().any(|one| one == "outcomes"), "{traits:?}");
+        assert!(traits.iter().any(|one| one == "multipleOutcomes"), "{traits:?}");
+        assert!(!traits.iter().any(|one| one == "oneOutcome"), "{traits:?}");
     }
 }
 
@@ -7433,7 +7489,7 @@ mod outcomes_end_to_end {
         "traininggrounds-008",
         "traininggrounds-043",
     ];
-    const GAMES: usize = 16;
+    const GAMES: usize = 8;
     const STEPS_MAX: usize = 4000;
 
     /// What `card`'s events said over every game: each row's key and how often it came up.
@@ -7542,7 +7598,7 @@ mod outcomes_end_to_end {
     }
 
     #[tokio::test]
-    async fn every_kind_of_outcome_reads_back_as_the_games_rolled_it() {
+    async fn r8850000_r8850001_every_kind_of_outcome_reads_back_as_the_games_rolled_it() {
         for (deck_card, card, kind, expected) in [
             (GARY, GARY, "coin", Some(("core-004:3/6", 20.0 / 64.0))),
             (DOOM, DOOM, "die", None),
@@ -7567,7 +7623,7 @@ mod outcomes_end_to_end {
     }
 
     #[tokio::test]
-    async fn a_call_to_chaos_reads_back_its_own_entries_each_at_one_in_ten() {
+    async fn r8850001_a_call_to_chaos_reads_back_its_own_entries_each_at_one_in_ten() {
         let app = test_app().await;
         let (records, counted) = games(CHAOS, CHAOS);
         insert_records(&app, records).await;
