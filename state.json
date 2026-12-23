@@ -43517,6 +43517,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8991": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T18:51:43Z",
+      "issue": 8960,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
