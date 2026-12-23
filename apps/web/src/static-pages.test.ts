@@ -195,10 +195,10 @@ describe("the static pages", () => {
   it.each([
     ["the real catalog", CATALOG],
     ["the fixture catalog", fixtureCatalog()],
-  ])("R630 list on /almanac exactly the almanac's shelf, in catalog order, both faces filled in (%s)", (_name, cards) => {
+  ])("R630 R8851002 list on /almanac exactly the shelf the almanac opens on, in catalog order, both faces filled in (%s)", (_name, cards) => {
     const { doc } = build(cards, [])(paths.almanac);
     const ids = [...doc.querySelectorAll("article")].map((article) => article.id);
-    expect(ids).toEqual(almanacShelf(cards));
+    expect(ids).toEqual(almanacShelf(cards, false));
     expect([...ids].sort()).toEqual([...almanacPool({ version: "test", cards }, DEFAULT_FILTER, DEFAULT_SORT)].sort());
     for (const article of doc.querySelectorAll("article")) expect(article.textContent, article.id).not.toContain("{");
   });

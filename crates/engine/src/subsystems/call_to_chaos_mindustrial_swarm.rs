@@ -84,12 +84,15 @@ fn tag_pool(tag: Tag) -> Value {
     json!({ "tags": [tag], "set": CATALOG_SETS })
 }
 
+/// R8851000: Great Paperclip Theory I to III, entry 1's pool, in §5 index order.
+pub const CHAOS_MS_PAPERCLIPS: [&str; 3] = ["stinkyscape-044", "stinkyscapeplus-132", "stinkyscapeplus-133"];
+
 /// 1. R3570000: a full hand burns the rest (§2.4); then Refresh (§6.3, R364) regardless.
 fn build_paperclips() -> Effect {
     entry("paperclips", |ctx| {
         vec![
             crate::effects::add_to_hand::add_random_from_catalog(json_as(json!({
-                "query": tag_pool(Tag::Paperclip),
+                "query": json!({ "defId": CHAOS_MS_PAPERCLIPS, "set": CATALOG_SETS }),
                 "count": param(&*ctx, PAPERCLIP_COUNT_KEY),
                 "costOverride": CHAOS_MS_CARD_COST,
             }))),

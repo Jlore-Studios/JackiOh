@@ -62,18 +62,21 @@ mod tests {
     fn r3565004_every_pair_is_an_automa_delta_and_its_automa_omega() {
         crate::register_all();
         for (delta, omega) in PAIRS {
-            assert!(crate::card_def(delta).tags.contains(&Tag::AutomaDelta), "{delta}");
-            assert!(crate::card_def(omega).tags.contains(&Tag::AutomaOmega), "{omega}");
+            assert!(crate::query::AUTOMA_DELTA.contains(&delta), "{delta}");
+            assert!(crate::query::AUTOMA_OMEGA.contains(&omega), "{omega}");
         }
     }
 
-    /// The player-facing text names no pair on either face.
+    /// R8851001: with no tag to name them, the text names each pair, since issue #8851.
     #[test]
-    fn issue_4783_neither_face_lists_the_pairs() {
+    fn r8851001_both_faces_name_the_five_pairs() {
         crate::register_all();
         let def = crate::card_def(ID);
         for text in [&def.base.text, &def.radiant.text] {
-            assert!(!text.contains("The pairs are"), "{text}");
+            for (delta, omega) in PAIRS {
+                let pair = format!("{} and {}", crate::card_def(delta).name, crate::card_def(omega).name);
+                assert!(text.contains(&pair), "{pair}: {text}");
+            }
         }
     }
 

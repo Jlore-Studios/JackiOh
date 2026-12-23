@@ -141,6 +141,11 @@ mod tests {
         jackioh_engine::mana::effective_cost(s.state(), card, Default::default())
     }
 
+    /// R8851000: the three Great Paperclip Theories.
+    fn is_paperclip(def_id: &str) -> bool {
+        CHAOS_MS_PAPERCLIPS.contains(&def_id)
+    }
+
     fn has_tag(def_id: &str, tag: Tag) -> bool {
         card_def(def_id).tags.contains(&tag)
     }
@@ -291,7 +296,7 @@ mod tests {
             let added = added_to(&s, P1);
             assert_eq!(added.len(), 1);
             for card in &added {
-                assert!(has_tag(&card.def_id, Tag::Paperclip), "{}", card.def_id);
+                assert!(is_paperclip(&card.def_id), "{}", card.def_id);
                 assert_eq!(card.cost_override, Some(0));
                 assert_eq!(cost_of(&s, card), 0);
             }
@@ -651,7 +656,7 @@ mod tests {
             assert_eq!(
                 added
                     .iter()
-                    .filter(|card| has_tag(&card.def_id, Tag::Paperclip))
+                    .filter(|card| is_paperclip(&card.def_id))
                     .count(),
                 1
             );
@@ -678,7 +683,7 @@ mod tests {
             let cursor = cursor_where(SEED, |at| rolled_names(SEED, at, true)[..3] == ["paperclips", "units", "giga"]);
             let s = chaos_in(SEED, cursor, side(true, json!([])), json!({ "hand": [VANILLA] }));
             let added = added_to(&s, P1);
-            assert_eq!(added.iter().filter(|card| has_tag(&card.def_id, Tag::Paperclip)).count(), 1);
+            assert_eq!(added.iter().filter(|card| is_paperclip(&card.def_id)).count(), 1);
             let units = added.iter().filter(|card| catalog::query_cost(&card_def(&card.def_id)) == CHAOS_MS_UNIT_PRINTED_COST && card_def(&card.def_id).type_ == CardType::Unit);
             assert_eq!(units.count(), 3);
             for lane in [1, 3] {

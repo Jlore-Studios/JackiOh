@@ -538,7 +538,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             // R8566018: the hidden token Drone Core XXX since issue #8566.
             ("Drone Core", 0, 11, 0, 0, 0),
             ("Weapon", 0, 16, 9, 0, 6),
-            ("War Doctrine", 0, 4, 0, 0, 0),
+            ("War Doctrine", 0, 0, 0, 0, 0),
             // R7619000: on no card since issue #7619.
             ("Swarm", 0, 0, 0, 0, 0),
         ] {
@@ -557,7 +557,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert_eq!(rows_tagged("Legacy"), tagged("Legacy"));
         assert_eq!(tagged("Legacy"), training_grounds(20));
         // Resource: S's six tokens and #89 Spice (R5524000), S+'s Warhero Token, S++'s two Waters.
-        for (tag, count, stinky_plus, stinky_plus_plus) in [("Resource", 7, 1, 2), ("Faction", 5, 0, 0)] {
+        for (tag, count, stinky_plus, stinky_plus_plus) in [("Resource", 7, 1, 2), ("Faction", 0, 0, 0)] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
                 tagged(tag),
@@ -568,17 +568,17 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // R3038000: Stinkyscape's Dormant Starship and Stinkyscape+'s ten Terminus Starships.
         assert_eq!(rows_tagged("Starship"), tagged("Starship"));
         assert_eq!(tagged("Starship"), stinkyscape(1) + stinkyscape_plus(20));
-        // R3535002: the Stinkyscape+ family tags (SPEC §8.12), and Paperclip on Stinkyscape #44 since S01.
+        // R3535002: the Stinkyscape+ family tags (SPEC §8.12); R8851000: no card carries the last seven.
         for (tag, stinky, count, stinky_plus_plus) in [
             ("Mindustrial", 0, 77, 1),
             ("Mineral", 0, 7, 0),
-            ("Automa-α", 0, 5, 0),
-            ("Automa-β", 0, 5, 0),
-            ("Automa-γ", 0, 3, 0),
-            ("Automa-δ", 0, 6, 0),
-            ("Automa-Ω", 0, 6, 0),
-            ("Automa-ζ", 0, 5, 0),
-            ("Paperclip", 1, 2, 0),
+            ("Automa-α", 0, 0, 0),
+            ("Automa-β", 0, 0, 0),
+            ("Automa-γ", 0, 0, 0),
+            ("Automa-δ", 0, 0, 0),
+            ("Automa-Ω", 0, 0, 0),
+            ("Automa-ζ", 0, 0, 0),
+            ("Paperclip", 0, 0, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(

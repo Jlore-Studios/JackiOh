@@ -111,7 +111,7 @@ mod tests {
         crate::register_all();
         for (cost, id) in ZETA.iter().enumerate() {
             let def = crate::card_def(id);
-            assert!(def.tags.contains(&Tag::AutomaZeta), "{id}");
+            assert!(def.is_token(), "{id}");
             assert_eq!(def.cost, CardCost::Fixed(cost as i32), "{id}");
         }
     }

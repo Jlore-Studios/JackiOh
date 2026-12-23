@@ -87,7 +87,8 @@ export function commandPages(): CommandEntry[] {
  * in the reader's language (R711000).
  */
 export function commandCards(cards: CardDefs = currentCatalog().cards): CommandEntry[] {
-  return almanacShelf(cards).flatMap((id): CommandEntry[] => {
+  // R8851002: the Infinite Assault's too, whatever the Almanac's switch says, as a link to one opens it.
+  return almanacShelf(cards, true).flatMap((id): CommandEntry[] => {
     const def = cards[id];
     if (def === undefined) return [];
     return [{ id: `card-${id}`, kind: "card", label: readerName(def), path: paths.almanacCard(id) }];
