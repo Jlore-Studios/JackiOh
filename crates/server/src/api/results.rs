@@ -14,6 +14,7 @@ use jackioh_engine::{ActionBody, GameOverReason, PerPlayer, PlayerId, Winner};
 use jackioh_shared::economy::fleet::fleet_play;
 
 use crate::actor::contracts::{RecordResultInput, TerminalOutcome, VoidMatchInput};
+use crate::actor::protocol::automated_of;
 use crate::actor::{engine, registry};
 use crate::api::game_records::{Finished, Folded, read_finished, record_finished_game};
 use crate::api::http::{ApiError, ApiErrorCode};
@@ -83,6 +84,20 @@ fn game_mode_of(in_series: bool, ranked: bool) -> GameMode {
         (false, true) => GameMode::Ladder,
         (false, false) => GameMode::Unranked,
     }
+}
+
+/// R8924000: whether a bot token drove `profile_id`'s seat, by the mark frozen on the match's loadouts
+/// (R7859002). Read by account: the row lists seats as they began, a result's as they ended (R677). No row,
+/// or a row from before loadouts were frozen, has no token's seat.
+fn token_drove(match_row: Option<&MatchRow>, profile_id: &str) -> bool {
+    let Some(row) = match_row else {
+        return false;
+    };
+    let Some(loadouts) = &row.loadouts else {
+        return false;
+    };
+    let automated = automated_of(loadouts);
+    (row.players.0 == profile_id && automated.p1) || (row.players.1 == profile_id && automated.p2)
 }
 
 /// R112: a reaper-resolved ceiling draw "records `turns = 0` and leaves both ratings unchanged", while a
@@ -432,10 +447,14 @@ async fn write_once(
     }
 
     // R417, R565: each seat's board as this game ended becomes its last server board, with the result or
-    // not at all. The reaper's ceiling draw reads no state, so it writes none.
+    // not at all. The reaper's ceiling draw reads no state, so it writes none. R8924000: a seat a bot token
+    // drove writes none either, so its account's board stays.
     if let Some(last_boards) = &input.last_boards {
         let boards = [&last_boards.0, &last_boards.1];
         for (at, seat) in [seat_a, seat_b].into_iter().enumerate() {
+            if token_drove(match_row.as_ref(), &seat.profile_id) {
+                continue;
+            }
             tx.last_boards_put(&seat.profile_id, LastBoardKind::Server, boards[at], input.at)
                 .await
                 .map_err(failed)?;

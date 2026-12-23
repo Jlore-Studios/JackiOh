@@ -2,7 +2,8 @@
 //! (R7862001, R7862003), one human-facing game per account (R7862002), a token's own ladder (R7862004), the
 //! leaderboard's mark (R7862005), the account's one Jlorious reward (R7862006), Report bot (R7862007), a
 //! token's friend challenge (R7862008), queue churn (R7862010) and a queued token that can no longer play
-//! (R8774000), and who Recently played lists after these games (R8805000). The pure rules are `crates/shared/tests/bot_people.rs`'; the seat check's (R7862009),
+//! (R8774000), who Recently played lists after these games (R8805000) and whose last board they save
+//! (R8924000). The pure rules are `crates/shared/tests/bot_people.rs`'; the seat check's (R7862009),
 //! `bot_api::seat`'s unit tests.
 
 use std::sync::Arc;
@@ -34,6 +35,7 @@ use jackioh_shared::bot_arena::ARENA_START;
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 use jackioh_shared::ranked::glicko2::Glicko;
 
+use crate::api::bot_arena::{EARLIER_CARD, ENDED_CARDS, board, save_board, saved_board};
 use crate::support::common::{JsonLogs, api, api_expect, bot_app, bot_call, mint_bot};
 use crate::support::store::{Account, account, befriend, fake_lock, from, q, record_calls, to_json, uuid};
 
@@ -210,7 +212,7 @@ async fn finish(app: &Arc<App>, match_id: &str, winner: &str, token: Option<(&st
             outcome: TerminalOutcome { winner: winner_seat, reason: GameOverReason::Concede },
             turns: 20,
             at,
-            last_boards: None,
+            last_boards: Some((board(ENDED_CARDS[0]), board(ENDED_CARDS[1]))),
             final_hash: None,
             conduct,
         },
@@ -1387,4 +1389,64 @@ async fn r8805000_an_unranked_queue_game_between_people_is_listed() {
 
     assert_eq!(recently_played(&app, &ada).await, vec![json!(bea.id)]);
     assert_eq!(recently_played(&app, &bea).await, vec![json!(ada.id)]);
+}
+
+/// R8924000: after `match_id`, the token's owner still has the board it had and `person` has the board of the
+/// seat they held.
+async fn assert_only_the_persons_board_saved(app: &App, match_id: &str, bot: &Bot, person: &Account) {
+    let at = usize::from(match_of(app, match_id).await.players.1 == person.id);
+    assert_eq!(saved_board(app, &bot.owner.id).await, Some(board(EARLIER_CARD)), "the owner's stays");
+    assert_eq!(saved_board(app, &person.id).await, Some(board(ENDED_CARDS[at])), "the person's is saved");
+}
+
+#[tokio::test]
+async fn r8924000_a_tokens_ranked_game_saves_only_the_persons_board() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, match_id) = ranked_game(&app).await;
+    save_board(&app, &bot.owner.id, EARLIER_CARD).await;
+    save_board(&app, &rival.id, EARLIER_CARD).await;
+    finish(&app, &match_id, &rival.id, Some((&bot.token_id, &bot.owner.id))).await;
+    assert_only_the_persons_board_saved(&app, &match_id, &bot, &rival).await;
+}
+
+#[tokio::test]
+async fn r8924000_a_tokens_unranked_and_challenge_games_save_only_the_persons_board() {
+    let (app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    let token = Some((bot.token_id.as_str(), bot.owner.id.as_str()));
+    save_board(&app, &bot.owner.id, EARLIER_CARD).await;
+
+    // The unranked queue.
+    let rival = person(&app, 3, "Rival").await;
+    opt_in(&app, &rival, true).await;
+    let (status, body) = bot_queue(&app, &bot, "casual").await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let (status, body) = person_queue(&app, &rival, false).await;
+    assert_eq!(status, 200, "{body}");
+    let casual = in_match(&app, &rival.id).await.expect("the person is seated");
+    assert!(automated(&match_of(&app, &casual).await, &bot.owner.id));
+    finish(&app, &casual, &rival.id, token).await;
+    assert_only_the_persons_board_saved(&app, &casual, &bot, &rival).await;
+
+    // The token's challenge to a friend of its owner.
+    let friend = person(&app, 4, "Friend").await;
+    befriend(&app, &bot.owner, &friend).await;
+    for who in [&bot.owner, &friend] {
+        let (status, body) = api(&app, "POST", "/api/presence", &who.token, Value::Null).await;
+        assert_eq!(status, 204, "{body}");
+    }
+    let challenge = json!({ "friendId": friend.id, "mode": "random" });
+    let (status, _, body) =
+        bot_call(&app, "POST", "/api/bot/v1/challenges", &bot.token, challenge, None).await;
+    assert_eq!(status, 201, "{body}");
+    let code = body["roomCode"].as_str().expect("a room code").to_string();
+    let (status, body) =
+        api(&app, "POST", &format!("/api/rooms/{code}/join"), &friend.token, json!({ "mode": "random" }))
+            .await;
+    assert_eq!(status, 200, "{body}");
+    let challenged = in_match(&app, &friend.id).await.expect("the friend is seated");
+    assert!(automated(&match_of(&app, &challenged).await, &bot.owner.id));
+    finish(&app, &challenged, &friend.id, token).await;
+    assert_only_the_persons_board_saved(&app, &challenged, &bot, &friend).await;
 }
