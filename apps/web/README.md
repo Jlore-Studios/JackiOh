@@ -878,6 +878,8 @@ net/clientErrors.ts     #3619: a crash in this browser told to the owners: the r
                         uncaught error and an unhandled rejection each POST one small report (message,
                         trimmed stack, route pattern, catalog version) to /api/client-errors; never state,
                         a query or an id; lazy-chunk failures and stacks with no file of ours are left out
+net/useCopied.ts        #8814: a Copy button's state: the write, Copied for COPIED_MS, and whether the
+                        browser refused it, which only the new bot token's panel says (BotsPage.tsx)
 net/roomLink.ts         R767, R3730006: the room link (/play?room=…&mode=…) and the lobby link
                         (/lobby/:code): built for the share sheet or the clipboard, read once off the
                         address bar into this tab, through a sign-in, for the lobby screen

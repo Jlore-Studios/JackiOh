@@ -1,13 +1,13 @@
-// R2943001 (#2943): the faces of the Set showcase and Out of frame versions: every card each is offered draws it, base
-// and Radiant, apart from its normal face and every other version; each keeps every part of the normal face. Set
-// showcase wears its set's own look (`data-set-look`): its picture in its set's treatment and, on a base face, its
-// set's edge, bezel, ring and name banner; Out of frame draws its picture's backdrop in a smaller window and its subject
-// cut out over the frame, inside the card's rim and under the gem, crest, name, stats and rules box. R2943002: a foil,
-// a finish and a border layer on each. R2725004 holds under each: a Radiant face keeps every Radiant mark, a base face
-// shows none. R3015000 (#3015): each is a ladder of two levels, its art then animated, never a full art nor signed;
-// R3015002: both draw its one picture, Out of frame's cut out at both; R3015005: an older pick of one with Animated
-// wears its animated level. The pictures themselves are art/pictures.test.ts's; the pixels are e2e's
-// cypress/component/card-versions.cy.tsx.
+// R2943001 (#2943): the faces of the Set showcase and Out of frame versions: each is offered in every set. Set showcase
+// wears its set's own look (`data-set-look`): its picture in its set's treatment and, on a base face, its set's edge,
+// bezel, ring and name banner; Out of frame draws its picture's backdrop in a smaller window and its subject cut out over
+// the frame, inside the card's rim and under the gem, crest, name, stats and rules box. R2943002: a foil, a finish and a
+// border layer on each. R2725004 holds under each: a Radiant face keeps every Radiant mark, a base face shows none.
+// R3015000 (#3015): each is a ladder of two levels, its art then animated, never a full art nor signed; R3015002: both
+// draw its one picture, Out of frame's cut out at both; R3015005: an older pick of one with Animated wears its animated
+// level. That every card each is offered draws it, base and Radiant, apart from its normal face and every other version,
+// keeping every part of the normal face, is lookSweep1.test.tsx's and lookSweep2.test.tsx's (#8902). The pictures
+// themselves are art/pictures.test.ts's; the pixels are e2e's cypress/component/card-versions.cy.tsx.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,17 +30,8 @@ import { __resetSettingsForTests } from "../settings/store.ts";
 import {
   AUGMENT_ANIMATED_ID,
   AUGMENT_SIGNATURE_ID,
-  VERSION_ALT_ART_ID,
-  VERSION_ALT_FULL_ART_ID,
-  VERSION_COMIC_ID,
-  VERSION_EXTENDED_ART_ID,
-  VERSION_FULL_ART_ID,
   VERSION_OUT_OF_FRAME_ID,
-  VERSION_PIXEL_ID,
   VERSION_SET_SHOWCASE_ID,
-  VERSION_SKETCH_ID,
-  artPictureOf,
-  isFullBleed,
   offeredOn,
 } from "./versions.ts";
 import { facePicture } from "../test/artPicture.ts";
@@ -50,17 +41,6 @@ import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2943000: #2943's two versions, in the registry's order. */
 const PART_FOUR = [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID] as const;
-/** Every version a card may wear but its normal face. */
-const VERSIONS = [
-  VERSION_FULL_ART_ID,
-  VERSION_ALT_ART_ID,
-  VERSION_SKETCH_ID,
-  VERSION_ALT_FULL_ART_ID,
-  VERSION_EXTENDED_ART_ID,
-  VERSION_PIXEL_ID,
-  VERSION_COMIC_ID,
-  ...PART_FOUR,
-] as const;
 /** Each Set showcase family's filter (art/pictures.ts `showcaseSvg`). */
 const FILTER: Readonly<Record<ShowcaseFamily, string>> = {
   core: "sc-core",
@@ -141,100 +121,13 @@ afterEach(() => {
   __resetSettingsForTests();
 });
 
-describe("R2943001 every card offered a part 4 version draws it", () => {
-  /** The cards offered either of #2943's versions, by set. */
-  const BY_SET = new Map<string, string[]>();
-  for (const id of new Set(PART_FOUR.flatMap((version) => COSMETIC_OFFERS[version] ?? []))) {
-    const set = CATALOG[id]?.set ?? "";
-    BY_SET.set(set, [...(BY_SET.get(set) ?? []), id]);
-  }
-
+describe("R2943001 where the part 4 versions are offered", () => {
   it("R2943001 each part 4 version is offered in every set that ships", () => {
     for (const version of PART_FOUR) {
       const sets = new Set((COSMETIC_OFFERS[version] ?? []).map((id) => CATALOG[id]?.set));
       expect([...sets].sort(), version).toEqual([...SHIPPED_SETS].sort());
     }
   });
-
-  /** How many offered cards one test draws (up to twenty faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 8;
-  for (const [set, ids] of BY_SET) {
-    for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
-      const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);
-      it(`R2943001 every ${set} card ${some[0] ?? ""} to ${some.at(-1) ?? ""} draws each version it is offered, base and Radiant, apart from its normal face and every other version`, () => {
-        drawsEachVersion(some);
-      });
-    }
-  }
-
-  /** R2943001: each of `ids` draws its normal face and each version it is offered, every face apart. */
-  function drawsEachVersion(ids: readonly string[]): void {
-    for (const id of ids) {
-      const set = CATALOG[id]?.set ?? null;
-      for (const radiant of [false, true]) {
-        const where = `${id} ${radiant ? "Radiant" : "base"}`;
-        writeCardLevel(id, null);
-        const normal = faceIn(id, radiant);
-        expect(normal.getAttribute("data-set-look"), where).toBeNull();
-        expect(cutoutOf(normal), where).toBeNull();
-        const faces = new Map<string, { markup: string; picture: string }>([["normal", { markup: normal.outerHTML, picture: pictureOf(normal) }]]);
-        cleanup();
-        for (const version of VERSIONS.filter((each) => offeredOn(each, id))) {
-          const at = `${where} ${version}`;
-          writeCardLevel(id, version);
-          const cf = faceIn(id, radiant);
-          const art = cf.querySelector(".cf-art");
-          expect(cf.getAttribute("data-version"), at).toBe(version);
-          expect(cf.getAttribute("data-full-art"), at).toBe(isFullBleed(version) ? "true" : null);
-          expect(art?.getAttribute("data-art-variant"), at).toBe(radiant ? "radiant" : "base");
-          expect(cf.querySelector(".cf-signature"), at).toBeNull();
-          const drawn = pictureOf(cf);
-          expect(drawn, at).not.toBe("");
-          for (const banned of ["NaN", "undefined", "<text", "<title", "href"]) expect(drawn, `${at} ${banned}`).not.toContain(banned);
-          if ((PART_FOUR as readonly string[]).includes(version)) {
-            // Every part of the normal face is kept: the cost gem, the name, the type line and the rules box.
-            for (const part of [".cost-gem", ".card-name", ".card-type", ".card-text"]) expect(cf.querySelector(part), `${at} ${part}`).not.toBeNull();
-            expect(cf.getAttribute("data-full-art"), at).toBeNull();
-          }
-          if (version === VERSION_SET_SHOWCASE_ID) {
-            // Its set's own look, its picture under its set's filter.
-            const family = showcaseFamilyOf(set);
-            expect(family, at).not.toBeNull();
-            expect(cf.getAttribute("data-set-look"), at).toBe(family);
-            expect(art?.getAttribute("data-art-picture"), at).toBe(artPictureOf(version, set));
-            expect(drawn, at).toContain(`filter="url(#${FILTER[family ?? "core"]})"`);
-            expect(cutoutOf(cf), at).toBeNull();
-          } else {
-            expect(cf.getAttribute("data-set-look"), at).toBeNull();
-          }
-          if (version === VERSION_OUT_OF_FRAME_ID) {
-            // The window draws the backdrop, and the subject is cut out over it inside the art frame.
-            const cutout = cutoutOf(cf);
-            expect(cutout?.parentElement?.classList.contains("cf-art-frame"), at).toBe(true);
-            expect(cutout?.getAttribute("data-art-part"), at).toBe("subject");
-            expect(cutout?.getAttribute("data-art-variant"), at).toBe(radiant ? "radiant" : "base");
-            expect(cutout?.getAttribute("aria-hidden"), at).toBe("true");
-            expect(art?.getAttribute("data-art-part"), at).toBe("backdrop");
-            const subject = drawnBy(cutout);
-            expect(subject, at).not.toBe("");
-            expect(subject, at).not.toBe(drawn);
-            for (const banned of ["NaN", "undefined", "<text", "<title", "href"]) expect(subject, `${at} ${banned}`).not.toContain(banned);
-          } else {
-            expect(cutoutOf(cf), at).toBeNull();
-          }
-          faces.set(version, { markup: cf.outerHTML, picture: drawn });
-          cleanup();
-        }
-        // Every face apart from every other, and each part 4 version's picture its own.
-        expect(new Set([...faces.values()].map((face) => face.markup)).size, where).toBe(faces.size);
-        for (const version of PART_FOUR) {
-          const own = faces.get(version)?.picture;
-          if (own === undefined) continue;
-          for (const [other, face] of faces) if (other !== version) expect(own, `${where} ${version} beside ${other}`).not.toBe(face.picture);
-        }
-      }
-    }
-  }
 });
 
 describe("R2943001 the cut-out subject's place", () => {

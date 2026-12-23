@@ -24,6 +24,8 @@ import { getDailySettings } from "../net/daily.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
 import { expectLoadFailed } from "../test/failed.ts";
+import { COPIED_MS } from "../net/useCopied.ts";
+import { settle } from "../test/settle.ts";
 import AccountRoute, { accountTestid } from "./account.tsx";
 import {
   ACCOUNT_HISTORY_ROWS,
@@ -110,6 +112,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
   window.sessionStorage.removeItem(LINK_RESULT_STORAGE_KEY);
   window.localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -386,6 +389,33 @@ describe("R3733000 the profile header", () => {
       expect(copy).toHaveTextContent("Copied");
     });
     expect(writeText).toHaveBeenCalledWith("Max#3");
+  });
+
+  it("#8814 the username's Copy reads Copied, then its own label again, and Copied on a second press", async () => {
+    openAt("overview");
+    const header = await screen.findByTestId(accountTestid.profile);
+    const copy = within(header).getByTestId(accountTestid.nameCopy);
+    await settle();
+    vi.useFakeTimers();
+
+    // A refused copy says nothing: the name is on screen.
+    const refuse = vi.fn(() => Promise.reject(new Error("denied")));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: refuse } });
+    const before = header.textContent;
+    fireEvent.click(copy);
+    await settle({ advance: 0 });
+    expect(refuse).toHaveBeenCalledWith("Max#3");
+    expect(copy.textContent).toBe("Copy");
+    expect(header.textContent).toBe(before);
+
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => {} } });
+    for (let press = 1; press <= 2; press += 1) {
+      fireEvent.click(copy);
+      await settle({ advance: 0 });
+      expect(copy.textContent).toBe("Copied");
+      await settle({ advance: COPIED_MS });
+      expect(copy.textContent).toBe("Copy");
+    }
   });
 
   it("R3733000 the header wears the default portrait before any game, and no Member since from an older server", async () => {

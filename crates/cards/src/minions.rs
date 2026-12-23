@@ -4,7 +4,8 @@
 //! the backrow once the unit row is full, and none with both full). The cards share it so each script stays the
 //! summons it prints.
 
-use jackioh_engine::catalog::roll_minion;
+use jackioh_engine::catalog::{past_card_of, roll_minion, self_def_ids};
+use jackioh_engine::config::MINION_ODDS;
 use jackioh_engine::prelude::*;
 
 /// R7776000: the net luck a Minion roll is made at for `card` (live or as it died, R89): the card's Lucky,
@@ -58,8 +59,17 @@ pub fn summon_minion(def_id: String, radiant: bool) -> Effect {
     })
 }
 
+/// R8851000: whether `unit` is one of the four Minions `MINION_ODDS` rolls, a fusion holding one (R77) or a
+/// past version of one (R3538002) included.
+fn is_minion(state: &GameState, unit: &CardInstance) -> bool {
+    self_def_ids(Some(state), &unit.def_id).iter().any(|id| {
+        let card = past_card_of(id);
+        MINION_ODDS.iter().any(|odds| odds.def_id == card)
+    })
+}
+
 /// "Your Minions have +N/+N" (VG #180) and "Your other Minions have +N/+N" (VG #180.4), N the face's
-/// `buff`: its controller's Units tagged Minion (granted tags included, R923) in their units row or standing in a
+/// `buff`: its controller's Units that are Minions (`is_minion`) in their units row or standing in a
 /// backrow, `other` leaving the aura's own card out. The aura's sources add (§10.4 layer 5).
 pub fn minion_aura(other: bool) -> AuraHook {
     aura_hook(move |args| {
@@ -69,7 +79,7 @@ pub fn minion_aura(other: bool) -> AuraHook {
                 unit.controller == args.self_.controller
                     && !(other && unit.id == args.self_.id)
                     && in_units_row_or_standing(args.state, unit)
-                    && tags_of(args.state, unit).contains(&Tag::Minion)
+                    && is_minion(args.state, unit)
             }),
             mod_: StatMod {
                 attack: Some(buff),
@@ -93,10 +103,11 @@ pub fn credits_on_death() -> Hook {
 
 #[cfg(test)]
 mod tests {
+    use jackioh_engine::catalog::roll_minion;
     use jackioh_engine::config::MINION_ODDS;
     use jackioh_engine::rng::Rng;
 
-    use jackioh_engine::catalog::roll_minion;
+    use crate::testing::*;
 
     const ROLLS: usize = 2000;
 
@@ -150,5 +161,30 @@ mod tests {
             lucky[3] > even[3] && even[3] > unlucky[3],
             "{lucky:?} {even:?} {unlucky:?}"
         );
+    }
+
+    #[test]
+    fn r8851000_the_aura_reads_the_four_minions_by_id_a_fusion_and_a_past_version_included() {
+        const MINER: &str = "vainglorious-180";
+        let s = scenario(json!({ "p1": { "field": [MINER] }, "p2": idle() }));
+        let miner = s.unit(P1, 1).expect("the Miner");
+        let is = |def_id: &str| {
+            let unit = CardInstance {
+                def_id: def_id.to_string(),
+                ..miner.clone()
+            };
+            super::is_minion(s.state(), &unit)
+        };
+        for odds in MINION_ODDS {
+            assert!(is(odds.def_id), "{}", odds.def_id);
+            assert!(is(&format!("{}@0.7.0", odds.def_id)), "a past {}", odds.def_id);
+            assert!(
+                is(&format!("t-1:{}+core-001", odds.def_id)),
+                "a fused {}",
+                odds.def_id
+            );
+        }
+        assert!(!is(MINER));
+        assert!(!is("core-001"));
     }
 }
