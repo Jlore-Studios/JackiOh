@@ -37790,15 +37790,16 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-23T03:08:38Z",
       "round_tier": "strong",
-      "run_id": "51234958798",
+      "run_id": "pending:f166b31a-1798005135",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1415,
-      "started_at": "2026-12-23T03:09:45Z",
+      "started_at": "2026-12-23T05:52:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -39411,9 +39412,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T05:52:01Z",
+    "at": "2026-12-23T05:52:46Z",
     "url": "",
-    "what": "review #8897 on claude-8"
+    "what": "spot-check #8843 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-23T05:40:54Z",
@@ -65814,7 +65815,15 @@
         "n": 1415,
         "pr": 8843,
         "queued_at": "2026-12-23T05:42:26Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:f166b31a-1798005135",
         "sha": "bee71c4eb367a88393a910a00c50b4a2cc31a03f",
+        "started_at": "2026-12-23T05:52:46Z",
         "status": "queued",
         "title": "Patch: a seat a bot token plays counts as a bot's in the card statistics and in what the ladder bots learn from people, not as a person's",
         "tries": 0
