@@ -40828,6 +40828,21 @@
         "why": "rule line 2, the AI: it removes a hold and its conditions from the AI's decisions in crates/ai/src/ (candidates.rs, evaluate.rs, config.rs)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8926,
+          8725
+        ],
+        "building": [
+          8725
+        ],
+        "ends": "2026-12-23T14:54:25Z",
+        "paths": [
+          "docs/ADDING_CARDS.md",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-23T12:54:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T12:50:06Z",
