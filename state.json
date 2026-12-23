@@ -41912,6 +41912,8 @@
       }
     },
     "8953": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T12:34:37Z",
@@ -41925,8 +41927,11 @@
         "trail": "\": 570000}\n- Bash: {\"command\": \"grep -n \\\"FAILED\\\\|panicked\\\" -A8 /tmp/lib-tests.log | head -40\", \"description\": \"Show the failing test\"}\n- Bash: {\"command\": \"sed -n 4470,4545p crates/cards/src/history.rs; grep -n \\\"fn kept_row\\\\b\\\" -B5 -A20 crates/cards/src/history.rs; grep -n \\\"vainglorious-105\\\\|vainglorious-202\\\\|vainglorious-170\\\" crates/\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path); s = p.read_text()\\n n = s.count(old)\\n assert n == count, f\\\"{path}: {n} of {old!r}\\\"\\n \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path('.bot-notes.md'); s = p.read_text()\\ns = s.replace(\\\"Next: run card tests, clippy, fmt, spec check, patches check, carried, classif\u2026\n- Bash: {\"command\": \"sleep 540; grep -E \\\"^test result|FAILED|panicked|^error\\\" -A8 /tmp/lib-tests.log | head -30\", \"description\": \"Keep waiting for the test build\", \"timeout\": 570000}\n- said: 859 lib tests pass, including the kept-script guards. Now the cheap gates: fmt, spec, patches, catalog, comments and `carried`.\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -60\", \"description\": \"Check formatting\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt && git status --short && cargo fmt --check && echo FMT-OK && cargo jackioh spec check 2>&1 | tail -20 && cargo jackioh patches check 2>&1 | tail -10 && cargo jackioh catalog ch\u2026\n- said: Two problems: the Legacy Dream header no longer cites R1438, which one of its tests is named for, and the cards crate is about 850 bytes over its comment-density ceiling. Trimming my comments.\n- Bash: {\"command\": \"git diff -U0 -- crates | grep -E \\\"^[+-]\\\\s*(//|/\\\\*)\\\" \", \"description\": \"List comment lines added and removed\"}\n- Bash: {\"command\": \"cat > /tmp/trim.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path); s = p.read_text()\\n n = s.count(old)\\n assert n == count, f\\\"{path}: {n} of {old!r\u2026\n- said: Spec check and comment density pass. Next the `carried` check for the seven cards, then clippy.\n- Bash: {\"command\": \"for c in meditative-021 core-023 traininggrounds-049 core-042 vainglorious-105 vainglorious-170 vainglorious-202; do echo \\\"== $c\\\"; /home/runner/work/JackiOh/JackiOh/target/release/jack\u2026\n- said: `carried` passes for all seven cards. Now the full cards test suite (lib and cross tests) and clippy, in the background.\n- Bash: {\"command\": \"cargo test -p jackioh-cards > /tmp/cards-all.log 2>&1; echo \\\"TEST EXIT $?\\\" >> /tmp/cards-all.log; cargo clippy -p jackioh-cards --all-targets -- -D warnings > /tmp/clippy.log 2>&1; ech\u2026\n- Bash: {\"command\": \"sleep 560; grep -E \\\"^test result|FAILED|panicked|^error|EXIT\\\" -A6 /tmp/cards-all.log | head -30; tail -2 /tmp/clippy.log 2>/dev/null\", \"description\": \"Wait for the cards tests\", \"timeo\u2026\n- tool error: Exit code 1\n- Bash: {\"command\": \"sleep 580; grep -E \\\"^test result|FAILED|panicked|^error|EXIT\\\" -A6 /tmp/cards-all.log | head -30; tail -2 /tmp/clippy.log 2>/dev/null; true\", \"description\": \"Keep waiting for the cards \u2026\n- said: All cards tests pass (15057 lib, 1435 cross) and clippy is clean. Now `classify --claims` against the base build, which decides what the patch fragment must claim.\n- Bash: {\"command\": \"echo \\\"- pass 1: cards tests + clippy green; spec/comments/patches/catalog/carried ok; running classify\\\" >> .bot-notes.md && git fetch --help >/dev/null 2>&1; git log --oneline -1 origi\u2026\n- Bash: {\"command\": \"cat /tmp/classify.log; cd /home/runner/work/_temp/work/item-8905 && cargo jackioh classify --help 2>/dev/null | head -5; grep -n \\\"fn claims\\\\|R1370000\\\\|keyed_by_kept\\\" -r crates/tools/\u2026\n- Bash: {\"command\": \"ls crates/tools/src/ | grep -i classif; sed -n '/R1370000/,+40p' crates/tools/src/classify.rs | head -90; grep -n \\\"parent_bin\\\" crates/tools/src/classify.rs | head\", \"description\": \"Rea\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --parent-bin /tmp/base-bin/jackioh --claims --json 2>/dev/null | head -60\", \"description\": \"Get classification details as JSON\", \"timeout\": 6000\u2026\n- Bash: {\"command\": \"cargo jackioh fuzz --seeds 200 > /tmp/fuzz.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/fuzz.log; tail -8 /tmp/fuzz.log; cargo test -p jackioh-tools --test acceptance > /tmp/acc.log 2>&1; echo \\\"E\u2026\n- Bash: {\"command\": \"git diff --stat && git diff crates/cards/src/history.rs | head -120 && git diff spec/ | head -80 && cat spec/pending/8905.md\", \"description\": \"Review the diff while the checks run\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"spec/rulings/R7783000.md\\\"); s = p.read_text()\\nold = \\\"**Leaves alone.** A fixed roll that reads only given Lucky ([[R1438]]'s `\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"spec/rulings/R5700006.md\\\"); s = p.read_text()\\nold = \\\"so the card is still no Luck-based card ([[R1444]]) and since issue #8905\u2026\n- Bash: {\"command\": \"grep -n \\\"fused pairs\\\\|^fuzz\\\\|games\\\\|FAIL\\\\|failed\\\" /tmp/fuzz.log | head -20\", \"description\": \"Summarize the fuzz results\"}\n- said: Fuzz is clean: 200/200 seeds plus the handicapped, duos and fused-pair waves, with no replay mismatches. Waiting on the acceptance scans.\n- Bash: {\"command\": \"sleep 480; grep -E \\\"^test result|FAILED|panicked|^error|EXIT\\\" -A6 /tmp/acc.log | head -30; true\", \"description\": \"Wait for the acceptance scans\", \"timeout\": 560000}\n- said: Acceptance scans pass (172/172). A final spec, patches and format check after the last ruling wording edit:\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo jackioh spec check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | grep \\\"patches check\\\"; cargo jackioh comments check 2>&1 | tail -1; git sta\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: API Key Fishing, Reoccurring Dream and Selective Breeding roll with all the Lucky you have, infinite luck included\"} --> API Key Fishing, both Reoccurring Dreams and Selective Breeding now roll with all the card's luck. Under Mechanic Break mk3's infini\u2026"
       },
       "issue": 8905,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T15:06:22Z",
         "from_run": "51333477863",
         "gates": [
           {
@@ -42062,7 +42067,11 @@
         "source": "build",
         "until": "2026-12-23T15:35:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-23T15:05:06Z",
+      "run_id": "pending:36dde976-1798038348",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17674994318,
@@ -42080,6 +42089,9 @@
         "provider": "claude-1",
         "run": "51333477863"
       },
+      "started_at": "2026-12-23T15:06:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42093,9 +42105,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T14:59:49Z",
+    "at": "2026-12-23T15:06:22Z",
     "url": "",
-    "what": "review #8952 on claude-7"
+    "what": "review #8953 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-23T14:57:11Z",
