@@ -63665,41 +63665,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-14T17:51:12Z",
-        "every": 5,
-        "findings": 0,
-        "head": "9f28c082d1d575254d559e8c72bfcf8731df7d02",
-        "issue": 7277,
-        "merged_at": "2026-12-14T17:39:33Z",
-        "n": 925,
-        "pr": 7288,
-        "queued_at": "2026-12-14T17:39:33Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49352115252",
-        "sha": "a32f1a77ab29cf8b349792a863a35271b2d45c12",
-        "started_at": "2026-12-14T17:47:31Z",
-        "status": "done",
-        "title": "Patch: the decision-row hooks see every row the gates cut, held by a test on each path",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-4",
@@ -67184,7 +67149,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-23T09:37:43Z",
         "every": 5,
+        "findings": 0,
         "head": "1ec63f522aad97a70638c671747bd825f31eecd5",
         "issue": 8814,
         "merged_at": "2026-12-23T09:23:00Z",
@@ -67197,12 +67164,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:490ed275-1798018285",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51298840251",
         "sha": "3b22ff0ed704a826a50853445d04900082f061cb",
         "started_at": "2026-12-23T09:32:31Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1426
