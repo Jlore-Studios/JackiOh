@@ -2600,6 +2600,41 @@ async fn an_email_whose_day_count_could_not_be_read_leaves_the_push_to_go() {
     assert_eq!((requests_to(&seen, "/emails"), requests_to(&seen, "/push/1/live")), (2, 1));
 }
 
+/// #8870 (state 37, DN13): a server stopped while the email goes has claimed the push and never sent it. What
+/// the next server does: the email is due again, the push is not (no source says which should win).
+#[tokio::test]
+async fn a_push_claimed_by_a_server_stopped_before_its_send_does_not_go() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (service, seen, gate) = held_service(StatusCode::OK).await;
+    subscribe(&quiet, &ada, 1, format!("{service}/push/1/live")).await;
+    subscribe(&quiet, &bo, 2, format!("{service}/push/2/live")).await;
+    let options = || TestAppOptions {
+        mail_api: Some(format!("{service}/emails")),
+        push_keys: Some(vapid_pair()),
+        ..TestAppOptions::default()
+    };
+    let stopped = app_with(Some(quiet.db.clone()), options()).await;
+    let now = stopped.daily.now();
+    let running = tokio::spawn({
+        let app = Arc::clone(&stopped);
+        async move { sweep(&app, now).await.map(|_| ()) }
+    });
+    eventually("the email reaches the service", || requests_to(&seen, "/emails") > 0).await;
+    running.abort();
+    assert!(running.await.expect_err("the stop").is_cancelled());
+    let pushes = || requests_to(&seen, "/push/1/live") + requests_to(&seen, "/push/2/live");
+    assert_eq!(pushes(), 0, "stopped before the push");
+
+    gate.add_permits(Semaphore::MAX_PERMITS);
+    let next = app_with(Some(quiet.db.clone()), options()).await;
+    let swept = sweep(&next, now).await.expect("a sweep");
+    // One of the two profiles was in hand at the stop: only the other's push goes.
+    assert_eq!((swept.emailed, swept.pushed), (2, 1), "emailed={} pushed={}", swept.emailed, swept.pushed);
+    assert_eq!(pushes(), 1);
+}
+
 /// R5548000 (§9.13): a game already emailed gets no second email; a newly waiting game does.
 #[tokio::test]
 async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {

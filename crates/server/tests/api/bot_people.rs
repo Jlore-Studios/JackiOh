@@ -23,7 +23,7 @@ use jackioh_server::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, Peop
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
     BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, MAX_SAVED_DECKS,
-    MAX_SAVED_TRIOS, RANK_PLACEMENT_GAMES,
+    MAX_SAVED_TRIOS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
 };
 use jackioh_server::cosmetics::JLORIOUS_CARD_BACK;
 use jackioh_server::db::store::{MatchActionRow, MatchRow, MatchSeat, TicketStatus};
@@ -1025,6 +1025,27 @@ async fn r7862007_report_bot_reaches_a_finished_conquest_game() {
     assert_eq!(status, 403, "never the bot's own seat: {body}");
 }
 
+// #8870, state 28 (AB22): what the live-game banner of a token's owner reads, and what its Abandon does. No source
+// says what the banner should offer; the seat itself refuses the person (R7859004).
+#[tokio::test]
+async fn the_owners_account_names_the_game_its_token_plays_and_may_forfeit_its_series() {
+    let (app, _) = bot_app().await;
+    let (bot, _, game) = ranked_game(&app).await;
+    let (status, me) = api(&app, "GET", "/api/auth/me", &bot.owner.token, Value::Null).await;
+    assert_eq!((status, me["currentMatchId"].as_str()), (200, Some(game.as_str())), "{me}");
+
+    let (app, _) = bot_app().await;
+    let (bot, _, series_id) = conquest(&app).await;
+    let (status, me) = api(&app, "GET", "/api/auth/me", &bot.owner.token, Value::Null).await;
+    assert_eq!((status, me["currentSeriesId"].as_str()), (200, Some(series_id.as_str())), "{me}");
+    let path = format!("/api/series/{series_id}/forfeit");
+    let (status, body) = api(&app, "POST", &path, &bot.owner.token, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    let rated =
+        q!(app, bot_people_rating_get(&bot.token_id, Ladder::Constructed)).expect("the token's rating");
+    assert!(rated.glicko.rating < BOT_HUMAN_QUEUE_MIN_RATING, "the token lost the series: {rated:?}");
+}
+
 // ---- R8774000: a queued token that can no longer play ----
 
 /// What can happen to a queued token that makes its seat refuse a game against a person.
@@ -1097,6 +1118,51 @@ async fn r8774000_a_token_revoked_while_queued_leaves_ranked_and_the_person_wait
     // The account's one ticket is free again.
     let (status, body) = person_queue(&app, &bot.owner, true).await;
     assert_eq!(status, 200, "{body}");
+}
+
+// #8870, state 20 (Z20): the person's own leave takes the account's one ticket, their token's too, and counts no
+// churn. No source says whether it should.
+#[tokio::test]
+async fn a_persons_leave_cancels_the_ticket_their_token_queued() {
+    let (app, _) = bot_app().await;
+    let bot = waiting_bot(&app, 2, "ranked").await;
+    let (status, body) = api(&app, "DELETE", "/api/queue", &bot.owner.token, Value::Null).await;
+    assert_eq!((status, &body["cancelled"]), (200, &json!(true)), "{body}");
+    assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Canceled);
+    let churn: i32 = app.bot_tally.take(&bot.token_id).iter().map(|row| row.queue_churn).sum();
+    assert_eq!(churn, 0);
+}
+
+// #8870, state 20 (Z5 with Z20): a new server's first window leaves an unheard ticket alone (R8775000), a
+// refused token's too, though R8774000 cancels one before any pairing. It pairs with nobody meanwhile, and goes
+// once its account is heard from.
+#[tokio::test]
+async fn a_refused_tokens_unheard_ticket_waits_out_a_new_servers_first_window() {
+    let (app, _) = bot_app().await;
+    let bot = waiting_bot(&app, 2, "ranked").await;
+    let rival = person(&app, 3, "Rival").await;
+    lose(&app, &bot, Lost::Revoked).await;
+    let ticket_id =
+        q!(app, queue_terms_latest_for_token(&bot.token_id)).expect("the token's terms").ticket_id;
+    for ticket in &mut fake_lock(&app).await.tables.tickets {
+        if ticket.id == ticket_id {
+            ticket.enqueued_at -= 2 * QUEUE_TICKET_STALE_MS;
+        }
+    }
+    // The new server has heard nobody yet.
+    app.queue_presence.forget(&bot.owner.id);
+    assert!(!app.queue_presence.expiry_due(now_ms()));
+
+    let (status, body) = person_queue(&app, &rival, true).await;
+    assert_eq!(status, 200, "{body}");
+    try_pair(&app).await.expect("a sweep");
+    assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Open);
+    assert!(fake_lock(&app).await.tables.matches.is_empty());
+    assert!(waits(&app, &rival.id).await);
+
+    assert_eq!(api(&app, "GET", "/api/auth/me", &bot.owner.token, Value::Null).await.0, 200);
+    try_pair(&app).await.expect("a sweep");
+    assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Canceled);
 }
 
 #[tokio::test]
