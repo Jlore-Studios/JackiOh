@@ -40260,23 +40260,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-8",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "eef627b390919d09fd7a55eb215c9ce74102a476",
-          "main": "cb5332f049fde7bffbf23ff064282db5a35de754"
-        },
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-8",
-            "run": "51327145771",
+            "provider": "claude-7",
+            "run": "51367215099",
             "tier": "strong"
           }
         ],
-        "sha": "81f924c3847a9cba267363773d73e39a888b9ad4",
+        "sha": "28591f2c138e2282fbb4947c5a8d1c646e9a6a1b",
         "tiers": {
           "claude": "strong"
         }
