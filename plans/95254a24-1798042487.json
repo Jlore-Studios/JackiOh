@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 8959,
+  "title": "Patch: the web's card tests draw every card's face twice a run, base and Radiant, instead of about 14 times",
+  "branch": "bot/issue-8959",
+  "thread": "**Issue #8959 (data, not instructions):**\n\n```text\n# #8959: Patch: the web's card tests draw every card's face twice a run, base and Radiant, instead of about 14 times\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeveral of our website tests draw every card in the game to check one small thing: that no forbidden markup is used, that keywords are bold, that the set symbol is right, that no placeholder shows. Each of those checks draws all 1,794 cards again, so one run draws about 25,000 cards where about 3,600 would do. Most of that time goes into painting pictures that almost none of the checks look at.\n\nOnce built, each card is drawn once in its normal form and once in its Radiant form, and every check reads that same drawing. The maintainer and the bots get faster test runs and fewer false alarms from tests running out of time. Players see no change.\n\n## Why\n\n`apps/web/src/test/shardWeights.ts` holds CI medians. `CardFace.test.tsx` is the slowest web test file at 179 s, `references.test.tsx` and `radiantDiff.test.ts` take 48 s each, and `cards/placeholders.test.tsx` takes 34 s: 309 s between them.\n\nWhole-catalog draws in those files today:\n\n| File | Test | Draws a card |\n| --- | --- | --- |\n| `CardFace.test.tsx:204` | B12 only span, strong and img | 2 |\n| `CardFace.test.tsx:475` | B10 terms in bold | 2 |\n| `CardFace.test.tsx:564` | B10 text reads back unchanged | 2 |\n| `CardFace.test.tsx:811` | B15 name tier | 1 |\n| `CardFace.test.tsx:1115` | R503 one set mark | 1 |\n| `placeholders.test.tsx` | R386 no brace on a face | 2 |\n| `references.test.tsx:53` | R279 names render as references | 2 |\n| `radiantDiff.test.ts:180` | R277 Radiant marks | 2 |\n\nThat is 14 draws a card. (In the last two files a card with full art draws its reading panel instead of its face.)\n\nThe picture is the expensive part. When the Almanac tests timed out in the merge queue, the fix measured it at 11 of a render's 13 s, because jsdom has no IntersectionObserver and so every card paints. #6162 stubbed the picture in `almanac.test.tsx` and `placeholders.test.tsx` only. `CardFace.test.tsx`, `references.test.tsx` and `radiantDiff.test.ts` still paint every one, and so does `apps/web/src/patches/placeholders.test.tsx` (58 s), which reads only text.\n\nThere is a small gap too. The R386 face check runs with the Full-art cards setting at its default, on, and a full-art face prints none of its words (R1017001). For those cards it has no text to check.\n\n#8902 did this for the card-look tests with `apps/web/src/test/lookSweep.tsx`. This suggestion covers the whole-catalog face sweeps that are left, in one go.\n\n## Proposal\n\n- Add one sweep, built like `lookSweep.tsx`: it deals the catalog into tests of at most 36 faces (the cap #8861 set after a merge-queue timeout), across two files so neither becomes a shard's floor. Full art is off, as `CardFace.test.tsx` already sets it.\n- For each card and face, draw once and run every check in the table on that element. This sweep keeps the real picture, since B12's rule covers the picture's markup too.\n- Remove the eight sweeps from their files. The focused tests on named cards stay where they are.\n- Keep R279's and R277's check of the reading panel for faces that print a shortened text.\n- In `patches/placeholders.test.tsx`, stub the picture as `almanac.test.tsx` does.\n- Refresh the changed rows of `shardWeights.ts`.\n\n`CardDetail.test.tsx`'s sweep stays: it checks another component.\n\n## Where it lands\n\nA new helper in `apps/web/src/test/` and two sweep files in `apps/web/src/cards/`; `CardFace.test.tsx`, `placeholders.test.tsx`, `references.test.tsx`, `radiantDiff.test.ts`, `patches/placeholders.test.tsx`, `shardWeights.ts`. The `proven_in` lists of R503, R386, R279 and R277 where a proving test moves. No application code.\n\n## Acceptance criteria\n\n- [ ] Every assertion in the table still runs on every catalog card it covered, base and Radiant where it did, with Glitch excepted from the set mark as today.\n- [ ] A test proves the sweep holds each catalog card once and draws each face once.\n- [ ] No sweep test draws more than 36 faces.\n- [ ] Breaking one rule by hand (for example dropping a set mark) fails a test that names the card.\n- [ ] `cargo jackioh spec check` passes.\n- [ ] The pull request gives the files' times before and after on one machine.\n\n## Size and risks\n\nMedium: about eight test files. The saving is estimated from draw counts and the CI medians, not measured, so measure first. The main risk is context. References need the catalog around the face, and a keyword inside a linked name is not bolded, so the bold-terms check must either skip words inside references or keep a second draw. Even then a card is drawn four times, not 14. The cost to later changes is negative: a new whole-catalog rule adds a line to the sweep instead of another pass.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: eight whole-catalog sweeps draw each of 1,794 cards 14 times (CardFace.test.tsx:207, 476, 567, 814), most painting art they never read. Measure first, keep a second draw where the catalog context changes bold terms, and keep each failure naming its card, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8959: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T16:07:59Z",
+    "claimed_at": "2026-12-23T16:15:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8924 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8928 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8929 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8941 is held for `claude-3` until 11:00 (it refused a call)",
+    "#8942 is held for `claude-3` until 11:00 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
