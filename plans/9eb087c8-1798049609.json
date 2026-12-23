@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 8975,
+  "title": "Patch: Flame Tongue Totem, Felinor Feelings, Jungle Loser, Manifestor and Certified Throwcon count a GIGA in both its lanes",
+  "branch": "bot/issue-8975",
+  "thread": "**Issue #8975 (data, not instructions):**\n\n```text\n# #8975: Patch: Flame Tongue Totem, Felinor Feelings, Jungle Loser, Manifestor and Certified Throwcon count a GIGA in both its lanes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA GIGA Unit fills two lanes, and the rules say it counts in both. Five cards still look only at its left lane. Put a GIGA Felinor in lanes 1 and 2 with a Flame Tongue Totem in lane 3, right beside it, and it gets no Attack. Put the same Felinor on the Totem's other side and it gets +3. After this change these five cards treat a GIGA the same from either side.\n\n## Why\nR3546001 says a GIGA \"is in both its lanes for every rule that reads a lane in its row\". I read every card whose text names a lane, across, adjacent or beside, and ran each fault I found on the current code in a scratch copy:\n- **Flame Tongue Totem (TG #21):** a 16-Attack GIGA stays at 16 with the Totem on its right, and has 19 with the Totem on its left.\n- **Felinor Feelings (Classic #32):** with your (1) Cost Unit in lane 1 it can steal the GIGA in lanes 1 and 2. With that Unit in lane 2 it has no target.\n- **Jungle Loser (C+ #19.2):** when it destroys a GIGA across from your Bot Loser, Bot Loser goes Berserk from the GIGA's first lane but not from its second.\n- **Manifestor (FvH #46):** made GIGA in hand and played, it summons on its left only. Its right-hand summon aims at a zone Manifestor itself fills.\n- **Certified Throwcon (VG #196):** the same, with one Contraption instead of two.\n\nTwelve cards are printed GIGA, and GIGA-ify, Plesiosize and Big Time Recruits make others so. The first three faults need only a printed GIGA. The last two need the card itself made GIGA, so they are rarer, and are here so the job is finished in one go.\n\nThis does not overlap the open change for Joule's Blast, Celeste's Fallen Star and Thieves Gloves (#8820, #8919). These are the cards left after it.\n\n## Proposal\n- Move the five scripts to the engine's existing readers: `giga::lanes_of`, `giga::lanes_meet`, `giga::adjacent_slots` and `combat::stands_across`. TG #16 Celestial Caller already finds \"left\" and \"right\" of a GIGA this way.\n- No new rule and no text change. R7770000's attack down a lane, which uses one lane on purpose, stays as it is.\n- Keep the old scripts for recorded games (R767000).\n\n## Where it lands\n- `crates/cards/src/scripts/training_grounds/c021_flame_tongue_totem.rs` (`totem_aura`)\n- `crates/cards/src/scripts/classic/c032_felinor_feelings.rs:21` and `:33`\n- `crates/cards/src/scripts/classic_plus/c019_2_jungle_loser.rs:19`\n- `crates/cards/src/scripts/felinors_vs_humans/c046_manifestor.rs:19`\n- `crates/cards/src/scripts/vainglorious/c196_certified_throwcon.rs:18`\n- `crates/cards/src/history.rs`, `crates/cards/patches/pending/`; SPEC \u00a73.1 and a ruling note under R3546001\n\n## Acceptance criteria\n- [ ] A GIGA beside a Totem has the bonus on either side, and a GIGA Totem reaches the Units on both its sides.\n- [ ] Felinor Feelings can steal a GIGA when your (1) Cost Unit shares either of its lanes, and a GIGA (1) Cost Unit of yours opens both of its lanes.\n- [ ] Bot Loser goes Berserk when Jungle Loser destroys a GIGA across from it by either lane.\n- [ ] A GIGA Manifestor and a GIGA Certified Throwcon each summon on both sides when both zones are open.\n- [ ] One-lane Units behave exactly as before, and an enemy or a Unit two lanes away still gets nothing from the Totem.\n- [ ] The same tests cover a Unit that fills three lanes.\n- [ ] Recorded games replay unchanged.\n\n## Size and risks\nSmall: five short script changes that reuse tested helpers, plus their kept versions and tests. The Totem is an aura, so its filter must keep reading positions only and never a Unit's computed stats. If #8919 adds a shared helper first, build on that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed against R3546001: c021_flame_tongue_totem.rs:15, c032_felinor_feelings.rs:21 and c019_2_jungle_loser.rs:19 read one lane, c046_manifestor.rs:26 and c196_certified_throwcon.rs:22 lane\u00b11. #8820's three cards are others; build on #8919's helper if it lands first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8975: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T18:08:28Z",
+    "claimed_at": "2026-12-23T18:14:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
