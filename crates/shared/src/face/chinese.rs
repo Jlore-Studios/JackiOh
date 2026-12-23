@@ -230,9 +230,7 @@ pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> Strin
     }
 }
 
-/// What a sentence calls the card `def_id` names, before translation: its printed name, else its def id;
-/// Glitch's, corrupted (`glitch.rs`); a fusion holding the Dormant Starship, the hull's (R3045000, `model.rs`);
-/// a unit holding gear, its equipped card (R5050000).
+/// What a sentence calls `def_id`, untranslated: Glitch corrupted, a fused hull (R3045000), gear (R5050000).
 pub fn english_name(def_id: &str, def: Option<&CardDef>) -> String {
     if is_glitch(def_id) {
         return glitch_words().name;

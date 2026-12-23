@@ -6,6 +6,6 @@ import type { PlayerId } from "./PlayerId";
  */
 export type MakerRecord = { card: string, radiant: boolean, 
 /**
- * R8748000: the seats that could read the maker as it made the card; empty in a save from before.
+ * R8748000: the seats that could read the maker as it made the card.
  */
 readers?: Array<PlayerId>, };

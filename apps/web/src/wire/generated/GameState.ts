@@ -259,8 +259,7 @@ delayedHits?: Array<DelayedHit>,
 generators?: { [key in string]: string }, 
 /**
  * R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
- * (§9.11) and, R8748000, the views of the seats that could read it (`CardView.maker`): unread by rules,
- * unhashed (`replay::hash_state`), dropped by AI redaction.
+ * (§9.11) and the views (R8748000): unread by rules, unhashed (`replay::hash_state`).
  */
 makers?: { [key in string]: MakerRecord }, 
 /**

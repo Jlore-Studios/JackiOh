@@ -435,7 +435,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let frozen = in_play.is_some_and(|play| play.frozen == Some(true));
     let frozen_forever = in_play.is_some_and(|play| play.frozen_forever == Some(true));
     let created = in_play.is_some_and(|play| play.created == Some(true));
-    // R8748000: a maker no definition answers for is not named, rather than by its id.
+    // R8748000: an unknown id names nothing.
     let maker = in_play
         .and_then(|play| play.maker.as_deref())
         .and_then(|id| lookup.raw(id).map(|def| shown_name(id, Some(def), chinese)));

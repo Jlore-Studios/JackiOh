@@ -3166,7 +3166,7 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
         {
             defs.shift_remove(generator);
         }
-        // R8748000: and each seat that could read the card's maker as it made it, that maker.
+        // R8748000: and its maker, to a seat told it.
         if let Some(maker) = state.makers.get(&card.id)
             && maker.readers.contains(&viewer)
         {

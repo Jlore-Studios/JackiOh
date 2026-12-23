@@ -4,9 +4,6 @@
 //!
 //! R4672001: the same verbs record each Created card's maker for the game record: the minting card itself and
 //! its face.
-//!
-//! R8748000: each record also holds who could read the maker as it made the card, the seats whose view names
-//! it (`CardView.maker`). Fixed at the mint: nothing the maker does later adds or takes a reader.
 
 use crate::script::EffectContext;
 use crate::state::{CardInstance, GameState, MakerRecord, find_instance};
@@ -32,8 +29,7 @@ pub fn record_generator_of(state: &mut GameState, maker: &CardInstance, card: &C
 }
 
 /// R4672001: the card running `ctx`'s script (R127), on its face, made `card_id`. The first record stands.
-/// R5696000: under a granted ability, the card that granted it, on the grant's face. R8748000: with its
-/// readers.
+/// R5696000: under a granted ability, the card that granted it, on the grant's face.
 pub fn record_maker(ctx: &mut EffectContext<'_>, card_id: &str) {
     let Some((card, radiant)) = crate::grants::granter_of(ctx).or_else(|| {
         ctx.self_
@@ -75,22 +71,20 @@ fn seats_that(reads: impl Fn(PlayerId) -> bool) -> Vec<PlayerId> {
     PLAYER_IDS.into_iter().filter(|&viewer| reads(viewer)).collect()
 }
 
-/// R8748000: may `viewer` read the live `maker` where it lies? A card under a pile (R13), nobody.
+/// R8748000: may `viewer` read the live `maker`? Under a pile (R13), nobody.
 fn reads_maker(state: &GameState, maker: &CardInstance, viewer: PlayerId) -> bool {
     !crate::zones::is_buried(state, maker) && crate::view_for::lies_open_to(state, maker, viewer)
 }
 
-/// R8748000: who may read the card running `ctx`: where it lies now, or where it lay in the open as its script
-/// began (a Unit whose Death returned it to a hand). A resolving start counts only while the card still
-/// resolves, since a face-down announce (R448) is forgotten once it leaves. With neither, its controller alone.
-/// R5696000: under a grant, the wearer's readers, who are shown the granter's text (`UnitView.grants`).
+/// R8748000: who may read the card running `ctx`, where it lies or lay in the open as its script began; else
+/// its controller. Under a grant (R5696000), the wearer's readers.
 fn readers_of_running(ctx: &EffectContext<'_>) -> Vec<PlayerId> {
     let state: &GameState = ctx.sink.state;
     let Some(running) = &ctx.self_ else {
         return vec![ctx.controller];
     };
     let live = find_instance(state, &running.id).filter(|live| live.def_id == running.def_id);
-    // `is_buried` calls any card its zone no longer holds buried, so only the live card is asked.
+    // `is_buried` misreads a gone card.
     let began_in_the_open = matches!(
         running.zone.z(),
         ZoneName::Field | ZoneName::Graveyard | ZoneName::Exile
@@ -173,8 +167,7 @@ pub fn generator_shown_to(state: &GameState, card: &CardInstance, viewer: Player
     state.generators.get(&card.id).cloned()
 }
 
-/// R8748000: the card that made `card`, for a `viewer` who could read it as it did; `None` says no more than
-/// that the card is Created. `card` is one the viewer may read.
+/// R8748000: `card`'s maker, for a `viewer` who could read it as it made the card.
 pub fn maker_shown_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<String> {
     if card.created != Some(true) {
         return None;

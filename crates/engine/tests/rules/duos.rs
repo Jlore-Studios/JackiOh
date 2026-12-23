@@ -2979,8 +2979,7 @@ fn r4831000_a_duos_seats_starting_health_is_its_own_hp_spent_or_not() {
     assert_eq!(stored.own_start, None);
 }
 
-/// R8748000: the readers of a Created card's maker are a view's alone, so they move no Duos hash, as the
-/// makers themselves (hashed since R4672001) still do.
+/// R8748000: a maker's readers move no Duos hash; the maker still does.
 #[test]
 fn r8748000_a_makers_readers_move_no_duos_hash() {
     let mut state = begun("r8748000-duos");

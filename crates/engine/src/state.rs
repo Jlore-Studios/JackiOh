@@ -1046,7 +1046,7 @@ pub struct PlayerModifier {
 pub struct MakerRecord {
     pub card: String,
     pub radiant: bool,
-    /// R8748000: the seats that could read the maker as it made the card; empty in a save from before.
+    /// R8748000: the seats that could read the maker as it made the card.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<PlayerId>>", optional))]
     pub readers: Vec<PlayerId>,
@@ -2191,9 +2191,7 @@ pub struct GameState {
     #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, String>>", optional))]
     pub generators: IndexMap<String, String>,
     /// R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
-    /// (§9.11) and, R8748000, the views of the seats that could read it (`CardView.maker`): unread by rules,
-    /// unhashed (`replay::hash_state`; `duos_hash` drops the readers), kept by AI redaction only where the seat is
-    /// told it.
+    /// (§9.11) and the views (R8748000): unread by rules, unhashed (`replay::hash_state`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<IndexMap<String, MakerRecord>>", optional))]
     pub makers: IndexMap<String, MakerRecord>,

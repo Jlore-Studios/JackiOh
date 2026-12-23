@@ -41,7 +41,7 @@ pub fn duos_hash(state: &DuosState) -> String {
                     entry.remove("causes");
                 }
             }
-            // R8748000: nor do the readers of a Created card's maker, which only a view reads.
+            // R8748000: nor a maker's readers.
             if let Some(Value::Object(makers)) = duel.get_mut("makers") {
                 for maker in makers.values_mut().filter_map(Value::as_object_mut) {
                     maker.remove("readers");

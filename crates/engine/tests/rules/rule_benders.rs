@@ -936,7 +936,7 @@ mod r8748000 {
         })
     }
 
-    fn both(def_id: &str) -> [Option<String>; 2] {
+    fn named_to_both(def_id: &str) -> [Option<String>; 2] {
         [Some(def_id.to_string()), Some(def_id.to_string())]
     }
 
@@ -964,7 +964,7 @@ mod r8748000 {
     fn r8748000_both_seats_are_told_the_maker_of_a_token_a_public_card_made() {
         let mut s = start(json!({ "mana": 10, "hand": [MR_TOKEN] }));
         s.play(MR_TOKEN, json!({ "zone": 1 }));
-        assert_eq!(told(&s, 2), both(MR_TOKEN));
+        assert_eq!(told(&s, 2), named_to_both(MR_TOKEN));
         let foe = s.view(P2);
         let token = foe.opponent.units[1].as_ref().expect("the token");
         assert_eq!(
@@ -983,7 +983,7 @@ mod r8748000 {
         run_as(&mut s, &root, &[summons(PLAIN)]);
         let between = s.unit(P1, 2).expect("the card it made");
         run_as(&mut s, &between, &[summons(VANILLA)]);
-        assert_eq!(told(&s, 3), both(PLAIN));
+        assert_eq!(told(&s, 3), named_to_both(PLAIN));
         let own = s.view(P1);
         let made = own.you.units[2].as_ref().expect("the token's token");
         assert_eq!(made.created_by.as_deref(), Some(VANILLA), "dressed as the root");
@@ -1031,12 +1031,12 @@ mod r8748000 {
     fn r8748000_revealing_or_moving_the_maker_later_changes_no_line() {
         let mut s =
             start(json!({ "mana": 10, "hand": [VANILLA], "field": [{ "def": MR_TOKEN, "lane": 5 }] }));
-        // Made from the hand, unseen: playing the maker face-up afterwards tells the other seat nothing new.
+        // Made unseen; played face-up later.
         let held = s.hand(P1)[0].clone();
         run_as(&mut s, &held, &[summons(PLAIN)]);
         s.play(held.id.as_str(), json!({ "zone": 2 }));
         assert_eq!(told(&s, 1), owner_only(VANILLA));
-        // A public Unit that returns to hand before it makes a card (as a Death does) stays named.
+        // Back to hand first, as a Death does.
         let public = s.unit(P1, 5).expect("the public Unit");
         let returns = bounce(BounceArgs {
             target: TargetSpec::SelfCard,
@@ -1049,12 +1049,12 @@ mod r8748000 {
             s.hand(P1).iter().any(|card| card.id == public.id),
             "it is in hand"
         );
-        assert_eq!(told(&s, 3), both(MR_TOKEN));
+        assert_eq!(told(&s, 3), named_to_both(MR_TOKEN));
         // So does one that ceased, as a token does on dying (R11).
         let token = s.unit(P1, 3).expect("the card it made");
         s.state_mut().players[P1].units[2] = None;
         run_as(&mut s, &token, &[summons(VANILLA)]);
-        assert_eq!(told(&s, 3), both(PLAIN));
+        assert_eq!(told(&s, 3), named_to_both(PLAIN));
     }
 
     #[test]
@@ -1120,7 +1120,7 @@ mod r8748000 {
         assert_eq!(seen.maker.as_deref(), Some(VANILLA));
     }
 
-    /// A match-made card in p1's hand or on its field, as a fuse leaves one: its definition in the match alone.
+    /// A match-made card for p1, as a fuse leaves one.
     fn with_fused(p1: Value) -> Scenario {
         let mut s = start(p1);
         let mut def = jackioh_cards::CATALOG
@@ -1153,7 +1153,11 @@ mod r8748000 {
             let lane = if public { 2 } else { 1 };
             assert_eq!(
                 told(&s, lane),
-                if public { both(FUSED) } else { owner_only(FUSED) }
+                if public {
+                    named_to_both(FUSED)
+                } else {
+                    owner_only(FUSED)
+                }
             );
             assert!(ships(&s, P1), "public {public}");
             assert_eq!(ships(&s, P2), public);
@@ -1168,7 +1172,7 @@ mod r8748000 {
         let maker = s.card(id.as_str()).clone();
         run_as(&mut s, &maker, &[summons(PLAIN)]);
         s.state_mut().players[P1].units[0] = None;
-        assert_eq!(told(&s, 2), both(FUSED));
+        assert_eq!(told(&s, 2), named_to_both(FUSED));
 
         let mut bare = s.state().clone();
         bare.makers.clear();

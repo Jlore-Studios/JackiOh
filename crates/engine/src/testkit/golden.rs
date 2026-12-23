@@ -110,8 +110,8 @@ pub fn hashed_state_text(state: &GameState) -> String {
 /// `animated` (R4395001), `optionCount` (R2739000), `printedOn` (R3291000), `hiddenTargets` (R3777001),
 /// `switchReason` (R3821000), `hasDeath`, `diedAs` (R4423000), whose effect the state text shows, `gameOver`'s
 /// `wonBy` (R7053001), `cardPlayed`'s `runs` (R7600000), `resourceGained` (R7769005), whose count the gain's
-/// own event shows, and `causes` (R8517001). R8748000: the makers go before the views are built, so a
-/// match-made maker's definition (`defs`, R243) goes with its name.
+/// own event shows, and `causes` (R8517001).
+/// R8748000: and the makers, with any definition (R243) they ship.
 pub fn view_texts(state: &GameState) -> [String; 2] {
     let state = &GameState {
         makers: Default::default(),

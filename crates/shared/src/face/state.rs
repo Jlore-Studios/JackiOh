@@ -279,7 +279,7 @@ pub struct BadgeFacts<'a> {
     pub dormant: Option<&'a DormantFace>,
     pub starship: Option<&'a StarshipFace>,
     pub created: bool,
-    /// R8748000: the name of the card that made it, in the face's language, where the view tells it.
+    /// R8748000: its maker's name.
     pub maker: Option<&'a str>,
     pub evolved: bool,
 }
@@ -460,7 +460,7 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
     }
     // MD-B6, R943: a Created card; R2647000: only the inspect notes list it.
     if facts.created {
-        // R8748000: a card shown in Chinese (R1301) says this in Chinese to any reader, as its maker is named.
+        // R8748000: in Chinese on a Chinese card (R1301).
         let words = if facts.chinese {
             Words::new(Locale::ZhCn)
         } else {

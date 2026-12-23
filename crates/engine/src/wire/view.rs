@@ -69,8 +69,7 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
-    /// R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
-    /// absent for a rule's mint and for a maker they may not know.
+    /// R8748000: its maker's id, for a viewer who could read the maker as it made this card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub maker: Option<String>,
@@ -710,8 +709,7 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
-    /// R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
-    /// absent for a rule's mint and for a maker they may not know.
+    /// R8748000: its maker's id, for a viewer who could read the maker as it made this card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub maker: Option<String>,
@@ -842,8 +840,7 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
-    /// R8748000: the id of the card whose effect made this one, where the viewer could read that card as it did;
-    /// absent for a rule's mint and for a maker they may not know.
+    /// R8748000: its maker's id, for a viewer who could read the maker as it made this card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub maker: Option<String>,
