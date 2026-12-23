@@ -65144,6 +65144,10 @@
       "8888": {
         "at": "2026-12-23T05:03:33Z",
         "why": "Confirmed: Briefing.tsx:68 prints boost names only, :56 plain card names, and :85 keeps the abandon question in an aria-label. The effect lines exist, translated (UpgradeTray.tsx:41), and docs/infinite-assault.md:232 asks for the Commander's cards to be shown."
+      },
+      "8889": {
+        "at": "2026-12-23T05:03:35Z",
+        "why": "Confirmed: replays.tsx:323 and TogetherRoute.tsx:99 replace the list with the player, so its scroll box restarts at the top. Keep it to one small hook; the kept shared list must be per account and must not reopen a ?replay= link's replay on the way back."
       }
     },
     "auto_approved": [
