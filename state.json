@@ -38039,9 +38039,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-23T11:59:58Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-23T12:33:22Z",
+      "owner": "claude-7",
+      "owner_since": "2026-12-23T13:52:06Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` it refused a call; its limit resets at 2026-12-23T17:00:00Z; it can start again only in 3h 07m, more than the 120 minutes an item waits for its owner",
       "paused": {
         "at": "2026-12-23T13:47:45Z",
         "interrupt": "usage",
@@ -38055,11 +38055,11 @@
       "previous_branch": "bot/old/issue-8870-20261223-1143",
       "previous_pr": 8910,
       "previous_why": "it failed 3 times (a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled; `claude-1` (claude, opus) rejected it: `crates/server/src/bot_api/account.rs:162`: BC13 is a server mismatch that the change itself found, but it was neither fixed nor tested. The issue says a mismatc), so it is planned anew",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-23T11:43:40Z",
       "round_tier": "strong",
-      "run_id": "51326839986",
+      "run_id": "pending:ede14b8a-1798033893",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -38078,7 +38078,7 @@
         "provider": "claude-3",
         "run": "51326839986"
       },
-      "started_at": "2026-12-23T11:59:58Z",
+      "started_at": "2026-12-23T13:52:06Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -41599,9 +41599,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T13:51:19Z",
+    "at": "2026-12-23T13:52:06Z",
     "url": "",
-    "what": "review #8945 on claude-7"
+    "what": "build #8870 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T13:41:02Z",
