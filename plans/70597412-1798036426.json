@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 8949,
+  "title": "Patch: the last card names still in English read in Chinese: the sandbox, a Starship's pieces, equipped gear and Doctrines",
+  "branch": "bot/issue-8949",
+  "thread": "**Issue #8949 (data, not instructions):**\n\n```text\n# #8949: Patch: the last card names still in English read in Chinese: the sandbox, a Starship's pieces, equipped gear and Doctrines\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player who reads the game in Chinese sees Chinese card names almost everywhere, but a few places still print the English one. In the practice sandbox, typing a card's Chinese name finds nothing, even though that is the name on the card. In a match, the list of pieces inside a Starship, the gear a unit holds and the big name shown when a Doctrine is played are in English too. After this change all of them use the Chinese name. Players reading in English see no difference.\n\n## Why\n\nR711000 says that for a Chinese reader every card name in matches comes from the Chinese card tables. These places read the catalog's English name instead:\n\n- **Sandbox search:** `apps/web/src/practice/sandbox.ts:22-37` builds its search text from the English name and text only. The deck builder, statistics and patch-note searches accept both languages (`filters.ts` `readerWords`, `routes/stats.tsx:194-195`, `patches/PatchNotes.tsx:115`).\n- **Sandbox labels:** \"Spawn {name}\" and the \"Destroy or remove\" menu use `nameOf`, which returns the English name (`apps/web/src/practice/SandboxPanel.tsx:59-61`, used at lines 184 and 367). Each result's label does too (line 87).\n- **Starship pieces and equipped gear:** `apps/web/src/cards/StarshipPieces.tsx:36` prints `def.name`. Both lists draw through it.\n- **Doctrines on the board:** `apps/web/src/fx/starship.ts:720` passes the English catalog name, and `apps/web/src/fx/dom.ts:736` draws it as given, where the turn banner beside it goes through the translator.\n\nThe Chinese names exist. `crates/cards/chinese.json` has an entry for each of the four Doctrines, for example \"\u9646\u6218\u6761\u4ee4\" for Land Doctrine.\n\nOpen issue #8941 is about the server's refusal messages, not card names.\n\n## Proposal\n\n1. Use the shared `readerName` helper (`apps/web/src/cards/chinese.ts`) in the sandbox's labels, the piece and gear list, and the Doctrine cue.\n2. Add the reader's own words to the sandbox search beside the English ones, reusing the deck builder's helper instead of writing a second one. English names keep working for everyone.\n3. While planning, check one more spot I did not confirm on screen: a patch note's list of cards a change names is built from English names (`apps/web/src/patches/diff.ts:192-193`). Fix it here if it shows in English. The GitHub release text made from the same code must stay English.\n\n## Where it lands\n\n- `apps/web/src/practice/sandbox.ts`, `apps/web/src/practice/SandboxPanel.tsx`\n- `apps/web/src/cards/StarshipPieces.tsx`\n- `apps/web/src/fx/starship.ts`\n- `apps/web/src/game/deckbuilder/filters.ts` (exporting the helper)\n- Proving tests under R711000 in the existing test files. No new ruling is needed.\n\n## Acceptance criteria\n\n- [ ] In Chinese, the sandbox finds a card by its Chinese name, by its English name and by a word of its Chinese text\n- [ ] In Chinese, \"Spawn\", the results' labels and the \"Destroy or remove\" menu show Chinese names\n- [ ] In Chinese, a Starship's pieces and a unit's equipped gear show Chinese names\n- [ ] In Chinese, playing a Doctrine shows its Chinese name on the board\n- [ ] In English, all of these read exactly as today\n- [ ] Switching language while the sandbox is open changes its names at once\n\n## Size and risks\n\nSmall: about five source files, with a test case or two each. The risk is a name read once and kept across a language switch, so each place reads it when it draws. It adds no new check for later changes to satisfy.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed against R711000: sandbox.ts:24, SandboxPanel.tsx:60 and 87, StarshipPieces.tsx:36 and fx/starship.ts:720 read the English def.name. Reuse readerName and filters.ts's readerWords; touch patches/diff.ts:193 only if the client shows it, and keep the GitHub text English, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8949: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-23T14:09:56Z",
+    "claimed_at": "2026-12-23T14:34:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
