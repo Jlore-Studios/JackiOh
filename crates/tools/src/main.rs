@@ -29,6 +29,7 @@ mod gate;
 mod gate_timing;
 mod golden;
 mod json_layout;
+mod legibility;
 mod names;
 mod patches;
 mod perf;
@@ -130,6 +131,8 @@ enum Command {
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
     /// `puzzle gen`: generated puzzles and their reports (§17.5).
     Puzzle(puzzle::Args),
+    /// The legibility benchmark's scenarios (#8518): `legibility record`.
+    Legibility(legibility::Args),
 }
 
 fn main() -> ExitCode {
@@ -167,6 +170,7 @@ fn main() -> ExitCode {
         Command::BotApi(args) => bot_api::run(args),
         Command::BotPlay(args) => bot_play::run(args),
         Command::Puzzle(args) => puzzle::run(args),
+        Command::Legibility(args) => legibility::run(args),
     };
     // R3925000: the measurement behind `RESOLUTION_EVENT_CAP`, the most events one interaction emitted in
     // the run (crates/tools/README.md, `JACKIOH_LOOP_PEAK`).

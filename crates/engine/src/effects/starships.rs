@@ -19,6 +19,9 @@ use crate::zones::{ZoneSlot, exile_to_pile, takes_move};
 pub struct StarshipBlueprint {
     pub def_id: String,
     pub pieces: Vec<String>,
+    /// R8846001: the loadout it comes on among the `lighter` weakest; absent is `pieces`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lighter: Option<Vec<String>>,
 }
 
 /// `summonStarships`' arguments.
@@ -36,6 +39,34 @@ pub struct SummonStarshipsArgs {
     /// R3539000: each one's hand-launch price, on its memory; absent is `launch_cost`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price: Option<i32>,
+    /// R8846001: how many of those summoned, the weakest first (R6216004), come on their blueprint's
+    /// `lighter` loadout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lighter: Option<i32>,
+}
+
+/// R8846001: for each hull made (`made` its blueprint's index), whether it is among the `count` weakest by
+/// its full loadout's mana, a tie to the one summoned first.
+fn weakest_made(
+    state: &crate::state::GameState,
+    blueprints: &[StarshipBlueprint],
+    made: &[usize],
+    count: i32,
+) -> Vec<bool> {
+    let mut order: Vec<usize> = (0..made.len()).collect();
+    order.sort_by_key(|at| crate::starship::loadout_mana(state, &blueprints[made[*at]].pieces));
+    let mut weakest = vec![false; made.len()];
+    for at in order.into_iter().take(count.max(0) as usize) {
+        weakest[at] = true;
+    }
+    weakest
+}
+
+/// R5344000: a summon's hull takes every piece, so an Immutable one refuses none after it.
+fn load(ctx: &mut EffectContext<'_>, id: &str, pieces: &[String], radiant: bool) {
+    for piece in pieces {
+        crate::starship::fuse_fresh_piece_into(&mut ctx.sink, id, piece, radiant, true);
+    }
 }
 
 /// Into `slot`, standing in a backrow zone (R1081000) or the unit zone; `None` if it fizzles.
@@ -74,6 +105,8 @@ pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
             return;
         }
         let mut order: Vec<usize> = Vec::new();
+        // R8846001: which come lighter is known once all are out, so they load after the last.
+        let mut unloaded: Vec<(String, usize)> = Vec::new();
         for _ in 0..args.count.max(0) {
             let Some(slot) = crate::starship::open_starship_zone(ctx.sink.state, player) else {
                 break;
@@ -92,16 +125,23 @@ pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
             {
                 memory.price = args.price;
             }
-            // R5344000: the hull is this summon's, so an Immutable piece refuses none after it.
-            for piece in &blueprint.pieces {
-                crate::starship::fuse_fresh_piece_into(
-                    &mut ctx.sink,
-                    &id,
-                    piece,
-                    radiant == Some(true),
-                    true,
-                );
+            if args.lighter.is_some() {
+                unloaded.push((id, next));
+            } else {
+                load(ctx, &id, &blueprint.pieces, radiant == Some(true));
             }
+        }
+        let made: Vec<usize> = unloaded.iter().map(|(_, at)| *at).collect();
+        let weakest = weakest_made(ctx.sink.state, &args.blueprints, &made, args.lighter.unwrap_or(0));
+        for ((id, at), light) in unloaded.iter().zip(weakest) {
+            let blueprint = &args.blueprints[*at];
+            let lighter = blueprint.lighter.as_ref().filter(|_| light);
+            load(
+                ctx,
+                id,
+                lighter.unwrap_or(&blueprint.pieces),
+                radiant == Some(true),
+            );
         }
     })
 }

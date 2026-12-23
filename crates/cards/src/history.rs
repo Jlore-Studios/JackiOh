@@ -3283,6 +3283,37 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:storm-crown-s-and-tension-bow-s-first-attack-bonus-ends-with",
         crate::scripts::vainglorious::c072_ringo::script_before_8819,
     ),
+    // R767000: issue #8846.
+    (
+        crate::scripts::classic_plus::c065_5_mythic_grape::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::classic_plus::c065_5_mythic_grape::script_before_8846,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_8846,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_8846,
+    ),
+    (
+        crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::training_grounds::c049_reoccurring_dream::script_before_8846,
+    ),
+    (
+        crate::scripts::vainglorious::c078_1_blastcrystal_potion::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::vainglorious::c078_1_blastcrystal_potion::script_before_8846,
+    ),
+    (
+        crate::scripts::vainglorious::c106_lyra::ID,
+        "fragment:vainglorious-balance-changes-iii",
+        crate::scripts::vainglorious::c106_lyra::script_before_8846,
+    ),
     // #8820; no `params` through v0.9.0b.
     (
         crate::scripts::vainglorious::c018_celeste::ID,

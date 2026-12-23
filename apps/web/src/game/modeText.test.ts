@@ -144,7 +144,7 @@ describe("#2646 every short choice card has its words", () => {
     for (const radiant of [false, true]) {
       expect(modeText("vainglorious-106", "arcanePassage", radiant)).toEqual({ label: "Arcane Passage", detail: "Move this to any zone." });
       // A number stays the card's placeholder here, filled from the card as the picker draws it (Prompt.test.tsx).
-      expect(modeText("vainglorious-106", "brightBulwark", radiant).detail).toBe("For {bulwarkTurns|turn|turns}, the other cards in the zones around this are Vanilla.");
+      expect(modeText("vainglorious-106", "brightBulwark", radiant).detail).toBe("For {bulwarkTurns|turn|turns}, the Units in the 8 zones around this are Vanilla.");
     }
     // Every Heroic card's option is a line of its printed text, "<label>: <detail>", so none is left wordless.
     const heroes = Object.entries(DECLARED).flatMap(([id, faces]) =>

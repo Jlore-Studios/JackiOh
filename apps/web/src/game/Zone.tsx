@@ -103,8 +103,11 @@ export default function Zone(props: ZoneProps): ReactElement {
   const wired = seat.tripwires?.includes(row) ?? false;
   // R7770010: a lane sigil on this zone's lane, either seat's, public.
   const sigil = [view.you, view.opponent].some((each) => each.laneSigils?.some((thrown) => thrown.lane === lane) ?? false);
-  // R7770011: a bulwark of this side covering this lane, both rows.
-  const bulwark = seat.bulwarks?.some((raised) => raised.lanes.includes(lane)) ?? false;
+  // R7770011, R8846000: a bulwark covering this zone, either seat's.
+  const bulwark = [view.you, view.opponent].some(
+    (each) =>
+      each.bulwarks?.some((raised) => raised.zones.some((zone) => zone.player === seat.player && zone.row === row && zone.lane === lane)) ?? false,
+  );
 
   const testId = testid.zone(side, row, lane);
   const legal = isLegal(props.highlight, testId);
@@ -161,7 +164,7 @@ export default function Zone(props: ZoneProps): ReactElement {
       {sigil && <span className="lane-sigil" title={t("Sigil: hurts enemies and heals allies in this lane at each turn's end")} aria-hidden="true" />}
       {/* R8389010: a link drawn back to the Unit in the zone before it, in the same chain. */}
       {chainLinkOf(view, side, row, lane) && <span className="chain-link" data-testid={testid.chainLink(side, row, lane)} aria-hidden="true" />}
-      {bulwark && <span className="bulwark" title={t("Bulwark: cards here are Vanilla until it fades")} aria-hidden="true" />}
+      {bulwark && <span className="bulwark" title={t("Bulwark: Units here are Vanilla until it fades")} aria-hidden="true" />}
       {held !== null && <BadgeBubble note={held} className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={held} />}
       {/* R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them. */}
       {unit !== null && (

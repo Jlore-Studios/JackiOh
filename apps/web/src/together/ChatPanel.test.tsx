@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CHAT_POLL_MS } from "@jackioh/server-config";
 
+import { formatDateTime, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { ChatMessage, Friend, PlayerRef } from "../net/social.ts";
 import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
 import { pressFriendMenuItem } from "../test/friendMenu.ts";
@@ -1289,6 +1290,58 @@ describe("B58 chat from the Friends panel", () => {
     expect(screen.queryByTestId("chat-input")).toBeNull();
     expect(server.calls.some((call) => call.method === "GET" && call.path === `/api/chat/${ANN.profileId}`)).toBe(false);
     expect(server.to("GET", "/api/friends")).toHaveLength(0);
+  });
+});
+
+describe("R8893000 the time under a message", () => {
+  const TIME_ONLY: Intl.DateTimeFormatOptions = { timeStyle: "short" };
+  const DATE_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  /** The one message's `<time>`, read at `now`. Both moments are the test's local time, so any time zone agrees. */
+  async function timeShown(now: Date, createdAt: string): Promise<string | null> {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    serve([{ ...message("msg-1", ANN.profileId, "want to play in ten minutes?", 1), createdAt }]);
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await waitFor(() => {
+      expect(shown()).toHaveLength(1);
+    }, SLOW);
+    return must(document.querySelector(".chat-message time"), "the message's time").textContent;
+  }
+
+  it("R8893000 a message sent earlier today shows its time only", async () => {
+    const sent = new Date(2026, 9, 14, 0, 5);
+    expect(await timeShown(new Date(2026, 9, 14, 23, 50), sent.toISOString())).toBe(formatDateTime(sent, TIME_ONLY));
+  });
+
+  it("R8893000 a message sent yesterday, under 24 hours ago, shows its date and time", async () => {
+    const sent = new Date(2026, 9, 13, 23, 50);
+    expect(await timeShown(new Date(2026, 9, 14, 0, 30), sent.toISOString())).toBe(formatDateTime(sent, DATE_AND_TIME));
+  });
+
+  it("R8893000 a message from the same day and month of another year shows its date", async () => {
+    const sent = new Date(2025, 9, 14, 15, 0);
+    expect(await timeShown(new Date(2026, 9, 14, 15, 0), sent.toISOString())).toBe(formatDateTime(sent, DATE_AND_TIME));
+  });
+
+  it("R8893000 a message dated after today, by a slow device clock, shows its date and time", async () => {
+    const sent = new Date(2026, 9, 15, 0, 1);
+    expect(await timeShown(new Date(2026, 9, 14, 23, 59), sent.toISOString())).toBe(formatDateTime(sent, DATE_AND_TIME));
+  });
+
+  it("R8893000 an older message's date is written in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    const sent = new Date(2026, 9, 13, 15, 42);
+    expect(await timeShown(new Date(2026, 9, 14, 9, 0), sent.toISOString())).toContain("2026年10月13日");
+  });
+
+  it("R8893000 a message whose time cannot be read shows no time", async () => {
+    expect(await timeShown(new Date(2026, 9, 14, 9, 0), "not a time")).toBe("");
+    expect(bodies()).toEqual(["want to play in ten minutes?"]);
   });
 });
 
