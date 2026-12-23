@@ -12,6 +12,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::config::{FLASHBACK_MIN_PRICE, MIN_PLAGUE_PAYMENT, PLAGUE_TOKEN_MANA};
+use crate::layers::AuraTable;
 use crate::script::EngineSink;
 use crate::script::{GraveyardPlayPermission, HookArgs};
 use crate::state::{CardInstance, EngineError, GameState};
@@ -154,6 +155,28 @@ fn price_for(grant: &GraveyardGrant, price: i32, plague_at: i32) -> i32 {
 pub fn playable_from_graveyard(state: &GameState, card: &CardInstance) -> bool {
     let player = card.zone.player();
     in_own_graveyard(state, player, card) && !admitting(state, player, card).is_empty()
+}
+
+/// `playable_from_graveyard` for all of `player`'s graveyard, its cards in order: the field's permissions
+/// collected once, Flashback read through a sweep's table (#8928).
+pub fn playable_in_graveyard<'a>(auras: &AuraTable<'a>, player: PlayerId) -> Vec<&'a CardInstance> {
+    let state = auras.state();
+    let graveyard = &state.players[player].graveyard;
+    if graveyard.is_empty() {
+        return Vec::new();
+    }
+    let grants = graveyard_grants_of(state, player);
+    let any_type = grants.iter().any(|grant| grant.permission.units != Some(true));
+    graveyard
+        .iter()
+        .filter(|card| matches!(card.zone, Zone::Graveyard { player: owner } if owner == player))
+        .filter(|card| {
+            any_type
+                || (!grants.is_empty() && crate::faces::card_type_of(state, card) == CardType::Unit)
+                || crate::scripts::flags_of(state, card).graveyard_price.is_some()
+                || auras.unit_has(card, KeywordKind::Flashback)
+        })
+        .collect()
 }
 
 /// The Plague Counters on a card now (§6.3 Plague Counter).
