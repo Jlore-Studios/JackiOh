@@ -44853,6 +44853,13 @@
         "sha": "8e8be594384fdbb59387c6a26835e80ffe04ab92",
         "tiers": {}
       }
+    },
+    "9005": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T21:05:22Z",
+      "issue": 8995,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
