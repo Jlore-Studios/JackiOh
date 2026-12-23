@@ -34056,11 +34056,6 @@
       "action": "build",
       "asks": [],
       "died": 0,
-      "escalated": {
-        "at": "2026-12-23T04:45:46Z",
-        "consult": true,
-        "why": "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
