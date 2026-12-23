@@ -880,6 +880,17 @@ describe("R6914000 co-op action sent as the socket drops", () => {
     expect(h.client.snapshot().errorCode).toBe("transport");
   });
 
+  it("R6914000 a co-op 4401 answered with a renewed token forgets the pending send, so a later drop sets no error", () => {
+    const h = connected();
+    h.client.setToken("new");
+    h.client.send({ kind: "concede" });
+    h.socket().drop(4401, "sign in first");
+    expect(h.sockets).toHaveLength(2);
+    h.socket().open();
+    h.socket().drop(1006);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", error: null });
+  });
+
   it("R6914000 an ack clears the pending send, so a later drop sets no error", () => {
     const h = connected();
     h.client.send({ kind: "concede" });

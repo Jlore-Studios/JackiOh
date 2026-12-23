@@ -412,6 +412,14 @@ async fn r8359001_a_battle_settles_when_both_have_ended_or_at_the_deadline() {
     assert!(ended.iter().all(|run| run.finished_at == Some(run.deadline)), "{ended:?}");
 }
 
+/// Drives `answer` until it is in and waits for a judge.
+async fn wait_at_the_judge(answer: &mut std::pin::Pin<Box<impl Future<Output = (u16, Value)>>>) {
+    for _ in 0..50 {
+        assert!(tokio::time::timeout(std::time::Duration::ZERO, answer.as_mut()).await.is_err());
+        tokio::task::yield_now().await;
+    }
+}
+
 #[tokio::test]
 async fn r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read() {
     let (app, ada, bea) = arena(4).await;
@@ -422,11 +430,7 @@ async fn r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read() 
     let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
     let busy = app.puzzles.verifications.acquire_many(judges).await.expect("the judges");
     let mut late = Box::pin(submit(&app, &ada, &state, true));
-    // The answer is in, and waits for a judge.
-    for _ in 0..50 {
-        assert!(tokio::time::timeout(std::time::Duration::ZERO, late.as_mut()).await.is_err());
-        tokio::task::yield_now().await;
-    }
+    wait_at_the_judge(&mut late).await;
     time_up(&app, &id).await;
     assert_eq!(read(&app, &bea, &id).await["state"], "playing");
     drop(busy);
@@ -434,6 +438,95 @@ async fn r8359001_an_answer_being_judged_is_not_cut_off_by_the_opponents_read() 
     assert_eq!((status, &body["score"]), (200, &json!(1)), "{body}");
     let over = read(&app, &bea, &id).await;
     assert_eq!((&over["result"], &over["opponent"]["score"]), (&json!("loss"), &json!(1)), "{over}");
+}
+
+// #8870, state 42 (RB6): the run's id is read as every route reads one, so no spelling of it leaves an answer
+// at the judge unmarked.
+#[tokio::test]
+async fn r8359001_an_answer_sent_under_another_spelling_of_its_run_is_not_cut_off() {
+    let (app, ada, bea) = arena(4).await;
+    let id = friends_battle(&app, &ada, &bea).await;
+    begin(&app, &id).await;
+    let mut state = run(&app, &ada, &id).await;
+    state["id"] = json!(state["id"].as_str().expect("a run id").replace('-', ""));
+    move_to(stored(&app, &id).await.deadline).await;
+    let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
+    let busy = app.puzzles.verifications.acquire_many(judges).await.expect("the judges");
+    let mut late = Box::pin(submit(&app, &ada, &state, true));
+    wait_at_the_judge(&mut late).await;
+    time_up(&app, &id).await;
+    assert_eq!(read(&app, &bea, &id).await["state"], "playing");
+    drop(busy);
+    let (status, body) = late.await;
+    assert_eq!((status, &body["score"]), (200, &json!(1)), "{body}");
+}
+
+// #8870, state 42 (RB7): the player's own read of its battle run, past the grace, leaves the answer at the
+// judge to land; the battle then settles over it.
+#[tokio::test]
+async fn r8359001_the_players_own_read_does_not_cut_off_an_answer_being_judged() {
+    let (app, ada, bea) = arena(4).await;
+    let id = friends_battle(&app, &ada, &bea).await;
+    begin(&app, &id).await;
+    let state = run(&app, &ada, &id).await;
+    move_to(stored(&app, &id).await.deadline).await;
+    let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
+    let busy = app.puzzles.verifications.acquire_many(judges).await.expect("the judges");
+    let mut late = Box::pin(submit(&app, &ada, &state, true));
+    wait_at_the_judge(&mut late).await;
+    time_up(&app, &id).await;
+    let own = format!("/api/puzzles/rush/{}", state["id"].as_str().expect("a run id"));
+    let going = api_expect(200, &app, "GET", &own, &ada.token, Value::Null).await;
+    assert_eq!(going["finishedAt"], Value::Null, "{going}");
+    assert_eq!(read(&app, &bea, &id).await["state"], "playing");
+    drop(busy);
+    let (status, body) = late.await;
+    assert_eq!((status, &body["score"]), (200, &json!(1)), "{body}");
+    // With nothing at the judge, the same read ends the run at its deadline.
+    let over = api_expect(200, &app, "GET", &own, &ada.token, Value::Null).await;
+    assert_eq!((&over["finishedAt"], &over["score"]), (&over["deadline"], &json!(1)), "{over}");
+    let battle = read(&app, &bea, &id).await;
+    assert_eq!((&battle["result"], &battle["opponent"]["score"]), (&json!("loss"), &json!(1)), "{battle}");
+}
+
+// #8870, state 42 (RB8), unspecified: R8359001 has a read wait for an answer at the judge and the sweep not. A
+// new battle ends the lapsed run it finds open, so the answer is refused.
+#[tokio::test]
+async fn a_new_battle_ends_the_lapsed_run_of_an_answer_still_with_the_judge() {
+    let (app, ada, bea) = arena(4).await;
+    let id = friends_battle(&app, &ada, &bea).await;
+    begin(&app, &id).await;
+    let state = run(&app, &ada, &id).await;
+    move_to(stored(&app, &id).await.deadline).await;
+    let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
+    let busy = app.puzzles.verifications.acquire_many(judges).await.expect("the judges");
+    let mut late = Box::pin(submit(&app, &ada, &state, true));
+    wait_at_the_judge(&mut late).await;
+    time_up(&app, &id).await;
+    let next = rated_battle(&app, &bea, &ada).await;
+    assert_ne!(next, id);
+    drop(busy);
+    let (status, body) = late.await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(read(&app, &ada, &id).await["result"], "draw");
+}
+
+// #8870, state 41 (PR10): a solo Rush stays open beside a battle's run, and a new solo start ends it alone.
+#[tokio::test]
+async fn r8359001_a_solo_rush_stays_open_beside_a_battle() {
+    let (app, ada, bea) = arena(4).await;
+    let start = json!({ "rush": "easy" });
+    let (status, solo) = post(&app, &ada, "/api/puzzles/rush", start.clone()).await;
+    assert_eq!(status, 200, "{solo}");
+    let id = friends_battle(&app, &ada, &bea).await;
+    begin(&app, &id).await;
+    let own = format!("/api/puzzles/rush/{}", solo["id"].as_str().expect("a run id"));
+    let going = api_expect(200, &app, "GET", &own, &ada.token, Value::Null).await;
+    assert_eq!(going["finishedAt"], Value::Null, "{going}");
+    assert_eq!(post(&app, &ada, "/api/puzzles/rush", start).await.0, 200);
+    let ended = api_expect(200, &app, "GET", &own, &ada.token, Value::Null).await;
+    assert_ne!(ended["finishedAt"], Value::Null, "{ended}");
+    assert!(runs(&app, &id).await.iter().all(|run| run.finished_at.is_none()), "the battle's runs go on");
 }
 
 #[tokio::test]
@@ -768,6 +861,50 @@ async fn r8359003_a_struck_out_player_waits_for_the_opponents_clock() {
     time_up(&app, &id).await;
     let over = read(&app, &ada, &id).await;
     assert_eq!((&over["result"], &over["opponent"]["score"]), (&json!("loss"), &json!(1)), "{over}");
+}
+
+// #8870, state 42 (RB15): a challenge accepted while queued takes the player out of the queue, and asking again
+// answers the battle.
+#[tokio::test]
+async fn r8359003_a_queued_player_in_a_friends_battle_waits_no_more() {
+    let (app, ada, bea) = arena(4).await;
+    let cy = account(&app, 3, "Cy").await;
+    assert_eq!(queue(&app, &ada).await["state"], "waiting");
+    let id = friends_battle(&app, &bea, &ada).await;
+    assert_eq!(queue(&app, &cy).await["state"], "waiting", "Ada waits no more");
+    assert_eq!(battle_id(&queue(&app, &ada).await), id);
+}
+
+// #8870, state 42 (RB9), unspecified: struck out against a simulated opponent, a player is free to start a second
+// rated battle, which may settle first. R8359004 rates each side "from before it" and does not say which rating
+// that is then; each battle is rated from the one its player holds as it settles.
+#[tokio::test]
+async fn two_rated_battles_settling_out_of_order_each_rate_from_the_rating_held_then() {
+    let (app, ada, _) = arena(8).await;
+    let ghost = |timeline: Vec<GhostAnswer>| {
+        Rival::Ghost(Ghost { name: "Ghosty".to_string(), rating: 1000.0, timeline })
+    };
+    let first = ghost_battle(&app, &ada).await;
+    let late = vec![GhostAnswer { ms: RUSH_DURATION_MS - 1, solved: true }];
+    fake_lock(&app).await.tables.puzzles.battles[0].b = ghost(late);
+    begin(&app, &first).await;
+    strike_out(&app, &ada, &first).await;
+    let second = ghost_battle(&app, &ada).await;
+    let misses = (1..=RUSH_STRIKES).map(|ms| GhostAnswer { ms, solved: false }).collect();
+    let at = fake_lock(&app).await.tables.puzzles.battles.iter().position(|battle| battle.id == second);
+    fake_lock(&app).await.tables.puzzles.battles[at.expect("the second battle")].b = ghost(misses);
+    begin(&app, &second).await;
+    strike_out(&app, &ada, &second).await;
+    let settled = stored(&app, &second).await;
+    let (before, after) = settled.a_move.expect("the second settles on its last strike");
+    assert_eq!(before, 1000.0, "the first has not settled: {settled:?}");
+    assert_eq!(stored(&app, &first).await.settled_at, None);
+
+    time_up(&app, &first).await;
+    assert_eq!(read(&app, &ada, &first).await["result"], "loss");
+    let moved = stored(&app, &first).await.a_move.expect("rated");
+    assert_eq!(moved.0, after, "from the rating the second left");
+    assert_eq!(profile(&app, &ada).await.battle.rating, moved.1);
 }
 
 #[tokio::test]

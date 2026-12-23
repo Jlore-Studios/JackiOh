@@ -1149,7 +1149,8 @@ the sign-in mail, so the player mail is held to `DAILY_PLAYER_EMAILS_PER_DAY` (5
 before each send `notify_one` takes one from migration 0092's `daily_email_days` (`Tx::daily_email_claim`, one
 conditional upsert, so the sweep and the queue together, and a restart, never pass it) and gives it back when
 the send fails (`daily_email_release`). Past it no email goes that day, logged once a day as
-`daily.email.capped`, and the push still goes; nothing is marked sent, so the email goes the next day.
+`daily.email.capped`, and the push still goes; nothing is marked sent, so the email goes the next day. A count
+that does not answer is logged as `daily.email.claim_failed`: the push still goes, and the email at the next sweep.
 `tests/sql/56_daily_email_days.sql` checks the table.
 **The notification feed** (`notifications/`, R4039000, issue #4039) is the channel that is always on; email and
 push are extras while their keys are set. Each event's handler, after its own commit, calls
@@ -1158,8 +1159,9 @@ one across a block either way, writes nothing), sends each unread row to its rec
 failure as `notifications.write_failed` without failing the event. The kinds: `dailyMove` (a hold that began with
 an action, `daily::games::apply`, and the waiting seeker of a paired seek), `dailyEnded` (both players, on time and
 by concession included, a void excepted), `dailyChallenge`, `dailyAnswered` (accept and decline; a cancel tells
-nobody), `friendRequest`, `friendAccepted` (an accept and a mutual request), `lobbyInvite` and `replayShared`. A new
-row replaces its recipient's unread row of the same kind, actor and subject (`Tx::notifications_add`), each
+nobody), `friendRequest`, `friendAccepted` (an accept and a mutual request), `lobbyInvite`, `replayShared` and
+`botStanding` (a bot token's change of standing, to its owner, R7860019). A new row of any kind but `botStanding`
+replaces its recipient's unread row of the same kind, actor and subject (`Tx::notifications_add`), each
 account keeps its newest `NOTIFICATIONS_KEEP`, and the sweep deletes rows older than `NOTIFICATIONS_KEEP_DAYS`
 (`notifications_purge`). R4233000 (issue #4233): a row counts as seen once its owner opens or answers what it is
 about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read, and the

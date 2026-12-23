@@ -408,12 +408,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       }
       if (REFUSAL_CLOSE_CODES.includes(event.code)) {
         // R1115000: a 4401 refuses the token, not the match; a renewed token opens one more socket (now or at `setToken`).
+        // R6914000: a refused handshake forgets the pending action, whichever token opens next.
+        pending.unanswered = null;
         if (event.code === UNAUTHORIZED_CLOSE_CODE && given !== null && given !== token) {
           open();
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? token : null;
-        pending.unanswered = null;
         patch({
           connection: "refused",
           error: event.reason.length > 0 ? event.reason : "the server refused this co-op socket",

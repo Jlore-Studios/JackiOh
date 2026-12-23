@@ -1072,12 +1072,13 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       if (REFUSAL_CLOSE_CODES.includes(event.code)) {
         // R1115000: a 4401 refuses this handshake's token, not the match. A token renewed before
         // the close arrived opens one more socket now; one `setToken` brings later opens it then.
+        // R6914000: a refused handshake forgets the pending action, whichever token opens next.
+        pending.unanswered = null;
         if (event.code === UNAUTHORIZED_CLOSE_CODE && token !== handshake) {
           open();
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? handshake : null;
-        pending.unanswered = null;
         patch({
           connection: "refused",
           error: event.reason.length > 0 ? event.reason : SOCKET_REFUSED_ERROR,

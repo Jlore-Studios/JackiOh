@@ -2570,6 +2570,36 @@ async fn a_failed_push_whose_claim_could_not_be_released_is_not_sent_again() {
     assert_eq!(seen.lock().expect("the requests").len(), 1, "no second push for the same games");
 }
 
+/// #8870 (state 37, DN12): the day's email count failing to answer loses neither channel: the push, claimed
+/// already, still goes, and the email, never counted or marked, goes on the next sweep (§9.13).
+#[tokio::test]
+async fn an_email_whose_day_count_could_not_be_read_leaves_the_push_to_go() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (service, seen) = fake_service(StatusCode::OK).await;
+    subscribe(&quiet, &ada, 1, format!("{service}/push/1/live")).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions {
+            mail_api: Some(format!("{service}/emails")),
+            push_keys: Some(vapid_pair()),
+            ..TestAppOptions::default()
+        },
+    )
+    .await;
+    let now = app.daily.now();
+    fail_on(&app, "dailyEmail.claim", "the store cannot answer").await;
+    let swept = sweep(&app, now).await.expect("a sweep");
+    stop_failing(&app).await;
+    assert_eq!((swept.emailed, swept.pushed), (0, 1), "emailed={} pushed={}", swept.emailed, swept.pushed);
+    assert_eq!((requests_to(&seen, "/emails"), requests_to(&seen, "/push/1/live")), (0, 1));
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!((again.emailed, again.pushed), (2, 0), "emailed={} pushed={}", again.emailed, again.pushed);
+    assert_eq!((requests_to(&seen, "/emails"), requests_to(&seen, "/push/1/live")), (2, 1));
+}
+
 /// R5548000 (§9.13): a game already emailed gets no second email; a newly waiting game does.
 #[tokio::test]
 async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {
