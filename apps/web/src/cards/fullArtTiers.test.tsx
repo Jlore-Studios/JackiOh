@@ -771,7 +771,7 @@ describe("R2725000 R3015000 a card's level on its face", () => {
   });
 
   /** How many offered cards one test draws (six faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 12;
+  const OFFERED_CARDS_PER_TEST = 6;
   for (const [set, ids] of OFFERED_BY_SET) {
     for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
       const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);

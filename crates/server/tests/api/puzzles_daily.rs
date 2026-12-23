@@ -314,6 +314,47 @@ async fn r8357001_dailies_and_the_streak_across_days_and_a_missed_day() {
     assert_eq!(player.streak_day, Some(today()));
 }
 
+/// The caller's own numbers.
+async fn me(app: &Arc<App>, who: &Account) -> Value {
+    let (status, _, body) = call(app, "GET", "/api/puzzles/me", Some(&who.token), Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+#[tokio::test]
+async fn r8360000_the_own_numbers_start_fresh_and_follow_a_daily_and_its_lapse() {
+    let (app, who, _) = solver().await;
+    let zero = json!({ "easy": 0, "medium": 0, "hard": 0 });
+    let fresh = me(&app, &who).await;
+    assert_eq!(
+        fresh,
+        json!({
+            "rating": 1000, "rated": 0, "battleRating": 1000, "battleGames": 0, "solved": zero, "dailies": zero,
+            "rushBest": { "easy": 0, "medium": 0, "hard": 0, "mixed": 0 }, "streak": 0, "hallSolved": 0,
+        })
+    );
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    let row = tx.puzzle_profiles_get(&who.id).await.expect("the read");
+    tx.commit().await.expect("the commit");
+    assert!(row.is_none(), "reading stores nothing");
+    let [easy, _, _] = open(&app, &who).await;
+    let answer = solve(&app, &who, &easy).await;
+    let after = me(&app, &who).await;
+    assert_eq!(after["rating"], answer["rating"]["after"]);
+    assert_eq!((after["rated"].clone(), after["streak"].clone()), (json!(1), json!(1)));
+    assert_eq!(after["dailies"], json!({ "easy": 1, "medium": 0, "hard": 0 }));
+    // Still standing through the next day, gone once that day passed with nothing solved.
+    next_day().await;
+    assert_eq!(me(&app, &who).await["streak"], json!(1));
+    next_day().await;
+    assert_eq!(me(&app, &who).await["streak"], json!(0));
+    assert_eq!(profile(&app, &who).await.streak, 1, "a lapsed streak stays stored");
+    // A guest has none, and a closed mode answers nothing.
+    assert_eq!(call(&app, "GET", "/api/puzzles/me", None, Value::Null).await.0, 401);
+    app.puzzles.set_open(false);
+    assert_eq!(call(&app, "GET", "/api/puzzles/me", Some(&who.token), Value::Null).await.0, 404);
+}
+
 #[tokio::test]
 async fn r8357001_a_solve_in_the_grace_counts_for_its_own_day() {
     let (app, who, _) = solver().await;

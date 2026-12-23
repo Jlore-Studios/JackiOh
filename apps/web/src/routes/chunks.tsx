@@ -1,6 +1,6 @@
 // #2116, R2116000: every lazy screen's `import()` in one map, so a prefetch and the route make one request.
 
-import { dailyIdOf, duosIdOf, lobbyCodeOf, matchIdOf, paths, seriesIdOf, stripTrailingSlashes, watchIdOf } from "../net/navigate.ts";
+import { dailyIdOf, duosIdOf, isPuzzlesPath, lobbyCodeOf, matchIdOf, paths, seriesIdOf, stripTrailingSlashes, watchIdOf } from "../net/navigate.ts";
 import type { DecksRouteProps } from "./decks.tsx";
 import type { InviteRouteProps } from "./invite.tsx";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
@@ -43,6 +43,8 @@ export const routeChunks = {
   dungeonStats: routeChunk(() => import("../dungeon/DungeonStatsPage.tsx")),
   // #4581: the daily Infinite Assault, played offline on the engine in the browser.
   assault: routeChunk(() => import("../assault/AssaultPage.tsx")),
+  // #8360: the Puzzles hub and its screens, played on the engine in the browser.
+  puzzles: routeChunk(() => import("../puzzles/PuzzlesPage.tsx")),
   privacy: routeChunk(() => import("./privacy.tsx")),
   terms: routeChunk(() => import("./terms.tsx")),
   purchases: routeChunk(() => import("./purchases.tsx")),
@@ -83,6 +85,7 @@ const ENGINE_CHUNKS: ReadonlySet<RouteChunkName> = new Set<RouteChunkName>([
   "dungeon",
   "dungeonStats",
   "assault",
+  "puzzles",
   // The board's card faces and log lines, and the list's numbers (`dailyConstants`), are the module's.
   "daily",
   "dailyGame",
@@ -109,6 +112,7 @@ export function chunkAt(path: string): RouteChunkName | null {
   if (dailyIdOf(pathname) !== null) return "dailyGame";
   // #8350: The Tower, its Infinite Assault version and the kept `/assault` are one chunk.
   if (pathname === paths.tower || pathname === paths.towerInfiniteAssault) return "assault";
+  if (isPuzzlesPath(pathname)) return "puzzles";
   if (pathname === paths.tutorial) return "practice";
   for (const name of Object.keys(routeChunks) as RouteChunkName[]) {
     if (paths[name] === pathname) return name;

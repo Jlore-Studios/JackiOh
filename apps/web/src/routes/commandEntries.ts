@@ -9,6 +9,7 @@ import { readerName } from "../cards/chinese.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { almanacShelf } from "../game/deckbuilder/shelf.ts";
 import { t } from "../i18n/i18n.ts";
+import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import {
   dailyIdOf,
@@ -57,6 +58,7 @@ export function commandActions(): CommandEntry[] {
     ...(ASSAULT_OPEN
       ? [{ id: "action-assault", kind: "action" as const, label: t("The Tower"), path: paths.tower }]
       : []),
+    ...(PUZZLES_OPEN ? [{ id: "action-puzzles", kind: "action" as const, label: t("Puzzles"), path: paths.puzzles }] : []),
   ];
 }
 

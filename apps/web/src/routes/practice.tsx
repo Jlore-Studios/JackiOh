@@ -63,7 +63,7 @@ import {
   PRACTICE_SETUP_KEY,
   type PracticePacing,
 } from "../practice/config.ts";
-import { useControllerState, usePacedTable } from "../practice/aiTable.ts";
+import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
 import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue } from "../practice/decks.ts";
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
@@ -369,27 +369,6 @@ function useLobbyCatalog(
   }, []);
 
   return { defs, failed, retry };
-}
-
-/**
- * Whether the board under `root` carries `data-animating`. A voice line (`data-speaking`) is left
- * out on purpose, so the victory line never holds the result dialog back.
- */
-export function useBoardAnimating(root: HTMLElement | null): boolean {
-  const [animating, setAnimating] = useState(false);
-  useEffect(() => {
-    if (root === null || typeof MutationObserver !== "function") return;
-    const report = (): void => {
-      setAnimating(root.querySelector("[data-animating]") !== null);
-    };
-    const observer = new MutationObserver(report);
-    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-animating"] });
-    report();
-    return () => {
-      observer.disconnect();
-    };
-  }, [root]);
-  return animating;
 }
 
 // the route

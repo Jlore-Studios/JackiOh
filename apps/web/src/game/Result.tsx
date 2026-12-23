@@ -169,7 +169,7 @@ export function GameResult({
       role="status"
       style={delay}
     >
-      <strong className="result-overlay__word">{t(RESULT_WORD[outcome])}</strong>
+      <strong className="result-overlay__word">{result.reason === "puzzle-submitted" ? t("Submitted") : t(RESULT_WORD[outcome])}</strong>
       <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
       {shownForm === "panel" && theirHand !== null ? <TheirHand view={theirHand.view} cards={theirHand.cards} /> : null}
       {shownForm === "panel" ? (

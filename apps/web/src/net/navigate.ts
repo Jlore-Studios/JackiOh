@@ -304,6 +304,12 @@ export const paths = {
   tower: "/tower",
   /** #8350: the Infinite Assault version of The Tower, the day screen and its levels. */
   towerInfiniteAssault: "/tower/infinite-assault",
+  /** #8351, #8360: the Puzzles hub; a 404 in production until the mode opens (`PUZZLES_OPEN`). */
+  puzzles: "/puzzles",
+  /** #8360: one puzzle after another, by `?tier=`. */
+  puzzlesInfinite: "/puzzles/infinite",
+  /** #8360: the day's puzzles; one played by `?tier=`, a past day by `?day=`. Not Daily games' `/daily`. */
+  puzzlesDaily: "/puzzles/daily",
   hotseat: "/dev/hotseat",
   match: (matchId: string): string => `/match/${matchId}`,
   /** R338 */
@@ -383,6 +389,11 @@ export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode
   if (options.mode === "forgot") query.set("mode", "forgot");
   const search = query.toString();
   return search.length === 0 ? paths.login : `${paths.login}?${search}`;
+}
+
+/** #8360: the puzzle paths, one chunk. */
+export function isPuzzlesPath(path: string): boolean {
+  return path === paths.puzzles || path === paths.puzzlesInfinite || path === paths.puzzlesDaily;
 }
 
 /** #4742, R4742000: where practice's Menu leaves for. Not a `paths` value: a fragment is no route. */

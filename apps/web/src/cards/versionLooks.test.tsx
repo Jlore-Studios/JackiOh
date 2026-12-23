@@ -90,7 +90,7 @@ describe("R2940001 every card offered a new version draws it", () => {
   });
 
   /** How many offered cards one test draws (up to ten faces each), so that no test nears the timeout on a loaded runner. */
-  const OFFERED_CARDS_PER_TEST = 12;
+  const OFFERED_CARDS_PER_TEST = 6;
   for (const [set, ids] of BY_SET) {
     for (let from = 0; from < ids.length; from += OFFERED_CARDS_PER_TEST) {
       const some = ids.slice(from, from + OFFERED_CARDS_PER_TEST);

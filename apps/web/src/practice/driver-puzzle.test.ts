@@ -122,6 +122,7 @@ describe("R8355002 the report", () => {
     const answered = d.send({ type: "puzzleReport" });
     if (answered.type !== "puzzleReport") throw new Error(`expected a report, got ${JSON.stringify(answered).slice(0, 400)}`);
     const log: Action[] = [{ ...body, playerId: "p1", nonce: "h0" }];
+    expect(answered.log).toEqual(log);
     expect(answered.verdict).toEqual(puzzleJudge(puzzle, log));
     expect(answered.verdict.solved).toBe(true);
   });

@@ -101,6 +101,16 @@ pub(super) fn extend_streak(player: &mut PuzzleProfile, day: &str) {
     player.streak_day = Some(day.to_string());
 }
 
+/// R8360000: the streak as `now` reads it: the stored one while its last day is today or yesterday, else 0.
+pub(super) fn standing_streak(player: &PuzzleProfile, now: i64) -> i64 {
+    let last = player.streak_day.as_deref().and_then(parse_day);
+    let today = parse_day(&day_of(now));
+    match (last, today) {
+        (Some(last), Some(today)) if last + MS_PER_DAY >= today => player.streak,
+        _ => 0,
+    }
+}
+
 /// What the caller has done with a day's puzzle of one tier.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

@@ -155,7 +155,9 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
     const inPlay = view.phase === "start" || view.phase === "main" || view.phase === "end";
     opponentTurn = inPlay && view.active !== view.viewer;
     // R1843004: as the game ended for this seat, so the other player's `fled` plays the draw.
-    const outcome = view.result === null ? null : seatOutcome(view.result.winner, view.result.reason, view.viewer);
+    // R8352001: a submitted puzzle has no winner, so the match's music goes on.
+    const ended = view.result !== null && view.result.reason !== "puzzle-submitted" ? view.result : null;
+    const outcome = ended === null ? null : seatOutcome(ended.winner, ended.reason, view.viewer);
     result = outcome === null ? null : outcome === "draw" ? "draw" : outcome === "win" ? "victory" : "defeat";
     if (result !== null) sink.stopIntro();
   }

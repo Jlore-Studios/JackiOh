@@ -120,8 +120,9 @@ pub enum PracticeOutput {
     RunReport { report: Box<RunReport> },
     /// Dev builds only.
     Debug { debug: Box<PracticeDebug> },
-    /// R8355002: the judge's verdict on the puzzle's log.
-    PuzzleReport { verdict: Box<Verdict> },
+    /// R8355002: the judge's verdict on the puzzle's log, and the log, which the page sends to the server
+    /// (R8360001; nothing in a puzzle is hidden, R8352003).
+    PuzzleReport { verdict: Box<Verdict>, log: Vec<Action> },
     /// The event was refused and nothing changed: the page is told this reason.
     Failed { message: String },
 }
@@ -812,7 +813,8 @@ impl PracticeHost {
             });
         }
         let verdict = Box::new(puzzle::verdict(asked, &self.log));
-        self.emit(PracticeOutput::PuzzleReport { verdict });
+        let log = self.log.clone();
+        self.emit(PracticeOutput::PuzzleReport { verdict, log });
     }
 
     fn on_claim(&mut self) {

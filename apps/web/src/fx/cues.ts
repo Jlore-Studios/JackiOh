@@ -1311,7 +1311,8 @@ function playWeightCues(entry: AnimationEntry, env: FxPlanEnv): FxCue[] {
 /** The game-over sequence for a view with a result. */
 export function planResult(view: PlayerView, env: Pick<FxPlanEnv, "intensity">): FxCue[] {
   const i = env.intensity;
-  if (!(i > 0) || view.result === null) return [];
+  // R8352001: a submitted puzzle has no winner; its goal, not the board, says how it went.
+  if (!(i > 0) || view.result === null || view.result.reason === "puzzle-submitted") return [];
   const you = anchor(testid.hero("you"));
   const opponent = anchor(testid.hero("opponent"));
   // R1843004: as the game ended for this seat, so the other player's `fled` plays as a draw.

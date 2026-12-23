@@ -1,0 +1,326 @@
+// #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
+// and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move.
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { testid } from "../game/contract.ts";
+import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { announceAccountChange } from "../net/gate.ts";
+import { clearReadCache } from "../net/readCache.ts";
+import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
+import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
+import { PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS } from "./config.ts";
+import { daysBefore } from "./DailyScreen.tsx";
+import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
+import { puzzlesTestid } from "./testids.ts";
+import { goalLine } from "./words.ts";
+
+vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
+
+const { default: PuzzlesPage } = await import("./PuzzlesPage.tsx");
+
+const OWN: OwnPuzzles = {
+  rating: 1040,
+  rated: 3,
+  battleRating: 1000,
+  battleGames: 0,
+  solved: { easy: 2, medium: 0, hard: 0 },
+  dailies: { easy: 1, medium: 0, hard: 0 },
+  rushBest: { easy: 0, medium: 0, hard: 0, mixed: 0 },
+  streak: 2,
+  hallSolved: 0,
+};
+
+function answered(over: Partial<AttemptAnswer> = {}): AttemptAnswer {
+  return {
+    verdict: { solved: true, reason: "judged" },
+    rated: true,
+    counted: true,
+    tooFast: false,
+    rating: { before: 1040, after: 1062 },
+    puzzleRating: { before: 800, after: 779 },
+    solved: OWN.solved,
+    ...over,
+  };
+}
+
+const DAY = "2026-12-23";
+const slot = (tier: "easy" | "medium" | "hard", state = "unattempted", made = true): unknown => ({
+  tier,
+  state,
+  puzzle: made ? puzzleFixture(`daily-${tier}`, { tier }) : null,
+});
+
+/** The routes a test names, over an account's usual answers. */
+function serve(own: Partial<Record<string, (call: Call) => Reply | undefined>> = {}): StubServer {
+  let served = 0;
+  return stubServer((call) => {
+    const mine = own[`${call.method} ${call.path}`]?.(call);
+    if (mine !== undefined) return mine;
+    switch (`${call.method} ${call.path}`) {
+      case "GET /api/auth/me":
+        return { status: 200, body: meBody() };
+      case "GET /api/puzzles/me":
+        return { status: 200, body: OWN };
+      case "GET /api/puzzles/next":
+        served += 1;
+        return { status: 200, body: { puzzle: puzzleFixture(`next-${String(served)}`), rating: OWN.rating } };
+      case "GET /api/puzzles/daily":
+        return { status: 200, body: { day: call.query.get("day") ?? DAY, puzzles: [slot("easy", "solved"), slot("medium", "failed"), slot("hard")] } };
+      case "POST /api/puzzles/attempts":
+        return { status: 200, body: answered() };
+      default:
+        return undefined;
+    }
+  });
+}
+
+function open(path: string, host: PuzzleHost = puzzleHost()): PuzzleHost {
+  at(path);
+  render(<PuzzlesPage hostFactory={host.factory} />);
+  return host;
+}
+
+async function submit(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByTestId(testid.endTurn));
+  return screen.findByTestId(puzzlesTestid.result);
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  clearReadCache();
+  resetLocaleForTests();
+  signIn();
+  announceAccountChange();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  at("/");
+});
+
+describe("the hub", () => {
+  it("shows each card, the picker, the rating, the streak and the day's marks", async () => {
+    serve();
+    open("/puzzles");
+    expect(await screen.findByTestId(puzzlesTestid.rating)).toHaveTextContent("1,040");
+    expect(screen.getByTestId(puzzlesTestid.streak)).toHaveTextContent("2 days");
+    for (const card of [puzzlesTestid.infinite, puzzlesTestid.daily]) expect(screen.getByTestId(card)).toBeEnabled();
+    for (const card of [puzzlesTestid.rush, puzzlesTestid.hall, puzzlesTestid.leaderboards]) expect(screen.getByTestId(card)).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.daily)).toHaveTextContent("Solved today: 1 of 3");
+    });
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+});
+
+describe("the puzzle on the board", () => {
+  it.each<[PuzzleGoal, RegExp]>([
+    [{ kind: "lethal" }, /Defeat the enemy hero/u],
+    [{ kind: "win" }, /Win the game/u],
+    [{ kind: "clearBoard" }, /no enemy Unit standing/u],
+    [{ kind: "mirror" }, /matching the enemy's/u],
+    [{ kind: "reachHealth", n: 27 }, /27 Health or more/u],
+    [{ kind: "survive" }, /Survive the enemy's next turn.*plays no cards/u],
+  ])("draws the goal %j in words, and End turn as Submit", async (goal, words) => {
+    serve({ "GET /api/puzzles/next": () => ({ status: 200, body: { puzzle: puzzleFixture("goal", { goal }), rating: 1000 } }) });
+    open("/puzzles/infinite");
+    expect(await screen.findByTestId(puzzlesTestid.goal)).toHaveTextContent(words);
+    expect(goalLine(goal)).toMatch(words);
+    expect(screen.getByTestId(testid.endTurn)).toHaveTextContent("Submit");
+  });
+
+  it("R8360001 an account's Submit sends the judged log once, and shows the server's verdict and the rating's move", async () => {
+    const server = serve();
+    const host = open("/puzzles/infinite?tier=medium");
+    await screen.findByTestId(puzzlesTestid.board);
+    expect(server.to("GET", "/api/puzzles/next")[0]?.query.get("tier")).toBe("medium");
+    const result = await submit();
+    expect(result).toHaveAttribute("data-solved", "true");
+    expect(await screen.findByTestId(puzzlesTestid.resultRating)).toHaveTextContent("1,040 to 1,062 (+22)");
+    const sent = server.to("POST", "/api/puzzles/attempts");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.body).toEqual({ puzzleId: "next-1", mode: "infinite", log: SUBMITTED_LOG, clientMs: expect.any(Number) as number });
+    expect(sent[0]?.headers.authorization).toBe("Bearer e2e-token");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1", "next-2"]);
+    });
+    expect(host.factory, "one worker plays them all").toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    });
+  });
+
+  it("R8360001 a failed try is tried again from the opening, and its second try says it moves no rating", async () => {
+    let tries = 0;
+    serve({
+      "POST /api/puzzles/attempts": () => {
+        tries += 1;
+        return {
+          status: 200,
+          body: tries === 1 ? answered({ verdict: { solved: false, reason: "judged" }, counted: false, rating: { before: 1040, after: 1020 } }) : answered({ rated: false, rating: null, puzzleRating: null }),
+        };
+      },
+    });
+    const host = open("/puzzles/infinite", puzzleHost([false, true]));
+    const failed = await submit();
+    expect(failed).toHaveAttribute("data-solved", "false");
+    expect(await screen.findByTestId(puzzlesTestid.resultRating)).toHaveTextContent("(-20)");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.again));
+    await waitFor(() => {
+      expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    });
+    expect(host.count("reset")).toBe(1);
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Only your first try");
+  });
+
+  it("Undo and Reset go to the machine", async () => {
+    serve();
+    const host = open("/puzzles/infinite");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.undo));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.reset));
+    await waitFor(() => {
+      expect([host.count("undo"), host.count("reset")]).toEqual([1, 1]);
+    });
+  });
+
+  it("R8360001 a try that never arrived is sent again as it was", async () => {
+    let reached = false;
+    const server = serve({
+      "POST /api/puzzles/attempts": () => (reached ? undefined : refusal(500, "internal", "down")),
+    });
+    open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.resultResend));
+    reached = true;
+    await waitFor(() => {
+      expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(2);
+    });
+    const [first, second] = server.to("POST", "/api/puzzles/attempts");
+    expect(second?.body).toEqual(first?.body);
+  });
+
+  it("R8360001 a guest plays with no credential, sees the browser's verdict and is offered no solution", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = serve({
+      "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ verdict: { solved: false, reason: "judged" }, rated: false, counted: false, rating: null, puzzleRating: null, solved: null }) }),
+    });
+    open("/puzzles/infinite", puzzleHost([false]));
+    const result = await submit();
+    expect(result).toHaveAttribute("data-solved", "false");
+    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep a puzzle rating");
+    await waitFor(() => {
+      expect(result).toHaveAttribute("data-sent", "answered");
+    });
+    expect(screen.queryByTestId(puzzlesTestid.solution)).toBeNull();
+    expect(server.calls.every((call) => call.headers.authorization === undefined)).toBe(true);
+  });
+
+  it("R8360003 the solution is played from the opening a move at a time, and is no try", async () => {
+    const line = [
+      { type: "attack", attackerId: "u1", targetId: "hero-p2", playerId: "p1", nonce: "h0" },
+      { type: "endTurn", playerId: "p1", nonce: "h1" },
+    ];
+    const server = serve({
+      "GET /api/puzzles/next-1/solution": () => ({ status: 200, body: { puzzleId: "next-1", log: line, finalHash: "h" } }),
+    });
+    const host = open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solution));
+    const step = await screen.findByTestId(puzzlesTestid.solutionStep);
+    expect(host.count("reset")).toBe(1);
+    const before = host.acts().length;
+    fireEvent.click(step);
+    fireEvent.click(step);
+    await waitFor(() => {
+      expect(host.acts().slice(before)).toEqual([{ type: "attack", attackerId: "u1", targetId: "hero-p2" }, { type: "endTurn" }]);
+    });
+    expect(screen.getByTestId(puzzlesTestid.solution)).toHaveTextContent("move 2 of 2");
+    expect(step).toBeDisabled();
+    expect(host.count("puzzleReport")).toBe(1);
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.solutionDone));
+    await waitFor(() => {
+      expect(host.count("reset")).toBe(2);
+    });
+    expect(screen.queryByTestId(puzzlesTestid.solutionStep)).toBeNull();
+  });
+
+  it("says when no puzzle of the tier is ready, and when the puzzle stopped", async () => {
+    let ready = false;
+    serve({ "GET /api/puzzles/next": () => (ready ? undefined : refusal(503, "unavailable", "none")) });
+    open("/puzzles/infinite?tier=hard", puzzleHost([], 1));
+    expect(await screen.findByTestId(puzzlesTestid.noPuzzle)).toBeInTheDocument();
+    ready = true;
+    fireEvent.click(screen.getByTestId(puzzlesTestid.retry));
+    expect(await screen.findByTestId(puzzlesTestid.failed)).toHaveTextContent("could not be built");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.retry));
+    expect(await screen.findByTestId(puzzlesTestid.board)).toBeInTheDocument();
+  });
+});
+
+describe("the Daily puzzle", () => {
+  it("shows the day's marks and the streak, plays a tier as a daily and comes back to the day", async () => {
+    const server = serve();
+    open("/puzzles/daily");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("easy"))).toHaveAttribute("data-state", "solved");
+    expect(screen.getByTestId(puzzlesTestid.dailyTier("medium"))).toHaveAttribute("data-state", "failed");
+    expect(await screen.findByTestId(puzzlesTestid.dailyStreak)).toHaveTextContent("2 days");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.dailyTier("hard")));
+    await submit();
+    expect(server.to("POST", "/api/puzzles/attempts")[0]?.body).toMatchObject({ puzzleId: "daily-hard", mode: "daily" });
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe("/puzzles/daily");
+  });
+
+  it("R8360002 the archive lists the days before today, says a past day is unrated and an unopened one has none", async () => {
+    serve({
+      "GET /api/puzzles/daily": (call) => (call.query.get("day") === "2026-12-21" ? refusal(404, "not_found", "none that day") : undefined),
+      "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ rated: false, rating: null, puzzleRating: null }) }),
+    });
+    open("/puzzles/daily");
+    await screen.findByTestId(puzzlesTestid.dailyTier("easy"));
+    expect(daysBefore("2026-03-02", 3)).toEqual(["2026-03-01", "2026-02-28", "2026-02-27"]);
+    const days = daysBefore(DAY, PUZZLE_ARCHIVE_DAYS);
+    expect(days[0]).toBe("2026-12-22");
+    for (const day of days) expect(screen.getByTestId(puzzlesTestid.dailyPast(day))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-21")));
+    expect(await screen.findByTestId(puzzlesTestid.dailyNone)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-22")));
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.resultNote)).toHaveTextContent("This puzzle moves no rating");
+  });
+
+  it("R8360002 a puzzle still being made is asked for again until it is, and only so many times", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let made = false;
+    const server = serve({
+      "GET /api/puzzles/daily": () => ({ status: 200, body: { day: DAY, puzzles: [slot("easy"), slot("medium"), slot("hard", "unattempted", made)] } }),
+    });
+    open("/puzzles/daily");
+    const hard = await screen.findByTestId(puzzlesTestid.dailyTier("hard"));
+    expect(hard).toBeDisabled();
+    for (let reads = 0; reads < PUZZLE_DAILY_REREADS + 3; reads += 1) {
+      await act(() => vi.advanceTimersByTimeAsync(PUZZLE_DAILY_REREAD_MS));
+    }
+    expect(server.to("GET", "/api/puzzles/daily")).toHaveLength(PUZZLE_DAILY_REREADS + 1);
+    expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toHaveTextContent("Come back later");
+    made = true;
+    cleanup();
+    open("/puzzles/daily");
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    });
+  });
+});
