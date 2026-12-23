@@ -65766,41 +65766,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T03:12:55Z",
-        "every": 5,
-        "findings": 0,
-        "head": "175ca978ebf15d095c98da0e5e2a53751bc11795",
-        "issue": 7355,
-        "merged_at": "2026-12-15T03:03:55Z",
-        "n": 945,
-        "pr": 7400,
-        "queued_at": "2026-12-15T03:03:55Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49452307992",
-        "sha": "d4648f48288a47dd86ece0741ae3d223970dc910",
-        "started_at": "2026-12-15T03:06:29Z",
-        "status": "done",
-        "title": "Patch: the corpus replay proves it uses the pinned Glitch boards",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-3",
           "tier": "medium"
         },
@@ -69282,7 +69247,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-23T17:35:20Z",
         "every": 5,
+        "findings": 0,
         "head": "ae07359e2b53e2bbb99823741cdaadcc2697990f",
         "issue": 8947,
         "merged_at": "2026-12-23T17:30:00Z",
@@ -69295,12 +69262,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:bffef759-1798047037",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51395163497",
         "sha": "ab635132491baf95ed7d8aeacc74591b39ca699b",
         "started_at": "2026-12-23T17:31:05Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1445
