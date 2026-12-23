@@ -68670,17 +68670,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-23T06:42:11Z",
-        "provider": "claude-3",
-        "rejudge": [],
-        "run_id": "51268420771",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-21T15:08:25Z",
     "taken_asks": []
   },
