@@ -40750,6 +40750,13 @@
     "8928": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T12:36:49Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2: it changes the AI's evaluation and beam search (crates/ai/src/), and also engine code under line 1 (crates/engine/src/damage.rs, graveyard_play.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
