@@ -192,6 +192,7 @@ pub mod trigger_stays;
 pub mod tune_live;
 pub mod turn_clock_and_legality;
 pub mod turn_stages;
+pub mod unlucky_rolls;
 pub mod vainglorious_ratified;
 pub mod vanilla_and_positions;
 pub mod vg_generated;

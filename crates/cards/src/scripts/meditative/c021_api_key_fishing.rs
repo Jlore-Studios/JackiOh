@@ -4,6 +4,7 @@
 //! `end_of_turn` hook works from the graveyard on the turn the card was played (the return flag) and adds a
 //! fresh copy while this one stays: base from the base face (a generated card isn't Radiant unless said,
 //! R805), Radiant from the Radiant face (R1828000). Embiggened, Lucky 2 on `chance`. Read through `param`.
+//! A failed roll is an Unlucky outcome (R8907000).
 
 use jackioh_engine::effects::{add_to_hand, give_from_hand};
 use jackioh_engine::prelude::*;
@@ -38,7 +39,7 @@ fn fishing(adds_radiant: bool, paid_chance: bool) -> Script {
             if ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b) {
                 vec![give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" })))]
             } else {
-                vec![]
+                vec![note_failed_roll()]
             }
         })),
         end_of_turn: Some(hook(move |ctx| {

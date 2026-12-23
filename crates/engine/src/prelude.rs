@@ -41,7 +41,7 @@ pub use crate::graveyard_play::*;
 pub use crate::heroic::{
     HeroicMemory, MIGHTY, MightyTerms, granted_by, has_option, heroic_modes, heroic_option_effects,
     heroic_options, keywords_by_option, mighty, mighty_forced, mighty_open, option_cue, option_taken_cue,
-    optional_mighty, spells,
+    optional_mighty, rolled_only_mighty, spells,
 };
 pub use crate::items::*;
 pub use crate::kill_credit::*;
@@ -59,8 +59,8 @@ pub use crate::recursion_log::{
     DeathRecord, FaceUpPlay, RecursionLog, deaths_since_last_turn, deaths_this_game, deaths_this_turn,
     last_plays, last_unit_played, played_this_game, plays_last_turn, returned_by_reborn, units_played_by,
 };
-// R5865402: a player's Unlucky outcomes.
-pub use crate::unlucky::unlucky_count;
+// R5865402: a player's Unlucky outcomes; R8907000: a failed chance roll's.
+pub use crate::unlucky::{note_failed_roll, unlucky_count};
 // R5237002, R5237005: whether the game keeps Felinors vs Humans records.
 pub use crate::recursion_log::fvh_kept;
 // R7771000 to R7771006: the rank system's reads and its text (#7771, E29). `settle_ranks`, `fight` and the

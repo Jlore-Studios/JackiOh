@@ -250,7 +250,8 @@ pub struct ScanForAnomalyArgs {
 }
 
 /// R1855003: the Probes' roll, luck-based (R1438), keeping the best; a miss counts silently
-/// (`PlayerState.anomaly_misses`).
+/// (`PlayerState.anomaly_misses`). R8907000: only a miss is Unlucky: a plain find's cue
+/// would tell the other seat it is not Radiant (§9.1).
 pub fn scan_for_anomaly(args: ScanForAnomalyArgs) -> Effect {
     Effect::new("scanForAnomaly", move |ctx| {
         let player = ctx.controller;
@@ -267,6 +268,8 @@ pub fn scan_for_anomaly(args: ScanForAnomalyArgs) -> Effect {
         );
         if found == AnomalyScan::Miss {
             ctx.sink.state.players[player].anomaly_misses = Some(misses.saturating_add(1));
+            let source = ctx.live_self().cloned();
+            crate::unlucky::note_failed_roll_of(&mut ctx.sink, player, source.as_ref());
             return;
         }
         let add = add_to_hand(AddToHandArgs {

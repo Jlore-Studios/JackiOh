@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #82 DC Glitch (R456, R1438, R5865305, R5865306, R5865934, R7053001).
+//! SPEC §8.16 VG #82 DC Glitch (R456, R1438, R5865305, R5865306, R5865934, R7053001, R8907000).
 //! `Rng::lucky_outcome` over `ban`, `nothing`, `immune` (R5865306), Lucky `lucky_on` plus 3 Embiggened
 //! (R1438, R5865934): `lose_game` or `make_hero_immune` (R5865305); the base face then ends the turn.
 
@@ -21,9 +21,9 @@ fn face(ends_turn: bool) -> Script {
             let lucky = own + if ctx.embiggened { EMBIGGENED_LUCKY } else { 0 };
             let outcome = ctx.sink.rng.lucky_outcome(&weights, lucky);
             let mut effects = match outcome {
-                BANNED => vec![lose_game(json_as(json!({})))],
+                BANNED => vec![note_failed_roll(), lose_game(json_as(json!({})))],
                 IMMUNE => vec![make_hero_immune(json_as(json!({ "ownTurns": turns })))],
-                _ => vec![],
+                _ => vec![note_failed_roll()],
             };
             if ends_turn {
                 effects.push(end_turn(json_as(json!({}))));

@@ -1,7 +1,7 @@
 //! Unlucky outcomes (R5865402): luck-based rolls kept off their best, counted and cued only in a game
 //! that counts them (D14).
 
-use crate::script::EngineSink;
+use crate::script::{Effect, EngineSink};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{GameEvent, PlayerId};
 
@@ -36,4 +36,26 @@ pub(crate) fn note_unlucky(sink: &mut EngineSink<'_>, player: PlayerId, source: 
             count,
         },
     );
+}
+
+/// R8907000: one failed chance roll. A standing count does not open its gate, or replays from before #8907
+/// would count it (R767000).
+pub(crate) fn note_failed_roll_of(
+    sink: &mut EngineSink<'_>,
+    player: PlayerId,
+    source: Option<&CardInstance>,
+) {
+    if crate::heroic::game_counts_failed_rolls(sink.state) {
+        note_unlucky(sink, player, source);
+    }
+}
+
+/// R8907000: for a hook whose chance roll failed, first in its list, counted or not, so a paused list rebuilds
+/// alike (R113).
+pub fn note_failed_roll() -> Effect {
+    Effect::new("noteFailedRoll", |ctx| {
+        let card = ctx.live_self().cloned();
+        let player = ctx.controller;
+        note_failed_roll_of(&mut ctx.sink, player, card.as_ref());
+    })
 }

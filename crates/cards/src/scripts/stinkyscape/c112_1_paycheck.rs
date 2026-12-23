@@ -2,7 +2,7 @@
 //! R1840005, R1853000, R1440). Two declared modes chosen with the play. Payday: `gain_mana` this turn (The
 //! Coin's), a draw and `gain_market_credits`. All in on red: one luck-based roll from the match rng, a win on
 //! 18 of 39 pockets giving twice each, a loss nothing. Lucky (`lucky_on`) and the controller's Luck reroll
-//! it.
+//! it; a loss is an Unlucky outcome (R8907000).
 
 use jackioh_engine::effects::{
     DrawArgs, GainManaArgs, GainMarketCreditsArgs, chosen_options, draw, gain_mana, gain_market_credits,
@@ -56,6 +56,7 @@ pub fn script() -> CardScripts {
             match chosen_options(ctx).first().map(String::as_str) {
                 Some(PAYDAY) => pay(ctx, 1),
                 Some(ALL_IN) if won_on_red(ctx) => pay(ctx, ALL_IN_WIN),
+                Some(ALL_IN) => vec![note_failed_roll()],
                 _ => vec![],
             }
         })),

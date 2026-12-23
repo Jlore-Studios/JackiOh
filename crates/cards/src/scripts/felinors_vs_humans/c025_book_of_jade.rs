@@ -2,6 +2,7 @@
 //! R5253001: one Rock (M #39.1), then one roll of `chance` (R386) for a second, drawn in the hook (nothing
 //! pauses this list). A luck roll: the card's net Lucky (R1438, R5236020) plus its controller's Luck (R987)
 //! rolls it again, a net above 0 keeping a success, below 0 a miss. A full hand burns the rest (R317).
+//! No second Rock is an Unlucky outcome (R8907000).
 
 use jackioh_engine::prelude::*;
 
@@ -28,11 +29,11 @@ fn jade(radiant: bool) -> Script {
             let chance = param(&*ctx, "chance");
             let luck = net_luck(ctx);
             let another = ctx.rng.lucky(luck, |rng| rng.int(PERCENT) < chance, |a, b| a || b);
-            let mut effects = vec![rock(radiant)];
             if another {
-                effects.push(rock(radiant));
+                vec![rock(radiant), rock(radiant)]
+            } else {
+                vec![note_failed_roll(), rock(radiant)]
             }
-            effects
         })),
         ..Script::default()
     }

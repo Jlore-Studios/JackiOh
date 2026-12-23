@@ -42,6 +42,9 @@ pub struct MightyTerms {
     /// the scripts kept for the versions before it (`optional_mighty`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional: Option<bool>,
+    /// R8907000, R767000: `unlucky` counts no failed chance roll; only ever `Some(true)`, in kept scripts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rolled_only: Option<bool>,
 }
 
 impl MightyTerms {
@@ -324,6 +327,16 @@ pub fn optional_mighty(mut scripts: crate::script::CardScripts) -> crate::script
     scripts
 }
 
+/// R8907000, R767000: `scripts` marked `rolled_only`, for versions before #8907.
+pub fn rolled_only_mighty(mut scripts: crate::script::CardScripts) -> crate::script::CardScripts {
+    for face in [&mut scripts.base, &mut scripts.radiant] {
+        if let Some(terms) = face.static_flags.as_mut().and_then(|flags| flags.mighty.as_mut()) {
+            terms.rolled_only = Some(true);
+        }
+    }
+    scripts
+}
+
 /// R7760030: the Books its terms ask, tuned as `books`.
 pub fn mighty_books_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
     mighty_terms(state, card)?
@@ -450,11 +463,24 @@ pub(crate) fn count_unlucky_in_hand(state: &mut GameState, player: PlayerId) {
 
 /// Whether any card of the game counts Unlucky outcomes in hand, on either face (R5865402's gate).
 pub fn game_counts_unlucky(state: &GameState) -> bool {
+    any_unlucky_terms(state, |_| true)
+}
+
+/// R8907000: `game_counts_unlucky`, failed chance rolls included.
+pub fn game_counts_failed_rolls(state: &GameState) -> bool {
+    any_unlucky_terms(state, |terms| terms.rolled_only != Some(true))
+}
+
+/// Whether a card of the game has `unlucky` terms `keep` passes, on either face.
+fn any_unlucky_terms(state: &GameState, keep: fn(&MightyTerms) -> bool) -> bool {
     crate::state::every_instance(state).any(|card| {
         let scripts = crate::scripts::scripts_ref(state, &card.def_id);
-        [&scripts.base, &scripts.radiant]
-            .into_iter()
-            .any(|script| script.flags().mighty.is_some_and(|terms| terms.unlucky.is_some()))
+        [&scripts.base, &scripts.radiant].into_iter().any(|script| {
+            script
+                .flags()
+                .mighty
+                .is_some_and(|terms| terms.unlucky.is_some() && keep(&terms))
+        })
     })
 }
 

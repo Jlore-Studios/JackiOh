@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #182 Minion Wave (R7776002, R7776000, R5236020, R5865100).
+//! SPEC §8.16 VG #182 Minion Wave (R7776002, R7776000, R5236020, R5865100, R8907000).
 //! The Stabby and Shooty Minions, then the Big Minion or, on one luck-based roll of its `captain` percent
 //! (`lucky_outcome` at `minion_luck`), the Captain; each summoned in order (R64), Radiant on the Radiant face.
 
@@ -23,11 +23,11 @@ fn face(radiant: bool) -> Script {
             let last = if ctx.rng.lucky_outcome(&[PERCENT - captain, captain], lucky) == 1 { CAPTAIN } else { BIG };
             let stabby = (0..param(&*ctx, "stabby").max(0)).map(|_| STABBY);
             let shooty = (0..param(&*ctx, "shooty").max(0)).map(|_| SHOOTY);
-            stabby
+            let summons = stabby
                 .chain(shooty)
                 .chain([last])
-                .map(|def_id| summon_minion(def_id.to_string(), radiant))
-                .collect()
+                .map(|def_id| summon_minion(def_id.to_string(), radiant));
+            (last == BIG).then(note_failed_roll).into_iter().chain(summons).collect()
         })),
         ..Script::default()
     }
