@@ -64822,6 +64822,10 @@
       "8880": {
         "at": "2026-12-23T04:23:11Z",
         "why": "Confirmed: card_picks.rs:33 refuses the Dormant Starship, yet it can be owned (roll.rs:88) and tokens buy looks for it (tokens.rs:175). #7122's premise fails: cosmetics.ts:825 dresses the owner's own by card id. Keep it to the pick check plus a ruling; leave proficiency stamps alone."
+      },
+      "8881": {
+        "at": "2026-12-23T04:23:13Z",
+        "why": "Confirmed: ALERT_TITLES (pipeline.ts:76) lacks four titles the workflows open with github.token, e.g. promote-staging.yml:139, so alerts() drops them. The list already went stale when #8343 added one, so the guard is earned. Keep it to one text scan in pipeline-sources.test.ts."
       }
     },
     "auto_approved": [
