@@ -37951,6 +37951,19 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8748
+        ],
+        "building": [
+          8748
+        ],
+        "ends": "2026-12-23T03:34:27Z",
+        "paths": [
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-23T01:34:27Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T01:30:14Z",
