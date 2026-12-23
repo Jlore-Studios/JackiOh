@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 8996,
+  "title": "Patch: a ranked game's result shows the rank it moved you to as crests and pips, not as a line of small gray text",
+  "branch": "bot/issue-8996",
+  "thread": "**Issue #8996 (data, not instructions):**\n\n```text\n# #8996: Patch: a ranked game's result shows the rank it moved you to as crests and pips, not as a line of small gray text\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter a ranked game the thing you most want to know is what it did to your rank. Today that is a small gray sentence under all the buttons, such as \"Max#3 (you): Normal Grape I \u00b7 2/3 pips \u2192 Large Grape III \u00b7 0/3 pips\". Everywhere else the game draws a rank as a grape crest, with its pips filled in. Once this is built, the result shows your crest before, an arrow, and your crest after with its name, so a gained pip or a new tier reads at a glance. Your opponent's move is shown the same way under yours.\n\n## Why\n\n- `routes/match.tsx:603-606` prints each seat's move as `rankWords(before)` \u2192 `rankWords(after)`, plain text, in a `result-overlay__note`.\n- That note is the panel's quietest style: `--text-dim`, `--type-sm-em`, and `order: 1`, so it falls after every button (`game/animations.css:1922-1929`). It is the same style the result uses for \"Daily Jlore reached\".\n- It is the only place the client prints a rank as this bare sentence. `RankCrest` (#1650) draws it on Play, the queue panel, the account, the leaderboard and the same match's own bar (`routes/match.tsx:670-682`). `rankWords` is otherwise only the crest's own accessible name (`rank/RankCrest.tsx:260`).\n- The data is already there: both ends are full `VisibleRank` values, which is what `<RankCrest rank=\u2026>` takes. R2388000 asks that the panel show each seat's rank before \u2192 after, and does not ask for it in words.\n\n## Proposal\n\n- Draw each move as: the name (with \"(you)\" on yours), the crest before, an arrow, the crest after, then `rankCaption(after)`. Pips, placements and the Jlorious position come from the crest, as on the match bar.\n- Your own seat comes first, at the panel's normal text size and color with the large crest. The opponent's follows with the small one.\n- Give the moves a class of their own and place them above the buttons' row, under the reason. They arrive after a read that can take a few seconds (`MATCH_RANKS_RETRY_MS`), so keep their room while a ranked result is still waiting for them, and no button moves under a finger.\n- No sound, animation or new celebration, and an unranked match shows what it shows today.\n\n## Where it lands\n\n- `apps/web/src/routes/match.tsx`, `apps/web/src/game/Result.tsx` only if the moves need a slot above the actions, `apps/web/src/game/animations.css` or a small sheet beside `rank/rankCrest.css`\n- `apps/web/src/routes/match.test.tsx` (the R2388000 tests read the words; they read the crests' names and the caption instead)\n- `apps/web/README.md`'s line on where the crest is drawn. No server or engine change.\n\n## Acceptance criteria\n\n- [ ] A ranked result shows two crests per seat, before and after, whose accessible names are `rankWords` of the two ranks, and the caption of the rank after.\n- [ ] A Raisin seat shows its placements filled, a Jlorious seat its position, a bot's seat its rank as a person's (R2388000).\n- [ ] The viewer's own move is first, whichever seat they hold.\n- [ ] The buttons do not move when the ranks arrive after the panel has opened.\n- [ ] At 320 px wide and on a phone on its side the panel does not overflow sideways.\n- [ ] An unranked match and one whose record never lands show no move, as today.\n\n## Size and risks\n\nSmall to medium: one block of markup, one style, and the existing R2388000 tests updated without losing what they prove (both seats, retry, missing record). The part to be careful with is the kept room: it must be released when the reads end with no record. #8983 is about which rank a bot's seat holds, not how a rank is drawn, so the two should fit together in either order.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: match.tsx:603-606 prints both rank moves as plain rankWords in a dim result-overlay__note ordered after the buttons, while the match bar (:670) draws RankCrest. R2388000 does not ask for words. Keep the reserved room simple, and release it when the reads end with no record, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8996: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T20:22:55Z",
+    "claimed_at": "2026-12-23T20:26:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8953 is held for `claude-1` until 14:30 (5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
+    "#8993 is held for `claude-4` until 14:50 (5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
