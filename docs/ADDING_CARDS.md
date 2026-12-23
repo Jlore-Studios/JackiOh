@@ -355,9 +355,8 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   `LAST_RESORT_REFILLED_WAIVED`); a field glow beside a start-of-turn hook on one face, or a printed start-of-turn Tribute, destroy or
   exile of itself, `every_doomed_card_is_listed_or_waived` (`AI_HELD_WHILE_DOOMED` or `HELD_WHILE_DOOMED_WAIVED`); a Unit face that
   can neither attack nor defend and has no Taunt `every_unsupported_card_is_listed_or_waived` (`AI_HELD_UNSUPPORTED` or
-  `HELD_UNSUPPORTED_WAIVED`), and a Tradable one `every_unfreed_card_is_listed_or_waived` (`AI_TRADED_UNFREED` or
-  `TRADED_UNFREED_WAIVED`). A listing changes what the AI plays, so it is a change of its own with a ruling, as R4783040, R5691020,
-  R5691021 and R5888008 were; until then waive a card that could be listed as a listing candidate with why.
+  `HELD_UNSUPPORTED_WAIVED`), Tradable or not. A listing changes what the AI plays, so it is a change of its own with a ruling, as
+  R4783040, R5691020 and R5691021 were; until then waive a card that could be listed as a listing candidate with why.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).
