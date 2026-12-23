@@ -38,6 +38,7 @@ pub mod host;
 pub mod loadout;
 pub mod log;
 pub mod notify;
+pub mod puzzle;
 pub mod ranked;
 pub mod series;
 

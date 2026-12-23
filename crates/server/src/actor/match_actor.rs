@@ -1235,8 +1235,12 @@ impl MatchActor {
 
     /// R3213000: tells each of `homes` with an open socket its rematch status, as `GET
     /// /api/matches/:id/rematch` answers it (CLAUDE.md rule 7). Sent under the core lock, so a seat's last
-    /// frame reads the book as it last changed. Lock order: registry, core, book.
+    /// frame reads the book as it last changed. Lock order: registry, core, book. R8804000: none for a match
+    /// a bot token drives a seat of, which offers no rematch.
     fn push_rematch(&self, core: &Core, homes: &[PlayerId]) {
+        if PLAYERS.iter().any(|&home| self.automated(home)) {
+            return;
+        }
         if self.shared.series_game || core.host.is_voided() || core.host.is_stopped() {
             return;
         }

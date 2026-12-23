@@ -1670,6 +1670,161 @@ mod r3213000_rematch_frames {
     }
 }
 
+// R8804000 — a match with a bot token's seat offers no rematch
+
+mod r8804000_a_token_s_seat {
+    use super::*;
+    use crate::support::common::{bot_app, mint_bot};
+    use crate::support::socket::{FakeSocket, create_fake_socket};
+    use crate::support::store::account;
+    use jackioh_server::actor::ws_server::{MatchCredential, handle_match_socket};
+    use jackioh_server::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
+    use jackioh_server::bot_api::store::BotStandingUpdate;
+    use jackioh_shared::bot_conduct::BotStanding;
+
+    fn marked(automated: (bool, bool)) -> Value {
+        let seat = |automated: bool| {
+            json!({
+                "seat": seat_loadout("table-felt", "field-none", "card-back-standard", "foil-none"),
+                "cards": [],
+                "automated": automated,
+            })
+        };
+        json!([seat(automated.0), seat(automated.1)])
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8804000_a_match_with_a_token_s_seat_refuses_offers_and_the_status_with_409() {
+        let app = test_app().await;
+        let (a, b, _) = names("token-seat");
+        let token_a = active_profile(&app, &a, 1000.0).await;
+        let token_b = active_profile(&app, &b, 1000.0).await;
+        let stranger = active_profile(&app, "token-seat-c", 1000.0).await;
+        let mut rows = Vec::new();
+        for automated in [(true, false), (false, true), (true, true)] {
+            for ranked in [true, false] {
+                rows.push(json!({ "ranked": ranked, "loadouts": marked(automated) }));
+            }
+        }
+        rows.push(json!({ "catalogVersion": "0.0.1", "loadouts": marked((false, true)) }));
+        for (at, extra) in rows.into_iter().enumerate() {
+            let finished = format!("token-seat-{at}");
+            finished_match(&app, &finished, &a, &b, extra.clone()).await;
+            for stakes in [STAKE_NORMAL, STAKE_DOUBLE] {
+                for token in [&token_a, &token_b] {
+                    let (code, body) = offer(&app, token, &finished, stakes).await;
+                    assert_eq!(code, 409, "{extra}: {body}");
+                    assert_eq!(body["error"]["code"], "automated_seat", "{extra}: {body}");
+                }
+            }
+            for token in [&token_a, &token_b] {
+                let (code, body) = status(&app, token, &finished).await;
+                assert_eq!(code, 409, "{extra}: {body}");
+                assert_eq!(body["error"]["code"], "automated_seat", "{extra}: {body}");
+            }
+            assert_eq!(offer(&app, &stranger, &finished, STAKE_NORMAL).await.0, 404);
+            assert_eq!(status(&app, &stranger, &finished).await.0, 404);
+        }
+        assert_eq!(rematch_offer_count(&app), 0);
+        assert!(live_ids(&app).await.is_empty());
+        assert_eq!(in_match_of(&app, &a).await, Value::Null);
+        assert_eq!(in_match_of(&app, &b).await, Value::Null);
+
+        // The premise: the same row with neither seat marked takes the offer.
+        finished_match(&app, "token-seat-none", &a, &b, json!({ "loadouts": marked((false, false)) })).await;
+        assert_eq!(offer(&app, &token_a, "token-seat-none", STAKE_NORMAL).await.0, 200);
+        assert_eq!(rematch_offer_count(&app), 1);
+    }
+
+    async fn connect(app: &Arc<App>, match_id: &str, credential: MatchCredential) -> FakeSocket {
+        let socket = create_fake_socket();
+        let uri: axum::http::Uri = format!("/ws/match?matchId={match_id}").parse().expect("a uri");
+        handle_match_socket(app, &socket.socket(), &uri, credential).await;
+        settle().await;
+        socket
+    }
+
+    /// The `rematch` frames each seat was sent over a match's greeting, arrivals, end and leaving, P1's
+    /// seat a token's when `automated`.
+    async fn frames_over_a_match(automated: bool) -> (usize, usize) {
+        let (app, owner) = bot_app().await;
+        let rival = account(&app, 2, "Rival").await;
+        let token = mint_bot(&app, &owner, &["play:casual", "account:read"]).await;
+        let match_id = "00000000-0000-4000-8000-000000008804";
+        let (one, two) = real_decks();
+        let input = from(json!({
+            "matchId": match_id,
+            "seed": "seed-token-frames",
+            "catalogVersion": app.catalog.version,
+            "ranked": false,
+            "seats": [
+                { "profileId": owner.id, "player": "p1", "deck": one },
+                { "profileId": rival.id, "player": "p2", "deck": two },
+            ],
+            "automated": [automated, false],
+        }));
+        app.matches.start(&app, input).await.expect("the match starts");
+        for profile_id in [&owner.id, &rival.id] {
+            q!(app, profiles_set_in_match(profile_id, Some(match_id)));
+        }
+        if automated {
+            // R7861000, R7862009: the seat takes only its bound token, off probation.
+            let bound = q!(app, bot_tokens_list(&owner.id)).into_iter().next().expect("the minted token");
+            let qualified = BotStandingUpdate {
+                standing: BotStanding::Good,
+                strikes: 0,
+                suspended_until: None,
+                standing_since: 0,
+                reasons: Vec::new(),
+            };
+            q!(app, bot_standing_set(&bound.id, &qualified));
+            q!(
+                app,
+                bot_people_seats_insert(&PeopleSeatRow {
+                    match_id: Some(match_id.to_string()),
+                    series_id: None,
+                    profile_id: owner.id.clone(),
+                    token_id: bound.id,
+                    kind: PeopleSeatKind::Casual,
+                    created_at: 0,
+                })
+            );
+        }
+        let credential = if automated {
+            MatchCredential::Bot { token, address: "127.0.0.1".to_string() }
+        } else {
+            MatchCredential::Bearer(Some(owner.token.clone()))
+        };
+        let p1 = connect(&app, match_id, credential).await;
+        let p2 = connect(&app, match_id, MatchCredential::Bearer(Some(rival.token.clone()))).await;
+        for socket in [&p1, &p2] {
+            assert!(
+                !socket.of_type("portraits").is_empty(),
+                "both seats were greeted: {:?}",
+                socket.close_reason()
+            );
+        }
+        p2.receive_json(json!({ "type": "action", "action": { "type": "concede", "nonce": "give-up" } }));
+        settle().await;
+        let actor = app.matches.get(match_id).expect("the match's actor");
+        assert!(actor.engine_state().result.is_some(), "the match ended");
+        actor.tell_rematch();
+        settle().await;
+        let of_p1 = p1.of_type("rematch").len();
+        p1.drop();
+        settle().await;
+        (of_p1, p2.of_type("rematch").len())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8804000_a_match_with_a_token_s_seat_is_sent_no_rematch_frame() {
+        assert_eq!(frames_over_a_match(true).await, (0, 0));
+        // Between two people: a greeting and an arrival or a leaving, and the book's telling, at least.
+        let (p1, p2) = frames_over_a_match(false).await;
+        assert!(p1 >= 3 && p2 >= 3, "{p1} {p2}");
+    }
+}
+
 // R5296000 — a rematch's create outlives the offer's request
 
 /// R5296000: the create runs on its own task, so an offer request cut off after its claim still ends with

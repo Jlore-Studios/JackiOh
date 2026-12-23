@@ -911,6 +911,48 @@ pub static ROUTES: &[Route] = &[
         h!(crate::puzzles::rush::post_submit),
     ),
     (
+        "POST",
+        "/api/puzzles/battles/challenges",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_challenge),
+    ),
+    (
+        "POST",
+        "/api/puzzles/battles/challenges/:id/accept",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_accept),
+    ),
+    (
+        "POST",
+        "/api/puzzles/battles/challenges/:id/decline",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_decline),
+    ),
+    (
+        "DELETE",
+        "/api/puzzles/battles/challenges/:id",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::delete_challenge),
+    ),
+    (
+        "POST",
+        "/api/puzzles/battles/queue",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::post_queue),
+    ),
+    (
+        "DELETE",
+        "/api/puzzles/battles/queue",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::delete_queue),
+    ),
+    (
+        "GET",
+        "/api/puzzles/battles/:id",
+        AuthLevel::Active,
+        h!(crate::puzzles::battles::get_battle),
+    ),
+    (
         "GET",
         "/api/puzzles/:id/solution",
         AuthLevel::Active,

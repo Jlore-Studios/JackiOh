@@ -407,7 +407,7 @@ mod signature {
                 "{part} in {signature}"
             );
             assert!(
-                [";m", ";t", ";e", ";u", ";g", ";a", ";o"]
+                [";m", ";t", ";e", ";u", ";g", ";a", ";o", ";v", ";n"]
                     .iter()
                     .all(|rider| !part.contains(rider)),
                 "{part} in {signature}"
@@ -482,6 +482,90 @@ mod signature {
             search_signature(&held(true), AI)
         );
         assert_ne!(search_signature(&held(false), AI), search_signature(&base(), AI));
+    }
+
+    /// `base` with a card in two backrow zones and one beneath the first, `change` made to one card.
+    fn off_the_unit_zones(change: impl FnOnce(&mut PlayerState)) -> GameState {
+        let mut state = base();
+        let side = &mut state.players[HUMAN];
+        let mut card = side.library[0].clone();
+        for (id, lane) in [("b1", 1), ("b2", 2), ("p1", 1)] {
+            card.id = id.to_string();
+            card.zone = Zone::Field {
+                player: HUMAN,
+                row: Row::Backrow,
+                lane,
+            };
+            match id {
+                "b1" => side.backrow[0] = Some(card.clone()),
+                "b2" => side.backrow[1] = Some(card.clone()),
+                _ => side.backrow_piles = Some(vec![vec![card.clone()], vec![], vec![], vec![], vec![]]),
+            }
+        }
+        side.hand = vec![card.clone()];
+        change(side);
+        // The AI's hand is the one the signature reads.
+        state.players[AI].hand = std::mem::take(&mut state.players[HUMAN].hand);
+        state
+    }
+
+    /// The four cards `off_the_unit_zones` can change: two backrow cards, one in a pile, one in hand.
+    const PLACES: [fn(&mut PlayerState) -> &mut CardInstance; 4] = [
+        |side| side.backrow[0].as_mut().expect("lane 1"),
+        |side| side.backrow[1].as_mut().expect("lane 2"),
+        |side| &mut side.backrow_piles.as_mut().expect("piles")[0][0],
+        |side| &mut side.hand[0],
+    ];
+
+    #[track_caller]
+    fn assert_each_signs_apart(states: &[GameState]) {
+        for (at, one) in states.iter().enumerate() {
+            for (other_at, other) in states.iter().enumerate().skip(at + 1) {
+                assert_ne!(
+                    search_signature(one, AI),
+                    search_signature(other, AI),
+                    "{at} and {other_at}"
+                );
+                assert_ne!(
+                    lane_free_signature(one, AI),
+                    lane_free_signature(other, AI),
+                    "{at} and {other_at}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r8786000_a_vanilla_card_off_the_unit_zones_is_signed() {
+        let mut states: Vec<GameState> = PLACES
+            .iter()
+            .map(|place| off_the_unit_zones(|side| place(side).vanilla = true))
+            .collect();
+        states.push(off_the_unit_zones(|_| ()));
+        // A revealed card's mark is not a Vanilla one's.
+        states.push(off_the_unit_zones(|side| PLACES[0](side).revealed = Some(true)));
+        assert_each_signs_apart(&states);
+    }
+
+    #[test]
+    fn r8786000_a_brittle_count_off_the_unit_zones_is_signed() {
+        let held = |lowered: Option<usize>, since: i32| {
+            off_the_unit_zones(|side| {
+                for (at, place) in PLACES.iter().enumerate() {
+                    let count = if lowered == Some(at) { 2 } else { 3 };
+                    place(side).brittle = Some(json_as(json!({ "count": count, "since": since })));
+                }
+            })
+        };
+        let mut states: Vec<GameState> = (0..PLACES.len()).map(|at| held(Some(at), 1)).collect();
+        states.push(held(None, 1));
+        states.push(off_the_unit_zones(|_| ()));
+        assert_each_signs_apart(&states);
+        assert_eq!(
+            search_signature(&held(None, 1), AI),
+            search_signature(&held(None, 2), AI),
+            "only the count is signed"
+        );
     }
 
     #[test]

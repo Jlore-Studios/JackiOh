@@ -58,6 +58,8 @@ pub enum ApiErrorCode {
     LoadoutInvalid,
     MatchNotFinished,
     SeriesGame,
+    /// R8804000: a rematch of a match a bot token drove a seat of.
+    AutomatedSeat,
     DoubleRequiresRanked,
     /// R768: a replay that cannot be shown; `details.reason` is the engine's `ReplayRefusal`.
     ReplayUnavailable,
@@ -94,6 +96,7 @@ impl ApiErrorCode {
             ApiErrorCode::LoadoutInvalid => 422,
             ApiErrorCode::MatchNotFinished => 422,
             ApiErrorCode::SeriesGame => 422,
+            ApiErrorCode::AutomatedSeat => 409,
             ApiErrorCode::DoubleRequiresRanked => 422,
             ApiErrorCode::ReplayUnavailable => 422,
             ApiErrorCode::RateLimited => 429,
@@ -126,6 +129,7 @@ impl ApiErrorCode {
             ApiErrorCode::LoadoutInvalid => "loadout_invalid",
             ApiErrorCode::MatchNotFinished => "match_not_finished",
             ApiErrorCode::SeriesGame => "series_game",
+            ApiErrorCode::AutomatedSeat => "automated_seat",
             ApiErrorCode::DoubleRequiresRanked => "double_requires_ranked",
             ApiErrorCode::ReplayUnavailable => "replay_unavailable",
             ApiErrorCode::RateLimited => "rate_limited",

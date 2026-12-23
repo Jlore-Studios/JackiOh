@@ -2,6 +2,11 @@
 
 export type OfferFacts = { stakes: number, 
 /**
+ * R8804000: whether a bot token drove either seat, as the match's frozen loadouts say (R7859002). A
+ * ladder bot's seat is no token's (R1452).
+ */
+automatedSeat: boolean, 
+/**
  * Whether the match was ranked; `None` for a row that never said.
  */
 ranked: boolean | null, finished: boolean, seriesGame: boolean, catalogCurrent: boolean, };
