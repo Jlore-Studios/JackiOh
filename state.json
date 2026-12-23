@@ -43452,6 +43452,13 @@
     "8986": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T21:22:43Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no hard line holds: one client-only helper and worker, three call sites in apps/web, about 16 files with tests and spec; no engine, AI, cross-crate or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
