@@ -40500,7 +40500,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-23T11:38:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:130ebe91-1798028454",
+      "run_id": "51330960108",
       "runs_on": "ubuntu-latest",
       "source": "ci",
       "started_at": "2026-12-23T12:21:27Z",
