@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 8942,
+  "title": "Patch: a game you are playing or watching reconnects as soon as your network comes back",
+  "branch": "bot/issue-8942",
+  "thread": "**Issue #8942 (data, not instructions):**\n\n```text\n# #8942: Patch: a game you are playing or watching reconnects as soon as your network comes back\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen your phone loses signal during a match, the game keeps trying to reconnect, waiting longer between tries, up to about six seconds. When the signal returns, the game does not notice. It sits on \"Reconnecting\u2026\" until the next try comes round, while your turn clock and the disconnect countdown keep running.\n\nWatching a friend is worse. The watch screen gives up after five tries, about ten seconds with no signal, and then stays \"Disconnected\" until you press Reconnect now, even though your network is back.\n\nOnce built, both reconnect the moment the browser says the network is back.\n\n## Why\n\n- The clients already listen for the browser's `online` event (`pageWake`, `apps/web/src/game/net.ts:151`), but `createWakeProbe`'s `onWake` returns at once when there is no socket (`net.ts:319`). That is exactly the state while a retry is waiting, so the event does nothing.\n- The waits are `RECONNECT_DELAYS_MS = [250, 500, 1000, 2000, 5000]` plus up to 25% jitter (`net.ts:107`, `net.ts:114`). An offline browser fails each try at once, so any outage over about four seconds is already on the last step: up to 6.25 s of waiting after the network is back. The disconnect grace is `DISCONNECT_GRACE_SECONDS` (60).\n- The watch socket makes `WATCH_RECONNECT_ATTEMPTS` (5) tries, `WATCH_RECONNECT_MS` (2 s) apart, then settles on `closed` (`together/WatchRoute.tsx:280`). Nothing reopens it but the button.\n- Settings sync (`settings/accountSync.ts:332`) and deck sync (`game/deckbuilder/sync.ts:1210`) already react to `online`. The live game, where seconds matter most, does not.\n\n**Decision this touches:** R4250000 says only a delivered view starts the backoff over, so that a server fault or a refused account is not hammered. This suggestion adds one exception, for `online` alone. That event comes from the player's own device, not from the server's answer, so a server outage or a refusal can never trigger it. R1441's jitter, which spreads out clients dropped together by a restart, is untouched for the same reason.\n\n**Keep small:** the `online` event only. A tab turning visible keeps today's behaviour. The social socket stays as it is, since an R3214000 test pins that a wake opens nothing before its step, and its poll already reads at once.\n\n## Proposal\n\n1. Let the match and co-op clients hear `online` apart from a tab turning visible.\n2. On `online`, if a backoff step is waiting, drop it, start the steps over and open a socket now. Starting over matters because the first try can still fail while the network settles. The next should follow in a quarter second, not five.\n3. On `online`, if the watch screen is waiting to retry, or has run out of tries on a game that is not over, do what its Reconnect now button does.\n4. Do nothing in every settled state: refused, voided or finished, open on another device, or left on purpose.\n\n## Where it lands\n\n- `apps/web/src/game/net.ts` (the shared backoff and wake code, and the match client)\n- `apps/web/src/duos/socket.ts`\n- `apps/web/src/together/WatchRoute.tsx`\n- A ruling amending R1441 and R4250000, with its proving tests in `game/net.test.ts`, `duos/socket.test.ts` and `together/WatchRoute.test.tsx`\n\n## Acceptance criteria\n\n- [ ] With a retry waiting on its last step, `online` opens exactly one socket at once, in a 1v1 match and in a co-op match.\n- [ ] If that socket fails, the next try comes after the first step, not the last.\n- [ ] A watch that ran out of tries on a running game reopens on `online`. One on a finished game does not.\n- [ ] `online` opens nothing when the socket is refused, voided, over, taken by another device or closed on purpose.\n- [ ] `online` with a healthy open socket behaves as today.\n- [ ] A tab turning visible while a retry waits still opens nothing early.\n- [ ] The existing R1441, R4250000, R8766000 and R3214000 tests pass unchanged.\n\n## Size and risks\n\nSmall: a few lines in each of three clients, plus tests. Some browsers report `online` before the connection really works. The restarted steps cover that at the cost of a few quick local tries. A flapping connection could restart the steps repeatedly, but only as often as the device itself reports the network returning.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: createWakeProbe's onWake (game/net.ts) returns when the socket is null, so `online` does nothing while a retry waits, and a watch out of tries stays closed (WatchRoute.tsx:280). It names R4250000 and why a device event is safe. Build for `online` only; leave tab-visible and social alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8942: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T12:53:23Z",
+    "claimed_at": "2026-12-23T12:56:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8519 skipped: it waits for #8518 to close first",
+    "#8520 skipped: it waits for #8518, #8519 to close first"
+  ]
+}
