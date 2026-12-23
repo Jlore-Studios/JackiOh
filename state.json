@@ -43567,6 +43567,9 @@
         "sha": "c4423a1372097e62a58361b7ef049115f3a94f19",
         "tiers": {}
       }
+    },
+    "8980": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -70015,13 +70018,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:20:55Z",
-        "number": 6251,
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
         "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
@@ -71413,6 +71409,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-23T19:05:43Z",
+        "number": 8980,
+        "title": "Patch: the practice AI weighs each countdown by its own clock, the soonest first, instead of all of them by the slowest one's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
