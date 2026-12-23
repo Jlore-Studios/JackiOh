@@ -42931,6 +42931,25 @@
         "why": "Line 1: it changes engine rules in crates/engine/src (copy effects, set X, both play logs, a version gate for replays), and about 50 files change, which also meets line 5."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8964,
+          8953,
+          8930,
+          8919
+        ],
+        "building": [],
+        "ends": "2026-12-23T20:29:16Z",
+        "paths": [
+          "crates/engine/src/effects/shuffle_into.rs",
+          "crates/engine/src/recursion_log.rs",
+          "crates/engine/tests/rules/vg_copy.rs",
+          "crates/cards/src/history.rs",
+          "spec/06-keywords/6.3-actions-and-verbs.md",
+          "spec/08-catalog/8.16-vainglorious.md"
+        ],
+        "since": "2026-12-23T18:29:16Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T18:20:10Z",
