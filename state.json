@@ -39617,6 +39617,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8905": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -66075,13 +66078,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -67471,6 +67467,13 @@
         "at": "2026-12-23T06:52:31Z",
         "number": 8904,
         "title": "Patch: the reference bot rejoins its game when the connection drops, instead of quitting and forfeiting it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-23T06:57:37Z",
+        "number": 8905,
+        "title": "Patch: API Key Fishing, Reoccurring Dream and Selective Breeding roll with all the Lucky you have, infinite luck included",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
