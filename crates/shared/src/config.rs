@@ -167,6 +167,10 @@ pub const BOT_PLAY_RETRY_MS: i64 = 30 * MS_PER_SECOND;
 pub const BOT_PLAY_ACTION_GAP_MS: i64 = MS_PER_SECOND / 4;
 /// R7864001: how often it polls its arena ticket.
 pub const BOT_PLAY_POLL_MS: i64 = 2 * MS_PER_SECOND;
+/// R7864001: its waits between attempts, the last repeating.
+pub const BOT_PLAY_RECONNECT_DELAYS_MS: &[i64] = &[250, 500, 1_000, 2_000, 5_000];
+/// R7864001: the closes it never reconnects after.
+pub const BOT_PLAY_FINAL_CLOSES: &[u16] = &[4401, 4403, 4404, 4410, 4411, 4412];
 
 /// SPEC §11 R738: the least time between two `aim` frames relayed for one seat. Faster aims are
 /// coalesced, never queued: the newest waits out the interval and goes alone, so the opponent's arrow ends
