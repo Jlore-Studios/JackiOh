@@ -67887,7 +67887,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8940": {
+        "at": "2026-12-23T12:52:49Z",
+        "why": "Confirmed: useGameStats.ts:39 records only if this mount saw a live view, yet DailyBoard.tsx:344 passes trackStats, so a daily loss seen on return never counts and the streak stands. R639 wants every game counted once. Keep to one bounded device map; no backfill, no server change."
+      }
+    },
     "auto_approved": [
       "2026-12-22T15:21:37Z",
       "2026-12-22T15:21:11Z",
