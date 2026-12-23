@@ -124,7 +124,7 @@ function sameSet(a: ReadonlySet<string> | undefined, b: ReadonlySet<string> | un
 /** #3633: two highlights that light, select, glow, ring and forecast the same things. */
 export function sameHighlight(a: Highlight, b: Highlight): boolean {
   if (a === b) return true;
-  if (!sameSet(a.legal, b.legal) || !sameSet(a.selected, b.selected) || !sameSet(a.glow, b.glow) || !sameSet(a.condition, b.condition) || !sameSet(a.counted, b.counted)) return false;
+  if (!sameSet(a.legal, b.legal) || !sameSet(a.selected, b.selected) || !sameSet(a.glow, b.glow) || !sameSet(a.condition, b.condition) || !sameSet(a.counted, b.counted) || !sameSet(a.dropPiles, b.dropPiles)) return false;
   return sameOutcomes(a.outcomes, b.outcomes) && sameHoveredAttack(a.hoveredAttack, b.hoveredAttack);
 }
 

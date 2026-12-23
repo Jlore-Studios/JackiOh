@@ -23,6 +23,7 @@ use jackioh_server::api::queue::{
 };
 use jackioh_server::api::results::reap_open_matches;
 use jackioh_server::app::{App, ROUTES, now_ms};
+use jackioh_server::bot_api::store::BotToken;
 use jackioh_server::config::{
     BOT_FALLBACK_MAX_SECONDS, MAX_FAIR_GAP, MAX_SAVED_DECKS, MAX_SAVED_TRIOS, OPEN_MATCH_REAP_GRACE_SECONDS,
     QUEUE_READOUT_CACHE_TTL_SECONDS, QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS,
@@ -34,6 +35,7 @@ use jackioh_server::db::fake::{
 };
 use jackioh_server::db::store::{BotDeck, NewBot, ProfileStatus, SavedDeck, StoreError};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
+use jackioh_shared::bot_api::BotScope;
 
 use crate::support::common::{default_seat_loadout, own_portraits};
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
@@ -218,7 +220,14 @@ struct SeedTicket<'a> {
     mode: &'a str,
 }
 
+/// Its owner is heard from now, as a queued client's polls keep it (R897000).
 async fn seed_ticket(app: &App, input: SeedTicket<'_>) -> Value {
+    app.queue_presence.touch(input.profile_id, now_ms());
+    seed_unheard_ticket(app, input).await
+}
+
+/// The same, its owner never heard from by this server: judged by `enqueued_at` alone.
+async fn seed_unheard_ticket(app: &App, input: SeedTicket<'_>) -> Value {
     seed_ticket_stamped(app, input, &app.catalog.version).await
 }
 
@@ -500,7 +509,8 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     async fn r897000_stale_tickets_are_canceled_by_the_sweep_and_pair_nobody() {
         let app = test_app().await;
         for (id, profile_id) in [("t-gone-1", "gone-1"), ("t-gone-2", "gone-2")] {
-            seed_ticket(&app, SeedTicket { id, profile_id, rating: 1000, waited_ms: 0, mode: "bo1" }).await;
+            seed_unheard_ticket(&app, SeedTicket { id, profile_id, rating: 1000, waited_ms: 0, mode: "bo1" })
+                .await;
         }
         tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
 
@@ -702,12 +712,12 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         assert_eq!(after["queued"], false);
     }
 
-    /// A restarted server judges nothing until it has listened one window: an old ticket never heard from
+    /// A restarted server cancels nothing until it has listened one window: an old ticket never heard from
     /// stays open through it, and the first sweep after cancels it.
     #[tokio::test(start_paused = true)]
     async fn r897000_a_restarted_server_cancels_no_ticket_before_it_has_listened_one_window() {
         let app = test_app().await;
-        seed_ticket(
+        seed_unheard_ticket(
             &app,
             SeedTicket {
                 id: "t-before",
@@ -731,13 +741,92 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     }
 }
 
+// SPEC §11 R8775000 — a restarted server seats nobody it has not heard from
+
+mod r8775000_a_new_server_seats_nobody_it_has_not_heard_from {
+    use super::*;
+
+    fn assert_inside_the_listening_window(app: &App) {
+        assert!(!app.queue_presence.expiry_due(now_ms()));
+    }
+
+    fn old(
+        id: &'static str,
+        profile_id: &'static str,
+        waited_ms: i64,
+        mode: &'static str,
+    ) -> SeedTicket<'static> {
+        SeedTicket { id, profile_id, rating: 1000, waited_ms, mode }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8775000_a_new_server_pairs_no_unheard_ticket_with_a_waiting_person() {
+        for mode in ["bo1", "bo3"] {
+            let app = test_app().await;
+            let token = active_profile(&app, "silent", 1000.0).await;
+            seed_unheard_ticket(&app, old("t-silent", "silent", 3 * QUEUE_TICKET_STALE_MS, mode)).await;
+            seed_ticket(&app, old("t-waiting", "waiting", QUEUE_TICKET_STALE_MS, mode)).await;
+            assert_inside_the_listening_window(&app);
+
+            assert_eq!(try_pair(&app).await.expect("a sweep").made, 0, "{mode}");
+            assert_eq!(open_count(&app).await, 2, "{mode}");
+            assert!(matches_table(&app).await.is_empty(), "{mode}");
+            assert!(fake_lock(&app).await.tables.series.is_empty(), "{mode}");
+
+            let (status, _) = request(&app, "GET", "/api/auth/me", &token, None).await;
+            assert_eq!(status, 200);
+            assert_inside_the_listening_window(&app);
+            assert_eq!(try_pair(&app).await.expect("a sweep").made, 1, "{mode}");
+            assert_eq!(open_count(&app).await, 0, "{mode}");
+            let series = fake_lock(&app).await.tables.series.len();
+            assert_eq!(series, usize::from(mode == "bo3"), "{mode}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8775000_an_unheard_ticket_does_not_hold_up_the_others() {
+        let app = test_app().await;
+        seed_unheard_ticket(&app, old("t-silent", "silent", 4 * QUEUE_TICKET_STALE_MS, "bo1")).await;
+        seed_ticket(&app, old("t-one", "one", 2 * QUEUE_TICKET_STALE_MS, "bo1")).await;
+        seed_ticket(&app, old("t-two", "two", QUEUE_TICKET_STALE_MS, "bo1")).await;
+        assert_inside_the_listening_window(&app);
+
+        assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+
+        assert_eq!(paired_profiles(&app).await, vec![json!(["one", "two"])]);
+        assert_eq!(ticket(&app, "t-silent").await["status"], "open");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8775000_a_ticket_enqueued_on_the_new_server_pairs_at_once() {
+        let app = test_app().await;
+        for profile_id in ["new-one", "new-two"] {
+            let token = active_profile(&app, profile_id, 1000.0).await;
+            let [deck, ..] = decks_from();
+            let deck_id = save_deck_for(&app, profile_id, &deck, "a deck").await;
+            let (status, queued) = enqueue(&app, &token, &deck_id).await;
+            assert_eq!(status, 200, "{queued}");
+        }
+        assert_inside_the_listening_window(&app);
+        assert_eq!(paired_profiles(&app).await, vec![json!(["new-one", "new-two"])]);
+
+        // A ticket not heard from is stale only once strictly older than the window.
+        let app = test_app().await;
+        seed_unheard_ticket(&app, old("t-edge", "edge", QUEUE_TICKET_STALE_MS, "bo1")).await;
+        seed_unheard_ticket(&app, old("t-young", "young", 0, "bo1")).await;
+        assert_inside_the_listening_window(&app);
+        assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+        assert_eq!(paired_profiles(&app).await, vec![json!(["edge", "young"])]);
+    }
+}
+
 // SPEC §11 R5159000 — a ticket opened before a card patch ends at the next sweep
 
 mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
     use super::*;
 
-    /// PREMISE: this server has not listened one window, so R897000's expiry judges nothing; only the stamp
-    /// cancels.
+    /// PREMISE: this server has not listened one window, so R897000's expiry cancels nothing; only the stamp
+    /// does.
     fn assert_inside_the_listening_window(app: &App) {
         assert!(!app.queue_presence.expiry_due(now_ms()));
     }
@@ -2364,6 +2453,23 @@ mod sweep_busy_set_identical_with_outside_series_seeded {
             queue_terms_insert(&from(json!({
                 "ticketId": "t-token", "ranked": false, "tokenId": "token-1", "ipHash": null,
             })))
+        );
+        // R8774000: the ticket's token is live and may play a person, so the sweep keeps its ticket.
+        q!(
+            app,
+            bot_tokens_insert(&BotToken {
+                id: "token-1".to_string(),
+                profile_id: "token-owner".to_string(),
+                name: "runner".to_string(),
+                token_hash: "token-1-hash".to_string(),
+                scopes: vec![BotScope::PlayCasual],
+                created_at: now_ms(),
+                expires_at: now_ms() + 60_000,
+                revoked_at: None,
+                last_used_at: None,
+                last_ip_hash: None,
+                standing: "good".to_string(),
+            })
         );
         fake_lock(&app)
             .await

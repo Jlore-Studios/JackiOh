@@ -318,6 +318,8 @@ pub fn fire_trap(
         }
         _ => None,
     };
+    // R8517000: the firing answers the event it fired on.
+    let answered = crate::causes::latest(sink, |listed| listed == event || listed.as_rules_read() == *event);
     // R2657001: a face-up Field Trap firing again reveals nothing (`again`).
     sink.events.push(GameEvent::TrapFired {
         instance_id: trap.id.clone(),
@@ -328,6 +330,7 @@ pub fn fire_trap(
         again: fires_again(sink.state, trap),
         attacker_id,
     });
+    crate::causes::anchor_last(sink, answered);
 
     // §5.1: face-up from now (R33), out of every dispatch its own effects start.
     if let Some(live) = find_instance_mut(sink.state, &trap.id) {
@@ -424,6 +427,11 @@ fn run_armed_triggers(sink: &mut EngineSink<'_>, firing: TrapFiring) {
             },
             firing.controller,
         );
+        // R8517000: a trap's effects answer its `trapFired`.
+        let fired = crate::causes::latest(
+            sink,
+            |event| matches!(event, GameEvent::TrapFired { instance_id, .. } if *instance_id == trap.id),
+        );
         {
             let mut ctx = crate::resolve::make_context(
                 sink,
@@ -431,6 +439,7 @@ fn run_armed_triggers(sink: &mut EngineSink<'_>, firing: TrapFiring) {
                 crate::resolve::HookOptions {
                     controller: Some(firing.controller),
                     data: Some(data),
+                    parent: fired,
                     ..Default::default()
                 },
             );

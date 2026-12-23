@@ -230,6 +230,7 @@ mod add_library_copies_t_ai_3 {
         state.applied = vec![AppliedAction {
             nonce: "lc".to_string(),
             events,
+            causes: Vec::new(),
         }];
         let theirs = view_for(&state, P2).events;
         for (instance_id, def_id) in added_to_hand(&theirs) {

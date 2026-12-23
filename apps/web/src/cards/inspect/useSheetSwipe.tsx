@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactElement, RefObject } from "react";
-import { reducedMotionNow } from "../../game/animations.ts";
+import { reducedMotionNow } from "../../settings/motion.ts";
 import { SHEET_DISMISS_DISTANCE, SHEET_DISMISS_VELOCITY, SHEET_DRAG_SLOP_PX, SHEET_FLICK_WINDOW_MS } from "./constants.ts";
 
 /** Where a drag may always start, scrolled or not: the grip, a pile sheet's header. */

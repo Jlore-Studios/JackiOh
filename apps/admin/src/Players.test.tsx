@@ -3,9 +3,10 @@
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
+import { AuthLossProvider } from "./authLoss.ts";
 import { Players } from "./Players.tsx";
 import { REPLAY_PAGE } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
@@ -148,6 +149,38 @@ describe("Players", () => {
     expect(await screen.findByTestId(testids.playersError)).toHaveTextContent(message);
     expect(screen.getByTestId(testids.playersError).textContent).toBe(message);
     expect(screen.queryByTestId(testids.playerRow)).toBeNull();
+  });
+
+  it.each([404, 429, 500])("#8777 a %i stays error text on the tab", async (status) => {
+    const refused = { status, body: { error: { code: "refused", message: "Not now." } } };
+    const searched = { body: { players: [MAX], more: false } };
+    const listed = { body: { matches: [match("m-1")], nextBefore: CURSOR } };
+    const fake = fakeFetch({ "GET /api/admin/players?name=max": refused });
+    const onRefused = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AuthLossProvider value={onRefused}>
+        <Players api={adminApi(() => Promise.resolve("dev-token"))} />
+      </AuthLossProvider>,
+    );
+    await search(user, "max");
+    expect(await screen.findByTestId(testids.playersError)).toHaveTextContent("Not now.");
+
+    fake.routes["GET /api/admin/players?name=max"] = searched;
+    fake.routes["GET /api/admin/players/p-max/matches"] = refused;
+    await search(user, "max");
+    await user.click(await screen.findByTestId(testids.playerChoose));
+    expect(await screen.findByTestId(testids.playersError)).toHaveTextContent("Not now.");
+
+    fake.routes["GET /api/admin/players/p-max/matches"] = listed;
+    fake.routes[`GET /api/admin/players/p-max/matches?before=${CURSOR}`] = refused;
+    await user.click(screen.getByTestId(testids.playerChoose));
+    await waitFor(() => {
+      expect(screen.queryByTestId(testids.playersError)).toBeNull();
+    });
+    await user.click(screen.getByTestId(testids.playerMatchesOlder));
+    expect(await screen.findByTestId(testids.playersError)).toHaveTextContent("Not now.");
+    expect(onRefused).not.toHaveBeenCalled();
   });
 
   it("Older appends the next page, then hides", async () => {

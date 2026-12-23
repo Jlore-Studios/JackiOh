@@ -139,6 +139,7 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
                 card.marked_destroyed = Some(false);
             }
             // R5432000: later deaths are not the mark's, in the fuzz monitor's record.
+            crate::causes::forget_doomed(sink, &unit.id);
             #[cfg(feature = "testkit")]
             crate::testkit::seams::forget_destroy_mark(sink, &unit.id);
             // R91: §10.10's 90° turn, none from Attack Position.
@@ -184,6 +185,7 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
             if let Some(live_card) = find_instance_mut(sink.state, &card.id) {
                 live_card.marked_destroyed = Some(false);
             }
+            crate::causes::forget_doomed(sink, &card.id);
             #[cfg(feature = "testkit")]
             crate::testkit::seams::forget_destroy_mark(sink, &card.id);
         }
@@ -607,9 +609,15 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
         };
 
         let paused = resume_at.take();
+        // R8517000: a Death answers its card's `destroyed`.
+        let destroyed = crate::causes::latest(
+            sink,
+            |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == snapshot.id),
+        );
         // R2783000: a Death's first run is marked before its effects.
         if paused.is_none() {
             crate::hook_marks::mark_hook(sink, &snapshot, snapshot.controller, HookKind::Death);
+            crate::causes::anchor_last(sink, destroyed);
         }
         let plan = plan_for(pass, snapshot.controller);
         let mut data: IndexMap<String, Value> = IndexMap::new();
@@ -637,6 +645,7 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
                     modes: Some(paused.as_ref().map(|step| step.modes.clone()).unwrap_or_default()),
                     // R89: after R78's reset, the step it re-enters reads this snapshot.
                     data: Some(data),
+                    parent: destroyed,
                 },
             );
             // R174: a split hook keeps the mark its list began with.
@@ -959,6 +968,10 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             died_as: card.died_as,
             via,
         });
+        // R8517000: a death answers what doomed it (a lethal hit, a Destroy mark's list).
+        let doomed = crate::causes::doomed_by(sink, &card.unit.id);
+        crate::causes::anchor_last(sink, doomed);
+        crate::causes::forget_doomed(sink, &card.unit.id);
         // R4589000: the Unit deaths the Recursion cards read back.
         if let Some(died) = sink.events.last().cloned()
             && crate::query::is_unit_death(sink.state, &died)
@@ -1114,12 +1127,14 @@ pub(crate) fn permanents_in_play(state: &GameState) -> Vec<CardInstance> {
 }
 
 pub fn state_check(sink: &mut EngineSink<'_>) {
-    // R5432000: the check's events are the game's, in the fuzz monitor's record.
+    // R5432000: the check's events are the game's, in the fuzz monitor's record; R8517000: and its causes.
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
     state_check_now(sink);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::StateCheck);
+    crate::causes::close(sink, frame);
 }
 
 fn state_check_now(sink: &mut EngineSink<'_>) {
@@ -1150,7 +1165,8 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
         leave_defense(sink);
         crate::modifiers::end_orphaned_modifiers(sink);
         crate::modifiers::install_lasting_modifiers(sink);
-        // R403: a permanent (face-down too, not Vanilla) whose `tribute_when` holds is sacrificed first.
+        // R403: a permanent (face-down too, not Vanilla) whose `tribute_when` holds is sacrificed first; R1839000:
+        // never a Dormant one, whose text is off.
         let tributes: Vec<CardInstance> = {
             let state = &*sink.state;
             // #892: one aura table for all.
@@ -1158,8 +1174,9 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             permanents_in_play(state)
                 .into_iter()
                 .filter(|card| {
-                    // R1220: else it loops to the pass cap.
-                    !crate::query::is_untributable_in(&auras, card)
+                    !crate::slumber::is_slumbering(card)
+                        // R1220: else it loops to the pass cap.
+                        && !crate::query::is_untributable_in(&auras, card)
                         && crate::scripts::script_of(state, card)
                             .tribute_when
                             .as_ref()
@@ -1213,6 +1230,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
         if dying.is_empty() {
             // R2783001: nothing died, so no keyword says how.
             sink.frontier.get_mut().death_via.clear();
+            crate::causes::forget_all_doomed(sink);
             // R850: a hero at 0 loses first, then a held win wins.
             if hero_check(sink) || crate::win_conditions::win_check(sink) {
                 return;
@@ -1275,6 +1293,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
         // R2783001: every keyword, before the death pass: one for a unit a "would die" replacement spared
         // says nothing of a later death; one a Death hook's hit records is the next pass's.
         sink.frontier.get_mut().death_via.clear();
+        crate::causes::forget_all_doomed(sink);
 
         // Step 2: heroes.
         if hero_check(sink) {
@@ -1344,11 +1363,13 @@ fn capped_check(sink: &mut EngineSink<'_>) {
         let dying = dying_now(sink);
         if dying.is_empty() {
             sink.frontier.get_mut().death_via.clear();
+            crate::causes::forget_all_doomed(sink);
             let _ = hero_check(sink) || crate::win_conditions::win_check(sink);
             return;
         }
         let mut collected = collect(sink, &dying, DeathCause::Collected);
         sink.frontier.get_mut().death_via.clear();
+        crate::causes::forget_all_doomed(sink);
         if hero_check(sink) {
             return;
         }

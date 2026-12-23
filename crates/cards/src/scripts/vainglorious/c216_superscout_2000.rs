@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #216 Superscout 2000 (R5865100, R81, R384, R5236000, R5236002).
+//! SPEC §8.16 VG #216 Superscout 2000 (R5865100, R81, R384, R5236000, R5236002, R8688001).
 //! Activate once a turn (R384), spending a Durability (R5236000), spent out to the graveyard (R5236002): its
 //! mode (R81) picks VG #115 Scout Mine or VG #114 Scout Trap, summoned into its controller's leftmost open
 //! backrow zone face-down, as a Trap lands; the Radiant face's is Radiant. With none open it fizzles.
@@ -41,6 +41,8 @@ fn face(radiant: bool) -> Script {
     };
     Script {
         activations: vec![scout],
+        // R8688001: the Activate's mode picker draws Scout Mine and Scout Trap as cards.
+        mode_cards: vec![ModeCard::new(MINE, SCOUT_MINE), ModeCard::new(TRAP, SCOUT_TRAP)],
         ..Script::default()
     }
 }
@@ -69,6 +71,22 @@ mod tests {
         s
     }
 
+    /// R8688001: its controller's view of it maps each mode to the card it summons; the other seat's none.
+    fn mode_cards_of(s: &Scenario, seat: PlayerId) -> Option<Value> {
+        let id = s.backrow(P1, 1).map(|card| card.id).expect("Superscout in lane 1");
+        fn find(value: &Value, id: &str) -> Option<Value> {
+            match value {
+                Value::Object(fields) if fields.get("instanceId").and_then(Value::as_str) == Some(id) => {
+                    Some(fields.get("modeCards").cloned().unwrap_or(Value::Null))
+                }
+                Value::Object(fields) => fields.values().find_map(|field| find(field, id)),
+                Value::Array(items) => items.iter().find_map(|item| find(item, id)),
+                _ => None,
+            }
+        }
+        find(&js(&s.view(seat)), &id).filter(|cards| !cards.is_null())
+    }
+
     fn scout(s: &mut Scenario, mode: &str) {
         s.activate(super::ID, json!({ "ability": "scout", "modes": [mode] }));
     }
@@ -82,6 +100,17 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r8688001_its_controller_sees_which_card_each_mode_summons() {
+            let s = superscout(false);
+            let expected = json!({
+                super::super::MINE: { "defId": super::super::SCOUT_MINE },
+                super::super::TRAP: { "defId": super::super::SCOUT_TRAP },
+            });
+            assert_eq!(mode_cards_of(&s, P1), Some(expected));
+            assert_eq!(mode_cards_of(&s, P2), None);
+        }
 
         #[test]
         fn r81_its_mode_summons_a_scout_mine_face_down() {

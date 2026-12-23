@@ -116,7 +116,14 @@ async fn new_bot(app: &App, spec: BotSpec) -> String {
     id
 }
 
+/// Its owner is heard from now, as a queued client's polls keep it (R897000).
 async fn ticket(app: &App, profile_id: &str, rating: f64, waited_ms: i64, mode: &str) -> Ticket {
+    app.queue_presence.touch(profile_id, now_ms());
+    unheard_ticket(app, profile_id, rating, waited_ms, mode).await
+}
+
+/// The same, its owner never heard from by this server: judged by `enqueued_at` alone.
+async fn unheard_ticket(app: &App, profile_id: &str, rating: f64, waited_ms: i64, mode: &str) -> Ticket {
     let row: Ticket = from(json!({
         "id": next_id("ticket"),
         "profileId": profile_id,
@@ -147,7 +154,14 @@ async fn give_trio(app: &App, bot: &str) -> FrozenTrio {
     trio
 }
 
+/// Its owner is heard from now, as a queued client's polls keep it (R897000).
 async fn conquest_ticket(app: &App, profile_id: &str, rating: f64, waited_ms: i64) -> Ticket {
+    app.queue_presence.touch(profile_id, now_ms());
+    unheard_conquest_ticket(app, profile_id, rating, waited_ms).await
+}
+
+/// The same, its owner never heard from by this server: judged by `enqueued_at` alone.
+async fn unheard_conquest_ticket(app: &App, profile_id: &str, rating: f64, waited_ms: i64) -> Ticket {
     let row: Ticket = from(json!({
         "id": next_id("ticket"),
         "profileId": profile_id,
@@ -340,6 +354,7 @@ async fn r1453_no_bot_before_the_fallback_time() {
         "matchId": null,
     }));
     q!(app, tickets_insert(&early));
+    app.queue_presence.touch(&person, now_ms());
     assert!(!fallback_due(&early, now_ms()));
 
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
@@ -354,7 +369,7 @@ async fn r1453_no_bot_before_the_fallback_time() {
 #[tokio::test(start_paused = true)]
 async fn r897000_a_stale_ticket_seats_no_ladder_bot() {
     let (app, person, _, bot) = even_pair().await;
-    let waiting = ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    let waiting = unheard_ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
     // PREMISE: past its fallback time, so without presence the bot would seat it.
     assert!(fallback_due(&waiting, now_ms()));
     // Unheard from for a full window: the sweep cancels it before the fallback runs.
@@ -369,6 +384,72 @@ async fn r897000_a_stale_ticket_seats_no_ladder_bot() {
 
 async fn held_ticket(app: &App, id: &str) -> Value {
     serde_json::to_value(q!(app, tickets_get(id)).expect("the ticket")).expect("a ticket")
+}
+
+// R8775000: a new server has heard nobody yet, so it sits a stale ticket out until its owner is heard.
+
+/// An owner's ordinary signed-in request, which is what presence is read from.
+async fn heard_from(app: &Arc<App>, token: &str) {
+    let (status, _, me) = call(app, "GET", "/api/auth/me", Some(token), Value::Null).await;
+    assert_eq!(status, 200, "{me}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8775000_a_new_server_seats_no_ladder_bot_for_an_unheard_ticket() {
+    let (app, person, token, bot) = even_pair().await;
+    let waiting = unheard_ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    // PREMISE: past its fallback time, on a server that has not listened one window.
+    assert!(fallback_due(&waiting, now_ms()));
+    assert!(!app.queue_presence.expiry_due(now_ms()));
+
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
+
+    assert_eq!(held_ticket(&app, &waiting.id).await["status"], "open");
+    assert!(matches(&app).await.is_empty());
+    assert!(seated(&app, &[&bot]).await.is_empty());
+
+    heard_from(&app, &token).await;
+    assert!(!app.queue_presence.expiry_due(now_ms()));
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+    assert_eq!(seated(&app, &[&bot]).await, vec![bot.clone()]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8775000_a_new_server_starts_no_conquest_series_for_an_unheard_ticket() {
+    let (app, person, token, bot) = even_pair().await;
+    give_trio(&app, &bot).await;
+    let waiting = unheard_conquest_ticket(&app, &person, 1000.0, past_any_fallback()).await;
+    // PREMISE: past its fallback time, and the bot holds a trio, so only silence stops the series.
+    assert!(fallback_due(&waiting, now_ms()));
+    assert!(!app.queue_presence.expiry_due(now_ms()));
+
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
+
+    assert_eq!(held_ticket(&app, &waiting.id).await["status"], "open");
+    assert!(fake_lock(&app).await.tables.series.is_empty());
+
+    heard_from(&app, &token).await;
+    assert!(!app.queue_presence.expiry_due(now_ms()));
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+    assert_eq!(fake_lock(&app).await.tables.series.len(), 1);
+    assert_eq!(held_ticket(&app, &waiting.id).await["status"], "matched");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r8775000_an_owner_silent_through_the_window_is_canceled_and_meets_no_bot() {
+    let (app, person, _, bot) = even_pair().await;
+    let waiting = unheard_ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    assert!(!app.queue_presence.expiry_due(now_ms()));
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
+    assert_eq!(held_ticket(&app, &waiting.id).await["status"], "open");
+
+    tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
+    assert!(app.queue_presence.expiry_due(now_ms()));
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
+
+    assert_eq!(held_ticket(&app, &waiting.id).await["status"], "cancelled");
+    assert!(matches(&app).await.is_empty());
+    assert!(seated(&app, &[&bot]).await.is_empty());
 }
 
 #[tokio::test(start_paused = true)]

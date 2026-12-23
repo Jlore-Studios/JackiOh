@@ -1,11 +1,13 @@
 //! The reference bot's choices (SPEC §9.14, The v1 surface; R7864001): always one of `legal`, never a
 //! concession, a draw offer or a stall; a prompt first, the whole hand kept, plays before attacks, the hero
-//! first, and the turn ended past `BOT_PLAY_TURN_ACTIONS_MAX`; and when it waits.
+//! first, and the turn ended past `BOT_PLAY_TURN_ACTIONS_MAX`; which of a match's frames leave it a list to
+//! choose from; and when it waits.
 
 use serde_json::{Value, json};
 
 use jackioh_shared::bot_play::{
-    NEVER_SENT, StandingMove, choose, game_over, retry_after_ms, standing_move, standing_wait_ms, turn_of,
+    NEVER_SENT, ReferenceBot, StandingMove, choose, game_over, retry_after_ms, standing_move,
+    standing_wait_ms, turn_of,
 };
 use jackioh_shared::config::{BOT_PLAY_RETRY_MS, BOT_PLAY_TURN_ACTIONS_MAX};
 
@@ -88,4 +90,99 @@ fn r7864001_it_plays_only_while_its_standing_admits_and_waits_out_a_429() {
     assert_eq!(turn_of(&view("p1")), 3);
     assert!(!game_over(&view("p1")));
     assert!(game_over(&json!({ "result": { "winner": "p1" } })));
+}
+
+fn view_frame(turn: i64) -> Value {
+    json!({ "type": "view", "view": { "viewer": "p1", "turn": turn, "result": null } })
+}
+
+fn legal_frame(actions: &[Value]) -> Value {
+    json!({ "type": "legal", "actions": actions })
+}
+
+fn play_of(card: &str) -> Value {
+    json!({ "type": "play", "instanceId": card })
+}
+
+/// The frame answering `sent`: an `ack` or an `error` carrying its nonce.
+fn answer(kind: &str, sent: &Value) -> Value {
+    json!({ "type": kind, "nonce": sent["nonce"] })
+}
+
+/// A bot that heard a `view` and a list of `actions`, and what it then sent.
+fn sent_from(actions: &[Value]) -> (ReferenceBot, Value) {
+    let mut bot = ReferenceBot::new("t");
+    bot.hear(&view_frame(1));
+    bot.hear(&legal_frame(actions));
+    let sent = bot.next_action().expect("an action from the list");
+    assert_eq!(bot.next_action(), None, "one at a time");
+    (bot, sent)
+}
+
+fn card(sent: Option<Value>) -> Option<String> {
+    sent.and_then(|action| action["instanceId"].as_str().map(str::to_string))
+}
+
+#[test]
+fn r7864001_a_list_that_comes_before_the_ack_gives_the_next_action() {
+    let (mut bot, first) = sent_from(&[play_of("c1")]);
+    // The server's order: the action's view and list, then its ack.
+    bot.hear(&view_frame(1));
+    bot.hear(&legal_frame(&[play_of("c2")]));
+    assert_eq!(bot.next_action(), None, "still unanswered");
+    bot.hear(&answer("ack", &first));
+    assert_eq!(card(bot.next_action()), Some("c2".to_string()));
+}
+
+#[test]
+fn r7864001_an_ack_before_the_list_never_replays_the_spent_one() {
+    let (mut bot, first) = sent_from(&[play_of("c1"), play_of("c2")]);
+    bot.hear(&answer("ack", &first));
+    assert_eq!(bot.next_action(), None, "the list it came from is spent");
+    bot.hear(&view_frame(1));
+    bot.hear(&legal_frame(&[play_of("c3")]));
+    assert_eq!(card(bot.next_action()), Some("c3".to_string()));
+}
+
+#[test]
+fn r7864001_a_view_with_no_list_after_it_leaves_nothing_to_send() {
+    let (mut bot, first) = sent_from(&[play_of("c1")]);
+    // The other seat's move brings a list; this action's own view brings none.
+    bot.hear(&view_frame(1));
+    bot.hear(&legal_frame(&[play_of("c2")]));
+    bot.hear(&view_frame(2));
+    bot.hear(&answer("ack", &first));
+    assert_eq!(bot.next_action(), None);
+}
+
+#[test]
+fn r7864001_a_refused_action_is_not_sent_again() {
+    let (mut bot, first) = sent_from(&[play_of("c1"), play_of("c2")]);
+    // An answer for another nonce, or none, is not this action's.
+    bot.hear(&json!({ "type": "ack", "nonce": "other" }));
+    bot.hear(&json!({ "type": "error", "code": "malformed" }));
+    assert_eq!(bot.next_action(), None);
+    bot.hear(&answer("error", &first));
+    let second = bot.next_action().expect("the rest of the list");
+    assert_eq!(second["instanceId"], json!("c2"));
+    // A list that came while it was on its way may hold it too.
+    bot.hear(&view_frame(1));
+    bot.hear(&legal_frame(&[play_of("c2"), play_of("c3")]));
+    bot.hear(&answer("error", &second));
+    assert_eq!(card(bot.next_action()), Some("c3".to_string()));
+}
+
+#[test]
+fn r7864001_two_bots_in_one_match_never_share_a_nonce() {
+    let mut nonces = Vec::new();
+    for prefix in ["a", "b"] {
+        let mut bot = ReferenceBot::new(prefix);
+        for _ in 0..2 {
+            bot.hear(&legal_frame(&[play_of("c1")]));
+            let sent = bot.next_action().expect("an action");
+            bot.hear(&answer("ack", &sent));
+            nonces.push(sent["nonce"].as_str().expect("a nonce").to_string());
+        }
+    }
+    assert_eq!(nonces, ["a-1", "a-2", "b-1", "b-2"]);
 }

@@ -29,6 +29,8 @@ const status = (): HTMLElement => screen.getByTestId(testids.status);
 
 const refusal = (message: string): Route => ({ status: 400, body: { error: { code: "invalid_request", message } } });
 
+const utc = (value: string): number => Date.parse(`${value}Z`);
+
 async function openTab(user: ReturnType<typeof userEvent.setup>, id: string): Promise<void> {
   await user.click(screen.getByTestId(testids.tab(id)));
 }
@@ -342,6 +344,27 @@ describe("#6028 Pipeline", () => {
     expect(within(database).getByText("2026-10-30").closest("tr")).toHaveTextContent("2,857");
     expect(within(database).getByText("2026-10-31").closest("tr")).toHaveTextContent("2,860");
     expect(within(screen.getByTestId(testids.pipelineChart("gather"))).getByText("2026-10-31 0.3.8").closest("tr")).toHaveTextContent("150");
+  });
+
+  it("#8777 a day one site was not measured reads a dash, and a real zero is plotted", async () => {
+    const charts = ["database", "awake"] as const;
+    const chart = (id: (typeof charts)[number]) => screen.getByTestId(testids.pipelineChart(id));
+    const lineCell = (id: (typeof charts)[number]) => within(chart(id)).getByText("2026-10-31").closest("tr")?.lastElementChild?.textContent;
+    const points = (id: (typeof charts)[number]) => chart(id).querySelectorAll("circle").length;
+    await openPipeline();
+    expect(charts.map(lineCell)).toEqual(["—", "—"]);
+    const gapped = charts.map(points);
+    cleanup();
+
+    const { usage } = PIPELINE;
+    if (usage.available === false) throw new Error("the canned usage");
+    const zero = { day: "2026-10-31", site: "staging", databaseMb: 0, awakeHours: 0, diskIoPercent: null, egressGb: null, usageDollars: null };
+    const opened = open({ "GET /api/admin/pipeline": { body: { ...PIPELINE, usage: { ...usage, value: [...usage.value, zero] } } } });
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    await screen.findAllByTestId(testids.pipelineBranch);
+    expect(charts.map(lineCell)).toEqual(["0", "0"]);
+    expect(charts.map(points)).toEqual(gapped.map((count) => count + 1));
   });
 
   it("reads Not available for a part the Worker could not read, and shows the rest", async () => {
@@ -1047,7 +1070,7 @@ describe("Audit", () => {
   it("Apply sends the time window and replaces the list", async () => {
     const since = "2026-11-01T02:00";
     const until = "2026-11-01T04:00";
-    const filteredUrl = `/api/admin/audit?since=${Date.parse(since)}&until=${Date.parse(until)}`;
+    const filteredUrl = `/api/admin/audit?since=${utc(since)}&until=${utc(until)}`;
     const { fake, user } = open({
       [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
@@ -1076,7 +1099,7 @@ describe("Audit", () => {
     await openTab(user, "audit");
     await loadedAudit();
     fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
-    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === since ? Number.NaN : parse(text)));
+    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === `${since}Z` ? Number.NaN : parse(text)));
     try {
       await user.click(screen.getByTestId(testids.auditApply));
       expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Since is not a date.");
@@ -1084,7 +1107,7 @@ describe("Audit", () => {
       spy.mockRestore();
     }
     expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(1);
-    expect(fake.sent("GET", `/api/admin/audit?since=${parse(since)}`)).toHaveLength(0);
+    expect(fake.sent("GET", `/api/admin/audit?since=${parse(`${since}Z`)}`)).toHaveLength(0);
     expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
     // Emptying the field applies the unbounded filter, with no warning.
     fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: "" } });
@@ -1105,7 +1128,7 @@ describe("Audit", () => {
     await loadedAudit();
     fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
     fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
-    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === until ? Number.NaN : parse(text)));
+    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === `${until}Z` ? Number.NaN : parse(text)));
     try {
       await user.click(screen.getByTestId(testids.auditApply));
       expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Until is not a date.");
@@ -1142,7 +1165,7 @@ describe("Audit", () => {
   it("Apply with the range put right clears the error and sends both bounds once", async () => {
     const since = "2026-11-01T02:00";
     const until = "2026-11-01T04:00";
-    const filteredUrl = `/api/admin/audit?since=${Date.parse(since)}&until=${Date.parse(until)}`;
+    const filteredUrl = `/api/admin/audit?since=${utc(since)}&until=${utc(until)}`;
     const { fake, user } = open({
       [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
@@ -1168,9 +1191,18 @@ describe("Audit", () => {
     expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(1);
   });
 
+  it("#8777 the Audit's Since and Until say UTC", async () => {
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    expect(screen.getByLabelText("Since (UTC)")).toBe(screen.getByTestId(testids.auditSince));
+    expect(screen.getByLabelText("Until (UTC)")).toBe(screen.getByTestId(testids.auditUntil));
+  });
+
   it("Apply with Since equal to Until still sends", async () => {
     const moment = "2026-11-01T02:00";
-    const equalUrl = `/api/admin/audit?since=${Date.parse(moment)}&until=${Date.parse(moment)}`;
+    const equalUrl = `/api/admin/audit?since=${utc(moment)}&until=${utc(moment)}`;
     const { fake, user } = open({
       [`GET ${equalUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
@@ -1189,7 +1221,7 @@ describe("Audit", () => {
   it("Clear empties the time window too", async () => {
     const since = "2026-11-01T02:00";
     const until = "2026-11-01T04:00";
-    const filteredUrl = `/api/admin/audit?since=${Date.parse(since)}&until=${Date.parse(until)}`;
+    const filteredUrl = `/api/admin/audit?since=${utc(since)}&until=${utc(until)}`;
     const { fake, user } = open({
       [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
@@ -1216,7 +1248,7 @@ describe("Audit", () => {
   it("Older keeps the time window", async () => {
     const since = "2026-11-01T02:00";
     const until = "2026-11-01T04:00";
-    const window = `since=${Date.parse(since)}&until=${Date.parse(until)}`;
+    const window = `since=${utc(since)}&until=${utc(until)}`;
     const olderUrl = `/api/admin/audit?before_id=7&${window}`;
     const older = { ...AUDIT.actions[1], id: 5, at: AT - 2 };
     const { fake, user } = open({
@@ -1511,6 +1543,87 @@ describe("#7014 a refused read mid-session", () => {
       expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
     });
     expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  const SEARCH = "GET /api/admin/players?name=max";
+  const LIST = "GET /api/admin/players/p-max/matches";
+  const OLDER = `${LIST}?before=c-1`;
+  const GLICKO = { rating: 1500, deviation: 80, volatility: 0.06 };
+  const MAX = {
+    profileId: "p-max",
+    username: "Max",
+    createdAt: AT,
+    lastSeenAt: null,
+    rating: { constructed: GLICKO, random: GLICKO },
+    banned: false,
+  };
+  const PLAYERS: Record<string, Route> = {
+    [SEARCH]: { body: { players: [MAX], more: false } },
+    [LIST]: { body: { matches: [], nextBefore: "c-1" } },
+  };
+  const PLAYERS_READS: [read: string, route: string][] = [
+    ["search", SEARCH],
+    ["choice of account", LIST],
+    ["Older", OLDER],
+  ];
+
+  async function searchPlayers(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
+    const input = await screen.findByTestId(testids.playersName);
+    await user.clear(input);
+    await user.type(input, name);
+    await user.click(screen.getByTestId(testids.playersSearch));
+  }
+
+  // Makes the reads in turn, up to the one `route` refuses.
+  async function playersUpTo(route: string, reply: Route) {
+    const started = await startOn("players", { ...PLAYERS, [route]: reply });
+    await searchPlayers(started.user, "max");
+    if (route === SEARCH) return started;
+    await started.user.click(await screen.findByTestId(testids.playerChoose));
+    if (route === LIST) return started;
+    await started.user.click(await screen.findByTestId(testids.playerMatchesOlder));
+    return started;
+  }
+
+  it.each(PLAYERS_READS)("#8777 a 401 from the Players tab's %s ends the session with the server's message", async (_read, route) => {
+    const { onSessionEnded } = await playersUpTo(route, UNAUTHORIZED);
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.forbidden)).toBeNull();
+    expect(screen.queryByTestId(testids.playersError)).toBeNull();
+  });
+
+  it.each(PLAYERS_READS)("#8777 a 403 from the Players tab's %s shows the forbidden screen", async (_read, route) => {
+    const { onSessionEnded } = await playersUpTo(route, FORBIDDEN);
+    await screen.findByTestId(testids.forbidden);
+    expect(screen.getByTestId(testids.forbiddenMessage)).toHaveTextContent("This account is not a dev account.");
+    expect(screen.queryByTestId(testids.dashboard)).toBeNull();
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it("#8777 a refused search a newer one has overtaken is ignored", async () => {
+    let refuseFirst: (() => void) | undefined;
+    const { onSessionEnded, user } = await startOn("players", {
+      [SEARCH]: () =>
+        new Promise<Reply>((resolve) => {
+          refuseFirst = () => {
+            resolve({ status: 401, body: { error: { code: "unauthorized", message: "Sign in again." } } });
+          };
+        }),
+      "GET /api/admin/players?name=maxi": { body: { players: [MAX], more: false } },
+    });
+    await searchPlayers(user, "max");
+    await searchPlayers(user, "maxi");
+    await screen.findByTestId(testids.playerRow);
+    if (refuseFirst === undefined) throw new Error("the first search was sent");
+    refuseFirst();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(testids.forbidden)).toBeNull();
+    expect(screen.queryByTestId(testids.playersError)).toBeNull();
+    expect(screen.getByTestId(testids.playerRow)).toHaveTextContent("Max");
   });
 
   it.each([

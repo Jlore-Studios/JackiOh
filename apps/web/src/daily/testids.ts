@@ -38,6 +38,8 @@ export const dailyTestid = {
   dialogKind: "daily-new-kind",
   friend: "daily-friend",
   noFriends: "daily-no-friends",
+  friendsError: "daily-friends-error",
+  friendsRetry: "daily-friends-retry",
   mode: "daily-mode",
   deck: "daily-deck",
   decksRetry: "daily-decks-retry",

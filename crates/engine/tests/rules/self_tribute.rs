@@ -150,6 +150,23 @@ mod r403_when_tribute_this_is_read_at_every_state_check_c88 {
         assert_eq!(destroyed, vec![json!(trap.id)]);
     }
 
+    /// R1839000 (fuzz seed 6449): a Dormant card's text is off, its self-Tribute too, until it awakens.
+    #[test]
+    fn r1839000_a_dormant_card_whose_condition_holds_stays_until_it_awakens() {
+        let mut state = game("dormant");
+        let trap = put_at(&mut state, &zeroer().id, slot(P1, Row::Backrow, 1));
+        live_mut(&mut state, &trap).slumber = Some(jackioh_engine::Slumber { turns: Some(2) });
+        let mut b = Bench::new(&state);
+
+        state_check(&mut b.sink(&mut state));
+        assert_eq!(zone_of(&state, &trap), ZoneName::Field);
+        assert!(events_of_type(&b.events, GameEventType::Destroyed).is_empty());
+
+        live_mut(&mut state, &trap).slumber = None;
+        state_check(&mut b.sink(&mut state));
+        assert_eq!(zone_of(&state, &trap), ZoneName::Graveyard);
+    }
+
     #[test]
     fn r403_while_the_opponent_has_a_unit_it_stays_once_it_has_none_the_next_check_takes_it() {
         let mut state = game("stays");

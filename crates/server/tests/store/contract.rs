@@ -415,7 +415,7 @@ pub const TRUNCATE: &str = "truncate
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
-  public.puzzle_attempts, public.puzzle_profiles, public.puzzles,
+  public.puzzle_attempts, public.puzzle_profiles, public.puzzles, public.rush_runs,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -15847,7 +15847,9 @@ mod r7861000_bot_arena {
     //! ratings and the leaderboard, through both stores.
 
     use super::*;
-    use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow};
+    use jackioh_server::bot_api::arena_store::{
+        ArenaMatchRow, ArenaRatingRow, ArenaSeat, ArenaTicketRow, ArenaTicketsPurged,
+    };
     use jackioh_server::bot_api::store::{BotConductRow, BotToken};
     use jackioh_server::bot_api::{mint_token, token_hash};
     use jackioh_shared::bot_api::BotScope;
@@ -16145,7 +16147,145 @@ mod r7861000_bot_arena {
         assert_eq!(q!(harness, bot_arena_leaderboard(now_ms(), 1)).len(), 1, "{}", harness.name);
     }
 
+    /// R8776000: a ticket closed at `closed_at`, matched or cancelled.
+    fn closed(mut row: ArenaTicketRow, status: ArenaTicketStatus, closed_at: i64) -> ArenaTicketRow {
+        row.status = status;
+        row.match_id = (status == ArenaTicketStatus::Matched).then(id);
+        row.closed_at = Some(closed_at);
+        row
+    }
+
+    async fn r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket(
+        harness: &StoreHarness,
+    ) {
+        use ArenaTicketStatus::{Cancelled, Matched};
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let tokens: [String; 5] = std::array::from_fn(|_| id());
+        for (n, token) in tokens.iter().enumerate() {
+            let profile = if n == 2 { &rival.id } else { &owner.id };
+            q!(harness, bot_tokens_insert(&token_row(token, profile, &format!("t{n}"), None)));
+        }
+        let [spent, queued, alone, tied, waiting] = &tokens;
+        let cutoff = 10_000;
+        let of = |token: &str, at: i64| ticket(harness, &id(), token, &owner.id, at);
+
+        // Two old closed tickets, one closed at the cutoff, and the newest, closed long ago.
+        let matched = closed(of(spent, 100), Matched, 200);
+        let cancelled = closed(of(spent, 300), Cancelled, 400);
+        let at_cutoff = closed(of(spent, 500), Cancelled, cutoff);
+        let newest = closed(of(spent, 600), Matched, 700);
+        // An old closed ticket under a newer open one.
+        let under_open = closed(of(queued, 100), Cancelled, 200);
+        let open = of(queued, 300);
+        // Another owner's only ticket: the others' later ones are not newer than it.
+        let only = closed(ticket(harness, &id(), alone, &rival.id, 50), Cancelled, 60);
+        // Two enqueued at once: the id decides which is newest.
+        let twins = [closed(of(tied, 100), Cancelled, 200), closed(of(tied, 100), Cancelled, 200)];
+        // An open ticket older than a closed one.
+        let old_open = of(waiting, 10);
+        let after_it = closed(of(waiting, 20), Cancelled, 30);
+
+        let all = [
+            &matched,
+            &cancelled,
+            &at_cutoff,
+            &newest,
+            &under_open,
+            &open,
+            &only,
+            &twins[0],
+            &twins[1],
+            &after_it,
+            &old_open,
+        ];
+        for row in all {
+            q!(harness, bot_arena_tickets_insert(row));
+        }
+
+        let mut latest = Vec::new();
+        for token in &tokens {
+            latest.push(must(q!(harness, bot_arena_tickets_latest(token)), "the newest ticket"));
+        }
+        let caps =
+            (q!(harness, bot_arena_held(&owner.id)), q!(harness, bot_arena_started_since(&owner.id, 0)));
+
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged { tickets: 4, addresses: 4 },
+            "{}",
+            harness.name
+        );
+
+        for (token, before) in tokens.iter().zip(&latest) {
+            let mut expected = before.clone();
+            if before.status != ArenaTicketStatus::Open {
+                expected.ip_hash = None;
+            }
+            assert_eq!(
+                q!(harness, bot_arena_tickets_latest(token)),
+                Some(expected),
+                "{}: the newest stays, a closed one without its hash",
+                harness.name
+            );
+        }
+        assert_eq!(
+            (q!(harness, bot_arena_held(&owner.id)), q!(harness, bot_arena_started_since(&owner.id, 0)),),
+            caps,
+            "{}: the caps read the same",
+            harness.name
+        );
+        let open_now = q!(harness, bot_arena_tickets_open());
+        assert_eq!(open_now, vec![old_open.clone(), open.clone()], "{}: open ones untouched", harness.name);
+
+        // Which rows are left: a gone ticket's id inserts again, a kept one's clashes.
+        for row in [&matched, &cancelled, &under_open] {
+            assert!(
+                call!(harness, bot_arena_tickets_insert(row)).is_ok(),
+                "{}: {} was deleted",
+                harness.name,
+                row.id
+            );
+        }
+        let newer_twin = latest[3].id.clone();
+        for twin in &twins {
+            assert_eq!(
+                call!(harness, bot_arena_tickets_insert(twin)).is_ok(),
+                twin.id != newer_twin,
+                "{}: only the older of the tied pair was deleted",
+                harness.name
+            );
+        }
+        for row in [&at_cutoff, &newest, &only, &after_it] {
+            assert!(
+                call!(harness, bot_arena_tickets_insert(row)).is_err(),
+                "{}: {} stays",
+                harness.name,
+                row.id
+            );
+        }
+        // Put back as they were, so they go again; nothing else is left to take.
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged { tickets: 4, addresses: 0 },
+            "{}: the ticket at the cutoff keeps its hash",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff)),
+            ArenaTicketsPurged::default(),
+            "{}: a second pass takes nothing",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_arena_tickets_purge(cutoff + 1)),
+            ArenaTicketsPurged { tickets: 1, addresses: 0 },
+            "{}: past the cutoff the ticket closed at it goes",
+            harness.name
+        );
+    }
+
     both_stores!(
+        r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket,
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
         r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
@@ -16263,6 +16403,75 @@ mod r7862000_bot_people {
         assert_eq!(latest.ticket_id, second, "{}: the newest ticket's", harness.name);
     }
 
+    async fn r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms(harness: &StoreHarness) {
+        let people = active_profiles::<7>(harness).await;
+        let token = id();
+        q!(harness, bot_tokens_insert(&token_row(&token, &people[0].id, "runner", None)));
+        let cutoff = harness.now();
+        let old = cutoff - 9_000;
+        let tickets: Vec<Ticket> = people
+            .iter()
+            .enumerate()
+            .map(|(n, person)| {
+                from(json!({
+                    "id": id(),
+                    "profileId": person.id,
+                    "rating": 1000,
+                    "mode": "random",
+                    "deck": [],
+                    "portrait": null,
+                    "trio": null,
+                    "catalogVersion": harness.catalog_version,
+                    // The last two enqueued at the cutoff.
+                    "enqueuedAt": if n >= 5 { cutoff } else { old },
+                    "status": "open",
+                    "matchId": null,
+                }))
+            })
+            .collect();
+        let terms: Vec<QueueTerms> = tickets
+            .iter()
+            .enumerate()
+            .map(|(n, ticket)| QueueTerms {
+                ticket_id: ticket.id.clone(),
+                ranked: n % 2 == 0,
+                token_id: (n % 2 == 1).then(|| token.clone()),
+                // One with no address: nothing to clear.
+                ip_hash: (n != 3).then(|| "ip-a".to_string()),
+            })
+            .collect();
+        for (ticket, row) in tickets.iter().zip(&terms) {
+            q!(harness, tickets_insert(ticket));
+            q!(harness, queue_terms_insert(row));
+        }
+        // 0 and 1 claimed, 2 and 3 cancelled, 4 still waiting, 5 and 6 claimed at the cutoff.
+        for (first, second) in [(0, 1), (5, 6)] {
+            let match_id = id();
+            let claimed =
+                q!(harness, tickets_claim_pair(&tickets[first].id, &tickets[second].id, &match_id, cutoff));
+            assert!(claimed, "{}", harness.name);
+            q!(
+                harness,
+                matches_create(&match_row(&match_id, &people[first].id, &people[second].id, harness, cutoff))
+            );
+        }
+        for n in [2, 3] {
+            q!(harness, tickets_cancel(&tickets[n].id, cutoff));
+        }
+
+        assert_eq!(q!(harness, queue_terms_forget_addresses(cutoff)), 3, "{}", harness.name);
+        let ids: Vec<String> = tickets.iter().map(|ticket| ticket.id.clone()).collect();
+        let mut held = q!(harness, queue_terms_of(&ids));
+        let mut expected = terms.clone();
+        for row in &mut expected[..4] {
+            row.ip_hash = None;
+        }
+        held.sort_by(|a, b| a.ticket_id.cmp(&b.ticket_id));
+        expected.sort_by(|a, b| a.ticket_id.cmp(&b.ticket_id));
+        assert_eq!(held, expected, "{}: only the hash of an old closed ticket goes", harness.name);
+        assert_eq!(q!(harness, queue_terms_forget_addresses(cutoff)), 0, "{}", harness.name);
+    }
+
     async fn r7862004_a_tokens_ladder_rows_and_standings(harness: &StoreHarness) {
         let [owner, other] = active_profiles::<2>(harness).await;
         let (live, revoked) = (id(), id());
@@ -16378,6 +16587,7 @@ mod r7862000_bot_people {
 
     both_stores!(
         r7862009_seat_bindings_and_ticket_terms_round_trip,
+        r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
         r7862007_one_report_per_match_and_reporter_and_its_objection,
         r7862008_a_challenges_token,
@@ -16385,14 +16595,15 @@ mod r7862000_bot_people {
 }
 
 mod r8356000_puzzles {
-    //! SPEC §17.8-§17.10 (migrations 0124, 0125): the puzzles, their attempts and each player's row, through
+    //! SPEC §17.8-§17.11 (migrations 0124 to 0126): the puzzles, their attempts and each player's row, through
     //! both stores: the pick, the buckets, one rated and one counted attempt, the cascade with a profile, and
     //! the Daily puzzle's slot and its account's day.
 
     use super::*;
     use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
+    use jackioh_server::puzzles::rush::{RushKind, RushRun};
     use jackioh_server::puzzles::{
-        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
+        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
     };
 
     fn puzzle(id: &str, tier: Tier, rating: f64) -> PuzzleRow {
@@ -16658,7 +16869,135 @@ mod r8356000_puzzles {
         assert!(q!(harness, puzzles_get("d-1")).is_some(), "{}: the puzzle stays", harness.name);
     }
 
+    fn rush(profile_id: &str, puzzles: &[&str]) -> RushRun {
+        RushRun {
+            id: id(),
+            profile_id: profile_id.to_string(),
+            rush: RushKind::Mixed,
+            battle: None,
+            seed: "rush-seed".to_string(),
+            started_at: 1_000,
+            deadline: 301_000,
+            puzzles: puzzles.iter().map(|id| (*id).to_string()).collect(),
+            served_at: 1_000,
+            score: 0,
+            strikes: 0,
+            finished_at: None,
+        }
+    }
+
+    async fn r8358000_rush_candidates(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            puzzle("r-easy", Tier::Easy, 410.5),
+            puzzle("r-hard", Tier::Hard, 1700.0),
+            puzzle("r-missed", Tier::Easy, 420.0),
+            puzzle("r-seen", Tier::Easy, 430.0),
+            puzzle("r-retired", Tier::Easy, 440.0),
+            daily("r-daily", "2026-12-20", Tier::Easy),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        q!(harness, puzzles_retire("r-retired", 30, "rules_changed"));
+        for held in ["r-missed", "r-seen", "r-seen"] {
+            q!(harness, puzzle_attempts_insert(&attempt(&p1.id, held, false, false)));
+        }
+        q!(harness, puzzle_attempts_mark_seen(&p1.id, "r-seen"));
+        let of = async |profile: &str| -> Vec<(String, f64, bool)> {
+            q!(harness, rush_candidates(profile))
+                .into_iter()
+                .map(|found| (found.id, found.rating, found.attempted))
+                .collect()
+        };
+        let row = |id: &str, rating: f64, attempted: bool| (id.to_string(), rating, attempted);
+        assert_eq!(
+            of(&p1.id).await,
+            [row("r-easy", 410.5, false), row("r-hard", 1700.0, false), row("r-missed", 420.0, true)],
+            "{}",
+            harness.name
+        );
+        assert_eq!(of(&p2.id).await.len(), 4, "{}: another account's attempts are its own", harness.name);
+    }
+
+    async fn r8358001_one_open_solo_run_per_account(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let mut first = rush(&p1.id, &["r-1"]);
+        q!(harness, rush_insert(&first));
+        assert_eq!(q!(harness, rush_get(&first.id, false)), Some(first.clone()), "{}", harness.name);
+        assert_eq!(q!(harness, rush_get(&id(), true)), None, "{}", harness.name);
+        assert!(call!(harness, rush_insert(&rush(&p1.id, &["r-1"]))).is_err(), "{}", harness.name);
+        let battle = RushRun { battle: Some(id()), started_at: 2_000, ..rush(&p1.id, &["r-1"]) };
+        q!(harness, rush_insert(&battle));
+        q!(harness, rush_insert(&rush(&p2.id, &["r-1"])));
+        assert_eq!(q!(harness, rush_open(&p1.id)), [first.clone(), battle.clone()], "{}", harness.name);
+        // More answers than puzzles dealt is refused.
+        first.score = 2;
+        assert!(call!(harness, rush_put(&first)).is_err(), "{}", harness.name);
+        first.puzzles = vec!["r-1".to_string(), "r-2".to_string(), "r-3".to_string()];
+        first.strikes = 1;
+        first.served_at = 9_000;
+        q!(harness, rush_put(&first));
+        assert_eq!(q!(harness, rush_get(&first.id, true)), Some(first.clone()), "{}", harness.name);
+        assert!(q!(harness, rush_due(301_000)).is_empty(), "{}", harness.name);
+        assert_eq!(q!(harness, rush_due(301_001)).len(), 3, "{}", harness.name);
+        first.finished_at = Some(301_000);
+        q!(harness, rush_put(&first));
+        assert_eq!(q!(harness, rush_open(&p1.id)), [battle], "{}", harness.name);
+        assert!(!q!(harness, rush_due(301_001)).contains(&(first.id.clone(), p1.id.clone())));
+        q!(harness, rush_insert(&rush(&p1.id, &["r-1"])));
+    }
+
+    async fn r8358002_a_runs_counted_solves_by_tier(harness: &StoreHarness) {
+        let [p1] = active_profiles::<1>(harness).await;
+        let run = rush(&p1.id, &["c-1", "c-2", "c-3", "c-4"]);
+        q!(harness, rush_insert(&run));
+        assert_eq!(q!(harness, rush_solves(&run.id)), TierCounts::default(), "{}", harness.name);
+        for (held, tier, counted, own) in [
+            ("c-1", Tier::Easy, true, true),
+            ("c-2", Tier::Easy, true, true),
+            ("c-3", Tier::Hard, true, true),
+            ("c-4", Tier::Medium, false, true),
+            ("c-5", Tier::Medium, true, false),
+        ] {
+            assert!(q!(harness, puzzles_insert(&puzzle(held, tier, 900.0))), "{}", harness.name);
+            let row = AttemptRow {
+                mode: AttemptMode::Rush,
+                rush_run: own.then(|| run.id.clone()),
+                ..attempt(&p1.id, held, false, counted)
+            };
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        assert_eq!(
+            q!(harness, rush_solves(&run.id)),
+            TierCounts { easy: 2, medium: 0, hard: 1 },
+            "{}",
+            harness.name
+        );
+        let stray = AttemptRow { rush_run: Some(id()), ..attempt(&p1.id, "c-4", false, false) };
+        assert!(call!(harness, puzzle_attempts_insert(&stray)).is_err(), "{}: no such run", harness.name);
+    }
+
+    async fn r8358002_account_deletion_drops_rush_runs(harness: &StoreHarness) {
+        let [gone, stays] = active_profiles::<2>(harness).await;
+        assert!(q!(harness, puzzles_insert(&puzzle("x-1", Tier::Easy, 900.0))));
+        let [mine, theirs] = [rush(&gone.id, &["x-1"]), rush(&stays.id, &["x-1"])];
+        for run in [&mine, &theirs] {
+            q!(harness, rush_insert(run));
+            let row =
+                AttemptRow { rush_run: Some(run.id.clone()), ..attempt(&run.profile_id, "x-1", false, true) };
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert_eq!(q!(harness, rush_get(&mine.id, false)), None, "{}", harness.name);
+        assert_eq!(q!(harness, rush_get(&theirs.id, false)), Some(theirs), "{}", harness.name);
+        assert_eq!(q!(harness, puzzle_attempts_of(&stays.id)).len(), 1, "{}", harness.name);
+    }
+
     both_stores!(
+        r8358000_rush_candidates,
+        r8358001_one_open_solo_run_per_account,
+        r8358002_a_runs_counted_solves_by_tier,
+        r8358002_account_deletion_drops_rush_runs,
         r8356000_pick_skips_attempted_and_retired,
         r8356003_bucket_counts,
         r8356001_one_rated_attempt_per_account_and_puzzle,

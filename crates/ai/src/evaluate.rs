@@ -26,32 +26,33 @@ use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::revealed_hand::hand_card_revealed_to;
 use jackioh_engine::state::GrantOn;
 use jackioh_engine::{
-    ActionBody, AltWinCondition, AttackHealth, AttackTarget, CardDef, CardInstance, CardType, CastOptions,
-    CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent, GameEventType, GameState,
-    Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry, ModifierKind, NumberedKey,
-    PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId, PlayerState, Position, Rng, Row,
-    SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
-    TurnLog, UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of,
-    acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction, attack_targets,
-    attacks_per_turn, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
-    cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing,
-    damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life,
-    exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of,
-    freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of,
-    hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card,
-    is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
-    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after,
-    legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
-    outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
-    pile_at, plague_on, playable_from_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
-    reset_instance, script_of, scripts_for, settle, slots_of, starship_pieces_of, start_slumber_on_field,
-    stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move,
-    takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
-    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    ActionBody, AltWinCondition, AttackHealth, AttackTarget, AuraTable, CardDef, CardInstance, CardType,
+    CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
+    GameEventType, GameState, Grant, HasHook, HookArgs, HookName, Keyword, KeywordKind, ModifierExpiry,
+    ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase, PlayerId,
+    PlayerState, Position, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag,
+    TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
+    active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
+    attack_restriction_in, attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals,
+    brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card,
+    converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or,
+    effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
+    first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
+    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep,
+    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
+    is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
+    lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
+    modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
+    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_from_graveyard,
+    printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
+    slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
+    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in, toxic_on,
+    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
+    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of};
+use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_view};
 use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
@@ -65,7 +66,7 @@ use crate::config::{
     AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
     AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
-use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
+use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::HIDDEN_DEF_ID;
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
@@ -282,13 +283,14 @@ pub(crate) fn crumbles_before_swing(
 /// unspent Reborn's body is back summoning sick (R83) after a Toxic kill, so out unless it has Charge (or
 /// Rush, `at_hero` false); after a Burn kill it swings. A Fragile unit falls to a tick of 1+ (R5236010).
 pub(crate) fn afflicted_before_swing(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     unit: &CardInstance,
     view: &UnitView,
     on_turn_swings: bool,
     at_hero: bool,
     w: &EvalWeights,
 ) -> bool {
+    let state = auras.state();
     let burn = if burns_this_turn(state, unit) {
         burn_on(unit)
     } else {
@@ -318,7 +320,7 @@ pub(crate) fn afflicted_before_swing(
     if tick_destroys(view, burned) {
         return false;
     }
-    let (_, body) = reborn_return(state, unit, w);
+    let (_, body) = reborn_return_in(auras, unit, w);
     !(has_keyword(&body.keywords, KeywordKind::Charge)
         || (!at_hero && has_keyword(&body.keywords, KeywordKind::Rush)))
 }
@@ -694,9 +696,15 @@ fn stay_firings(
 /// R7319000: the turns the game is expected to run on, at least one: the fewer of the turns each hero lasts
 /// at the other board's `face_threat` and each player's half of the turns the cap leaves (§2.5).
 pub fn expected_turns_left(state: &GameState) -> i32 {
+    expected_turns_left_in(&AuraTable::with_units(state))
+}
+
+/// `expected_turns_left` through one evaluation's `AuraTable`.
+fn expected_turns_left_in(auras: &AuraTable<'_>) -> i32 {
+    let state = auras.state();
     let mut turns = (TURN_CAP_PLAYER_TURNS - state.turn).max(0) / 2;
     for player in PLAYER_IDS {
-        let threat = face_threat(state, player.opponent());
+        let threat = face_threat_from(auras, player.opponent(), &AI_EVAL, false);
         if threat > 0 {
             let life = (effective_life(state, player) + hero_armor_of(state, player)).max(1);
             turns = turns.min((life + threat - 1) / threat);
@@ -1140,7 +1148,13 @@ fn burning_at(burn: i32, tick: i32) -> i32 {
 /// (R4648000), inside its Brittle and Burn/Toxic shares (R3822000); then its Death (R2424000) and one
 /// turn-hook firing (R2565000).
 pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    let view = unit_view(state, unit);
+    unit_worth_in(&AuraTable::per_read(state), unit, w, prices)
+}
+
+/// `unit_worth` through one evaluation's `AuraTable`.
+fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
+    let state = auras.state();
+    let view = auras.read(unit);
     let weights = &w.keyword;
     let mut value = w.health * f64::from(view.health) + w.armor_point * f64::from(view.armor);
     let swings = can_swing(state, unit, &view, w);
@@ -1159,7 +1173,7 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
             * w.attack
             * f64::from(view.attack)
             * share
-            * crit_expected_share(crit_odds(state, unit));
+            * crit_expected_share(crit_odds_in(state, unit, &view.keywords));
     }
     value = with_keywords(value, &view.keywords, view.health, w);
     // R6714000: Cleave by what its splash can meet, once however often the view lists it.
@@ -1169,7 +1183,7 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
             .iter()
             .filter(|keyword| keyword.kind() == KeywordKind::Cleave)
             .count();
-        value += cleave_price(state, unit, swings, w) - weights.cleave * listed as f64;
+        value += cleave_price(auras, unit, &view.keywords, swings, w) - weights.cleave * listed as f64;
     }
     // §4.1: Defense Position's Taunt and Armor +1 are worth the damage they soak, which `face_threat` and the
     // reply count, so only `positionGrants` here. `defenseOwnTauntKept` keeps a unit's own Taunt in full and
@@ -1218,15 +1232,22 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
 
 /// R6714000: a unit's Cleave by the most neighbours its splash meets on an opposing Unit it may attack; none
 /// when it cannot swing or its Cleave lapses. Never `trade_value`, which reads `unit_worth`.
-fn cleave_price(state: &GameState, unit: &CardInstance, swings: bool, w: &EvalWeights) -> f64 {
-    if !swings || cleave_lapses(state, unit) {
+fn cleave_price(
+    auras: &AuraTable<'_>,
+    unit: &CardInstance,
+    keywords: &[Keyword],
+    swings: bool,
+    w: &EvalWeights,
+) -> f64 {
+    let state = auras.state();
+    if !swings || cleave_lapses(auras, unit) {
         return 0.0;
     }
     let meets = active_units_of(state, unit.controller.opponent())
         .into_iter()
         .filter(|target| {
-            attack_restriction(
-                state,
+            attack_restriction_in(
+                auras,
                 unit,
                 &DamageTarget::Unit {
                     instance: (*target).clone(),
@@ -1234,7 +1255,7 @@ fn cleave_price(state: &GameState, unit: &CardInstance, swings: bool, w: &EvalWe
             )
             .is_ok()
         })
-        .map(|target| cleaved_neighbours_with(state, unit, target, w.giga_cleave_read).len())
+        .map(|target| cleaved_neighbours_in(state, keywords, target, w.giga_cleave_read).len())
         .max()
         .unwrap_or(0);
     w.keyword.cleave * (AI_CLEAVE_BASE_SHARE + AI_CLEAVE_NEIGHBOUR_SHARE * meets as f64)
@@ -1242,7 +1263,8 @@ fn cleave_price(state: &GameState, unit: &CardInstance, swings: bool, w: &EvalWe
 
 /// R6714000: whether `unit`'s Cleave is gone by its controller's next turn start: its view lacks Cleave
 /// without this turn's buff (R4587000) and the timed grants spent by then (R5237001).
-fn cleave_lapses(state: &GameState, unit: &CardInstance) -> bool {
+fn cleave_lapses(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
+    let state = auras.state();
     let cleaves = |keywords: &[Keyword]| has_keyword(keywords, KeywordKind::Cleave);
     let this_turn = turn_buff_of(state, unit).is_some_and(|buff| cleaves(&buff.keywords));
     let timed = timed_buffs_of(state, unit)
@@ -1260,7 +1282,7 @@ fn cleave_lapses(state: &GameState, unit: &CardInstance) -> bool {
             state.players[buff.player].turns_started + starts_by(buff.player) < buff.until_turns_started
         });
     }
-    !cleaves(&unit_view(state, &kept).keywords)
+    !cleaves(&auras.read(&kept).keywords)
 }
 
 /// B3.4, R65: the crystals the card's own `costMod` moves its cost by (floored at 0): +1 for a Degrade's, −1
@@ -1792,7 +1814,8 @@ pub fn coming_mana(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
 /// R437: the `unit_worth` of each enemy unit `player`'s delayed effects mark, once (a `redact`-dropped entry
 /// counts nothing, R185). Not: a mark on a hand card (R1141), backrow card or own unit, an unmarked effect
 /// (countdowns are `reply_score`'s), or a delayed destroy on a unit Indestructible now (R46).
-fn marked_enemy_worth(state: &GameState, player: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
+fn marked_enemy_worth(auras: &AuraTable<'_>, player: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
+    let state = auras.state();
     let Some(marks) = &state.marks else {
         return 0.0;
     };
@@ -1811,12 +1834,12 @@ fn marked_enemy_worth(state: &GameState, player: PlayerId, w: &EvalWeights, pric
             continue;
         }
         if let Some(unit) = enemy.iter().find(|unit| unit.id == mark.instance_id) {
-            if entry.resume.hook == DELAYED_DESTROY_HOOK && unit_has(state, unit, KeywordKind::Indestructible)
+            if entry.resume.hook == DELAYED_DESTROY_HOOK && auras.unit_has(unit, KeywordKind::Indestructible)
             {
                 continue;
             }
             counted.push(mark.instance_id.as_str());
-            worth += unit_worth(state, unit, w, prices);
+            worth += unit_worth_in(auras, unit, w, prices);
         }
     }
     worth
@@ -1970,12 +1993,13 @@ fn alt_win_in_reach(state: &GameState, player: PlayerId, w: &EvalWeights) -> boo
 /// `dormant_share` of `unit_worth`, every other at `dormant_card` (the enemy's unit piles and every backrow
 /// pile show only a count, R447).
 fn dormant_worth(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     player: PlayerId,
     seat: PlayerId,
     w: &EvalWeights,
     prices: &Prices,
 ) -> f64 {
+    let state = auras.state();
     let side = &state.players[player];
     let beneath = side.units.iter().flatten().flat_map(|pile| pile.iter().skip(1));
     let buried = side.backrow_piles.iter().flatten().map(Vec::len).sum::<usize>();
@@ -1983,7 +2007,7 @@ fn dormant_worth(
         beneath.count() as f64 * w.dormant_card
     } else if w.dormant_share != 0.0 {
         beneath
-            .map(|card| w.dormant_share * unit_worth(state, card, w, prices))
+            .map(|card| w.dormant_share * unit_worth_in(auras, card, w, prices))
             .sum::<f64>()
     } else {
         0.0
@@ -2003,12 +2027,13 @@ fn slumber_share(slumber: &Slumber, w: &EvalWeights) -> f64 {
 /// R2380000: a Dormant card on the field (§6.1, R1839000): the awake card's `unit_worth` plus `awaken` of its
 /// wake trigger (R3064000), at `slumber_share`. Status and countdown are public (R185): enemies price alike.
 fn slumber_worth(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     unit: &CardInstance,
     slumber: &Slumber,
     w: &EvalWeights,
     prices: &Prices,
 ) -> f64 {
+    let state = auras.state();
     let share = slumber_share(slumber, w);
     if share == 0.0 {
         return 0.0;
@@ -2024,7 +2049,7 @@ fn slumber_worth(
     } else {
         0.0
     };
-    share * (unit_worth(state, &awake, w, prices) + w.awaken * awaken_price(state, unit, w, prices))
+    share * (unit_worth_in(auras, &awake, w, prices) + w.awaken * awaken_price(state, unit, w, prices))
         + w.turn_hook * yard_price(state, unit, w, prices)
         + waking
 }
@@ -2137,16 +2162,18 @@ fn soaked(left: &mut i32, hit: i32) -> i32 {
 }
 
 /// §4.4 steps 2 to 3b for `by`'s strike of `hit` on `me`: less `armor` unless it pierces (R346), within
-/// `me`'s own cap (R2179005), less what `pool` soaks of it (R4064000).
+/// `me`'s own cap (R2179005), less what `pool` soaks of it (R4064000). `by_keywords` are `by`'s, through the
+/// layers.
 fn struck(
     state: &GameState,
     me: &CardInstance,
     armor: i32,
     by: &CardInstance,
+    by_keywords: &[Keyword],
     hit: i32,
     mut pool: i32,
 ) -> i32 {
-    let dealt = if strike_pierces(state, by) {
+    let dealt = if strike_pierces_in(state, by, by_keywords) {
         hit
     } else {
         (hit - armor).max(0)
@@ -2198,19 +2225,26 @@ fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -
 /// infinite mana its field will give (R5413000), hand (an enemy's by size at `opponent_hand_cost`, less its
 /// Nerfs, R5246000; with `seen_hand_read` its seen cards by face, R7599000),
 /// graveyard plays, library (size, plus the seat's own marks, R5455000) and fatigue draws taken.
-fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
+fn material(
+    auras: &AuraTable<'_>,
+    player: PlayerId,
+    seat: PlayerId,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    let state = auras.state();
     let side = &state.players[player];
     let mut value = 0.0;
     for unit in units_on_field_of(state, player) {
         value += match &unit.slumber {
-            None => unit_worth(state, unit, w, prices),
-            Some(slumber) => slumber_worth(state, unit, slumber, w, prices),
+            None => unit_worth_in(auras, unit, w, prices),
+            Some(slumber) => slumber_worth(auras, unit, slumber, w, prices),
         };
     }
-    value += dormant_worth(state, player, seat, w, prices);
+    value += dormant_worth(auras, player, seat, w, prices);
     // R7980000: the hits its Units survive under its hit cap.
     if w.hit_cap_hit != 0.0 {
-        value += w.hit_cap_hit * f64::from(crate::defense_items::capped_hits(state, player));
+        value += w.hit_cap_hit * f64::from(crate::defense_items::capped_hits_in(auras, player));
     }
 
     // R1224: a debt is coming turns' mana spent early, so it counts against the side that owes it.
@@ -2232,7 +2266,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
         value += w.market_credit * f64::from(side.market_credits.unwrap_or(0));
     }
     if w.marked_share != 0.0 {
-        value += w.marked_share * marked_enemy_worth(state, player, w, prices);
+        value += w.marked_share * marked_enemy_worth(auras, player, w, prices);
     }
     // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
     value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
@@ -2242,7 +2276,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     }
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
-        let turns = prices.stay_turns.unwrap_or_else(|| expected_turns_left(state));
+        let turns = prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
         value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
     }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
@@ -2290,7 +2324,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 value += kept * trap_reveal_worth(state, seat, card, w, prices);
                 // B3.1: a Unit in waiting (`unit_worth` brings its own Brittle share), with stats (R2280000).
                 if w.animated_share != 0.0 && animated_with_stats(state, card).is_some() {
-                    value += w.animated_share * unit_worth(state, card, w, prices);
+                    value += w.animated_share * unit_worth_in(auras, card, w, prices);
                 } else {
                     // R7983000: its Spell Damage, inside its Brittle share.
                     if w.spell_damage != 0.0 {
@@ -2472,13 +2506,14 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 /// hero. `w.kept_sick_read`: a unit its own text keeps summoning sick lands nothing on a hero without Charge
 /// (R5745000).
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
-    face_threat_from(state, attacker, w, false)
+    face_threat_from(&AuraTable::with_units(state), attacker, w, false)
 }
 
 /// `face_threat_with`, `on_turn_swings` saying whether the player on turn still has this turn's attacks to
 /// come (R3793000; `evaluate_priced` reads it off `NextSwing`). With `w.frozen_sick_before_swing` this turn's
 /// refusals then apply (R4170000).
-fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_turn_swings: bool) -> i32 {
+fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, on_turn_swings: bool) -> i32 {
+    let state = auras.state();
     let mut attacks: Vec<(&CardInstance, i32, bool)> = Vec::new();
     // R1849005: while The Gauntlet acts, `attack_restriction` bars a Unit in its lanes from the hero;
     // asked of a unit only then (`active_units_of` and `can_swing` drop the rest).
@@ -2491,10 +2526,11 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
     // R4170000: and then the engine's refusals of this turn apply to them.
     let refused_now = w.frozen_sick_before_swing && swings_now;
     for unit in active_units_of(state, attacker) {
-        let view = unit_view(state, unit);
+        let view = auras.read(unit);
         let ready = view.position == Position::Atk || (w.deft_defense_attacks && deft_in_defense(&view));
         // R5865500: a sure crit's double; a chance crit counts none.
-        let attack = crit_strike(state, unit, swing_attack(state, unit, &view, swings_now, w));
+        let swing = swing_attack(auras, unit, &view, swings_now, w);
+        let attack = crit_strike_in(state, unit, &view.keywords, swing);
         if attack <= 0 || !ready {
             continue;
         }
@@ -2507,7 +2543,7 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
         }
         // R4065000: nor does one the first tick of its own Burn and Toxic destroys first.
         if w.affliction_kills_before_swing
-            && afflicted_before_swing(state, unit, &view, on_turn_swings, true, w)
+            && afflicted_before_swing(auras, unit, &view, on_turn_swings, true, w)
         {
             continue;
         }
@@ -2526,28 +2562,29 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
             w.static_attack_flags_read && flags_of(state, unit).attacks_only_across == Some(true);
         let may_hit_hero = !sick_off_hero
             && !kept_sick_off_hero
-            && (!(gauntlet || across_only) || attack_restriction(state, unit, &hero).is_ok());
-        for _ in 0..attacks_per_turn(state, unit) {
+            && (!(gauntlet || across_only) || attack_restriction_in(auras, unit, &hero).is_ok());
+        for _ in 0..attacks_per_turn_in(auras, unit) {
             attacks.push((unit, attack, may_hit_hero));
         }
     }
-    damage_past_taunts_from(state, attacker.opponent(), &attacks, w, swings_now)
+    damage_past_taunts_from(auras, attacker.opponent(), &attacks, w, swings_now)
 }
 
 /// R7203001, R7203005: the Attack `unit` swings with next, its Burn's given back if it ticks first.
 fn swing_attack(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     unit: &CardInstance,
     view: &UnitView,
     swings_now: bool,
     w: &EvalWeights,
 ) -> i32 {
+    let state = auras.state();
     if swings_now || !w.affliction_kills_before_swing || burn_on(unit) == 0 || !burns_this_turn(state, unit) {
         return view.attack;
     }
     let mut unburned = unit.clone();
     unburned.counters.burn = None;
-    unit_view(state, &unburned).attack
+    auras.read(&unburned).attack
 }
 
 /// §4.5 step 4: a Reborn unit comes back at 1 health.
@@ -2584,8 +2621,7 @@ struct AttackerStand {
 }
 
 impl AttackerStand {
-    fn of(state: &GameState, attacker: &CardInstance) -> Self {
-        let view = unit_view(state, attacker);
+    fn of(view: &UnitView) -> Self {
         Self {
             shield: has_keyword(&view.keywords, KeywordKind::DivineShield),
             health: view.health,
@@ -2626,27 +2662,27 @@ pub fn damage_past_taunts_with(
     attacks: &[(&CardInstance, i32, bool)],
     w: &EvalWeights,
 ) -> i32 {
-    damage_past_taunts_from(state, defender, attacks, w, true)
+    damage_past_taunts_from(&AuraTable::with_units(state), defender, attacks, w, true)
 }
 
 /// `damage_past_taunts_with`, `swings_now` saying whether the attacks are this turn's: when not, each side
 /// whose turn starts before they land meets them with its damage pools refilled (R4064000, `WalkPools`).
 fn damage_past_taunts_from(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     defender: PlayerId,
     attacks: &[(&CardInstance, i32, bool)],
     w: &EvalWeights,
     swings_now: bool,
 ) -> i32 {
-    let pools = WalkPools::of(state, defender, swings_now, w);
+    let pools = WalkPools::of(auras.state(), defender, swings_now, w);
     let (mut best, breaker_behind, cleave_behind) =
-        soak_past_taunts(state, defender, attacks, w, WalkOrder::Ascending, pools);
+        soak_past_taunts(auras, defender, attacks, w, WalkOrder::Ascending, pools);
     if breaker_behind {
-        best = best.max(soak_past_taunts(state, defender, attacks, w, WalkOrder::BreakerFirst, pools).0);
+        best = best.max(soak_past_taunts(auras, defender, attacks, w, WalkOrder::BreakerFirst, pools).0);
     }
     // R4257000: with `w.giga_cleave_read` only, so `cleave_behind` is false without it.
     if cleave_behind {
-        best = best.max(soak_past_taunts(state, defender, attacks, w, WalkOrder::CleaveFirst, pools).0);
+        best = best.max(soak_past_taunts(auras, defender, attacks, w, WalkOrder::CleaveFirst, pools).0);
     }
     best
 }
@@ -2730,21 +2766,23 @@ enum WalkOrder {
 /// behind a smaller attacker, or a lone Cleave breaker splashing a later Taunt through a GIGA behind another
 /// (`first_giga_splash_breaker`).
 fn soak_past_taunts(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     defender: PlayerId,
     attacks: &[(&CardInstance, i32, bool)],
     w: &EvalWeights,
     order: WalkOrder,
     pools: WalkPools,
 ) -> (i32, bool, bool) {
+    let state = auras.state();
     let mut breaker_behind = false;
     let mut cleave_behind = false;
     let mut free: Vec<(&CardInstance, i32, bool)> = attacks.to_vec();
     free.sort_by_key(|(_, attack, may_hit_hero)| (*may_hit_hero, *attack));
     let mut stands: Vec<TauntStand> = active_units_of(state, defender)
         .into_iter()
-        .map(|unit| TauntStand::of(unit.clone(), unit_view(state, unit)))
-        .filter(|stand| has_keyword(&stand.view.keywords, KeywordKind::Taunt))
+        .map(|unit| (unit, auras.read(unit)))
+        .filter(|(_, view)| has_keyword(&view.keywords, KeywordKind::Taunt))
+        .map(|(unit, view)| TauntStand::of(unit.clone(), view.into_owned()))
         .collect();
     stands.sort_by_key(|stand| stand.view.health + stand.view.armor);
 
@@ -2768,12 +2806,12 @@ fn soak_past_taunts(
         // R3560007: an attacker that Ignores Taunt is bound by no Taunt (§4.2 step 3 skips it).
         let (mut bound, mut unbound): (Vec<_>, Vec<_>) = free.into_iter().partition(|(attacker, _, _)| {
             !(w.static_attack_flags_read && flags_of(state, attacker).ignores_taunt == Some(true))
-                && attack_restriction(state, attacker, &target).is_ok()
+                && attack_restriction_in(auras, attacker, &target).is_ok()
         });
         // R3937000: the smallest attacker that destroys this Taunt alone, when a smaller one comes first.
         if w.best_attack_order_past_taunts
             && let Some(at) = bound.iter().position(|(attacker, attack, _)| {
-                breaks_alone(state, attacker, *attack, &stands[i], pool, &pools, w)
+                breaks_alone(auras, attacker, *attack, &stands[i], pool, &pools, w)
             })
             && at > 0
         {
@@ -2788,7 +2826,7 @@ fn soak_past_taunts(
         if w.giga_cleave_read
             && stands[i..].iter().any(|stand| is_giga(&stand.unit))
             && let Some(at) =
-                first_giga_splash_breaker(state, &bound, &stands[i], &stands[i + 1..], pool, &pools, w)
+                first_giga_splash_breaker(auras, &bound, &stands[i], &stands[i + 1..], pool, &pools, w)
             && at > 0
         {
             if order == WalkOrder::CleaveFirst {
@@ -2813,15 +2851,16 @@ fn soak_past_taunts(
                 continue;
             }
             let met = standing.get(attacker.id.as_str());
-            if falls_to_first_strike(state, attacker, &stands[i].unit, &stands[i].view, met, &pools, w) {
+            if falls_to_first_strike(auras, attacker, &stands[i].unit, &stands[i].view, met, &pools, w) {
                 if w.best_attack_order_past_taunts {
                     stopped.push((attacker, attack, may_hit_hero));
                 }
                 continue;
             }
-            let keywords = unit_view(state, attacker).keywords;
+            let mine = auras.read(attacker);
+            let keywords = &mine.keywords;
             let exiling = exiles_what_it_damages(state, attacker, w);
-            let pierce = strike_pierces(state, attacker);
+            let pierce = strike_pierces_in(state, attacker, keywords);
             // R4064001: a hit that Burns or is Toxic instead deals the Taunt nothing.
             let converts = pools.converts(state, attacker);
             // R3937000: a hit the Taunt's Armor would take whole waits, with no hit or splash yet, unless a
@@ -2854,21 +2893,21 @@ fn soak_past_taunts(
             let fells = dealt > 0
                 && !has_keyword(&stands[i].view.keywords, KeywordKind::Indestructible)
                 && (dealt >= stands[i].health
-                    || has_keyword(&keywords, KeywordKind::Poisonous)
+                    || has_keyword(keywords, KeywordKind::Poisonous)
                     || exiling
                     || fragile);
             let survives = !w.strike_back_survival_read
-                || !takes_strike_back(state, attacker, &stands[i].unit)
+                || !takes_strike_back_in(keywords, &stands[i].view.keywords)
                 || (fells
-                    && has_keyword(&keywords, KeywordKind::FirstStrike)
+                    && has_keyword(keywords, KeywordKind::FirstStrike)
                     && !has_keyword(&stands[i].view.keywords, KeywordKind::FirstStrike))
                 || strike_back_spares(
-                    state,
+                    auras,
                     attacker,
                     &stands[i],
                     standing
                         .entry(attacker.id.as_str())
-                        .or_insert_with(|| AttackerStand::of(state, attacker)),
+                        .or_insert_with(|| AttackerStand::of(&mine)),
                     &pools,
                     w,
                 );
@@ -2878,21 +2917,21 @@ fn soak_past_taunts(
                 && fells
                 && survives
                 && !exiling
-                && unit_has(state, attacker, KeywordKind::Frenzy)
+                && has_keyword(keywords, KeywordKind::Frenzy)
             {
                 frenzied = Some((attacker, attack, may_hit_hero));
             }
             // Step 9: what Trample lands beyond the Taunt's health is a hit on the hero (R63).
-            if has_keyword(&keywords, KeywordKind::Trample) && dealt > stands[i].health {
+            if has_keyword(keywords, KeywordKind::Trample) && dealt > stands[i].health {
                 let excess = hero.hit(state, dealt - stands[i].health, pierce);
                 total += soaked(&mut pool, excess);
             }
             // The splash is the attack's (R63), so it lands even when the hit is stopped. Only a later Taunt
             // binds; with `w.splash_trample_read` a unit binding nothing more takes it as the walk left it
             // (R4805000).
-            if has_keyword(&keywords, KeywordKind::Cleave) {
+            if has_keyword(keywords, KeywordKind::Cleave) {
                 // Combat-only bonuses stay out: the splash is Poisonous by its own keyword (`side_of`).
-                let mut from = side_of(state, attacker);
+                let mut from = side_of_view(state, attacker, mine.clone().into_owned());
                 from.converts = if pools.read {
                     converts_to(state, attacker)
                 } else {
@@ -2900,15 +2939,14 @@ fn soak_past_taunts(
                 };
                 // R4065001: an exiling splash by these weights' flag, not `side_of`'s `AI_EVAL`.
                 from.exiles = exiling;
-                let tramples = has_keyword(&keywords, KeywordKind::Trample);
-                for neighbour in cleaved_neighbours_with(state, attacker, &stands[i].unit, w.giga_cleave_read)
-                {
+                let tramples = has_keyword(keywords, KeywordKind::Trample);
+                for neighbour in cleaved_neighbours_in(state, keywords, &stands[i].unit, w.giga_cleave_read) {
                     let at = stands.iter().position(|stand| stand.unit.id == neighbour.id);
                     let Some(j) = at.filter(|&j| j > i) else {
                         if w.splash_trample_read && at != Some(i) {
                             let met = bystanders.entry(neighbour.id.clone()).or_insert_with(|| {
                                 Some(at.map_or_else(
-                                    || TauntStand::of(neighbour.clone(), unit_view(state, &neighbour)),
+                                    || TauntStand::of(neighbour.clone(), auras.unit_view(&neighbour)),
                                     |j| stands[j].clone(),
                                 ))
                             });
@@ -2917,7 +2955,7 @@ fn soak_past_taunts(
                                     splash_onto(state, &mut hero, &from, attack, tramples, stand, &mut pool);
                                 total += to_hero;
                                 if kills {
-                                    let left = left_behind(state, stand, exiling, w);
+                                    let left = left_behind(auras, stand, exiling, w);
                                     *met = left;
                                 }
                             }
@@ -2940,7 +2978,7 @@ fn soak_past_taunts(
                         // its body lacks Taunt, never if exiled (R1124); only later stands go, so `i` holds.
                         if !exiling
                             && has_keyword(&stands[j].view.keywords, KeywordKind::Reborn)
-                            && let Some((body, view)) = reborn_body(state, &stands[j].unit, w)
+                            && let Some((body, view)) = reborn_body(auras, &stands[j].unit, w)
                         {
                             stands[j] = TauntStand::of(body, view);
                         } else {
@@ -2948,7 +2986,7 @@ fn soak_past_taunts(
                             // R4805000: a later splash meets its body without Taunt, or nothing.
                             if w.splash_trample_read {
                                 bystanders
-                                    .insert(gone.unit.id.clone(), left_behind(state, &gone, exiling, w));
+                                    .insert(gone.unit.id.clone(), left_behind(auras, &gone, exiling, w));
                             }
                         }
                     }
@@ -2962,7 +3000,7 @@ fn soak_past_taunts(
                 continue;
             }
             // Step 7: Poisonous destroys with any damage, as any hit does a Fragile Taunt (R5236010).
-            poisoned = has_keyword(&keywords, KeywordKind::Poisonous) || fragile;
+            poisoned = has_keyword(keywords, KeywordKind::Poisonous) || fragile;
             // R1124, R4065001: an exiling hit removes it with any damage dealt.
             exiled = exiling;
             stands[i].health -= dealt;
@@ -2979,7 +3017,7 @@ fn soak_past_taunts(
                 .iter()
                 .filter(|(attacker, _, _)| attacker.id == entry.0.id)
                 .count();
-            let fresh = usize::try_from(attacks_per_turn(state, entry.0)).unwrap_or(0);
+            let fresh = usize::try_from(attacks_per_turn_in(auras, entry.0)).unwrap_or(0);
             unbound.extend(std::iter::repeat_n(entry, fresh.saturating_sub(left)));
         }
         unbound.sort_by_key(|(_, attack, may_hit_hero)| (*may_hit_hero, *attack));
@@ -2988,7 +3026,7 @@ fn soak_past_taunts(
         if (stands[i].health <= 0 || poisoned)
             && !exiled
             && has_keyword(&stands[i].view.keywords, KeywordKind::Reborn)
-            && let Some((body, view)) = reborn_body(state, &stands[i].unit, w)
+            && let Some((body, view)) = reborn_body(auras, &stands[i].unit, w)
         {
             stands[i] = TauntStand::of(body, view);
             continue;
@@ -2997,7 +3035,7 @@ fn soak_past_taunts(
         if w.splash_trample_read && (stands[i].health <= 0 || poisoned || exiled) {
             bystanders.insert(
                 stands[i].unit.id.clone(),
-                left_behind(state, &stands[i], exiled, w),
+                left_behind(auras, &stands[i], exiled, w),
             );
         }
         i += 1;
@@ -3009,7 +3047,7 @@ fn soak_past_taunts(
         if !may_hit_hero || struck_down(&standing, attacker) || pools.converts(state, attacker) {
             continue;
         }
-        let pierce = strike_pierces(state, attacker);
+        let pierce = strike_pierces_in(state, attacker, &auras.read(attacker).keywords);
         total += soaked(&mut pool, hero.hit(state, *hit, pierce));
     }
     (total, breaker_behind, cleave_behind)
@@ -3079,9 +3117,14 @@ fn splashed(state: &GameState, stand: &TauntStand, pool: i32) -> Side {
 
 /// R4805000: what a later Cleave splash meets of a unit the walk destroyed: its Reborn body (`reborn_return`,
 /// §4.5 step 4) unless it was exiled (R1124), else nothing.
-fn left_behind(state: &GameState, stand: &TauntStand, exiled: bool, w: &EvalWeights) -> Option<TauntStand> {
+fn left_behind(
+    auras: &AuraTable<'_>,
+    stand: &TauntStand,
+    exiled: bool,
+    w: &EvalWeights,
+) -> Option<TauntStand> {
     (!exiled && has_keyword(&stand.view.keywords, KeywordKind::Reborn)).then(|| {
-        let (body, view) = reborn_return(state, &stand.unit, w);
+        let (body, view) = reborn_return_in(auras, &stand.unit, w);
         TauntStand::of(body, view)
     })
 }
@@ -3092,7 +3135,7 @@ fn left_behind(state: &GameState, stand: &TauntStand, exiled: bool, w: &EvalWeig
 /// exiling by `w`'s flag (R4065001). With `pools.read`, a converting hit destroys nothing (R4064001); `pool`
 /// soaks first (R4064000).
 fn breaks_alone(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     attacker: &CardInstance,
     attack: i32,
     stand: &TauntStand,
@@ -3100,13 +3143,16 @@ fn breaks_alone(
     pools: &WalkPools,
     w: &EvalWeights,
 ) -> bool {
+    let state = auras.state();
     if stand.shield
         || pools.converts(state, attacker)
-        || falls_to_first_strike(state, attacker, &stand.unit, &stand.view, None, pools, w)
+        || falls_to_first_strike(auras, attacker, &stand.unit, &stand.view, None, pools, w)
     {
         return false;
     }
-    let dealt = dealt_to(state, attack, stand, strike_pierces(state, attacker));
+    let mine = auras.read(attacker);
+    let pierce = strike_pierces_in(state, attacker, &mine.keywords);
+    let dealt = dealt_to(state, attack, stand, pierce);
     let dealt = if has_keyword(&stand.view.keywords, KeywordKind::Indestructible) {
         dealt
     } else {
@@ -3114,15 +3160,15 @@ fn breaks_alone(
     };
     dealt > 0
         && (dealt >= stand.health
-            || has_keyword(&unit_view(state, attacker).keywords, KeywordKind::Poisonous)
+            || has_keyword(&mine.keywords, KeywordKind::Poisonous)
             || exiles_what_it_damages(state, attacker, w)
             || has_keyword(&stand.view.keywords, KeywordKind::Fragile))
 }
 
 /// R4257000: the index in `bound` of the first Cleave attacker that `breaks_alone` `stand` and whose splash
-/// (`cleaved_neighbours_with`, R3546001) meets a Taunt still to walk in `later`, `stand` or that Taunt GIGA.
+/// (`cleaved_neighbours_in`, R3546001) meets a Taunt still to walk in `later`, `stand` or that Taunt GIGA.
 fn first_giga_splash_breaker(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     bound: &[(&CardInstance, i32, bool)],
     stand: &TauntStand,
     later: &[TauntStand],
@@ -3131,14 +3177,14 @@ fn first_giga_splash_breaker(
     w: &EvalWeights,
 ) -> Option<usize> {
     bound.iter().position(|(attacker, attack, _)| {
-        cleaved_neighbours_with(state, attacker, &stand.unit, true)
+        cleaved_neighbours_in(auras.state(), &auras.read(attacker).keywords, &stand.unit, true)
             .iter()
             .any(|neighbour| {
                 later
                     .iter()
                     .any(|next| next.unit.id == neighbour.id && (is_giga(&stand.unit) || is_giga(&next.unit)))
             })
-            && breaks_alone(state, attacker, *attack, stand, pool, pools, w)
+            && breaks_alone(auras, attacker, *attack, stand, pool, pools, w)
     })
 }
 
@@ -3151,7 +3197,7 @@ fn first_giga_splash_breaker(
 /// converting Taunt destroys nothing (R4064001) and the attacker's whole pool meets the strike (R4064000).
 /// With a `standing` (R4402000) the attacker meets what earlier strikes back left.
 fn falls_to_first_strike(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     attacker: &CardInstance,
     taunt: &CardInstance,
     view: &UnitView,
@@ -3159,16 +3205,17 @@ fn falls_to_first_strike(
     pools: &WalkPools,
     w: &EvalWeights,
 ) -> bool {
+    let state = auras.state();
     if pools.converts(state, taunt) {
         return false;
     }
-    if view.attack <= 0
-        || !has_keyword(&view.keywords, KeywordKind::FirstStrike)
-        || !takes_strike_back(state, attacker, taunt)
-    {
+    if view.attack <= 0 || !has_keyword(&view.keywords, KeywordKind::FirstStrike) {
         return false;
     }
-    let mine = unit_view(state, attacker);
+    let mine = auras.read(attacker);
+    if !takes_strike_back_in(&mine.keywords, &view.keywords) {
+        return false;
+    }
     let (shield, health) = standing.map_or(
         (
             has_keyword(&mine.keywords, KeywordKind::DivineShield),
@@ -3182,8 +3229,16 @@ fn falls_to_first_strike(
     {
         return false;
     }
-    let strike = crit_strike(state, taunt, view.attack);
-    let dealt = struck(state, attacker, mine.armor, taunt, strike, pools.attacker);
+    let strike = crit_strike_in(state, taunt, &view.keywords, view.attack);
+    let dealt = struck(
+        state,
+        attacker,
+        mine.armor,
+        taunt,
+        &view.keywords,
+        strike,
+        pools.attacker,
+    );
     dealt > 0
         && (has_keyword(&view.keywords, KeywordKind::Poisonous)
             || exiles_what_it_damages(state, taunt, w)
@@ -3195,14 +3250,15 @@ fn falls_to_first_strike(
 /// Strike, else step 2's), updating its standing `me` by the steps and pools `falls_to_first_strike` reads
 /// (R346, R2179005, R5236010, R4065001, R4064001, R4064000). The caller asks only when one comes (R783000).
 fn strike_back_spares(
-    state: &GameState,
+    auras: &AuraTable<'_>,
     attacker: &CardInstance,
     stand: &TauntStand,
     me: &mut AttackerStand,
     pools: &WalkPools,
     w: &EvalWeights,
 ) -> bool {
-    let strike = crit_strike(state, &stand.unit, stand.view.attack);
+    let state = auras.state();
+    let strike = crit_strike_in(state, &stand.unit, &stand.view.keywords, stand.view.attack);
     if strike <= 0 {
         return true;
     }
@@ -3210,11 +3266,19 @@ fn strike_back_spares(
         me.shield = false;
         return true;
     }
-    let mine = unit_view(state, attacker);
+    let mine = auras.read(attacker);
     if has_keyword(&mine.keywords, KeywordKind::Indestructible) || pools.converts(state, &stand.unit) {
         return true;
     }
-    let dealt = struck(state, attacker, mine.armor, &stand.unit, strike, pools.attacker);
+    let dealt = struck(
+        state,
+        attacker,
+        mine.armor,
+        &stand.unit,
+        &stand.view.keywords,
+        strike,
+        pools.attacker,
+    );
     if dealt <= 0 {
         return true;
     }
@@ -3242,6 +3306,12 @@ pub(crate) fn reborn_return(
     unit: &CardInstance,
     w: &EvalWeights,
 ) -> (CardInstance, UnitView) {
+    reborn_return_in(&AuraTable::per_read(state), unit, w)
+}
+
+/// `reborn_return` through one evaluation's `AuraTable`: the body is an altered copy, read afresh.
+fn reborn_return_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights) -> (CardInstance, UnitView) {
+    let state = auras.state();
     let mut body = if w.reborn_body_read {
         reborn_body_of(state, unit)
     } else {
@@ -3250,14 +3320,18 @@ pub(crate) fn reborn_return(
         body
     };
     body.reborn_spent = Some(true);
-    body.damage = (unit_view(state, &body).max_health - REBORN_HEALTH).max(0);
-    let view = unit_view(state, &body);
+    body.damage = (auras.read(&body).max_health - REBORN_HEALTH).max(0);
+    let view = auras.unit_view(&body);
     (body, view)
 }
 
 /// §4.5 step 4: a destroyed Reborn Taunt's body (`reborn_return`), or nothing when the body has no Taunt.
-fn reborn_body(state: &GameState, taunt: &CardInstance, w: &EvalWeights) -> Option<(CardInstance, UnitView)> {
-    let (body, view) = reborn_return(state, taunt, w);
+fn reborn_body(
+    auras: &AuraTable<'_>,
+    taunt: &CardInstance,
+    w: &EvalWeights,
+) -> Option<(CardInstance, UnitView)> {
+    let (body, view) = reborn_return_in(auras, taunt, w);
     has_keyword(&view.keywords, KeywordKind::Taunt).then_some((body, view))
 }
 
@@ -6355,7 +6429,6 @@ pub fn evaluate_priced(
     w: &EvalWeights,
     prices: &Prices,
 ) -> f64 {
-    let opp = seat.opponent();
     if let Some(result) = &state.result {
         let turn = f64::from(state.turn);
         // R1843004: the game as it ended for this seat, so the opponent's flight is a draw here.
@@ -6366,11 +6439,25 @@ pub fn evaluate_priced(
         };
     }
 
+    // #8787: each Unit's view is read once for the whole evaluation; the table lives for this call alone.
+    score_board(&AuraTable::with_units(state), seat, next, w, prices)
+}
+
+/// `evaluate_priced` of an unfinished game, every view through `auras`.
+fn score_board(
+    auras: &AuraTable<'_>,
+    seat: PlayerId,
+    next: NextSwing,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    let state = auras.state();
+    let opp = seat.opponent();
     let seat_first = next == NextSwing::Seat;
     // R3793000: the player on turn still swings this turn when it is the one `next` says swings first.
     let on_turn_swings = (state.active == seat) == seat_first;
-    let enemy_damage = face_threat_from(state, opp, w, on_turn_swings);
-    let our_damage = face_threat_from(state, seat, w, on_turn_swings);
+    let enemy_damage = face_threat_from(auras, opp, w, on_turn_swings);
+    let our_damage = face_threat_from(auras, seat, w, on_turn_swings);
     // §13.4, R964000: `effective_life`: own HP plus the team pool in a Duos duel, the hero's health in 1v1.
     let seat_life = effective_life(state, seat);
     let opp_life = effective_life(state, opp);
@@ -6411,10 +6498,92 @@ pub fn evaluate_priced(
     let opp_ticks = coming_hero_ticks(state, opp, w);
     let race = w.enemy_health * (f64::from(opp_life) - w.hero_affliction * f64::from(opp_ticks));
 
-    let board = material(state, seat, seat, w, prices) - material(state, opp, seat, w, prices);
+    let board = material(auras, seat, seat, w, prices) - material(auras, opp, seat, w, prices);
 
     hero_side(state, seat, seat_ticks, w) - hero_side(state, opp, opp_ticks, w) + board - threat - alt_threat
         + pressure
         + closing
         - race
+}
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::{Value, json, scenario};
+
+    use super::*;
+
+    /// The pinned positions that hold a plain 1v1 state.
+    const PINNED: [&str; 10] = [
+        include_str!("../tests/fixtures/pinned-assault-root-cut.json"),
+        include_str!("../tests/fixtures/pinned-audit-hve-12-t21.json"),
+        include_str!("../tests/fixtures/pinned-audit-hve-8-t12.json"),
+        include_str!("../tests/fixtures/pinned-audit-mirror-26-t12.json"),
+        include_str!("../tests/fixtures/pinned-autopilot-draw.json"),
+        include_str!("../tests/fixtures/pinned-improve-dev-154.json"),
+        include_str!("../tests/fixtures/pinned-improve-dev-200.json"),
+        include_str!("../tests/fixtures/pinned-spp-1v1-t10.json"),
+        include_str!("../tests/fixtures/pinned-vg-1v1-t10.json"),
+        include_str!("../tests/fixtures/pinned-wide-lethal.json"),
+    ];
+    /// C+ #28 Nuestro hogar, nuestras tumbas, a 3/4 Taunt, Reborn.
+    const REBORN_TAUNT: &str = "classicplus-028";
+    /// C #73 Nurse Cleaver, a 2/4 Rush, Cleave, Lifesteal.
+    const CLEAVER: &str = "classic-073";
+    /// #8 Mr. Vanilla, a vanilla 4/4.
+    const VANILLA: &str = "core-008";
+
+    /// Each score of `state` through kept views is, to the last bit, the one that reads every view afresh.
+    fn scores_alike(state: &GameState, what: &str) {
+        for seat in PLAYER_IDS {
+            for next in [NextSwing::Enemy, NextSwing::Seat] {
+                let score = |auras: AuraTable<'_>| score_board(&auras, seat, next, &AI_EVAL, Prices::NONE);
+                assert_eq!(
+                    score(AuraTable::with_units(state)).to_bits(),
+                    score(AuraTable::per_read(state)).to_bits(),
+                    "{what}, {seat:?}, {next:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn kept_views_score_as_fresh_reads_do() {
+        jackioh_cards::register_all();
+        for (n, text) in PINNED.into_iter().enumerate() {
+            let fixture: Value = serde_json::from_str(text).expect("a pinned fixture is JSON");
+            let state = serde_json::from_value(fixture["state"].clone()).expect("the fixture's state");
+            scores_alike(&state, &format!("pinned position {n}"));
+        }
+
+        // Every Unit the evaluation reads as an altered copy: a Reborn Taunt's body, a Burned attacker
+        // unburned, a Dormant Unit awake and a Unit without this turn's Cleave.
+        let field = json!([REBORN_TAUNT, VANILLA, VANILLA, VANILLA, CLEAVER]);
+        let mut state = scenario(json!({ "p1": { "field": field }, "p2": { "field": field } }))
+            .state()
+            .clone();
+        let turn = state.turn;
+        for player in PLAYER_IDS {
+            let ids: Vec<String> = units_on_field_of(&state, player)
+                .into_iter()
+                .map(|unit| unit.id.clone())
+                .collect();
+            let unit = |state: &mut GameState, at: usize, change: &dyn Fn(&mut CardInstance)| {
+                change(find_instance_mut(state, &ids[at]).expect("the unit"));
+            };
+            unit(&mut state, 1, &|card| card.counters.burn = Some(2));
+            unit(&mut state, 2, &|card| {
+                card.slumber = Some(Slumber { turns: Some(1) })
+            });
+            unit(&mut state, 3, &|card| {
+                card.turn_buff = Some(jackioh_engine::state::TurnBuff {
+                    turn,
+                    attack: 1,
+                    keywords: vec![Keyword::Cleave],
+                });
+            });
+            let lapsing = find_instance(&state, &ids[3]).expect("the unit");
+            assert!(cleave_lapses(&AuraTable::with_units(&state), lapsing));
+        }
+        scores_alike(&state, "the altered copies");
+    }
 }

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Alias } from "vite";
 
+import { hoverGate } from "./hover-gate.ts";
 import { patchMeta } from "./patch-meta.ts";
 import { staticPages } from "./static-pages.ts";
 
@@ -34,6 +35,8 @@ export const jackiohAliases: Alias[] = [
 export default defineConfig({
   plugins: [react(), patchMeta(), staticPages()],
   resolve: { alias: jackiohAliases },
+  // #8772: a tap on a touch screen leaves no hover look behind.
+  css: { postcss: { plugins: [hoverGate()] } },
   server: {
     port: 5173,
     // The card data (`crates/cards/*.json`, the patch history) lives outside this package; name the

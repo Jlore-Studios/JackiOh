@@ -43,7 +43,7 @@ const TAILWIND_DEFAULTS = [
   "#c084fc",
 ];
 /** #5012: UNMIGRATED's ceiling; it only falls. */
-const UNMIGRATED_MAX = 867;
+const UNMIGRATED_MAX = 863;
 
 /** The CSS named colors, which count as colors too. */
 const NAMED =
@@ -82,7 +82,7 @@ const UNMIGRATED: Record<string, number> = {
   "cards/cardstate.css": 15,
   "cards/cosmetics.css": 254,
   "cards/glitch.css": 11,
-  "cards/inspect/inspect.css": 13,
+  "cards/inspect/inspect.css": 12,
   "cards/inspect/list-play.css": 2,
   "cards/keywords.css": 18,
   "cards/marks.css": 4,
@@ -101,7 +101,6 @@ const UNMIGRATED: Record<string, number> = {
   "practice/sandbox.css": 2,
   "routes/landing.css": 12,
   "routes/lobby.css": 10,
-  "routes/stats.css": 3,
 };
 
 const PALETTE = new Map(tokenLines(read("palette.css"), /^\s*(--pal-[a-z0-9-]+):\s*(#[0-9a-f]{6});$/));

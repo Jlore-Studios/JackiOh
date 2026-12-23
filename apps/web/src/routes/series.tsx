@@ -22,6 +22,8 @@ import { conquestText, isExplainerDismissed, setExplainerDismissed } from "./con
 import { SERIES_OUTCOME_HEADLINE } from "./SeriesBanner.tsx";
 import SeriesPicker, { deckStanding, seriesPickerTestid } from "./SeriesPicker.tsx";
 import { attempt, messageOf } from "../net/errors.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import "../auth/tavern.css";
 import "./lobby.css";
 
@@ -33,6 +35,7 @@ export const seriesTestid = {
   screen: "series-screen",
   loading: "series-loading",
   error: "series-error",
+  retry: "series-retry",
   score: "series-score",
   deck: (slot: number): string => `series-deck-${String(slot)}`,
   picker: seriesPickerTestid.picker,
@@ -169,7 +172,9 @@ export type SeriesRouteProps = { seriesId: string; token: string };
 
 export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): ReactElement {
   const [received, setReceived] = useState<Received | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<ReadFailure | null>(null);
+  /** R7364000: Try again starts a fresh poll, so a read still out does not swallow the pressed one. */
+  const [readRound, setReadRound] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -207,10 +212,10 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
           (view) => {
             if (canceled) return;
             accept(view, request);
-            setLoadError(null);
+            setLoadFailure(null);
           },
           (cause: unknown) => {
-            if (!canceled) setLoadError(messageOf(cause));
+            if (!canceled) setLoadFailure(readFailureOf(cause));
           },
         )
         .finally(() => {
@@ -228,7 +233,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
       stopWake();
       clearInterval(handle);
     };
-  }, [token, seriesId, over, accept]);
+  }, [token, seriesId, over, accept, readRound]);
 
   // The first view may be an intentional return from the board; only open new games.
   const lastRunning = useRef<string | null | undefined>(undefined);
@@ -283,12 +288,19 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
       <div className="app-shell tavern lobby play-screen series one-screen" data-testid={seriesTestid.screen}>
         <BackLink to={paths.play} title={t("Conquest")} />
         <SeriesHero />
-        {loadError === null ? (
+        {loadFailure === null ? (
           <Skeleton variant="panel" label={t("Loading the series…")} testId={seriesTestid.loading} />
         ) : (
-          <p className="notice" data-testid={seriesTestid.error} role="alert">
-            {t(loadError)}
-          </p>
+          <LoadFailed
+            what={t("The series didn't load.")}
+            failure={loadFailure}
+            testId={seriesTestid.error}
+            retryTestId={seriesTestid.retry}
+            onRetry={() => {
+              setLoadFailure(null);
+              setReadRound((before) => before + 1);
+            }}
+          />
         )}
       </div>
     );

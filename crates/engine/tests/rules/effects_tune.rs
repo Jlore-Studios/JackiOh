@@ -977,6 +977,7 @@ mod b3_4_rule_7_what_the_views_show_r177_r311_r386 {
         state.applied = vec![AppliedAction {
             nonce: "t".to_string(),
             events,
+            causes: Vec::new(),
         }];
         let own = first_event_of(&view_for(&state, P1).events, GameEventType::Degraded);
         let theirs = first_event_of(&view_for(&state, P2).events, GameEventType::Degraded);
@@ -1025,6 +1026,7 @@ mod b3_4_rule_7_what_the_views_show_r177_r311_r386 {
         state.applied = vec![AppliedAction {
             nonce: "t".to_string(),
             events,
+            causes: Vec::new(),
         }];
         assert_eq!(json_of(&view_for(&state, P1).you.own_library), list_before);
         // Drawn, it reads with its changes; the deck's events still do not.
@@ -1483,6 +1485,7 @@ mod classic_plus_41_kys_constant_a_number_set_outright_r386 {
         state.applied = vec![AppliedAction {
             nonce: "t".to_string(),
             events,
+            causes: Vec::new(),
         }];
         assert_eq!(
             json_of(first_event_of(

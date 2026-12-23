@@ -677,7 +677,7 @@
 }
 
 .inspect-stats-link {
-  color: var(--accent, #60a5fa);
+  color: var(--pal-brass-300);
   font-size: var(--type-sm);
   text-decoration: none;
 }

@@ -112,6 +112,8 @@ import {
 } from "./packs.ts";
 import PackObject from "./PackObject.tsx";
 import { messageOf } from "../net/errors.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import HeldPacksTray, { closeTray, selectTray, useTray } from "./HeldPacksTray.tsx";
 import "./packs.css";
 
@@ -1036,7 +1038,7 @@ export default function PackOpening({
   const [info, setInfo] = useState<PacksResponse | null>(
     () => cachedRead<PacksResponse>(token, keptPaths.packs) ?? null,
   );
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<ReadFailure | null>(null);
   const [scene, setScene] = useState<SceneState | null>(null);
   const [round, setRound] = useState(0);
   const [opened, setOpened] = useState<OpenedPackResponse | null>(null);
@@ -1076,7 +1078,7 @@ export default function PackOpening({
       (response) => {
         if (!canceled) {
           setInfo(response);
-          setLoadError(null);
+          setLoadFailure(null);
           setReadDone(readKey);
         }
       },
@@ -1086,10 +1088,10 @@ export default function PackOpening({
           // R2125000: a failed read behind kept packs leaves them and says nothing; only a first visit says why.
           const kept = cachedRead<PacksResponse>(token, keptPaths.packs);
           if (kept === undefined) {
-            setLoadError(messageOf(cause));
+            setLoadFailure(readFailureOf(cause));
           } else {
             setInfo(kept);
-            setLoadError(null);
+            setLoadFailure(null);
           }
         }
       },
@@ -1239,26 +1241,20 @@ export default function PackOpening({
   return (
     <div className="form-card packs-panel" data-testid={packTestid.panel}>
       <h2 className="shop-heading">{t("Card packs")}</h2>
-      {loadError === null ? null : (
-        <>
-          <p className="notice" role="alert" data-testid={packTestid.loadError}>
-            {t(loadError)}
-          </p>
-          <div className="account-actions">
-            <button
-              type="button"
-              data-testid={packTestid.retry}
-              disabled={reading}
-              onClick={() => {
-                setAttempt((before) => before + 1);
-              }}
-            >
-              {t("Try again")}
-            </button>
-          </div>
-        </>
+      {loadFailure === null ? null : (
+        <LoadFailed
+          compact
+          what={t("The card packs didn't load.")}
+          failure={loadFailure}
+          busy={reading}
+          testId={packTestid.loadError}
+          retryTestId={packTestid.retry}
+          onRetry={() => {
+            setAttempt((before) => before + 1);
+          }}
+        />
       )}
-      {info === null && loadError === null ? (
+      {info === null && loadFailure === null ? (
         <Skeleton variant="rows" label={t("Loading your packs…")} testId={packTestid.loading} />
       ) : null}
       {info === null ? null : (

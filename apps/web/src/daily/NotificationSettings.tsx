@@ -7,7 +7,9 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 import { t } from "../i18n/i18n.ts";
 import { desktopOn, desktopSupported, disableDesktop, enableDesktop } from "../inbox/desktop.ts";
 import { getDailySettings, putDailySettings, type DailySettings } from "../net/daily.ts";
-import { attempt, messageOf } from "../net/errors.ts";
+import { attempt } from "../net/errors.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { disablePush, enablePush, needsHomeScreen, pushOnHere, pushSupported } from "./push.ts";
 import { dailyTestid } from "./testids.ts";
@@ -17,7 +19,7 @@ import "./daily.css";
 
 export function NotificationSettings(): ReactElement {
   const [settings, setSettings] = useState<DailySettings | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<ReadFailure | null>(null);
   const [reloading, setReloading] = useState(false);
   /** #5925: a read already out when Try again is pressed sends no second one. */
   const readOut = useRef(false);
@@ -37,10 +39,10 @@ export function NotificationSettings(): ReactElement {
     attempt(getDailySettings).then(
       (answer) => {
         setSettings(answer);
-        setLoadError(null);
+        setLoadFailure(null);
       },
       (cause: unknown) => {
-        setLoadError(messageOf(cause));
+        setLoadFailure(readFailureOf(cause));
       },
     ).finally(() => {
       readOut.current = false;
@@ -95,24 +97,16 @@ export function NotificationSettings(): ReactElement {
       <h2 id="daily-settings-heading" className="daily-panel__heading">
         {t("Notifications")}
       </h2>
-      {settings === null && loadError === null ? <Skeleton variant="rows" label={t("Loading your notification settings…")} /> : null}
-      {loadError === null ? null : (
-        <>
-          <p className="notice" role="alert">
-            {t(loadError)}
-          </p>
-          <div className="row">
-            <button
-              type="button"
-              className="button-primary"
-              data-testid={dailyTestid.settingsRetry}
-              disabled={reloading}
-              onClick={reload}
-            >
-              {t("Try again")}
-            </button>
-          </div>
-        </>
+      {settings === null && loadFailure === null ? <Skeleton variant="rows" label={t("Loading your notification settings…")} /> : null}
+      {loadFailure === null ? null : (
+        <LoadFailed
+          compact
+          what={t("Your notification settings didn't load.")}
+          failure={loadFailure}
+          busy={reloading}
+          retryTestId={dailyTestid.settingsRetry}
+          onRetry={reload}
+        />
       )}
       {settings === null ? null : (
         <div className="daily-settings">

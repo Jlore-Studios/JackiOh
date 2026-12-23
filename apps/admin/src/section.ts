@@ -61,11 +61,11 @@ export function usableNumber(value: string): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-/** A date field's bound: `ms` is `undefined` for an empty field (no bound); `"invalid"` for text that is not a date. */
+/** A date field's UTC bound: `ms` is `undefined` for an empty field (no bound); `"invalid"` for text that is not a date. */
 export function dateBound(value: string): { ms: number | undefined } | "invalid" {
   const trimmed = value.trim();
   if (trimmed === "") return { ms: undefined };
-  const parsed = Date.parse(trimmed);
+  const parsed = Date.parse(`${trimmed}Z`);
   return Number.isNaN(parsed) ? "invalid" : { ms: parsed };
 }
 

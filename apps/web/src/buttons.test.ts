@@ -1,5 +1,5 @@
 // #3219: the buttons' four roles (buttons.css), each drawn the same on every screen, and no other
-// sheet restating one's skin.
+// sheet restating one's skin. #8771: no hover rule redraws a pressed or selected control.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -220,5 +220,90 @@ describe("#3219 the button roles", () => {
       if (own > 0) counts[sheet] = own;
     }
     expect(counts, "draw it with a role (buttons.css); a sheet that loses some lowers its number in UNROLED").toEqual(UNROLED);
+  });
+});
+
+describe("#8771 hover leaves a picked control alone", () => {
+  // jsdom never matches :hover, but it does apply selector weight: each :hover becomes a class of
+  // the same weight, so putting the class on a control draws it as the pointer resting on it would.
+  const HOVERED = "is-hovered";
+  const styles: HTMLStyleElement[] = [];
+  beforeAll(() => {
+    // The page's order: the components' sheets first, then index.css's imports and itself.
+    const sheets = [
+      "dungeon/dungeon.css",
+      "tabs/tabs.css",
+      "routes/stats.css",
+      "game/craft/craft.css",
+      "practice/sandbox.css",
+      "palette.css",
+      "buttons.css",
+      "index.css",
+      "auth/tavern.css",
+    ];
+    for (const sheet of sheets) {
+      const style = document.createElement("style");
+      style.textContent = readSheet(`src/${sheet}`)
+        .replace(/^@import [^;]+;$/gm, "")
+        .replaceAll(/:hover(?![\w-])/g, `.${HOVERED}`);
+      document.head.append(style);
+      styles.push(style);
+    }
+  });
+  afterAll(() => {
+    for (const style of styles) style.remove();
+  });
+
+  type Control = { name: string; className: string; attribute: string };
+  const CONTROLS: Control[] = [
+    ...["dungeon-relic", "dungeon-preset", "dungeon-card", "segmented__item", "stats-chip", "craft-block", "sandbox-panel__pick"].map(
+      (className) => ({ name: className, className, attribute: "aria-pressed" }),
+    ),
+    { name: "tabs__tab", className: "tabs__tab", attribute: "aria-selected" },
+    // A bare button is what the generic rule alone draws.
+    ...["aria-pressed", "aria-selected", "data-selected"].map((attribute) => ({
+      name: `button[${attribute}]`,
+      className: "",
+      attribute,
+    })),
+  ];
+
+  /** The border and background of a button, at rest or hovered. */
+  function drawn(className: string, attribute: string | null, value: string, hovered: boolean): string {
+    const host = document.createElement("div");
+    host.className = "app-shell tavern stats-page";
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = className;
+    if (attribute !== null) control.setAttribute(attribute, value);
+    if (hovered) control.classList.add(HOVERED);
+    host.append(control);
+    document.body.append(host);
+    const style = getComputedStyle(control);
+    // A tab has only a bottom border.
+    const skin = `${style.getPropertyValue("border-bottom-color")} / ${style.getPropertyValue("background")}`;
+    host.remove();
+    return skin;
+  }
+
+  it("#8771 a pressed or selected control draws the same border and background hovered as at rest", () => {
+    const hovered = CONTROLS.map((c) => `${c.name}: ${drawn(c.className, c.attribute, "true", true)}`);
+    const rest = CONTROLS.map((c) => `${c.name}: ${drawn(c.className, c.attribute, "true", false)}`);
+    expect(hovered).toEqual(rest);
+  });
+
+  it("#8771 a control that is not selected keeps its hover look", () => {
+    // What the hover's tokens resolve to, since a computed style resolves each var().
+    const probe = document.createElement("span");
+    probe.style.setProperty("border-bottom-color", "var(--text-dim)");
+    probe.style.setProperty("background", "color-mix(in srgb, var(--bg-raised) 70%, var(--line-bright))");
+    document.body.append(probe);
+    const expected = `${getComputedStyle(probe).getPropertyValue("border-bottom-color")} / ${getComputedStyle(probe).getPropertyValue("background")}`;
+    probe.remove();
+    for (const c of [...CONTROLS, { name: "button", className: "", attribute: null }]) {
+      const hovered = drawn(c.className, c.attribute, "false", true);
+      expect(hovered, c.name).not.toBe(drawn(c.className, c.attribute, "false", false));
+      expect(hovered, c.name).toBe(expected);
+    }
   });
 });

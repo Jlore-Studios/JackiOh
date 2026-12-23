@@ -163,6 +163,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
         state.applied = vec![AppliedAction {
             nonce: "t".to_string(),
             events,
+            causes: Vec::new(),
         }];
         assert_eq!(
             as_json(&view_for(&state, P1).events),

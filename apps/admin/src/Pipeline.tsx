@@ -255,7 +255,7 @@ function siteRows(rows: UsageRow[], figure: (row: UsageRow) => number | null, ba
   for (const row of rows) {
     const value = figure(row);
     if (value === null || (row.site !== bar && row.site !== line)) continue;
-    const held = days.get(row.day) ?? { label: row.day, bar: 0, line: 0 };
+    const held = days.get(row.day) ?? { label: row.day, bar: null, line: null };
     if (row.site === bar) held.bar = value;
     else held.line = value;
     days.set(row.day, held);

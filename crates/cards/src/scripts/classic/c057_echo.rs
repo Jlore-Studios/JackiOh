@@ -1,4 +1,4 @@
-//! C #57 Echo (SPEC §8.6 row 57; §6.2, §10.1; R70, R243, R381, R386, R399, R545, R546, R547, R767000, R2179002, R3048000, R279, R97, R7203031).
+//! C #57 Echo (SPEC §8.6 row 57; §6.2, §10.1; R70, R243, R381, R386, R399, R545, R546, R547, R767000, R2179002, R3048000, R279, R97, R7203031, R8688001).
 //! The card is a flag and a record; the text it has is a subsystem. `lastSpell` is overwritten by every Spell play and cast, never by a cast on draw (R2179002), never cleared; a countered Spell was never played. In hand the view carries that face under Echo's name (R243).
 //! - `copiesLastSpell`: the running text is the last Spell's face (R399); X is up to the mana left once Echo's (1) is paid (R545); the copy is fixed as the play begins, in hand and in a deck it follows the record live (R546, R547).
 //! - `copyFallback`: with none played, The Coin's base-face text, recorded as the Spell copied (R3048000).
@@ -471,6 +471,36 @@ mod tests {
 
         mod radiant {
             use super::*;
+
+            /// R8688001, R399: copying S #121 System Schematic's base face, Echo draws its modes as the plain
+            /// Systems in hand, and its Echo 1 repeat's Choose one as those cards.
+            #[test]
+            fn r8688001_copying_system_schematic_it_draws_the_systems_as_cards() {
+                const SCHEMATIC: &str = "stinkyscape-121";
+                const SYSTEMS: [(&str, &str); 4] = [
+                    ("Core System", "stinkyscape-117"),
+                    ("Secure System", "stinkyscape-118"),
+                    ("Unsecure System", "stinkyscape-119"),
+                    ("Wild System", "stinkyscape-120"),
+                ];
+                let mut s = scenario(json!({
+                    "p1": { "hand": [SCHEMATIC, card_spec(ECHO, true), VANILLA], "mana": 10 },
+                    "p2": { "hand": [VANILLA] },
+                }));
+                s.play(SCHEMATIC, json!({ "modes": ["Core System"] }));
+                let held = own_view(&s, PlayerId::P1).expect("Echo in p1's hand view");
+                let expected: serde_json::Map<String, Value> =
+                    SYSTEMS.iter().map(|(mode, id)| ((*mode).to_string(), json!({ "defId": id }))).collect();
+                assert_eq!(held["modeCards"], Value::Object(expected));
+                s.play(ECHO, json!({ "modes": ["Secure System"] }));
+                let view = js(&s.view(PlayerId::P1));
+                let options = view["pending"]["options"].as_array().cloned().unwrap_or_default();
+                assert!(view["pending"]["prompt"].as_str().is_some_and(|prompt| prompt.contains("Echo")));
+                let drawn: Vec<(Value, Value)> =
+                    options.iter().map(|option| (option["defId"].clone(), option["radiant"].clone())).collect();
+                let systems: Vec<(Value, Value)> = SYSTEMS.iter().map(|(_, id)| (json!(id), Value::Null)).collect();
+                assert_eq!(drawn, systems);
+            }
 
             #[test]
             fn s6_2_echo_1_the_copied_text_resolves_once_more_asking_a_fresh_pick_for_the_repeat() {

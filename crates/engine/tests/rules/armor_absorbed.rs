@@ -513,6 +513,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
                     crit: None,
                 },
             ],
+            causes: Vec::new(),
         });
         let seen = |viewer: PlayerId| -> Vec<Value> {
             wire(&view_for(&state, viewer).events)

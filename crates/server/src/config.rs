@@ -525,7 +525,9 @@ pub const QUEUE_TICKET_STALE_MS: i64 = 12_000;
 /// waiting: two, so one slow read cannot end a live queue.
 pub const QUEUE_ENDED_AFTER_READS: usize = 2;
 /// R4446000: seconds a cancelled queue ticket is kept, from its enqueue, before the hourly purge may delete
-/// it: the enqueue's read-back and the pairing's re-read finish within one request.
+/// it: the enqueue's read-back and the pairing's re-read finish within one request. R8776000: also how long a
+/// closed arena ticket is kept, from its close, and how long a closed ticket keeps its address hash (a queue
+/// ticket's from its enqueue).
 pub const QUEUE_TICKET_CANCELLED_KEEP_SECONDS: i64 = 3600;
 
 /// R640002: the window the queue readout counts over, in seconds: the waits of the tickets claimed in it and
@@ -1641,3 +1643,24 @@ pub const PUZZLE_DAILY_TRIES: u32 = 6;
 /// R8357000: how long `/api/puzzles/daily` waits for a puzzle still being generated before it answers
 /// without it.
 pub const PUZZLE_DAILY_WAIT_MS: u64 = 5_000;
+
+// ---- Puzzle Rush (SPEC §17.11, #8358) ----
+
+/// R8358001: how long a Rush lasts, from its start to its deadline.
+pub const RUSH_DURATION_MS: i64 = 300_000;
+/// R8358001: how long after its deadline an answer still arrives in time, for the network.
+pub const RUSH_GRACE_MS: i64 = 2_000;
+/// R8358001: the strikes that end a Rush.
+pub const RUSH_STRIKES: i64 = 3;
+/// R8358000: how much higher each puzzle of a Rush aims than the one before.
+pub const RUSH_RAMP_STEP: i32 = 40;
+/// R8358001: the Rushes one account may start in an hour, each a pick and a serve check.
+pub const RUSH_STARTS_PER_HOUR: usize = 30;
+/// R8358001: the answers one account may submit to its Rushes in an hour, each a fold off the runtime: one
+/// every five seconds, so no honest run meets it.
+pub const RUSH_SUBMITS_PER_HOUR: usize = 720;
+/// R8358002: the sweep's sleep between passes over abandoned runs.
+pub const RUSH_SWEEP_MS: u64 = 60_000;
+/// R8358002: how long past its deadline and grace the sweep leaves a run, so an answer that arrived in time is
+/// judged and stored first.
+pub const RUSH_SWEEP_AFTER_MS: i64 = 60_000;

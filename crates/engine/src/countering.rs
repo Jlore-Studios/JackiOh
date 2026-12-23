@@ -52,6 +52,13 @@ fn spend(sink: &mut EngineSink<'_>, card: &CardInstance) {
             serde_json::json!({ "turn": turn, "count": count }),
         );
     }
+    // R8517000: the counter answers the attack or Activate it counters.
+    let answered = crate::causes::latest(sink, |event| {
+        matches!(
+            event,
+            GameEvent::AttackDeclared { .. } | GameEvent::Activated { .. }
+        )
+    });
     sink.events.push(GameEvent::TrapFired {
         instance_id: card.id.clone(),
         def_id: card.def_id.clone(),
@@ -62,6 +69,7 @@ fn spend(sink: &mut EngineSink<'_>, card: &CardInstance) {
         // R4586007: a counter's firing answers no attack.
         attacker_id: None,
     });
+    crate::causes::anchor_last(sink, answered);
     // §5.1: fired, so face-up now (R33).
     if let Some(live) = find_instance_mut(sink.state, &card.id) {
         live.face_up = Some(true);

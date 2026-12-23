@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 
 import type { GameOverReason, PlayerId, PlayerView } from "@jackioh/shared";
 
-import { prefersReducedMotion } from "./animations.ts";
+import { prefersReducedMotion } from "../settings/motion.ts";
 import { testid } from "./contract.ts";
 import { MATCH_FOE, resultReason as gameOverReason } from "./gameOverWords.ts";
 import { seatOutcome, type SeatOutcome } from "./outcome.ts";

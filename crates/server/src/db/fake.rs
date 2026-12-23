@@ -3529,9 +3529,10 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.bot_people_ranks, |row| row.profile_id != profile_id);
     keep_only(&mut tables.bot_people_seats, |row| row.profile_id != profile_id);
     keep_only(&mut tables.bot_reports, |row| row.reporter_id != profile_id);
-    // R8356001: its puzzle attempts and row (`on delete cascade`); the puzzles stay.
+    // R8356001, R8358001: its puzzle attempts, Rush runs and row (`on delete cascade`); the puzzles stay.
     keep_only(&mut tables.puzzles.attempts, |row| row.profile_id != profile_id);
     keep_only(&mut tables.puzzles.profiles, |row| row.profile_id != profile_id);
+    keep_only(&mut tables.puzzles.rushes, |row| row.profile_id != profile_id);
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches

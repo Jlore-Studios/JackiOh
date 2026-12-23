@@ -1638,8 +1638,8 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
 } else if (pos[0] === "api") {
   out({ jobs: st.jobs });
 } else if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
-  // scripts/staging-fix.sh: main's green push CI run on a commit, created since a time (#6011).
-  if (process.env.GH_REPO !== "acme/game" || flag["--branch"] !== "main" || flag["--event"] !== "push" || flag["--status"] !== "success" || !/^>=/.test(flag["--created"])) { process.stderr.write("unexpected ci run list\n"); process.exit(2); }
+  // scripts/staging-fix.sh: main's push CI run on a commit, passed or not, created since a time (#6011, #8779).
+  if (process.env.GH_REPO !== "acme/game" || flag["--branch"] !== "main" || flag["--event"] !== "push" || flag["--status"] !== undefined || !/^>=/.test(flag["--created"])) { process.stderr.write("unexpected ci run list\n"); process.exit(2); }
   if (st.ciFails) { process.stderr.write("HTTP 502\n"); process.exit(1); }
   const at = (st.pushed || {})[flag["--commit"]];
   out(at !== undefined && at >= flag["--created"].slice(2) ? [{ headSha: flag["--commit"] }] : []);
@@ -1700,7 +1700,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     /** The passing super runs on staging, newest first, and main's commits from `base` to the run's. */
     runs?: { headSha: string; displayTitle: string }[];
     compare?: { base: string; commits: { sha: string; commit: { message: string } }[] };
-    /** When main's green push CI run on each commit was created (#6011), and whether that lookup fails. */
+    /** When main's push CI run on each commit was created (#6011), and whether that lookup fails. */
     pushed?: Record<string, string>;
     ciFails?: boolean;
     /** The open pull requests, by head branch. */

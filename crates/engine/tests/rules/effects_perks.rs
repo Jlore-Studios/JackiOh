@@ -175,10 +175,12 @@ mod gain_hero_armor_c_plus_c46 {
                     .filter(|event| !matches!(event, GameEvent::ArmorGained { .. }))
                     .cloned()
                     .collect(),
+                causes: Vec::new(),
             });
             state.applied.push(AppliedAction {
                 nonce: nonce.into(),
                 events,
+                causes: Vec::new(),
             });
         }
 
