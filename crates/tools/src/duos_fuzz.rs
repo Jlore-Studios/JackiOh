@@ -956,6 +956,7 @@ where
                     action: action_type.clone(),
                     card: card.clone(),
                     value,
+                    depth: None,
                 };
                 heaviest.keep(measure, heavy, 1);
             }
@@ -2516,6 +2517,7 @@ mod tests {
                 action: "pass".to_string(),
                 card: None,
                 value,
+                depth: None,
             };
             let mut game = Heaviest::default();
             for (measure, value) in MEASURES.into_iter().zip([10, 20, 30]) {

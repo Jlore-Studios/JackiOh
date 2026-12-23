@@ -555,6 +555,26 @@ async fn r1833000_a_rare_token_buys_foil_sunburst_not_table_marble_and_no_token_
     assert_eq!(held(&app, InventoryItem::CosmeticToken, "Epic").await, 1);
 }
 
+#[tokio::test]
+async fn r8880000_a_foil_bought_with_a_token_for_the_dormant_starship_can_be_worn() {
+    use jackioh_engine::config::DORMANT_STARSHIP_DEF_ID;
+
+    let (app, token) = setup().await;
+    own(&app, &[DORMANT_STARSHIP_DEF_ID.to_string()]).await;
+    grant_item(&app, InventoryItem::CosmeticToken, "Rare", 1).await;
+
+    let (status, answer) = poster(&app, &token, "/api/tokens/redeem-cosmetic")(
+        json!({ "token": "Rare", "cosmeticId": "foil-sunburst", "cardId": DORMANT_STARSHIP_DEF_ID }),
+    )
+    .await;
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(held(&app, InventoryItem::CosmeticToken, "Rare").await, 0);
+
+    let pick = json!({ "cardId": DORMANT_STARSHIP_DEF_ID, "foil": "foil-sunburst" });
+    let (status, _, body) = call(&app, "PUT", "/api/card-picks", Some(&token), pick.clone()).await;
+    assert_eq!((status, body), (200, json!({ "cards": [pick] })));
+}
+
 // Reading back (R1305004)
 
 #[tokio::test]

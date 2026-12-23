@@ -7,7 +7,7 @@ use jackioh_engine::effects::{AttackDownLaneArgs, LaneTarget, TargetSpec, lane_t
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, run_effect, setup_catalog};
+use crate::rules::fixtures::harness::{both, put_at, run_effect, setup_catalog, slot};
 
 /// VG #149's shape: attacks down its lane at either turn's end.
 const KRAKEN: &str = "vg-lanes-kraken";
@@ -28,6 +28,9 @@ const MID_LANE: &str = "vg-lanes-mid-lane";
 const BRUTE: &str = "vg-lanes-brute";
 /// A Unit whose Cry raises a bulwark for 3 turn ends (VG #106's Bright Bulwark).
 const LYRA: &str = "vg-lanes-lyra";
+/// The same over the Units in the eight zones around it (R8846000), entering either row.
+const SQUARE: &str = "vg-lanes-square";
+const GIANT: &str = "vg-lanes-giant";
 const BULWARK_TURNS: i32 = 3;
 const PUDDLE_BURN: i32 = 3;
 const GROUND_DAMAGE: i32 = 3;
@@ -110,6 +113,14 @@ fn register() {
         unit(7770909, MID_LANE, WALL_ATTACK, WALL_HEALTH, json!([])),
         unit(7770910, BRUTE, 20, 30, json!([])),
         unit(7770911, LYRA, 3, 7, json!([])),
+        unit(7770912, SQUARE, 3, 7, json!([{ "kind": "Flying" }])),
+        unit(
+            7770913,
+            GIANT,
+            WALL_ATTACK,
+            WALL_HEALTH,
+            json!([{ "kind": "GIGA" }]),
+        ),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -146,6 +157,19 @@ fn register() {
             cry: Some(hook(|_ctx| {
                 vec![effects::raise_bulwark(effects::RaiseBulwarkArgs {
                     turns: BULWARK_TURNS,
+                    square: false,
+                })]
+            })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        SQUARE.into(),
+        both(Script {
+            cry: Some(hook(|_ctx| {
+                vec![effects::raise_bulwark(effects::RaiseBulwarkArgs {
+                    turns: BULWARK_TURNS,
+                    square: true,
                 })]
             })),
             ..Script::default()
@@ -855,8 +879,15 @@ mod r7770011_a_bulwark {
                 .iter()
                 .any(|k| k.kind() == KeywordKind::Taunt)
         );
-        let covered = s.view(P2).opponent.bulwarks.map(|views| views[0].lanes.clone());
-        assert_eq!(covered, Some(vec![2, 4]));
+        let covered = s.view(P2).opponent.bulwarks.map(|views| views[0].zones.clone());
+        let beside = [2, 4].into_iter().flat_map(|lane| {
+            jackioh_engine::zones::BOTH_ROWS.map(|row| ZoneRef {
+                player: P1,
+                row,
+                lane,
+            })
+        });
+        assert_eq!(covered, Some(beside.collect()));
         for _ in 0..BULWARK_TURNS {
             s.end_turn();
         }
@@ -873,5 +904,142 @@ mod r7770011_a_bulwark {
                 .iter()
                 .any(|k| k.kind() == KeywordKind::Taunt)
         );
+    }
+}
+
+mod r8846000_a_square_bulwark {
+    use super::*;
+
+    /// The zones of `lanes` in `player`'s `row`.
+    fn zones(player: PlayerId, row: Row, lanes: &[i32]) -> Vec<ZoneRef> {
+        lanes
+            .iter()
+            .map(|lane| ZoneRef {
+                player,
+                row,
+                lane: *lane,
+            })
+            .collect()
+    }
+
+    fn covered(s: &Scenario) -> Vec<ZoneRef> {
+        must(s.view(P1).you.bulwarks, "a bulwark")[0].zones.clone()
+    }
+
+    fn is_vanilla(s: &Scenario, card: &CardInstance) -> bool {
+        s.card(card.id.as_str()).vanilla
+    }
+
+    #[test]
+    fn r8846000_it_covers_the_units_in_the_8_zones_around_it_until_it_fades() {
+        let mut s = stack_board(
+            "r8846000-square",
+            &[SQUARE],
+            &[
+                (TAUNT, "units", 2),
+                (WALL, "units", 5),
+                (FIELD_SPELL, "backrow", 4),
+            ],
+            &[
+                (WALL, "units", 1),
+                (TAUNT, "units", 3),
+                (WALL, "units", 4),
+                (FIELD_SPELL, "backrow", 3),
+            ],
+        );
+        let flier = put_at(s.state_mut(), FLIER, slot(P1, Row::Backrow, 2));
+        let near = [s.unit_at(P1, 2), s.unit_at(P2, 3), s.unit_at(P2, 4), flier];
+        let far = [
+            s.unit_at(P1, 5),
+            s.unit_at(P2, 1),
+            must(s.backrow(P1, 4), "p1's Field Spell"),
+            must(s.backrow(P2, 3), "p2's Field Spell"),
+        ];
+        s.play(SQUARE, json!({ "zone": 3 }));
+        assert_eq!(
+            covered(&s),
+            [
+                zones(P1, Row::Backrow, &[2, 3, 4]),
+                zones(P1, Row::Units, &[2, 4]),
+                zones(P2, Row::Units, &[2, 3, 4]),
+            ]
+            .concat(),
+            "eight zones"
+        );
+        for card in &near {
+            assert!(is_vanilla(&s, card), "{} is Vanilla", card.def_id);
+        }
+        for card in &far {
+            assert!(!is_vanilla(&s, card), "{} keeps its text", card.def_id);
+        }
+        assert!(!s.card(SQUARE).vanilla, "never its own card");
+        for _ in 0..BULWARK_TURNS {
+            s.end_turn();
+        }
+        for card in &near {
+            assert!(!is_vanilla(&s, card), "{} has its text back", card.def_id);
+        }
+    }
+
+    #[test]
+    fn r8846000_at_the_boards_edge_it_covers_the_zones_there_are() {
+        let mut s = stack_board("r8846000-edge", &[SQUARE], &[], &[]);
+        s.play(SQUARE, json!({ "zone": 1 }));
+        assert_eq!(
+            covered(&s),
+            [
+                zones(P1, Row::Backrow, &[1, 2]),
+                zones(P1, Row::Units, &[2]),
+                zones(P2, Row::Units, &[1, 2]),
+            ]
+            .concat()
+        );
+    }
+
+    #[test]
+    fn r8846000_standing_in_the_backrow_it_covers_its_own_side() {
+        let mut s = stack_board("r8846000-backrow", &[], &[], &[(WALL, "units", 3)]);
+        let anchor = put_at(s.state_mut(), SQUARE, slot(P1, Row::Backrow, 3)).id;
+        let square = effects::lanes::Bulwark {
+            anchor_id: anchor,
+            turns_left: BULWARK_TURNS,
+            square: Some(true),
+        };
+        s.state_mut().players[P1].bulwarks = Some(vec![square]);
+        assert_eq!(
+            covered(&s),
+            [
+                zones(P1, Row::Backrow, &[2, 4]),
+                zones(P1, Row::Units, &[2, 3, 4]),
+            ]
+            .concat()
+        );
+    }
+
+    #[test]
+    fn r8846000_a_giga_unit_reaching_into_it_is_covered() {
+        let mut s = stack_board("r8846000-giga", &[SQUARE], &[], &[]);
+        // Anchored in lane 1, it fills lanes 1 and 2; the square starts at lane 2.
+        let giant = put_at(s.state_mut(), GIANT, slot(P2, Row::Units, 1));
+        assert!(
+            s.card(giant.id.as_str()).giga == Some(true),
+            "setup: it stands GIGA"
+        );
+        s.play(SQUARE, json!({ "zone": 3 }));
+        assert!(is_vanilla(&s, &giant));
+    }
+
+    #[test]
+    fn r8846000_it_stops_at_a_slash() {
+        let mut s = stack_board(
+            "r8846000-slash",
+            &[SQUARE],
+            &[],
+            &[(WALL, "units", 1), (WALL, "units", 2)],
+        );
+        s.state_mut().slashed_lane = Some(3);
+        s.play(SQUARE, json!({ "zone": 2 }));
+        assert!(covered(&s).iter().all(|zone| zone.lane < 3), "its own half");
+        assert!(is_vanilla(&s, &s.unit_at(P2, 1)));
     }
 }

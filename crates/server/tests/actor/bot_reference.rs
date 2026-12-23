@@ -2,26 +2,31 @@
 //! facade and the match socket, hearing each frame and choosing every action as `cargo jackioh bot-play` does
 //! (`jackioh_shared::bot_play::ReferenceBot`), with each answer and frame held to the v1 snapshot
 //! (`api::bot_api_v1`). Per pull request two good tokens of two accounts queue, meet and play a whole arena
-//! game and stay good, their arena ratings moved; daily, a token on probation plays the qualifier against the
-//! house bots until it qualifies, its window of `BOT_QUALIFY_GAMES` sliding on.
+//! game and stay good, their arena ratings moved; in another, sockets drop mid-game and the same bots take
+//! new ones and play it out; daily, a token on probation plays the qualifier against the house bots until it
+//! qualifies, its window of `BOT_QUALIFY_GAMES` sliding on.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use jackioh_server::actor::ws_server::{MatchCredential, handle_match_socket};
+use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::arena::sweep;
 use jackioh_server::bot_api::store::BotStandingUpdate;
 use jackioh_server::config::{
-    BOT_ARENA_GAMES_PER_DAY, BOT_QUALIFY_GAMES, BOT_STRENGTHS, MATCH_ACTIONS_PER_SECOND, MAX_SAVED_DECKS,
+    BOT_ARENA_GAMES_PER_DAY, BOT_QUALIFY_GAMES, BOT_STRENGTHS, MATCH_ACTIONS_PER_SECOND,
+    MATCH_OVER_CLOSE_CODE, MATCH_VOIDED_CLOSE_CODE, MAX_SAVED_DECKS, SEAT_TAKEN_CLOSE_CODE,
+    WS_CLOSE_FORBIDDEN, WS_CLOSE_NOT_FOUND, WS_CLOSE_UNAUTHORIZED,
 };
 use jackioh_server::db::store::{BotDeck, NewBot};
 use jackioh_shared::bot_arena::ARENA_START;
-use jackioh_shared::bot_conduct::BotStanding;
+use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 use jackioh_shared::bot_play::{ReferenceBot, game_over};
+use jackioh_shared::config::BOT_PLAY_FINAL_CLOSES;
 
 use crate::api::bot_api_v1::{fits, snapshot};
 use crate::support::common::{bot_app, bot_call, mint_bot};
@@ -120,15 +125,41 @@ async fn idle(app: &Arc<App>, match_id: &str) {
     settle().await;
 }
 
-/// Plays `match_id` to its end from the sockets alone, each seat as the reference bot; answers how many
-/// actions were sent.
-async fn play(app: &Arc<App>, match_id: &str, sockets: &[&FakeSocket]) -> usize {
+/// How a seat's socket is lost.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Loss {
+    /// With no action unanswered.
+    Idle,
+    /// The server takes the action, and its answer is never heard.
+    AnswerLost,
+    /// The action is chosen and never arrives.
+    ActionLost,
+}
+
+/// Drops `socket` and takes a new one, as the reference bot does (R7864001).
+async fn rejoin(app: &Arc<App>, match_id: &str, seat: &Bot, socket: &mut FakeSocket, bot: &mut ReferenceBot) {
+    socket.drop();
+    idle(app, match_id).await;
+    *socket = connect(app, match_id, seat).await;
+    bot.reconnected();
+}
+
+/// Plays `match_id` to its end from the sockets alone, each seat as the reference bot, losing a socket as each
+/// of `losses` says once that many actions were chosen; answers how many actions were chosen.
+async fn play(
+    app: &Arc<App>,
+    match_id: &str,
+    seats: &[&Bot],
+    sockets: &mut [FakeSocket],
+    mut losses: &[(usize, Loss)],
+) -> usize {
     let snap = snapshot();
     let mut bots: Vec<ReferenceBot> =
         (0..sockets.len()).map(|seat| ReferenceBot::new(&format!("ref-{seat}"))).collect();
+    let mut nonces = BTreeSet::new();
     let mut sent = 0;
     for step in 0..MOST_STEPS {
-        for (bot, socket) in bots.iter_mut().zip(sockets) {
+        for (bot, socket) in bots.iter_mut().zip(sockets.iter()) {
             hold_frames(&snap, socket);
             for frame in socket.messages() {
                 bot.hear(&frame);
@@ -136,7 +167,15 @@ async fn play(app: &Arc<App>, match_id: &str, sockets: &[&FakeSocket]) -> usize 
             socket.clear();
         }
         if bots.iter().any(|bot| game_over(bot.view())) {
+            assert!(losses.is_empty(), "the game ended before these losses: {losses:?}");
             return sent;
+        }
+        if let Some((&(at, Loss::Idle), later)) = losses.split_first()
+            && at <= sent
+        {
+            losses = later;
+            rejoin(app, match_id, seats[0], &mut sockets[0], &mut bots[0]).await;
+            continue;
         }
         let chosen =
             bots.iter_mut().enumerate().find_map(|(at, bot)| bot.next_action().map(|action| (at, action)));
@@ -147,12 +186,19 @@ async fn play(app: &Arc<App>, match_id: &str, sockets: &[&FakeSocket]) -> usize 
             continue;
         };
         let nonce = action["nonce"].clone();
+        assert!(nonces.insert(nonce.to_string()), "step {step}: {nonce} is chosen twice");
+        sent += 1;
+        let loss = losses.first().filter(|(after, _)| *after <= sent).map(|(_, loss)| *loss);
+        if loss == Some(Loss::ActionLost) {
+            losses = &losses[1..];
+            rejoin(app, match_id, seats[at], &mut sockets[at], &mut bots[at]).await;
+            continue;
+        }
         let frame = json!({ "type": "action", "action": action });
         fits(&snap, &snap["frames"]["client"]["action"], &frame)
             .unwrap_or_else(|error| panic!("the action frame: {error}"));
         tokio::time::advance(Duration::from_millis(ACTION_STEP_MS)).await;
         sockets[at].receive_json(frame);
-        sent += 1;
         idle(app, match_id).await;
         let answer = sockets[at].messages().into_iter().find(|message| {
             (message["type"] == "ack" || message["type"] == "error") && message["nonce"] == nonce
@@ -162,6 +208,10 @@ async fn play(app: &Arc<App>, match_id: &str, sockets: &[&FakeSocket]) -> usize 
             Some(json!("ack")),
             "step {step}: {answer:?}"
         );
+        if loss == Some(Loss::AnswerLost) {
+            losses = &losses[1..];
+            rejoin(app, match_id, seats[at], &mut sockets[at], &mut bots[at]).await;
+        }
     }
     let tail: Vec<Vec<String>> = sockets
         .iter()
@@ -187,8 +237,8 @@ async fn set_standing(app: &App, token_id: &str, standing: BotStanding) {
     q!(app, bot_standing_set(token_id, &update));
 }
 
-#[tokio::test(start_paused = true)]
-async fn r7864001_two_good_tokens_meet_in_the_arena_play_it_out_from_legal_and_stay_good() {
+/// Two good tokens of two accounts, queued and met in an arena game, each seat on its socket.
+async fn arena_game() -> (Arc<App>, Bot, Bot, String, Vec<FakeSocket>) {
     let (app, first) = bot_app().await;
     let a = arena_bot(&app, first, 1).await;
     let b = arena_bot(&app, account(&app, 2, "Second").await, 2).await;
@@ -231,7 +281,13 @@ async fn r7864001_two_good_tokens_meet_in_the_arena_play_it_out_from_legal_and_s
         );
         sockets.push(connect(&app, &match_id, bot).await);
     }
-    let sent = play(&app, &match_id, &[&sockets[0], &sockets[1]]).await;
+    (app, a, b, match_id, sockets)
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7864001_two_good_tokens_meet_in_the_arena_play_it_out_from_legal_and_stay_good() {
+    let (app, a, b, match_id, mut sockets) = arena_game().await;
+    let sent = play(&app, &match_id, &[&a, &b], &mut sockets, &[]).await;
     assert!(sent > 0);
     idle(&app, &match_id).await;
 
@@ -245,6 +301,44 @@ async fn r7864001_two_good_tokens_meet_in_the_arena_play_it_out_from_legal_and_s
                 || rating["deviation"] != json!(ARENA_START.deviation),
             "the arena rating moved: {rating}"
         );
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7864001_a_bot_dropped_mid_game_rejoins_and_plays_it_out() {
+    let (app, a, b, match_id, mut sockets) = arena_game().await;
+    let losses = [(3, Loss::Idle), (5, Loss::AnswerLost), (8, Loss::ActionLost)];
+    let sent = play(&app, &match_id, &[&a, &b], &mut sockets, &losses).await;
+    assert!(sent > 8);
+    idle(&app, &match_id).await;
+
+    for bot in [&a, &b] {
+        let rows = q!(app, bot_conduct_for_token(&bot.token_id));
+        let [row] = rows.as_slice() else {
+            panic!("one game's row: {rows:?}");
+        };
+        assert_eq!((row.refused, row.too_fast, row.malformed), (0, 0, 0), "{row:?}");
+        assert!(row.ending.is_some_and(|ending| ending != GameEnding::Abandon), "{row:?}");
+    }
+}
+
+/// `jackioh-tools` does not depend on the server, so the reference bot's final closes are held to the
+/// server's codes here.
+#[test]
+fn r7864001_the_bots_final_closes_are_the_servers() {
+    assert_eq!(
+        BOT_PLAY_FINAL_CLOSES,
+        [
+            WS_CLOSE_UNAUTHORIZED,
+            WS_CLOSE_FORBIDDEN,
+            WS_CLOSE_NOT_FOUND,
+            MATCH_VOIDED_CLOSE_CODE,
+            MATCH_OVER_CLOSE_CODE,
+            SEAT_TAKEN_CLOSE_CODE,
+        ]
+    );
+    for passing in [WS_CLOSE.rate_limited, WS_CLOSE.internal] {
+        assert!(!BOT_PLAY_FINAL_CLOSES.contains(&passing), "{passing}");
     }
 }
 
@@ -292,8 +386,8 @@ async fn r7864001_a_token_on_probation_qualifies_through_the_facade_alone() {
         assert_eq!(standing["standing"], json!("probation"), "game {game}: {standing}");
         let started = call(&app, "POST", "/api/bot/v1/qualify", &bot, json!({ "deckId": bot.deck_id })).await;
         let match_id = started["matchId"].as_str().expect("a match id").to_string();
-        let socket = connect(&app, &match_id, &bot).await;
-        play(&app, &match_id, &[&socket]).await;
+        let mut sockets = [connect(&app, &match_id, &bot).await];
+        play(&app, &match_id, &[&bot], &mut sockets, &[]).await;
         idle(&app, &match_id).await;
     }
     let standing = call(&app, "GET", "/api/bot/v1/standing", &bot, Value::Null).await;

@@ -1,9 +1,8 @@
 //! SPEC §8.12 S+ #130 Exponential Reconstructor (§2.4, §5.1, §6.3; R62, R65, R78, R101, R215, R382, R1420,
 //! R3535000, R3563000, R3565000, R3565001, R5382005, R386).
 //! It asks no Tribute of its own; `script_before_5382` replays Tribute 1 off `staticFlags.tribute` (§6.3, R101,
-//! R767000). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the
-//! Stinkyscape+ cards tagged Automa-δ (R3565001), tokens out (§5.1, R382), the pool naming its set so it reaches
-//! them while the set is held (R1420): Scepter, Antumbra, Quad, Sei and Vela. "No Tribute" is the add's `tribute`
+//! R767000). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from
+//! `query::AUTOMA_DELTA` (R3565001, R8851000): Scepter, Antumbra, Quad, Sei and Vela. "No Tribute" is the add's `tribute`
 //! rider set to 0 (R3565000): the card asks none in a hand or deck, and the field's reset (R78) or a graveyard
 //! (R215) gives its printed one back. Radiant adds it Radiant. A full hand burns it (§2.4).
 
@@ -16,9 +15,8 @@ const TRIBUTE_BEFORE_5382: i32 = 1;
 /// R3565000: "no Tribute condition".
 const NO_TRIBUTE: i32 = 0;
 
-/// R3565001: "a random Automa-δ card", the held set's.
 fn automa_cards() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::AutomaDelta] }))
+    json_as(json!({ "set": SetName::StinkyscapePlus, "defId": crate::query::AUTOMA_DELTA }))
 }
 
 fn reconstructor(radiant: bool, tribute: Option<i32>) -> Script {
@@ -111,7 +109,7 @@ mod tests {
     fn check_added(card: &CardInstance, radiant: bool) {
         assert!(POOL.contains(&card.def_id.as_str()), "{}", card.def_id);
         let def = crate::card_def(&card.def_id);
-        assert!(def.tags.contains(&Tag::AutomaDelta) && !def.is_token(), "{}", card.def_id);
+        assert!(!def.is_token(), "{}", card.def_id);
         assert_eq!(card.zone.z(), ZoneName::Hand);
         assert_eq!(card.radiant, radiant, "{}", card.def_id);
     }
@@ -148,15 +146,13 @@ mod tests {
     }
 
     #[test]
-    fn r3565001_the_pool_is_the_five_automa_delta_cards() {
+    fn r3565001_r8851000_the_pool_is_the_five_automa_delta_cards() {
         // The scenario registers the catalog, which the pool reads.
         let _registered = reconstructing(false, "s130-pool");
-        let mut found: Vec<String> =
-            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect();
-        found.sort();
-        let mut expected: Vec<String> = POOL.iter().map(|id| id.to_string()).collect();
-        expected.sort();
-        assert_eq!(found, expected);
+        let found: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
+            crate::query::pool(ID, &automa_cards()).iter().map(|def| def.id.clone()).collect()
+        });
+        assert_eq!(found, POOL);
     }
 
     #[test]

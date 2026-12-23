@@ -102,6 +102,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "game/StarscapeMap.tsx", text: "Heal your hero by {amount}", why: "a map node's effect line, not a place the player picks" },
   { file: "game/StarscapeMap.tsx", text: "Deal {amount} damage to the enemy hero", why: "a map node's effect line, not a place the player picks" },
   { file: "game/TheirHand.tsx", text: "Their hand was empty.", why: "the empty notice's words, not a place label" },
+  { file: "game/Zone.tsx", text: "Bulwark: Units here are Vanilla until it fades", why: "a bulwark's description: Units is the card type, not the row" },
   { file: "game/Zone.tsx", text: "Sigil: hurts enemies and heals allies in this lane at each turn's end", why: "a lane sigil's description, with no lane number in it" },
   { file: "game/countWords.ts", text: "{count} card in hand", why: "the singular/plural count rule's words (#7903), not a place label" },
   { file: "game/countWords.ts", text: "{count} cards in hand", why: "the singular/plural count rule's words (#7903), not a place label" },

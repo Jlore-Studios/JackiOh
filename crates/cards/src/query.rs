@@ -195,13 +195,25 @@ pub fn call_to_chaos_editions() -> CardQuery {
     }
 }
 
-/// R3869001: the War Doctrine tokens (R1857002) from the sets that ship.
-pub fn war_doctrines() -> CardQuery {
+/// S #137.1 to #137.4: the Land, Sea, Air and Space Doctrines, in §5 index order (R8851000).
+pub const WAR_DOCTRINES: [&str; 4] = [
+    "stinkyscape-137-1",
+    "stinkyscape-137-2",
+    "stinkyscape-137-3",
+    "stinkyscape-137-4",
+];
+
+/// R8851000: exactly the cards `ids` names; naming them reaches a held set (R1420) and a token.
+fn named(ids: &[&str]) -> CardQuery {
     CardQuery {
-        tags: Some(vec![Tag::WarDoctrine]),
-        with_tokens: Some(true),
+        def_id: Some(OneOrMany::Many(ids.iter().map(|id| (*id).to_string()).collect())),
         ..CardQuery::default()
     }
+}
+
+/// R3869001, R8851000: the War Doctrine tokens (R1857002), named card by card.
+pub fn war_doctrines() -> CardQuery {
+    named(&WAR_DOCTRINES)
 }
 
 /// R5680001: the non-token cards tagged Miner, from the sets that ship.
@@ -386,14 +398,44 @@ pub const BOOTS_NAME: &str = "Boots";
 /// R1881000: "Common or Rare".
 pub const COMMON_OR_RARE: [PrintedRarity; 2] = [PrintedRarity::Common, PrintedRarity::Rare];
 
-/// R3565001: "Automa" is any of the six Automa tags.
-pub const AUTOMA: [Tag; 6] = [
-    Tag::AutomaAlpha,
-    Tag::AutomaBeta,
-    Tag::AutomaGamma,
-    Tag::AutomaDelta,
-    Tag::AutomaOmega,
-    Tag::AutomaZeta,
+/// R3565001, R8851000: the Automa Units, S+ #110 Dagger to #127 Corvus, in §5 index order; no token among them.
+pub const AUTOMA: [&str; 18] = [
+    "stinkyscapeplus-110",
+    "stinkyscapeplus-111",
+    "stinkyscapeplus-112",
+    "stinkyscapeplus-113",
+    "stinkyscapeplus-114",
+    "stinkyscapeplus-115",
+    "stinkyscapeplus-116",
+    "stinkyscapeplus-117",
+    "stinkyscapeplus-118",
+    "stinkyscapeplus-119",
+    "stinkyscapeplus-120",
+    "stinkyscapeplus-121",
+    "stinkyscapeplus-122",
+    "stinkyscapeplus-123",
+    "stinkyscapeplus-124",
+    "stinkyscapeplus-125",
+    "stinkyscapeplus-126",
+    "stinkyscapeplus-127",
+];
+
+/// R3565001, R8851000: Scepter, Antumbra, Quad, Sei and Vela, once the Automa-δ cards.
+pub const AUTOMA_DELTA: [&str; 5] = [
+    "stinkyscapeplus-113",
+    "stinkyscapeplus-118",
+    "stinkyscapeplus-122",
+    "stinkyscapeplus-124",
+    "stinkyscapeplus-126",
+];
+
+/// R3565001, R8851000: Reign, Eclipse, Oct, Omura and Corvus, once the Automa-Ω cards.
+pub const AUTOMA_OMEGA: [&str; 5] = [
+    "stinkyscapeplus-114",
+    "stinkyscapeplus-119",
+    "stinkyscapeplus-123",
+    "stinkyscapeplus-125",
+    "stinkyscapeplus-127",
 ];
 
 /// R1881000, R3869001: the sorted ids of `set`'s Resources that roll as one of `rarities`; one a later
@@ -690,7 +732,7 @@ pub const POOLS: &[NamedPool] = &[
     },
     NamedPool {
         name: "war-doctrines",
-        rule: "The War Doctrines (R3869001): every token tagged War Doctrine (R1857002), from the sets that ship.",
+        rule: "The War Doctrines (R3869001): Stinkyscape #137.1 Land Doctrine to #137.4 Space Doctrine (R1857002), named card by card (R8851000).",
         call: "war_doctrines",
         parts: || whole(war_doctrines()),
     },

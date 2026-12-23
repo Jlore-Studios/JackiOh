@@ -8,20 +8,24 @@
 // - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).
 // - R7327000: the Dev button (R3156000), made once here. R7326000: a destination's header draws no Back.
 // - R7363000: the screen's column is the page's one `main` landmark, the navigation beside it a `nav`.
+// - R8892000: every menu screen holds a place in the settings account sync.
 //
 // Rule 7: nothing here is a rule; the server still refuses whatever it would.
 
 import type { ReactElement, ReactNode } from "react";
 
+import { sessionKeyOf } from "../auth/redirect.ts";
 import { useBoardShown } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import type { QueueMode } from "../net/api.ts";
 import { useAccount } from "../net/gate.ts";
 import { useLiveGame, useQueued, type LiveGame } from "../net/liveGame.ts";
 import { isBoardPath, paths, seriesIdOf } from "../net/navigate.ts";
+import { readSession } from "../net/session.ts";
 import { DevButton } from "../routes/DevButton.tsx";
 import { LiveGameBanner } from "../routes/GameBanner.tsx";
 import { followInApp } from "../routes/nav.tsx";
+import { useSettingsAccountSync } from "../settings/accountSync.ts";
 import { FriendsButton, FriendsIcon } from "../together/FriendsButton.tsx";
 import { MenuShellContext } from "./context.ts";
 import { QueueBanner } from "./QueueBanner.tsx";
@@ -151,6 +155,18 @@ function ShellStatus({
   return null;
 }
 
+/** R8892000: the shell's place in the settings sync, held from whichever screen is shown. */
+function ShellSettingsSync(): null {
+  useSettingsAccountSync(useAccount());
+  return null;
+}
+
+/** Names the stored sign-in: a renewal keeps it, a new sign-in (over another one too) changes it. */
+function signInKey(): string {
+  const token = readSession()?.accessToken;
+  return token === undefined ? "signed-out" : sessionKeyOf(token);
+}
+
 export function MenuShell({ path, children }: { path: string; children: ReactNode }): ReactElement {
   useLocale();
   // R3206000: the screen's own gate shares this read while it is out, and opens on its answer after.
@@ -170,6 +186,9 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
       <div className="menu-shell" data-testid={menuShellTestid.root} {...(board ? { "data-board": "" } : {})}>
         <main className="menu-shell__main">{children}</main>
         {board ? null : <ShellNav path={path} />}
+        {/* Keyed: a sign-in inside this page moves to another path without a reload, and the shell's own `account`
+            was read before it, so each sign-in mounts a sync that reads the account afresh. */}
+        <ShellSettingsSync key={signInKey()} />
       </div>
     </MenuShellContext.Provider>
   );

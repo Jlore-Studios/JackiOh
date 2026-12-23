@@ -638,6 +638,9 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplus-068", PRICE),
         ("stinkyscapeplus-069-1", PRICE),
         ("stinkyscapeplus-075-1", PRICE),
+        // R8846001: S+ #80's 3 weakest Starships and the (1) less mana of Pieces each holds.
+        ("stinkyscapeplus-080", STRUCTURE),
+        ("stinkyscapeplus-080", PRICE),
         ("stinkyscapeplus-082", PRICE),
         // R4353023: S+ #96's Embiggened price and the cards it adds.
         ("stinkyscapeplus-096", PRICE),
@@ -649,8 +652,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("infiniteassault-098", KEYWORD),
         ("infiniteassault-104", KEYWORD),
         ("infiniteassault-103", PRICE),
-        ("stinkyscapeplus-128", PRICE),
-        ("stinkyscapeplus-129", PRICE),
         ("stinkyscapeplus-138", PRICE),
         ("stinkyscapeplus-139", PRICE),
         ("stinkyscapeplus-142", PRICE),
@@ -857,7 +858,6 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("core-065", STRUCTURE),
         ("classic-019", STRUCTURE),
         ("meditative-022-1", STRUCTURE),
-        ("stinkyscape-176", STRUCTURE),
         ("stinkyscapeplus-017", STRUCTURE),
         ("stinkyscapeplus-018", STRUCTURE),
         ("felinorsvshumans-100", STRUCTURE),

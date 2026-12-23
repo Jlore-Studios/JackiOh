@@ -18,8 +18,8 @@ import { resetCosmeticsForTests, writeCardPick } from "../cards/cosmetics.ts";
 import { INSPECT_CLOSE, INSPECT_DETAIL, closeInspect } from "../cards/index.ts";
 import { flavourNow, loadFlavour } from "../cards/flavour.ts";
 import { INSPECT_FLAVOUR, INSPECT_STATS } from "../cards/inspect/testids.ts";
-import { ALMANAC_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, almanacPool, costBucket } from "../game/deckbuilder/filters.ts";
-import { almanacShows } from "../game/deckbuilder/shelf.ts";
+import { ALMANAC_CHIP_TAGS, ALMANAC_SHIPPED_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, almanacPool, costBucket } from "../game/deckbuilder/filters.ts";
+import { ASSAULT_SET } from "../game/deckbuilder/shelf.ts";
 import { poolCardLabel } from "../game/deckbuilder/PoolGrid.tsx";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import {
@@ -37,6 +37,7 @@ import {
   DB_WINRATE_RETRY,
   filterCostId,
   filterRarityId,
+  filterSetId,
   filterTagId,
   filterTypeId,
   poolCardId,
@@ -49,6 +50,7 @@ import { at, meBody, signIn, stubServer } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import AlmanacRoute, { almanacMeta, almanacTestid } from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
+import { ALMANAC_ASSAULT_KEY, almanacAssaultTestid, resetAlmanacAssaultForTests } from "./almanacAssault.tsx";
 import { useAlmanacOwnCopies } from "./almanacOwnership.ts";
 import { shownIds } from "../test/ui.ts";
 
@@ -63,10 +65,12 @@ await loadFlavour();
 /** A lazily-imported route chunk, and a pool of every card, can outrun the 1 s default. */
 const SLOW = { timeout: 10_000 } as const;
 
-/** R674, R1420: every card the almanac shows: the catalog's from the sets that ship, Glitch excepted. */
+/** R674, R1420, R8851002: every card the almanac opens with: the catalog's from the sets that ship, Glitch excepted. */
 const CARDS: readonly CardDef[] = Object.values(currentCatalog().cards).filter(
-  (def) => def.id !== GLITCH_DEF_ID && almanacShows(def.set),
+  (def) => def.id !== GLITCH_DEF_ID && setShips(def.set),
 );
+/** R8851002: the Infinite Assault's cards, hidden until its switch is on. */
+const ASSAULT: readonly CardDef[] = Object.values(currentCatalog().cards).filter((def) => def.set === ASSAULT_SET);
 const TOKENS: readonly CardDef[] = CARDS.filter((def) => def.token);
 
 function cardOf(id: string): CardDef {
@@ -77,6 +81,7 @@ function cardOf(id: string): CardDef {
 
 beforeEach(() => {
   window.localStorage.clear();
+  resetAlmanacAssaultForTests();
   at("/");
   // An account read that never answers: a screen that asked the server would sit on it.
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
@@ -317,23 +322,23 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     render(<AlmanacRoute />);
     // Within the filter bar: a query of the whole screen per tag walks every card of the grid again.
     const filters = within(screen.getByTestId(DB_FILTERS));
-    for (const tag of ALMANAC_CHIP_TAGS) expect(filters.getByTestId(filterTagId(tag)), tag).toBeInTheDocument();
+    for (const tag of ALMANAC_SHIPPED_CHIP_TAGS) expect(filters.getByTestId(filterTagId(tag)), tag).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(filterTagId("Token" satisfies Tag)));
     expect([...shownIds()].sort()).toEqual(TOKENS.map((def) => def.id).sort());
   });
 
-  it("R1380 R1381 R5131000 the set chips are the sets that ship, then the Infinite Assault's, and the tag chips the tags their cards carry", () => {
+  it("R1380 R1381 R5131000 R8851002 the set chips are the sets that ship, and the tag chips the tags their cards carry", () => {
     render(<AlmanacRoute />);
     const chips = (group: string): string[] =>
       within(within(screen.getByTestId(DB_FILTERS)).getByRole("group", { name: group }))
         .getAllByRole("button")
         .map((chip) => chip.textContent ?? "");
     // A set the catalog holds before it ships has no chip; Meditative's arrives with its patch. The
-    // Infinite Assault's single-player set has one after them, and Boss and Boss-X none (R5131000).
-    expect(chips("Set")).toEqual([...SHIPPED_SETS, "Infinite Assault"]);
+    // Infinite Assault's single-player set has one while its switch is on, and Boss and Boss-X none (R5131000).
+    expect(chips("Set")).toEqual([...SHIPPED_SETS]);
     expect(chips("Set")).not.toContain("Boss");
     expect(chips("Set").includes("Meditative")).toBe(setShips("Meditative"));
-    expect(chips("Tag")).toEqual([...ALMANAC_CHIP_TAGS]);
+    expect(chips("Tag")).toEqual([...ALMANAC_SHIPPED_CHIP_TAGS]);
     // Wincon has a chip only if a card on the shelf carries it.
     expect(chips("Tag").includes("Wincon")).toBe(CARDS.some((def) => def.tags.includes("Wincon")));
   });
@@ -386,6 +391,59 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
       await setLocale("en");
     });
     expect(shownIds()).toEqual([]);
+  });
+});
+
+describe("R8851002 the Infinite Assault switch", SLOW_GRID, () => {
+  const chips = (group: string): string[] =>
+    within(within(screen.getByTestId(DB_FILTERS)).getByRole("group", { name: group }))
+      .getAllByRole("button")
+      .map((chip) => chip.textContent ?? "");
+  const toggle = (): HTMLElement => screen.getByTestId(almanacAssaultTestid.toggle);
+  const count = (): string | null => screen.getByTestId(DB_RESULT_COUNT).getAttribute("data-count");
+
+  it("R8851002 opens off, with none of the set's cards or chips, and on shows them all", () => {
+    render(<AlmanacRoute />);
+    // Its search text narrows the grid to a few cards, so the switch redraws no 1,500.
+    const name = ASSAULT.find((def) => !def.token)?.name ?? "";
+    expect(toggle()).toHaveAttribute("aria-pressed", "false");
+    expect(chips("Set")).not.toContain(ASSAULT_SET);
+    expect(chips("Tag")).toEqual([...ALMANAC_SHIPPED_CHIP_TAGS]);
+    expect(count()).toBe(String(CARDS.length));
+    fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: name } });
+    expect(shownIds().filter((id) => cardOf(id).set === ASSAULT_SET)).toEqual([]);
+
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    expect(shownIds().some((id) => cardOf(id).set === ASSAULT_SET)).toBe(true);
+    expect(chips("Set")).toEqual([...SHIPPED_SETS, ASSAULT_SET]);
+    expect(chips("Tag")).toEqual([...ALMANAC_CHIP_TAGS]);
+    fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: "" } });
+    expect(count()).toBe(String(CARDS.length + ASSAULT.length));
+  });
+
+  it("R8851002 the device keeps the choice, and hiding the set turns its filter chip off", () => {
+    window.localStorage.setItem(ALMANAC_ASSAULT_KEY, "1");
+    resetAlmanacAssaultForTests();
+    render(<AlmanacRoute />);
+    expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId(filterSetId(ASSAULT_SET)));
+    expect(shownIds()).toHaveLength(ASSAULT.length);
+
+    fireEvent.click(toggle());
+    expect(window.localStorage.getItem(ALMANAC_ASSAULT_KEY)).toBe("0");
+    expect(screen.queryByTestId(DB_EMPTY)).toBeNull();
+    expect(count()).toBe(String(CARDS.length));
+  });
+});
+
+describe("R8851002 a link to a hidden card", SLOW_GRID, () => {
+  it("R8851002 opens the card's detail while the switch is off", () => {
+    const card = ASSAULT[0]?.id ?? "";
+    at(paths.almanacCard(card));
+    render(<AlmanacRoute />);
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", card);
+    expect(screen.queryByTestId(poolCardId(card))).toBeNull();
   });
 });
 

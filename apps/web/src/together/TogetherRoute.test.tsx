@@ -12,7 +12,7 @@ import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
-import { at, meBody, must, refusal, signIn, stubServer, wholeText, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import { at, meBody, must, refusal, signIn, stubServer, wholeText, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
 import { UNDO_REPEAT_MS, UNDO_WINDOW_MS, type UndoTimer } from "../undo/hold.ts";
 import { UNDO_TOAST, UNDO_TOAST_UNDO } from "../undo/UndoToast.tsx";
 import { navigate } from "../net/navigate.ts";
@@ -106,7 +106,7 @@ const DECKS = {
   limits: { decks: 20, trios: 10, nameLength: 40 },
 };
 
-function serve(state: World, special?: (call: Call) => Reply | undefined): StubServer {
+function serve(state: World, special?: Handler): StubServer {
   return stubServer((call) => {
     const answer = special?.(call);
     if (answer !== undefined) return answer;
@@ -1259,6 +1259,86 @@ describe("R3874000 a friend's Lobby makes one lobby and opens it", () => {
       openFriendMenu(rowOf(ANN));
       expect(offers(rowOf(ANN), togetherTestid.lobby)).toBe(true);
     }, SLOW);
+  });
+});
+
+describe("R768000 leaving a shared replay returns to Shared with me as it was", () => {
+  const ONLY_CY: Partial<World> = { friends: [CY] };
+  const LATER: SharedReplay = { ...SHARED, matchId: "m-shared-2" };
+
+  const panels = (): HTMLElement =>
+    must(screen.getByTestId(togetherTestid.root).querySelector<HTMLElement>(".together-panels"), "the panels box");
+
+  function replayReads(server: StubServer): number {
+    return server.to("GET", `/api/replays/${SHARED.matchId}`).length;
+  }
+
+  it("R768000 R2125000 closing a shared replay shows the list at once where it was, with no skeleton", async () => {
+    at("/together?section=shared");
+    signIn("tok-together");
+    let reads = 0;
+    let answer: (reply: Reply) => void = () => {};
+    serve(world(ONLY_CY), (call) => {
+      if (call.method !== "GET" || call.path !== "/api/replays/shared") return undefined;
+      reads += 1;
+      if (reads === 1) return undefined;
+      return new Promise<Reply>((resolve) => {
+        answer = resolve;
+      });
+    });
+    render(<TogetherRoute />);
+    await screen.findByTestId(TESTID.sharedRow, undefined, SLOW);
+    panels().scrollTop = 300;
+    fireEvent.click(screen.getByTestId(togetherTestid.sharedOpen));
+    fireEvent.click(await screen.findByTestId("replay-back", undefined, SLOW));
+
+    expect(screen.getByTestId(TESTID.sharedRow)).toHaveAttribute("data-match-id", SHARED.matchId);
+    expect(screen.queryByTestId(skeletonTestid.root)).toBeNull();
+    expect(panels().scrollTop).toBe(300);
+
+    await waitFor(() => expect(reads).toBe(2), SLOW);
+    act(() => {
+      answer({ status: 200, body: { shared: [LATER, SHARED] } });
+    });
+    await waitFor(() => expect(screen.getAllByTestId(TESTID.sharedRow)).toHaveLength(2), SLOW);
+  });
+
+  it("R3729002 a replay a link opened stays closed on the way back, with the list already kept", async () => {
+    at(`/together?section=shared&replay=${SHARED.matchId}`);
+    signIn("tok-together");
+    const server = serve(world(ONLY_CY));
+    render(<TogetherRoute />);
+    fireEvent.click(await screen.findByTestId("replay-back", undefined, SLOW));
+    expect(screen.getByTestId(TESTID.sharedRow)).toBeInTheDocument();
+    await settle({ macrotasks: 3 });
+    expect(screen.queryByTestId("replay-back")).toBeNull();
+    expect(replayReads(server)).toBe(1);
+
+    act(() => {
+      navigate(sharedWithMePath(SHARED.matchId));
+    });
+    await screen.findByTestId("replay-back", undefined, SLOW);
+    await pressBack();
+    expect(screen.getByTestId(TESTID.sharedRow)).toBeInTheDocument();
+    await settle({ macrotasks: 3 });
+    expect(screen.queryByTestId("replay-back")).toBeNull();
+    expect(replayReads(server)).toBe(2);
+  });
+
+  it("R2125000 another account never sees the kept shared list", async () => {
+    at("/together?section=shared");
+    signIn("tok-together");
+    serve(world(ONLY_CY));
+    render(<TogetherRoute />);
+    await screen.findByTestId(TESTID.sharedRow, undefined, SLOW);
+    cleanup();
+
+    signIn("tok-other");
+    serve(world({ ...ONLY_CY, shared: [] }));
+    render(<TogetherRoute />);
+    expectSkeleton(screen.getByText("Loading…"), "rows");
+    expect(screen.queryByTestId(TESTID.sharedRow)).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId(skeletonTestid.root)).toBeNull(), SLOW);
   });
 });
 

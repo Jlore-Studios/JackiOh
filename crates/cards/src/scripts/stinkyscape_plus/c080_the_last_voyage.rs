@@ -1,8 +1,9 @@
-//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004, R7203020, R1).
+//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004, R7203020, R8846001, R1).
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
 //! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6)
 //! (R6510000, R7368001), `script_before_7203` the five each of (4) to (7) before #7203 gave eight hulls
-//! Stinkyscape+ pieces (R7203020).
+//! Stinkyscape+ pieces (R7203020). The three weakest come on their `LIGHTER_LOADOUTS`
+//! (R8846001).
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
 //! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
 //! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
@@ -218,8 +219,71 @@ pub const TERMINUS_STARSHIPS_V0_6_4C: [(&str, &[&str]); 10] = [
     ),
 ];
 
+/// R8846001: how many, the weakest first, come lighter.
+const LIGHTER_STARSHIPS: i32 = 3;
+
+/// R8846001: each hull's loadout with (1) less mana of Pieces, in `TERMINUS_STARSHIPS`'s order: it leaves out
+/// its last (1) Piece, or, with none or one other, a weapon is a mark lower (Vacuum Psalm: AP Rounds for Flak mk3).
+pub const LIGHTER_LOADOUTS: [(&str, &[&str]); 20] = [
+    (ARK_ID, &["stinkyscape-093", "stinkyscape-132"]),
+    (DRIFT_ID, &["stinkyscape-054", "stinkyscape-106"]),
+    (EXODUS_ID, &["stinkyscape-104", "stinkyscape-054"]),
+    (
+        EMBER_ID,
+        &["stinkyscape-090", "stinkyscape-048", "stinkyscape-049"],
+    ),
+    (PILGRIM_ID, &["stinkyscape-108", "stinkyscape-107"]),
+    (SHORE_ID, &["stinkyscape-059", "stinkyscape-133"]),
+    (
+        PSALM_ID,
+        &["stinkyscape-052", "stinkyscape-050", "stinkyscape-100"],
+    ),
+    (ENTROPY_ID, &["stinkyscape-105", "stinkyscape-057"]),
+    (REQUIEM_ID, &["stinkyscape-060", "stinkyscapeplus-150"]),
+    (COVENANT_ID, &["stinkyscape-061", "stinkyscapeplus-152"]),
+    (LIGHT_ID, &["stinkyscapeplusplus-033", "stinkyscapeplus-147"]),
+    (HORIZON_ID, &["stinkyscapeplusplus-006", "stinkyscape-053"]),
+    (GOODBYE_ID, &["stinkyscapeplusplus-035", "stinkyscape-052"]),
+    (SUN_ID, &["stinkyscapeplusplus-038", "stinkyscape-054"]),
+    (HARVEST_ID, &["stinkyscapeplusplus-017", "stinkyscape-056"]),
+    (HYMN_ID, &["stinkyscape-108", "stinkyscape-055"]),
+    (
+        SKIFF_ID,
+        &["stinkyscapeplusplus-005", "stinkyscape-093", "stinkyscapeplus-147"],
+    ),
+    (
+        FERRY_ID,
+        &["stinkyscapeplusplus-001", "stinkyscape-049", "stinkyscapeplus-011"],
+    ),
+    (
+        TENDER_ID,
+        &[
+            "stinkyscapeplusplus-032",
+            "stinkyscapeplus-153",
+            "stinkyscapeplus-015",
+        ],
+    ),
+    (
+        BARGE_ID,
+        &["stinkyscape-050", "stinkyscape-052", "stinkyscapeplus-151"],
+    ),
+];
+
+/// The twenty on their full loadouts.
 pub fn blueprints() -> Vec<StarshipBlueprint> {
     blueprints_of(&TERMINUS_STARSHIPS)
+}
+
+/// R8846001: with the lighter loadouts too.
+fn blueprints_with_lighter() -> Vec<StarshipBlueprint> {
+    blueprints()
+        .into_iter()
+        .zip(blueprints_of(&LIGHTER_LOADOUTS))
+        .map(|(full, light)| StarshipBlueprint {
+            lighter: Some(light.pieces),
+            ..full
+        })
+        .collect()
 }
 
 /// R767000: the ten before #6216.
@@ -249,6 +313,7 @@ pub fn blueprints_of(table: &[(&str, &[&str])]) -> Vec<StarshipBlueprint> {
         .map(|(id, pieces)| StarshipBlueprint {
             def_id: (*id).to_string(),
             pieces: pieces.iter().map(|piece| (*piece).to_string()).collect(),
+            lighter: None,
         })
         .collect()
 }
@@ -332,10 +397,17 @@ fn voyage(
                     json!({ "zones": ["graveyard"], "player": "self" }),
                 )));
             }
-            effects.push(summon_starships(json_as(json!({
-                "blueprints": blueprints(),
-                "count": starships,
-            }))));
+            let blueprints = blueprints();
+            let lighter = blueprints
+                .iter()
+                .any(|blueprint| blueprint.lighter.is_some())
+                .then_some(LIGHTER_STARSHIPS);
+            effects.push(summon_starships(SummonStarshipsArgs {
+                blueprints,
+                count: starships,
+                lighter,
+                ..SummonStarshipsArgs::default()
+            }));
             if launch_now {
                 effects.push(launch_random_starship(json_as(json!({
                     "hulls": hull_ids(),
@@ -372,6 +444,28 @@ pub fn script() -> CardScripts {
     CardScripts {
         // R5482002: the base face launches one now and one at the start of each of its caster's turns;
         // R6216004: of the twenty, the weakest each time.
+        base: voyage(
+            false,
+            true,
+            true,
+            Launches::StartOfTurn,
+            blueprints_with_lighter,
+            true,
+        ),
+        radiant: voyage(
+            true,
+            true,
+            true,
+            Launches::EndOfTurn,
+            blueprints_with_lighter,
+            true,
+        ),
+    }
+}
+
+/// R767000: before #8846.
+pub fn script_before_8846() -> CardScripts {
+    CardScripts {
         base: voyage(false, true, true, Launches::StartOfTurn, blueprints, true),
         radiant: voyage(true, true, true, Launches::EndOfTurn, blueprints, true),
     }
@@ -567,11 +661,11 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
             blueprints: vec![StarshipBlueprint {
                 def_id: id.to_string(),
                 pieces: pieces.iter().map(|piece| (*piece).to_string()).collect(),
+                lighter: None,
             }],
             count: 1,
-            player: None,
             radiant: if radiant { Some(true) } else { None },
-            price: None,
+            ..SummonStarshipsArgs::default()
         }),
         PlayerId::P1,
     );
@@ -597,9 +691,9 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        BADGE, BADGE_V0_6_9G, BADGE_WEAKEST, BADGE_WEAKEST_START, ID, TERMINUS_STARSHIPS,
+        BADGE, BADGE_V0_6_9G, BADGE_WEAKEST, BADGE_WEAKEST_START, ID, LIGHTER_LOADOUTS, TERMINUS_STARSHIPS,
         TERMINUS_STARSHIPS_BEFORE_6216, TERMINUS_STARSHIPS_BEFORE_7203, blueprints, script_before_5482,
-        script_before_5691, script_before_6216, script_before_7203, script_v0_6_6h, script_v0_6_9n,
+        script_before_5691, script_before_6216, script_before_7203, script_before_8846, script_v0_6_6h, script_v0_6_9n,
         script_v0_6_13h,
     };
     use crate::testing::*;
@@ -746,6 +840,84 @@ mod tests {
         hulls.sort_unstable();
         hulls.dedup();
         assert_eq!(hulls.len(), 20, "twenty different hulls");
+    }
+
+    /// R8846001: a lighter loadout is its hull's with (1) less mana of shipped Starship Pieces.
+    #[test]
+    fn r8846001_each_lighter_loadout_holds_1_less_mana_of_starship_pieces() {
+        crate::register_all();
+        for ((id, full), (light_id, light)) in TERMINUS_STARSHIPS.iter().zip(LIGHTER_LOADOUTS) {
+            assert_eq!(*id, light_id, "the same hulls in the same order");
+            assert_eq!(loadout_mana(light), loadout_mana(full) - 1, "{id}");
+            assert!(light.len() >= 2, "{id}: still a fleet's ship, not one Piece");
+            for piece in light {
+                let def = crate::card_def(piece);
+                assert!(!def.token, "{piece} is no token");
+                assert!(
+                    has_keyword(&def.base.keywords, KeywordKind::StarshipPiece),
+                    "{piece} prints Starship Piece"
+                );
+            }
+        }
+    }
+
+    fn loadout_in<'a>(table: &[(&str, &'a [&'a str])], s: &Scenario, ship: &CardInstance) -> &'a [&'a str] {
+        let hull = hull_def_of(s.state(), &ship.def_id);
+        table
+            .iter()
+            .find(|(id, _)| *id == hull)
+            .map(|(_, pieces)| *pieces)
+            .expect("a Terminus Starship")
+    }
+
+    fn held(ship: &CardInstance) -> Vec<String> {
+        starship_pieces_of(ship)
+            .into_iter()
+            .map(|record| record.def_id)
+            .collect()
+    }
+
+    #[test]
+    fn r8846001_the_three_weakest_come_lighter_and_launch_first() {
+        for radiant in [false, true] {
+            let (mut s, ..) = voyaging(radiant);
+            s.play(VOYAGE, json!({}));
+            let fleet = ships(&s);
+            assert_eq!(fleet.len(), 10);
+            let (light, full): (Vec<&CardInstance>, Vec<&CardInstance>) = fleet
+                .iter()
+                .partition(|ship| held(ship) == loadout_in(&LIGHTER_LOADOUTS, &s, ship));
+            assert_eq!(light.len(), 3, "radiant {radiant}");
+            for ship in &full {
+                assert_eq!(held(ship), loadout_in(&TERMINUS_STARSHIPS, &s, ship), "radiant {radiant}");
+                for lighter in &light {
+                    let usual = loadout_mana(loadout_in(&TERMINUS_STARSHIPS, &s, lighter));
+                    assert!(usual <= ship_mana(ship), "radiant {radiant}: a weaker one came full");
+                }
+            }
+            let lighter: Vec<String> = light.iter().map(|ship| ship.id.clone()).collect();
+            while launched_count(&s) < 3 {
+                s.end_turn();
+            }
+            let launched: Vec<String> = ships(&s)
+                .into_iter()
+                .filter(is_launched_starship)
+                .map(|ship| ship.id)
+                .collect();
+            assert_eq!(launched.len(), 3, "radiant {radiant}");
+            assert!(launched.iter().all(|id| lighter.contains(id)), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r8846001_r767000_the_script_kept_for_before_8846_summons_every_one_on_its_full_loadout() {
+        crate::under_kept(ID, script_before_8846(), || {
+            let (mut s, ..) = voyaging(false);
+            s.play(VOYAGE, json!({}));
+            for ship in ships(&s) {
+                assert_eq!(held(&ship), loadout_in(&TERMINUS_STARSHIPS, &s, &ship));
+            }
+        });
     }
 
     /// R767000, R7203020: from #6216 until #7203 the twenty were five each of (4) to (7), the same hulls as now,
