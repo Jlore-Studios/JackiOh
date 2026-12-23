@@ -36728,11 +36728,6 @@
         "tier": "strong",
         "why": "Rule line 1 (engine rules): it changes the death event, the death record, combat copies and the shuffle effect in crates/engine/src/, and 14 cards must agree on the new field"
       },
-      "escalated": {
-        "at": "2026-12-23T13:29:34Z",
-        "consult": true,
-        "why": "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled; `claude-4` (claude, opus) rejected it: `crates/cards/catalog.json:1649`: The last commit (b893bec70) rewrites the frozen `loc` of six shipped Infinite Assault cards, which no pending fragment claims, "
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
