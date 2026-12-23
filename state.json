@@ -33981,9 +33981,7 @@
     },
     "8748": {
       "action": "build",
-      "asks": [
-        "c:7974474370"
-      ],
+      "asks": [],
       "died": 2,
       "failures": 0,
       "forced": false,
@@ -34000,19 +33998,19 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-22T11:50:16Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-22T12:35:51Z",
+      "owner": "claude-6",
+      "owner_since": "2026-12-23T01:29:49Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-22T13:03:36Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-23T01:12:36Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "51083026763",
+      "run_id": "pending:137747e9-1797989364",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -34031,14 +34029,16 @@
         "provider": "claude-1",
         "run": "51050092401"
       },
-      "started_at": "2026-12-22T14:31:03Z",
+      "started_at": "2026-12-23T01:29:49Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
       "strikes": 2,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:7974474370"
+      ],
       "verdict_rounds": 0,
       "waiting_comment": 7952084232
     },
@@ -37971,9 +37971,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T01:18:33Z",
+    "at": "2026-12-23T01:29:49Z",
     "url": "",
-    "what": "plan #8845 on claude-3"
+    "what": "build #8748 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-23T01:26:50Z",
