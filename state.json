@@ -38803,14 +38803,12 @@
       "file_wait": {
         "behind": [
           8912,
-          8910,
-          8899
+          8910
         ],
         "building": [],
         "ends": "2026-12-23T08:38:00Z",
         "paths": [
-          "docs/implicit-states.md",
-          "spec/09-architecture/9.4-accounts-collection-loadouts.md"
+          "docs/implicit-states.md"
         ],
         "since": "2026-12-23T06:38:00Z"
       },
