@@ -42,7 +42,8 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::afflictions::{burn_on, hero_burn_of};
 
-    const WALL: &str = "stand-in (1) 1/40";
+    const WALL: &str = "stand-in (1) 1/60";
+    const WALL_HEALTH: i32 = 60;
     const FODDER: &str = "stand-in (1) 1/1";
 
     /// p1's Blackclaw (`radiant` its face) in lane 3; p2's `theirs` and `backrow`.
@@ -64,7 +65,7 @@ mod tests {
 
     /// What the Wall has lost to Blackclaw: its damage and the Burn still on it.
     fn lost(s: &Scenario, wall: &str) -> i32 {
-        40 - s.stats(wall).health + burn_on(s.card(wall))
+        WALL_HEALTH - s.stats(wall).health + burn_on(s.card(wall))
     }
 
     fn attacks_the_unit_across_at_each_turns_end_and_burns_it(radiant: bool) {
@@ -89,6 +90,18 @@ mod tests {
     }
 
     #[test]
+    fn it_is_6_20_with_armor_4_and_radiant_12_40_with_armor_8() {
+        for (radiant, attack, health, armor) in [(false, 6, 20, 4), (true, 12, 40, 8)] {
+            let s = board(radiant, json!([]), json!([]));
+            let card = s.card(ID);
+            let stats = s.stats(card.id.clone());
+            assert_eq!((stats.attack, stats.health), (attack, health), "radiant {radiant}");
+            let keywords = card_keywords(s.state(), card);
+            assert_eq!(numbered_sum(&keywords, KeywordKind::Armor), Some(armor), "radiant {radiant}");
+        }
+    }
+
+    #[test]
     fn with_nothing_in_its_lane_it_hits_the_hero() {
         let mut s = board(false, json!([{ "def": WALL, "lane": 1 }]), json!([]));
         let hero = s.state().players[P2].hero.health;
@@ -96,7 +109,7 @@ mod tests {
         assert!(s.state().players[P2].hero.health <= hero - 4);
         assert_eq!(
             s.stats(&s.unit_at(P2, 1).id).health,
-            40,
+            WALL_HEALTH,
             "the Wall beside the lane is passed by"
         );
     }

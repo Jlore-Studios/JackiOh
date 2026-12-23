@@ -1,10 +1,11 @@
 //! SPEC §8.16 VG #106 Lyra (R5865100, R5865020, R5865403, R7758000, R7760030, R7770009, R7770010, R7770011,
-//! R7782011, R8513000; §6.3).
+//! R7782011, R8513000, R8846000, R767000; §6.3).
 //! Heroic (E3), Mighty once its controller has played 3 Books this game (Radiant 1: E9's `books` term,
 //! R7760030). Options, by key: Arcane Passage asks a zone of either side (`ask_move_zone`) and moves her there
 //! (`move_to_any_zone`, R7770009); Principal Arcanum grants Windfury and Freezes the Unit she attacks; Imperial
 //! Sigil asks a cell of her controller's unit row and throws a sigil at its lane (`throw_lane_sigil`,
-//! R7770010); Bright Bulwark raises a bulwark around her (`raise_bulwark`, R7770011).
+//! R7770010); Bright Bulwark raises a bulwark over the Units in the 8 zones around her (`raise_bulwark`,
+//! R7770011, R8846000).
 
 use std::sync::Arc;
 
@@ -32,7 +33,7 @@ const BULWARK_TURNS: i32 = 3;
 const PASSAGE_STEP: &str = "passage";
 const SIGIL_STEP: &str = "sigil";
 
-fn option_effects(option: &str, bulwark_turns: i32) -> Vec<Effect> {
+fn option_effects(option: &str, bulwark: RaiseBulwarkArgs) -> Vec<Effect> {
     match option {
         PASSAGE => vec![ask_move_zone(AskMoveZoneArgs { target: TargetSpec::SelfCard, step: PASSAGE_STEP.to_string() })],
         SIGIL => vec![choose_cell(json_as(json!({
@@ -40,14 +41,14 @@ fn option_effects(option: &str, bulwark_turns: i32) -> Vec<Effect> {
             "cells": { "side": "self", "rows": ["units"] },
             "prompt": "Choose a zone",
         })))],
-        BULWARK => vec![raise_bulwark(RaiseBulwarkArgs { turns: bulwark_turns })],
+        BULWARK => vec![raise_bulwark(bulwark)],
         _ => vec![],
     }
 }
 
-fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
-    let bulwark_turns = param_or(&*ctx, "bulwarkTurns", BULWARK_TURNS);
-    heroic_option_effects(ctx, &OPTIONS, |option| option_effects(option, bulwark_turns))
+fn cry(ctx: &mut EffectContext<'_>, square: bool) -> Vec<Effect> {
+    let turns = param_or(&*ctx, "bulwarkTurns", BULWARK_TURNS);
+    heroic_option_effects(ctx, &OPTIONS, |option| option_effects(option, RaiseBulwarkArgs { turns, square }))
 }
 
 /// R7782011: Principal Arcanum's Freeze lands on the enemy Unit she attacks.
@@ -72,13 +73,14 @@ fn option_keywords() -> ConditionalKeywordsHook {
     })
 }
 
-fn face(books: i32) -> Script {
+/// `square`: her bulwark's reach (R8846000).
+fn face(books: i32, square: bool) -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
         static_flags: Some(json_as(json!({ "mighty": { "books": books } }))),
         conditional_keywords: Some(option_keywords()),
         when_attacks: Some(hook(when_attacks)),
-        cry: Some(hook(cry)),
+        cry: Some(hook(move |ctx| cry(ctx, square))),
         resume: IndexMap::from([
             (
                 PASSAGE_STEP,
@@ -102,14 +104,22 @@ fn face(books: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(BOOKS),
-        radiant: face(RADIANT_BOOKS),
+        base: face(BOOKS, true),
+        radiant: face(RADIANT_BOOKS, true),
+    }
+}
+
+/// R767000: before #8846, over the cards beside her.
+pub fn script_before_8846() -> CardScripts {
+    CardScripts {
+        base: face(BOOKS, false),
+        radiant: face(RADIANT_BOOKS, false),
     }
 }
 
 /// R767000, R8513000.
 pub fn script_before_8513() -> CardScripts {
-    optional_mighty(script())
+    optional_mighty(script_before_8846())
 }
 
 #[cfg(test)]
@@ -118,7 +128,7 @@ mod tests {
 
     use crate::testing::*;
 
-    use super::{ARCANUM, BULWARK, ID, PASSAGE, SIGIL, script_before_8513};
+    use super::{ARCANUM, BULWARK, ID, PASSAGE, SIGIL, script_before_8513, script_before_8846};
 
     const WALL: &str = "stand-in (1) 1/9";
     const BOOK: &str = "classic-024";
@@ -209,6 +219,47 @@ mod tests {
         let mut s = board(false, vec![]);
         s.play(ID, json!({ "modes": [BULWARK], "zone": 3 }));
         assert!(s.unit_at(P1, 4).vanilla);
+    }
+
+    /// Her at lane 3 between walls, a Field Spell behind her and an enemy Unit in every lane, her Bulwark up.
+    fn bulwark_over(radiant: bool) -> Scenario {
+        let wall = |lane: i32| json!({ "def": WALL, "lane": lane });
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }],
+                "field": [wall(1), wall(2), wall(4)],
+                "backrow": [{ "def": "stand-in (1) Field Spell", "lane": 2, "faceUp": true }],
+                "mana": 10,
+                "library": filler(6),
+            },
+            "p2": { "field": [wall(1), wall(2), wall(3), wall(4), wall(5)], "library": filler(6) },
+        }));
+        s.play(ID, json!({ "modes": [BULWARK], "zone": 3 }));
+        s
+    }
+
+    fn vanilla_lanes(s: &Scenario, player: PlayerId) -> Vec<i32> {
+        (1..=5).filter(|lane| s.unit(player, *lane).is_some_and(|unit| unit.vanilla)).collect()
+    }
+
+    #[test]
+    fn r8846000_bright_bulwark_vanillas_the_units_in_the_8_zones_around_her() {
+        for radiant in [false, true] {
+            let s = bulwark_over(radiant);
+            assert_eq!(vanilla_lanes(&s, P1), vec![2, 4], "radiant {radiant}: beside her, never herself");
+            assert_eq!(vanilla_lanes(&s, P2), vec![2, 3, 4], "radiant {radiant}: the enemies across");
+            assert!(!s.backrow(P1, 2).expect("the Field Spell").vanilla, "radiant {radiant}: Units alone");
+        }
+    }
+
+    #[test]
+    fn r8846000_r767000_the_script_kept_for_before_8846_vanillas_the_cards_beside_her() {
+        crate::under_kept(ID, script_before_8846(), || {
+            let s = bulwark_over(false);
+            assert_eq!(vanilla_lanes(&s, P1), vec![2, 4]);
+            assert_eq!(vanilla_lanes(&s, P2), Vec::<i32>::new(), "her side alone");
+            assert!(s.backrow(P1, 2).expect("the Field Spell").vanilla, "both rows, any card");
+        });
     }
 
     #[test]

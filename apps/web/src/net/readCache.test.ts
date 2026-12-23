@@ -67,14 +67,19 @@ import {
 import { clearSession, writeSession } from "./session.ts";
 import {
   FRIENDS_PATH,
+  SHARED_REPLAYS_PATH,
   acceptFriendRequest,
+  blockPlayer,
   cachedFriends,
+  cachedSharedReplays,
   getFriends,
+  getSharedReplays,
   removeFriend,
   type Friend,
   type FriendRequest,
   type FriendsList,
   type PlayerRef,
+  type SharedReplay,
 } from "./social.ts";
 
 afterEach(() => {
@@ -358,6 +363,52 @@ describe("R2125000 a write's answer updates what is kept", () => {
 
     await removeFriend("f-bob");
     expect(cachedFriends()?.friends.map((entry) => entry.profileId)).toEqual(["f-ann"]);
+  });
+});
+
+describe("R2125000 the kept shared replays list", () => {
+  const replay = (sharer: string): SharedReplay => ({
+    matchId: `m-${sharer}`,
+    sharer: { profileId: sharer, username: `${sharer}#1` },
+    createdAt: "2026-10-14T08:00:00.000Z",
+    endedAt: null,
+  });
+  const sharers = (): string[] | undefined => cachedSharedReplays()?.shared.map((entry) => entry.sharer.profileId);
+
+  function serveShared(): void {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === SHARED_REPLAYS_PATH) {
+        return { status: 200, body: { shared: [replay("f-ann"), replay("f-bob"), replay("f-cy")] } };
+      }
+      if (call.method === "DELETE" && call.path === "/api/friends/f-ann") return { status: 204 };
+      if (call.method === "POST" && call.path === "/api/blocks") return { status: 204 };
+      return undefined;
+    });
+  }
+
+  it("R2125000 the shared replays list is kept for its account and emptied on sign-out", async () => {
+    writeSession({ accessToken: A1 });
+    serveShared();
+    expect(cachedSharedReplays(), "nothing kept before the first read").toBeUndefined();
+    await getSharedReplays();
+    writeSession({ accessToken: A2 });
+    expect(sharers(), "a renewal keeps it").toEqual(["f-ann", "f-bob", "f-cy"]);
+    writeSession({ accessToken: B1 });
+    expect(cachedSharedReplays()).toBeUndefined();
+    writeSession({ accessToken: A1 });
+    clearSession();
+    writeSession({ accessToken: A1 });
+    expect(cachedSharedReplays()).toBeUndefined();
+  });
+
+  it("R2125000 a friend removed or blocked takes their replays out of the kept shared list", async () => {
+    writeSession({ accessToken: A1 });
+    serveShared();
+    await getSharedReplays();
+    await removeFriend("f-ann");
+    expect(sharers()).toEqual(["f-bob", "f-cy"]);
+    await blockPlayer("f-bob");
+    expect(sharers()).toEqual(["f-cy"]);
   });
 });
 

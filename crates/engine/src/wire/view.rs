@@ -1389,7 +1389,7 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lane_sigils: Option<Vec<crate::effects::lanes::LaneSigil>>,
-    /// R7770011: this side's standing bulwarks and the lanes each covers, public; absent with none.
+    /// R7770011: this side's standing bulwarks and the zones each covers, public; absent with none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub bulwarks: Option<Vec<crate::effects::lanes::BulwarkView>>,

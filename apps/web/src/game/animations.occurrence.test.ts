@@ -67,6 +67,46 @@ const PAIRS: readonly (readonly [string, GameEvent, GameEvent])[] = [
       ],
     },
   ],
+  [
+    // Found by the R318 sweep (game hand-1) once #8846's numbers moved its game: a Pierce hit whose source
+    // went back to a hidden hand.
+    "R2783001 a hit's keyword goes with its source's identity",
+    { type: "damage", sourceId: HIDDEN_ID, targetId: "c52", amount: 4, combat: false },
+    { type: "damage", sourceId: "c24", targetId: "c52", amount: 4, combat: false, via: "Pierce" },
+  ],
+  [
+    "R2783001 an absorbed hit's likewise",
+    { type: "damageAbsorbed", sourceId: HIDDEN_ID, targetId: "c52", absorbed: 4, combat: false },
+    { type: "damageAbsorbed", sourceId: "c24", targetId: "c52", absorbed: 4, combat: false, via: "Pierce" },
+  ],
+  [
+    "R2783001 the keyword a Unit came back by goes with its identity",
+    { type: "summoned", player: "p2", instanceId: HIDDEN_ID, defId: HIDDEN_ID, row: "units", lane: 2 },
+    { type: "summoned", player: "p2", instanceId: "c84", defId: "core-004", row: "units", lane: 2, via: "Reborn" },
+  ],
+  [
+    "R4395001, R4423000 a dead card's face, what it stood as, died as and died by go with its identity",
+    { type: "destroyed", instanceId: HIDDEN_ID, defId: HIDDEN_ID, owner: "p2", controller: "p2", attack: 1, maxHealth: 1, killerId: null },
+    {
+      type: "destroyed",
+      instanceId: "c84",
+      defId: "core-004",
+      owner: "p2",
+      controller: "p2",
+      attack: 1,
+      maxHealth: 1,
+      killerId: null,
+      radiant: true,
+      animated: true,
+      diedAs: "Unit",
+      via: "Poisonous",
+    },
+  ],
+  [
+    "R5355000 a burned card's face goes with its identity",
+    { type: "burned", instanceId: HIDDEN_ID, defId: HIDDEN_ID, owner: "p2" },
+    { type: "burned", instanceId: "c84", defId: "core-004", owner: "p2", radiant: true },
+  ],
 ];
 
 describe("R97 sameOccurrence matches an event across the view that hid its card and the view that shows it", () => {
@@ -98,6 +138,13 @@ describe("R97 sameOccurrence matches an event across the view that hid its card 
 
     expect(sameOccurrence(open, { ...open })).toBe(true);
     expect(sameOccurrence(open, hiddenOther)).toBe(false);
+  });
+
+  it("R2783001 a hit's keyword is skipped only where its source was hidden: two open hits have to agree on it", () => {
+    const plain: GameEvent = { type: "damage", sourceId: "c24", targetId: "c52", amount: 4, combat: false };
+
+    expect(sameOccurrence(plain, { ...plain, via: "Pierce" })).toBe(false);
+    expect(sameOccurrence({ ...plain, sourceId: HIDDEN_ID }, { ...plain, via: "Pierce", amount: 5 })).toBe(false);
   });
 });
 
