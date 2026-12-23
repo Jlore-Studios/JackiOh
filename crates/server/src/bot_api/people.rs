@@ -291,13 +291,13 @@ pub async fn bind_seats(
     Ok(())
 }
 
-/// R7862009: every token binding of `match_id`, its series' when it is a game of one.
+/// R7862009: every token binding of `match_id`, its series' when it is a game of one, in play or over.
 pub async fn bindings_of(tx: &mut Tx<'_>, match_id: &str) -> Result<Vec<PeopleSeatRow>, StoreError> {
     let direct = tx.bot_people_seats_of_match(match_id).await?;
     if !direct.is_empty() {
         return Ok(direct);
     }
-    match tx.series_by_match(match_id).await? {
+    match tx.series_with_game(match_id).await? {
         Some(series) => tx.bot_people_seats_of_series(&series.id).await,
         None => Ok(Vec::new()),
     }

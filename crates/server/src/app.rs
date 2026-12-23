@@ -881,6 +881,12 @@ pub static ROUTES: &[Route] = &[
         h!(crate::puzzles::get_next),
     ),
     (
+        "GET",
+        "/api/puzzles/me",
+        AuthLevel::Active,
+        h!(crate::puzzles::get_me),
+    ),
+    (
         "POST",
         "/api/puzzles/attempts",
         AuthLevel::ActiveOrGuest,

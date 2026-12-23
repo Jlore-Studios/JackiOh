@@ -1,5 +1,5 @@
 //! S #167 Scanning Probe mk2 (SPEC §8.10 row S 167; §2.4, §6.1, §6.3; R987, R1438, R1855003, R1748003,
-//! R7203003).
+//! R7203003, R2476000, R8907000).
 //! Same scan as S #166: `scan_for_anomaly`, one roll of 100, misses shared by both Probes (ST-S20-1). Card
 //! Lucky (1, Radiant 3; ST8: the designer's "Luck 3" is Lucky 3) and Luck keep the best (R1438, R987).
 

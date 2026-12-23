@@ -6614,9 +6614,15 @@ mod tests {
             fn r388_derives_each_patchs_card_by_card_changes_and_the_per_card_index_from_the_snapshots_alone()
             {
                 let patches = patches();
+                // One fold of the history (#8958): `snapshot(version)` refolds it from v0.1.0 each time.
+                let mut folded = snapshots(&patches_dir()).expect("crates/cards/patches");
                 let mut previous: Option<Catalog> = None;
                 for patch in &patches {
-                    let snapshot = snapshot(&patch.version);
+                    let (version, snapshot) = folded
+                        .next()
+                        .unwrap_or_else(|| panic!("{} has no snapshot", patch.version))
+                        .unwrap_or_else(|error| panic!("{}: {error:#}", patch.version));
+                    assert_eq!(version, patch.version);
                     assert_eq!(
                         patch.changes,
                         diff_catalogs(previous.as_ref(), &snapshot),
@@ -6625,6 +6631,10 @@ mod tests {
                     );
                     previous = Some(snapshot);
                 }
+                assert!(
+                    folded.next().is_none(),
+                    "the fold holds a version past the last patch"
+                );
                 let index: IndexMap<String, Vec<String>> =
                     serde_json::from_str(&fs::read_to_string(index_json()).unwrap()).unwrap();
                 assert_eq!(index, build_index(&patches));
