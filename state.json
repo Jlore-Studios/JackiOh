@@ -40248,6 +40248,7 @@
       "run_id": "51367215099",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1450,
       "started_at": "2026-12-23T15:20:04Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69726,9 +69727,33 @@
         "title": "Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "28591f2c138e2282fbb4947c5a8d1c646e9a6a1b",
+        "issue": 8820,
+        "merged_at": "2026-12-23T19:27:12Z",
+        "n": 1450,
+        "pr": 8919,
+        "queued_at": "2026-12-23T19:27:12Z",
+        "sha": "fb6b8cad92934b23f2bd2a732440b30f937974bc",
+        "status": "queued",
+        "title": "Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills",
+        "tries": 0
       }
     ],
-    "count": 1449
+    "count": 1450
   },
   "statistics": {
     "at": "2026-12-23T19:23:05Z"
