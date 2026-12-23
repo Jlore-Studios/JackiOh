@@ -43338,6 +43338,8 @@
       }
     },
     "8978": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T17:26:49Z",
@@ -43351,8 +43353,11 @@
         "trail": "n \\\\|automated\\\\|WorldOptions\\\" crates/server/tests/actor/glitch.rs; grep -rn \\\"struct WorldOptions\\\" -A30 crates/server/tes\u2026\n- Bash: {\"command\": \"sed -n 140,200p crates/server/tests/actor/glitch.rs; sed -n 270,385p crates/server/tests/actor/glitch.rs; sed -n 445,478p crates/server/tests/actor/glitch.rs; cat spec/rulings/R0565.md; \u2026\n- said: I've read the code and the plan matches it: `write_once` already holds the match row, so the fix is one condition on the last-board write. Implementing it now, then the tests.\n- Bash: {\"command\": \"grep -rn \\\"last_boards_put\\\" crates/server/src; grep -rn \\\"automated\\\" crates/server/src/api/series.rs crates/server/src/api/queue.rs crates/server/src/api/rooms.rs crates/server/src/bot\u2026\n- Bash: {\"command\": \"for l in 1325 1470; do sed -n \\\"$l,$((l+25))p\\\" crates/server/src/api/queue.rs; echo ----; done; grep -rn \\\"automated\\\" crates/server/src/api/*.rs | grep -v \\\"queue.rs:6\\\\|queue.rs:7\\\\|s\u2026\n- Bash: {\"command\": \"grep -n -B3 -A20 \\\"async fn waiting_rivals\\\" crates/server/tests/api/bot_arena.rs; grep -rn \\\"waiting_rivals\\\" crates/server/tests | head; grep -n \\\"last_boards\\\" crates/server/src/actor\u2026\n- Bash: {\"command\": \"grep -n -B3 -A10 \\\"fn last_boards\\\\b\\\\|pub fn last_boards(\\\" crates/server/src/actor/engine.rs; grep -n \\\"SeatBoards\\\" -r crates/server/src/actor/contracts.rs; grep -rn \\\"pub fn last_boa\u2026\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\np='crates/server/tests/api/bot_arena.rs'\\ns=open(p).read()\\ndef sub(old,new,count=1):\\n global s\\n assert s.count(old)==count, (old, s.count(old))\\n s=s.repla\u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git diff --stat && timeout 590 cargo test -p jackioh-server --test server r8924000 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cp crates/server/src/api/results.rs /tmp/results.good && sed -i 's/if token_drove(match_row.as_ref(), &seat.profile_id) {/if false \\\\&\\\\& token_drove(match_row.as_ref(), \\\\&seat.profile_\u2026\n- said: Both checks came out right. With the skip disabled, all 5 tests fail. With the seat-position lookup, only the Glitch-swap test fails. The code is restored. Writing the ruling and spec notes now.\n- Bash: {\"command\": \"grep -n -B5 -A40 \\\"A bot's seat\\\" spec/09-architecture/9.14-bot-api.md | head -80; grep -n \\\"Every ending records a result\\\" -B3 -A3 spec/09-architecture/9.5-matchmaking-lifecycle.md; ls\u2026\n- Bash: {\"command\": \"cat spec/rulings/R3837003.md spec/rulings/R0417.md spec/rulings/R0677.md spec/rulings/R0678.md\"}\n- Bash: {\"command\": \"cat > spec/rulings/R8924000.md <<'EOF'\\n---\\nid: R8924000\\ntitle: \\\"A seat a bot token drove saves no last board: its account keeps the one it had (issue #8924)\\\"\\ncards: \\\"C+ #29; \\u00a\u2026\n- said: The spec check passes. Now running the whole server test binary (it's already built and covers the `last_boards`, bot and glitch areas), then clippy and the comments check.\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-server --test server 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\" | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"(timeout 590 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; ./target/release/jackioh comments check 2>/dev/null || timeout 500 cargo jackioh comments check 2\u2026\n- tool error: Exit code 143 Terminated timeout 590 cargo test -p jackioh-server --test server 2>&1 | grep -E \"test result|FAILED|panicked|^error\" | head -20\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server > /tmp/server-tests.log 2>&1; echo exit $?; grep -E \\\"test result|FAILED|panicked|^error|running for over\\\" /tmp/server-tests.log | head -20; t\u2026\n- Bash: {\"command\": \"git diff crates/server/src crates/server/tests/actor/glitch.rs\"}\n- said: While the tests run, I'm checking whether a server-only change needs a patch fragment, and whether the server README mentions last boards.\n- Bash: {\"command\": \"grep -n -i \\\"last.board\\\" crates/server/README.md; ls patches/ 2>/dev/null | head; ls patches/pending 2>/dev/null | head; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -20\"}\n- Bash: {\"command\": \"grep -n -i \\\"board\\\\b\\\\|result.* write\\\\|record_result\\\\|results.rs\\\" crates/server/README.md | cut -c1-300 | head -30\"}\n- Bash: {\"command\": \"sed -n 515,540p crates/server/README.md\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/server/README.md'\\ns=open(p).read()\\nold=\\\"unranked and a qualifier nothing (`arena::pays`, R7861008), and leaves the owner's tickets alone.\\\\n\\\"\\nassert \u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8924/e16c2973-b742-4371-b157-d046ac253e15/tasks/bl1n136y9.output; do sleep 10; done'; cat \u2026\n- Bash: {\"command\": \"wc -l /tmp/server-tests.log; grep -cE \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/server-tests.log; grep -E \\\"test result|FAILED|panicked|running for over|Compiling|Finished|Running\\\" /tmp/server-tests.log | \u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8924/e16c2973-b742-4371-b157-d046ac253e15/tasks/bl1n136y9.output; do sleep 15; done'; cat \u2026\n- said: The whole server test binary passed: 2525 passed, 0 failed, 2 ignored (the daily ones). Last, the spec check again (I added one line to the server README) and CI's classify check.\n- Bash: {\"command\": \"timeout 590 cargo jackioh spec check 2>&1 | tail -2; timeout 500 cargo jackioh classify --base origin/main --claims 2>&1 | tail -12; timeout 300 cargo jackioh patches check 2>&1 | tail -\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('---\\\\n', start)\\nnew=\\\"\\\"\\\"## State\\n\\nPlan: the `## Plan` in issue #8924 (copied below\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a bot's games no longer replace its owner's saved last-game board\"} --> A game played by a bot token no longer saves a last board for the account that owns it. Portal to the Past now offers the board from the owner's own last game, however many games th\u2026"
       },
       "issue": 8924,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-23T18:57:09Z",
         "from_run": "51394275958",
         "gates": [
           {
@@ -43477,7 +43482,11 @@
         "source": "build",
         "until": "2026-12-23T19:25:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-23T18:55:49Z",
+      "run_id": "pending:33036609-1798052193",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17695872354,
@@ -43495,6 +43504,9 @@
         "provider": "claude-7",
         "run": "51394275958"
       },
+      "started_at": "2026-12-23T18:57:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43508,9 +43520,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T18:51:43Z",
+    "at": "2026-12-23T18:57:09Z",
     "url": "",
-    "what": "build #8960 on claude-4"
+    "what": "review #8978 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T18:48:20Z",
