@@ -38823,6 +38823,13 @@
     "8889": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-23T05:41:15Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the rule holds: one client hook, two screens, a kept read and tests in apps/web plus two ruling notes, about 12 files, with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
