@@ -40203,12 +40203,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "queued_at": "2026-12-23T08:49:34Z",
-      "run_id": "51291262067",
+      "run_id": "pending:39ef1f42-1798028126",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1430,
-      "started_at": "2026-12-23T08:52:40Z",
+      "started_at": "2026-12-23T12:15:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41412,9 +41413,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T12:12:34Z",
+    "at": "2026-12-23T12:15:52Z",
     "url": "",
-    "what": "plan #8928 on claude-3"
+    "what": "spot-check #8917 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-23T12:10:20Z",
@@ -67820,7 +67821,15 @@
         "n": 1430,
         "pr": 8917,
         "queued_at": "2026-12-23T12:05:51Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:39ef1f42-1798028126",
         "sha": "cb5332f049fde7bffbf23ff064282db5a35de754",
+        "started_at": "2026-12-23T12:15:52Z",
         "status": "queued",
         "title": "Patch: the reference bot rejoins its game when the connection drops, instead of quitting and forfeiting it",
         "tries": 0
