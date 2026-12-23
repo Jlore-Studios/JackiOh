@@ -62323,41 +62323,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-14T14:41:38Z",
-        "every": 5,
-        "findings": 0,
-        "head": "45165bc6c28929e859d68fd258db8230531f7f83",
-        "issue": 7229,
-        "merged_at": "2026-12-14T14:36:13Z",
-        "n": 915,
-        "pr": 7264,
-        "queued_at": "2026-12-14T14:36:13Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49311013924",
-        "sha": "06c1e30fc2aab5a9b831767bce790a5361cffde7",
-        "started_at": "2026-12-14T14:36:42Z",
-        "status": "done",
-        "title": "Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-6",
@@ -65842,7 +65807,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-23T06:00:32Z",
         "every": 5,
+        "findings": 0,
         "head": "73666f888fc2a98d351f07d601bc5ba0c11d8079",
         "issue": 8803,
         "merged_at": "2026-12-23T05:42:26Z",
@@ -65855,12 +65822,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:f166b31a-1798005135",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51260291476",
         "sha": "bee71c4eb367a88393a910a00c50b4a2cc31a03f",
         "started_at": "2026-12-23T05:52:46Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a seat a bot token plays counts as a bot's in the card statistics and in what the ladder bots learn from people, not as a person's",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1415
