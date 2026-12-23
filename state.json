@@ -39697,6 +39697,22 @@
         "why": "Rule 1, engine rules: the change edits how in-hand growth is read in crates/engine/src/hand_growth.rs, and adds a static flag in script.rs and fuse.rs so old replays keep the old growth"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8894,
+          8839,
+          8820
+        ],
+        "building": [
+          8820
+        ],
+        "ends": "2026-12-23T09:49:29Z",
+        "paths": [
+          "crates/cards/src/history.rs",
+          "spec/08-catalog/8.16-vainglorious.md"
+        ],
+        "since": "2026-12-23T07:49:29Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T07:18:48Z",
