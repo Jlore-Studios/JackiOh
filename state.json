@@ -37888,6 +37888,13 @@
         "sha": "0e163d6586eccb55683ac8e97beef436afcf0ab5",
         "tiers": {}
       }
+    },
+    "8844": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-23T00:24:23Z",
+      "issue": 8812,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
