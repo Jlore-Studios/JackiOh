@@ -38841,10 +38841,13 @@
         ],
         "building": [],
         "ends": "2026-12-23T08:38:00Z",
+        "lifted": true,
+        "lifted_at": "2026-12-23T08:38:13Z",
         "paths": [
           "docs/implicit-states.md"
         ],
-        "since": "2026-12-23T06:38:00Z"
+        "since": "2026-12-23T06:38:00Z",
+        "why": "it waited 120 minutes behind #8910 and #8912, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
