@@ -36523,6 +36523,20 @@
         "why": "no hard line holds: one Python log reader (scripts/failures.py) plus tests in crates/tools, six files, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8518
+        ],
+        "building": [
+          8518
+        ],
+        "ends": "2026-12-23T05:02:02Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs",
+          "crates/tools/src/duos_fuzz.rs"
+        ],
+        "since": "2026-12-23T03:02:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-22T19:41:19Z",
