@@ -39546,6 +39546,18 @@
         "why": "No line of the rule holds: the change stays in crates/cards scripts, query.rs and history.rs plus spec notes and a patch fragment, about 22 files, with no engine, AI or migration change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8919,
+          8894
+        ],
+        "building": [],
+        "ends": "2026-12-23T11:38:58Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-23T09:38:58Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T07:26:01Z",
