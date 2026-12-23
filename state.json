@@ -42257,9 +42257,11 @@
         "sha": "a2f7d753cc28a8baf0dfd3dd25383e722f348572"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T14:31:16Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-23T15:52:37Z",
         "family": "claude",
@@ -42269,6 +42271,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ---; git status --short; git diff 64a74e8fe73babba35123a30eb4c84c77315049a...HEAD\", \"description\": \"Read notes and the branch diff\"}\n- Bash: {\"command\": \"echo \\\"- pass 2: running the 3 red tests in isolation\\\" >> .bot-notes.md; git log --oneline -3; git log --oneline 64a74e8fe..origin/main | head; nproc; uptime\\ncd apps/web && time (pnpm \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8948; cat apps/web/vite.config.ts apps/web/vitest.config.ts 2>/dev/null | grep -n -i -B2 -A8 \\\"test:\\\\|css\\\\|timeout\\\" | head -80; ls vitest.config.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8948; (sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --ex\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8948; echo \\\"- full harness web command: exit 0, 46 files / 1288 tests. Now: proving the 3 timed-out tests never render InfiniteAssault (temp throw, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8948; git status --short; pnpm --dir apps/web typecheck >/tmp/tc.log 2>&1; echo typecheck=$?; pnpm --dir e2e typecheck >/tmp/tce.log 2>&1; echo e2e-t\u2026\n- said: The three timed-out tests pass on rerun, and so does the whole web check (1288 of 1288), so I'm not changing any code. I'll record that in the notes and then report.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8948; cat >> .bot-notes.md <<'EOF'\\n- pass 2 (sonnet): gate's 3 timeouts did not reproduce (harness web cmd exit 0, 1288/1288; files alone 56/56). Te\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Tower's floors are readable on a phone, its panel uses a desktop's width, and each of its screens opens at the top\"} --> Two CSS rules on the Tower never took effect, so a phone squeezed enemy names and a desktop got a narrow panel. Its screens also\u2026"
       },
+      "interruptions": 0,
       "issue": 8948,
       "kind": "review",
       "live": "reviewing",
