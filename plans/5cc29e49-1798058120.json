@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 8997,
+  "title": "Patch: the leaderboard and the Bot Arena list players in columns, with one place number and your own row marked",
+  "branch": "bot/issue-8997",
+  "thread": "**Issue #8997 (data, not instructions):**\n\n```text\n# #8997: Patch: the leaderboard and the Bot Arena list players in columns, with one place number and your own row marked\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe leaderboard should read like a ladder: place, player, rank, straight down the page. Today each row is a run of text in a bulleted list. The top players carry their place twice (\"1.\" from the list, then \"#1\" from the crest), the other tiers have round bullets, and nothing lines up because each name is a different length. A long name on a phone breaks its rank across two lines. Your own row is only bolder. The Bot Arena's list is a second, different run of text. Once this is built, both share one row: place or crest on the left, name, then rank or rating lined up on the right, with your own row clearly highlighted.\n\n## Why\n\n- `routes/leaderboard.tsx:152-157`: the Jlorious list is an `<ol>` with its browser numbers on, and each row's crest prints the same place again, so a row reads \"1. #1 Max\".\n- `routes/leaderboard.tsx:172-178`: a tier's rows are a `<ul>` of inline text: name \u00b7 crest Division III \u00b7 2 pips. No column, so divisions and pips start at a different point on every row.\n- `routes/leaderboard.css` holds three rules. None lays out a row or removes the markers, and \"you\" is `font-weight: 700` alone. Its own header says the lists \"read as ledgers \u2014 one row per player, the caller's own marked\".\n- `bots/ArenaPage.tsx:75-80` writes the same kind of list another way: \"1. **GrapeBot** Automated \u00b7 Lena#7 \u00b7 rating 1,612\", with the place typed into the text and rows ruled by a line (`bots/bots.css`).\n- Rendered with the real stylesheets at 520 px, \"Averylongusername#12 Automated \u00b7 Division III \u00b7 1 pip\" breaks between \"Division\" and \"III\", and a long Arena row's rating drops to a second line.\n- The dungeon's own leaderboards already give the place, the figure and the details each a box of their own (`dungeon/stats/DungeonStats.tsx:98-103`), so the two player ladders are the odd ones out.\n\n## Proposal\n\nOne small row component and one style, used by both pages:\n\n- **Left:** the place, once. Jlorious keeps the crest with its \"#1\". The Arena prints its place in tabular figures. A tier's row shows its crest where the bullet was.\n- **Middle:** the name with its Automated badge, on one line, shortened when it must be. The Arena's owner goes on a quiet second line.\n- **Right, aligned:** division and pips for a tier, the rating for the Arena, in tabular figures.\n- **Your row (leaderboard):** a tinted ground and an accent edge from the palette, as well as the \"(you)\" it has now.\n\nThe lists stay real lists with their markers off. Order, contents, wording and what the server sends do not change. No search, filter or jump control is added.\n\n## Where it lands\n\n- `apps/web/src/routes/leaderboard.tsx`, `apps/web/src/routes/leaderboard.css`\n- `apps/web/src/bots/ArenaPage.tsx`, `apps/web/src/bots/bots.css`\n- one new small component beside `apps/web/src/rank/`\n- `routes/leaderboard.test.tsx` and `bots/bots.test.tsx`, where they read a row's joined text. SPEC \u00a79.12 and \u00a79.14 are unchanged.\n\n## Acceptance criteria\n\n- [ ] No row shows its place twice, and neither page shows a list bullet or a browser number.\n- [ ] On both pages the right-hand column's edge is the same on every row of a list.\n- [ ] At 320 px wide the longest username with an Automated badge neither overflows nor splits \"Division III\".\n- [ ] The viewer's row on the leaderboard differs by ground and edge, not by weight alone.\n- [ ] Both pages draw their rows through the same component.\n- [ ] Each row still names the player by username, never by id (R1436), and marks an automated row (R7862005).\n- [ ] The leaderboard still fits one screen, its list scrolling inside (R1581000, spec 46).\n\n## Size and risks\n\nSmall to medium: two screens, one component, about 60 lines of CSS that replace what is there. The page draws the whole ladder, so the row must stay light: plain grid, no measuring. The Automated badge opens a bubble on a tap, so the name's shortening must not clip it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: leaderboard.tsx:152-157 shows a browser number beside the crest's own #place, tier rows are inline bulleted text (:172-183), and ArenaPage.tsx:75-80 types its place by hand. No ruling chose this. Keep the shared row plain CSS grid, and add no new controls, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8997: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-23T20:23:06Z",
+    "claimed_at": "2026-12-23T20:35:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8993 is held for `claude-4` until 14:50 (5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 60%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
