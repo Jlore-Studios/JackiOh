@@ -12,6 +12,7 @@ import type { PlayerId, PlayerView } from "@jackioh/shared";
 
 import { CardBack } from "../cards/index.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { cardsPerRow } from "./contract.ts";
 import { useSeatDeckCosmetics } from "./wearer.ts";
 
 export type OpponentChoiceProps = {
@@ -42,7 +43,7 @@ export default function OpponentChoice({ view, pendingFor, count, hovered }: Opp
         aria-modal="true"
         aria-label={t("Your opponent is choosing…")}
       >
-        <div className="prompt-cards" data-testid="opponent-choice">
+        <div className="prompt-cards" data-testid="opponent-choice" data-per-row={cardsPerRow(count)}>
           {Array.from({ length: count }, (_, at) => (
             <span
               key={at}

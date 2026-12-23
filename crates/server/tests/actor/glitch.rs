@@ -367,7 +367,7 @@ mod glitchs_swap {
 }
 
 mod glitchs_boards {
-    //! Glitch's boards (R678).
+    //! Glitch's boards (R678), and whose board a swapped game saves (R8924000).
     use super::*;
 
     /// The boards' cards are ids the test catalog holds, so the engine freezes them as given (an
@@ -381,6 +381,38 @@ mod glitchs_boards {
 
     fn board(def_id: &str) -> Vec<Value> {
         vec![json!({ "defId": def_id, "radiant": false })]
+    }
+
+    #[tokio::test]
+    async fn r8924000_after_a_swap_the_tokens_account_is_skipped_and_the_persons_board_is_saved() {
+        let w = world(WorldOptions {
+            boards: vec![(P1, "server", board(OWN_1)), (P2, "server", board(OWN_2))],
+            ..WorldOptions::default()
+        })
+        .await;
+        {
+            // A token drives P2's seat, p2 as the match began and p1 as it ends.
+            let data = fake(&w.app);
+            let mut data = data.lock().await;
+            for row in data.tables.matches.iter_mut().filter(|row| row.id == MATCH_ID) {
+                row.loadouts.as_mut().expect("the frozen loadouts").1.automated = true;
+            }
+        }
+        let actor = w.app.matches.actor_for(&w.app, MATCH_ID).await.expect("the match's actor");
+        let glitch = hand_card(&last_view(&w.a), "test-glitch-swap");
+        frame(&w, &w.a, "n1", json!({ "type": "play", "instanceId": glitch })).await;
+        let lethal = hand_card(&last_view(&w.b), "test-lethal");
+        frame(&w, &w.b, "n2", json!({ "type": "play", "instanceId": lethal })).await;
+        idle(&w).await;
+
+        let saved = async |profile: &str| {
+            store!(w.app, t => t.last_boards_get(profile, from(json!("server"))).await.expect("lastBoards.get"))
+                .map(|board| to_json(&board))
+        };
+        // P1's account ended the game in p2.
+        let ended = jackioh_engine::last_board_for(&actor.engine_state(), PlayerId::P2);
+        assert_eq!(saved(P1).await, Some(to_json(&ended)));
+        assert_eq!(saved(P2).await, Some(json!(board(OWN_2))), "the token's account keeps its board");
     }
 
     #[tokio::test]

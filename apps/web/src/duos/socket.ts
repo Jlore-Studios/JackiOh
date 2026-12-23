@@ -2,8 +2,8 @@
 // server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s: the match id in the query
 // string, the token as a subprotocol (R1379000), never in the address. A 4401 is final only for the token it
 // refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided match or one past its
-// window (R3694000) never reconnects. Pings past the server's limit are not sent (B39), and the seat's own is
-// kept so the board marks it for the sender.
+// window (R3694000) never reconnects. `online` cuts a waiting retry short (R8942000). Pings past the server's
+// limit are not sent (B39), and the seat's own is kept so the board marks it for the sender.
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
@@ -262,6 +262,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     monotonic,
     now,
     wake,
+    // R8942000: cuts a waiting step short; no settled state leaves one waiting.
+    networkBack: backoff.retryNow,
   });
   /** Set on a new socket; its first `view` proves the server answered (§9.5, §13), so an earlier error is stale. */
   let awaitingFirstView = false;
@@ -293,6 +295,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         const fresh = awaitingFirstView;
         awaitingFirstView = false;
         // R4250000: only a delivered view resets the backoff; a socket refused after the upgrade climbs the steps.
+        // The device's `online` alone also starts it over (R8942000).
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
@@ -408,12 +411,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       }
       if (REFUSAL_CLOSE_CODES.includes(event.code)) {
         // R1115000: a 4401 refuses the token, not the match; a renewed token opens one more socket (now or at `setToken`).
+        // R6914000: a refused handshake forgets the pending action, whichever token opens next.
+        pending.unanswered = null;
         if (event.code === UNAUTHORIZED_CLOSE_CODE && given !== null && given !== token) {
           open();
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? token : null;
-        pending.unanswered = null;
         patch({
           connection: "refused",
           error: event.reason.length > 0 ? event.reason : "the server refused this co-op socket",

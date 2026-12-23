@@ -1612,6 +1612,14 @@ pub fn matches_reap_open(f: &mut FakeTx<'_>, before: i64) -> Result<u64, StoreEr
                 .map(|reserved| reserved.match_id.clone()),
         )
         .collect();
+    // 0120, 0121: `on delete cascade`, as `matches_discard_open` does for one.
+    keep_only(&mut tables.bot_arena_matches, |row| {
+        !released.contains(&row.match_id)
+    });
+    keep_only(&mut tables.bot_people_seats, |row| {
+        row.match_id.as_ref().is_none_or(|id| !released.contains(id))
+    });
+    keep_only(&mut tables.bot_reports, |row| !released.contains(&row.match_id));
     let reaped = keep_only(&mut tables.rooms, |room| !reaped_room(room))
         + keep_only(&mut tables.reserved, |reserved| !reaped_reservation(reserved));
     for profile in tables.profiles.iter_mut() {

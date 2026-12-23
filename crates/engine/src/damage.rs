@@ -158,11 +158,6 @@ fn modifier_armor_of(state: &GameState, player: PlayerId) -> i32 {
         })
 }
 
-/// R5183000: `hero_armor_of` less `worn` off the hero's own Armor; grants (#84) and modifiers stay whole.
-fn hero_armor_worn(state: &GameState, player: PlayerId, worn: i32) -> i32 {
-    hero_armor_of(state, player) - worn.clamp(0, state.players[player].hero.armor.max(0))
-}
-
 /// R5183000: whether a hit wears this hero's Armor: it has its own and is not immune (Meditative #48, IA
 /// #168).
 fn armor_wears(state: &GameState, player: PlayerId) -> bool {
@@ -300,24 +295,67 @@ fn hero_hit_amount_worn(state: &GameState, player: PlayerId, amount: i32, pierce
     if amount <= 0 {
         return 0;
     }
-    let after_armor = if pierce {
-        amount
-    } else {
-        (amount - hero_armor_worn(state, player, worn)).max(0)
-    };
-    let divisor = hero_damage_divisor(state, player);
-    // Rounded up, on a non-negative amount and a divisor of at least 1.
-    let divided = (after_armor + divisor - 1) / divisor;
-    // R5865201: the percent cut, rounded down, then the caps.
-    let divided = crate::items::cut_hero_hit(state, player, divided);
-    match hero_damage_cap(state, player) {
-        None => divided,
-        Some(cap) => divided.min(cap),
+    HeroHitSteps::of(state, player).amount(amount, pierce, worn)
+}
+
+/// §4.4 steps 2 and 3 as `player`'s hero meets them now, read once: for a walk whose hits change only the
+/// Armor worn (#8928). `hero_hit_amount` runs the same body (R44).
+pub struct HeroHitSteps {
+    /// `hero_armor_of`, unworn.
+    armor: i32,
+    /// The hero's own share of it, the one that wears (R5183000).
+    own_armor: i32,
+    divisor: i32,
+    /// R5865201's percent.
+    cut: i32,
+    cap: Option<i32>,
+}
+
+impl HeroHitSteps {
+    pub fn of(state: &GameState, player: PlayerId) -> Self {
+        Self {
+            armor: hero_armor_of(state, player),
+            own_armor: state.players[player].hero.armor,
+            divisor: hero_damage_divisor(state, player),
+            cut: crate::items::hero_damage_cut_of(state, player),
+            cap: hero_damage_cap(state, player),
+        }
+    }
+
+    /// What a hit of `amount` deals with `worn` off the hero's own Armor; grants (#84) and modifiers stay
+    /// whole.
+    fn amount(&self, amount: i32, pierce: bool, worn: i32) -> i32 {
+        if amount <= 0 {
+            return 0;
+        }
+        let after_armor = if pierce {
+            amount
+        } else {
+            (amount - (self.armor - worn.clamp(0, self.own_armor.max(0)))).max(0)
+        };
+        // Rounded up, on a non-negative amount and a divisor of at least 1.
+        let divided = (after_armor + self.divisor - 1) / self.divisor;
+        // R5865201: the percent cut, rounded down, then the caps.
+        let divided = crate::items::cut_hero_hit(divided, self.cut);
+        match self.cap {
+            None => divided,
+            Some(cap) => divided.min(cap),
+        }
+    }
+
+    /// R5228000: `amount` for a projection's next hit, bumping `worn` (R5183000) when this hit wears as in
+    /// `land`: above 0, unpierced (R346), meeting unworn own Armor on a hero that is not immune
+    /// (`armor_wears`).
+    pub fn wearing(&self, amount: i32, pierce: bool, worn: &mut i32) -> i32 {
+        let dealt = self.amount(amount, pierce, *worn);
+        if amount > 0 && !pierce && *worn < self.own_armor && self.cap != Some(0) {
+            *worn += 1;
+        }
+        dealt
     }
 }
 
-/// R5228000: `hero_hit_amount` for a projection's next hit, bumping `worn` (R5183000) when this hit wears as
-/// in `land`: above 0, unpierced (R346), meeting unworn own Armor (`armor_wears`).
+/// R5228000: `hero_hit_amount` for a projection's next hit, wearing `worn` (`HeroHitSteps::wearing`).
 pub(crate) fn hero_hit_wearing(
     state: &GameState,
     player: PlayerId,
@@ -325,11 +363,10 @@ pub(crate) fn hero_hit_wearing(
     pierce: bool,
     worn: &mut i32,
 ) -> i32 {
-    let dealt = hero_hit_amount_worn(state, player, amount, pierce, *worn);
-    if amount > 0 && !pierce && *worn < state.players[player].hero.armor && armor_wears(state, player) {
-        *worn += 1;
+    if amount <= 0 {
+        return 0;
     }
-    dealt
+    HeroHitSteps::of(state, player).wearing(amount, pierce, worn)
 }
 
 /// R5183000, R5228000: what `hits` deal `player`'s hero together, smallest first (the attacker's best order),

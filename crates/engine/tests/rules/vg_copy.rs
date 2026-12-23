@@ -11,6 +11,7 @@ use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 const BOLT: &str = "vg-copy-bolt";
 const ORC: &str = "vg-copy-orc";
 const PAWN: &str = "vg-copy-pawn";
+const TOKEN: &str = "fx-token-rush";
 
 const MANA: i32 = 10;
 const BOLT_COST: i32 = 3;
@@ -222,6 +223,27 @@ mod r5865310_filling_the_board_with_units_that_died {
                 .iter()
                 .all(|card| card.buffs.attack == BUFF && card.buffs.health == BUFF)
         );
+    }
+
+    /// A 3/3 against a printed 3/3 token, summoned as a 1/1 and then as a 5/5.
+    #[test]
+    fn r8817000_the_strongest_death_reads_a_token_s_summoned_face() {
+        for (x, first) in [(1, ORC), (5, TOKEN)] {
+            let token = json!({ "def": TOKEN, "statsOverride": { "attack": x, "health": x } });
+            let mut s = board("vg-copy-token", json!([ORC, token]), json!([]));
+            kill_all(&mut s);
+            let strongest = SummonFromDeathsArgs {
+                strongest: Some(true),
+                buff: None,
+            };
+            run(&mut s, effects::summon_from_deaths(strongest));
+            let units = active_units_of(s.state(), P1);
+            assert_eq!(units.len(), 2, "{x}/{x}: both came back");
+            assert_eq!(units[0].def_id, first, "{x}/{x}");
+            let token = units.iter().find(|card| card.def_id == TOKEN).expect("the token");
+            let view = unit_view(s.state(), token);
+            assert_eq!((view.attack, view.health), (x, x));
+        }
     }
 
     #[test]

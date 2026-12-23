@@ -1,4 +1,4 @@
-//! M #97.8 Prison (SPEC §8.8 row 97.8, §6.1, §10.5; R12, R13, R70, R78, R171, R174, R427, R987, R1284, R1438, R767000, R783005, R1081000, R2271000, R3140000).
+//! M #97.8 Prison (SPEC §8.8 row 97.8, §6.1, §10.5; R12, R13, R70, R78, R171, R174, R427, R987, R1284, R1438, R767000, R783005, R1081000, R2271000, R3140000, R8907000).
 //! CAPTURE: a trigger on the resolution of a Unit its controller's opponent played or cast (R70), in
 //! the window #41 Sheepish uses (after the Unit and its Cry, §10.5 step 7, R427), while Prison acts:
 //! one `rng.chance`, Lucky 1 and Luck (R987) rolling it again. On a success the Unit, if still on the
@@ -71,7 +71,7 @@ fn prison_trigger(read_lucky: LuckyOf, played_as: PlayedAs) -> TriggerDef {
                     instance_id: instance_id.clone(),
                 })]
             } else {
-                vec![]
+                vec![note_failed_roll()]
             }
         },
     )

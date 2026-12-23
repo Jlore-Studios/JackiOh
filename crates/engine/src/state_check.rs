@@ -966,6 +966,8 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             animated: card.animated.then_some(true),
             // R4423000: when not its printed type.
             died_as: card.died_as,
+            // R8817000: off the snapshot, before R78's reset.
+            token_face: crate::zones::copied_token_face(sink.state, &card.snapshot),
             via,
         });
         // R8517000: a death answers what doomed it (a lethal hit, a Destroy mark's list).

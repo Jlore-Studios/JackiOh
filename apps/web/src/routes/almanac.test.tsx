@@ -2,13 +2,15 @@
 // canonical link, linked from the footer, served by public/_redirects (net/deploy-routes.test.ts reads
 // `paths`) and in the sitemap: every card through the deck builder's browse pane, read-only, asking
 // no server anything but the R654 public aggregates. Filter and sort semantics are filters.test.ts's.
-// The tests through `App` are almanac.virtual.test.tsx's: with no layout, this grid draws every card. Each
-// card's art is stubbed (#6162): no test here reads it, and painting ~1,000 ran R660 past its timeout.
+// The tests through `App` are almanac.virtual.test.tsx's. The layout is pretend (test/poolLayout.ts), so a test
+// draws a screenful, as a browser does, not all ~1,500 cards (#8960): one that reads a whole list narrows it
+// first and then calls `wholeGrid()`, and those that read every card share one drawn grid. Each card's art is
+// stubbed (#6162): no test here reads it, and painting ~1,000 ran R660 past its timeout.
 
 import type { CardDef, Tag } from "@jackioh/shared";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GLITCH_DEF_ID } from "@jackioh/engine/config";
 
@@ -46,18 +48,24 @@ import {
 import { navigate, SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { NEW_RIBBON_SET } from "../patches/ribbon.ts";
 import { collectionOwning } from "../collection/fixtures.ts";
+import { screenful, wholeGrid } from "../test/poolLayout.ts";
 import { at, meBody, signIn, stubServer } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import AlmanacRoute, { almanacMeta, almanacTestid } from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { ALMANAC_ASSAULT_KEY, almanacAssaultTestid, resetAlmanacAssaultForTests } from "./almanacAssault.tsx";
 import { useAlmanacOwnCopies } from "./almanacOwnership.ts";
-import { shownIds } from "../test/ui.ts";
+import { shownIds as mountedIds } from "../test/ui.ts";
 
 vi.mock("../cards/art/CardArt.tsx", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../cards/art/CardArt.tsx")>()),
   CardArt: () => null,
 }));
+
+vi.mock("../game/deckbuilder/poolWindow.ts", async (importOriginal) => {
+  const { mockedPoolWindow } = await import("../test/poolLayout.ts");
+  return mockedPoolWindow(await importOriginal<typeof import("../game/deckbuilder/poolWindow.ts")>());
+});
 
 const { canonicalUrlFor, documentTitleFor } = await import("../main.tsx");
 await loadFlavour();
@@ -79,26 +87,73 @@ function cardOf(id: string): CardDef {
   return def;
 }
 
-beforeEach(() => {
+/** The list the filters kept, failing where the grid mounted only part of it, so no check passes on a screenful. */
+function shownIds(): string[] {
+  const ids = mountedIds();
+  const kept = screen.getByTestId(DB_RESULT_COUNT).getAttribute("data-count");
+  expect(String(ids.length), "only part of the list is mounted: call wholeGrid()").toBe(kept);
+  return ids;
+}
+
+function search(text: string): void {
+  fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: text } });
+}
+
+/** The card's cell, searched for by its name: the first screenful holds only the cheapest cards. */
+function findCell(id: string): HTMLElement {
+  search(cardOf(id).name);
+  return screen.getByTestId(poolCardId(id));
+}
+
+/** The Core Commons, few enough to fit a screenful, hold the cards several tests read at once. */
+function keepCoreCommons(): void {
+  fireEvent.click(screen.getByTestId(filterSetId("Core")));
+  fireEvent.click(screen.getByTestId(filterRarityId("Common")));
+}
+
+function setUpPage(): void {
   window.localStorage.clear();
   resetAlmanacAssaultForTests();
   at("/");
   // An account read that never answers: a screen that asked the server would sit on it.
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
-});
+}
 
-afterEach(() => {
+function tearDownPage(): void {
   closeInspect();
   cleanup();
   vi.unstubAllGlobals();
   resetLocaleForTests();
   document.head.querySelector('link[rel="canonical"]')?.remove();
-});
+}
 
-/** The whole grid, clicked through, takes up to 8 s under jsdom. */
+/** Every test but the shared grid's starts on a fresh page, a screenful of it. */
+function onAFreshPage(): void {
+  beforeEach(() => {
+    screenful();
+    setUpPage();
+  });
+  afterEach(tearDownPage);
+}
+
+/** A whole grid takes seconds to draw under jsdom. */
 const SLOW_GRID = { timeout: 30_000 } as const;
 
+/** R1956000's cards: the viewer holds picks for both, and the collection only the first. */
+const OWNED = "core-002";
+const UNOWNED = "core-004";
+
+function writePicks(): void {
+  resetCosmeticsForTests();
+  for (const id of [OWNED, UNOWNED]) {
+    writeCardPick(id, "border", "border-bone");
+    writeCardPick(id, "finish", "finish-linen");
+  }
+}
+
 describe("R630 the /almanac route", SLOW_GRID, () => {
+  onAFreshPage();
+
   it("R630 has a tab title, a canonical link, a heading and Back", () => {
     expect(paths.almanac).toBe("/almanac");
     expect(documentTitleFor(paths.almanac)).toBe("Almanac · JackiOh");
@@ -117,9 +172,29 @@ describe("R630 the /almanac route", SLOW_GRID, () => {
   });
 });
 
-describe("R630 the almanac's browse pane", SLOW_GRID, () => {
-  it("R630 shows every catalog card, tokens included, cost ascending with no filter", () => {
+// These change nothing on the page, so they read one grid of every card, drawn by the first that asks.
+describe("R630 the almanac's whole grid", SLOW_GRID, () => {
+  let drawn = false;
+  const drawOnce = (): void => {
+    if (drawn) return;
+    wholeGrid();
     render(<AlmanacRoute />);
+    drawn = true;
+  };
+
+  beforeAll(() => {
+    setUpPage();
+    // Stored before the draw, so the signed-out defaults below say something (R1956000).
+    writePicks();
+  });
+
+  afterAll(() => {
+    tearDownPage();
+    resetCosmeticsForTests();
+  });
+
+  it("R630 shows every catalog card, tokens included, cost ascending with no filter", () => {
+    drawOnce();
     const ids = shownIds();
     expect(ids).toEqual([...almanacPool(currentCatalog(), DEFAULT_FILTER, DEFAULT_SORT)]);
     expect([...ids].sort()).toEqual(CARDS.map((def) => def.id).sort());
@@ -131,31 +206,13 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
   it("R674 never shows Glitch, though the catalog holds it", () => {
     expect(currentCatalog().cards[GLITCH_DEF_ID]).toBeDefined();
-    render(<AlmanacRoute />);
+    drawOnce();
     expect(shownIds()).not.toContain(GLITCH_DEF_ID);
     expect(almanacPool(currentCatalog(), DEFAULT_FILTER, DEFAULT_SORT)).not.toContain(GLITCH_DEF_ID);
   });
 
-  it("R3223000 R7363000 the screen has one visible h1, the PageTitle, which names its region inside the shell's main", () => {
-    render(<AlmanacRoute />);
-    const title = expectOnePageTitle("Almanac");
-    expect(screen.getByRole("region", { name: "Almanac" })).toHaveAttribute("aria-labelledby", title.id);
-  });
-
-  it("R630 renders the deck builder's own filter bar, pool and look", () => {
-    render(<AlmanacRoute />);
-    const root = screen.getByTestId(almanacTestid.screen);
-    expect(root).toHaveClass("app-shell", "app-shell--wide", "tavern", "deckbuilder", "almanac");
-    expect(within(root).getByTestId("page-title")).toHaveTextContent("Almanac");
-    const browse = root.querySelector("section.db-browse");
-    expect(browse).not.toBeNull();
-    expect(within(browse as HTMLElement).getByTestId(DB_FILTERS)).toBeInTheDocument();
-    expect(within(browse as HTMLElement).getByTestId(CARD_POOL).closest(".db-pool-frame")).not.toBeNull();
-    expect(root.querySelector(".db-layout, .db-sidebar")).toBeNull();
-  });
-
   it("R630 is read-only: no owned control, no +, no drag, no deck or ownership marks", () => {
-    render(<AlmanacRoute />);
+    drawOnce();
     expect(screen.queryByTestId(DB_FILTER_OWNED)).toBeNull();
     expect(screen.queryByText("Owned only")).toBeNull();
     const pool = screen.getByTestId(CARD_POOL);
@@ -175,12 +232,60 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     }
   });
 
+  it("R1177001 the grid names a token that prints a rarity by both, Token and the printed rarity, and every token as Token", () => {
+    drawOnce();
+    // One walk of the grid, not one per token: a query per token walks every cell again, and the pool holds
+    // every catalog token (214 since the Felinors vs Humans set shipped), which outran the test's timeout.
+    const cells = new Map(Array.from(document.querySelectorAll("[data-testid]"), (cell) => [cell.getAttribute("data-testid"), cell]));
+    for (const token of TOKENS) {
+      const cell = cells.get(poolCardId(token.id));
+      if (cell === undefined) throw new Error(`${token.id}: no cell in the grid`);
+      const label = cell.getAttribute("aria-label") ?? "";
+      const rarity = token.printedRarity === undefined ? "Token" : `Token, printed ${token.printedRarity}`;
+      expect(label, token.id).toContain(`, ${rarity}`);
+      if (token.printedRarity === undefined) expect(label, token.id).not.toContain("printed");
+    }
+    const top = cardOf("classicplus-019-1");
+    expect(poolCardLabel(top)).toBe(`${top.name}, Unit, (2) Cost, Token, printed Legendary. Show details`);
+    expect(poolCardLabel(cardOf("core-t-rush"))).toBe("Rush Token, Unit, (1) Cost, Token. Show details");
+  });
+
+  it("R1956000 signed out, the Almanac reads nothing and draws every card with the defaults", () => {
+    drawOnce();
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    const pool = screen.getByTestId(CARD_POOL);
+    expect(pool.querySelectorAll(".cf").length).toBe(CARDS.length);
+    expect(pool.querySelectorAll(".cf[data-frame], .cf[data-finish], .cf[data-cosmetic-foil]")).toHaveLength(0);
+  });
+});
+
+describe("R630 the almanac's browse pane", SLOW_GRID, () => {
+  onAFreshPage();
+
+  it("R3223000 R7363000 the screen has one visible h1, the PageTitle, which names its region inside the shell's main", () => {
+    render(<AlmanacRoute />);
+    const title = expectOnePageTitle("Almanac");
+    expect(screen.getByRole("region", { name: "Almanac" })).toHaveAttribute("aria-labelledby", title.id);
+  });
+
+  it("R630 renders the deck builder's own filter bar, pool and look", () => {
+    render(<AlmanacRoute />);
+    const root = screen.getByTestId(almanacTestid.screen);
+    expect(root).toHaveClass("app-shell", "app-shell--wide", "tavern", "deckbuilder", "almanac");
+    expect(within(root).getByTestId("page-title")).toHaveTextContent("Almanac");
+    const browse = root.querySelector("section.db-browse");
+    expect(browse).not.toBeNull();
+    expect(within(browse as HTMLElement).getByTestId(DB_FILTERS)).toBeInTheDocument();
+    expect(within(browse as HTMLElement).getByTestId(CARD_POOL).closest(".db-pool-frame")).not.toBeNull();
+    expect(root.querySelector(".db-layout, .db-sidebar")).toBeNull();
+  });
+
   // A long-press goes through the same `useInspectTrigger` as the right-click, held by browse.test.tsx.
   it("R630 a click or a right-click opens the card's detail, with its rarity and no add action", () => {
     render(<AlmanacRoute />);
     const unit = CARDS.find((def) => !def.token && def.set === "Core");
     if (unit === undefined) throw new Error("the catalog has no Core card");
-    fireEvent.click(screen.getByTestId(poolCardId(unit.id)));
+    fireEvent.click(findCell(unit.id));
     const detail = screen.getByTestId(INSPECT_DETAIL);
     expect(detail).toHaveAttribute("data-card", unit.id);
     expect(within(detail).getByText(unit.rarity, { selector: ".db-detail-meta" })).toBeInTheDocument();
@@ -201,20 +306,17 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
     expect(`${window.location.pathname}${window.location.search}`).toBe(paths.almanac);
 
-    fireEvent.click(screen.getByTestId(poolCardId("core-001")));
+    fireEvent.click(findCell("core-001"));
     expect(`${window.location.pathname}${window.location.search}`).toBe(paths.almanacCard("core-001"));
   });
 
-  // Its own test, not the one above's second render: each render of the full pool costs about half a test's
-  // timeout on CI, and the two together ran past it in the merge queue on 2026-11-28 (31 s of 30).
   it("opens no detail for a ?card= link that names no card", () => {
     at(paths.almanacCard("no-such-card"));
     render(<AlmanacRoute />);
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
   });
 
-  // One test per card, each opened by its ?card= link: a click re-renders the whole pool, and the two clicks
-  // with the one render ran past the 30 s timeout on a loaded CI shard (the unit 1/8 job, 2026-12-09).
+  // One test per card, each opened by its ?card= link.
   const flavourOfLinked = (id: string) => {
     at(paths.almanacCard(id));
     render(<AlmanacRoute />);
@@ -239,7 +341,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(almanacMeta(printed)).toBe(`${String(printed.printedRarity)} · Token · not deckable`);
     expect(almanacMeta(cardOf("core-001"))).toBe(cardOf("core-001").rarity);
 
-    fireEvent.click(screen.getByTestId(poolCardId(plain.id)));
+    fireEvent.click(findCell(plain.id));
     const detail = screen.getByTestId(INSPECT_DETAIL);
     expect(detail.querySelector(".db-detail-meta")).toHaveTextContent("Token · not deckable");
     expect(screen.queryByTestId(DB_DETAIL_ADD)).toBeNull();
@@ -274,32 +376,14 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(almanacMeta(ordinary)).toBe("Legendary");
   });
 
-  it("R1177001 the grid names a token that prints a rarity by both, Token and the printed rarity, and every token as Token", () => {
-    render(<AlmanacRoute />);
-    // One walk of the grid, not one per token: a query per token walks every cell again, and the pool holds
-    // every catalog token (214 since the Felinors vs Humans set shipped), which outran the test's timeout.
-    const cells = new Map(Array.from(document.querySelectorAll("[data-testid]"), (cell) => [cell.getAttribute("data-testid"), cell]));
-    for (const token of TOKENS) {
-      const cell = cells.get(poolCardId(token.id));
-      if (cell === undefined) throw new Error(`${token.id}: no cell in the grid`);
-      const label = cell.getAttribute("aria-label") ?? "";
-      const rarity = token.printedRarity === undefined ? "Token" : `Token, printed ${token.printedRarity}`;
-      expect(label, token.id).toContain(`, ${rarity}`);
-      if (token.printedRarity === undefined) expect(label, token.id).not.toContain("printed");
-    }
-    const top = cardOf("classicplus-019-1");
-    expect(poolCardLabel(top)).toBe(`${top.name}, Unit, (2) Cost, Token, printed Legendary. Show details`);
-    expect(poolCardLabel(cardOf("core-t-rush"))).toBe("Rush Token, Unit, (1) Cost, Token. Show details");
-  });
-
-  // One filter per test: each render of a full pool (317 cards) costs about as much as a whole test.
+  // A filter test narrows the list on a screenful and then mounts all of what is left: the other order draws every card.
   it("R630 the search narrows the pool, and a search nothing matches shows the empty state", () => {
     render(<AlmanacRoute />);
     const named = cardOf("core-001");
-    fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: named.name } });
+    search(named.name);
     expect(shownIds()).toContain(named.id);
     expect(shownIds().length).toBeLessThan(CARDS.length);
-    fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: "zzz-no-card-says-this" } });
+    search("zzz-no-card-says-this");
     expect(shownIds()).toEqual([]);
     expect(screen.getByTestId(DB_EMPTY)).toBeInTheDocument();
   });
@@ -307,6 +391,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
   it("R630 a cost chip keeps the cards of that cost", () => {
     render(<AlmanacRoute />);
     fireEvent.click(screen.getByTestId(filterCostId("6+")));
+    wholeGrid();
     expect(shownIds().length).toBeGreaterThan(0);
     for (const id of shownIds()) expect(costBucket(cardOf(id).cost), id).toBe("6+");
   });
@@ -314,6 +399,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
   it("R630 a type chip keeps the cards of that type", () => {
     render(<AlmanacRoute />);
     fireEvent.click(screen.getByTestId(filterTypeId("Trap")));
+    wholeGrid();
     expect(shownIds().length).toBeGreaterThan(0);
     for (const id of shownIds()) expect(cardOf(id).type, id).toBe("Trap");
   });
@@ -324,6 +410,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     const filters = within(screen.getByTestId(DB_FILTERS));
     for (const tag of ALMANAC_SHIPPED_CHIP_TAGS) expect(filters.getByTestId(filterTagId(tag)), tag).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(filterTagId("Token" satisfies Tag)));
+    wholeGrid();
     expect([...shownIds()].sort()).toEqual(TOKENS.map((def) => def.id).sort());
   });
 
@@ -346,6 +433,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
   it("R630 a rarity chip keeps the cards of that rarity, and Clear filters shows every card again", () => {
     render(<AlmanacRoute />);
     fireEvent.click(screen.getByTestId(filterRarityId("Mythic")));
+    wholeGrid();
     expect(shownIds().length).toBeGreaterThan(0);
     for (const id of shownIds()) expect(cardOf(id).rarity, id).toBe("Mythic");
     fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
@@ -359,6 +447,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
   it("R5528000 excluding the Book tag drops every Book card from the grid and the count", () => {
     render(<AlmanacRoute />);
     fireEvent.click(screen.getByTestId(filterRarityId("Epic")));
+    wholeGrid();
     const epics = shownIds();
     expect(epics.some((id) => cardOf(id).tags.includes("Book"))).toBe(true);
     const book = screen.getByTestId(filterTagId("Book"));
@@ -373,6 +462,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
   it("R630 the sort key and its direction order the pool", () => {
     render(<AlmanacRoute />);
     fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "name" } });
+    wholeGrid();
     expect(shownIds()).toEqual([...almanacPool(currentCatalog(), DEFAULT_FILTER, { key: "name", dir: "asc" })]);
     fireEvent.click(screen.getByTestId(DB_SORT_DIR));
     expect(screen.getByTestId(DB_SORT_DIR)).toHaveAttribute("data-dir", "desc");
@@ -381,7 +471,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
   it("R711000 under zh-CN the search finds a card by its Chinese name, live across a switch and back", async () => {
     render(<AlmanacRoute />);
-    fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: CHINESE["core-002"]?.name ?? "" } });
+    search(CHINESE["core-002"]?.name ?? "");
     expect(shownIds()).toEqual([]);
     await act(async () => {
       await setLocale("zh-CN");
@@ -395,6 +485,8 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 });
 
 describe("R8851002 the Infinite Assault switch", SLOW_GRID, () => {
+  onAFreshPage();
+
   const chips = (group: string): string[] =>
     within(within(screen.getByTestId(DB_FILTERS)).getByRole("group", { name: group }))
       .getAllByRole("button")
@@ -404,13 +496,13 @@ describe("R8851002 the Infinite Assault switch", SLOW_GRID, () => {
 
   it("R8851002 opens off, with none of the set's cards or chips, and on shows them all", () => {
     render(<AlmanacRoute />);
-    // Its search text narrows the grid to a few cards, so the switch redraws no 1,500.
+    // Its search text narrows the list to a few cards, which a screenful holds.
     const name = ASSAULT.find((def) => !def.token)?.name ?? "";
     expect(toggle()).toHaveAttribute("aria-pressed", "false");
     expect(chips("Set")).not.toContain(ASSAULT_SET);
     expect(chips("Tag")).toEqual([...ALMANAC_SHIPPED_CHIP_TAGS]);
     expect(count()).toBe(String(CARDS.length));
-    fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: name } });
+    search(name);
     expect(shownIds().filter((id) => cardOf(id).set === ASSAULT_SET)).toEqual([]);
 
     fireEvent.click(toggle());
@@ -418,7 +510,7 @@ describe("R8851002 the Infinite Assault switch", SLOW_GRID, () => {
     expect(shownIds().some((id) => cardOf(id).set === ASSAULT_SET)).toBe(true);
     expect(chips("Set")).toEqual([...SHIPPED_SETS, ASSAULT_SET]);
     expect(chips("Tag")).toEqual([...ALMANAC_CHIP_TAGS]);
-    fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: "" } });
+    search("");
     expect(count()).toBe(String(CARDS.length + ASSAULT.length));
   });
 
@@ -428,8 +520,11 @@ describe("R8851002 the Infinite Assault switch", SLOW_GRID, () => {
     render(<AlmanacRoute />);
     expect(toggle()).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByTestId(filterSetId(ASSAULT_SET)));
+    wholeGrid();
     expect(shownIds()).toHaveLength(ASSAULT.length);
 
+    // Hiding the set brings every other card back: only the count is read.
+    screenful();
     fireEvent.click(toggle());
     expect(window.localStorage.getItem(ALMANAC_ASSAULT_KEY)).toBe("0");
     expect(screen.queryByTestId(DB_EMPTY)).toBeNull();
@@ -438,16 +533,23 @@ describe("R8851002 the Infinite Assault switch", SLOW_GRID, () => {
 });
 
 describe("R8851002 a link to a hidden card", SLOW_GRID, () => {
+  onAFreshPage();
+
   it("R8851002 opens the card's detail while the switch is off", () => {
     const card = ASSAULT[0]?.id ?? "";
     at(paths.almanacCard(card));
     render(<AlmanacRoute />);
     expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", card);
+    // Searched for, so a grid that listed it would mount it.
+    search(cardOf(card).name);
+    expect(shownIds()).not.toContain(card);
     expect(screen.queryByTestId(poolCardId(card))).toBeNull();
   });
 });
 
 describe("R654 the almanac's card statistics block", SLOW_GRID, () => {
+  onAFreshPage();
+
   it("R654 R661 the almanac's detail view renders the compact statistics block, names no source, and links the full stats page, in place on a plain click and left to the browser on a ctrl or meta click", async () => {
     const unit = CARDS.find((def) => !def.token && def.set === "Core");
     if (unit === undefined) throw new Error("the catalog has no Core card");
@@ -493,7 +595,7 @@ describe("R654 the almanac's card statistics block", SLOW_GRID, () => {
       return Promise.resolve(new Response("{}", { status: 200 }));
     });
     render(<AlmanacRoute />);
-    fireEvent.click(screen.getByTestId(poolCardId(unit.id)));
+    fireEvent.click(findCell(unit.id));
     const stats = await screen.findByTestId(INSPECT_STATS, undefined, SLOW);
     // The skeleton already wears the block's test id: wait for the figures to land.
     await waitFor(() => expect(screen.getByTestId(INSPECT_STATS)).toHaveTextContent("60%"), SLOW);
@@ -517,6 +619,8 @@ describe("R654 the almanac's card statistics block", SLOW_GRID, () => {
 });
 
 describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
+  onAFreshPage();
+
   const [RATED, THIN] = CARDS.filter((def) => !def.token && def.set === "Core").map((def) => def.id);
   if (RATED === undefined || THIN === undefined) throw new Error("the catalog has two Core cards");
 
@@ -549,6 +653,7 @@ describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
   it("R6124000 the Almanac's Win % sort with the rates in prints each card's rate, or not enough games", async () => {
     stubCards(ratesResponse);
     render(<AlmanacRoute />);
+    keepCoreCommons();
     sortByWinRate();
     await waitFor(() => {
       expect(screen.getByTestId(poolRateId(RATED))).toHaveTextContent("60%");
@@ -559,6 +664,7 @@ describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
     const unknown = shownIds().find((id) => id !== RATED && id !== THIN);
     if (unknown === undefined) throw new Error("the Almanac shows more than two cards");
     expect(screen.getByTestId(poolRateId(unknown))).toHaveTextContent("not enough games");
+    // One badge per mounted card, and the wrapper above says the mounted cards are the whole list.
     expect(badges()).toHaveLength(shownIds().length);
     expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
   });
@@ -593,30 +699,16 @@ describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
 });
 
 describe("R1956000 the viewer's own cards in the Almanac", SLOW_GRID, () => {
-  const OWNED = "core-002";
-  const UNOWNED = "core-004";
+  onAFreshPage();
+
   /** The frame a pool card's face wears, null for the default. */
   const frameOf = (id: string): string | null =>
     screen.getByTestId(poolCardId(id)).querySelector(".cf")?.getAttribute("data-frame") ?? null;
 
-  beforeEach(() => {
-    resetCosmeticsForTests();
-    for (const id of [OWNED, UNOWNED]) {
-      writeCardPick(id, "border", "border-bone");
-      writeCardPick(id, "finish", "finish-linen");
-    }
-  });
+  beforeEach(writePicks);
 
   afterEach(() => {
     resetCosmeticsForTests();
-  });
-
-  it("R1956000 signed out, the Almanac reads nothing and draws every card with the defaults", () => {
-    render(<AlmanacRoute />);
-    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
-    const pool = screen.getByTestId(CARD_POOL);
-    expect(pool.querySelectorAll(".cf").length).toBe(CARDS.length);
-    expect(pool.querySelectorAll(".cf[data-frame], .cf[data-finish], .cf[data-cosmetic-foil]")).toHaveLength(0);
   });
 
   it("R1956000 signed in, a card the collection holds wears the viewer's picks and every other card the defaults", async () => {
@@ -627,6 +719,8 @@ describe("R1956000 the viewer's own cards in the Almanac", SLOW_GRID, () => {
       return undefined;
     });
     render(<AlmanacRoute />);
+    keepCoreCommons();
+    expect(shownIds()).toEqual(expect.arrayContaining([OWNED, UNOWNED]));
     await waitFor(() => expect(frameOf(OWNED)).toBe("border-bone"), SLOW);
     expect(screen.getByTestId(poolCardId(OWNED)).querySelector(".cf")?.getAttribute("data-finish")).toBe("finish-linen");
     expect(frameOf(UNOWNED)).toBeNull();
@@ -680,6 +774,8 @@ describe("R1956000 the viewer's own cards in the Almanac", SLOW_GRID, () => {
 });
 
 describe("R2118000 the command menu's card detail", SLOW_GRID, () => {
+  onAFreshPage();
+
   it("R2118000 a ?card= move made while the page is open opens that card's detail", () => {
     at(paths.almanac);
     render(<AlmanacRoute />);

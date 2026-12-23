@@ -60,6 +60,8 @@ pub const DEATHS: &str = "tm-deaths";
 pub const REBORNS: &str = "tm-reborns";
 /// R4589003: a 1/1 Unit that prints Reborn.
 pub const REBORNER: &str = "tm-reborner";
+/// R8817000: a vanilla 1/1 Unit Token.
+pub const TOKEN: &str = "tm-token";
 /// Units with turn-hook multipliers 1 and 2, for a Fuse.
 pub const EXTRA_UNIT_ONE: &str = "tm-extra-unit-one";
 pub const EXTRA_UNIT_TWO: &str = "tm-extra-unit-two";
@@ -123,6 +125,10 @@ pub fn catalog() -> CardDefs {
                 "radiant": { "attack": 2, "health": 2, "keywords": [{ "kind": "Reborn" }], "text": "reborner" },
             }),
         ),
+        CardDef {
+            token: true,
+            ..unit(9023, "token", 1, 1)
+        },
     ]
     .into_iter()
     .map(|card| (card.id.clone(), card))

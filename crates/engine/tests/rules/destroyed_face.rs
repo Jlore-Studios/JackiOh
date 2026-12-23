@@ -87,6 +87,7 @@ mod r4423000_what_a_card_died_as {
             radiant: None,
             animated: None,
             died_as,
+            token_face: None,
             via: None,
         }
     }
@@ -120,5 +121,98 @@ mod r4423000_what_a_card_died_as {
                 instance_id: "c9".into()
             }
         ));
+    }
+}
+
+mod r8817000_the_face_a_token_was_summoned_with {
+    use super::*;
+    use crate::rules::fixtures::harness::live_mut;
+    use jackioh_engine::effects::{DeadCopy, set_stats_all};
+    use jackioh_engine::zones::TokenFace;
+
+    const TOKEN: &str = "fx-token-rush";
+    const SIX: AttackHealth = AttackHealth { attack: 6, health: 6 };
+
+    /// `def_id` with `face`, set to 3/3 by Set Stats if `set`, dies: its event, as the log and the rules read it.
+    fn death_of(def_id: &str, face: TokenFace, set: bool) -> GameEvent {
+        let mut state = playing("token-face");
+        let unit = put(&mut state, def_id, slot(P2, Row::Units, 1), json!({}));
+        let live = live_mut(&mut state, &unit.id);
+        live.stats_override = face.stats_override;
+        live.armor_override = face.armor_override;
+        live.buffs = AttackHealth { attack: 2, health: 2 };
+        let (mut events, mut rng) = events_and_rng(&state);
+        let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+        if set {
+            let mut ctx = make_context(
+                &mut sink,
+                None,
+                HookOptions {
+                    controller: Some(P2),
+                    ..Default::default()
+                },
+            );
+            (set_stats_all(json_as(json!({ "side": "any", "attack": 3, "health": 3 }))).apply)(&mut ctx);
+        }
+        deal_damage(
+            &mut sink,
+            DamageArgs {
+                source: None,
+                target: DamageTarget::Unit { instance: unit },
+                amount: 99,
+                flags: None,
+            },
+        );
+        state_check(&mut sink);
+        let died = events
+            .into_iter()
+            .find(|event| matches!(event, GameEvent::Destroyed { .. }));
+        died.expect("a destroyed event")
+    }
+
+    fn json(event: &GameEvent) -> Value {
+        serde_json::to_value(event).expect("event serializes")
+    }
+
+    #[test]
+    fn r8817000_a_dead_x_x_token_s_event_carries_its_summoned_face() {
+        let face = TokenFace {
+            stats_override: Some(SIX),
+            armor_override: Some(2),
+        };
+        // R1185002: the summoned X/X, not a later Set Stats'.
+        for set in [false, true] {
+            let event = death_of(TOKEN, face, set);
+            let shown = json!({ "statsOverride": { "attack": 6, "health": 6 }, "armorOverride": 2 });
+            assert_eq!(json(&event)["tokenFace"], shown, "set {set}");
+            assert_eq!(
+                DeadCopy::of_event(&event).and_then(|copy| copy.token_face),
+                Some(face)
+            );
+            assert_eq!(
+                json(&event.as_rules_read())["tokenFace"],
+                shown,
+                "the rules read it"
+            );
+        }
+    }
+
+    #[test]
+    fn r8817000_no_other_death_carries_one() {
+        let plain_unit = TokenFace {
+            stats_override: Some(SIX),
+            armor_override: None,
+        };
+        let none = TokenFace::default();
+        for (def_id, face, set) in [
+            (plain.id.as_str(), none, false),
+            (plain.id.as_str(), plain_unit, false),
+            (TOKEN, none, false),
+            // Set Stats saves this token's empty face.
+            (TOKEN, none, true),
+        ] {
+            let event = json(&death_of(def_id, face, set));
+            assert!(event.get("tokenFace").is_none(), "{event}");
+        }
     }
 }

@@ -120,4 +120,10 @@ describe("the words for why a game ended", () => {
     );
     expect(screen.getByTestId(practiceTestid.result)).toHaveAccessibleDescription("The game has ended.");
   });
+
+  it("R8360001 a submitted puzzle's board says Submitted, not Draw", () => {
+    render(<GameResult result={{ winner: "draw", reason: "puzzle-submitted" }} viewer="p1" form="panel" />);
+    expect(screen.getByTestId("result-overlay")).toHaveTextContent("Submitted");
+    expect(screen.getByTestId("result-overlay")).not.toHaveTextContent("Draw");
+  });
 });

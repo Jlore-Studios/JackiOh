@@ -110,6 +110,23 @@
   padding: var(--space-1) 0 var(--space-2);
 }
 
+/* R7962000: five or six cards stand three to a row (Prompt.tsx and OpponentChoice.tsx set `data-per-row`
+   from `cardsPerRow`), so six never run past the field or off a phone's sheet. Six tracks, two to a card, so
+   a fifth card's row of two stands centered. A phone's sheet keeps the flex row (the phone block below). */
+.prompt-cards[data-per-row="3"] {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  justify-content: center;
+}
+
+.prompt-cards[data-per-row="3"] > .prompt-card {
+  grid-column: span 2;
+}
+
+.prompt-cards[data-per-row="3"] > :nth-child(4 of .prompt-card):nth-last-child(2 of .prompt-card) {
+  grid-column: 2 / span 2;
+}
+
 .prompt-card {
   display: flex;
   flex-direction: column;
@@ -717,6 +734,24 @@
      that both rows fit the sheet. */
   .prompt-cards .prompt-card--choice {
     width: min(calc(50% - 5px), 21vh);
+  }
+
+  /* R7962000: five or six choice cards stand three to a row instead, each face taller and its art band
+     shorter, so the words fit and both rows fit the sheet. A card option already stands three to a row. */
+  .prompt-cards[data-per-row="3"] {
+    display: flex;
+  }
+
+  .prompt-cards[data-per-row="3"] .prompt-card.prompt-card--choice {
+    width: calc((100% - 2 * var(--space-5)) / 3);
+  }
+
+  .prompt-cards[data-per-row="3"] .prompt-card--choice .cf-option.choice-card {
+    aspect-ratio: 5 / 9;
+  }
+
+  .prompt-cards[data-per-row="3"] .prompt-card--choice .choice-card-art {
+    flex-basis: 36%;
   }
 
   .prompt-zones {
