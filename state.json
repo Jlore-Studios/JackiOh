@@ -38198,24 +38198,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "51241075397",
-            "tier": "strong"
-          }
-        ],
-        "sha": "c88ac17b300ff30fe0af0b624a8a18f4b161ba41",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "23c086cca56980418644e39f5e4e568ab3cabd1b",
+        "tiers": {}
       }
     },
     "8880": {
