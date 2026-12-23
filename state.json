@@ -69808,29 +69808,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8985": {
-        "at": "2026-12-23T19:29:42Z",
-        "why": "Confirmed: a failed PUT is swallowed (cardPicksSync.ts:99) and the next sync's replaceAllCardPicks (:128) undoes the pick. It names and amends R1834000's failed-send line. Keep the owed picks in page memory only, per profile, as proposed."
-      },
-      "8986": {
-        "at": "2026-12-23T19:29:45Z",
-        "why": "Confirmed: the waits run on plain setInterval (liveGame.ts:270, LobbyScreen.tsx:157, series.tsx:228) against a 12 s ticket limit (config.rs:523). Measure the throttling first, and stop if there is none. End the lobby's ticks once it reads closed: today that poll goes on."
-      },
-      "8987": {
-        "at": "2026-12-23T19:29:48Z",
-        "why": "Confirmed: commit (tutorial/progress.ts:140) saves over storage from a copy kept since the first read, and the storage listener goes with the last subscriber (:244), so another tab's wins are lost against R294. Follow stats/store.ts; keep it to this module and its tests."
-      },
-      "8988": {
-        "at": "2026-12-23T19:29:51Z",
-        "why": "Confirmed: WRITING.md:59 says to drop old keys, and a rough scan found about 500 of zh-CN.json's 5,389 keys in no non-test source; all five cited examples are only there. Keep any key in doubt, add no check, leave crates/shared's own dictionary alone, build after #8979 and #8957."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-22T19:24:13Z",
-      "2026-12-22T19:24:13Z",
-      "2026-12-22T19:24:13Z",
-      "2026-12-22T19:24:13Z",
       "2026-12-22T19:34:49Z",
       "2026-12-22T19:34:49Z",
       "2026-12-22T19:46:04Z",
@@ -69877,7 +69856,11 @@
       "2026-12-23T19:05:41Z",
       "2026-12-23T19:14:03Z",
       "2026-12-23T19:14:03Z",
-      "2026-12-23T19:14:03Z"
+      "2026-12-23T19:14:03Z",
+      "2026-12-23T19:29:54Z",
+      "2026-12-23T19:29:54Z",
+      "2026-12-23T19:29:54Z",
+      "2026-12-23T19:29:54Z"
     ],
     "decided": [
       {
