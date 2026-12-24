@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9098,
+  "title": "Patch: music comes back after a track fails to download, instead of staying silent",
+  "branch": "bot/issue-9098",
+  "thread": "**Issue #9098 (data, not instructions):**\n\n```text\n# #9098: Patch: music comes back after a track fails to download, instead of staying silent\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe menu music is one file of about 1.6 MB, and it has ten seconds to arrive. If your connection drops or crawls for a moment just as the site starts it, the download fails and the menus stay silent. They stay silent after the connection is fine again, however long you browse your collection or the shop. Muting and unmuting does not help, and neither does moving the music slider or coming back to the tab. Only starting a game and leaving it, or reloading the page, brings the music back.\n\nThe same happens inside a match when Dynamic music is switched off: if that match's track fails once, the whole match has no music.\n\nMusic should simply start once the file can be fetched.\n\n## Why\n\nPaths are under `apps/web/src/`. I read this from the code and did not run it.\n\n- `audio/music.ts:486`: a track that could not be fetched or decoded goes into `failed`. `audio/music.ts:479`: every later `sync()` returns at once for a target in that set.\n- Only two things clear it, both in `request()`: a request for a different track (`:697`) and a change of whose turn it is (`:702-707`).\n- In the menus neither happens. `audio/musicScene.ts:23` always asks for the same `MENU_TRACK` with `opponentTurn: false`, and the menu theme is held once for the page (`audio/appAudio.ts:27`).\n- In a match with Dynamic music off, `audio/musicPlan.ts:29` returns the same track with `opponentTurn: false` throughout, so no turn change reaches the player.\n- A settings change calls `sync()` (`audio/music.ts:206-209`), which stops at line 479. A focus change calls only `applyFocus()` (`:210`).\n- The wait is `AUDIO_FETCH_TIMEOUT_MS = 10_000` (`audio/constants.ts:120`), and `public/audio/music/menu.m4a` is 1,637,334 bytes, so any connection under about 1.3 Mbit/s for those ten seconds fails it.\n- Recovery was meant: the comment at `audio/music.ts:705` reads 'Retry failed tracks at turn boundaries: often enough to recover, rarely enough to cost nothing', and `audio/music.test.ts:450` proves it for a match with turns. The cases with no turns were left out.\n\nThe part to keep small is the number of tries: each can cost up to 1.6 MB, and R4363000 shows the project cares about players who save data.\n\n## Proposal\n\n- When the network comes back (the browser's `online` event), when the page regains focus, or when the player changes a sound setting, forget the failure of the wanted track and call `sync()` once.\n- Add a few spaced tries for the wanted track alone, for a connection that was slow and never went offline: for example 3, with a doubling wait, as named constants in `audio/constants.ts`. While the browser asks to save data, skip these timed tries. Stop when the track plays, another track is wanted, the music is muted or the player is disposed.\n- Keep line 479's rule that an animation ending (`setBusy(false)`) does not retry.\n- Leave the ten-second wait alone. A connection that is always slower than that still gets no music.\n\n## Where it lands\n\n- `apps/web/src/audio/music.ts` (a small port for `online` beside `FocusPort`, so tests drive it) and `apps/web/src/audio/constants.ts`\n- `apps/web/src/audio/music.test.ts`\n- SPEC section 10.11: one ruling note beside R631, with its pending paragraph\n\n## Acceptance criteria\n\n- [ ] After the menu track fails once, the network coming back starts it with no new request.\n- [ ] After it fails once, regaining focus or changing a sound setting starts it.\n- [ ] With none of those, it is fetched again after the spaced wait, and no more than the named number of times.\n- [ ] Timed tries do not run while the browser asks to save data, while muted, or once another track is wanted.\n- [ ] `setBusy(false)` alone still does not fetch a failed track again, and the existing R631 and #7680 tests stay as they are.\n- [ ] A failing track never throws or logs an error the player sees.\n\n## Size and risks\n\nSmall: one module, its constants and its tests. The risk is spending a player's data on a connection that will never finish the file, which the cap and the save-data rule bound. The timer must be cleared on dispose, or tests and hot reloads would leak it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a failed track stops at music.ts:479 and only a new track or a turn change clears it (:697, :707); the menus have neither. Build the online, focus and settings retries first; keep timed tries few, for failed downloads only, and keep music.test.ts:429 (no retry at idle) as is, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9098: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T11:16:56Z",
+    "claimed_at": "2026-12-24T11:37:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
