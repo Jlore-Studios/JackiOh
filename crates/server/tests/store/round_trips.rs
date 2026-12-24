@@ -575,45 +575,64 @@ async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body
     (status, body)
 }
 
+/// `GET /api/daily/games/:matchId`, as `(answered, whole)`: the caller's lookup and the game's one
+/// transaction before the answer, the mark behind it. Before #8852, all 20 came before the answer.
+const DAILY_READ_ROUND_TRIPS: (usize, usize) = (0, 0);
+
+/// The first player's mulligan answer, likewise: a read's, then one write before the answer; what it tells
+/// and what the notifier decides for both players behind it. Before #8852, BEFORE came before the answer.
+const DAILY_MOVE_ROUND_TRIPS: (usize, usize) = (0, 0);
+
 #[tokio::test]
-async fn pins_a_daily_move() {
+async fn r8852000_pins_a_daily_read_and_a_daily_move() {
     let Some(url) = database_url() else { return };
     jackioh_cards::register_all();
     let admin = admin(&url).await;
     let proxy = Proxy::start(&url).await;
-    let pool = pg::pool_options(4, ping_after_idle()).connect_lazy_with(proxy.options(&url));
+    let pool = pg::pool_options(1, ping_after_idle()).connect_lazy_with(proxy.options(&url));
     let app = app_over(&pool).await;
-    let (_, one) = active_user(&admin, &app).await;
-    let (_, two) = active_user(&admin, &app).await;
-    let seek = serde_json::json!({ "mode": "random", "perMoveDays": 3 });
-    assert_eq!(post(&app, "/api/daily/seeks", &one, seek.clone()).await.0, 201);
-    let (status, body) = post(&app, "/api/daily/seeks", &two, seek).await;
-    assert_eq!(status, 201, "{body}");
-    let game = format!("/api/daily/games/{}", body["matchId"].as_str().expect("paired at once"));
-    let seats = [&one, &two];
-    let mut n = 0;
-    for turn in 0..40 {
-        for token in seats {
-            settle(&pool).await;
-            let at = proxy.ready();
-            let t = std::time::Instant::now();
-            let (_, read) = get(&app, &game, token).await;
-            let (d, r) = (t.elapsed(), proxy.ready() - at);
-            if read["hasMove"] != true || read["over"] == true { continue; }
-            let legal = read["legal"].as_array().expect("legal").clone();
-            let pick = |kind: &str| legal.iter().find(|a| a["type"] == kind).cloned();
-            let action = if pick("mulligan").is_some() {
-                let keep: Vec<Value> = read["view"]["you"]["hand"].as_array().unwrap().iter().map(|c| c["instanceId"].clone()).collect();
-                serde_json::json!({"type":"mulligan","keep":keep})
-            } else { pick("answer").or_else(|| pick("play")).or_else(|| pick("attack")).or_else(|| pick("endTurn")).unwrap() };
-            settle(&pool).await;
-            let at = proxy.ready();
-            let t = std::time::Instant::now();
-            n += 1;
-            let (status, body) = post(&app, &format!("{game}/actions"), token, serde_json::json!({"after": read["seq"], "nonce": format!("m-{n}"), "action": action})).await;
-            assert_eq!(status, 200, "{body}");
-            println!("{turn} read {r} rt {d:?} | {} {} rt {:?} body {} KB", action["type"], proxy.ready() - at, t.elapsed(), body.to_string().len() / 1024);
-        }
+    // The first game's requests are the uncounted pass that prepares every statement.
+    let mut counted = ((0, 0), (0, 0));
+    for _ in 0..2 {
+        let (_, one) = active_user(&admin, &app).await;
+        let (_, two) = active_user(&admin, &app).await;
+        let seek = serde_json::json!({ "mode": "random", "perMoveDays": 3 });
+        assert_eq!(post(&app, "/api/daily/seeks", &one, seek.clone()).await.0, 201);
+        let (status, body) = post(&app, "/api/daily/seeks", &two, seek).await;
+        assert_eq!(status, 201, "{body}");
+        let game = format!("/api/daily/games/{}", body["matchId"].as_str().expect("paired at once"));
+        get(&app, &game, &one).await;
+        idle(&app, &pool).await;
+
+        let at = proxy.ready();
+        let (status, read) = get(&app, &game, &one).await;
+        let answered = proxy.ready() - at;
+        assert_eq!(status, 200, "{read}");
+        idle(&app, &pool).await;
+        counted.0 = (answered, proxy.ready() - at);
+
+        let keep: Vec<Value> = read["view"]["you"]["hand"]
+            .as_array()
+            .expect("a hand")
+            .iter()
+            .map(|card| card["instanceId"].clone())
+            .collect();
+        let action = serde_json::json!({
+            "after": read["seq"], "nonce": "keep", "action": { "type": "mulligan", "keep": keep },
+        });
+        let at = proxy.ready();
+        let (status, body) = post(&app, &format!("{game}/actions"), &one, action).await;
+        let answered = proxy.ready() - at;
+        assert_eq!(status, 200, "{body}");
+        idle(&app, &pool).await;
+        counted.1 = (answered, proxy.ready() - at);
     }
-    settle(&pool).await;
+    assert_eq!(counted, (DAILY_READ_ROUND_TRIPS, DAILY_MOVE_ROUND_TRIPS), "a read, a move");
+}
+
+/// Everything a request left to do behind its answer is done, and its connections are back.
+async fn idle(app: &Arc<jackioh_server::app::App>, pool: &PgPool) {
+    app.daily.told.idle().await;
+    app.daily.notifier.idle().await;
+    settle(pool).await;
 }
