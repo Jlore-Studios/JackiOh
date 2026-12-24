@@ -2,7 +2,7 @@
 // measure layout, so this mounts them in a browser, their reads served from fixtures, at every size the menus
 // run at (`MENU_SIZES`, R3728000): nothing is wider than the window, the groups are in order (the requests, in a
 // game, online, offline), every friend's row has one primary button and the rest of its actions are in its ⋯ menu,
-// and each shows as a screenshot for the pull request.
+// and `--expose shots=1` pictures each.
 
 import { ChallengeToast } from "../../../apps/web/src/together/ChallengeToast.tsx";
 import { FriendsButton } from "../../../apps/web/src/together/FriendsButton.tsx";
@@ -10,6 +10,7 @@ import { TogetherRoute } from "../../../apps/web/src/together/TogetherRoute.tsx"
 import { BREAKPOINT_PX } from "../../../apps/web/src/breakpoints.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
 import { MENU_SIZES, type MenuSize } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { HIT_MIN_PX, emulateTouch, hitAreaProblems } from "../../support/hitAreas.ts";
 import { togetherTabId, ts } from "../../support/testids.ts";
 import { friendsTestid, togetherTestid } from "../../../apps/web/src/together/testids.ts";
@@ -217,7 +218,7 @@ describe("R3732002 the friends drawer and the Friends page at every menu size", 
       cy.get(ts(togetherTestid.friendRow), { timeout: 10_000 }).should("exist");
       expectGroupsAndButtons();
       expectFits(size);
-      cy.screenshot(`3732-friends-drawer-${size.label}`, { capture: "viewport" });
+      evidenceShot(`3732-friends-drawer-${size.label}`, { capture: "viewport" });
     });
 
     it(`R3732002 the Friends page is five tabs over the same groups at ${size.label}`, () => {
@@ -234,7 +235,7 @@ describe("R3732002 the friends drawer and the Friends page at every menu size", 
       cy.get(ts(togetherTestid.friendRow), { timeout: 10_000 }).should("exist");
       expectGroupsAndButtons();
       expectFits(size);
-      cy.screenshot(`3732-friends-${size.label}`, { capture: "viewport" });
+      evidenceShot(`3732-friends-${size.label}`, { capture: "viewport" });
     });
 
     it(`R3732002 every tab of the Friends page is inside the window at ${size.label}`, () => {

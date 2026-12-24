@@ -10,6 +10,7 @@ import { doomFixture, galleryCardEvents, type DoomRoll } from "../../../apps/web
 import { SET_PIECES, type SetPieceKey } from "../../../apps/web/src/fx/setPieces.ts";
 import { DICE_OF_DOOM } from "../../../apps/web/src/fx/terminus/ids.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { mountShown } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
@@ -50,7 +51,7 @@ function playsThrough(key: SetPieceKey, events: GameEvent[], name: string): void
   cy.get(GAME).should("have.attr", "data-set-piece-shape", SET_PIECES[key].shape);
   cy.get(`${FX_DOM} [data-fx="setPiece"][data-shape="${SET_PIECES[key].shape}"]`).should("exist");
   if (key === "diceOfDoom") cy.get(`${FX_DOM} [data-fx="roll"]`).should("have.attr", "data-look", "doom");
-  cy.screenshot(`terminus-${name}-mid`, { capture: "viewport", overwrite: true });
+  evidenceShot(`terminus-${name}-mid`, { capture: "viewport", overwrite: true });
   cy.get("[data-animating]", { timeout: 12_000 }).should("not.exist");
   cy.get(GAME).should("not.have.attr", "data-set-piece");
   cy.get(`${FX_DOM} [data-fx="setPiece"]`, { timeout: 4_000 }).should("not.exist");

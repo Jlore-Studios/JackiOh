@@ -3,8 +3,8 @@
 // shuffled, the opening hand is dealt a card at a time, and a dragged card leans with its speed. All of
 // it is client-side presentation keyed on public events and the player's own input, so apps/web's vitest
 // suite proves the numbers (game/opening.test.ts, game/drag/tilt.test.ts, test/ux/drag-layer.test.tsx,
-// game/animations.riffle.test.ts); what only a browser can say is that each one draws, captured here at
-// desktop size and on a phone.
+// game/animations.riffle.test.ts); what only a browser can say is that each one draws, checked here at
+// desktop size and on a phone (`--expose shots=1` pictures each).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/card-motion.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -15,6 +15,7 @@ import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/set
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { realTimePasses } from "../../support/noFixedWait.ts";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
@@ -85,7 +86,7 @@ describe("#3347 cards that move like cards, in a real browser", () => {
       const before = fullBoardView();
       mount(before, withEvents(before, played));
       cy.get(`${GAME} .fx-hold`).should("exist");
-      cy.screenshot(`card-motion-flight-${size}`, { capture: "viewport", overwrite: true });
+      evidenceShot(`card-motion-flight-${size}`, { capture: "viewport", overwrite: true });
     });
 
     it(`#3347 the deck riffles when it is shuffled at ${size}`, () => {
@@ -95,7 +96,7 @@ describe("#3347 cards that move like cards, in a real browser", () => {
       mount(before, withEvents(before, shuffled));
       cy.get(GAME).should("have.attr", "data-riffle", "you");
       cy.get('[data-testid="library-you"] .pile-riffle').should("have.css", "display", "block");
-      cy.screenshot(`card-motion-riffle-${size}`, { capture: "viewport", overwrite: true });
+      evidenceShot(`card-motion-riffle-${size}`, { capture: "viewport", overwrite: true });
     });
 
     it(`#3347 the opening hand is dealt a card at a time at ${size}`, () => {
@@ -104,7 +105,7 @@ describe("#3347 cards that move like cards, in a real browser", () => {
       mount(fullBoardView({ phase: "mulligan" }));
       cy.get(GAME).should("have.attr", "data-dealing", "true");
       cy.get(GAME).should("have.attr", "data-riffle", "you opponent");
-      cy.screenshot(`card-motion-deal-${size}`, { capture: "viewport", overwrite: true });
+      evidenceShot(`card-motion-deal-${size}`, { capture: "viewport", overwrite: true });
     });
 
     it(`#3347 a dragged card leans with its speed at ${size}`, () => {
@@ -133,7 +134,7 @@ describe("#3347 cards that move like cards, in a real browser", () => {
         const tilt = Number.parseFloat($ghost[0]?.style.getPropertyValue("--drag-tilt") ?? "0");
         expect(tilt, "the ghost leans").not.to.eq(0);
       });
-      cy.screenshot(`card-motion-drag-${size}`, { capture: "viewport", overwrite: true });
+      evidenceShot(`card-motion-drag-${size}`, { capture: "viewport", overwrite: true });
     });
   }
 });

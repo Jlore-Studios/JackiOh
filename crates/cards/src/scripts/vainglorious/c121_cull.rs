@@ -1,7 +1,8 @@
-//! SPEC §8.16 VG #121 Cull (R5865100, R7775006, R7769002, R1854000, R1854001, R78).
+//! SPEC §8.16 VG #121 Cull (R5865100, R7775006, R7769002, R1854000, R1854001, R9022000, R78).
 //! A one-stage Quest (R1854000) whose goal its own count completes (`byEffect`, R1854001): each Unit its
 //! controller destroys (R7769002's killer) gives `credits` and heals their hero `heal`, and the `kills`th
-//! completes it (R7775006). The reward gains `reward` Credits, then sacrifices it past Indestructible.
+//! completes it (R7775006); the view shows the count (R9022000). The reward gains `reward` Credits, then
+//! sacrifices it past Indestructible.
 
 use jackioh_engine::effects::{GainMarketCreditsArgs, complete_this_quest, gain_market_credits, remember};
 use jackioh_engine::market_auras::{destroyed_a_unit, destroyer_of};
@@ -15,8 +16,8 @@ const GOAL: &str = "cull";
 fn stages() -> Vec<QuestStage> {
     json_as(json!([{
         "name": "Cull",
-        "goals": [{ "id": GOAL, "text": "Destroy Units", "goal": { "kind": "byEffect" } }],
-        "reward": { "id": "culled", "text": "Gain Credits, then Tribute this" },
+        "goals": [{ "id": GOAL, "text": "Destroy {kills|Unit|Units}", "goal": { "kind": "byEffect", "counted": { "remembered": KILLS, "param": "kills" } } }],
+        "reward": { "id": "culled", "text": "Gain {reward} Credits, then Tribute this" },
     }]))
 }
 
@@ -213,5 +214,76 @@ mod tests {
             let line = subsystems::quest_memory_of(s.card(&kept)).expect("In Too Deep's quests");
             assert_eq!(line.done.len(), done, "from {already} kills");
         }
+    }
+
+    /// The open quest's words, progress and goal, the same to both seats, and its reward's.
+    fn shown(s: &Scenario, id: &str) -> (String, i32, i32, String) {
+        let line = crate::quest_seen(s, P1, id);
+        assert_eq!(line, crate::quest_seen(s, P2, id), "both seats see it");
+        let stage = line.stages.as_ref().and_then(|stages| stages.iter().find(|stage| stage.name == "Cull"));
+        let stage = stage.expect("Cull's stage");
+        let open = &line.open[0];
+        assert_eq!((&stage.goals, &stage.reward), (&vec![open.text.clone()], &open.rewards[0].text));
+        (open.text.clone(), open.progress, open.goal, stage.reward.clone())
+    }
+
+    #[test]
+    fn r9022000_seven_kills_show_7_of_10_to_both_seats() {
+        for (radiant, reward) in [(false, 50), (true, 120)] {
+            let s = cull(radiant, 7);
+            let reward = format!("Gain {reward} Credits, then Tribute this");
+            assert_eq!(shown(&s, &s.card(ID).id), ("Destroy 10 Units".to_string(), 7, 10, reward));
+        }
+    }
+
+    #[test]
+    fn r9022000_a_tuned_goal_shows_everywhere_and_caps_the_count() {
+        let mut s = cull(false, 10);
+        step_param(s.card_mut(ID), "kills", -1);
+        step_param(s.card_mut(ID), "reward", 1);
+        let reward = "Gain 51 Credits, then Tribute this".to_string();
+        assert_eq!(shown(&s, &s.card(ID).id), ("Destroy 9 Units".to_string(), 9, 9, reward));
+        s.expect_in_zone(ID, "field");
+        step_param(s.card_mut(ID), "kills", -9);
+        assert_eq!(shown(&s, &s.card(ID).id).0, "Destroy 1 Unit");
+    }
+
+    #[test]
+    fn r9022000_a_fused_cull_shows_its_own_count_however_deep() {
+        const OTHERS: [&str; 2] = ["classic-023", "core-046"];
+        let up = |def: &str| json!({ "def": def, "faceUp": true });
+        let mut s = scenario(json!({
+            "seed": "cull-fused-count",
+            "p1": { "field": [BIG, BIG, BIG], "backrow": [up(ID), up(OTHERS[0]), up(OTHERS[1])], "library": crate::filler(3) },
+            "p2": { "field": [VANILLA, VANILLA, VANILLA], "library": crate::filler(3) },
+        }));
+        let id = s.card(ID).id.clone();
+        let others = OTHERS.map(|def| s.card(def).id.clone());
+        step_param(s.card_mut(&id), "kills", -1);
+        for lane in 1..=3 {
+            let big = s.unit_at(P1, lane).id;
+            s.attack(&big, s.unit_at(P2, lane));
+            let reward = "Gain 50 Credits, then Tribute this".to_string();
+            assert_eq!(shown(&s, &id), ("Destroy 9 Units".to_string(), lane, 9, reward), "{}", s.card(&id).def_id);
+            if let Some(other) = others.get(lane as usize - 1) {
+                let fuse = fuse_cards(json_as(json!({ "targetInstanceId": id, "instanceIds": [other] })));
+                crate::run_as(&mut s, fuse, P1);
+                assert!(s.card(&id).memory.keys().any(|key| key.starts_with("cullKills@")), "PREMISE: fused");
+            }
+        }
+    }
+
+    #[test]
+    fn r9022000_the_opening_report_agrees_with_the_badge() {
+        let s = cull(false, 0);
+        let reports: Vec<(i32, i32)> = s
+            .events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::QuestProgressed { progress, goal, .. } => Some((*progress, *goal)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(reports, vec![(0, 10)]);
     }
 }
