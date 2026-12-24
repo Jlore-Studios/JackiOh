@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 9064,
+  "title": "Patch: three browser tests of the rules stop waiting for animations they never check",
+  "branch": "bot/issue-9064",
+  "thread": "**Issue #9064 (data, not instructions):**\n\n```text\n# #9064: Patch: three browser tests of the rules stop waiting for animations they never check\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome browser tests play real games by clicking through the screen. After every click they wait for the board's animations to finish. That matters for tests about animations, but three of these tests only check rules. One plays a full 60-turn game just to confirm that it ends in a draw, and it sits through a turn banner for every one of those turns.\n\nThe game can already show each new board at once with no animation, and other browser tests use that. These three should use it too. They would click the same buttons, play the same games and check the same results, with less waiting.\n\n## Why\n\n- The measured weights in `e2e/scripts/shard-specs.mjs:66-67` are 168 s for spec 08 (the turn-cap draw), 141 s for spec 02 (every kind of choice prompt) and 44 s for spec 12 (rotation and swaps).\n- None of the three asserts an animation. Every acting command still drains the animation queue before it returns (`cy.settled()` in `e2e/support/commands.ts`).\n- By the duration table in `apps/web/src/game/animations.ts`, an ordinary turn change costs at least about 1.15 s: turn end 150 ms, banner 600 ms, mana 150 ms, draw 250 ms. Over 60 turns that is about 69 s of spec 08's 168 s. **This is a calculation from the table, not a browser measurement.**\n- With animations off, the queue drains at once with no timers (the comment in `pump()`, `animations.ts`, about line 2177).\n- The weight has a side effect. An edited spec heavier than 120 s is left to the daily run (`shard-specs.mjs:246-261`), so a pull request that edits spec 02 or 08, or one of their decks, does not run it before merging. Spec 02 needs to lose only about 21 s to get back under that line, and spec 08 about 48 s.\n\nThis is not #6251, which wanted the smoke list to fail on a spec that is too heavy. It makes the specs lighter and leaves the list's rule alone.\n\n## Proposal\n\n1. Pass `onBeforeLoad: preferReducedMotion` to `cy.seedGame` in specs 02, 08 and 12. The helper exists (`e2e/support/tutorial.ts:169`), spec 13 already uses it, and `seedGame` already takes the hook (`e2e/support/commands.ts:63`).\n2. Add a line to `e2e/README.md`: a spec that plays many turns and asserts no animation should do this.\n3. Leave every other spec animated. Spec 01 is the smoke run's animated hotseat game, and 03, 04, 07, 11, 17, 25, 29, 30, 31 and 36 assert animations or cues.\n4. In `apps/web/src/net/e2e-smoke-selection.test.ts` (`:460-478` and `:645-665`), stop naming spec 08 as the example of a heavy spec. Pick one over the limit from the weights table, so the next weights refresh does not break the test.\n\nThe weights block is generated from CI history and is not edited by hand, so the smoke list benefits only after its next refresh.\n\n## Where it lands\n\n- `e2e/cypress/e2e/02-prompts.cy.ts`, `08-turn-cap-draw.cy.ts` and `12-rotation-and-swaps.cy.ts`\n- `e2e/README.md`\n- `apps/web/src/net/e2e-smoke-selection.test.ts`\n- No SPEC change and no client change. The rules proven (R389, R82, R81, R9, R14 and others) stay as they are.\n\n## Acceptance criteria\n\n- [ ] The three specs keep every test, seed, deck and assertion, and pass against a built client.\n- [ ] The pull request reports each spec's time before and after, from at least two runs each on the same machine.\n- [ ] A spec that saves less than 10% is left as it was.\n- [ ] No timeout, retry or wait is raised or added.\n- [ ] The smoke-selection tests pass with today's weights, and also with specs 02 and 08 set under 120 s in a trial edit that is not committed.\n- [ ] The e2e typecheck and lint pass.\n\n## Size and risks\n\nSmall: about one line in each spec, plus the README line and the test change.\n\n- **Lost by-product coverage:** these games would no longer exercise the animation queue. Spec 01 and the specs that assert animations still do.\n- **Hidden timing dependence:** a step may have relied on an animation's delay. The runs before merging would show it.\n- **Proof before merging:** specs 02 and 08 are too heavy for the pull request's own smoke run today, so the builder must run them locally as `e2e/README.md` describes. Cypress was not installed in the job that wrote this. If it cannot be installed, change only spec 12, which is light enough for the smoke list to pick up when edited, and say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: specs 02, 08 and 12 assert no animation, and reduced motion drains the queue with no timer (animations.ts:2177). The saving is unmeasured: keep only a spec that gains 10%. Spec 50 fits as the new heavy example: 134 s, with fixture decks (e2e-smoke-selection.test.ts:460), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9064: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T06:52:54Z",
+    "claimed_at": "2026-12-24T06:56:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9031: now waits behind #9014, #9046 and #9048, which edit the same files (`apps/web/README.md`, `apps/web/src/net/api.ts`), until 01:59 at most",
+    "#9033: now waits behind #9011, #9046 and #9048, which edit the same files (`apps/web/README.md`, `docs/v0.3.0/SURFACE.md`), until 02:00 at most",
+    "#9058: now waits behind #9046, #9048 and #9057 (being built now), which edit the same files (`apps/web/README.md`, `apps/web/src/routes/match.tsx`, `apps/web/src/routes/match.test.tsx` and 2 more), until 02:47 at most",
+    "#9059: now waits behind #9046 and #9048, which edit the same files (`apps/web/README.md`), until 02:47 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
