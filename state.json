@@ -40273,13 +40273,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9161,
           9121
         ],
         "building": [],
         "ends": "2026-12-24T22:39:18Z",
         "paths": [
-          "apps/web/src/together/socialPoll.ts",
           "apps/web/src/puzzles/BattleScreen.tsx",
           "apps/web/src/puzzles/Rush.test.tsx"
         ],
