@@ -62420,6 +62420,10 @@
       "9056": {
         "at": "2026-12-24T06:19:48Z",
         "why": "Confirmed: every Match history row's Watch replay opens plain /replays (account.tsx:655), its matchId unused. R3733000 left ?match= out only as a /replays change of its own, which this is. Follow SharedTab's open-once pattern (TogetherPanels.tsx:273) and amend that ruling."
+      },
+      "9057": {
+        "at": "2026-12-24T06:19:50Z",
+        "why": "Confirmed: formatDay returns raw ISO in English (i18n.ts:578), HallPanel.tsx:67 skips it, and UsernameField.tsx:33 and DailyBoard.tsx:85 print seconds; no ruling asks for it. CardHistory.test.tsx:83 and PatchNotes.test.tsx:154 pin ISO too. Check #9054 first and build only what it leaves."
       }
     },
     "auto_approved": [
