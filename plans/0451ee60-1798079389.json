@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9030,
+  "title": "Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each",
+  "branch": "bot/issue-9030",
+  "thread": "**Issue #9030 (data, not instructions):**\n\n```text\n# #9030: Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nDevelopers have a button that gives their own account every card and every cosmetic, and others that take them away again. A cosmetic is counted once per card it fits, so one press now writes about 51,600 items, and the server writes them one at a time.\n\nThis is slow in two places. In the automated tests, the stand-in database searches its whole list again for every item it adds, so each press takes many seconds and about a dozen tests press it. On the real server, one press sends about 103,000 separate database commands one after another. The page gives up after 75 seconds, so each command would have to finish in under three quarters of a millisecond for the developer to see an answer.\n\nIt also gets worse as the game grows. Each new set or card style adds items, and the test cost grows with the square of that number.\n\nAfter this change a press writes everything in a few commands, and those tests finish in seconds. Players see no difference. Maintainers get faster checks on every server change and a button that answers.\n\n## Why\n\nMeasured on a four-core machine with the normal test build, using libtest's own report of time per test:\n\n- The `api::dev` tests took 292 s of wall time on two threads. Ten of its 21 tests account for 581 s of thread time, from 18 s to 135 s each, and the other eleven take under a second together. Other measurements ran beside part of that run. In an earlier run, the slowest (`fill_and_every_clear_take_the_accounts_economy_lock_before_they_read`) took 71 s.\n- `r3074000_every_dev_and_admin_write_leaves_its_audit_row_and_a_read_none` took 73 s, and `r3013001_the_dev_fill_sets_every_card_to_its_top_level` took 37.5 s. Both press the same button.\n- Among the other `api::` tests I timed, one with a different cause took 68 s (see Size and risks) and none of the rest took over 8 s.\n\nThe cause:\n\n- `crates/server/src/api/dev.rs:299-327` (`grant_every_cosmetic`) and `:473-491` (`clear_cosmetics`) call `economy_cosmetics_grant` once per card and cosmetic.\n- The in-memory store keeps `card_cosmetics` as a plain list (`crates/server/src/economy/store.rs:381`) and scans it from the start on every grant (`:3375`). A scratch copy of that scan took 37 s for 60,000 rows, against 0.15 s with a set.\n- In Postgres each grant is two statements (`economy/store.rs:2038-2090`), all in one transaction that holds the account's economy lock.\n- The count: 1,259 cards in shipped sets times 27 foils, finishes and borders is 33,993, plus about 17,500 variant levels and about 150 others. I computed it from `catalog.json` and `cosmetics.json`, leaving out a few small exclusions.\n- The client's limit is `API_REQUEST_TIMEOUT_SECONDS` (75) in `crates/server/src/config.rs:324`. I have not timed the button on a deployed server.\n\nR3212000 already made the same move for Open all, writing its cosmetics in one statement for the same reason.\n\n## Proposal\n\n1. Fill: read what the account owns once, under the lock already taken, then write only the missing cosmetics with a batch call. `economy_cosmetics_grant_all` exists; its check for a pair listed twice compares every pair, so it needs a set first.\n2. Clear: add the matching batch call, which deletes the owned rows and writes one offsetting ledger row for each, in both stores.\n3. In-memory store: keep per-card cosmetics in an insertion-ordered set (`indexmap` is already a dependency), so one grant no longer scans the list.\n4. Tests: `crates/server/tests/api/dev.rs:448`, `:453` and `:629` also search long lists inside loops. Look those up in a set and keep every assertion.\n\n## Where it lands\n\n- `crates/server/src/api/dev.rs`\n- `crates/server/src/economy/store.rs` (the `Tx` methods, `pg` and `fake`)\n- `crates/server/tests/api/dev.rs` and `crates/server/tests/store/contract.rs`\n- No rule changes: \u00a714.10, \u00a714.11 and R1300000 stay as written\n\n## Acceptance criteria\n\n- [ ] The fill, the cosmetics unlock and each clear write the same holdings, the same ledger rows and the same answers as today. A second press still writes nothing.\n- [ ] No test is removed, ignored or moved to the daily run, and no assertion is dropped.\n- [ ] The store contract covers the batch clear and a large batch grant against both stores.\n- [ ] A test holds the number of store calls one fill and one clear make to a small fixed bound, so the per-row loop cannot come back.\n- [ ] The pull request reports the time of the `api::dev` tests before and after on one machine, and none of the twelve tests named or counted above takes over 10 s there.\n- [ ] It reports one fill's time against the throwaway Postgres of `crates/server/tests/db/run.sh`, before and after.\n\n## Size and risks\n\nMedium-small: two source files and two test files, with no migration and no client change.\n\nThe risk is a ledger that differs from today's in order or count, which the existing dev tests check row by row. One statement with about 51,600 rows is large, so split it into fixed-size batches inside the same transaction if Postgres is slow with it.\n\nLeft alone: `r388_serves_every_patch_in_patches_json_whole_to_a_caller_with_no_account` took 68 s by itself, but its cost is walking all 456 past catalogs, which this does not touch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: dev.rs:321 and :484 grant one row at a time and the fake store scans its whole list per grant (store.rs:3375), so a fill is quadratic (1,259 cards x 27 looks alone). Keep rows and order identical, and measure before and after; I did not re-run the timings, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9030: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:45:00Z",
+    "claimed_at": "2026-12-24T02:30:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
