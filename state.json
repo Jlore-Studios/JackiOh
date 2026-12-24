@@ -37974,6 +37974,25 @@
         "why": "no line of the rule holds: about 30 lines of server code in one crate plus one client text, tests and a ruling; no engine, AI, migration or cross-crate contract, and about 18 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9101,
+          9083,
+          9082,
+          9014,
+          9067
+        ],
+        "building": [
+          9067
+        ],
+        "ends": "2026-12-24T13:35:52Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "crates/server/src/app.rs",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-24T11:35:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T11:22:21Z",
