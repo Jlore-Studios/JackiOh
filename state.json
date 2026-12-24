@@ -36213,10 +36213,12 @@
           9072,
           9048,
           9046,
-          9057
+          9057,
+          9069
         ],
         "building": [
-          9057
+          9057,
+          9069
         ],
         "ends": "2026-12-24T08:47:20Z",
         "paths": [
@@ -36224,7 +36226,8 @@
           "apps/web/src/routes/match.tsx",
           "apps/web/src/routes/match.test.tsx",
           "e2e/cypress/component/rematch-buttons.cy.tsx",
-          "apps/web/WRITING.md"
+          "apps/web/WRITING.md",
+          "apps/web/src/i18n/zh-CN.json"
         ],
         "since": "2026-12-24T06:47:20Z"
       },
