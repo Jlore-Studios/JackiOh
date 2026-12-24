@@ -34457,6 +34457,13 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": ""
       },
+      "hold": {
+        "ends": "2026-12-24T12:14:20Z",
+        "owner": "claude-1",
+        "since": "2026-12-24T10:14:20Z",
+        "until": "2026-12-24T11:30:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "issue": 8984,
       "kind": "review",
