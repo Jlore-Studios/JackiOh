@@ -859,7 +859,6 @@ const EXEMPT: Record<string, string> = {
   "game/deckbuilder/DeckEditor.tsx": "a card the deck refused (`refusedCardId`): marks a card, not a send's alert",
   "inbox/InboxPanel.tsx": ACTION,
   "puzzles/BattleScreen.tsx": `Rematch is ${ACTION}; the rest is ${READ}`,
-  "puzzles/PuzzleScreen.tsx": READ,
   "puzzles/RushScreen.tsx": READ,
   "replay/OpenedReplay.tsx": READ,
   "replay/ReplayPlayer.tsx": READ,

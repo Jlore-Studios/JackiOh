@@ -11,6 +11,7 @@
 //! a single-player set. Public facts only, so no view redacts it. Read also for R4592000, R4594005 and
 //! R4594009.
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::state::{CardInstance, GameState, PlayRecord};
@@ -54,6 +55,10 @@ pub struct FaceUpPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub chinese: Option<bool>,
+    /// R8973000: the numbers printed on the played card (`CardInstance.stamped`), which a copy of it keeps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
     pub turn: i32,
 }
 
@@ -126,14 +131,15 @@ fn open(state: &mut GameState) {
     }
 }
 
-/// R4589000: log a face-up play (`play_record_of`; R1300's `chinese`). No `set_is_open` gate (the Assault's
-/// never opens).
+/// R4589000: log a face-up play (`play_record_of`; R1300's `chinese`, R8973000's `stamped`). No `set_is_open`
+/// gate (the Assault's never opens).
 pub fn note_play(
     state: &mut GameState,
     player: PlayerId,
     record: &PlayRecord,
     type_: CardType,
     chinese: Option<bool>,
+    stamped: Option<IndexMap<String, i32>>,
 ) {
     if !kept(state) {
         return;
@@ -146,6 +152,7 @@ pub fn note_play(
             radiant: record.radiant,
             type_,
             chinese,
+            stamped,
             turn,
         });
     }

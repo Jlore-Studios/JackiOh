@@ -3,6 +3,7 @@
 //! (R4589002), is shuffled in with `shuffleInto`'s `costMod` of `discount`, a fresh copy on the
 //! face played (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is
 //! R65's floor: never below (0).
+//! R8973000: each copy keeps the numbers its play logged.
 //! R9023000: in hand, how many it would shuffle in: every logged play, its own not yet among them.
 
 use jackioh_engine::prelude::*;
@@ -33,6 +34,7 @@ fn eternal_return(draws: i32, every_own: bool) -> Script {
                         "count": 1,
                         "player": "self",
                         "radiant": record.radiant,
+                        "copiedStamp": record.stamped,
                         "costMod": -discount,
                     })))
                 })
@@ -206,6 +208,31 @@ mod tests {
                 s.play(ID, json!({}));
                 assert_eq!(cheaper(&s) - before, played, "radiant {radiant}");
             }
+        }
+    }
+
+    #[test]
+    fn r8973000_the_cards_shuffled_in_keep_their_numbers() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [crate::JOLT, card_spec(ID, radiant)],
+                    "library": ["infiniteassault-097", FILLER, FILLER, FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            s.play(ID, json!({}));
+            let copy = s
+                .pile(P1, "library")
+                .into_iter()
+                .chain(s.hand(P1))
+                .find(|card| card.def_id == crate::JOLT)
+                .expect("shuffled in");
+            crate::expect_numbers(&copy, Some(4));
         }
     }
 }

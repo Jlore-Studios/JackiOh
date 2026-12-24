@@ -1058,6 +1058,7 @@ mod r9023000_the_values_a_record_shows {
             radiant,
             type_: CardType::Unit,
             chinese: None,
+            stamped: None,
             turn: 1,
         }
     }

@@ -2,7 +2,7 @@
 //! R5235001, R5237013, R7239000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! The last `COUNT` Spells in the controller's `played_this_game` log (R4589000) other than this card
-//! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with every choice
+//! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57, R8973000) with every choice
 //! random (R452). A random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
 //! R9023000: in hand, the Spells it would cast, in order.
 
@@ -41,11 +41,9 @@ fn rerun(count: i32) -> Script {
             last_spells(ctx.state, ctx.controller, param_or(&*ctx, "spells", count))
                 .into_iter()
                 .map(|record| {
+                    let copied = CopiedCard::of_play(&record);
                     cast_new(CastNewArgs {
-                        def: CastNewDef::Def(CastDef {
-                            def_id: record.def_id,
-                            radiant: Some(record.radiant),
-                        }),
+                        def: CastNewDef::Copy(Arc::new(move |_| Some(copied.clone()))),
                         radiant: None,
                         how: CastHow {
                             random: Some(true),
@@ -71,8 +69,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::recursion_log::{FaceUpPlay, RecursionLog, played_this_game};
     use crate::testing::*;
+    use jackioh_engine::recursion_log::{FaceUpPlay, RecursionLog, played_this_game};
 
     const FILLER: &str = "stand-in (0) Spell";
     const BOLT: &str = "stand-in (0) Spell";
@@ -172,17 +170,56 @@ mod tests {
                 radiant: false,
                 type_: CardType::Spell,
                 chinese: None,
+                stamped: None,
                 turn,
             });
-            s.state_mut().players[P1].recursion = Some(RecursionLog { played: played.to_vec(), deaths: vec![] });
+            s.state_mut().players[P1].recursion = Some(RecursionLog {
+                played: played.to_vec(),
+                deaths: vec![],
+            });
             s.state_mut().players[P1].mana.current = 10;
             let last = &SPELLS[SPELLS.len() - count..];
             let names: Vec<String> = last.iter().map(|id| card_def(id).name.clone()).collect();
-            assert_eq!(braced_in_hand(&s, P1, ID), format!("you played this game {{{}}}", names.join(", ")));
+            assert_eq!(
+                braced_in_hand(&s, P1, ID),
+                format!("you played this game {{{}}}", names.join(", "))
+            );
             s.play(ID, json!({}));
-            let log: Vec<String> =
-                played_this_game(s.state(), P1).into_iter().skip(SPELLS.len() + 1).map(|play| play.def_id).collect();
+            let log: Vec<String> = played_this_game(s.state(), P1)
+                .into_iter()
+                .skip(SPELLS.len() + 1)
+                .map(|play| play.def_id)
+                .collect();
             assert_eq!(log, last, "radiant {radiant}");
+        }
+    }
+    /// The recast aims at random: at a hero it deals 7, and its caster heals 5.
+    #[test]
+    fn r8973000_the_recast_keeps_the_numbers_and_asks_no_x() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [crate::JOLT, card_spec(ID, radiant)],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            s.play(ID, json!({}));
+            let recast = s
+                .pile(P1, "graveyard")
+                .into_iter()
+                .find(|card| card.def_id == crate::JOLT && card.id != jolt)
+                .expect("the recast");
+            crate::expect_numbers(&recast, None);
+            let hits = s.events().iter().filter(|event| {
+                let event = js(event);
+                event["sourceId"] == json!(recast.id) && event["amount"] == json!(7)
+            });
+            assert!(hits.count() >= 1, "it dealt 7");
         }
     }
 }
