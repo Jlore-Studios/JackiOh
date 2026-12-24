@@ -42088,6 +42088,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9190": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T21:19:47Z",
+      "issue": 9181,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
