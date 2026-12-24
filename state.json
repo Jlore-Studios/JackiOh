@@ -39181,15 +39181,18 @@
           9065,
           9012,
           9011,
+          9067,
           9070
         ],
         "building": [
+          9067,
           9070
         ],
         "ends": "2026-12-24T16:20:14Z",
         "paths": [
           "crates/cards/catalog.json",
           "crates/cards/src/history.rs",
+          "crates/cards/patches/pending/<slug>.json",
           "spec/08-catalog/8.11-training-grounds.md"
         ],
         "since": "2026-12-24T14:20:14Z"
