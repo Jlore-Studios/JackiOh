@@ -2,7 +2,10 @@
 //! sequence (R8358000), the clock, the strikes and who may call it (R8358001), and the settling, the counts and
 //! the sweep (R8358002), on a paused clock.
 
+use std::pin::{Pin, pin};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use jackioh_engine::wire::Action;
 use jackioh_run::puzzle::{Puzzle, Tier};
@@ -14,6 +17,7 @@ use jackioh_server::config::{
 use jackioh_server::puzzles::rush::{RushCandidate, RushKind, RushRun, choose, sweep};
 use jackioh_server::puzzles::{AttemptMode, PuzzleProfile, RushBests, TierCounts};
 use serde_json::{Value, json};
+use tokio::sync::SemaphorePermit;
 
 use crate::support::common::{bot_call, code_is, mint_bot};
 use crate::support::deps::{call, empty_test_app};
@@ -24,6 +28,8 @@ const RUSH: &str = "/api/puzzles/rush";
 const ATTEMPTS: &str = "/api/puzzles/attempts";
 /// Long enough that no answer is too fast, and short enough that many fit in a run.
 const THINKING_MS: i64 = 5_000;
+/// The most real time `run_while_held` waits for a serve check.
+const HELD_LIMIT: Duration = Duration::from_secs(60);
 
 /// A paused clock, a player, and `count` Easy puzzles from the band's floor up, `RUSH_RAMP_STEP` apart.
 async fn solver(count: usize) -> (Arc<App>, Account) {
@@ -599,4 +605,133 @@ async fn a_read_past_the_grace_ends_a_solo_run_whose_answer_is_with_the_judge() 
     let (status, body) = late.await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(stored(&app, id_of(&state)).await.score, 0);
+}
+
+/// Every judge's permit, held: an answer sent meanwhile waits for its verdict until this is dropped.
+async fn hold_judges(app: &App) -> SemaphorePermit<'_> {
+    let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
+    app.puzzles.verifications.acquire_many(judges).await.expect("the judges")
+}
+
+/// Runs `request` as far as it gets with the judges held, until `reached`: its serve checks run on the
+/// blocking pool in real time, so this gives up only after `HELD_LIMIT` of it.
+async fn run_while_held<T>(
+    mut request: Pin<&mut impl Future<Output = T>>,
+    mut reached: impl AsyncFnMut() -> bool,
+) {
+    let from = std::time::Instant::now();
+    loop {
+        assert!(
+            tokio::time::timeout(Duration::ZERO, request.as_mut()).await.is_err(),
+            "answered with the judges held"
+        );
+        if reached().await {
+            return;
+        }
+        assert!(from.elapsed() < HELD_LIMIT, "not reached while the answer waited for the judge");
+        tokio::task::yield_now().await;
+    }
+}
+
+/// Set once the store is next asked for one puzzle, which an answer does just before it goes to the judge.
+async fn watch_for_its_puzzle_read(app: &App) -> Arc<AtomicBool> {
+    let read = Arc::new(AtomicBool::new(false));
+    let noted = Arc::clone(&read);
+    fake_lock(app).await.on_call = Some(Arc::new(move |called: &str| {
+        if called == "puzzles.get" {
+            noted.store(true, Ordering::SeqCst);
+        }
+        Ok(())
+    }));
+    read
+}
+
+#[tokio::test]
+async fn r8358000_the_next_puzzle_is_picked_while_the_answer_is_judged() {
+    let (app, who) = solver(0).await;
+    seed(&app, "puzzle-first", Tier::Easy, 400.0).await;
+    // The nearest to puzzle 1's aim of 440, so the pick meets its serve check first.
+    let mut tampered: Puzzle = solved_puzzle("puzzle-tampered", Tier::Easy);
+    if let Some(solution) = tampered.solution.as_mut() {
+        solution.log.clear();
+    }
+    seed_puzzle(&app, tampered, 510.0).await;
+    seed(&app, "puzzle-good", Tier::Easy, 900.0).await;
+    let state = start(&app, &who, "easy").await;
+    assert_eq!(puzzle_of(&state), "puzzle-first");
+    let log = line(&app, &state).await;
+    advance(THINKING_MS).await;
+
+    let busy = hold_judges(&app).await;
+    let mut held = pin!(try_submit(&app, Some(&who.token), id_of(&state), 0, &log));
+    run_while_held(held.as_mut(), async || {
+        q!(app, puzzles_get("puzzle-tampered")).expect("stored").retired_at.is_some()
+    })
+    .await;
+    // The floor of the next answer runs from when its puzzle is recorded, not from when it was picked.
+    advance(THINKING_MS).await;
+    let released = now_ms();
+    drop(busy);
+    let (status, body) = held.await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!((puzzle_of(&body), &body["score"]), ("puzzle-good", &json!(1)));
+    let run = stored(&app, id_of(&state)).await;
+    assert_eq!(run.puzzles, ["puzzle-first", "puzzle-good"]);
+    assert_eq!(run.served_at, released);
+}
+
+#[tokio::test]
+async fn r8358001_the_third_strike_records_no_further_puzzle() {
+    let (app, who) = solver(8).await;
+    let mut state = start(&app, &who, "easy").await;
+    for _ in 0..RUSH_STRIKES {
+        state = answer(&app, &who, &state, false).await;
+    }
+    assert_ne!(state["finishedAt"], Value::Null, "{state}");
+    let run = stored(&app, id_of(&state)).await;
+    assert_eq!(run.puzzles.len(), run.answered(), "{:?}", run.puzzles);
+}
+
+#[tokio::test]
+async fn r8358001_a_refused_answer_records_no_next_puzzle() {
+    let (app, who) = solver(6).await;
+    let state = start(&app, &who, "easy").await;
+    let log = line(&app, &state).await;
+    advance(THINKING_MS).await;
+    let dealt = stored(&app, id_of(&state)).await.puzzles;
+
+    let busy = hold_judges(&app).await;
+    let read = watch_for_its_puzzle_read(&app).await;
+    let mut held = pin!(try_submit(&app, Some(&who.token), id_of(&state), 0, &log));
+    run_while_held(held.as_mut(), async || read.load(Ordering::SeqCst)).await;
+    // A new start ends the run this answer is for.
+    start(&app, &who, "easy").await;
+    drop(busy);
+    let (status, body) = held.await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(stored(&app, id_of(&state)).await.puzzles, dealt);
+}
+
+#[tokio::test]
+async fn r8358001_an_answer_judged_past_the_deadline_records_no_next_puzzle() {
+    let (app, who) = solver(6).await;
+    let state = start(&app, &who, "easy").await;
+    let log = line(&app, &state).await;
+    let deadline = state["deadline"].as_i64().expect("a deadline");
+    move_to(deadline).await;
+    let dealt = stored(&app, id_of(&state)).await.puzzles;
+
+    let busy = hold_judges(&app).await;
+    let read = watch_for_its_puzzle_read(&app).await;
+    let mut held = pin!(try_submit(&app, Some(&who.token), id_of(&state), 0, &log));
+    run_while_held(held.as_mut(), async || read.load(Ordering::SeqCst)).await;
+    advance(RUSH_GRACE_MS).await;
+    drop(busy);
+    let (status, body) = held.await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        (&body["score"], &body["puzzle"], &body["finishedAt"]),
+        (&json!(1), &Value::Null, &Value::Null)
+    );
+    assert_eq!(stored(&app, id_of(&state)).await.puzzles, dealt);
 }

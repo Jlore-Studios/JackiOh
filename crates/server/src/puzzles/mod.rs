@@ -568,11 +568,10 @@ async fn serve_check(app: &Arc<App>, puzzle: &Puzzle) -> ServeCheck {
 }
 
 /// R8356000: a stored puzzle put through the serve check before it is shown: the row with its hash brought
-/// up to date and stored, or None once it is marked retired.
+/// up to date and stored, or None once it is marked retired. A check that changes nothing, the usual one,
+/// opens no transaction.
 async fn check_stored(app: &Arc<App>, mut row: PuzzleRow) -> Result<Option<PuzzleRow>, ApiError> {
-    let check = serve_check(app, &row.puzzle).await;
-    let mut tx = app.db.begin(None).await?;
-    let kept = match check {
+    match serve_check(app, &row.puzzle).await {
         ServeCheck::Ok { final_hash } => {
             let stored = row
                 .puzzle
@@ -580,25 +579,27 @@ async fn check_stored(app: &Arc<App>, mut row: PuzzleRow) -> Result<Option<Puzzl
                 .as_ref()
                 .map(|solution| solution.final_hash.as_str());
             if stored != Some(final_hash.as_str()) {
+                let mut tx = app.db.begin(None).await?;
                 tx.puzzles_set_hash(&row.puzzle.id, &final_hash).await?;
+                tx.commit().await?;
                 if let Some(solution) = row.puzzle.solution.as_mut() {
                     solution.final_hash = final_hash;
                 }
             }
-            Some(row)
+            Ok(Some(row))
         }
         ServeCheck::Retired { reason, detail } => {
             log_info(
                 "puzzles.retired",
                 serde_json::json!({ "puzzle": row.puzzle.id, "reason": reason, "detail": detail }),
             );
+            let mut tx = app.db.begin(None).await?;
             tx.puzzles_retire(&row.puzzle.id, now_ms(), reason.as_str())
                 .await?;
-            None
+            tx.commit().await?;
+            Ok(None)
         }
-    };
-    tx.commit().await?;
-    Ok(kept)
+    }
 }
 
 /// `GET /api/puzzles/me`'s answer.

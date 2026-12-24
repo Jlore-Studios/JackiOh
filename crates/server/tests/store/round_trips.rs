@@ -10,10 +10,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::body::Body;
+use jackioh_run::puzzle::{Tier, band};
 use jackioh_server::auth::Auth;
 use jackioh_server::config::{BOT_API_LIVE, POOL_PING_AFTER_IDLE_MS};
 use jackioh_server::db::pg;
 use jackioh_server::db::store::Db;
+use jackioh_server::puzzles::rush::RushKind;
+use jackioh_server::puzzles::{PuzzleKind, PuzzleRow};
 use serde_json::Value;
 use sqlx::Row;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgSslMode};
@@ -23,6 +26,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 use tower::ServiceExt;
 
+use crate::support::solved_puzzle::solved_puzzle;
 use crate::support::test_app::{TestAppOptions, test_app_with};
 
 /// `GET /api/settings`, an authenticated read of one row: two transactions (caller lookup, handler).
@@ -192,12 +196,27 @@ async fn active_user(admin: &PgPool, app: &jackioh_server::app::App) -> (String,
 }
 
 async fn get(app: &Arc<jackioh_server::app::App>, path: &str, token: &str) -> (u16, Value) {
+    send(app, "GET", path, token, Body::empty()).await
+}
+
+async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body: &Value) -> (u16, Value) {
+    send(app, "POST", path, token, Body::from(body.to_string())).await
+}
+
+async fn send(
+    app: &Arc<jackioh_server::app::App>,
+    method: &str,
+    path: &str,
+    token: &str,
+    body: Body,
+) -> (u16, Value) {
     let request = axum::http::Request::builder()
-        .method("GET")
+        .method(method)
         .uri(format!("https://server.test{path}"))
         .header("x-forwarded-for", "203.0.113.7")
         .header("authorization", format!("Bearer {token}"))
-        .body(Body::empty())
+        .header("content-type", "application/json")
+        .body(body)
         .expect("a test request");
     let response = jackioh_server::app::router(app.clone())
         .oneshot(request)
@@ -386,6 +405,126 @@ async fn next_due_round_trips_are_constant_in_the_waiting_accounts() {
     assert_eq!(next_due(&app).await.0, 200);
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, two, "2 and 12 waiting pairs cost the same round trips");
+    pool.close().await;
+    admin.close().await;
+}
+
+/// `admin`, with every table the puzzle routes read empty: a puzzle another case left would be picked,
+/// fail its serve check and change the counts.
+async fn puzzles_admin(url: &str) -> PgPool {
+    let admin = PgPool::connect(url).await.expect("the admin connection");
+    sqlx::raw_sql(super::contract::TRUNCATE).execute(&admin).await.expect("truncate");
+    super::contract::seed_cards(&admin).await;
+    admin
+}
+
+async fn store_puzzle(app: &jackioh_server::app::App, row: &PuzzleRow) {
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    assert!(tx.puzzles_insert(row).await.expect("the puzzle"), "{} was stored before", row.puzzle.id);
+    tx.commit().await.expect("commit");
+}
+
+/// #9093: one answer of a solo Puzzle Rush, `POST /api/puzzles/rush/:id/submit`: the caller lookup's 4, the
+/// run and its puzzle read in one transaction (`BEGIN` with the session statement, two selects, `COMMIT`
+/// and the release ping: 5), the next puzzle picked beside the judge (5) and the answer recorded with it
+/// (11). Before #9093, 38: the caller lookup's 4, the run read (5), the puzzle read (4), the record (12),
+/// the pick (5), its serve check's empty transaction (3) and the deal's own write (5).
+const RUSH_ANSWER_ROUND_TRIPS: usize = 25;
+
+#[tokio::test]
+async fn pins_a_puzzle_rush_answer() {
+    let Some(url) = database_url() else { return };
+    let admin = puzzles_admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+    for k in 0..4 {
+        let mut puzzle = solved_puzzle(&format!("puzzle-{k:02}"), Tier::Easy);
+        puzzle.rating = RushKind::Easy.aim(k);
+        store_puzzle(&app, &PuzzleRow::generated(puzzle, "test-seed", 1)).await;
+    }
+
+    let (status, run) = post(&app, "/api/puzzles/rush", &token, &serde_json::json!({ "rush": "easy" })).await;
+    assert_eq!(status, 200, "{run}");
+    let path = format!("/api/puzzles/rush/{}/submit", run["id"].as_str().expect("a run id"));
+    // Two empty answers, two strikes: the run stays open. The first prepares the statements.
+    let (status, first) = post(&app, &path, &token, &serde_json::json!({ "k": 0, "log": [] })).await;
+    assert_eq!(status, 200, "{first}");
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, second) = post(&app, &path, &token, &serde_json::json!({ "k": 1, "log": [] })).await;
+    assert_eq!(status, 200, "{second}");
+    settle(&pool).await;
+    assert_eq!((second["strikes"].as_i64(), second["finishedAt"].clone()), (Some(2), Value::Null));
+    assert!(second["puzzle"]["id"].is_string(), "the next puzzle: {second}");
+    assert_eq!(proxy.ready() - ready, RUSH_ANSWER_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9093: `GET /api/puzzles/next`: the caller lookup, the rating read and the pick. Before #9093, 17: the
+/// pick's serve check opened and committed a transaction though nothing had changed (3).
+const NEXT_PUZZLE_ROUND_TRIPS: usize = 14;
+
+#[tokio::test]
+async fn pins_the_next_puzzle_read() {
+    let Some(url) = database_url() else { return };
+    let admin = puzzles_admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+    // Rated within `PUZZLE_PICK_SPREAD` of a new player's rating, clamped into the Easy band: its top.
+    let mut puzzle = solved_puzzle("puzzle-next", Tier::Easy);
+    puzzle.rating = band(Tier::Easy).1;
+    store_puzzle(&app, &PuzzleRow::generated(puzzle, "test-seed", 1)).await;
+
+    // The first request opens the connection and prepares the statements.
+    let (status, body) = get(&app, "/api/puzzles/next?tier=easy", &token).await;
+    assert_eq!(status, 200, "{body}");
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(get(&app, "/api/puzzles/next?tier=easy", &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, NEXT_PUZZLE_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9093: `GET /api/puzzles/daily` for a day with its three puzzles: the caller lookup, the day's read and
+/// the attempts read. Before #9093, 22: each puzzle's serve check opened and committed a transaction though
+/// nothing had changed (3 each).
+const DAILY_PUZZLES_ROUND_TRIPS: usize = 13;
+
+#[tokio::test]
+async fn pins_the_daily_puzzles_read() {
+    let Some(url) = database_url() else { return };
+    let admin = puzzles_admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+    // A day already past, so none of its puzzles is made and midnight changes nothing.
+    let day = "2026-01-05";
+    for tier in [Tier::Easy, Tier::Medium, Tier::Hard] {
+        let mut row = PuzzleRow::generated(solved_puzzle(&format!("puzzle-{tier:?}"), tier), "test-seed", 1);
+        row.kind = PuzzleKind::Daily;
+        row.day = Some(day.to_string());
+        row.daily_tier = Some(tier);
+        store_puzzle(&app, &row).await;
+    }
+    let path = format!("/api/puzzles/daily?day={day}");
+
+    // The first request opens the connection and prepares the statements.
+    let (status, body) = get(&app, &path, &token).await;
+    assert_eq!(status, 200, "{body}");
+    assert!((0..3).all(|slot| body["puzzles"][slot]["puzzle"]["id"].is_string()), "{body}");
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(get(&app, &path, &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, DAILY_PUZZLES_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }

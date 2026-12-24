@@ -3,5 +3,6 @@
 mod store;
 
 mod support {
+    pub mod solved_puzzle;
     pub mod test_app;
 }
