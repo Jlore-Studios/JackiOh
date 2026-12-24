@@ -98,7 +98,9 @@ fn parse_tier(text: &str) -> Result<Tier> {
         "easy" => Tier::Easy,
         "medium" => Tier::Medium,
         "hard" => Tier::Hard,
-        _ => bail!("no tier {text:?} generates: easy, medium or hard"),
+        // R8365000: the Hall of Fame's candidates.
+        "extreme" => Tier::HallOfFame,
+        _ => bail!("no tier {text:?} generates: easy, medium, hard or extreme"),
     })
 }
 
@@ -204,10 +206,9 @@ mod tests {
         }
         assert!(parse_family("reachHealth:5").is_err());
         jackioh_cards::register_all();
-        let refused: Value = serde_json::from_str(
-            &gen_line("tools-gen", Tier::HallOfFame, GoalFamily::Lethal).expect("a line"),
-        )
-        .expect("JSON");
+        let refused: Value =
+            serde_json::from_str(&gen_line("tools-gen", Tier::HallOfFame, GoalFamily::Win).expect("a line"))
+                .expect("JSON");
         assert!(refused["refused"]["reason"].is_string(), "{refused}");
     }
 }

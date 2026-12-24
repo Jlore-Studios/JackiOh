@@ -3,4 +3,12 @@ import type { CardType } from "./CardType";
 import type { PrintedRarity } from "./PrintedRarity";
 import type { SetName } from "./SetName";
 
-export type RunPoolCard = { id: string, name: string, rarity: PrintedRarity, set: SetName, cardType: CardType, tags: Array<string>, };
+export type RunPoolCard = { id: string, name: string, rarity: PrintedRarity, set: SetName, cardType: CardType, tags: Array<string>, 
+/**
+ * R9069000: the base face is Immutable as the engine reads it, so no Buff changes the card on it.
+ */
+immutable: boolean, 
+/**
+ * R9069000: the same of the Radiant face.
+ */
+immutableRadiant: boolean, };

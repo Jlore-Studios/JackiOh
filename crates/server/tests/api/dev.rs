@@ -1,5 +1,6 @@
 //! Dev accounts and administrative tools (`src/api/dev.rs`, SPEC §14.10, R1300000).
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
@@ -11,14 +12,14 @@ use jackioh_server::config::{
     CARD_TOKEN_BAR_SIZE, FLEET_TRACK_LEVELS, SET_TRACK_FIRST_LEVEL, SET_TRACK_LEVELS,
 };
 use jackioh_server::cosmetics::{
-    ANIMATED_ART_ID_PREFIX, AUGMENT_ID_PREFIX, Cosmetic, CosmeticKind, JLORIOUS_CARD_BACK,
+    ANIMATED_ART_ID_PREFIX, AUGMENT_ID_PREFIX, Cosmetic, CosmeticKind, CosmeticTrack, JLORIOUS_CARD_BACK,
     JLORIOUS_COSMETICS, VERSION_EXTENDED_ART_ID, VERSION_FULL_ART_ANIMATED_ID, VERSION_FULL_ART_ID,
     VERSION_ID_PREFIX, is_default_look, offered, owns, shipped,
 };
 use jackioh_server::db::store::{CollectionEntry, CollectionGrant};
 use jackioh_server::economy::store::{
-    Counter, CounterEntry, CounterGrant, EconomyLedger, EconomyReason, InventoryItem, JloreReason,
-    OwnedCosmetics, SetTrack,
+    CosmeticGrant, Counter, CounterEntry, CounterGrant, EconomyLedger, EconomyReason, InventoryItem,
+    JloreReason, OwnedCosmetics, SetTrack,
 };
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env, parse_dev_profile_ids};
 use jackioh_shared::economy::math::total_xp_for_level;
@@ -123,6 +124,11 @@ async fn ledger(app: &App, profile_id: &str) -> EconomyLedger {
 
 async fn card_grants(app: &App, profile_id: &str) -> Vec<CollectionGrant> {
     fake(app).lock().await.grants_for(profile_id)
+}
+
+/// The card cosmetics `held` lists, as a set of (card, cosmetic).
+fn card_pairs(held: &Holdings) -> HashSet<(&str, &str)> {
+    held.cosmetics.cards.iter().map(|owned| (owned.card_id.as_str(), owned.cosmetic_id.as_str())).collect()
 }
 
 fn new_marks(before: &EconomyLedger, after: &EconomyLedger) -> Vec<(&'static str, bool, bool)> {
@@ -424,6 +430,8 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
             && !account_cosmetics.is_empty()
     );
     let on_cards = cards.len() * card_cosmetics.len() + full_arts.len();
+    // The long lists, looked up in a set: tens of thousands of rows are checked against them.
+    let full_art_pairs: HashSet<(&str, &str)> = full_arts.iter().copied().collect();
 
     let answer = ok(&app, "/api/dev/fill", &dev, json!({})).await;
     assert_eq!(
@@ -445,13 +453,12 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
     assert!(
         held.cosmetics.cards.iter().all(|owned| {
             card_cosmetics.contains(&owned.cosmetic_id.as_str())
-                || full_arts.contains(&(owned.card_id.as_str(), owned.cosmetic_id.as_str()))
+                || full_art_pairs.contains(&(owned.card_id.as_str(), owned.cosmetic_id.as_str()))
         }),
         "a default or unknown cosmetic was granted, or a full art on another card"
     );
-    assert!(full_arts.iter().all(|(card, full_art)| {
-        held.cosmetics.cards.iter().any(|owned| owned.card_id == *card && owned.cosmetic_id == *full_art)
-    }));
+    let held_pairs = card_pairs(&held);
+    assert!(full_arts.iter().all(|pair| held_pairs.contains(pair)));
 
     let grants = card_grants(&app, DEV).await;
     assert_eq!(grants.len(), cards.len());
@@ -505,17 +512,21 @@ async fn r5497000_dev_fill_grants_no_rule_made_card() {
 async fn r3335002_fill_grants_every_fleet_reward_but_not_the_jlorious_starship() {
     let (app, dev, _other) = dev_app().await;
     let registry = shipped().expect("the registry parses");
-    let fleet: Vec<String> = registry
-        .iter()
-        .filter(|cosmetic| cosmetic.track.is_some())
-        .map(|cosmetic| cosmetic.id.clone())
-        .collect();
+    let on_track = |track: CosmeticTrack| -> Vec<String> {
+        registry
+            .iter()
+            .filter(|cosmetic| cosmetic.track == Some(track))
+            .map(|cosmetic| cosmetic.id.clone())
+            .collect()
+    };
+    let (fleet, hall) = (on_track(CosmeticTrack::Fleet), on_track(CosmeticTrack::HallOfFame));
     assert_eq!(fleet.len(), FLEET_TRACK_LEVELS as usize);
+    assert!(!hall.is_empty());
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
     let held = holdings(&app, DEV).await;
-    // §14.10: a dev account wears every Fleet track reward; only Jlorious grants the Jlorious Starship, as
-    // the card back.
-    for id in &fleet {
+    // §14.10: a dev account wears every Fleet track reward, and the Hall of Fame's (R8366003); only Jlorious
+    // grants the Jlorious Starship, as the card back.
+    for id in fleet.iter().chain(&hall) {
         assert!(held.cosmetics.account.contains(id), "{id}");
     }
     for id in JLORIOUS_COSMETICS {
@@ -625,9 +636,8 @@ async fn r3343000_dev_fill_writes_no_default_look_and_owns_it_by_rule() {
     assert_eq!(rarity("core-052"), Some(Rarity::Legendary));
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
     let held = holdings(&app, DEV).await;
-    let row = |card: &str, id: &str| {
-        held.cosmetics.cards.iter().any(|owned| owned.card_id == card && owned.cosmetic_id == id)
-    };
+    let held_pairs = card_pairs(&held);
+    let row = |card: &str, id: &str| held_pairs.contains(&(card, id));
     // R3343000: a Mythic's Default draws Full art's first level and a Legendary's Extended art's, so the fill
     // writes no default look.
     let defaults: Vec<(&str, &str)> = held
@@ -809,6 +819,135 @@ async fn fill_and_every_clear_take_the_accounts_economy_lock_before_they_read() 
             "{path}: {:?}",
             &asked[..asked.len().min(3)]
         );
+    }
+}
+
+// The batch a press writes (R1300000)
+
+/// A cosmetic's ledger row as a press writes it: its card (`None` for the account's), its id, the delta,
+/// whether its reason is `dev`, and its `dev` mark.
+type Row<'a> = (Option<&'a str>, &'a str, i64, bool, bool);
+
+/// The cosmetic rows `after` holds beyond `before`'s.
+fn new_rows<'a>(before: &EconomyLedger, after: &'a EconomyLedger) -> Vec<Row<'a>> {
+    after.cosmetics[before.cosmetics.len()..]
+        .iter()
+        .map(|row| {
+            (
+                row.card_id.as_deref(),
+                row.cosmetic_id.as_str(),
+                row.delta,
+                row.reason == EconomyReason::Dev,
+                row.dev,
+            )
+        })
+        .collect()
+}
+
+/// `written` is `expected`, row for row; a failure names the first that differs, not all of them.
+fn assert_rows(written: &[Row<'_>], expected: &[Row<'_>]) {
+    assert_eq!(written.len(), expected.len(), "the rows written");
+    let differs = written.iter().zip(expected).position(|(one, other)| one != other);
+    assert_eq!(differs.map(|at| (at, written[at], expected[at])), None);
+}
+
+#[tokio::test]
+async fn r1300000_a_fill_and_a_clear_write_their_cosmetic_rows_in_order() {
+    let (app, dev, _other) = dev_app().await;
+    let cards = collectable(&app);
+    let registry = shipped().expect("the registry parses");
+    // The fill's order: the registry's, a per-card cosmetic on each card it is offered in catalog order.
+    let mut every: Vec<(Option<&str>, &str)> = Vec::new();
+    for cosmetic in registry.iter().filter(|cosmetic| !cosmetic.default && !cosmetic.jlorious) {
+        if cosmetic.kind.is_per_card() {
+            every.extend(
+                cards
+                    .iter()
+                    .filter(|card| offered(cosmetic, Some(card.as_str())))
+                    .map(|card| (Some(card.as_str()), cosmetic.id.as_str())),
+            );
+        } else {
+            every.push((None, cosmetic.id.as_str()));
+        }
+    }
+    // One cosmetic on a card and one on the account are owned already: the fill writes neither again.
+    let on_card = *every.iter().filter(|(card, _)| card.is_some()).nth(1).expect("two card cosmetics");
+    let on_account = *every.iter().find(|(card, _)| card.is_none()).expect("an account cosmetic");
+    let mut tx = app.db.begin(Some(DEV)).await.expect("begin");
+    for (card_id, cosmetic_id) in [on_card, on_account] {
+        let granted = tx
+            .economy_cosmetics_grant(&CosmeticGrant {
+                profile_id: DEV.to_string(),
+                card_id: card_id.map(str::to_string),
+                cosmetic_id: cosmetic_id.to_string(),
+                delta: 1,
+                reason: EconomyReason::PackOpen,
+                reference: None,
+                dev: false,
+                at: now_ms(),
+            })
+            .await
+            .expect("the grant");
+        assert!(granted, "{cosmetic_id}");
+    }
+    tx.commit().await.expect("commit");
+
+    let before = ledger(&app, DEV).await;
+    let answer = ok(&app, "/api/dev/fill", &dev, json!({})).await;
+    let filled = ledger(&app, DEV).await;
+    let expected: Vec<Row> = every
+        .iter()
+        .filter(|row| **row != on_card && **row != on_account)
+        .map(|&(card_id, cosmetic_id)| (card_id, cosmetic_id, 1, true, true))
+        .collect();
+    assert_rows(&new_rows(&before, &filled), &expected);
+    assert_eq!(answer["cosmetics"], json!(expected.len()));
+
+    // The clear's order: the holdings' own, the cards' then the account's, each offset once.
+    let held = holdings(&app, DEV).await;
+    let expected: Vec<Row> = held
+        .cosmetics
+        .cards
+        .iter()
+        .map(|owned| (Some(owned.card_id.as_str()), owned.cosmetic_id.as_str()))
+        .chain(held.cosmetics.account.iter().map(|id| (None, id.as_str())))
+        .map(|(card_id, cosmetic_id)| (card_id, cosmetic_id, -1, true, true))
+        .collect();
+    let answer = ok(&app, "/api/dev/clear/cosmetics", &dev, json!({})).await;
+    assert_rows(&new_rows(&filled, &ledger(&app, DEV).await), &expected);
+    assert_eq!(answer, json!({ "written": expected.len() }));
+}
+
+/// More economy and collection calls than one press of a fill or a clear makes, whatever the registry
+/// holds: a call per row would pass it many times over.
+const DEV_PRESS_STORE_CALLS_MAX: usize = 16;
+
+#[tokio::test]
+async fn r1300000_a_fill_and_a_clear_make_a_fixed_number_of_store_calls() {
+    let (app, dev, _other) = dev_app().await;
+    for (path, batch) in [
+        ("/api/dev/fill", "economy.cosmetics.grantAll"),
+        ("/api/dev/clear/cosmetics", "economy.cosmetics.clearAll"),
+        ("/api/dev/cosmetics", "economy.cosmetics.grantAll"),
+        ("/api/dev/clear/everything", "economy.cosmetics.clearAll"),
+    ] {
+        if path == "/api/dev/clear/everything" {
+            ok(&app, "/api/dev/jlore", &dev, json!({ "jlore": 500 })).await;
+            ok(&app, "/api/dev/xp", &dev, json!({ "setId": "Core", "xp": total_xp_for_level(10) })).await;
+        }
+        let calls = record_store_calls(&app).await;
+        ok(&app, path, &dev, json!({})).await;
+        fake(&app).lock().await.on_call = None;
+        let asked = economy_calls(&calls);
+        // One more than a press makes, so a call per row fails without printing them all.
+        let cosmetics: Vec<&str> = asked
+            .iter()
+            .map(String::as_str)
+            .filter(|method| method.starts_with("economy.cosmetics."))
+            .take(3)
+            .collect();
+        assert_eq!(cosmetics, ["economy.cosmetics.get", batch], "{path}");
+        assert!(asked.len() <= DEV_PRESS_STORE_CALLS_MAX, "{path}: {} calls", asked.len());
     }
 }
 

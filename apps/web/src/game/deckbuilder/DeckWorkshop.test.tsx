@@ -815,14 +815,14 @@ describe("undoing a deletion (R2119000)", () => {
       kind: "deck",
       options: { decks: full, initialOpen: { kind: "deck", id: "c" } },
       deleteId: DECK_DELETE,
-      call: { op: "deleteDeck", id: "c" },
+      call: { op: "deleteDeck", id: "c", keepalive: true },
       stored: (server: Mounted["server"]) => server.decks.has("c"),
     },
     {
       kind: "trio",
       options: { decks: full, trios: [ladder], initialOpen: { kind: "trio", id: "t" } },
       deleteId: TRIO_DELETE,
-      call: { op: "deleteTrio", id: "t" },
+      call: { op: "deleteTrio", id: "t", keepalive: true },
       stored: (server: Mounted["server"]) => server.trios.has("t"),
     },
   ] as Array<{
@@ -852,7 +852,7 @@ describe("undoing a deletion (R2119000)", () => {
       const { server } = mount(row.options);
       fireEvent.click(screen.getByTestId(row.deleteId));
       await pageHide();
-      expect(server.calls).toEqual([{ ...row.call, keepalive: true }]);
+      expect(server.calls).toEqual([row.call]);
       expect(screen.queryByTestId(UNDO_TOAST)).toBeNull();
     });
   }
@@ -862,7 +862,7 @@ describe("undoing a deletion (R2119000)", () => {
     fireEvent.click(screen.getByTestId(DECK_DELETE));
     cleanup();
     await settle();
-    expect(server.calls).toEqual([{ op: "deleteDeck", id: "c" }]);
+    expect(server.calls).toEqual([{ op: "deleteDeck", id: "c", keepalive: true }]);
   });
 
   for (const row of [
@@ -875,7 +875,7 @@ describe("undoing a deletion (R2119000)", () => {
       kept: [deckRowId("a"), deckRowId("c"), deckRowId("m")],
       message: "This account can't change its decks.",
       trios: [] as SavedTrio[],
-      sent: { op: "deleteDeck", id: "c" } as ServerCall,
+      sent: { op: "deleteDeck", id: "c", keepalive: true } as ServerCall,
     },
     {
       kind: "trio",
@@ -886,7 +886,7 @@ describe("undoing a deletion (R2119000)", () => {
       kept: [trioRowId("t"), trioRowId("u")],
       message: "This account can't change its trios.",
       trios: [ladder, second],
-      sent: { op: "deleteTrio", id: "t" } as ServerCall,
+      sent: { op: "deleteTrio", id: "t", keepalive: true } as ServerCall,
     },
   ]) {
     it(`R2119000 a refused ${row.kind} DELETE puts the ${row.kind} back and shows the server's words`, async () => {
@@ -928,7 +928,7 @@ describe("undoing a deletion (R2119000)", () => {
     await act(async () => {
       await settle();
     });
-    expect(server.calls).toEqual([{ op: "deleteDeck", id: "a" }]);
+    expect(server.calls).toEqual([{ op: "deleteDeck", id: "a", keepalive: true }]);
     expect(screen.getAllByTestId(UNDO_TOAST)).toHaveLength(1);
     expect(rows(DECK_LIST)).toEqual([deckRowId("m")]);
 
@@ -951,7 +951,7 @@ describe("undoing a deletion (R2119000)", () => {
     await tick(UNDO_WINDOW_MS - UNDO_REPEAT_MS);
     expect(server.calls, "the window is the first deletion's own").toEqual([]);
     await tick(1);
-    expect(server.calls).toEqual([{ op: "deleteDeck", id: "a" }]);
+    expect(server.calls).toEqual([{ op: "deleteDeck", id: "a", keepalive: true }]);
     expect(rows(DECK_LIST)).toEqual([deckRowId("c"), deckRowId("m")]);
     expect(screen.getByTestId(DECK_EDITOR)).toHaveAttribute("data-deck", "c");
   });

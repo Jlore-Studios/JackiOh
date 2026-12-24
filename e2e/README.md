@@ -84,7 +84,7 @@ a branch. A pull request that adds or edits a `fixtures/decks/*.json` deck also 
 that quotes the deck's id, names it as `decks/<id>.json` or imports a `support/` helper that quotes it, whatever its `spec` field names (#5924, #6151): `changed-cards --json` carries
 the file names as `fixtures` (its text gains a `changed fixtures:` line), any content change
 counting, and `--smoke` ranks those specs with the edited ones, under the same budget and
-overweight rule, so spec 08, heavier than one shard's budget, stays daily-only.
+overweight rule, so a spec heavier than one shard's budget stays daily-only.
 `scripts/spec-map.json` lists, for every e2e and component spec once, the paths whose change plays it on
 a pull request (#6013): a path ending in `/` is a folder and covers the files directly in it, any other
 path one file. A spec's list holds at least the folders of the `apps/web/src` files it imports and the
@@ -303,7 +303,7 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | `advanceToTurn(turn)` | End turns until `turn`, R82-safe: a turn that ended by itself leaves nothing to press, only a device to hand over. |
 | `{ expectAnimating, during }` on `playCard` / `attack` / `endTurn` / `switchPosition` / `usePower` | Every acting command drains `data-animating` before it returns, which closes the window BUILD M5-T4 asks three specs to look through. `expectAnimating` asserts the animation between the click and the drain, and `during` runs any other retried assertions there (spec 25's notices, a number pop), so a spec never has to hand-roll clicks to get in between. |
 | `playCard(id, { visiblePart: true })` | Clicks the part of the hand card that shows instead of its center: at 390x844 a full hand fans out and overlaps, and the center is another card's. The point is found as a tap is hit-tested (`elementFromPoint`). |
-| `seedGame({ onBeforeLoad })` | More storage for the page before it boots, after the deck injection: spec 25 installs its notice recorder there and, for its screenshots, slows the effects down (`FX_SETTINGS_KEY` in `support/config.ts`). |
+| `seedGame({ onBeforeLoad })` | More storage for the page before it boots, after the deck injection: spec 25 installs its notice recorder there and, for its screenshots, slows the effects down (`FX_SETTINGS_KEY` in `support/config.ts`). A spec that plays many turns and asserts no animation or cue passes `preferReducedMotion` (`support/config.ts`), so the board draws each view as it arrives and no click waits on the animation queue (specs 02, 08 and 12). |
 | `answerPrompt(kind, { first, embiggen })` | `first: 1` takes the first option offered, which is the only way to answer a Discover (its options are rng-drawn). `embiggen: true` is R81's price as the boolean it is, not the picker's `"true"` key. |
 | `keepMulligans()` | Both opening mulligans are open at once (R265). On `/dev/hotseat` the device follows the seat that still owes one, so this answers both; networked it answers this client's own, after which the picker gives way to `mulligan-waiting`. |
 | `concede()` | The `concede` control only asks ("Concede this game?"); this opens ⋯'s menu (`openMatchMenu()`), presses it and confirms in the dialog it opens. A spec that clicks `concede` alone has conceded nothing. |

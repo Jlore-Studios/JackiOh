@@ -17,7 +17,8 @@
 
 # `rust (test <group> k/K)`, by the group's name in .github/ci/rust-test.toml: a group of count K
 # above 1 runs each of its parts in K jobs of its own, each the tests whose names hash to it. A group
-# not named here, or of count 1, runs in the job its `job` names, beside the other groups there.
+# not named here, or of count 1, runs in the job its `job` names, beside the other groups there, or in
+# its build's own job where the build says `run = true` (#8349).
 # Any count other than today's needs bot/tests/test_ci_matrix.py's pin of the jobs changed.
 [rust-test]
 "engine rules" = 1
@@ -36,8 +37,8 @@
 # its four ran their tests in 59 to 225 s (runs 48431885523, 48443291932): shard k of 2 holds shards
 # k and k + 2 of 4 (matrix.py's hash), at most 311 s, so 2 (#6284, the full build's job ceiling).
 "server api" = 2
-# `server practice` and `server practice rulings` stay at 1 (#3314), in one job, `rust (test server
-# practice)`: their tests ran in 52 and 85 s (run 48089455152).
+# `server practice` and `server practice rulings` stay at 1 (#3314): their tests run in about 80 s, in
+# the job that builds them, `rust (build tests server practice)` (#8349).
 "server practice" = 1
 "server practice rulings" = 1
 "ai" = 1

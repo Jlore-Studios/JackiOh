@@ -684,9 +684,9 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
           if (
             !hold({
               words: () => t("Deck deleted"),
-              send: (keepalive) => {
+              send: () => {
                 store.deleteDeck(id);
-                void store.flush({ keepalive });
+                void store.flush();
               },
               restore: () => {
                 store.unhide();
@@ -741,9 +741,9 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
           if (
             !hold({
               words: () => t("Trio deleted"),
-              send: (keepalive) => {
+              send: () => {
                 store.deleteTrio(id);
-                void store.flush({ keepalive });
+                void store.flush();
               },
               restore: () => {
                 store.unhide();

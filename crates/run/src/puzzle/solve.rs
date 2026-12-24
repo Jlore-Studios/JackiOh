@@ -3,13 +3,13 @@
 
 use std::collections::BTreeSet;
 
-use jackioh_engine::catalog::{catalog_version, find_def, with_shipped};
+use jackioh_engine::catalog::find_def;
 use jackioh_engine::config::UNIT_ZONES;
 use jackioh_engine::layers::{unit_has, unit_view};
 use jackioh_engine::position::GamePosition;
 use jackioh_engine::puzzle::{PuzzlePolicy, PuzzleStop, build_puzzle_game};
 use jackioh_engine::reduce::{legal_actions, legal_actions_truncated, reduce};
-use jackioh_engine::replay::{canonical, catalog_for};
+use jackioh_engine::replay::canonical;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::{CardInstance, GameState, find_instance};
 use jackioh_engine::wire::{
@@ -22,7 +22,7 @@ use serde_json::Value;
 
 use super::bound::Bound;
 use super::judge::{is_solver_move, mirror_face, read_goal, unit_row};
-use super::{Goal, Puzzle, Tier};
+use super::{Goal, Puzzle, Tier, under_version};
 use crate::config::{
     PUZZLE_LOG_MAX_ACTIONS, SOLVER_LANE_KEYWORDS, SOLVER_LANE_WORDS, SOLVER_NODES_EASY, SOLVER_NODES_EXTREME,
     SOLVER_NODES_HARD, SOLVER_NODES_MEDIUM, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP,
@@ -135,15 +135,15 @@ pub fn budget_for(tier: Tier) -> u64 {
 
 /// §17.4: `puzzle` solved for its goal under its catalog version, as the judge builds it (R767000).
 pub fn solve_puzzle(puzzle: &Puzzle, budget: u64) -> Result<SolveReport, String> {
-    let shipped = catalog_for(&puzzle.catalog_version, catalog_version()).map_err(|refusal| {
+    under_version(&puzzle.catalog_version, || {
+        solve(&puzzle.position, Some(puzzle.goal), puzzle.policy_version, budget)
+    })
+    .map_err(|refusal| {
         format!(
             "this build cannot solve catalog version {} ({refusal})",
             puzzle.catalog_version
         )
-    })?;
-    with_shipped(shipped, || {
-        solve(&puzzle.position, Some(puzzle.goal), puzzle.policy_version, budget)
-    })
+    })?
 }
 
 /// §17.4: `position` under the build's catalog; without a goal it stops at Submit and reads the families.
@@ -772,6 +772,8 @@ fn settled(state: &GameState) -> GameState {
     let ended = settled.result.is_some();
     if ended {
         settled.dispatch.clear();
+        // R8365001: no trigger still queued runs once the game has ended.
+        settled.trigger_queue.clear();
     }
     if ended || settled.pending.is_none() {
         for player in PLAYER_IDS {
@@ -815,6 +817,12 @@ fn unordered(value: &mut Value) {
         return;
     };
     map.remove("lastSpell");
+    // R8365001: a win condition's card, whichever id its modifier took.
+    if let Some(Value::Object(cards)) = map.get_mut("winCards") {
+        let mut named: Vec<Value> = std::mem::take(cards).into_iter().map(|(_, card)| card).collect();
+        named.sort_by_cached_key(canonical);
+        map.insert("winCards".to_string(), Value::Array(named));
+    }
     if let Some(Value::Object(exits)) = map.get_mut("fieldExits")
         && let Some(Value::Object(last)) = exits.get_mut("last")
     {

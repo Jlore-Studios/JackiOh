@@ -21,7 +21,7 @@ If the task is not about what the client shows, stop here: nothing below is wort
 
 ```
 CYPRESS_INSTALL_BINARY=0 pnpm install           # once per checkout; the variable skips Cypress's 800 MB binary
-pnpm --dir apps/web dev --port 5173 --strictPort  # its predev builds the WASM engine first (about 2.5 minutes cold)
+pnpm --dir apps/web dev --port 5173 --strictPort  # its predev builds the WASM engine first (about 5 minutes cold)
 ```
 
 Run the dev server in the background and wait until `curl -s -o /dev/null http://localhost:5173/`
@@ -36,13 +36,15 @@ hotseat game over at turn 0: set the board up again after an edit.
 |---|---|
 | `/dev/hotseat?seed=42&a=first20&b=cheap20` | A two-seat game run in the page; `a` and `b` are `DECK_IDS` (`apps/web/src/game/decks.ts`). Dev builds only |
 | `/dev/fx` | The effects gallery (`routes/dev/fx.tsx`, R2784000): any card's play, death or trigger motif, and every play impact, on a fixture board with no game to set up. Dev builds only; for animation work, start here |
-| `/practice` | The tutorial lessons and a game against the AI, with no server |
-| `/dungeon`, `/assault` | The dungeon run and the Infinite Assault against the AI, with no server |
+| `/practice` | A game against the AI, with no server |
+| `/tutorial` | The tutorial lessons, with no server |
+| `/dungeon`, `/tower/infinite-assault` | The dungeon run and the Infinite Assault against the AI, with no server |
+| `/puzzles`, `/puzzles/daily` | The puzzle hub and the daily puzzle, with no server |
 | `/almanac` | Every card face and token, searchable: art, frames, rules text |
-| `/`, `/patch-notes` | The landing and the patch notes |
+| `/`, `/play`, `/patch-notes` | The landing, the Play hub signed out, and the patch notes |
 
 The rest needs the E2E server (`/stats` renders empty without it) or a signed-in session
-(`/leaderboard`, `/decks`, `/play`, `/match/<id>` send you to `/login`); `e2e/README.md` covers both.
+(`/leaderboard`, `/decks`, `/match/<id>` send you to `/login`); `e2e/README.md` covers both.
 Stay on the routes above unless the task is about those pages.
 
 ## 3. Open it and set up a board
@@ -79,13 +81,16 @@ sh scripts/browse.sh eval "async () => {
 }" --raw
 ```
 
+With seed 42 that card opens a Discover. While a prompt is open, `end-turn` is disabled and a click on it
+times out: answer the prompt first, on the page or with one of `legal()`'s `answer` actions.
+
 The handle's `state` is the whole game, hidden cards included: use it to reach a board, never to
 judge one. What the player sees is the page, which renders `viewFor` (CLAUDE.md rule 7).
 
-On `/practice` there is no `__jackioh`: start a lesson by its test id
-(`click "getByTestId('tutorial-start-basics')"`), then answer the coach and the mulligan through the
-page. `window.__jackiohPractice` (`view`, `thinking`) and `window.__jackiohTutorial` (`display`,
-`suggested`, the coach's next action) say where the game is.
+On `/practice` and `/tutorial` there is no `__jackioh`: start a game (`practice-start`) or a lesson
+(`click "getByTestId('tutorial-start-basics')"`) by its test id, then answer the mulligan, and a
+lesson's coach, through the page. `window.__jackiohPractice` (`view`, `thinking`) and
+`window.__jackiohTutorial` (`display`, `suggested`, the coach's next action) say where the game is.
 
 ## 4. Drive it
 
@@ -93,7 +98,7 @@ page. `window.__jackiohPractice` (`view`, `thinking`) and `window.__jackiohTutor
 sh scripts/browse.sh find "End turn"                   # the matching elements and their refs (e12, f2e42)
 sh scripts/browse.sh click e12                         # or a locator: click "getByTestId('end-turn')"
 sh scripts/browse.sh eval "() => [...document.querySelectorAll('[data-testid^=\"hand-card-\"]')].map((e) => e.dataset.testid)" --raw
-sh scripts/browse.sh hover "getByTestId('hand-card-c8')"            # a card in hand: its preview opens
+sh scripts/browse.sh hover "getByTestId('hand-card-c23')"           # a card in hand: its preview opens
 sh scripts/browse.sh screenshot "getByTestId('inspect-face')" --filename=fix-face.png   # that preview, full size
 sh scripts/browse.sh resize 390 844
 sh scripts/browse.sh screenshot --filename=fix-board.png
@@ -127,10 +132,10 @@ sh scripts/browse.sh screenshot --filename=fix-board.png
   ```
 
   `sh scripts/browse.sh set-reduced-motion reduce` cuts the animations short as a player's reduced
-  motion does (BUILD M5-T4): a card's play settles in under a fifth of a second instead of over one.
+  motion does: a card's play settles in under a fifth of a second instead of over one.
   To see an animation mid-flight, leave it on and screenshot straight after the action.
-- **Viewports.** It opens at 1280x720. BUILD M5-T1 also holds the board at 390x844, and the e2e
-  specs shoot a phone on its side (844x390) and 768x1024 too: `resize <w> <h>`. Resizing changes
+- **Viewports.** It opens at 1280x720. The component and e2e specs also hold the board at 390x844, on
+  a phone's side (844x390) and at 768x1024: `resize <w> <h>`. Resizing changes
   the page's size only: no touch, and a pixel density of 1. To see what a phone does, open as one instead:
   `open "--device=iPhone 13" <url>` (390 wide, density 3, touch; `--device=iPhone SE` is 320 wide,
   `--device=Pixel 7` 412). The `=` and the name's capitals matter: `--device "iphone 13"` silently

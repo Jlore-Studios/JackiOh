@@ -818,7 +818,9 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         new deck with its cards, portrait and picks, named "<name> (copy)", #2096), and
                         autosave with a local mirror of unsaved edits (sync.ts, R256): one POST
                         /api/decks/sync a pass of at most `DECK_SYNC_ITEMS_MAX` items, decks, then trios,
-                        then trio and deck deletions, each item judged alone (R3212001); a trio import is
+                        then trio and deck deletions, each item judged alone (R3212001), and every pass
+                        with `keepalive`, as every settings save, so one out as the page closes gets
+                        through (R9031000, `net/api.ts`'s `KEEPALIVE_BODY_MAX_BYTES`); a trio import is
                         one POST /api/trios/import, never the autosave (R341); the open deck's History
                         popover in the editor's head (DeckHistory.tsx, R2100000): the versions the server
                         kept, newest first, each with its date and the cards in and out since the one
@@ -869,7 +871,8 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
                         stack (the friends drawer's Undo)
 inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end group and the landing's corner)
-                        and its sheet (`InboxPanel`): under "Waiting on you", live challenges, lobby invites
+                        and its sheet (`InboxPanel`, a lazy chunk the bell prefetches on pointer, focus or touch,
+                        `inboxPanelChunk.ts`, #9059): under "Waiting on you", live challenges, lobby invites
                         (`invites.ts`, kept in the tab), daily games on the player's move, daily challenges,
                         friend requests and shared replays, in `order.ts`'s order, each answered inline;
                         `store.ts` reads the daily list, friends and shared replays beside the social read.
@@ -923,7 +926,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         Grape tiers, the Raisins — and the caller's own standing, on Constructed or All
                         Random by its switch (`?ladder=random`, R2778000); rank/rank.ts says
                         a visible rank in a player's words and rank/RankCrest.tsx draws it as a crest
-                        (#1650), for this screen, the account, Play and the board; rank/StreakFlame.tsx
+                        (#1650), for this screen, the account, Play and the board; rank/LadderRow.tsx is
+                        a ladder's row, this screen's and `/arena`'s (#8997); rank/StreakFlame.tsx
                         draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
@@ -1097,7 +1101,8 @@ Remove on a friend's row take the item off the screen at once and show a toast, 
 deleted" with Undo and the like, for `UNDO_WINDOW_MS` (`undo/hold.ts`'s `useUndoHold`, drawn by
 `UndoToast.tsx` as a card of the one toast stack, R7325000: a status that takes no focus, inside the
 safe-area insets, with no slide under Reduce motion; its ✕ sends the request at once). The request waits for the window to close and goes at once when a second deletion takes the
-toast, when the page hides (the pass's sync as a `keepalive` request, `net/api.ts`'s `SendOptions`) or when the screen
+toast, when the page hides (as a `keepalive` request, `net/api.ts`'s `SendOptions`; the workshop's autosave
+always goes that way, R9031000) or when the screen
 goes away; the workshop also sends it before a new deck or trio, a duplicate or an import, since the item
 counts against the server's caps until then.
 A deletion within `UNDO_REPEAT_MS` of the one taken is a double click's second press: `hold` refuses it
@@ -1152,13 +1157,15 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          Audio tab's Mute spectator emotes mutes every match's from its start
   /dev/duos              duos/DevDuosRoute.tsx: a four-seat hotseat Duos game over the WASM Duos
                          bindings, with a seat switcher (development only, as /dev/hotseat)
-  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle, /puzzles/leaderboards
+  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle, /puzzles/leaderboards,
+  /puzzles/hall-of-fame
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
                          DailyScreen.tsx. PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
-                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards. net/puzzles.ts has
+                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
+                         HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types
   /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine
                          (R8355000, development only, as /dev/hotseat)
