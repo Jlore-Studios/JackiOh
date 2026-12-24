@@ -39,7 +39,6 @@ fn drain() -> ActivationDecl {
 
 fn reaver(radiant: bool) -> Script {
     Script {
-        // R9131000: it prints Indestructible alone.
         static_flags: Some(StaticFlags {
             indestructible_is_immutable: Some(true),
             ..StaticFlags::default()

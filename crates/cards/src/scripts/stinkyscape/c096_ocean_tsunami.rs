@@ -9,9 +9,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-096";
 
-/// "Tribute 3" (§6.3).
 const TRIBUTE_COST: i32 = 3;
-/// "Tribute 2", before #9131.
 const TRIBUTE_BEFORE_9131: i32 = 2;
 /// "Tribute 1", through v0.6.6h.
 const TRIBUTE_V0_6_6H: i32 = 1;

@@ -57,7 +57,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: foreshadow(true, TRIBUTE_BEFORE_9131),

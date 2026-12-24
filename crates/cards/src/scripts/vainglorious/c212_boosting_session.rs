@@ -13,7 +13,6 @@ pub const ID: &str = "vainglorious-212";
 /// The two "last rank" preview labels, exact substrings of its last line (R280).
 const YOUR_LAST: &str = "Your last rank";
 const THEIR_LAST: &str = "your opponent's last rank";
-/// Before any play.
 const NO_RANK_SHOWN: &str = "—";
 
 /// R9131004: both players' plays remembered.
@@ -65,7 +64,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: ranked(remembers_before_9131(boosted(false), false)),

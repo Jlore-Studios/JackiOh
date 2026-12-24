@@ -3525,15 +3525,13 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         paper_weights_before_8905,
     ),
     (
-        // R767000: v0.9.0 and v0.9.0b declared fewer of its numbers (each reads its printed one by default), so
+        // R767000: v0.9.0 and v0.9.0b declared fewer of the next four's numbers (each reads its printed one by default), so
         // they get an entry of their own, the same script.
         crate::scripts::vainglorious::c044_catherine::ID,
         "v0.9.0b",
         crate::scripts::vainglorious::c044_catherine::script_before_9131,
     ),
     (
-        // R767000: v0.9.0 and v0.9.0b declared fewer of its numbers (each reads its printed one by default), so
-        // they get an entry of their own, the same script.
         crate::scripts::vainglorious::c054_viola::ID,
         "v0.9.0b",
         crate::scripts::vainglorious::c054_viola::script_before_9131,
@@ -4116,7 +4114,8 @@ pub(crate) fn scape_before_9131() -> CardScripts {
         entries[1].build = subsystems::scape_corvettes_before_9131;
         entries[3].label = "Cast 2 different Radiant cards of Core System, Secure System, Unsecure System and Wild System, picked at random";
         entries[3].build = subsystems::scape_systems_before_9131;
-        entries[5].label = "Summon a Drone Interceptor into each of your zones, unit and backrow, on top of any card there";
+        entries[5].label =
+            "Summon a Drone Interceptor into each of your zones, unit and backrow, on top of any card there";
         entries[5].build = subsystems::scape_interceptors_before_9131;
         entries
     };

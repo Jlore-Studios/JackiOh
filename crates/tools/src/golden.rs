@@ -136,22 +136,22 @@ const START_FIXTURE_SEED: u32 = 1;
 const STINKYSCAPE_FIXTURE_SEED: u32 = 19;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const DEALT_HASH: &str = "6b92ce42";
+pub(crate) const DEALT_HASH: &str = "6462fe55";
 
 /// The state hash `LAST_BOARDS_FIXTURE` ends on.
-pub(crate) const LAST_BOARDS_HASH: &str = "8a152476";
+pub(crate) const LAST_BOARDS_HASH: &str = "e061c6e5";
 
 /// The state hash `GLITCH_BOARDS_FIXTURE` ends on.
-pub(crate) const GLITCH_BOARDS_HASH: &str = "20155213";
+pub(crate) const GLITCH_BOARDS_HASH: &str = "d8138f3a";
 
 /// The state hash `CORE_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const CORE_HASH: &str = "5190f12b";
+pub(crate) const CORE_HASH: &str = "5cf9e612";
 
 /// The state hash `CLASSIC_FIXTURE` ends on.
-pub(crate) const CLASSIC_HASH: &str = "3ea2e4f4";
+pub(crate) const CLASSIC_HASH: &str = "45962a8b";
 
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
-pub(crate) const MEDITATIVE_HASH: &str = "a0e27efa";
+pub(crate) const MEDITATIVE_HASH: &str = "728b1579";
 
 /// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8851.
 pub(crate) const STINKYSCAPE_HASH: &str = "60e8343d";

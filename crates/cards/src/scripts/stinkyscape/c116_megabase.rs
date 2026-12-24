@@ -92,7 +92,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(credits_before_9131(false), DEATH_CREDITS_BEFORE_9131),

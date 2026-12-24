@@ -61,7 +61,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131, no extra turn cooldown.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(1, false),

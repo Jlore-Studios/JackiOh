@@ -294,7 +294,6 @@ pub const LOADOUTS_2_LIGHTER: [(&str, &[&str]); 20] = [
     (BARGE_ID, &["stinkyscape-050", "stinkyscapeplus-151", "stinkyscapeplus-014"]),
 ];
 
-/// R9131005: and with (3) less.
 pub const LOADOUTS_3_LIGHTER: [(&str, &[&str]); 20] = [
     (ARK_ID, &["stinkyscape-098", "stinkyscape-133"]),
     (DRIFT_ID, &["stinkyscape-106", "stinkyscape-100"]),

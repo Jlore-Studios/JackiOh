@@ -320,7 +320,6 @@ mod tests {
         }
     }
 
-    /// 20 since issue #9131 (25 since #6510, 40 before).
     #[test]
     fn r3557001_embiggened_it_shuffles_twenty() {
         crate::register_all();

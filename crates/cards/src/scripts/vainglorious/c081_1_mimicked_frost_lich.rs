@@ -59,7 +59,6 @@ fn bolt(radiant: bool) -> ActivationDecl {
 
 fn lich(radiant: bool) -> Script {
     Script {
-        // R9131000: it prints Indestructible alone.
         static_flags: Some(StaticFlags {
             indestructible_is_immutable: Some(true),
             ..StaticFlags::default()

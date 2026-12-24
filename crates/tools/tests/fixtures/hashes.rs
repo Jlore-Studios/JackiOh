@@ -24,22 +24,22 @@ pub const START_FIXTURE_SEED: &str = "1";
 pub const STINKYSCAPE_FIXTURE_SEED: &str = "19";
 
 /// The state hash the dealt-seats record ends on.
-pub const DEALT_HASH: &str = "6b92ce42";
+pub const DEALT_HASH: &str = "6462fe55";
 
 /// The state hash the last-boards record ends on.
-pub const LAST_BOARDS_HASH: &str = "8a152476";
+pub const LAST_BOARDS_HASH: &str = "e061c6e5";
 
 /// The state hash the Glitch-boards record ends on.
-pub const GLITCH_BOARDS_HASH: &str = "20155213";
+pub const GLITCH_BOARDS_HASH: &str = "d8138f3a";
 
 /// The state hash the Core-format record ends on.
-pub const CORE_HASH: &str = "5190f12b";
+pub const CORE_HASH: &str = "5cf9e612";
 
 /// The state hash the Classic-format record ends on.
-pub const CLASSIC_HASH: &str = "3ea2e4f4";
+pub const CLASSIC_HASH: &str = "45962a8b";
 
 /// The state hash the Meditative-format record ends on.
-pub const MEDITATIVE_HASH: &str = "a0e27efa";
+pub const MEDITATIVE_HASH: &str = "728b1579";
 
 /// The state hash the Stinkyscape-format record ends on.
 pub const STINKYSCAPE_HASH: &str = "60e8343d";

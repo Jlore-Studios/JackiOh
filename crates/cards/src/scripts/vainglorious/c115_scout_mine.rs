@@ -67,7 +67,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131 it Froze nothing.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: scout_mine(false, false),

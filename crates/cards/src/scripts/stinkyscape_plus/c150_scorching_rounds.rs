@@ -28,7 +28,6 @@ fn rounds(burns: i32) -> Script {
     }
 }
 
-/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
     let face = || Script {
         static_flags: Some(StaticFlags {
@@ -43,7 +42,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131, "Damage also Burns N" (R3540002).
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: rounds(BURNS),

@@ -20,12 +20,10 @@ const ANTUMBRA_BURNS: [i32; 2] = [4, 8];
 /// Through issue #7368, kept as they were before Scepter burned too (R5382004).
 const BURNS_BEFORE_7368: [i32; 2] = [4, 8];
 
-/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
     burning(Some(TRIBUTE), false)
 }
 
-/// R767000: before #9131, "Damage also Burns N" (R3540002).
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: automa(Some(TRIBUTE), Some(SCEPTER_BURNS[0] + ANTUMBRA_BURNS[0]), false),

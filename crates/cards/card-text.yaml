@@ -9868,8 +9868,8 @@ stinkyscapeplus-133-4: # Sceptumbra
     death: The throne goes dark.
   zh:
     name: 权影
-    base: "献祭1，突袭，风怒，飞行，远程，护甲4\n造成的伤害施加等量的燃烧。"
-    radiant: "献祭1，突袭，风怒，飞行，远程，穿透，护甲8\n造成的伤害施加等量的燃烧。"
+    base: "献祭1，突袭，风怒，飞行，远程，护甲3\n造成的伤害施加等量的燃烧。"
+    radiant: "献祭1，突袭，风怒，飞行，远程，穿透，护甲6\n造成的伤害施加等量的燃烧。"
 stinkyscapeplus-133-5: # Reignclipse
   flavour: Reign and Eclipse, glued together. Both still insist on going first.
   voice:

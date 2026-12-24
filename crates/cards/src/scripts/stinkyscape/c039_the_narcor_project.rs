@@ -134,7 +134,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face_before_9131(false),
@@ -301,7 +300,6 @@ mod tests {
         s.expect_refused(activate);
     }
 
-    /// R767000: before #9131, every one a Narcor.
     #[test]
     fn r1861001_r1861002_r767000_the_kept_script_lowered_to_0_crumbles_and_pays_two_narcors() {
         crate::under_kept(ID, script_before_9131(), lowered_to_0_it_crumbles_then_two_narcors_each_of_its_ends);
@@ -372,7 +370,6 @@ mod tests {
         assert!(in_hand(&s).is_empty());
     }
 
-    /// R767000: before #9131, every one a Red Narcor.
     #[test]
     fn r767000_the_kept_radiant_script_gives_red_narcors_and_takes_one() {
         crate::under_kept(ID, script_before_9131(), radiant_red_narcors_and_the_activate_takes_a_red_narcor);

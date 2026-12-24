@@ -33,7 +33,6 @@ fn own_bonus(radiant: bool) -> Script {
     Script {
         static_flags: before.static_flags.map(|flags| StaticFlags {
             credit_bonus_percent: None,
-            // R9131000: it prints Indestructible alone.
             indestructible_is_immutable: Some(true),
             ..flags
         }),
@@ -84,7 +83,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: rivershop(false, true),

@@ -21,12 +21,10 @@ const ECLIPSE_BURNS: [i32; 2] = [7, 14];
 /// Through issue #7368, Eclipse's 5 (10) of before issue #4154 still in the sum.
 const BURNS_BEFORE_7368: [i32; 2] = [9, 18];
 
-/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
     burning(Some(TRIBUTE), false)
 }
 
-/// R767000: before #9131, "Damage also Burns N" (R3540002).
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: automa(Some(TRIBUTE), Some(REIGN_BURNS[0] + ECLIPSE_BURNS[0]), false),

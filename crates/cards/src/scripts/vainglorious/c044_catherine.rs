@@ -133,7 +133,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_9131),

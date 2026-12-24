@@ -263,7 +263,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// Before #9131, kept for replays (R767000).
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(false, Since::BalanceVgIi),

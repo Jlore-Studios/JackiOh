@@ -54,7 +54,6 @@ mod tests {
     const DOOMED: &str = "stand-in (1) 0/1";
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    /// 4/1, Radiant 8/2, since issue #9131 (5/1 and 10/2 before).
     const ATTACK: i32 = 4;
     const RADIANT_ATTACK: i32 = 8;
     const ARMOR: i32 = 2;

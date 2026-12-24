@@ -21,7 +21,6 @@ fn rounds(burns: i32) -> Script {
     }
 }
 
-/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
     let face = || Script {
         static_flags: Some(StaticFlags {
@@ -36,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131, "Damage also Burns N" (R3540002).
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: rounds(BURNS),
@@ -106,7 +104,6 @@ mod tests {
         (attack, burn_of(&s, &target))
     }
 
-    /// R767000: "Damage also Burns N", whatever the hit dealt, before #9131.
     #[test]
     fn r3540002_r767000_the_kept_script_adds_its_printed_number() {
         crate::under_kept(ID, script_before_9131(), || {

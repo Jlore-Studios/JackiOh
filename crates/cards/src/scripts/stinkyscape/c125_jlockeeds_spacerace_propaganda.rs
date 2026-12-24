@@ -100,8 +100,8 @@ mod tests {
 
     const PROPAGANDA: &str = "stinkyscape-125";
     const ABILITY: &str = "propaganda";
-    const DEAR: &str = "stinkyscapeplus-152"; // Venomous Rounds: a Starship Piece at (2)
-    const CHEAP: &str = "stinkyscapeplus-149"; // Flaming Rounds: a Starship Piece at (1)
+    const DEAR: &str = "stinkyscapeplus-152"; // Venomous Rounds
+    const CHEAP: &str = "stinkyscapeplus-149"; // Flaming Rounds
     const FULL_HAND: usize = 10;
 
     fn holding(seed: &str, radiant: bool, hand: Vec<&str>) -> Scenario {

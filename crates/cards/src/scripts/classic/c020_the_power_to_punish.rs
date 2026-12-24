@@ -97,7 +97,6 @@ fn punish(ctx: &EffectContext<'_>, radiant: bool, pierce: bool, doom: Doom) -> V
     }
 }
 
-/// §6.3 Overload.
 fn overload_cry() -> Hook {
     hook(|ctx| {
         if ctx.self_.as_ref().is_some_and(overload_waived_on) {
@@ -144,7 +143,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131, no Overload.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(false, true, Doom::ThoseThere),
@@ -298,7 +296,6 @@ mod tests {
                 s.expect_stats(&big, json!({ "health": 5, "maxHealth": 7 }));
             }
 
-            /// R767000.
             #[test]
             fn r767000_a_game_on_v0_5_2_deals_damage_armor_takes() {
                 crate::under_kept(PUNISH, script_v0_5_2(), || {

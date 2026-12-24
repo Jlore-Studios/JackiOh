@@ -13,12 +13,10 @@ const BASE_BURNS: i32 = 2;
 const RADIANT_BURNS: i32 = 4;
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
-/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
     burning(None, true)
 }
 
-/// R767000: before #9131, "Damage also Burns N" (R3540002).
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: automa(None, Some(BASE_BURNS), true),

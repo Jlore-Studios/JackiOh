@@ -71,7 +71,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before #9131, a random Unit.
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: random_variant(false),
