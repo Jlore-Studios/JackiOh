@@ -66113,6 +66113,10 @@
       "9124": {
         "at": "2026-12-24T14:36:45Z",
         "why": "Confirmed: evaluate.rs:1541 prices a (10) Permafrost at 2.8 and a (4) card at 2.2, and it names R4154400 and R7996001. Leave out mana_cap_of: the evaluation never reads the handicap (R180), so take reach as next_turn_crystals does (evaluate.rs:1556). Keep Float cards' price."
+      },
+      "9125": {
+        "at": "2026-12-24T14:36:48Z",
+        "why": "Confirmed: no code in crates/ai/src reads cost_aura, and coming_cost_hike (evaluate.rs:1712) skips Auras and discounts; 13 scripts have one. Keep it free on boards with none, don't count the reply's taxed turn twice, and decide on FvH #92, whose price change is a flag, not a cost_aura."
       }
     },
     "auto_approved": [
