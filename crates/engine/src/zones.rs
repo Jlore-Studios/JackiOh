@@ -1605,8 +1605,8 @@ pub fn move_to_zone(
     if was_on_field {
         left_the_field(state, &instance.id);
     }
-    // R226, R454: a card a Tribute's Death or a hook moves out of the pile it is played from, into the other
-    // player's hand too, is not played.
+    // R226, R454: a card a Tribute's Death or a hook moves out of the pile it is played from is not played. A
+    // pile is its owner's, so one its new owner did not hold goes to another pile, hand to hand too.
     if !was_on_field && (from != zone.zone_name() || held_by != instance.owner) {
         end_play_choices(instance);
     }
