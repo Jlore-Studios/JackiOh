@@ -11,6 +11,8 @@ use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 const BOLT: &str = "vg-copy-bolt";
 const ORC: &str = "vg-copy-orc";
 const PAWN: &str = "vg-copy-pawn";
+/// An X-cost Spell dealing the damage printed on it, as VG #62.1 does.
+const JOLT: &str = "vg-copy-jolt";
 const TOKEN: &str = "fx-token-rush";
 
 const MANA: i32 = 10;
@@ -50,6 +52,9 @@ fn board(seed: &str, field: Value, hand: Value) -> Scenario {
     ] {
         catalog.insert(def.id.clone(), def);
     }
+    let mut jolt = card(8973002, JOLT, "Spell", 0, 0);
+    jolt.cost = jackioh_engine::wire::CardCost::X;
+    catalog.insert(JOLT.to_string(), jolt);
     register_catalog(catalog);
     let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
     scripts.insert(
@@ -58,6 +63,21 @@ fn board(seed: &str, field: Value, hand: Value) -> Scenario {
             cry: Some(hook(|_ctx| {
                 vec![effects::damage(json_as(
                     json!({ "to": { "of": "enemyHero" }, "amount": BOLT_DAMAGE }),
+                ))]
+            })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        JOLT.to_string(),
+        both(Script {
+            cry: Some(hook(|ctx| {
+                let printed = ctx
+                    .self_
+                    .as_ref()
+                    .and_then(|card| jackioh_engine::query::stamped_number(card, "damage"));
+                vec![effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": printed.unwrap_or(0) }),
                 ))]
             })),
             ..Script::default()
@@ -162,6 +182,28 @@ mod r5865309_a_copy_of_the_last_spell_or_unit_played {
         let health = enemy_health(&s);
         run(&mut s, copy(DISCOUNT));
         assert_eq!(enemy_health(&s), health);
+    }
+
+    #[test]
+    fn r8973000_the_recast_keeps_the_numbers_and_prices_the_stamped_cost() {
+        const COST: i32 = 4;
+        const DAMAGE: i32 = 6;
+        let mut s = board("vg-copy-numbers", json!([]), json!([JOLT]));
+        let jolt = s.card(JOLT).id.clone();
+        let live = s.card_mut(&jolt);
+        live.stamped = Some([("cost".to_string(), COST), ("damage".to_string(), DAMAGE)].into());
+        live.fixed_x = Some(COST);
+        s.play(JOLT, json!({}));
+        assert_eq!(mana(&s), MANA - COST);
+        assert_eq!(
+            last_played_copy_price(s.state(), P1, DISCOUNT),
+            Some(COST - DISCOUNT)
+        );
+        let health = enemy_health(&s);
+        run(&mut s, copy(DISCOUNT));
+        assert!(s.state().pending.is_none(), "no X asked");
+        assert_eq!(mana(&s), MANA - COST - (COST - DISCOUNT));
+        assert_eq!(enemy_health(&s), health - DAMAGE);
     }
 
     #[test]

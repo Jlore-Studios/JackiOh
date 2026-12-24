@@ -2563,3 +2563,219 @@ mod r5696000_granted_makers {
         assert_eq!(made.len(), 3, "{made:?}");
     }
 }
+
+mod r9123000_sides_and_activates {
+    use super::*;
+
+    const P1: PlayerId = PlayerId::P1;
+    const P2: PlayerId = PlayerId::P2;
+
+    const FILLER: &str = "core-005"; // Stockpile: a cheap Spell that keeps a library or a hand.
+    const PUNISH: &str = "classic-020"; // The Power to Punish: Activate: Choose one of three.
+    const CONTRAPTION: &str = "vainglorious-116"; // Contraption: its Activate asks for a Trap, then a scout.
+    const GOLD_TREANT: &str = "vainglorious-141"; // Gold Treant: either side of the board; Radiant, its own.
+    const PLAIN_UNIT: &str = "core-008";
+    const DAMAGE: &str = "deal damage";
+    const DISCARD: &str = "opponent discards";
+
+    fn step(reader: &mut SummaryReader, s: &mut Scenario, verb: impl FnOnce(&mut Scenario)) {
+        let before = s.state().clone();
+        let from = s.events().len();
+        verb(s);
+        reader.step(&before, s.last_action(), &s.events()[from..], s.state());
+    }
+
+    fn table(hand: Value) -> Scenario {
+        register_all();
+        let library = vec![FILLER; 8];
+        let mut s = scenario(json!({
+            "seed": "r9123000",
+            "p1": { "mana": 10, "hand": hand, "library": library },
+            "p2": { "hand": [FILLER, FILLER, FILLER], "library": library },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn uses(reader: &SummaryReader, player: PlayerId) -> Vec<Option<Vec<AbilityUse>>> {
+        reader
+            .seat(player, Vec::new())
+            .played_variants
+            .unwrap_or_default()
+            .into_iter()
+            .map(|variant| variant.and_then(|variant| variant.activated))
+            .collect()
+    }
+
+    fn used(ability: &str, modes: &[&str]) -> AbilityUse {
+        AbilityUse {
+            ability: ability.to_string(),
+            modes: modes.iter().map(|mode| mode.to_string()).collect(),
+        }
+    }
+
+    fn sides(reader: &SummaryReader) -> Vec<Option<bool>> {
+        reader
+            .seat(P1, Vec::new())
+            .played_variants
+            .unwrap_or_default()
+            .into_iter()
+            .map(|variant| variant.and_then(|variant| variant.other_side))
+            .collect()
+    }
+
+    fn hit_hero() -> Value {
+        json!({ "modes": [DAMAGE], "targets": pick::hero("p2") })
+    }
+
+    #[test]
+    fn r9123000_each_activate_joins_its_card_s_play_with_the_option_chosen() {
+        let mut s = table(json!([PUNISH, FILLER]));
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(PUNISH, json!({}));
+        });
+        // Played and not used yet: a card with an Activate, unlike one with none.
+        assert_eq!(uses(&reader, P1), [Some(vec![])]);
+        for (at, choice) in [hit_hero(), json!({ "modes": [DISCARD] }), hit_hero()].into_iter().enumerate() {
+            if at > 0 {
+                step(&mut reader, &mut s, |s| {
+                    s.end_turn();
+                });
+                step(&mut reader, &mut s, |s| {
+                    s.end_turn();
+                });
+            }
+            step(&mut reader, &mut s, |s| {
+                s.activate(PUNISH, choice);
+            });
+        }
+        assert_eq!(
+            uses(&reader, P1),
+            [Some(vec![used("punish", &[DAMAGE]), used("punish", &[DISCARD]), used("punish", &[DAMAGE])])]
+        );
+        // No part of the play's own choice.
+        let variant = reader.seat(P1, Vec::new()).played_variants.unwrap()[0].clone().unwrap();
+        assert_eq!(variant.label(), "");
+        assert_eq!(reader.seat(P2, Vec::new()).played_variants, None);
+    }
+
+    #[test]
+    fn r9123000_an_option_asked_while_the_activate_resolves_is_that_use_s() {
+        let mut s = table(json!([CONTRAPTION, FILLER]));
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(CONTRAPTION, json!({}));
+        });
+        step(&mut reader, &mut s, |s| {
+            s.activate(CONTRAPTION, json!({ "ability": "tinker" }));
+        });
+        let trap = s.prompt_modes()[0].clone();
+        step(&mut reader, &mut s, |s| {
+            s.answer(pick::mode(&trap));
+        });
+        step(&mut reader, &mut s, |s| {
+            s.answer(pick::mode("mine"));
+        });
+        // The Discover is a pick (R4672002); the Choose one is the use's option.
+        assert_eq!(uses(&reader, P1), [Some(vec![used("tinker", &["mine"])])]);
+        let picks = reader.seat(P1, Vec::new()).picks.expect("the Discover's pick");
+        assert_eq!(picks[0].picked, [trap]);
+    }
+
+    #[test]
+    fn r9123000_only_the_seat_that_played_the_card_is_credited_and_a_card_with_no_activate_keeps_none() {
+        // Dealt onto the field, no play of the seat's holds it.
+        register_all();
+        let mut s = scenario(json!({
+            "p1": { "mana": 10, "hand": [PLAIN_UNIT, FILLER], "backrow": [PUNISH], "library": [FILLER, FILLER] },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+        }));
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(PLAIN_UNIT, json!({ "zone": 1 }));
+        });
+        step(&mut reader, &mut s, |s| {
+            s.activate(PUNISH, hit_hero());
+        });
+        assert_eq!(reader.seat(P1, Vec::new()).played_variants, None);
+
+        // The opponent's use of a card it took is not its player's.
+        let mut s = table(json!([PUNISH, FILLER]));
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(PUNISH, json!({}));
+        });
+        let id = s.card(PUNISH).id.clone();
+        let events = [GameEvent::Activated {
+            player: P2,
+            instance_id: id,
+            def_id: PUNISH.to_string(),
+            ability: "punish".to_string(),
+        }];
+        reader.step(s.state(), None, &events, s.state());
+        assert_eq!(uses(&reader, P1), [Some(vec![])]);
+        assert_eq!(reader.seat(P2, Vec::new()).played_variants, None);
+    }
+
+    #[test]
+    fn r9123000_an_ability_the_card_does_not_print_is_no_choice_of_its() {
+        let mut s = table(json!([PUNISH, FILLER]));
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(PUNISH, json!({}));
+        });
+        // A Cloaked set's Reveal (R783006) and a Starship's launch (R1852003) are the engine's.
+        let events = [GameEvent::Activated {
+            player: P1,
+            instance_id: s.card(PUNISH).id.clone(),
+            def_id: PUNISH.to_string(),
+            ability: "reveal".to_string(),
+        }];
+        reader.step(s.state(), None, &events, s.state());
+        assert_eq!(uses(&reader, P1), [Some(vec![])]);
+    }
+
+    #[test]
+    fn r9123000_a_card_that_goes_on_either_side_records_the_side_it_was_played_on() {
+        for (radiant, side, expected) in [(false, P1, Some(false)), (false, P2, Some(true)), (true, P1, None)]
+        {
+            let mut s = table(json!([{ "def": GOLD_TREANT, "radiant": radiant }, PLAIN_UNIT, FILLER]));
+            let mut reader = SummaryReader::new(s.state());
+            step(&mut reader, &mut s, |s| {
+                s.play(GOLD_TREANT, json!({ "zone": 1, "player": side }));
+            });
+            assert_eq!(s.card(GOLD_TREANT).controller, side);
+            step(&mut reader, &mut s, |s| {
+                s.play(PLAIN_UNIT, json!({ "zone": 2 }));
+            });
+            let recorded = sides(&reader);
+            match expected {
+                Some(_) => assert_eq!(recorded, [expected, None], "radiant {radiant}, {side:?}"),
+                // Its Radiant face goes on its owner's side alone: no choice.
+                None => assert!(recorded.is_empty(), "{recorded:?}"),
+            }
+        }
+    }
+
+    /// R9123001 keys a use by its ability id, `:` and its options, and the seats that made none by `never`.
+    #[test]
+    fn r9123001_no_card_s_ability_id_holds_the_key_s_join_or_reads_never() {
+        use jackioh_engine::script::activation_decls;
+        register_all();
+        let mut abilities = 0;
+        for id in CATALOG.keys() {
+            let Some(entry) = jackioh_engine::scripts::registered_entry(id) else {
+                continue;
+            };
+            for decl in activation_decls(&entry.base).into_iter().chain(activation_decls(&entry.radiant)) {
+                abilities += 1;
+                assert!(!decl.id.contains(ACTIVATED_OPTIONS_JOIN), "{id}'s {}", decl.id);
+                assert_ne!(decl.id, ACTIVATED_NEVER_KEY, "{id}");
+            }
+        }
+        assert!(abilities > 0);
+    }
+}
