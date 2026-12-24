@@ -39173,6 +39173,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9113": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65641,13 +65644,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:45:20Z",
-        "number": 6171,
-        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T04:50:42Z",
         "number": 6157,
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
@@ -67037,6 +67033,13 @@
         "at": "2026-12-24T12:35:26Z",
         "number": 9112,
         "title": "Patch: the first page load no longer downloads the code that paints three card sets and the Starships",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T12:35:35Z",
+        "number": 9113,
+        "title": "Patch: the Puzzles page opens on the difficulty you last played, instead of going back to Easy",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
