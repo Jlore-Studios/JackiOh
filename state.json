@@ -32071,10 +32071,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [],
-        "sha": "91b7caa9a6d4172bc2321eca28299c553d18d976",
+        "sha": "fd7be59d666cd5d9d4a50f4e8f068b991358d587",
         "tiers": {}
       },
       "waiting_comment": 8004244267
