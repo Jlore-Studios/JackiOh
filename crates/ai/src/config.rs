@@ -1523,8 +1523,8 @@ pub struct EvalWeights {
     /// end (R4154000). The lethal solver's walk, which never ends the turn, reads it off
     /// (`lethal::LETHAL_WALK`). Off, no hit adds a counter.
     pub damage_rider_read: bool,
-    /// R7998002 to R7998004, R9021000: whether `material` prices a side's rest-of-game player modifiers
-    /// (`lasting_mods_worth`).
+    /// R7998002 to R7998004, R9021000, R9091000: whether `material` prices a side's rest-of-game player
+    /// modifiers (`lasting_mods_worth`, `lent_hand_worth`).
     pub lasting_player_mods_read: bool,
     /// Per point of unitView.health (current).
     pub health: f64,
@@ -1819,6 +1819,14 @@ pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 /// R7998004: the keys of a Disenchant watch's data that hold its Credits, one per rarity.
 pub const AI_DISENCHANT_WATCH_CREDIT_KEYS: [&str; 5] = ["common", "rare", "epic", "legendary", "mythic"];
 
+/// R9091000: the Lucky points infinite luck (VG #80.5) is worth, twice Lucky 3's, the most a card gives. By
+/// reasoning, unscreened: the best of n + 1 rolls gains n/(n + 1) - 1/2 on the mean, 0.25 at 3 and 0.5 with
+/// no end to them.
+pub const AI_INFINITE_LUCK_POINTS: f64 = 6.0;
+
+/// R9091000: the key of a summon watch's data that holds the stats it sets (FvH #4).
+pub const AI_SUMMON_WATCH_STATS_KEY: &str = "stats";
+
 /// R9021000: the last card a play watch lists, and the unlisted one its play adds.
 pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
     ("stinkyscapeplus-113", "stinkyscapeplus-114"),
@@ -1880,7 +1888,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     armor_wear_read: true,
     // #5229: on; screen inconclusive (R4319000).
     damage_rider_read: true,
-    // #7998: on, by reasoning, unscreened (R7998002 to R7998004).
+    // #7998: on, by reasoning, unscreened (R7998002 to R7998004); #9091: screen inconclusive (R9091000).
     lasting_player_mods_read: true,
     health: 1.0,
     armor_point: 0.8,
