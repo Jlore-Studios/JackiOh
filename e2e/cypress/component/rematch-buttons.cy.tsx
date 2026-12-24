@@ -10,6 +10,7 @@ import RankMoves from "../../../apps/web/src/rank/RankMoves.tsx";
 import type { MatchRanksResponse, RematchStatusResponse, VisibleRank } from "../../../apps/web/src/net/api.ts";
 import { writeSettings, __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { ts } from "../../support/testids.ts";
 
 /** S11 touch-target floor. */
@@ -259,7 +260,7 @@ describe("R2388000 the rank moves in the result panel", () => {
         expect(buttonBoxes(doc), "no button moved").to.deep.eq(waiting);
         fits(doc, viewport.width);
       });
-      cy.screenshot(`rank-moves-${viewport.width}x${viewport.height}`, { capture: "viewport" });
+      evidenceShot(`rank-moves-${viewport.width}x${viewport.height}`, { capture: "viewport" });
     });
   }
 });
