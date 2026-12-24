@@ -422,7 +422,7 @@ mod tests {
             let fused_def = s.card(&mine).def_id.clone();
             assert_eq!(
                 s.state().transient_defs.get(&fused_def).map(|def| js(&def.cost)),
-                Some(json!(4))
+                Some(json!(1)), // Timmy's own (R9157000)
             );
             // R102/R86: the consumed ingredient ceases to exist.
             s.expect_in_zone(&played, "gone");

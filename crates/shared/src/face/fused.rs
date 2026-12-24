@@ -112,7 +112,7 @@ pub fn holds_dormant_starship(def: &CardDef) -> bool {
 }
 
 /// R3045000, R5050000: the Stinkyscape Miners, Miner mk1 to mk5, gear that prints no Weapon tag;
-/// `fusedArt.ts` `MINER_IDS` and `tests/face.rs` hold both to the catalog's.
+/// `tests/face.rs` holds them to the catalog's.
 pub const MINER_IDS: [&str; 5] = [
     "stinkyscape-062",
     "stinkyscape-063",

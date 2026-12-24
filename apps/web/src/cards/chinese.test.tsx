@@ -250,7 +250,7 @@ describe("R1301 a Chinese card in a match", () => {
     // R468: Core #11 Tempo Timmy fused with Core #89 Corpse Eater, as the engine joins the English.
     const fused = fusedDef([def("core-011"), def("core-089")]);
     const base = faceModel({ defId: fused.id, def: fused, radiant: false, chinese: true, inPlay: {} });
-    expect(base.name).toBe(`融合${CHINESE_TERMS.tags.Human}`); // R9157001
+    expect(base.name).toBe("融合单位"); // R9157001: they share no tag, so their type
     expect(base.text.full).toBe(`${zh("core-011").base}\n${zh("core-089").base}`);
     const radiant = faceModel({ defId: fused.id, def: fused, radiant: true, chinese: true, inPlay: {} });
     expect(radiant.text.full).toBe(`${zh("core-011").radiant}\n${zh("core-089").radiant}`);

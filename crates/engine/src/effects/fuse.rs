@@ -441,8 +441,8 @@ pub struct FuseRandomIntoArgs {
 }
 
 /// E23 (Classic+ #31, #73): fuse one random pool card (§5.1; not the running card or its ingredients, B4.1)
-/// into each kept card per R77, each its own fusion and draw (R102), keeping zone, type and by default cost
-/// (R470); Radiant picks go in Radiant (R469); no draw if nothing (R129). A hidden card's `fused` is hidden
+/// into each kept card per R77, each its own fusion and draw (R102), its zone and the card it is kept
+/// (R470, R9157000); Radiant picks go in Radiant (R469); no draw if nothing (R129). A hidden card's `fused` is hidden
 /// (§10.8).
 pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
     Effect::new("fuseRandomInto", move |ctx| {

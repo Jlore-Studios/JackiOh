@@ -722,7 +722,7 @@ describe("R3045000 a fused Dormant Starship is named for its hull in the log", (
     expect(kept(twice)?.face?.name).toBe("Dormant Starship");
   });
 
-  it("R9157000 a card something is fused into is named as itself; R9157001 cards fused together as the token they made", () => {
+  it("R5050000 R9157000 a card something is fused into is named as itself; R9157001 cards fused together as the token they made", () => {
     expect(kept(equipped)?.text.full).toBe("1 card fused into Pointmaster");
     expect(kept(fusedDef([beam, host], 4))?.text.full).toBe("2 cards fused into Fused Unit");
   });

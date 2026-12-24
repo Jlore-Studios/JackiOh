@@ -1,4 +1,4 @@
-//! Meditative+ #2 NA Tech (SPEC §8.9 row 2, R1100, R1183000, R1183001, R2521007, R3869005).
+//! Meditative+ #2 NA Tech (SPEC §8.9 row 2, R1100, R1183000, R1183001, R2521007, R3869005, R9157001).
 //! M #50 CN Tech's win-rate snapshot (R3049000), read from both ends: `win_rate_leader` (R1100, highest
 //! Wilson lower bound, R3049001) and `win_rate_trailer` (R1183000, lowest upper bound, never the leader); no
 //! snapshot ranks the version's frozen table by exact rate (R1266000). Neither is NA Tech (R387). Fused

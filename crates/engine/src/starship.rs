@@ -153,9 +153,8 @@ pub fn launched_starship_of(state: &GameState, player: PlayerId) -> Option<&Card
 
 // A piece dies (R1852000–R1852002)
 
-/// R2521000: the definition a dead piece's copy is of: the card it still is (R9157000), or a card fused
-/// together's last ingredient (the one whose instance it kept, R1852001's host), walked down; else its own,
-/// so a piece by grant or lend (R1878001, R1878003) fuses as itself.
+/// R2521000: the definition a dead piece's copy is of: the card it still is (R9157000), or a Fused token's last
+/// ingredient (whose instance it kept, R1852001's host), walked down; else its own (R1878001, R1878003).
 fn base_piece_def(state: &GameState, def_id: &str) -> String {
     let def_id = crate::catalog::identity_of(def_id);
     let kept = crate::catalog::find_def(Some(state), def_id)
@@ -366,8 +365,7 @@ pub fn fuse_fresh_piece_into(
     fuse_copy_into(sink, ship_id, &fresh, ship_made, true);
 }
 
-/// `base_piece_def`'s mirror: the card a fusion still is (R9157000), or a card fused together's first
-/// ingredient, else its own definition (R3539001: Terminus Starships pick by hull).
+/// `base_piece_def`'s mirror: a Fused token's first ingredient instead (R3539001: Terminus Starships pick by hull).
 pub fn hull_def_of(state: &GameState, def_id: &str) -> String {
     let def_id = crate::catalog::identity_of(def_id);
     let kept = crate::catalog::find_def(Some(state), def_id)

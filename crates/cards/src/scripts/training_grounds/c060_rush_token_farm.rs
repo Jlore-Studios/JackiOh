@@ -1,4 +1,4 @@
-//! SPEC §8.11 Training Grounds #60 Legacy: Rush Token Farm (R1420, R2194000, R2195003, R2511000, R2511001).
+//! SPEC §8.11 Training Grounds #60 Legacy: Rush Token Farm (R386, R1420, R2194000, R2195003, R2511000, R2511001).
 //! A copy of Core #58's code (SPEC §8.3, §8 Conventions), not a re-export. The radiant face ADDS the aura and
 //! KEEPS the summon. R62/§6.2: "Start of turn" is the controller's (`run_hooks_in_trigger_order`,
 //! engine/src/triggers.rs). R64 places the token; a full board summons nothing and the trigger still resolves

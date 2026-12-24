@@ -1,4 +1,4 @@
-//! C+ #31 Fusion Lab (SPEC §8.7 row 31, §6.3, R23, R65, R77, R81, R102, R380, R387, R561, R97, R179).
+//! C+ #31 Fusion Lab (SPEC §8.7 row 31, §6.3, R23, R65, R77, R81, R102, R380, R387, R561, R97, R113, R179).
 //! An empty hand offers no activation. On Radiant, the ingredient lends its Radiant face to both forms
 //! (R561). Opponent's view hides hand card, ingredient and fused id (R97, R179). The random card is of
 //! its pool's simplest level (`simplest`, R5560000); `script_before_5560` drew the whole pool (R767000).

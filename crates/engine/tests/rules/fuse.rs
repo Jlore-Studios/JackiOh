@@ -1095,13 +1095,11 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         assert_eq!(json_of(&fused.cost), json_of(&kept.cost));
         assert!(fused.tags.is_empty());
         assert!(!fused.token);
-        // What it gained: 1/1 and a 2/3 Taunt, both texts.
         assert_eq!(stats(&state, &live(&state, &first.id)), (3, 4));
         assert_eq!(keyword_kinds(&fused.base.keywords), vec!["Taunt"]);
         assert!(fused.base.text.contains("1/1") && fused.base.text.contains("2/3 Taunt"));
         assert_eq!(identity_of(&first.def_id), kept.id);
 
-        // Again: the same card still, whichever way it is nested.
         let target = live(&state, &first.id);
         let more = put_at(&mut state, &ingredient_b().id, slot(P1, Row::Units, 3));
         let second = must(
@@ -1152,7 +1150,6 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
             );
             assert_eq!(json_of(def_of(Some(&state), &result.def_id).cost), printed);
         }
-        // A price set on the card stays on it.
         let mut state = game("fuse-kept-override");
         let target = first_in_hand(&mut state, &pricey().id, "a hand card");
         live_mut(&mut state, &target.id).cost_override = Some(1);
@@ -1198,7 +1195,6 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         assert_eq!(tags_of(&fused), vec!["Human"]);
         assert_eq!(fused.rarity, Rarity::Rare);
 
-        // A real card in a token: the token still.
         let mut state = game("fuse-card-into-token");
         let (_, fused) = fused_into(&mut state, &token_unit(), &ingredient_a());
         assert_eq!(signals(&fused), (true, true, true));
@@ -1224,13 +1220,12 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         assert_eq!(signals(&felinors), (true, true, true));
         assert_eq!(tags_of(&felinors), vec!["Felinor", "Token"]);
 
-        // No tag in common: their type, and both cards' tags.
+        // No common tag: their type.
         let units = fused_of(&mut state, [ingredient_a(), ingredient_b()]);
         assert_eq!(units.name, "Fused Unit");
         assert_eq!(signals(&units), (true, true, true));
         assert_eq!(tags_of(&units), vec!["Felinor", "Human", "Token"]);
 
-        // Token is no tag to be named for.
         assert_eq!(
             fused_of(&mut state, [token_unit(), token_unit_b()]).name,
             "Fused Unit"

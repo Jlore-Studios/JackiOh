@@ -582,7 +582,7 @@ fn r3045000_the_hull_itself_and_a_card_fused_together_are_named_as_the_engine_na
     let hull = catalog_def(HULL);
     assert_eq!(face_of_def(&hull, false, Locale::En, json!({ "inPlay": {} })).name, "Dormant Starship");
     let joined = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
-    assert_eq!(face_of_def(&joined, false, Locale::En, json!({ "inPlay": {} })).name, "Fused Unit");
+    assert_eq!(face_of_def(&joined, false, Locale::En, json!({ "inPlay": {} })).name, "Fused Human");
     assert_eq!(printed("core-020", false, Locale::En).name, "Pointmaster");
 }
 
@@ -635,7 +635,7 @@ fn r3045000_a_chinese_face_names_a_fused_dormant_starship_for_the_hull_in_chines
     assert_eq!(first.text.full, format!("{}\n{}", parts[1].text.full, parts[0].text.full));
     let both = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
     let joined = face_of_def(&both, false, Locale::ZhCn, json!({ "inPlay": {} }));
-    assert_eq!(joined.name, "融合单位", "R9157001: 融合 and the type's word");
+    assert_eq!(joined.name, "融合人类", "R9157001: 融合 and the shared tag's word");
     let equipped = fused_into(4, &[&catalog_def(BEAM)], &catalog_def("core-020"));
     assert_eq!(
         face_of_def(&equipped, false, Locale::ZhCn, json!({ "inPlay": {} })).name,
@@ -2287,4 +2287,17 @@ fn r8393000_a_stamped_second_jolt_with_zero_damage_reads_no_raise() {
     let jolt = built.hand(PlayerId::P1).remove(0);
     built.play(&jolt, json!({ "targets": pick::hero(PlayerId::P2) }));
     built.expect_health(PlayerId::P2, HERO);
+}
+
+/// R5050000: `MINER_IDS`, gear that prints no Weapon tag, is the catalog's "Miner mk" cards.
+#[test]
+fn r5050000_the_miners_that_count_as_gear_are_the_catalogs() {
+    ready();
+    let mut miners: Vec<&str> = registered_catalog()
+        .iter()
+        .filter(|(_, def)| def.name.starts_with("Miner mk"))
+        .map(|(id, _)| id.as_str())
+        .collect();
+    miners.sort_unstable();
+    assert_eq!(miners, jackioh_shared::face::fused::MINER_IDS);
 }

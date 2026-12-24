@@ -1211,8 +1211,7 @@ pub fn fused_head_len(def_id: &str) -> Option<usize> {
     Some("t-".len() + digits + 1)
 }
 
-/// R9157000: the mark of the kept ingredient in a readable fused id, and what stands before the kept card's
-/// identity in a digest id.
+/// R9157000: marks a readable fused id's kept ingredient, and comes before a digest id's identity.
 pub const KEPT_INGREDIENT_MARK: &str = "!";
 
 /// R468: whether a fused id is a digest.
@@ -1232,7 +1231,7 @@ pub(crate) fn copy_spec(entry: &FusedIngredient) -> FusedIngredient {
     }
 }
 
-/// One ingredient as a readable fused id writes it: its id bare of parentheses, and its two marks.
+/// One part of a readable fused id, bare of parentheses and marks.
 #[derive(Clone, Copy)]
 struct SpelledIngredient<'a> {
     def_id: &'a str,
@@ -1305,14 +1304,12 @@ pub fn fused_id_specs(state: Option<&GameState>, def_id: &str) -> Option<Vec<Fus
     )
 }
 
-/// R179: `fused_id_specs`' length off a readable id, with no list built.
 pub(crate) fn spelled_ingredient_count(def_id: &str) -> Option<usize> {
     spelled_ingredients(def_id).map(|parts| parts.len())
 }
 
-/// R9157000: the card `def_id` is. A card something was fused into is still itself, so its fused id answers
-/// with the kept ingredient's, walked down through later fusions; every other id, a card fused together
-/// among them (R9157001), is its own. "Is this card X" compares this, never `def_id`.
+/// R9157000: the card `def_id` is: a fusion's kept ingredient, walked down, else itself (R9157001's Fused
+/// tokens too). "Is this card X" compares this, never `def_id`.
 pub fn identity_of(def_id: &str) -> &str {
     let mut id = def_id;
     loop {
@@ -1334,8 +1331,7 @@ pub fn identity_of(def_id: &str) -> &str {
     }
 }
 
-/// R9157000: whether `def_id` is the card `wanted` names, others fused into it or not. A fused definition's
-/// id, minted for one card (R179), names that card alone.
+/// R9157000: whether `def_id` is card `wanted`, fused into or not. A fused `wanted` (R179) names itself alone.
 pub fn is_card(def_id: &str, wanted: &str) -> bool {
     def_id == wanted || identity_of(def_id) == wanted
 }

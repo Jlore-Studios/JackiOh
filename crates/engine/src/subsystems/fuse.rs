@@ -115,7 +115,7 @@ fn union_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
     out
 }
 
-/// R9157001: a card fused together has every ingredient's tags (R102) and, being a token, `Token`.
+/// R9157001: every ingredient's tags (R102) and `Token`.
 fn union_tags(defs: &[CardDef]) -> Vec<Tag> {
     let mut seen: IndexSet<Tag> = IndexSet::new();
     for def in defs {
@@ -125,8 +125,7 @@ fn union_tags(defs: &[CardDef]) -> Vec<Tag> {
     seen.into_iter().collect()
 }
 
-/// R9157001: "Fused Felinor": the first ingredient's first tag that every ingredient has, else the result's
-/// type ("Fused Unit").
+/// R9157001: "Fused Felinor", the first ingredient's first tag all share, else the type ("Fused Unit").
 fn fused_name(defs: &[CardDef], type_: CardType) -> String {
     let shared = defs.first().and_then(|first| {
         first
@@ -293,7 +292,6 @@ fn next_transient_id(state: &GameState, specs: &[FusedIngredient]) -> String {
     if body.encode_utf16().count() <= FUSED_ID_CAP {
         format!("t-{n}:{body}")
     } else {
-        // R9157000: the digest hides the list, so the kept card's identity follows it.
         let identity = specs
             .iter()
             .find(|spec| spec.kept == Some(true))

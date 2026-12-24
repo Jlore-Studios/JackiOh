@@ -154,7 +154,6 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
             })
             .collect();
         assert!(spelled.join("+").len() > FUSED_ID_CAP);
-        // R9157000: a digest names the card it still is.
         let digest = fused_digest(&spelled.join("+"));
         assert_eq!(id, format!("t-{fusions}:#{digest}!{}", slime.id));
 

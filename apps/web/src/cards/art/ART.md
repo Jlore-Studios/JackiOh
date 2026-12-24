@@ -119,13 +119,12 @@ entry of the set, its Legacy cards included, draws a scene recipe of its own fir
 "Meditative+ and Training Grounds drawn as scenes" below), so this painter and `legacySvg` are the fallback
 for a card with no recipe.
 
-## A fused card's art (R3045000)
+## A fused card's art (R3045000, R9157000)
 
-A fusion joins its ingredients' names and unions their tags, which this art reads. So `<CardArt>` first resolves the card
-whose art it draws (`fusedArt.ts`): a fused definition holding a Miner (Stinkyscape #62 to #66) or a Weapon-tagged card
-draws the last ingredient that is neither, the host an Equip was fused onto, by that card's id, name and tags, so its
-delivered file, family, seed and theme are the host's. Any other card, and a fusion whose ingredients a digest id hides,
-draws as it is handed; a Starship in play draws its own (R2249000).
+A card others were fused into is that card still, so `<CardArt>` first resolves the card whose art it draws
+(`fusedArt.ts`, `identityOf` in `cards/fused.ts`) by its id, name and tags: its delivered file, family, seed and theme
+are its own. Cards fused together (R9157001) are a Fused token of their own and draw as they are handed; a Starship in
+play draws its own (R2249000).
 
 ## The Starship's art (R3333000, R3333001, R3333002)
 

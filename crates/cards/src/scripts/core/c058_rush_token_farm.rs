@@ -1,4 +1,4 @@
-//! #58 Rush Token Farm (SPEC §8.3, §8 Conventions, R62, §6.2, R64, §3.2, §10.4, §7, R9157000).
+//! #58 Rush Token Farm (SPEC §8.3, §8 Conventions, R62, §6.2, R64, §3.2, §10.4, §7, R386, R9157000).
 //! Radiant ADDS the aura and KEEPS the summon (R62, §6.2). The aura is §10.4 layer 5, keyed on the card T-rush.
 
 use jackioh_engine::effects::summon;

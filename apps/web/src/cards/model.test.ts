@@ -631,7 +631,7 @@ describe("a face in play is the card as the view says it stands; the collection'
   it("R243 R3941002 a fused definition prints its own name, tags, keywords, stats and its ingredients' text, one keyword line", () => {
     const fused = fusedDef([def("core-011"), def("core-089")]);
     const f = faceModel({ defId: fused.id, def: fused, radiant: false, liveCost: 4, inPlay: {} });
-    expect(f).toMatchObject({ known: true, name: "Fused Human", type: "Unit", tags: ["Human", "Token"] });
+    expect(f).toMatchObject({ known: true, name: "Fused Unit", type: "Unit", tags: ["Human", "Token"] });
     // R3941002: Tempo Timmy's "Rush, First Strike" and Corpse Eater's "Brittle 1, Rush" print as one line, in
     // R4747000's order: the drawback Brittle before the combat keywords.
     const [, ...corpseEater] = def("core-089").base.text.split("\n");
