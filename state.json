@@ -62843,6 +62843,10 @@
       "9063": {
         "at": "2026-12-24T06:52:29Z",
         "why": "Confirmed: on `fuzz --seeds 40` jemalloc cut CPU 13% and tcmalloc 11%, but only tcmalloc cut wall time (15.2 to 13.6 s). tools/src/main.rs sets no allocator. The plan should judge the crate on wall time as well as CPU, build time included, and add its row to SURFACE.md \u00a72."
+      },
+      "9064": {
+        "at": "2026-12-24T06:52:32Z",
+        "why": "Confirmed: specs 02, 08 and 12 assert no animation, and reduced motion drains the queue with no timer (animations.ts:2177). The saving is unmeasured: keep only a spec that gains 10%. Spec 50 fits as the new heavy example: 134 s, with fixture decks (e2e-smoke-selection.test.ts:460)."
       }
     },
     "auto_approved": [
