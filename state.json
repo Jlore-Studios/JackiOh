@@ -37980,6 +37980,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9094": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64442,13 +64445,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -65838,6 +65834,13 @@
         "at": "2026-12-24T11:06:24Z",
         "number": 9093,
         "title": "Patch: the next puzzle of a Puzzle Rush arrives sooner, with fewer trips to the database per answer",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T11:06:32Z",
+        "number": 9094,
+        "title": "Patch: the moves of an old puzzle attempt are deleted after 90 days, as a match's moves are",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
