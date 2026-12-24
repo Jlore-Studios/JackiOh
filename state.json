@@ -40542,10 +40542,12 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "at": "2026-12-24T22:04:34Z",
+        "at": "2026-12-24T23:33:26Z",
         "built_by": "claude-1",
         "by": "`claude` (strong)",
-        "sha": "07e86c68ff8791987b71ee1f9d7e81cfb1ba3093"
+        "carried_from": "07e86c68ff8791987b71ee1f9d7e81cfb1ba3093",
+        "resolved_by": "`claude` (strong)",
+        "sha": "78558ab0f4e6b304f298e8bf6f5b934fc2ccd1e1"
       },
       "died": 0,
       "difficulty": "hard",
