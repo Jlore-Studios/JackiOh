@@ -37026,6 +37026,13 @@
         "provider": "claude-6",
         "since": "2026-12-24T08:00:12Z"
       }
+    },
+    "9074": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T06:37:27Z",
+      "issue": 9057,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
