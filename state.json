@@ -33933,15 +33933,6 @@
       "failures": 0,
       "feedback_since": "2026-12-24T02:22:38Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-24T03:40:54Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nCI revise of #9002: db (deploy image) hit its 15 min limit pulling cached layers (~0.2 MB/s); no image input changed on the branch. Running rehearse.sh locally (/tmp/rehearse.log); if green, change nothing, ci_local passed.\n## Log\n- running rehearse.sh\n- rehearse.sh finished, exit 0; nothing to change\n",
-        "provider": "claude-8",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- said: The failing job was cancelled while downloading base image layers at about 0.2 MB/s. I'll check the notes and whether this branch affects that image.\n- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md; tail -60 .bot-journal.md | cut -c1-600; git status --short | head; git diff --stat a741e2038...HEAD -- Dockerfile '*Dockerfile*' .github Carg\u2026\n- Bash: {\"command\": \"grep -n -A75 'deploy-image:' .github/workflows/ci.yml | head -150; git ls-files | grep -i dockerfile; docker version --format '{{.Server.Version}}'; df -h . | tail -1\", \"description\": \"S\u2026\n- said: No image input changed on this branch. The cancelled job hit its 15-minute limit mid-download. I'll run that same check here, starting with the image stage and then both boots.\n- Bash: {\"command\": \"printf '## State\\\\nCI revise of #9002: db (deploy image) hit its 15 min limit pulling cached layers (~0.2 MB/s); no image input changed on the branch. Running rehearse.sh locally (/tmp/r\u2026\n- Bash: {\"command\": \"sh crates/server/tests/deploy/rehearse.sh > /tmp/rehearse.log 2>&1; rc=$?; echo \\\"exit $rc\\\" >> /tmp/rehearse.log; tail -40 /tmp/rehearse.log; exit $rc\", \"description\": \"Run the deploy r\u2026\n- said: The rehearsal is building the image locally in the background. I'll report once it finishes.\n- Bash: {\"command\": \"tail -25 /tmp/rehearse.log | cut -c1-300; grep -nE '^#[0-9]+ DONE [0-9]{2,}' /tmp/rehearse.log; echo '- rehearse.sh finished, exit 0; nothing to change' >> .bot-notes.md; git status --sh\u2026\n- said: <!-- bot: {\"status\": \"done\", \"ci_local\": \"passed\", \"title\": \"Patch: while your bot plays online, Play no longer throws you into its match, and the menus say your bot is playing instead of offering Rejoin and Abandon\"} --> **The failing check passes locally and I changed nothing. The `db` failure wa\u2026"
-      },
       "interruptions": 0,
       "issue": 8982,
       "kind": "review",
