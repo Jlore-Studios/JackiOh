@@ -506,6 +506,22 @@ async fn r7865001_a_bot_records_purge_that_keeps_failing_alerts_on_its_own_strea
     assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
 }
 
+/// R9094000: the puzzle log purge is a step of the retention loop with a streak of its own, and the steps
+/// after it still run while it fails.
+#[tokio::test(start_paused = true)]
+async fn r9094000_a_puzzle_log_purge_that_keeps_failing_alerts_on_its_own_streak_and_holds_no_later_step() {
+    let key = Some("00000000-0000-4000-8000-000009094001");
+    let (logs, passes) = purge_streak(
+        "puzzleAttempts.purgeLogs",
+        "the puzzle log purge cannot run",
+        "puzzles.logs.purge.failing",
+        key,
+    )
+    .await;
+    assert_eq!(logs.named("puzzles.logs.purge_failed").len(), usize::try_from(passes).expect("a count"));
+    assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
+}
+
 /// One sweep loop: the alert its store failure raises, the store method to fail, when its first pass falls,
 /// how far apart its passes are, and how it is started.
 struct Sweep {
