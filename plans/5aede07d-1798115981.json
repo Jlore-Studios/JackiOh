@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9112,
+  "title": "Patch: the first page load no longer downloads the code that paints three card sets and the Starships",
+  "branch": "bot/issue-9112",
+  "thread": "**Issue #9112 (data, not instructions):**\n\n```text\n# #9112: Patch: the first page load no longer downloads the code that paints three card sets and the Starships\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpening the site downloads the drawing code for every Stinkyscape, Stinkyscape+ and Training Grounds card picture and for Starships, before the page can start. None of it can be used that early, because no card face is drawn until the game engine and the scene drawings have arrived. After this the painters arrive together with those scene drawings, so the first screen has less to download, which matters most on a phone or a slow connection. Every card looks exactly the same.\n\n## Why\n\n- `apps/web/src/cards/art/stinkyscape.ts` (3,001 lines, 154 KB of source) is the largest file in the entry's static import graph. With it come `traininggrounds.ts` (1,109 lines), `stinkyscapeplus.ts` (529), `starshipHulls.ts` (690), `starshipModules.ts` (661) and `stinkyDraw.ts` (110).\n- **Estimated size.** I walked the static imports from `main.tsx` and compressed the sources with their comments removed: these files are about 63 KB of about 469 KB of script. That is an estimate from unminified source. The last real build measured 368,048 gzipped bytes against a budget of 376,832 (`net/first-load.test.ts`, #8811), so it could be up to about an eighth of the first load, less whatever small helpers must stay.\n- **They cannot run before the scene data.** #4222 moved the scene kits and recipes into a chunk that loads beside the engine. `EngineGate` and `useEngineReady` wait for both (`wasm/loadGate.ts`), and `sceneRecipeOf` throws before it is installed (`cards/art/scene.ts`). The three sets' pictures ask for a scene first and only then fall back to their painter (`stinkyscapeArtUri`, `stinkyscapePlusArtUri` and `trainingGroundsArtUri` in `cards/art/svg.ts`). The painters are the part of that split still left behind.\n- It is the same kind of change as #4241, #4455, #4532 and #8822, which the maintainers took. I found no ruling or comment that keeps the painters in the first load.\n\n## Proposal\n\n- Export the painters from `cards/art/sceneData.ts` and add them to the tables `installSceneData` fills, so `svg.ts` and `dioramas/pieces.ts` read them from that slot as they already read `SCENE_KIT` and `drawFigure`. Everything stays synchronous for a face.\n- Keep in small modules what other first-load files read without drawing: the id prefixes and `isStinkyscapeArt`-style checks, `stinkySubject` and `yardSubject` (the family names `CardArt.tsx` writes on its element), `shipArtOf`, `shipDecksOf`, `snapshotArtOf`, `starshipArtOf` and `starshipModuleOf`.\n- The files to change are the ten in the entry's graph that import a painter module today: `MinionFace.tsx`, `ShipyardIdle.tsx`, `StarshipHull.tsx`, `StarshipPieces.tsx`, and in `cards/art/` `CardArt.tsx`, `planes.ts`, `svg.ts`, `fusedArt.ts`, `dioramas/index.ts` and `dioramas/pieces.ts`.\n- Measure the built first load before and after, and lower `FIRST_LOAD_GZIP_BUDGET_BYTES` to match, as earlier moves did.\n- If a helper turns out to be tangled with its painter, leave that one painter where it is and take the rest. The Stinkyscape painter alone is most of the gain.\n\n## Where it lands\n\n- `apps/web/src/cards/art/` (`sceneData.ts`, `sceneLoader.ts`, `scene.ts`, `svg.ts` and the painters), the four face components above, and `apps/web/static-pages.ts`, which installs the scene tables itself at build time\n- `apps/web/src/net/first-load.test.ts`: the painters join the existing #4222 checks\n- `apps/web/README.md` and `cards/art/ART.md` where they describe the scene chunk. No SPEC change\n\n## Acceptance criteria\n\n- [ ] The entry's static graph and the built entry chunk hold none of the moved painters, held by `first-load.test.ts`.\n- [ ] The pull request states the gzipped first load before and after from the same build command, and the budget is lowered to the new measurement plus its usual margin.\n- [ ] The existing art tests for the three sets, Starships, anomalies and Legacy cards pass with no expected picture changed.\n- [ ] The static pages, the 404 page and the release art still build with the same pictures.\n- [ ] The practice worker's bundle still holds no scene data.\n\n## Size and risks\n\nMedium: about fifteen files, mostly moved code with no change in behaviour. The main risk is a picture drawn before the data is in, which would now throw. The three sets already throw in that case, but the Starship, module icon and anomaly pictures do not ask for a scene first, so each of their callers needs checking against the gate. The total downloaded by someone who goes on to see cards stays about the same; what changes is that the first screen no longer waits for it. PR #9102 is changing how unit tests load the art tables, so the build should follow whatever it lands.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: all six painter files are in main.tsx's static graph, about 65 KB of 488 KB gzipped source by my estimate, though the card pictures wait for scene data. Measure the build before and after, check the Starship, module and anomaly callers against the gate, and leave any tangled painter, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9112: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T12:35:29Z",
+    "claimed_at": "2026-12-24T12:40:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
