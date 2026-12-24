@@ -38849,6 +38849,25 @@
         "why": "Line 5 (Big): about 37 files change, tests included, which is close enough to 40 to be torn, and torn goes to hard; lines 1-4 do not apply"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9102,
+          9101,
+          9095,
+          9087,
+          9072,
+          9046
+        ],
+        "building": [],
+        "ends": "2026-12-24T14:54:06Z",
+        "paths": [
+          "apps/web/src/test/lazyTables.ts",
+          "apps/web/src/cards/art/scene.test.ts",
+          "apps/web/README.md",
+          "apps/web/src/net/first-load.test.ts"
+        ],
+        "since": "2026-12-24T12:54:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T12:48:15Z",
