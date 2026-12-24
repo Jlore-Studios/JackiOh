@@ -35318,6 +35318,21 @@
         "why": "No hard line holds: only web test support, one test-only hook in apps/web/src/wasm/index.ts and docs change, about 7 to 17 files, with no engine rules, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9053,
+          9048,
+          9046,
+          9011
+        ],
+        "building": [],
+        "ends": "2026-12-24T08:00:43Z",
+        "paths": [
+          "apps/web/README.md",
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-24T06:00:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T02:52:57Z",
