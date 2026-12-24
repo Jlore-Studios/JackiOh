@@ -35352,6 +35352,7 @@
     "9030": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-24T02:38:52Z",
         "difficulty": "medium",
