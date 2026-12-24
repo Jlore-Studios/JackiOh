@@ -1,7 +1,7 @@
 {
   "title": "The Radiant pass",
   "sources": "#8853",
-  "notes": "The owner's issue #8853. A Radiant effect aims at 2.5 times its base and no amount is over 3 times it (R8853000), with an amount that lands more than once a use counted by its whole (R8853001). One flavor number is exempt, Devil's Pact's 666, and nine cards keep the numbers an owner's balance issue set by name, both listed in docs/radiant-audit.md with their reasons. Thirteen Infinite Assault cards change too and are not claimed, since no snapshot holds a single-player set (R1420). Replays from before keep the scripts they ran (R767000).",
+  "notes": "The owner's issue #8853. A Radiant effect aims at 2.5 times its base and no amount is over 3 times it (R8853000), with an amount that lands more than once a use counted by its whole (R8853001). One flavor number is exempt, Devil's Pact's 666, and nine cards keep the numbers an owner's balance issue set by name, both listed in docs/radiant-audit.md with their reasons. Thirteen Infinite Assault cards change too and are not claimed, since no snapshot holds a single-player set (R1420). Replays from before keep the scripts they ran (R767000). The cards under plays print nothing new: Ball Knower and KY's Archive offer past versions, and each changed card has one more of them, and the rest made, held or fused one of the changed cards in the games classify replays.",
   "player": {
     "title": "Radiant cards brought to one standard",
     "new": [],
@@ -86,5 +86,27 @@
     "vainglorious-150",
     "vainglorious-170",
     "vainglorious-194"
+  ],
+  "plays": [
+    "core-028",
+    "core-029",
+    "core-095",
+    "stinkyscape-059",
+    "stinkyscape-115",
+    "stinkyscape-161",
+    "stinkyscape-t-dormant-starship",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-053",
+    "stinkyscapeplus-124",
+    "stinkyscapeplus-t-the-enigmata",
+    "traininggrounds-027",
+    "felinorsvshumans-113",
+    "vainglorious-054",
+    "vainglorious-087",
+    "vainglorious-154",
+    "vainglorious-217",
+    "stinkyscapeplusplus-002",
+    "stinkyscapeplusplus-025",
+    "stinkyscapeplusplus-026"
   ]
 }
