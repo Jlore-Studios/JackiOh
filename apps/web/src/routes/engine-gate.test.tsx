@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { inviteTestid, landingFanCardTestid, landingTestid, loginTestid, resetTestid, shellTestid } from "../auth/testids.ts";
+import { dailyTestid } from "../daily/testids.ts";
 import { testid } from "../game/contract.ts";
 import { WORKSHOP } from "../game/deckbuilder/testids.ts";
 import { decksResponse } from "../game/deckbuilder/testkit.ts";
@@ -436,6 +437,34 @@ describe("#778 a screen that calls the engine", () => {
     // The gate is still checking the account: the download did not wait for it.
     expect(screen.getByTestId(shellTestid.loading)).toBeTruthy();
     expect(screen.queryByTestId(shellTestid.engineLoading)).toBeNull();
+  });
+
+  it("#8852 /daily/:id asks for its game while the engine's module is still loading, and draws that answer", async () => {
+    signIn();
+    serveAs("active");
+    const stubbed = globalThis.fetch;
+    const reads = vi.fn();
+    const game = {
+      expired: true, matchId: "g-1", mode: "random", perMoveDays: 3, seat: "p1", opponent: { profileId: "o-1", username: "Opp#7" },
+      portraits: { me: "vanilla", them: "vanilla" }, turn: 12, life: { me: 7, them: 0 }, hasMove: false, theirMove: false, deadline: null,
+      over: true, result: { outcome: "win", reason: "concede" }, endedAt: 0, createdAt: 0,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: Request | string | URL, init?: RequestInit) => {
+        if (!String(input).endsWith("/api/daily/games/g-1")) return stubbed(input, init);
+        reads();
+        return Promise.resolve(jsonResponse(200, game));
+      }),
+    );
+    at("/daily/g-1");
+    render(<App />);
+
+    expect(await screen.findByTestId(shellTestid.engineLoading, undefined, SLOW)).toBeTruthy();
+    expect(reads).toHaveBeenCalledTimes(1);
+    await arrive();
+    expect(await screen.findByTestId(dailyTestid.expired, undefined, SLOW)).toBeTruthy();
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 
   it("R6058000 /practice asks for its own code while the engine's module is still loading", async () => {

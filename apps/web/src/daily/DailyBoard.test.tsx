@@ -170,6 +170,77 @@ describe("#3727 a daily game's board", () => {
     expect(first?.nonce).not.toBe(second?.nonce);
   });
 
+  describe("R8852001 an action taken while one is out", () => {
+    const [FIRST, SECOND] = ["u1", "u2"] as const;
+    const attack = (attacker: string): ActionBody => ({ type: "attack", attackerId: attacker, targetId: "e1" });
+    const field = (seq: number, legal: ActionBody[]): DailyGame =>
+      dailyGame({
+        seq,
+        legal: [...legal, END_TURN, CONCEDE],
+        view: baseView({
+          you: emptySide("p1", { units: [unit("p1", { instanceId: FIRST, defId: "core-066" }), unit("p1", { instanceId: SECOND, defId: "core-066" }), null, null, null] }),
+          opponent: emptySide("p2", { hand: { count: 3 }, units: [unit("p2", { instanceId: "e1", defId: "core-055" }), null, null, null, null] }),
+        }),
+      });
+    const sent = (server: ReturnType<typeof serve>): { after: number; action: ActionBody }[] =>
+      server.to("POST", "/api/daily/games/g-1/actions").map((call) => call.body as { after: number; action: ActionBody });
+    const strike = (attacker: string): void => {
+      fireEvent.click(screen.getByTestId(`card-${attacker}`));
+      fireEvent.click(screen.getByTestId("card-e1"));
+    };
+
+    async function board(answers: DailyGame[]): Promise<{ server: ReturnType<typeof serve>; answer: () => void }> {
+      const held: ((reply: Reply) => void)[] = [];
+      const server = serve(
+        () => field(7, [attack(FIRST), attack(SECOND)]),
+        (call) => (call.method === "POST" ? new Promise<Reply>((resolve) => held.push(resolve)) : undefined),
+      );
+      render(<DailyBoard matchId="g-1" />);
+      await screen.findByTestId("end-turn", undefined, SLOW);
+      return {
+        server,
+        answer: () => {
+          held.shift()?.({ status: 200, body: answers.shift() });
+        },
+      };
+    }
+
+    it("R8852001 goes after the answer, on the answer's seq, in the order taken", async () => {
+      const { server, answer } = await board([field(8, [attack(SECOND)]), field(9, [])]);
+      strike(FIRST);
+      await waitFor(() => { expect(sent(server)).toHaveLength(1); }, SLOW);
+      strike(SECOND);
+      fireEvent.click(screen.getByTestId("end-turn"));
+      expect(sent(server)).toHaveLength(1);
+      answer();
+      await waitFor(() => { expect(sent(server)).toHaveLength(2); }, SLOW);
+      answer();
+      await waitFor(() => { expect(sent(server)).toHaveLength(3); }, SLOW);
+      expect(sent(server).map(({ after, action }) => ({ after, action }))).toEqual([
+        { after: 7, action: attack(FIRST) },
+        { after: 8, action: attack(SECOND) },
+        { after: 9, action: END_TURN },
+      ]);
+    });
+
+    it("R8852001 is dropped, with all behind it, when the answer no longer lists it, and a second press of the same counts once", async () => {
+      const { server, answer } = await board([field(8, [])]);
+      strike(FIRST);
+      await waitFor(() => { expect(sent(server)).toHaveLength(1); }, SLOW);
+      strike(FIRST);
+      strike(SECOND);
+      fireEvent.click(screen.getByTestId("end-turn"));
+      await act(async () => {
+        answer();
+        await flush();
+      });
+      await settle();
+      expect(sent(server)).toHaveLength(1);
+      strike(FIRST);
+      expect(sent(server)).toHaveLength(1);
+    });
+  });
+
   it("#3727 End turn automatically waits for the player's move: none is sent while the opponent holds it", async () => {
     // Off here and on in the engine, so the board's Game wants to send it at once.
     writeSettings({ autoEndTurn: false });

@@ -7,12 +7,13 @@
 // are ⋯'s menu rows (`MatchMenu.tsx`). A hovered or selected hand card rings the cards its preview names (#991, SPEC §10.10).
 // R1297000: the viewer's half wears the wearer's playmat and backdrop. R1834004: an online board's other half wears its seat's frozen loadout (`loadouts`, game/wearer.ts).
 
-import { useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
 import type { CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
 
 import { animTestid } from "./animations.ts";
-import Card, { cx, isLegal, isSelected, legalAttr, type Pops } from "./Card.tsx";
+import { changedAnimating, changedHighlight, sameButFor } from "./boardSlices.ts";
+import Card, { cx, isLegal, isSelected, legalAttr, sameData, type Pops } from "./Card.tsx";
 import { blackHoleCount, laneMarkOf } from "./geometry.ts";
 import { CatalogContext, MatchCardsProvider, type CardLookup } from "./catalog.ts";
 import { pileCountWord, pileLabelWord } from "./countWords.ts";
@@ -55,7 +56,7 @@ import { SettingsButton, useSetting } from "../settings/index.ts";
 import AudioToggle from "../audio/AudioToggle.tsx";
 import { getAudioEngine } from "../audio/engine.ts";
 import { FriendsButton } from "../together/FriendsButton.tsx";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { turnWords } from "./turnWords.ts";
 import { formatClock } from "./Clock.tsx";
 import { BadgeBubble } from "./badgeBubble.tsx";
@@ -502,20 +503,7 @@ function Pile({
   );
 }
 
-function Seat({
-  view,
-  side,
-  highlight,
-  animating,
-  onClick,
-  onControl,
-  pops,
-  notices,
-  emotes,
-  portraits,
-  aside,
-  heroLabel,
-}: {
+type SeatProps = {
   view: PlayerView;
   side: Side;
   highlight: Highlight;
@@ -531,7 +519,24 @@ function Seat({
   aside?: ReactNode;
   /** The opponent hero's seat label (a practice game's `AI · Easy`); drawn only on the opponent's seat. */
   heroLabel?: string;
-}): ReactElement {
+};
+
+function SeatPlate({
+  view,
+  side,
+  highlight,
+  animating,
+  onClick,
+  onControl,
+  pops,
+  notices,
+  emotes,
+  portraits,
+  aside,
+  heroLabel,
+}: SeatProps): ReactElement {
+  // A seat keeps what it drew over another region's change (`sameSeatProps`), so it listens for the language itself (R711000).
+  useLocale();
   const seat = sideView(view, side);
   // R1297000: the viewer's deck wears their card back; R1834004: the other seat's its loadout's, else
   // the default. A default back adds no attribute, so a board wearing nothing is the board it was before.
@@ -628,6 +633,42 @@ function Seat({
   );
 }
 
+const SEAT_SLICED: ReadonlySet<string> = new Set(["highlight", "animating", "pops", "notices"] satisfies (keyof SeatProps)[]);
+
+const CARD_PREFIX = testid.card("");
+/** What the testids of the other regions start with: the zones, the cards' own controls, the hand cards and the control bar. */
+const OTHER_REGIONS: readonly string[] = [
+  "zone-",
+  testid.switchPosition(""),
+  testid.activate(""),
+  testid.handCard(""),
+  testid.endTurn,
+  testid.offerDraw,
+  testid.concede,
+];
+
+/**
+ * #8852: whether a seat would draw what it drew. It draws its hero, tray, mana and piles, and any card resolving over it, so a
+ * change counts unless it is only at elements known to be another region's (`OTHER_REGIONS`), or at a card on the field that
+ * is neither this seat's resolving card nor its Heroic Power (whose button flashes with its card).
+ */
+export function sameSeatProps(prev: Readonly<SeatProps>, next: Readonly<SeatProps>): boolean {
+  if (!sameButFor(prev, next, SEAT_SLICED)) return false;
+  const { view, side } = next;
+  if (!sameData(prev.pops.get(testid.hero(side)), next.pops.get(testid.hero(side)))) return false;
+  if (!sameData(prev.notices.pile.get(side), next.notices.pile.get(side))) return false;
+  const lit = changedHighlight(prev.highlight, next.highlight);
+  if (lit === null) return false;
+  const changed = [...changedAnimating(prev.animating, next.animating), ...lit];
+  if (changed.length === 0) return true;
+  const seat = sideView(view, side);
+  const { power, powers = [] } = seat.hero;
+  const own = new Set([...(seat.resolving ?? []), ...powers, ...(power === null ? [] : [power])].map((card) => testid.card(card.instanceId)));
+  return changed.every((id) => (id.startsWith(CARD_PREFIX) ? !own.has(id) : OTHER_REGIONS.some((prefix) => id.startsWith(prefix))));
+}
+
+const Seat = memo(SeatPlate, sameSeatProps);
+
 function ControlButton({
   control,
   testId,
@@ -723,9 +764,11 @@ export default function Board({
   const awakenings = awakeningsFrom(view, animating, animated);
   // R318: fatigue and a full library on a library pile, a full hand over a hand, as the pops are.
   const notices = noticesFrom(view, animating, animated);
-  const burnNotice = (side: Side): ReactElement => (
-    <BurnNotice key={notices.burn.get(side)?.entry} notice={notices.burn.get(side)} side={side} view={view} />
-  );
+  // Absent with nothing burned, so a step that burns nothing leaves the hand's props as they were (Hand.tsx, `sameHandProps`).
+  const burnNotice = (side: Side): ReactElement | undefined => {
+    const notice = notices.burn.get(side);
+    return notice === undefined ? undefined : <BurnNotice key={notice.entry} notice={notice} side={side} view={view} />;
+  };
   const yourHand: CardView[] | { count: number } = view.you.hand;
   const dragToPlay = useSetting("dragToPlay");
   const confirmEndTurn = useSetting("confirmEndTurn");

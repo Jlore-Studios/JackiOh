@@ -40,7 +40,7 @@ import { rankCaption } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { loginPath, navigate, paths, useSearch } from "../net/navigate.ts";
+import { loginPath, navigate, paths, replayPath, useSearch } from "../net/navigate.ts";
 import {
   clearSession,
   forgetPendingAddresses,
@@ -673,7 +673,7 @@ function MatchHistory({
                 </span>
               </span>
               {why === null ? (
-                <a className="button-secondary" href={paths.replays} onClick={followInApp(paths.replays)}>
+                <a className="button-secondary" href={replayPath(row.matchId)} onClick={followInApp(replayPath(row.matchId))}>
                   {t("Watch the replay")}
                 </a>
               ) : (

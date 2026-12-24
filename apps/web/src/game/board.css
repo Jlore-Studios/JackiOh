@@ -1251,7 +1251,16 @@ button.modifier-badge[data-open="true"] {
    past that the lanes stay centered. A card's width follows its row through `aspect-ratio`. A
    phone keeps fixed equal rows: its backrow is already at the 44 px touch floor. */
 @media (min-width: 761px) and (min-height: 501px) {
+  /* #8852: the field and its row of lanes state their minimum height, as an upright phone's do (#3633, below).
+     Left to Blink, every layout that reached a lane laid all five out twice, at the rows' floor and at their share, and each
+     field card is a size container: both passes restyled every card on the board, eight times the work of the change itself. */
   .field {
+    --lane-row-min: var(--card-h);
+    --lanes-min: calc(4 * var(--lane-row-min) + 3 * var(--gap));
+
+    box-sizing: content-box;
+    min-height: var(--lanes-min);
+    grid-template-rows: minmax(var(--lanes-min), 1fr);
     align-content: stretch;
   }
 
@@ -1262,7 +1271,7 @@ button.modifier-badge[data-open="true"] {
     align-self: center;
     height: 100%;
     max-height: calc(var(--row-max) * 4 + var(--gap) * 3);
-    grid-template-rows: repeat(4, minmax(var(--card-h), 1fr));
+    grid-template-rows: repeat(4, minmax(var(--lane-row-min), 1fr));
     /* Not a container here: a desktop's `--card-h` comes off the board's width (`cqw`), which a
        container lane would answer in the board's place for every card inside it. */
     container-type: normal;

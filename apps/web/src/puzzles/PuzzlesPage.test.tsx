@@ -1,7 +1,7 @@
 // #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
 // and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move.
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
@@ -57,7 +57,7 @@ const slot = (tier: "easy" | "medium" | "hard", state = "unattempted", made = tr
 });
 
 /** The routes a test names, over an account's usual answers. */
-function serve(own: Partial<Record<string, (call: Call) => Reply | undefined>> = {}): StubServer {
+function serve(own: Partial<Record<string, (call: Call) => Reply | Promise<Reply> | undefined>> = {}): StubServer {
   let served = 0;
   return stubServer((call) => {
     const mine = own[`${call.method} ${call.path}`]?.(call);
@@ -377,3 +377,164 @@ describe("the Daily puzzle", () => {
     });
   });
 });
+
+/** A one-move solution: the scripted host ends the game on it, as it does on a Submit. */
+const LINE = [{ type: "endTurn", playerId: "p1", nonce: "h0" }];
+
+const solutionOf = (puzzleId: string): Reply => ({ status: 200, body: { puzzleId, log: LINE, finalHash: "h" } });
+
+/** A solution route that answers only when the test does, one resolver a request. */
+function heldSolution(): { route: () => Promise<Reply>; asked: ((reply: Reply) => void)[] } {
+  const asked: ((reply: Reply) => void)[] = [];
+  return {
+    asked,
+    route: () =>
+      new Promise<Reply>((resolve) => {
+        asked.push(resolve);
+      }),
+  };
+}
+
+/** Past the result's own 0 ms wait, so a result that is not there was not merely not there yet. */
+const pastTheResultTimer = (): Promise<void> => settle({ macrotasks: HISTORY_TURNS });
+
+async function tryAgain(): Promise<void> {
+  fireEvent.click(screen.getByTestId(puzzlesTestid.again));
+  await waitFor(() => {
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+  });
+}
+
+describe("a puzzle's result", () => {
+  it("R8360003 a solution that did not load says so inside the result, and is asked for again", async () => {
+    const solution = heldSolution();
+    const server = serve({ "GET /api/puzzles/next-1/solution": solution.route });
+    open("/puzzles/infinite");
+    const result = await submit();
+    const button = await screen.findByTestId(puzzlesTestid.solution);
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(solution.asked).toHaveLength(1);
+    });
+    solution.asked[0]?.(refusal(500, "internal", "down"));
+    expect(await within(result).findByRole("alert")).toHaveTextContent("The solution didn't load");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(within(result).queryByRole("alert"), "asking again drops the last failure").toBeNull();
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/next-1/solution")).toHaveLength(2);
+    });
+    solution.asked[1]?.(solutionOf("next-1"));
+    expect(await screen.findByTestId(puzzlesTestid.solutionStep)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("R8360003 one press asks for the solution once, and the button waits for the answer", async () => {
+    const solution = heldSolution();
+    const server = serve({ "GET /api/puzzles/next-1/solution": solution.route });
+    open("/puzzles/infinite");
+    await submit();
+    const button = await screen.findByTestId(puzzlesTestid.solution);
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await pastTheResultTimer();
+    expect(server.to("GET", "/api/puzzles/next-1/solution")).toHaveLength(1);
+    solution.asked[0]?.(solutionOf("next-1"));
+    expect(await screen.findByTestId(puzzlesTestid.solutionStep)).toBeInTheDocument();
+  });
+
+  it("R8360003 a solution's failure stays with its puzzle", async () => {
+    const solution = heldSolution();
+    serve({ "GET /api/puzzles/next-1/solution": solution.route });
+    const host = open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solution));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1", "next-2"]);
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    });
+    const result = await submit();
+    const button = await screen.findByTestId(puzzlesTestid.solution);
+    expect(button, "the last puzzle's request does not hold this one's").toBeEnabled();
+    solution.asked[0]?.(refusal(500, "internal", "down"));
+    await pastTheResultTimer();
+    expect(within(result).queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(button).toBeEnabled();
+  });
+
+  it("R8360001 a second try's result waits for its own report", async () => {
+    let tries = 0;
+    serve({
+      "POST /api/puzzles/attempts": () => {
+        tries += 1;
+        return { status: 200, body: tries === 1 ? answered({ verdict: { solved: false, reason: "judged" }, counted: false }) : answered() };
+      },
+    });
+    const host = open("/puzzles/infinite", puzzleHost([false, true]));
+    expect(await submit()).toHaveAttribute("data-solved", "false");
+    await tryAgain();
+    const release = host.hold("puzzleReport");
+    const drawn: (string | null)[] = [];
+    const watch = new MutationObserver(() => {
+      const result = screen.queryByTestId(puzzlesTestid.result);
+      if (result !== null) drawn.push(result.getAttribute("data-solved"));
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    await waitFor(() => {
+      expect(host.count("puzzleReport")).toBe(2);
+    });
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result), "no result on the last try's verdict").toBeNull();
+    release();
+    expect(await screen.findByTestId(puzzlesTestid.result)).toHaveAttribute("data-solved", "true");
+    watch.disconnect();
+    expect(new Set(drawn)).toEqual(new Set(["true"]));
+  });
+
+  it("R8360003 Play it yourself opens no result while the reset is out, and sends no try", async () => {
+    const server = serve({ "GET /api/puzzles/next-1/solution": () => solutionOf("next-1") });
+    const host = open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solution));
+    const step = await screen.findByTestId(puzzlesTestid.solutionStep);
+    const before = host.acts().length;
+    fireEvent.click(step);
+    await waitFor(() => {
+      expect(host.acts().slice(before)).toEqual([{ type: "endTurn" }]);
+    });
+    // The solution's finished board settles while it is still the solution's.
+    await pastTheResultTimer();
+    await pastTheResultTimer();
+    const release = host.hold("reset");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.solutionDone));
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    release();
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+  });
+
+  it("R8360001 a report that failed leaves the board's notice and no result", async () => {
+    const server = serve();
+    const host = open("/puzzles/infinite", puzzleHost([false]));
+    await submit();
+    await tryAgain();
+    host.failNext("puzzleReport", "the judge stopped");
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The puzzle's result could not be read: the judge stopped");
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+  });
+});
+

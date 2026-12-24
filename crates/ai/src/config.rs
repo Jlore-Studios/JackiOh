@@ -1733,6 +1733,9 @@ pub struct EvalWeights {
     /// worth on that card in hand (`evaluate::library_marks_worth`). Below 1, since a deck card may never be
     /// drawn. Only a card that differs from its `knownAs` record counts, and the enemy's library is never read.
     pub library_marks: f64,
+    /// R9090000: the share of what a card the searched line shuffled into the deciding seat's own library is
+    /// worth, times the chance it is drawn, that it counts (`evaluate::library_created_worth`).
+    pub library_created: f64,
     /// Per crystal left at the end of the seat's own turn (terminal only).
     pub unspent_mana: f64,
     /// R3695000: per crystal of a passed line's Float that a "Float reduces cost" card in the seat's own
@@ -2072,6 +2075,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // Kethspiracy's Radiant face write such marks. Its scenes cast Breeding on all 6 seeds at 0.5 and 0.9,
     // on 2 at 0.25 and none at 0; screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     library_marks: 0.5,
+    // R9090000 (issue #9090): the smallest of 0.25, 0.5 and 0.75 that passes every library_created scene; the
+    // forced S+ #24 screen +1.1 points (-4.4 to +6.5), 7 decided (4-3) vs control 04af3ca1c: inconclusive.
+    library_created: 0.5,
     unspent_mana: 0.8,
     // R3695000: a crystal Floated toward a Float-discount card still above the crystals counts as one left
     // unspent does, the least #3695 allows: on it the line nets the card's `hand_cost_delta` and no more.
@@ -2144,6 +2150,12 @@ const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 const _: () = assert!(AI_EVAL.max_mana_upkeep >= 0.0);
 const _: () = assert!(AI_EVAL.lasting_max_mana >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
+const _: () = assert!(AI_EVAL.library_created >= 0.0 && AI_EVAL.library_created < 1.0);
+
+/// R9090000: the cards whose draw only harms the one who draws them, worth 0 shuffled into the seat's own
+/// library: core #90.1 Super-Virus, Meditative #28.1 Ancient Curse and Classic+ #26 Tommy Tempo, whose draw
+/// ends the turn.
+pub const AI_HARMFUL_DRAWS: &[&str] = &["core-090-1", "meditative-028-1", "classicplus-026"];
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
 /// the Radiant Husk's 40% gives a full Unit two, and a lower cap, or a cap of 0, counts at most one more.
@@ -3014,6 +3026,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     library_card: 0.1,
     library_comfort: 10.0,
     library_marks: 0.0,
+    library_created: 0.0,
     unspent_mana: 0.8,
     float_discount: 0.0,
     owed_mana: 0.0,
@@ -3700,6 +3713,7 @@ mod tests {
             library_card,
             library_comfort,
             library_marks,
+            library_created,
             unspent_mana,
             float_discount,
             owed_mana,
@@ -3811,6 +3825,7 @@ mod tests {
         assert_eq!(library_card, 0.1, "library_card");
         assert_eq!(library_comfort, 10.0, "library_comfort");
         assert_eq!(library_marks, 0.0, "library_marks");
+        assert_eq!(library_created, 0.0, "library_created");
         assert_eq!(unspent_mana, 0.8, "unspent_mana");
         assert_eq!(float_discount, 0.0, "float_discount");
         assert_eq!(owed_mana, 0.0, "owed_mana");

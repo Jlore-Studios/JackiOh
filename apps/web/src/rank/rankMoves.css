@@ -1,0 +1,91 @@
+/* The result panel's rank moves (RankMoves.tsx, R2388000), imported by it only.
+ *
+ * The panel is centered on the screen and as wide as its widest content, and its room for the moves is
+ * kept before the record lands (RankMoves.tsx, `waiting`). So the block's size must not depend on the
+ * ranks in it, or every button would move when they arrive:
+ *
+ * - it fills the panel's width and gives it none (`contain: inline-size`), so a longer caption never
+ *   widens the panel;
+ * - every line is one line that gives way by ellipsis, so none ever wraps to two. On a phone held
+ *   upright the caption takes a line of its own, at every rank.
+ */
+
+.rank-moves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: stretch;
+  gap: var(--space-3);
+  min-width: 0;
+  contain: inline-size;
+}
+
+.rank-moves[data-waiting="true"] {
+  visibility: hidden;
+}
+
+.rank-move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text);
+}
+
+/* The opponent's is the quieter of the two: the small crest, and small dim words. */
+.rank-move[data-you="false"] {
+  color: var(--text-dim);
+  font-size: var(--type-sm-em);
+}
+
+.rank-move__name,
+.rank-move__row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.rank-move__who {
+  min-width: 0;
+}
+
+/* The name's tap target (BadgeBubble) and the name in it shrink with the line (username.css cuts it). */
+.rank-move__who > * {
+  display: block;
+  min-width: 0;
+}
+
+.rank-move__who .username {
+  max-width: 100%;
+}
+
+.rank-move__you {
+  flex: none;
+  white-space: pre;
+}
+
+.rank-move__row {
+  gap: var(--space-3);
+}
+
+.rank-move__crests {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rank-move__caption {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 600px) {
+  .rank-move__row {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+}

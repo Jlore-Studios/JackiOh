@@ -198,6 +198,8 @@ export type GameProps = {
   forecast?: CombatForecast;
   /** The route's ways on from a finished game, drawn in the result panel (Result.tsx). */
   resultActions?: ReactNode;
+  /** The route's news of a finished game, drawn in the result panel under the reason (Result.tsx). */
+  resultUnderReason?: ReactNode;
   /** `chip` when the route draws its own result dialog (practice); `panel` otherwise. */
   resultForm?: ResultForm;
   /** The opponent hero's seat label, drawn over the default `Opponent` (a practice game's `AI · Easy`). */
@@ -339,6 +341,7 @@ export default function Game({
   error,
   forecast,
   resultActions,
+  resultUnderReason,
   resultForm = "panel",
   enemyLabel,
   controlExtras,
@@ -1044,6 +1047,13 @@ export default function Game({
     return withLanded(shown, landed);
   }, [shown, inFlight]);
 
+  // #8852: a seat draws again only for a prop that changed, and the route's `emotes` is one object while its shows and mutes
+  // come and go, so `heroEmotes` is a new function whenever either does.
+  const p1Show = emotes?.visible("p1") ?? null;
+  const p2Show = emotes?.visible("p2") ?? null;
+  const p1Muted = emotes?.muted("p1") === true;
+  const p2Muted = emotes?.muted("p2") === true;
+
   /**
    * One hero's emote surface (R643–R644). The picker opens only on your own portrait and only while
    * nothing is being targeted: `onPortrait` is the click Hero took when its hero was NOT legal.
@@ -1056,10 +1066,10 @@ export default function Game({
         portrait: emotes.portraitOf(player),
         // R1343: the menu offers the viewer's own hand, the eight the session will send.
         hand: emotes.handOf(shown.viewer),
-        show: emotes.visible(player),
+        show: player === "p1" ? p1Show : p2Show,
         menu: emoteMenu?.side === side ? (side === "you" ? "emotes" : "mute") : null,
         inspect: emoteMenu?.side === side && emoteMenu.place === "inspect",
-        muted: emotes.muted(player),
+        muted: player === "p1" ? p1Muted : p2Muted,
         gate: () => emotes.gate(shown.viewer),
         canSend: emotes.canSend ?? true,
         onPortrait: () => {
@@ -1077,7 +1087,7 @@ export default function Game({
         onCloseMenu: () => setEmoteMenu(null),
       };
     },
-    [emotes, emoteMenu, shown, interaction],
+    [emotes, emoteMenu, shown, interaction, p1Show, p2Show, p1Muted, p2Muted],
   );
 
   // The newest turn event the burst has reached: the banner must not fall back to the held-back
@@ -1294,6 +1304,7 @@ export default function Game({
             viewer={shown.viewer}
             form={resultForm}
             actions={resultActions}
+            underReason={resultUnderReason}
             reasonText={resultReason}
             animating={animating.get(testid.result)}
             theirHand={theirHandOf(shown)}

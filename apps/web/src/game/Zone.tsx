@@ -1,7 +1,7 @@
 // Field zone view (SPEC §3; BUILD M5-T1). Play legality comes from the engine's `legalActions`.
 // DragLayer hit-tests zones by testid; no drag handler belongs here.
 
-import { useContext, useMemo, type ReactElement } from "react";
+import { memo, useContext, useMemo, type ReactElement } from "react";
 
 import type { PlayerView, Row } from "@jackioh/shared";
 
@@ -14,7 +14,9 @@ function flagAt(flags: { units: boolean[]; backrow: boolean[] } | undefined, row
 
 import Backrow from "./Backrow.tsx";
 import { BadgeBubble } from "./badgeBubble.tsx";
-import Card, { cx, isLegal, isSelected, legalAttr, type Pops } from "./Card.tsx";
+import { sameAnimatingAt, sameButFor, sameCardsAt, sameMembers } from "./boardSlices.ts";
+import Card, { cx, isLegal, isSelected, legalAttr, sameData, type Pops } from "./Card.tsx";
+import { sameHighlightAt } from "./cardHighlight.ts";
 import { CatalogContext, type CardLookup } from "./catalog.ts";
 import {
   NO_HIGHLIGHT,
@@ -71,7 +73,7 @@ function heldFor(
   return face === null ? t("Held for a Reborn Unit") : t("Held for {name} to return", { name: face.name });
 }
 
-export default function Zone(props: ZoneProps): ReactElement {
+function Zone(props: ZoneProps): ReactElement {
   const lookup = useContext(CatalogContext);
   const { view, side, row, lane } = props;
   const seat = sideView(view, side);
@@ -197,3 +199,37 @@ export default function Zone(props: ZoneProps): ReactElement {
     </div>
   );
 }
+
+/** The cards standing in the zone, each a `card-<id>` on the board: a unit, or a face-up card and the unit it is. */
+function cardsIn({ view, side, row, lane }: ZoneProps): string[] {
+  const seat = sideView(view, side);
+  if (row === "units") {
+    const unit = seat.units[laneIndex(lane)] ?? null;
+    return unit === null ? [] : [unit.instanceId];
+  }
+  const entry = seat.backrow[laneIndex(lane)] ?? null;
+  if (entry === null || entry.faceDown) return [];
+  const standing = entry.type === "Unit" ? (entry.unit ?? null) : null;
+  return standing === null ? [entry.instanceId] : [entry.instanceId, standing.instanceId];
+}
+
+const ZONE_SLICED: ReadonlySet<string> = new Set(["highlight", "animating", "pops"] satisfies (keyof ZoneProps)[]);
+
+/**
+ * #8852: whether a zone would draw what it drew: the runner, the highlight and the pops count only at its own testid and at
+ * its cards'. A selection counts whole, since a selected hand card's preview rings cards in any zone (`countedTestids`).
+ */
+export function sameZoneProps(prev: Readonly<ZoneProps>, next: Readonly<ZoneProps>): boolean {
+  if (!sameButFor(prev, next, ZONE_SLICED)) return false;
+  const zone = testid.zone(next.side, next.row, next.lane);
+  const cards = cardsIn(next);
+  return (
+    sameMembers((prev.highlight ?? NO_HIGHLIGHT).selected, (next.highlight ?? NO_HIGHLIGHT).selected) &&
+    sameAnimatingAt(prev.animating, next.animating, [zone]) &&
+    sameHighlightAt(prev.highlight, next.highlight, { testId: zone, instanceId: undefined }) &&
+    sameCardsAt(prev, next, cards, testid.card) &&
+    cards.every((id) => sameData(prev.pops?.get(testid.card(id)), next.pops?.get(testid.card(id))))
+  );
+}
+
+export default memo(Zone, sameZoneProps);
