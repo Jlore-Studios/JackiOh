@@ -36784,6 +36784,13 @@
     "9069": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T07:43:32Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule lines 1 and 3: the Immutable test is split out of layers.rs in crates/engine/src so the run and the web share it, and run_fold must keep accepting old logs that run_reduce now refuses"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
