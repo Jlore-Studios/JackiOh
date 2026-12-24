@@ -1,4 +1,5 @@
-//! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000, R8846004, R8905000).
+//! #23 Reoccurring Dream (SPEC §8.2, R60, R68, §5.1, R1748003, R4, R74, R77, R987, R1438, R767000, R8846004,
+//! R8905000, R8907000).
 //! The Radiant face restates the roll only, so it keeps the return (§8). The roll is one seeded draw
 //! (R60), rolled at the card's net luck (`lucky_on`) plus its controller's Luck (R987, R8905000); the kept
 //! scripts roll the face's fixed Lucky plus any given, less its Unlucky (R5414000, R6554000). The return
@@ -94,7 +95,7 @@ pub(crate) fn dream(declared: bool, unlucky: bool, net: bool) -> CardScripts {
             let lucky = lucky(ctx, 0, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx, declared, BASE_CHANCE);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![] }
+            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()
@@ -110,7 +111,7 @@ pub(crate) fn dream(declared: bool, unlucky: bool, net: bool) -> CardScripts {
             let lucky = lucky(ctx, RADIANT_LUCKY, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx, declared, RADIANT_CHANCE);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![] }
+            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()

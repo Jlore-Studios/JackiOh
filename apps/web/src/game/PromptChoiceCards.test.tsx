@@ -1,4 +1,4 @@
-// #2646: every choice of DISCOVER_OPTION_LIMIT options or fewer whose options name no card is a Discover
+// #2646: every choice of DISCOVER_OPTION_LIMIT options or fewer (R7962000: six) whose options name no card is a Discover
 // of choice cards (ChoiceCard.tsx): each option drawn as a card with art, its label for a name and what
 // it does as its text, and no cost, stats or card id. One test per picker the issue moves, each also
 // rendered with one option past the limit, where the picker keeps its list. R2646000: an engine
@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import { fillParams, type ActionBody, type ActivationView, type PendingOption, type PendingView, type PlayerView } from "@jackioh/shared";
+import { SHIPPED_SETS, fillParams, type ActionBody, type ActivationView, type PendingOption, type PendingView, type PlayerView } from "@jackioh/shared";
 
 import { CARD_SETTINGS_DEFAULTS, INSPECT_HOVER, INSPECT_SHEET, closeInspect, writeCardSettings } from "../cards/index.ts";
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
@@ -131,11 +131,23 @@ describe("#2646 route 2: a play's short choices are choice cards", () => {
     expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h1", modes: ["board"] });
     cleanup();
 
-    // #2757: Showdown's lanes are no list now, but lit on the board; Swear Loyalities' factions are one.
-    const factions = ["Vanguard Coalition", "ETHICS", "Golden Accord", "Pegasus", "Star-jumper Core"];
-    expect(factions).toHaveLength(OVER);
-    renderBuild(handView("stinkyscape-163"), playing(factions.map((mode): ActionBody => ({ type: "play", instanceId: "h1", modes: [mode] }))));
+    const many = Array.from({ length: OVER }, (_, at) => `o${String(at)}`);
+    renderBuild(handView("core-087"), playing(many.map((mode): ActionBody => ({ type: "play", instanceId: "h1", modes: [mode] }))));
     expectList("mode");
+  });
+
+  it("R7962000 Swear Loyalities' five factions are choice cards in MODE_TEXT's words", () => {
+    const factions = ["Vanguard Coalition", "ETHICS", "Golden Accord", "Pegasus", "Star-jumper Core"];
+    const onAction = renderBuild(handView("stinkyscape-163"), playing(factions.map((mode): ActionBody => ({ type: "play", instanceId: "h1", modes: [mode] }))));
+    expectCards("discover");
+    for (const mode of factions) {
+      const option = expectChoiceCard(mode);
+      expect(option.querySelector(".choice-card-name")?.textContent).toBe(MODE_TEXT["stinkyscape-163"]?.[mode]?.label);
+      expect(option.querySelector(".choice-card-text")?.textContent).toBe(MODE_TEXT["stinkyscape-163"]?.[mode]?.detail);
+    }
+    expect(screen.getByTestId("prompt-cards")).toHaveAttribute("data-per-row", "3");
+    fireEvent.click(screen.getByTestId("prompt-option-Pegasus"));
+    expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h1", modes: ["Pegasus"] });
   });
 
   it("#2646 a card's abilities (R1751000) are choice cards, and more abilities a list", () => {
@@ -252,7 +264,7 @@ describe("#2646 route 2: a play's short choices are choice cards", () => {
     // Equip or Stack is a yes or no: it never has more than two options, so it never reaches the list.
   });
 
-  it("#2646 how a card is played (R783004) is choice cards, and every way a list", () => {
+  it("#2646 R7962000 how a card is played (R783004) is choice cards, all five ways too", () => {
     const zone = { row: "backrow" as const, lane: 1 };
     const ways = ["endOfThisTurn", "startOfNextTurn", "endOfNextTurn", "cloaked"] as const;
     const short: ActionBody[] = [{ type: "play", instanceId: "h1", zone }, { type: "play", instanceId: "h1", zone, faceDown: "cloaked" }];
@@ -264,9 +276,11 @@ describe("#2646 route 2: a play's short choices are choice cards", () => {
     expect(onAction).toHaveBeenCalledWith(short[1]);
     cleanup();
 
+    // Five ways is within the limit, so how a card is played never reaches the list.
     renderBuild(handView("core-002"), playing([{ type: "play", instanceId: "h1", zone }, ...ways.map((faceDown): ActionBody => ({ type: "play", instanceId: "h1", zone, faceDown }))]));
-    expectList("mode");
-    expect(screen.getByTestId("prompt-option-up").textContent).toBe("Play it face-up");
+    expectCards("mode");
+    for (const way of ["up", ...ways]) expectChoiceCard(way);
+    expect(screen.getByTestId("prompt-cards")).toHaveAttribute("data-per-row", "3");
   });
 
   it("#2646 a play's Plague Counter payment (B5 E11) is choice cards, and many ways a row of chips", () => {
@@ -341,7 +355,7 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     expect(onAction).toHaveBeenCalledWith({ type: "answer", choiceId: "ch1", selection: [{ pick: "mode", option: "B" }] });
     cleanup();
 
-    renderPending(pendingFor("answer", Array.from({ length: OVER }, (_, at) => ({ key: `mode:${"ABCDE"[at] ?? ""}`, label: String(at) })), { prompt: "?" }));
+    renderPending(pendingFor("answer", Array.from({ length: OVER }, (_, at) => ({ key: `mode:${"ABCDEFG"[at] ?? ""}`, label: String(at) })), { prompt: "?" }));
     expectList("answer");
     expect(document.querySelector(".prompt-answers")).not.toBeNull();
   });
@@ -388,8 +402,9 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     expect(onAction).toHaveBeenCalledWith({ type: "answer", choiceId: "ch1", selection: [{ pick: "mode", option: "Classic+" }] });
     cleanup();
 
-    const five = ["Core", "Classic", "Classic+", "Meditative", "Stinkyscape"];
-    renderPending(pendingFor("mode", five.map((set) => ({ key: `mode:${set}`, label: set })), { sourceDefId: "core-082" }));
+    const many = SHIPPED_SETS.slice(0, OVER);
+    expect(many).toHaveLength(OVER);
+    renderPending(pendingFor("mode", many.map((set) => ({ key: `mode:${set}`, label: set })), { sourceDefId: "core-082" }));
     expectList("mode");
   });
 
@@ -430,6 +445,43 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     renderPending(unnamed);
     expect(modal().getAttribute("aria-label")).toBe("Choose one");
     expect(screen.getByTestId("prompt-option-mode:health").querySelector(".choice-card-text")).toBeNull();
+  });
+});
+
+describe("R7962000 up to six options are choice cards, three to a row past four", () => {
+  const options = (count: number, prefix = "o"): PendingOption[] =>
+    Array.from({ length: count }, (_, at) => ({ key: `mode:${prefix}${String(at)}`, label: `Option ${String(at)}` }));
+
+  it("R7962000 five and six options are choice cards on every picker the limit gates, and seven a list", () => {
+    expect(DISCOVER_OPTION_LIMIT).toBe(6);
+    for (const count of [5, 6, 7]) {
+      const cards = count <= DISCOVER_OPTION_LIMIT;
+      renderPending(pendingFor("mode", options(count)));
+      if (cards) expectCards("discover");
+      else expectList("mode");
+      cleanup();
+      renderPending(pendingFor("reward", options(count, "r"), { prompt: "Quest complete!" }));
+      if (cards) expectCards("reward");
+      else expectList("reward");
+      cleanup();
+      const letters = Array.from({ length: count }, (_, at) => ({ key: `mode:${"ABCDEFG"[at] ?? ""}`, label: String(at) }));
+      renderPending(pendingFor("answer", [...letters, { key: "none", label: "Stop" }], { prompt: "?" }));
+      if (cards) expectCards("answer");
+      else expectList("answer");
+      cleanup();
+    }
+  });
+
+  it("R7962000 the cards row carries the three-per-row key at five and six, not at four", () => {
+    for (const [count, key] of [[4, null], [5, "3"], [6, "3"]] as const) {
+      renderPending(pendingFor("mode", options(count)));
+      expect(screen.getByTestId("prompt-cards").getAttribute("data-per-row"), String(count)).toBe(key);
+      cleanup();
+    }
+    // A Discover of real cards takes the same rows.
+    const six = ["core-043", "core-055", "core-066", "core-002", "core-019", "core-004"].map((defId) => ({ key: `mode:${defId}`, label: defId, defId }));
+    renderPending(pendingFor("discover", six));
+    expect(screen.getByTestId("prompt-cards")).toHaveAttribute("data-per-row", "3");
   });
 });
 

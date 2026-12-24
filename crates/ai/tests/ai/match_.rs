@@ -4,6 +4,7 @@
 //! `greedy_action` takes the candidate with the best one-ply evaluation.
 
 use std::panic::catch_unwind;
+use std::sync::OnceLock;
 
 use indexmap::IndexMap;
 use jackioh_ai::{
@@ -19,8 +20,8 @@ use jackioh_engine::testkit::{
 };
 
 use super::support::{
-    AI, HUMAN, act, dealt_game, is_legal, random_decks, random_decks_sized, random_policy_states,
-    register_cards, scenario,
+    AI, HUMAN, act, assert_no_draw_play, dealt_game, is_legal, random_decks, random_decks_sized,
+    random_policy_states, register_cards, scenario,
 };
 
 fn random_vs_random(seed: &str) -> MatchConfig {
@@ -49,6 +50,45 @@ fn expect_folds(config: &MatchConfig, record: &MatchRecord) {
     assert_eq!(replayed.state.result, record.result, "{}", config.seed);
 }
 
+/// Gate game 1: the AI against the random player.
+fn gate_game_config() -> MatchConfig {
+    register_cards();
+    game_config(Matchup::AiVsRandom, 1, AI_GATE_BUDGET, AI_GATE.seed_series)
+}
+
+/// Gate game 1 played plain, once for the tests that read it.
+fn gate_game() -> &'static MatchRecord {
+    static GAME: OnceLock<MatchRecord> = OnceLock::new();
+    GAME.get_or_init(|| play_match(&gate_game_config(), &mut MatchHooks::default()))
+}
+
+/// Gate game 1 played again with the timing hook, and each position the hook was handed.
+struct TimedGame {
+    record: MatchRecord,
+    positions: Vec<(GameState, PlayerId, Rng)>,
+}
+
+fn timed_gate_game() -> &'static TimedGame {
+    static GAME: OnceLock<TimedGame> = OnceLock::new();
+    GAME.get_or_init(|| {
+        let config = gate_game_config();
+        let mut positions = Vec::new();
+        let record = {
+            let mut hooks = MatchHooks {
+                time_decision: Some(Box::new(
+                    |state: &GameState, seat: PlayerId, rng: &Rng, run: &mut dyn FnMut()| {
+                        positions.push((state.clone(), seat, rng.clone()));
+                        run();
+                    },
+                )),
+                ..MatchHooks::default()
+            };
+            play_match(&config, &mut hooks)
+        };
+        TimedGame { record, positions }
+    })
+}
+
 mod play_match_b26 {
     use super::*;
 
@@ -70,9 +110,8 @@ mod play_match_b26 {
 
     #[test]
     fn r7024000_an_ai_matchs_rows_number_its_decisions_and_its_fallbacks_and_name_each_action() {
-        register_cards();
-        let config = game_config(Matchup::AiVsRandom, 1, AI_GATE_BUDGET, AI_GATE.seed_series);
-        let record = play_match(&config, &mut MatchHooks::default());
+        let config = gate_game_config();
+        let record = gate_game();
         assert_eq!(record.decision_rows_cut, 0, "a normal game is under the cap");
         assert!(record.rejected.is_empty() && record.thrown.is_empty());
         assert_eq!(record.decision_rows.len() as i32, record.decisions);
@@ -115,8 +154,8 @@ mod play_match_b26 {
             // A refused decision is replaced, so the logged action may differ; a clean game refuses none.
             assert_eq!(row.action.as_ref(), Some(&logged.body));
         }
-        // Rows are no part of the game: the same config plays on, and the log folds as before.
-        let again = play_match(&config, &mut MatchHooks::default());
+        // Rows are no part of the game: the same config plays on, timed or not, and the log folds as before.
+        let again = &timed_gate_game().record;
         assert_eq!(again.decision_rows, record.decision_rows);
         assert_eq!(again.hash, record.hash);
     }
@@ -252,21 +291,8 @@ mod play_match_b26 {
     #[test]
     fn r977000_the_timing_hook_hands_out_each_position_and_deciding_it_again_plays_the_matchs_action() {
         const REDECIDED: usize = 6;
-        register_cards();
-        let config = game_config(Matchup::AiVsRandom, 1, AI_GATE_BUDGET, AI_GATE.seed_series);
-        let mut positions: Vec<(GameState, PlayerId, Rng)> = Vec::new();
-        let record = {
-            let mut hooks = MatchHooks {
-                time_decision: Some(Box::new(
-                    |state: &GameState, seat: PlayerId, rng: &Rng, run: &mut dyn FnMut()| {
-                        positions.push((state.clone(), seat, rng.clone()));
-                        run();
-                    },
-                )),
-                ..MatchHooks::default()
-            };
-            play_match(&config, &mut hooks)
-        };
+        let config = gate_game_config();
+        let TimedGame { record, positions } = timed_gate_game();
         assert!(record.thrown.is_empty());
         assert!(record.rejected.is_empty());
         assert_eq!(positions.len(), record.log.len());
@@ -290,6 +316,12 @@ mod play_match_b26 {
             redecided += 1;
         }
         assert_eq!(redecided, REDECIDED);
+    }
+
+    /// Game 1 of decide.rs's gate-game rule, off the record this binary shares.
+    #[test]
+    fn r188_b21_in_gate_game_1_the_ais_log_holds_no_concede_no_offer_draw_and_no_accepting_answer_draw() {
+        assert_no_draw_play(&gate_game_config(), gate_game(), 1);
     }
 }
 

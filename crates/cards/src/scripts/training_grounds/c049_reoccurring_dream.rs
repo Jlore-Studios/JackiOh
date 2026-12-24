@@ -1,5 +1,5 @@
 //! SPEC §8.11 Training Grounds #49 Legacy: Reoccurring Dream (R1420, R2194000, R2195003, R2511000, R2511001, R6554000,
-//! R8905000).
+//! R8905000, R8907000).
 //! A copy of Core #23's code (SPEC §8.2, §8, R4, R60, R68, R74, R77, R987, §5.1), not a re-export. The roll
 //! reads the declared `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000,
 //! R5414000). The snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its
@@ -96,7 +96,7 @@ pub(crate) fn dream(unlucky: bool, radiant_lucky: i32, net: bool) -> CardScripts
             let lucky = lucky(ctx, 0, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![] }
+            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()
@@ -111,7 +111,7 @@ pub(crate) fn dream(unlucky: bool, radiant_lucky: i32, net: bool) -> CardScripts
             let lucky = lucky(ctx, radiant_lucky, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![] }
+            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()

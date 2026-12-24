@@ -310,6 +310,10 @@ export const paths = {
   puzzlesInfinite: "/puzzles/infinite",
   /** #8360: the day's puzzles; one played by `?tier=`, a past day by `?day=`. Not Daily games' `/daily`. */
   puzzlesDaily: "/puzzles/daily",
+  /** #8361: a Puzzle Rush, the one named by `?run=` once started. */
+  puzzlesRush: "/puzzles/rush",
+  /** #8361: the rated queue, or the Rush battle named by `?id=`. */
+  puzzlesBattle: "/puzzles/battle",
   hotseat: "/dev/hotseat",
   match: (matchId: string): string => `/match/${matchId}`,
   /** R338 */
@@ -391,9 +395,14 @@ export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode
   return search.length === 0 ? paths.login : `${paths.login}?${search}`;
 }
 
+/** #8361 */
+export function rushBattlePath(battleId: string): string {
+  return `${paths.puzzlesBattle}?id=${encodeURIComponent(battleId)}`;
+}
+
 /** #8360: the puzzle paths, one chunk. */
 export function isPuzzlesPath(path: string): boolean {
-  return path === paths.puzzles || path === paths.puzzlesInfinite || path === paths.puzzlesDaily;
+  return ([paths.puzzles, paths.puzzlesInfinite, paths.puzzlesDaily, paths.puzzlesRush, paths.puzzlesBattle] as string[]).includes(path);
 }
 
 /** #4742, R4742000: where practice's Menu leaves for. Not a `paths` value: a fragment is no route. */

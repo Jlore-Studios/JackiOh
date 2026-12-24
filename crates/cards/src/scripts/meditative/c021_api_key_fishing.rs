@@ -5,6 +5,7 @@
 //! fresh copy while this one stays: base from the base face (a generated card isn't Radiant unless said,
 //! R805), Radiant from the Radiant face (R1828000). `chance` is rolled at the card's net luck (`lucky_on`,
 //! R8905000), Embiggened with Lucky 2 more. Read through `param`.
+//! A failed roll is an Unlucky outcome (R8907000).
 
 use jackioh_engine::effects::{add_to_hand, give_from_hand};
 use jackioh_engine::prelude::*;
@@ -43,7 +44,7 @@ pub(crate) fn fishing(adds_radiant: bool, paid_chance: bool, net_luck: bool) -> 
             if ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b) {
                 vec![give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" })))]
             } else {
-                vec![]
+                vec![note_failed_roll()]
             }
         })),
         end_of_turn: Some(hook(move |ctx| {

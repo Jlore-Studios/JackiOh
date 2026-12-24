@@ -11,8 +11,8 @@
 use jackioh_ai::{
     AI_GATE, AI_GATE_BUDGET, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT, AI_MULLIGAN,
     AI_MULLIGAN_CURVE, AiMulliganCurve, AiOptions, Decision, DecisionReason, GREEDY_MULLIGAN, MatchHooks,
-    Matchup, SeatController, ai_to_act, decide, game_config, mulligan_cost, mulligan_keep,
-    mulligan_keep_bound, mulligan_keep_curved, mulligan_keep_plain, play_match, unanswered_draw_offer,
+    Matchup, ai_to_act, decide, game_config, mulligan_cost, mulligan_keep, mulligan_keep_bound,
+    mulligan_keep_curved, mulligan_keep_plain, play_match, unanswered_draw_offer,
 };
 use jackioh_engine::float::TRIBUTE_LOWERED_KEY;
 use jackioh_engine::testkit::{
@@ -23,7 +23,8 @@ use jackioh_engine::testkit::{
 };
 
 use super::support::{
-    AI, HUMAN, act, act_with_nonce, clone, dealt_game, is_legal, random_decks_sized, register_cards, scenario,
+    AI, HUMAN, act, act_with_nonce, assert_no_draw_play, clone, dealt_game, is_legal, random_decks_sized,
+    register_cards, scenario,
 };
 
 fn must_decide(state: &GameState, seat: PlayerId, seed: &str) -> Decision {
@@ -1458,27 +1459,10 @@ mod draw_offers_b21 {
     #[test]
     fn r188_b21_in_gate_games_the_ais_log_holds_no_concede_no_offer_draw_and_no_accepting_answer_draw() {
         register_cards();
-        for n in [1, 2] {
-            let config = game_config(Matchup::AiVsRandom, n, AI_GATE_BUDGET, AI_GATE.seed_series);
-            let subject = [PlayerId::P1, PlayerId::P2]
-                .into_iter()
-                .find(|&seat| matches!(config.controllers[seat], SeatController::Ai { .. }))
-                .expect("gameConfig seated no AI");
-            let record = play_match(&config, &mut MatchHooks::default());
-            let ai_actions: Vec<&Action> = record
-                .log
-                .iter()
-                .filter(|action| action.player_id == subject)
-                .collect();
-            assert!(!ai_actions.is_empty(), "game {n}");
-            for action in ai_actions {
-                assert_ne!(action.action_type(), ActionType::Concede, "game {n}");
-                assert_ne!(action.action_type(), ActionType::OfferDraw, "game {n}");
-                if let ActionBody::AnswerDraw { accept } = action.body {
-                    assert!(!accept, "game {n}");
-                }
-            }
-        }
+        // Game 1 is match_.rs's, which reads it from a record it already plays.
+        let config = game_config(Matchup::AiVsRandom, 2, AI_GATE_BUDGET, AI_GATE.seed_series);
+        let record = play_match(&config, &mut MatchHooks::default());
+        assert_no_draw_play(&config, &record, 2);
     }
 }
 

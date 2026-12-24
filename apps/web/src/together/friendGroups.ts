@@ -55,18 +55,20 @@ export function primaryActionOf(friend: Friend): PrimaryAction {
   return "daily";
 }
 
-export type MenuItem = "chat" | "daily" | "lobby" | "watch" | "remove" | "block";
+export type MenuItem = "chat" | "daily" | "rush" | "lobby" | "watch" | "remove" | "block";
 
-export type Offered = { lobby: boolean; remove: boolean; block: boolean };
+export type Offered = { lobby: boolean; remove: boolean; block: boolean; rush?: boolean };
 
 /**
- * What the primary button leaves, in this order: Chat; Daily challenge (unless Daily is the primary);
+ * What the primary button leaves, in this order: Chat; Daily challenge (unless Daily is the primary); Rush battle
+ * (offered, and for an online friend, R8361002);
  * Invite to lobby (offered, and not for an offline friend); Watch (a game the player may watch, unless Watch
  * is the primary); Remove; Block.
  */
 export function menuItemsOf(friend: Friend, primary: PrimaryAction, offered: Offered): MenuItem[] {
   const items: MenuItem[] = ["chat"];
   if (primary !== "daily") items.push("daily");
+  if (offered.rush === true && friend.status === "online") items.push("rush");
   if (offered.lobby && friend.status !== "offline") items.push("lobby");
   if (primary !== "watch" && friend.watchable && friend.matchId !== null) items.push("watch");
   if (offered.remove) items.push("remove");
