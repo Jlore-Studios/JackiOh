@@ -130,6 +130,9 @@ pub fn emit_rolled(
     for _ in 0..missed {
         crate::unlucky::note_unlucky(&mut ctx.sink, player, card.as_ref());
     }
+    // R8850002: a single draw has no worst.
+    let worst_kept =
+        (flipper_lucky(ctx) < 0 && rolls.iter().any(|roll| roll.faces.len() > 1)).then_some(true);
     ctx.sink.events.push(GameEvent::Rolled {
         player,
         instance_id,
@@ -139,6 +142,7 @@ pub fn emit_rolled(
         rolls,
         face_down,
         hit,
+        worst_kept,
     });
     let at = ctx.sink.events.len() - 1;
     crate::triggers::withhold_report(&mut ctx.sink, at);

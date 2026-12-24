@@ -1930,7 +1930,7 @@ fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
 /// `perm_mod`: once the upkeep drains the maximum to its floor, `perm_mod` keeps falling below it and that
 /// difference would overstate the count. Each modifier pays at the side's turn ends, so by the side's
 /// t-th coming refresh it has paid t times while it is the side's turn, once fewer otherwise or when made
-/// during this turn's end (`fromTurn`). 0 with no upkeep held: the evaluation reads no other max mana.
+/// during this turn's end (`fromTurn`). 0 with no upkeep held: `lasting_crystals` reads that side.
 /// `turns` is asked only of a side that holds one (#8928).
 fn upkeep_crystals(
     state: &GameState,
@@ -1968,6 +1968,34 @@ fn upkeep_crystals(
             (under_cap + side.mana.perm_mod - taken_back - paid).max(0) - under_cap.max(0)
         })
         .sum()
+}
+
+/// R9019000, R7319000: the crystals `side`'s next `turns` refreshes' maxima stand above (signed) those its
+/// turns started alone would give, each refresh's at `share` of the one before: crystals moved or stolen
+/// (R1854003, R4331001), a raised cap (R5237003) and `perm_mod`, each maximum floored at 0 as `max_mana_for`
+/// floors it. Public counts only, never the handicap's bonus or cap (R180). `None` where none of the four is
+/// set, and where the side holds a max mana upkeep, which `upkeep_crystals` reads.
+fn lasting_crystals(side: &PlayerState, turns: i32, share: f64) -> Option<f64> {
+    let moved = side.mana_crystals.unwrap_or(0);
+    let raised = side.mana_cap_bonus.unwrap_or(0);
+    let past_the_cap = stolen_mana_crystals_of(side) + side.mana.perm_mod;
+    if (moved, raised, stolen_mana_crystals_of(side), side.mana.perm_mod) == (0, 0, 0, 0)
+        || side
+            .mods
+            .iter()
+            .any(|held| matches!(held.kind, ModifierKind::MaxManaUpkeep { amount, .. } if amount > 0))
+    {
+        return None;
+    }
+    let mut total = 0.0;
+    let mut weight = 1.0;
+    for ahead in 1..=turns {
+        let started = side.turns_started + ahead * CRYSTALS_PER_TURN;
+        let with = ((started + moved).min(MAX_MANA + raised) + past_the_cap).max(0);
+        total += weight * f64::from(with - started.min(MAX_MANA));
+        weight *= share;
+    }
+    Some(total)
 }
 
 /// R848, R849: `player`'s progress toward a held alternative win in [0, 1]: `condition_met`'s measure (hero
@@ -2317,6 +2345,13 @@ fn material(
     if w.max_mana_upkeep != 0.0 {
         let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
         value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
+    }
+    // R9019000: every other lasting change to its maximum, one refresh of it outside a decision, as R7319000
+    // counts a Field Spell. Outside `coming_refreshes`: a reply spends none of it.
+    if w.lasting_max_mana != 0.0
+        && let Some(crystals) = lasting_crystals(side, prices.stay_turns.unwrap_or(1), w.stay_turn_share)
+    {
+        value += w.lasting_max_mana * crystals;
     }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
     let lapsing: Vec<String> = if state.active == player {

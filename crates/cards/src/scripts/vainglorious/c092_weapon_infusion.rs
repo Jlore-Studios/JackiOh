@@ -7,9 +7,8 @@ pub const ID: &str = "vainglorious-092";
 
 fn aura() -> AuraHook {
     aura_hook(|a| {
-        let controller = a.self_.controller;
         vec![AuraEntry {
-            applies: Box::new(move |unit: &CardInstance| unit.controller == controller),
+            applies: your_units(&a),
             mod_: StatMod {
                 attack: Some(param(&a, "attack")),
                 keywords: Some(vec![Keyword::FirstStrike, Keyword::Crit { n: param(&a, "crit") }]),

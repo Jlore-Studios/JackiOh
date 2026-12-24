@@ -1,6 +1,6 @@
 //! Crit X, §4.4 step 0 (R5865000 to R5865003). No draw at Crit 0 or on a sure crit.
 
-use crate::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
+use crate::config::{CRIT_MULTIPLIER, CRIT_SURE_AT, ROLL_EXPECTED_SCALE};
 use crate::damage::DamageFlags;
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
@@ -86,11 +86,13 @@ pub(crate) fn rolls_crit(
         return false;
     }
     let chance = crit_chance(sink.state, source);
+    let mut odds = 1.0;
     // R5865312: infinite luck crits without a roll.
     let crit = if chance >= 1.0 || crate::query::has_infinite_luck(sink.state, source.controller) {
         true
     } else {
         let luck = crate::query::lucky_on(sink.state, source);
+        odds = crate::wire::stats::lucky_chance(chance, luck);
         let crit = sink.rng.lucky(luck, |rng| rng.chance(chance), |a, b| a || b);
         // R5865402: a drawn miss is an Unlucky outcome.
         if !crit {
@@ -110,6 +112,7 @@ pub(crate) fn rolls_crit(
         instance_id: source.id.clone(),
         def_id: source.def_id.clone(),
         crit,
+        odds: (x < CRIT_SURE_AT).then_some((odds * ROLL_EXPECTED_SCALE as f64).round() as i32),
     });
     crit
 }
