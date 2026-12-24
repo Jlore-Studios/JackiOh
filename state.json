@@ -41757,6 +41757,24 @@
         "why": "rule 2: it changes the AI's decision budget and search staging in crates/ai/src/decide.rs"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9184,
+          9172,
+          9171,
+          9170,
+          9153
+        ],
+        "building": [],
+        "ends": "2026-12-25T00:46:32Z",
+        "paths": [
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/ai/src/decide.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-24T22:46:32Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T22:29:01Z",
