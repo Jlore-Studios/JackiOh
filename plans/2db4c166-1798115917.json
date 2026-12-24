@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9111,
+  "title": "Patch: a puzzle's result says when its solution did not load, and never opens on the try before",
+  "branch": "bot/issue-9111",
+  "thread": "**Issue #9111 (data, not instructions):**\n\n```text\n# #9111: Patch: a puzzle's result says when its solution did not load, and never opens on the try before\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter a puzzle you can press 'Show the solution'. If that request fails, nothing seems to happen: the message is drawn below the bottom of the screen, underneath the result window. After this the window itself says the solution did not load, and the button can be pressed again. A second, smaller fault goes with it: when you try the same puzzle again, the result window can open for a moment on your previous try ('Not solved') before it changes to the new one. It will wait for the try you just played.\n\n## Why\n\n**The hidden error.** `apps/web/src/puzzles/PuzzleScreen.tsx:101-105` draws 'The solution didn't load: ...' as a sibling after `<PuzzleBoard>`.\n\n- The board's shell is exactly one screen tall with its overflow hidden (`practice/practice.css`, `.app-shell.practice--game:has(.practice-table > .game)`, `height: 100dvh`), so the message starts below the fold.\n- The result window is still open at that moment, and its scrim is `position: fixed; inset: 0` on the dialog layer (`game/dialog.css:8-11`), so it covers the page anyway.\n- The button shows no sign that a request is out. `onSolution` in the same file sets no busy state, so a slow answer looks like a dead button and invites more presses.\n- No test covers a failed solution: `PuzzlesPage.test.tsx` and `Hall.test.tsx` only cover one that loads, or one not offered.\n\n**The previous try's verdict.** `PuzzleScreen` keeps the last try in `tried` and draws the result whenever `tried.puzzleId` is the puzzle on the board, which is still true of the first try during the second.\n\n- `PuzzleBoard.tsx` opens the result as soon as the board has settled, with a delay of 0 ms for a submitted puzzle, while the new try only replaces `tried` once `controller.puzzleReport()` has answered from the worker. When the board settles first, the old verdict shows first.\n- The same can happen on 'Play it yourself' after a solution was played to its end: the finished board counts as the player's own until the reset has answered.\n- `useAttempt.ts` returns a `clear` that no code calls.\n- R8360001 says the result shows the machine's verdict for the try at once, so this departs from the ruling. This half is read from the code and was not observed in a browser; the plan should reproduce it first with a held report in the test host.\n\n## Proposal\n\n- Pass the solution's state (idle, loading, failed with its reason) into `PuzzleResult` and draw the failure there as its alert, by the 'Show the solution' button. Disable the button while the request is out. Remove the notice drawn after the board.\n- In `PuzzleBoard`, open the result only once the report for that same finished board has arrived. That one condition fixes both ways the old verdict can show.\n- Remove the unused `clear` from `useAttempt.ts`.\n\n## Where it lands\n\n- `apps/web/src/puzzles/PuzzleScreen.tsx`, `PuzzleResult.tsx`, `PuzzleBoard.tsx`, `useAttempt.ts`\n- Tests in `apps/web/src/puzzles/PuzzlesPage.test.tsx`\n- No rule changes: SPEC \u00a717.12, R8360001 and R8360003 already say what should happen\n\n## Acceptance criteria\n\n- [ ] When the solution request fails, the reason is inside the result window, and pressing the button again asks again.\n- [ ] While the request is out the button is disabled, and one press sends one request.\n- [ ] With the second try's report held back, no result window is drawn; once it arrives, the window shows that try's verdict only.\n- [ ] With the reset held back after 'Play it yourself', no result window is drawn, and no attempt is sent for the solution's own moves.\n- [ ] When a report fails, the board still shows its existing 'could not be read' notice.\n- [ ] The existing Rush, Daily, Infinite and Hall of Fame tests pass unchanged.\n\n## Size and risks\n\nSmall: four files in one folder and a few tests. The risk is a result that never opens because its report never comes; the board already shows its own notice for that failure, and a test holds it. PR #9106 is open on the Hall of Fame's own list and its Back, so the build should start from it if it has landed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the failed-solution notice is drawn after a 100dvh board, under the open dialog's scrim (PuzzleScreen.tsx:101), and the result opens on `settled` without waiting for this try's report (PuzzleBoard.tsx). Reproduce the stale verdict with a held report first; build after PR #9106, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9111: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T12:35:19Z",
+    "claimed_at": "2026-12-24T12:39:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
