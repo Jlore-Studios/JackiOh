@@ -41022,9 +41022,9 @@
     "what": "build #9144 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-24T17:17:23Z",
+    "at": "2026-12-24T17:26:27Z",
     "notes": [
-      "runner gate: started 0 of 23 waiting run(s); 23 wait for room (84 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 21 waiting run(s); 21 wait for room (93 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -41730,7 +41730,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T17:17:23Z",
+  "loop_tick": "2026-12-24T17:26:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
