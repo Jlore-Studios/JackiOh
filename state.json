@@ -38748,9 +38748,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-24T16:23:33Z",
-      "owner_why": "released from its hold: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T17:12:23Z",
+      "owner": "claude-3",
+      "owner_since": "2026-12-24T16:23:59Z",
+      "owner_why": "it took it up; released from its hold: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T17:12:23Z",
       "pending_request": false,
       "planned_at": "2026-12-24T13:54:02Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -39428,7 +39428,7 @@
       }
     },
     "9121": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -39450,12 +39450,12 @@
       "interruptions": 0,
       "issue": 9110,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-24T16:19:06Z",
-      "run_id": "51599320397",
+      "run_id": "pending:17ffa330-1798129382",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -39475,7 +39475,7 @@
         "run": "51586687211"
       },
       "source": "conflict",
-      "started_at": "2026-12-24T13:56:02Z",
+      "started_at": "2026-12-24T16:23:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40966,9 +40966,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T16:18:50Z",
+    "at": "2026-12-24T16:23:59Z",
     "url": "",
-    "what": "build #9146 on claude-6"
+    "what": "revise #9121 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T16:09:05Z",
