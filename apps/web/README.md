@@ -92,7 +92,9 @@ as the shell does takes `one-screen__stack`. Inside the menus' shell "the window
 scrolls as it did. The deck builder and the almanac do the same on a phone (`deckbuilder.css`,
 `workshop.css`, `almanac.css`), as they already did on a desktop. No type shrinks to make it fit.
 The tavern home alone may be two screens tall (#1576). e2e spec `46` visits every menu at every
-size and fails when the page is taller or wider than its allowance.
+size and fails when the page is taller or wider than its allowance; it runs daily, so
+`src/shell/oneScreen.test.ts` fails a pull request whose tavern menu's root is not `one-screen`
+with a `one-screen__body`, unless the file is listed there with its reason.
 
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
@@ -863,7 +865,7 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
-shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay stands in for it
+shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of

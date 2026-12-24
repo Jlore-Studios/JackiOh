@@ -532,11 +532,15 @@
       "e2e/support/ux.ts"
     ],
     "46-menus-fit-one-screen.cy.ts": [
+      "apps/web/src/assault/",
       "apps/web/src/auth/",
+      "apps/web/src/daily/",
+      "apps/web/src/dungeon/",
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/patches/",
       "apps/web/src/practice/",
+      "apps/web/src/puzzles/",
       "apps/web/src/shell/",
       "apps/web/src/stats/",
       "apps/web/src/together/",

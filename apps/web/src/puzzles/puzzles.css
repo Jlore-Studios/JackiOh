@@ -6,7 +6,8 @@
   gap: var(--space-4);
 }
 
-.puzzles-panel > :where(h2, p) {
+.puzzles-panel > :where(h2, p),
+.puzzles-panel > .one-screen__body > :where(h2, p) {
   margin: 0;
 }
 

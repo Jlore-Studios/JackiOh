@@ -78,6 +78,22 @@ describe("the puzzle leaderboards", () => {
     expect(screen.queryByTestId(puzzlesTestid.boardNext)).toBeNull();
   });
 
+  it("R1581000 the board and difficulty switches stand above the scrolling region", async () => {
+    serve();
+    open("/puzzles/leaderboards?board=solved&tab=hard");
+    const rows = await screen.findByTestId(puzzlesTestid.boardRows);
+    const region = screen.getByTestId(puzzlesTestid.boards).querySelector<HTMLElement>(".one-screen__body");
+    if (region === null) throw new Error("the leaderboard has no scrolling region");
+    expect(region).toContainElement(rows);
+    // Nothing in a short list may take the focus, so the region does, to be scrolled from the keyboard.
+    expect(region).toHaveAttribute("tabindex", "0");
+    for (const id of [puzzlesTestid.boardSwitch, puzzlesTestid.boardTabs]) {
+      const switches = screen.getByTestId(id);
+      expect(region).not.toContainElement(switches);
+      expect(switches.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    }
+  });
+
   it("carries the board and its tab in the address, both ways", async () => {
     const server = serve();
     open("/puzzles/leaderboards?board=solved&tab=hard");

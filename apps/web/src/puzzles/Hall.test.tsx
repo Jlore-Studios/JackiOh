@@ -292,6 +292,31 @@ describe("the Puzzle Hall of Fame", () => {
     expect(barValues()).toEqual([5, 5]);
   });
 
+  it("R768000 leaving a Hall of Fame puzzle, by Leave or by Back, returns the list to where it was", async () => {
+    serve([hallOf(4)]);
+    open();
+    /** The list's scrolling box: a new element each time the list is drawn again. */
+    const box = (): HTMLElement => {
+      const found = screen.getByTestId(puzzlesTestid.hallScreen).querySelector<HTMLElement>(".one-screen__body");
+      if (found === null) throw new Error("the list has no scrolling box");
+      return found;
+    };
+
+    const tile = await screen.findByTestId(puzzlesTestid.hallPuzzle("hof-20"));
+    box().scrollTop = 400;
+    fireEvent.click(tile);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.hallPuzzle("hof-20"))).toBeInTheDocument();
+    expect(box().scrollTop).toBe(400);
+
+    box().scrollTop = 250;
+    fireEvent.click(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-20")));
+    await screen.findByTestId(puzzlesTestid.leave);
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.hallPuzzle("hof-20"))).toBeInTheDocument();
+    expect(box().scrollTop).toBe(250);
+  });
+
   it("R9100000 the board and its result stay while the hall is read again", async () => {
     let release: (reply: Reply) => void = () => {};
     const held = new Promise<Reply>((resolve) => {

@@ -69,29 +69,31 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
     { testid: puzzlesTestid.leaderboards, name: t("Leaderboards"), line: t("The best solvers, by rating, Rush score and more."), href: paths.puzzlesLeaderboards },
   ];
   return (
-    <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.hub}>
+    <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.hub}>
       <BackLink to={paths.play} title={t("Puzzles")} />
-      <section className="panel puzzles-panel">
-        <p>{t("You get one turn. Meet the goal, then submit.")}</p>
-        {who === "guest" ? (
-          <p>{t("Sign in to keep a puzzle rating.")}</p>
-        ) : own.kind === "ready" ? (
-          <p className="puzzles-own">
-            <span data-testid={puzzlesTestid.rating}>{t("Your puzzle rating: {rating}", { rating: formatNumber(own.value.rating) })}</span>
-            <span data-testid={puzzlesTestid.streak}>{streakLine(own.value.streak)}</span>
-          </p>
-        ) : null}
-        <TierPicker tier={tier} onPick={setTier} />
-        <ul className="puzzles-cards">
-          {modes.map((card) => (
-            <Card key={card.testid} card={card} />
-          ))}
-        </ul>
-        <ul className="puzzles-cards">
-          {more.map((card) => (
-            <Card key={card.testid} card={card} />
-          ))}
-        </ul>
+      <section className="panel puzzles-panel one-screen__frame">
+        <div className="one-screen__body one-screen__stack">
+          <p>{t("You get one turn. Meet the goal, then submit.")}</p>
+          {who === "guest" ? (
+            <p>{t("Sign in to keep a puzzle rating.")}</p>
+          ) : own.kind === "ready" ? (
+            <p className="puzzles-own">
+              <span data-testid={puzzlesTestid.rating}>{t("Your puzzle rating: {rating}", { rating: formatNumber(own.value.rating) })}</span>
+              <span data-testid={puzzlesTestid.streak}>{streakLine(own.value.streak)}</span>
+            </p>
+          ) : null}
+          <TierPicker tier={tier} onPick={setTier} />
+          <ul className="puzzles-cards">
+            {modes.map((card) => (
+              <Card key={card.testid} card={card} />
+            ))}
+          </ul>
+          <ul className="puzzles-cards">
+            {more.map((card) => (
+              <Card key={card.testid} card={card} />
+            ))}
+          </ul>
+        </div>
       </section>
     </div>
   );

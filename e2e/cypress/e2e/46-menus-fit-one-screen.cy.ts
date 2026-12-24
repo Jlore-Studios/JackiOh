@@ -12,6 +12,10 @@ import {
   resetTestid,
   shellTestid,
 } from "../../../apps/web/src/auth/testids.ts";
+import { assaultTestid } from "../../../apps/web/src/assault/testids.ts";
+import { dailyTestid } from "../../../apps/web/src/daily/testids.ts";
+import { dungeonTestid } from "../../../apps/web/src/dungeon/testids.ts";
+import { puzzlesTestid } from "../../../apps/web/src/puzzles/testids.ts";
 import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
@@ -183,6 +187,105 @@ function pastRightEdge(box: HTMLElement): string {
   return ` (the editor's overflow-x ${style.overflowX}, padding-right ${style.paddingRight}; ${deepest.length} box(es) past its edge${parts.length === 0 ? "" : `: ${parts.join("; ")}`})`;
 }
 
+/** How long a screen that boots the engine's WebAssembly may take to draw. */
+const BOOT_TIMEOUT = 60_000;
+
+/** R3728000's phone, where a list of ten daily games is taller than the window. */
+const PHONE_LABEL = "phone-390x844";
+
+/** A phone on its side: under 501 px tall the page scrolls, as before (R1581000). */
+const PHONE_ON_ITS_SIDE = { width: 844, height: 390 } as const;
+
+/** Ten finished daily games (`DAILY_RECENT_FINISHED`), in `GET /api/daily`'s shape. */
+const FINISHED_DAILIES = {
+  games: Array.from({ length: 10 }, (_, index) => ({
+    matchId: `00000000-0000-4000-8000-0000000091${String(index).padStart(2, "0")}`,
+    mode: "random",
+    perMoveDays: 1,
+    seat: "p1",
+    opponent: { profileId: "00000000-0000-4000-8000-0000000091a1", username: "Rival#1" },
+    portraits: { me: "vanilla", them: "gary" },
+    turn: 9,
+    life: { me: 12, them: 0 },
+    hasMove: false,
+    theirMove: false,
+    deadline: null,
+    over: true,
+    result: { outcome: "win", reason: "lethal" },
+    endedAt: index,
+    createdAt: 0,
+  })),
+  challenges: { incoming: [], outgoing: [] },
+  seeks: [],
+  waiting: 0,
+};
+
+const HALL_PUZZLES = 20;
+
+/** The Hall of Fame with twenty puzzles and its two card backs. The list draws only a title and a rating. */
+const HALL = {
+  puzzles: Array.from({ length: HALL_PUZZLES }, (_, index) => ({
+    title: `Stand-in ${String(index + 1)}`,
+    puzzle: { id: `hof-${String(index + 1)}`, rating: 1200 + 80 * index },
+    solved: false,
+  })),
+  solved: 0,
+  rewards: [
+    { cosmeticId: "card-back-proof-by-construction", at: 10 },
+    { cosmeticId: "card-back-qed", at: 20 },
+  ],
+  granted: [],
+};
+
+/** The puzzle leaderboard's first page, long enough to scroll. */
+const PUZZLE_BOARD = {
+  board: "rating",
+  tab: "all",
+  rows: Array.from({ length: 25 }, (_, index) => ({
+    profileId: `p-${String(index)}`,
+    username: `Solver#${String(index + 1)}`,
+    rank: index + 1,
+    value: 2000 - 10 * index,
+    you: false,
+  })),
+  nextAfter: "25",
+  you: null,
+};
+
+const DAILY_PUZZLES = {
+  day: "2026-12-01",
+  puzzles: ["easy", "medium", "hard"].map((tier) => ({ tier, puzzle: { id: tier, tier, rating: 800 }, state: "unattempted" })),
+};
+
+/** The element's box is inside the window. */
+function expectInWindow(selector: string, what: string): void {
+  cy.get(selector)
+    .first()
+    .should(($element) => {
+      const element = $element[0];
+      const win = element?.ownerDocument.defaultView;
+      if (element === undefined || win === null || win === undefined) throw new Error(`${what} is in no window`);
+      const box = element.getBoundingClientRect();
+      expect(box.height, `${what} is drawn`).to.be.greaterThan(0);
+      expect(box.top, `${what}'s top edge`).to.be.at.least(-EDGE_SLACK_PX);
+      expect(box.bottom, `${what}'s bottom edge`).to.be.at.most(win.innerHeight + EDGE_SLACK_PX);
+    });
+}
+
+/**
+ * R1581000: a menu on one screen with Back and the title in view still, once its region is scrolled to its end: the
+ * page is the window's still, and did not scroll with it.
+ */
+function expectBarStays(viewport: MenuSize): void {
+  expectBackLinkBarOrder();
+  expectOnScreen(viewport, ONE_SCREEN);
+  cy.get(".one-screen__body").scrollTo("bottom", { ensureScrollable: false });
+  expectInWindow(ts(NAV_BACK), "Back");
+  expectInWindow("nav.screen-nav h1", "the title");
+  cy.window().its("scrollY").should("eq", 0);
+  expectOnScreen(viewport, ONE_SCREEN);
+}
+
 /**
  * R109 refuses an account past 300 requests a minute, and every signed-in screen also makes the shell's and the
  * inbox's reads and opens the social socket, so a size's signed-in screens are spread over the four players
@@ -191,7 +294,8 @@ function pastRightEdge(box: HTMLElement): string {
  * signed-in block comes about every half minute, so one account's minute holds up to three sizes of its screens.
  * p1 opens the deck builder with a deck open and the Decks tab, whose tiles are the decks its tests just saved;
  * `MENUS` (p2) the first menus of each size, so its last screen at the last size is eleven screens before this
- * spec ends; `SIGNED_IN` (p4) the Collection's other tabs; `SPARE` (p3) the rest. Measured over two runs, no
+ * spec ends; `SIGNED_IN` (p4) the Collection's other tabs, Daily games and the Puzzle Rush screens (#9177: two
+ * more loads a size); `SPARE` (p3) the rest. Measured over two runs, no
  * account took over 193 requests in any 60 s (at most 65 a size), against 235 for three accounts and 300, with 86
  * of p1's refused, for two.
  */
@@ -215,6 +319,16 @@ function saveOnlyDecks(account: E2EAccount, names: readonly [string, ...string[]
 }
 
 describe("46 — every menu fits one screen (issue #1581)", () => {
+  it("R1581000 a phone on its side scrolls the Dungeon's page", () => {
+    cy.viewport(PHONE_ON_ITS_SIDE.width, PHONE_ON_ITS_SIDE.height);
+    cy.signOut();
+    cy.visit("/dungeon");
+    cy.get(ts(dungeonTestid.start), { timeout: BOOT_TIMEOUT }).should("be.visible");
+    cy.window().should((win) => {
+      expect(win.document.documentElement.scrollHeight, "the page is taller than the window").to.be.greaterThan(win.innerHeight);
+    });
+  });
+
   for (const viewport of MENU_SIZES) {
     describe(`R3728000 ${viewport.label}`, () => {
       beforeEach(() => {
@@ -295,6 +409,86 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
+        });
+
+        // #9177: the Tower's menus, one load: the rest is reached by clicks.
+        it("R1581000 R8350000 /tower: the picker, the day, the briefing and a result", () => {
+          cy.visit("/tower");
+          cy.get(ts(assaultTestid.picker), { timeout: timeouts.view }).should("be.visible");
+          expectShellNav(false);
+          expectBarStays(viewport);
+
+          cy.get(ts(assaultTestid.version("infinite-assault"))).click();
+          cy.get(ts(assaultTestid.start), { timeout: BOOT_TIMEOUT }).should("exist");
+          // #8812: the tower opens at the climber's floor inside its own box, moving neither the region nor the page.
+          cy.get(ts(assaultTestid.level(1))).should(($floor) => {
+            const floor = $floor[0]!.getBoundingClientRect();
+            const tower = $floor[0]!.closest(ts(assaultTestid.tower))!.getBoundingClientRect();
+            expect(floor.top, "level 1 is inside the tower's box").to.be.at.least(tower.top - EDGE_SLACK_PX);
+            expect(floor.bottom, "level 1 is inside the tower's box").to.be.at.most(tower.bottom + EDGE_SLACK_PX);
+          });
+          cy.get(".one-screen__body").its("0.scrollTop").should("eq", 0);
+          cy.window().its("scrollY").should("eq", 0);
+          expectBarStays(viewport);
+
+          cy.get(ts(assaultTestid.start)).click();
+          cy.get(ts(assaultTestid.briefing), { timeout: BOOT_TIMEOUT }).should("be.visible");
+          expectBarStays(viewport);
+
+          cy.get(ts(assaultTestid.briefing)).contains("button", "Abandon attempt").click();
+          cy.get(ts(assaultTestid.briefing)).find('[role="alertdialog"]').contains("button", "Abandon attempt").click();
+          cy.get(ts(assaultTestid.result)).should("be.visible");
+          expectBarStays(viewport);
+        });
+
+        it("R1581000 /dungeon", () => {
+          cy.visit("/dungeon");
+          cy.get(ts(dungeonTestid.start), { timeout: BOOT_TIMEOUT }).should("be.visible");
+          // The pool is no scroller of its own, so the screen's region is what brings its cards near (near.ts).
+          cy.get(`.dungeon-browser ${ts(CARD_POOL)}`, { timeout: CARD_POOL_TIMEOUT }).should("have.css", "overflow-y", "visible");
+          expectShellNav(false);
+          expectBarStays(viewport);
+          cy.get(`.dungeon-browser ${ts(CARD_POOL)} .db-item`).last().scrollIntoView();
+          cy.get(`.dungeon-browser ${ts(CARD_POOL)} .db-item`)
+            .last()
+            .find('[data-art-pending="true"]', { timeout: CARD_POOL_TIMEOUT })
+            .should("not.exist");
+          expectInWindow(ts(NAV_BACK), "Back");
+          expectOnScreen(viewport, ONE_SCREEN);
+        });
+
+        // As a guest (R8356004), with the server's answers stubbed so each list has something to scroll.
+        it("R1581000 /puzzles: the hub, Daily, the Hall of Fame, the leaderboards and Infinite", () => {
+          cy.intercept("GET", "**/api/puzzles/daily*", { statusCode: 200, body: DAILY_PUZZLES });
+          cy.intercept("GET", "**/api/puzzles/hall", { statusCode: 200, body: HALL });
+          cy.intercept("GET", "**/api/puzzles/leaderboards*", { statusCode: 200, body: PUZZLE_BOARD });
+          // R8356000: no puzzle ready, the one lasting state that draws Infinite's menu.
+          cy.intercept("GET", "**/api/puzzles/next*", { statusCode: 503, body: { error: { code: "unavailable", message: "none ready" } } });
+          cy.visit("/puzzles");
+          cy.get(ts(puzzlesTestid.hub), { timeout: BOOT_TIMEOUT }).should("be.visible");
+          expectShellNav(false);
+          expectBarStays(viewport);
+
+          cy.get(ts(puzzlesTestid.daily)).click();
+          cy.get(ts(puzzlesTestid.dailyTier("easy"))).should("exist");
+          expectBarStays(viewport);
+          cy.get(ts(NAV_BACK)).click();
+
+          cy.get(ts(puzzlesTestid.hall)).click();
+          cy.get(ts(puzzlesTestid.hallPuzzle(`hof-${String(HALL_PUZZLES)}`))).should("exist");
+          expectBarStays(viewport);
+          cy.get(ts(NAV_BACK)).click();
+
+          cy.get(ts(puzzlesTestid.leaderboards)).click();
+          cy.get(ts(puzzlesTestid.boardRows)).should("exist");
+          expectBarStays(viewport);
+          // The board switch stands above the region, so it is still there at the list's end.
+          expectInWindow(ts(puzzlesTestid.boardSwitch), "the board switch");
+          cy.get(ts(NAV_BACK)).click();
+
+          cy.get(ts(puzzlesTestid.infinite)).click();
+          cy.get(ts(puzzlesTestid.noPuzzle)).should("exist");
+          expectBarStays(viewport);
         });
 
         it("R1581000 R3218000 R3324000 R4335000 /stats", () => {
@@ -575,6 +769,30 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
+        });
+
+        it("R1581000 /daily", () => {
+          cy.intercept("GET", "**/api/daily", { statusCode: 200, body: FINISHED_DAILIES });
+          cy.visitAs(SIGNED_IN(), routes.daily());
+          cy.get(ts(dailyTestid.gameRow), { timeout: timeouts.view }).should("have.length", FINISHED_DAILIES.games.length);
+          expectShellNav(true);
+          if (viewport.label === PHONE_LABEL) {
+            // The list is taller than its room, so what follows scrolls something.
+            cy.get(".one-screen__body").should(($body) => {
+              expect($body[0]!.scrollHeight, "the list overflows its region").to.be.greaterThan($body[0]!.clientHeight);
+            });
+          }
+          expectBarStays(viewport);
+        });
+
+        it("R1581000 /puzzles/rush, then the Rush battle", () => {
+          cy.visitAs(SIGNED_IN(), "/puzzles/rush");
+          cy.get(ts(puzzlesTestid.rushPicker), { timeout: BOOT_TIMEOUT }).should("be.visible");
+          expectShellNav(true);
+          expectBarStays(viewport);
+          cy.get(ts(puzzlesTestid.battleOpen)).click();
+          cy.get(ts(puzzlesTestid.battleLobby)).should("exist");
+          expectBarStays(viewport);
         });
 
         it("R1581000 R3218000 /series, choosing a deck", () => {

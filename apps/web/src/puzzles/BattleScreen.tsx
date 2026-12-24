@@ -32,9 +32,11 @@ const UNAVAILABLE = 503;
 
 function Page({ children }: { children: ReactElement }): ReactElement {
   return (
-    <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.battle}>
+    <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.battle}>
       <BackLink to={paths.puzzles} title={t("Rush battle")} />
-      <section className="panel puzzles-panel">{children}</section>
+      <section className="panel puzzles-panel one-screen__frame">
+        <div className="one-screen__body one-screen__stack">{children}</div>
+      </section>
     </div>
   );
 }

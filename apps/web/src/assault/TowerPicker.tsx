@@ -13,27 +13,29 @@ import { TOWER_VERSIONS } from "./tower.ts";
 export function TowerPicker(): ReactElement {
   useLocale();
   return (
-    <div className="app-shell tavern assault-screen" data-testid={assaultTestid.picker}>
+    <div className="app-shell tavern assault-screen one-screen" data-testid={assaultTestid.picker}>
       <BackLink to={paths.play} title={t("The Tower")} />
-      <section className="panel panel--auth assault-panel">
+      <section className="panel panel--auth assault-panel one-screen__frame">
         <Wordmark />
-        <h2>{t("Choose a version")}</h2>
-        <ul className="tower-versions">
-          {TOWER_VERSIONS.map((version) => (
-            <li key={version.id}>
-              <button
-                type="button"
-                className="tower-version"
-                data-testid={version.testid}
-                data-route={version.href}
-                onClick={() => { navigate(version.href); }}
-              >
-                <span className="tower-version__name">{version.name()}</span>
-                <span className="tower-version__line">{version.line()}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="one-screen__body one-screen__stack">
+          <h2>{t("Choose a version")}</h2>
+          <ul className="tower-versions">
+            {TOWER_VERSIONS.map((version) => (
+              <li key={version.id}>
+                <button
+                  type="button"
+                  className="tower-version"
+                  data-testid={version.testid}
+                  data-route={version.href}
+                  onClick={() => { navigate(version.href); }}
+                >
+                  <span className="tower-version__name">{version.name()}</span>
+                  <span className="tower-version__line">{version.line()}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     </div>
   );

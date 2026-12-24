@@ -1,9 +1,9 @@
-// R768000: a list a replay stands in for comes back where it was: its box's scroll, and the page's own in a
+// R768000: a list a replay or a puzzle stands in for comes back where it was: its box's scroll, and the page's own in a
 // short window, where the page scrolls instead (R1581000). Whichever does not scroll is 0.
 
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 
-/** `open`: the replay is on screen. Put `box` on the scrolling box; call `remember` before opening. */
+/** `open`: the replay or the puzzle is on screen. Put `box` on the scrolling box; call `remember` before opening. */
 export function useKeptScroll(open: boolean): { box: RefObject<HTMLDivElement | null>; remember: () => void } {
   const box = useRef<HTMLDivElement | null>(null);
   const kept = useRef<{ box: number; page: number } | null>(null);

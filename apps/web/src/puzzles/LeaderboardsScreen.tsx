@@ -138,9 +138,9 @@ export function LeaderboardsScreen({ who, search }: { who: Puzzler; search: stri
   useLocale();
   const { board, tab } = askedOf(search);
   return (
-    <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.boards}>
+    <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.boards}>
       <BackLink to={paths.puzzles} title={t("Puzzle leaderboards")} />
-      <section className="panel puzzles-panel">
+      <section className="panel puzzles-panel one-screen__frame">
         <Segmented
           label={t("Leaderboard")}
           testId={puzzlesTestid.boardSwitch}
@@ -158,7 +158,9 @@ export function LeaderboardsScreen({ who, search }: { who: Puzzler; search: stri
             options={TABS.map((value) => ({ value, label: tabName(board, value) }))}
           />
         ) : null}
-        <BoardPages key={`${board} ${tab}`} who={who} board={board} tab={tab} />
+        <div className="one-screen__body one-screen__stack" tabIndex={0}>
+          <BoardPages key={`${board} ${tab}`} who={who} board={board} tab={tab} />
+        </div>
       </section>
     </div>
   );

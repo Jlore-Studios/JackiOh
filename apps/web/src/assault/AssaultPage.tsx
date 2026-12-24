@@ -90,15 +90,21 @@ function InfiniteAssault(): ReactElement {
   const { state } = assault;
   const tower = { day: assault.day, content: assault.content, constants: assault.constants, record: assault.record };
   const fight = state === null ? null : `${String(state.setup.attempt)}-${String(state.level)}`;
+  // R1581000: a menu screen is the window's height, so it draws the refusal itself, above its scrolling region;
+  // the fight's board keeps it after the screen.
+  const refusalLine =
+    refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.refusal}>{refusal.say()}</p>;
 
   let kind: ScreenKind;
   let screen: ReactElement;
   if (state === null) {
     kind = "day";
-    screen = <DayScreen assault={assault} saved={saved} />;
+    screen = <DayScreen assault={assault} saved={saved} refusalLine={refusalLine} />;
   } else if (state.phase === "fight" && away === fight) {
     kind = "day";
-    screen = <DayScreen assault={assault} saved={saved} onResume={() => { setAway(null); }} />;
+    screen = (
+      <DayScreen assault={assault} saved={saved} refusalLine={refusalLine} onResume={() => { setAway(null); }} />
+    );
   } else if (state.phase === "fight") {
     kind = "fight";
     screen = (
@@ -126,28 +132,49 @@ function InfiniteAssault(): ReactElement {
         tower={tower}
         onTryAgain={() => { setRefusal(assault.tryAgain()); }}
         onBack={assault.dismiss}
+        refusalLine={refusalLine}
       />
     );
   } else if (state.phase === "repelled") {
     kind = "repelled";
-    screen = <RepelledScreen record={assault.record} tower={tower} turns={state.turns} onBack={assault.dismiss} />;
+    screen = (
+      <RepelledScreen
+        record={assault.record}
+        tower={tower}
+        turns={state.turns}
+        onBack={assault.dismiss}
+        refusalLine={refusalLine}
+      />
+    );
   } else if (state.phase === "abandoned") {
     kind = "abandoned";
-    screen = <AbandonedScreen record={assault.record} onBack={assault.dismiss} />;
+    screen = <AbandonedScreen record={assault.record} onBack={assault.dismiss} refusalLine={refusalLine} />;
   } else if (afterLevel !== null) {
     kind = "afterLevel";
-    screen = <AfterLevelScreen beaten={afterLevel} next={state.level} tower={tower} onContinue={() => { setAfterLevel(null); }} />;
+    screen = (
+      <AfterLevelScreen
+        beaten={afterLevel}
+        next={state.level}
+        tower={tower}
+        onContinue={() => { setAfterLevel(null); }}
+        refusalLine={refusalLine}
+      />
+    );
   } else {
     kind = "briefing";
     const level = assault.day.levels.find((candidate) => candidate.level === state.level);
     screen = level === undefined ? (
-      <p role="alert">{t("This Assault level could not be found. Reload to try again.")}</p>
+      <>
+        <p role="alert">{t("This Assault level could not be found. Reload to try again.")}</p>
+        {refusalLine}
+      </>
     ) : (
       <Briefing
         content={assault.content}
         level={level}
         onFight={() => { setRefusal(assault.act({ kind: "fight" })); }}
         onAbandon={() => { setRefusal(assault.act({ kind: "abandon" })); }}
+        refusalLine={refusalLine}
       />
     );
   }
@@ -164,7 +191,7 @@ function InfiniteAssault(): ReactElement {
   return (
     <div className="assault" data-testid={assaultTestid.page}>
       {screen}
-      {refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.refusal}>{refusal.say()}</p>}
+      {kind === "fight" ? refusalLine : null}
     </div>
   );
 }

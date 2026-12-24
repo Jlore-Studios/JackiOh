@@ -12,6 +12,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { getPuzzleHall, type AttemptAnswer, type PuzzleHall, type Puzzler } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
+import { useKeptScroll } from "../shell/useKeptScroll.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { PuzzleScreen } from "./PuzzleScreen.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
@@ -72,6 +73,9 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
     setGranted([...new Set([...granted, ...read.value.granted])]);
   }
   const entry = read.kind === "ready" ? read.value.puzzles.find((each) => each.puzzle.id === wanted) : undefined;
+  // R768000: the list comes back where it was left. Kept on the puzzle drawn, not on the address: while the read
+  // is out the list still shows.
+  const { box, remember } = useKeptScroll(entry !== undefined);
   if (entry !== undefined) {
     const leave = (): void => {
       navigate(hallPath(null));
@@ -97,53 +101,58 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
     );
   }
   return (
-    <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.hallScreen}>
+    <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.hallScreen}>
       <BackLink to={paths.puzzles} title={t("Puzzle hall of fame")} />
-      <section className="panel puzzles-panel">
-        <p>{t("Hand-made puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
-        {read.kind === "loading" ? (
-          <p role="status" data-testid={puzzlesTestid.loading}>
-            {t("Loading the hall of fame…")}
-          </p>
-        ) : read.kind === "failed" ? (
-          <LoadFailed what={t("The hall of fame didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />
-        ) : (
-          <>
-            {who === "guest" ? (
-              <SignInFirst why={t("Your solves are kept, and earn card backs, once you have an account.")} />
-            ) : (
-              <p className="puzzle-boards__own" data-testid={puzzlesTestid.hallSolved}>
-                {t("Solved: {solved} of {total}", { solved: formatNumber(read.value.solved), total: formatNumber(read.value.puzzles.length) })}
-              </p>
-            )}
-            <EarnedBacks ids={granted} />
-            <ul className="puzzles-cards" aria-label={t("Card backs to earn")}>
-              {read.value.rewards.map((reward) => (
-                <Reward key={reward.cosmeticId} reward={reward} solved={read.value.solved} />
-              ))}
-            </ul>
-            <ol className="puzzles-cards" aria-label={t("Puzzles")}>
-              {read.value.puzzles.map(({ title, puzzle, solved }, index) => (
-                <li key={puzzle.id}>
-                  <button
-                    type="button"
-                    className="puzzles-card"
-                    data-testid={puzzlesTestid.hallPuzzle(puzzle.id)}
-                    data-state={solved ? "solved" : "unsolved"}
-                    onClick={() => navigate(hallPath(puzzle.id))}
-                  >
-                    <span className="puzzles-card__name">{`${formatNumber(index + 1)}. ${t(title)}`}</span>
-                    <span className="puzzles-card__line">
-                      {solved
-                        ? `${t("Solved")} · ${t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}`
-                        : t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
+      <section className="panel puzzles-panel one-screen__frame">
+        <div className="one-screen__body one-screen__stack" ref={box}>
+          <p>{t("Hand-made puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
+          {read.kind === "loading" ? (
+            <p role="status" data-testid={puzzlesTestid.loading}>
+              {t("Loading the hall of fame…")}
+            </p>
+          ) : read.kind === "failed" ? (
+            <LoadFailed what={t("The hall of fame didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />
+          ) : (
+            <>
+              {who === "guest" ? (
+                <SignInFirst why={t("Your solves are kept, and earn card backs, once you have an account.")} />
+              ) : (
+                <p className="puzzle-boards__own" data-testid={puzzlesTestid.hallSolved}>
+                  {t("Solved: {solved} of {total}", { solved: formatNumber(read.value.solved), total: formatNumber(read.value.puzzles.length) })}
+                </p>
+              )}
+              <EarnedBacks ids={granted} />
+              <ul className="puzzles-cards" aria-label={t("Card backs to earn")}>
+                {read.value.rewards.map((reward) => (
+                  <Reward key={reward.cosmeticId} reward={reward} solved={read.value.solved} />
+                ))}
+              </ul>
+              <ol className="puzzles-cards" aria-label={t("Puzzles")}>
+                {read.value.puzzles.map(({ title, puzzle, solved }, index) => (
+                  <li key={puzzle.id}>
+                    <button
+                      type="button"
+                      className="puzzles-card"
+                      data-testid={puzzlesTestid.hallPuzzle(puzzle.id)}
+                      data-state={solved ? "solved" : "unsolved"}
+                      onClick={() => {
+                      remember();
+                      navigate(hallPath(puzzle.id));
+                    }}
+                    >
+                      <span className="puzzles-card__name">{`${formatNumber(index + 1)}. ${t(title)}`}</span>
+                      <span className="puzzles-card__line">
+                        {solved
+                          ? `${t("Solved")} · ${t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}`
+                          : t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
       </section>
     </div>
   );

@@ -270,82 +270,84 @@ export default function DailyRoute(): ReactElement {
     sections !== null && Object.values(sections).every((entries: readonly unknown[]) => entries.length === 0);
 
   return (
-    <div className="app-shell tavern lobby daily-screen" data-testid={dailyTestid.root}>
+    <div className="app-shell tavern lobby daily-screen one-screen" data-testid={dailyTestid.root}>
       <BackLink title={t("Daily games")} />
 
-      <div className="daily-top">
-        <p className="lobby-note">{t("A move every few days, on your own time. We'll tell you when it's your move.")}</p>
-        <button
-          ref={opener}
-          type="button"
-          className="button-primary"
-          data-testid={dailyTestid.newGame}
-          onClick={() => {
-            setCreating(true);
-          }}
-        >
-          {t("New daily game")}
-        </button>
-      </div>
-
-      {error === null ? null : (
-        <p className="notice" data-testid={dailyTestid.error} role="alert">
-          {t(error)}
-        </p>
-      )}
-
-      <div className="daily-layout">
-        <div className="daily-panel">
-          {list.kind === "loading" ? <Skeleton variant="rows" label={t("Loading your daily games…")} /> : null}
-          {list.kind === "failed" ? (
-            <LoadFailed
-              what={t("Your daily games didn't load.")}
-              failure={list}
-              onRetry={reload}
-              testId={dailyTestid.listError}
-              retryTestId={dailyTestid.listRetry}
-            />
-          ) : null}
-          {empty ? (
-            <EmptyState text={t("No daily games yet. Start one, and play a move whenever you have a minute.")} testId={dailyTestid.empty} />
-          ) : null}
-          {sections === null
-            ? null
-            : SECTION_HEADINGS.map(([name, heading]) => {
-                const entries = sections[name];
-                if (entries.length === 0) return null;
-                const headingId = `daily-section-${name}`;
-                return (
-                  <section key={name} className="lobby-card daily-panel" aria-labelledby={headingId} data-testid={dailyTestid.section} data-section={name}>
-                    <h2 id={headingId} className="daily-panel__heading">
-                      {t(heading)}
-                    </h2>
-                    <ul className="daily-list">
-                      {name === "yourMove" || name === "theirMove" || name === "finished"
-                        ? sections[name].map((game) => <GameRow key={game.matchId} game={game} now={now} />)
-                        : sections[name].map((invite) => (
-                            <InviteRow
-                              key={invite.id}
-                              invite={invite}
-                              direction={name === "incoming" ? "incoming" : name === "outgoing" ? "outgoing" : "seek"}
-                              busy={busy}
-                              onAccept={() => {
-                                setAccepting(invite);
-                              }}
-                              onDecline={() => {
-                                act(() => declineDailyChallenge(invite.id).then(() => { notificationAnswered("dailyChallenge", invite.id); }));
-                              }}
-                              onCancel={() => {
-                                act(() => (name === "seeks" ? cancelDailySeek(invite.id) : cancelDailyChallenge(invite.id)));
-                              }}
-                            />
-                          ))}
-                    </ul>
-                  </section>
-                );
-              })}
+      <div className="one-screen__body one-screen__stack">
+        <div className="daily-top">
+          <p className="lobby-note">{t("A move every few days, on your own time. We'll tell you when it's your move.")}</p>
+          <button
+            ref={opener}
+            type="button"
+            className="button-primary"
+            data-testid={dailyTestid.newGame}
+            onClick={() => {
+              setCreating(true);
+            }}
+          >
+            {t("New daily game")}
+          </button>
         </div>
-        <NotificationSettings />
+
+        {error === null ? null : (
+          <p className="notice" data-testid={dailyTestid.error} role="alert">
+            {t(error)}
+          </p>
+        )}
+
+        <div className="daily-layout">
+          <div className="daily-panel">
+            {list.kind === "loading" ? <Skeleton variant="rows" label={t("Loading your daily games…")} /> : null}
+            {list.kind === "failed" ? (
+              <LoadFailed
+                what={t("Your daily games didn't load.")}
+                failure={list}
+                onRetry={reload}
+                testId={dailyTestid.listError}
+                retryTestId={dailyTestid.listRetry}
+              />
+            ) : null}
+            {empty ? (
+              <EmptyState text={t("No daily games yet. Start one, and play a move whenever you have a minute.")} testId={dailyTestid.empty} />
+            ) : null}
+            {sections === null
+              ? null
+              : SECTION_HEADINGS.map(([name, heading]) => {
+                  const entries = sections[name];
+                  if (entries.length === 0) return null;
+                  const headingId = `daily-section-${name}`;
+                  return (
+                    <section key={name} className="lobby-card daily-panel" aria-labelledby={headingId} data-testid={dailyTestid.section} data-section={name}>
+                      <h2 id={headingId} className="daily-panel__heading">
+                        {t(heading)}
+                      </h2>
+                      <ul className="daily-list">
+                        {name === "yourMove" || name === "theirMove" || name === "finished"
+                          ? sections[name].map((game) => <GameRow key={game.matchId} game={game} now={now} />)
+                          : sections[name].map((invite) => (
+                              <InviteRow
+                                key={invite.id}
+                                invite={invite}
+                                direction={name === "incoming" ? "incoming" : name === "outgoing" ? "outgoing" : "seek"}
+                                busy={busy}
+                                onAccept={() => {
+                                  setAccepting(invite);
+                                }}
+                                onDecline={() => {
+                                  act(() => declineDailyChallenge(invite.id).then(() => { notificationAnswered("dailyChallenge", invite.id); }));
+                                }}
+                                onCancel={() => {
+                                  act(() => (name === "seeks" ? cancelDailySeek(invite.id) : cancelDailyChallenge(invite.id)));
+                                }}
+                              />
+                            ))}
+                      </ul>
+                    </section>
+                  );
+                })}
+          </div>
+          <NotificationSettings />
+        </div>
       </div>
 
       {creating ? (

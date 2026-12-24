@@ -253,10 +253,11 @@
   list-style: none;
 }
 
-/* The browse pane's own scope: the workshop sizes it to the viewport, but here the page scrolls,
-   so the wrapper and the pool frame stay out of that sizing. The shell's `margin: 0 auto` would
-   un-stretch this grid item (auto margins take the free space instead) and hold the filter row's
-   width open; with no side margins it fills its track and the row wraps instead. */
+/* The browse pane's own scope: the workshop sizes it to the viewport, but here the screen's one
+   region scrolls it (R1581000), so the wrapper and the pool frame stay out of that sizing. The
+   shell's `margin: 0 auto` would un-stretch this grid item (auto margins take the free space instead)
+   and hold the filter row's width open; with no side margins it fills its track and the row wraps
+   instead. */
 .dungeon-browser.deckbuilder.app-shell {
   min-width: 0;
   min-height: 0;
@@ -271,9 +272,14 @@
 }
 
 /* The builder's column is narrower than the workshop's pool: fix the height-based card width so
-   the pool pages several cards across instead of two large ones. */
+   the pool pages several cards across instead of two large ones. The pool is as tall as its cards, so
+   it is no scroller: as one (deckbuilder.css, from 601 px) the lazy art (cards/art/near.ts) would watch
+   it and count every card near, and its `overscroll-behavior` could keep a wheel over the cards from the
+   screen's region. */
 .dungeon-browser .db-pool {
   --db-card-w: 150px;
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 
 @media (min-width: 601px) and (min-height: 501px) {

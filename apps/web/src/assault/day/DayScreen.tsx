@@ -1,6 +1,6 @@
 // The UTC day's public Assault deal, record, ladder, decks and history; the store decides every move (rule 7).
 
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 
 import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
 import { formatDay, formatNumber, t, useLocale } from "../../i18n/i18n.ts";
@@ -29,6 +29,8 @@ type DayScreenProps = {
   saved: SavedDecks;
   /** R4582001: Resume picks up the fight its Menu left. */
   onResume?: () => void;
+  /** R1581000: the page's refusal line, drawn above the scrolling region. */
+  refusalLine?: ReactNode;
 };
 
 type RefusalInputs = { deckKey: string; startLevel: number; date: string };
@@ -46,7 +48,7 @@ function nextUtcDay(date: string): number {
       * ASSAULT_MILLISECONDS_PER_SECOND;
 }
 
-export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactElement {
+export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenProps): ReactElement {
   useLocale();
   const { constants, content, day, record, records } = assault;
   const checkpoint = highestCheckpoint(record.checkpoints);
@@ -77,127 +79,130 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
   );
 
   return (
-    <div className="app-shell tavern assault-screen">
+    <div className="app-shell tavern assault-screen one-screen">
       <BackLink to={paths.tower} title={t("The Tower")} />
-      <section className="panel panel--auth assault-panel">
+      {refusalLine}
+      <section className="panel panel--auth assault-panel one-screen__frame">
         <Wordmark />
-        <p className="assault-kicker">{t("Infinite Assault")}</p>
-        <p>{t("Today's Assault · {date}", { date: formatDay(day.date) })}</p>
-        <p>{t("Next Assault in {time}", { time: countdownWords(secondsToNextDay) })}</p>
-        <section className="assault-block">
-          <h2>{t("Today's record")}</h2>
-          <p data-testid={assaultTestid.record}>
-            {t("Best: level {best} · Attempts: {attempts} · Checkpoints: {checkpoints}", {
-              best: formatNumber(record.best),
-              attempts: formatNumber(record.attempts),
-              checkpoints:
-                record.checkpoints.length === 0
-                  ? t("none")
-                  : record.checkpoints.map((checkpoint) => formatNumber(checkpoint)).join(t(", ")),
-            })}
-          </p>
-        </section>
-
-        <section className="assault-block">
-          <h2>{t("The tower")}</h2>
-          <Tower
-            day={day}
-            content={content}
-            constants={constants}
-            record={record}
-            climber={climberFloor(record, constants, assault.state)}
-          />
-        </section>
-
-        {onResume === undefined || assault.state === null ? (
-          <>
-            <section className="assault-block">
-              <h2>{t("Start level")}</h2>
-              <div className="assault-start-levels">
-                {starts.map((level) => (
-                  <label key={level}>
-                    <input
-                      type="radio"
-                      name="assault-start-level"
-                      checked={startLevel === level}
-                      data-testid={assaultTestid.startLevel(level)}
-                      onChange={() => {
-                        setStartLevel(level);
-                        setRefusal(null);
-                      }}
-                    />
-                    {t("Level {level}", { level: formatNumber(level) })}
-                  </label>
-                ))}
-              </div>
-              {strength === undefined ? null : (
-                <div className="assault-strength">
-                  <h3>{t("Assault strength at level {level}", { level: formatNumber(strength.level) })}</h3>
-                  <p>
-                    {ASSAULT_RARITIES.map((rarity, index) =>
-                      t("{rarity}: {count}", { rarity: t(rarity), count: formatNumber(strength.rarities[index] ?? 0) }),
-                    ).join(t(" · "))}
-                  </p>
-                  <p>
-                    {boostsWord(strength.upgrades.length)}
-                  </p>
-                </div>
-              )}
-            </section>
-
-            <DeckPicker
-              date={day.date}
-              saved={saved}
-              choice={choice}
-              onChange={(next) => {
-                setChoice(next);
-                setRefusal(null);
-              }}
-            />
-            {shown === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{shown.say()}</p>}
-            <button
-              type="button"
-              className="button-primary assault-start"
-              data-testid={assaultTestid.start}
-              onClick={() => {
-                const refused = assault.start({
-                  date: day.date,
-                  deck: choice.cards,
-                  source: choice.source,
-                  startLevel,
-                });
-                setRefusal(refused === null ? null : { line: refused, given: null });
-              }}
-            >
-              {t("Start at level {level}", { level: formatNumber(startLevel) })}
-            </button>
-          </>
-        ) : (
+        <div className="one-screen__body one-screen__stack">
+          <p className="assault-kicker">{t("Infinite Assault")}</p>
+          <p>{t("Today's Assault · {date}", { date: formatDay(day.date) })}</p>
+          <p>{t("Next Assault in {time}", { time: countdownWords(secondsToNextDay) })}</p>
           <section className="assault-block">
-            <p>{t("Your attempt waits at level {level}.", { level: formatNumber(assault.state.level) })}</p>
-            {assault.unkept ? (
-              <p className="notice" role="status" data-testid={assaultTestid.attemptUnkept}>
-                {t("This device could not keep your attempt, so a reload will lose it.")}
-              </p>
-            ) : null}
-            <button type="button" className="button-primary assault-start" data-testid={assaultTestid.resume} onClick={onResume}>
-              {t("Resume the fight")}
-            </button>
+            <h2>{t("Today's record")}</h2>
+            <p data-testid={assaultTestid.record}>
+              {t("Best: level {best} · Attempts: {attempts} · Checkpoints: {checkpoints}", {
+                best: formatNumber(record.best),
+                attempts: formatNumber(record.attempts),
+                checkpoints:
+                  record.checkpoints.length === 0
+                    ? t("none")
+                    : record.checkpoints.map((checkpoint) => formatNumber(checkpoint)).join(t(", ")),
+              })}
+            </p>
           </section>
-        )}
 
-        <section className="assault-block" data-testid={assaultTestid.history}>
-          <h2>{t("History")}</h2>
-          {history.length === 0 ? <p>{t("No earlier Assaults on this device.")}</p> : (
-            <ol className="assault-history">
-              {history.map((past) => (
-                <li key={past.date}>
-                  {assaultAttemptsWord(formatDay(past.date), past.best, past.attempts)}
-                </li>
-              ))}
-            </ol>
+          <section className="assault-block">
+            <h2>{t("The tower")}</h2>
+            <Tower
+              day={day}
+              content={content}
+              constants={constants}
+              record={record}
+              climber={climberFloor(record, constants, assault.state)}
+            />
+          </section>
+
+          {onResume === undefined || assault.state === null ? (
+            <>
+              <section className="assault-block">
+                <h2>{t("Start level")}</h2>
+                <div className="assault-start-levels">
+                  {starts.map((level) => (
+                    <label key={level}>
+                      <input
+                        type="radio"
+                        name="assault-start-level"
+                        checked={startLevel === level}
+                        data-testid={assaultTestid.startLevel(level)}
+                        onChange={() => {
+                          setStartLevel(level);
+                          setRefusal(null);
+                        }}
+                      />
+                      {t("Level {level}", { level: formatNumber(level) })}
+                    </label>
+                  ))}
+                </div>
+                {strength === undefined ? null : (
+                  <div className="assault-strength">
+                    <h3>{t("Assault strength at level {level}", { level: formatNumber(strength.level) })}</h3>
+                    <p>
+                      {ASSAULT_RARITIES.map((rarity, index) =>
+                        t("{rarity}: {count}", { rarity: t(rarity), count: formatNumber(strength.rarities[index] ?? 0) }),
+                      ).join(t(" · "))}
+                    </p>
+                    <p>
+                      {boostsWord(strength.upgrades.length)}
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              <DeckPicker
+                date={day.date}
+                saved={saved}
+                choice={choice}
+                onChange={(next) => {
+                  setChoice(next);
+                  setRefusal(null);
+                }}
+              />
+              {shown === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{shown.say()}</p>}
+              <button
+                type="button"
+                className="button-primary assault-start"
+                data-testid={assaultTestid.start}
+                onClick={() => {
+                  const refused = assault.start({
+                    date: day.date,
+                    deck: choice.cards,
+                    source: choice.source,
+                    startLevel,
+                  });
+                  setRefusal(refused === null ? null : { line: refused, given: null });
+                }}
+              >
+                {t("Start at level {level}", { level: formatNumber(startLevel) })}
+              </button>
+            </>
+          ) : (
+            <section className="assault-block">
+              <p>{t("Your attempt waits at level {level}.", { level: formatNumber(assault.state.level) })}</p>
+              {assault.unkept ? (
+                <p className="notice" role="status" data-testid={assaultTestid.attemptUnkept}>
+                  {t("This device could not keep your attempt, so a reload will lose it.")}
+                </p>
+              ) : null}
+              <button type="button" className="button-primary assault-start" data-testid={assaultTestid.resume} onClick={onResume}>
+                {t("Resume the fight")}
+              </button>
+            </section>
           )}
-        </section>
+
+          <section className="assault-block" data-testid={assaultTestid.history}>
+            <h2>{t("History")}</h2>
+            {history.length === 0 ? <p>{t("No earlier Assaults on this device.")}</p> : (
+              <ol className="assault-history">
+                {history.map((past) => (
+                  <li key={past.date}>
+                    {assaultAttemptsWord(formatDay(past.date), past.best, past.attempts)}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
       </section>
     </div>
   );

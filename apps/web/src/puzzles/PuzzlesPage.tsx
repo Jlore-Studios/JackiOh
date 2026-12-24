@@ -36,9 +36,11 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
   if (account.kind === "loading") return <Loading what="Loading your puzzles…" slow testId={puzzlesTestid.loading} skeleton="panel" />;
   if (account.kind === "error") {
     return (
-      <div className="app-shell tavern puzzles-screen">
+      <div className="app-shell tavern puzzles-screen one-screen">
         <BackLink to={paths.play} title={t("Puzzles")} />
-        <LoadFailed what={t("Your account didn't load.")} failure={account} onRetry={() => account.retry?.()} retryTestId={puzzlesTestid.retry} />
+        <div className="one-screen__body one-screen__stack">
+          <LoadFailed what={t("Your account didn't load.")} failure={account} onRetry={() => account.retry?.()} retryTestId={puzzlesTestid.retry} />
+        </div>
       </div>
     );
   }

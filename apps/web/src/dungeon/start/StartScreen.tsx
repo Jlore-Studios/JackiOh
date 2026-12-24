@@ -424,19 +424,21 @@ export function StartScreen({ dungeon, onEnter }: StartScreenProps): ReactElemen
   useLocale();
   const unfinished = dungeon.run !== null && !runFinished(dungeon.run);
   return (
-    <div className="app-shell tavern dungeon-screen" data-testid={dungeonTestid.start}>
+    <div className="app-shell tavern dungeon-screen one-screen" data-testid={dungeonTestid.start}>
       <BackLink to={paths.play} title={t("Dungeon run")} />
-      <section className="panel panel--auth dungeon-panel">
+      <section className="panel panel--auth dungeon-panel one-screen__frame">
         <Wordmark />
-        {dungeon.notice === null ? null : (
-          <p className="notice" role="status" data-testid={dungeonTestid.notice}>
-            {dungeon.notice === "patchEndedRun"
-              ? t("The patch ended your last run as lost. What you had extracted is kept.")
-              : t("This device could not keep your run, so a reload will lose it.")}
-          </p>
-        )}
-        <Progress dungeon={dungeon} />
-        {unfinished ? <SavedRun dungeon={dungeon} onEnter={onEnter} /> : <Setup dungeon={dungeon} onEnter={onEnter} />}
+        <div className="one-screen__body one-screen__stack">
+          {dungeon.notice === null ? null : (
+            <p className="notice" role="status" data-testid={dungeonTestid.notice}>
+              {dungeon.notice === "patchEndedRun"
+                ? t("The patch ended your last run as lost. What you had extracted is kept.")
+                : t("This device could not keep your run, so a reload will lose it.")}
+            </p>
+          )}
+          <Progress dungeon={dungeon} />
+          {unfinished ? <SavedRun dungeon={dungeon} onEnter={onEnter} /> : <Setup dungeon={dungeon} onEnter={onEnter} />}
+        </div>
       </section>
     </div>
   );

@@ -194,9 +194,9 @@ function Run({
 
 function Page({ children }: { children: ReactElement }): ReactElement {
   return (
-    <div className="app-shell tavern puzzles-screen">
+    <div className="app-shell tavern puzzles-screen one-screen">
       <BackLink to={paths.puzzles} title={t("Puzzle Rush")} />
-      {children}
+      <div className="one-screen__body one-screen__stack">{children}</div>
     </div>
   );
 }

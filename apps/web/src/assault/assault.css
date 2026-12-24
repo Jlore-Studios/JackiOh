@@ -28,7 +28,8 @@
 }
 
 .assault-block > :where(h2, h3, p),
-.assault-panel > :where(h2, p) {
+.assault-panel > :where(h2, p),
+.assault-panel > .one-screen__body > :where(h2, p) {
   margin: 0;
 }
 
@@ -93,7 +94,8 @@
 
 /* A panel's own gold button keeps its words' width: the column would stretch it across a desktop's panel. */
 .app-shell .assault-start,
-.app-shell .assault-panel > .button-primary {
+.app-shell .assault-panel > .button-primary,
+.app-shell .assault-panel > .one-screen__body > .button-primary {
   align-self: flex-start;
 }
 
