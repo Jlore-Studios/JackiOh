@@ -40591,6 +40591,19 @@
         "why": "No hard line holds: about 14 files, all in the web client plus its ruling, spec and doc notes, with no engine, AI, wire, server or migration change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9105,
+          9072
+        ],
+        "building": [],
+        "ends": "2026-12-24T18:18:43Z",
+        "paths": [
+          "apps/web/src/together/TogetherRoute.test.tsx",
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md"
+        ],
+        "since": "2026-12-24T16:18:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T16:10:37Z",
