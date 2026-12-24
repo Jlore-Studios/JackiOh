@@ -1,7 +1,7 @@
 // #8361: Puzzle Rush and Rush battles, with a stubbed server and a scripted host. R8361000: every clock is the server's;
-// R8361001: a rematch goes to the friend the battle names.
+// R8361001: a rematch goes to the friend the battle names. R9110000: every way off a live Rush or battle asks first.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RUSH_BATTLE_POLL_MS, RUSH_DURATION_MS, RUSH_GRACE_MS } from "@jackioh/server-config";
@@ -9,9 +9,12 @@ import { RUSH_BATTLE_POLL_MS, RUSH_DURATION_MS, RUSH_GRACE_MS } from "@jackioh/s
 import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
+import { leaveFirst } from "../net/navigate.ts";
 import type { RushAnswer, RushBattle, RushRun } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { navTestid } from "../routes/nav.tsx";
 import { pressBack } from "../test/history.ts";
+import { press } from "../test/ui.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS } from "./config.ts";
 import { decidedBy } from "./BattleScreen.tsx";
@@ -67,7 +70,7 @@ function battle(over: Partial<RushBattle> = {}): RushBattle {
   };
 }
 
-function serve(own: Partial<Record<string, (call: Call) => Reply | undefined>> = {}): StubServer {
+function serve(own: Partial<Record<string, (call: Call) => Reply | Promise<Reply> | undefined>> = {}): StubServer {
   return stubServer((call) => {
     const mine = own[`${call.method} ${call.path}`]?.(call);
     if (mine !== undefined) return mine;
@@ -147,6 +150,7 @@ describe("Puzzle Rush", () => {
     expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "rush-0");
     expect(server.to("GET", "/api/puzzles/rush/run-1")).toHaveLength(0);
     fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leaveConfirm));
     expect(await screen.findByTestId(puzzlesTestid.rushPicker)).toBeInTheDocument();
     await pressBack();
     await waitFor(() => {
@@ -332,5 +336,235 @@ describe("Rush battles", () => {
     fireEvent.click(await screen.findByTestId(puzzlesTestid.battleRematch));
     expect(await screen.findByText(/Challenge sent\. The battle starts when Ann#2 accepts\./u)).toBeInTheDocument();
     expect(server.to("POST", "/api/puzzles/battles/challenges")[0]?.body).toEqual({ friendId: "f-ann" });
+  });
+});
+
+const address = (): string => window.location.pathname + window.location.search;
+
+const question = (): HTMLElement | null => screen.queryByTestId(puzzlesTestid.leaveDialog);
+
+/** Every way of saying Stay: its button, Escape and a click outside. */
+const stays: ReadonlyArray<() => void> = [
+  () => fireEvent.click(screen.getByTestId(puzzlesTestid.leaveStay)),
+  () => press("Escape"),
+  () => {
+    const scrim = document.querySelector(".dialog-scrim");
+    if (scrim === null) throw new Error("no scrim");
+    fireEvent.click(scrim);
+  },
+];
+
+describe("leaving a Rush or a battle that is still running", () => {
+  it("R9110000 a running Rush asks before Leave and before the browser's Back", async () => {
+    serve();
+    open("/puzzles/rush");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.rushStart("easy")));
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(question()).toHaveTextContent("Leave this Rush?");
+    expect(question()).toHaveTextContent("The clock keeps running. What you solved so far still counts.");
+    expect(screen.getByTestId(puzzlesTestid.leaveStay)).toHaveFocus();
+    expect(address()).toBe("/puzzles/rush?run=run-1");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leaveConfirm));
+    expect(await screen.findByTestId(puzzlesTestid.rushPicker)).toBeInTheDocument();
+    expect(question()).toBeNull();
+    expect(address()).toBe("/puzzles/rush");
+
+    // Back to the run, then off it by the browser's Back.
+    await pressBack();
+    await screen.findByTestId(puzzlesTestid.board);
+    await pressBack();
+    expect(question()).toHaveTextContent("Leave this Rush?");
+    expect(screen.getByTestId(puzzlesTestid.leaveStay)).toHaveFocus();
+    expect(address()).toBe("/puzzles/rush?run=run-1");
+    expect(screen.getByTestId(puzzlesTestid.board)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leaveConfirm));
+    expect(await screen.findByTestId(puzzlesTestid.rushPicker)).toBeInTheDocument();
+    expect(address()).toBe("/puzzles/rush");
+  });
+
+  it("R9110000 Stay, Escape and a click outside keep the Rush as it was", async () => {
+    const server = serve();
+    at("/puzzles");
+    window.history.pushState(null, "", "/puzzles/rush?run=run-1");
+    const host = open("/puzzles/rush?run=run-1");
+    const board = await screen.findByTestId(puzzlesTestid.board);
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0"]);
+    });
+    for (const stay of stays) {
+      fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+      expect(question()).not.toBeNull();
+      stay();
+      expect(question()).toBeNull();
+      expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    }
+    expect(address()).toBe("/puzzles/rush?run=run-1");
+    expect(screen.getByTestId(puzzlesTestid.rushClock)).toHaveTextContent(/[45]:\d\d/u);
+    expect(host.started()).toEqual(["rush-0"]);
+    expect(server.to("GET", "/api/puzzles/rush/run-1")).toHaveLength(1);
+    // Back on the open question is Stay too (R2127000), and the next Back asks again.
+    await pressBack();
+    expect(question()).not.toBeNull();
+    await pressBack();
+    expect(question()).toBeNull();
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    await pressBack();
+    expect(question()).not.toBeNull();
+    expect(address()).toBe("/puzzles/rush?run=run-1");
+  });
+
+  it("R9110000 a Rush battle asks before its countdown is left", async () => {
+    const startsAt = serverNow() + 60_000;
+    serve({
+      "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: battle({ startsAt }) }),
+      "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ startedAt: startsAt, puzzle: serverNow() < startsAt ? null : puzzleFixture("rush-0") }) }),
+    });
+    at("/puzzles");
+    window.history.pushState(null, "", "/puzzles/battle?id=b-1");
+    open("/puzzles/battle?id=b-1");
+    await screen.findByTestId(puzzlesTestid.battleCountdown);
+    await pressBack();
+    expect(question()).toHaveTextContent("Leave this battle?");
+    expect(question()).toHaveTextContent("It goes on without you. What you solved so far still counts.");
+    expect(screen.getByTestId(puzzlesTestid.leaveStay)).toHaveFocus();
+    expect(address()).toBe("/puzzles/battle?id=b-1");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leaveStay));
+    expect(screen.getByTestId(puzzlesTestid.battleCountdown)).toBeInTheDocument();
+  });
+
+  it("R9110000 a Rush battle's board asks before Leave and before the browser's Back", async () => {
+    serve({ "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: battle() }) });
+    at("/puzzles");
+    window.history.pushState(null, "", "/puzzles/battle?id=b-1");
+    open("/puzzles/battle?id=b-1");
+    const board = await screen.findByTestId(puzzlesTestid.board);
+    for (const stay of stays) {
+      fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+      expect(question()).toHaveTextContent("Leave this battle?");
+      stay();
+      expect(question()).toBeNull();
+      expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    }
+    await pressBack();
+    expect(question()).not.toBeNull();
+    expect(address()).toBe("/puzzles/battle?id=b-1");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leaveConfirm));
+    await waitFor(() => {
+      expect(address()).toBe("/puzzles");
+    });
+  });
+
+  it("R9110000 a question opened in a battle's countdown stays when the board is dealt", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const startsAt = serverNow() + 4_000;
+    serve({
+      "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: battle({ startsAt }) }),
+      "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ startedAt: startsAt, puzzle: serverNow() < startsAt ? null : puzzleFixture("rush-0") }) }),
+    });
+    open("/puzzles/battle?id=b-1");
+    await screen.findByTestId(puzzlesTestid.battleCountdown);
+    fireEvent.click(screen.getByTestId(navTestid.back));
+    expect(question()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(4_100);
+    expect(await screen.findByTestId(puzzlesTestid.board)).toBeInTheDocument();
+    expect(question()).toHaveTextContent("Leave this battle?");
+    expect(address()).toBe("/puzzles/battle?id=b-1");
+  });
+
+  it("R9110000 a Rush's question closes by itself when the last strike ends it, and its end asks nothing", async () => {
+    const over = { k: 1, score: 1, strikes: 3, puzzle: null, finishedAt: serverNow() };
+    let answer: (reply: Reply) => void = () => undefined;
+    const server = serve({
+      "POST /api/puzzles/rush/run-1/submit": () =>
+        new Promise<Reply>((resolve) => {
+          answer = resolve;
+        }),
+      "POST /api/puzzles/rush": () => ({ status: 200, body: run({ id: "run-2" }) }),
+    });
+    at("/puzzles");
+    window.history.pushState(null, "", "/puzzles/rush?run=run-1");
+    open("/puzzles/rush?run=run-1");
+    await submit();
+    await waitFor(() => {
+      expect(server.to("POST", "/api/puzzles/rush/run-1/submit")).toHaveLength(1);
+    });
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(question()).not.toBeNull();
+    await act(async () => {
+      answer({ status: 200, body: moved(over) });
+    });
+    expect(await screen.findByTestId(puzzlesTestid.rushEnd)).toBeInTheDocument();
+    expect(question()).toBeNull();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.rushAgain));
+    await waitFor(() => {
+      expect(address()).toBe("/puzzles/rush?run=run-2");
+    });
+    expect(question()).toBeNull();
+    expect(server.to("POST", "/api/puzzles/rush")).toHaveLength(1);
+  });
+
+  it("R9110000 a Rush whose time is up asks nothing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const deadline = serverNow() + 2_000;
+    let finishedAt: number | null = null;
+    serve({ "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ deadline, finishedAt, puzzle: finishedAt === null ? puzzleFixture("rush-0") : null }) }) });
+    open("/puzzles/rush?run=run-1");
+    await screen.findByTestId(puzzlesTestid.board);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    finishedAt = deadline;
+    await vi.advanceTimersByTimeAsync(2_000 + RUSH_GRACE_MS + RUSH_SETTLE_MARGIN_MS + 100);
+    expect(await screen.findByTestId(puzzlesTestid.rushEnd)).toBeInTheDocument();
+    expect(question()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pick another Rush" }));
+    expect(await screen.findByTestId(puzzlesTestid.rushPicker)).toBeInTheDocument();
+    expect(question()).toBeNull();
+  });
+
+  it("R9110000 a battle's question closes by itself when the battle is over, and its result asks nothing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let now = battle();
+    serve({ "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: now }) });
+    open("/puzzles/battle?id=b-1");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(question()).not.toBeNull();
+    now = battle({ state: "over", result: "win" });
+    await vi.advanceTimersByTimeAsync(RUSH_BATTLE_POLL_MS + 50);
+    expect(await screen.findByTestId(puzzlesTestid.battleResult)).toBeInTheDocument();
+    expect(question()).toBeNull();
+    fireEvent.click(screen.getByTestId(navTestid.back));
+    expect(question()).toBeNull();
+    expect(address()).toBe("/puzzles");
+  });
+
+  // Either read may be the first to know: the battle's poll, or the run's own.
+  it.each<[string, boolean, number | null]>([
+    ["the battle's", true, null],
+    ["the run's", false, 1],
+  ])("R9110000 a battle asks nothing once %s read says your run is over, while the rival plays on", async (_read, finished, finishedAt) => {
+    serve({
+      "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: battle({ you: { name: "Me#1", score: 2, strikes: 3, finished, runId: "run-1" } }) }),
+      "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ finishedAt, puzzle: finishedAt === null ? puzzleFixture("rush-0") : null }) }),
+    });
+    open("/puzzles/battle?id=b-1");
+    await screen.findByTestId(puzzlesTestid.battleWait);
+    fireEvent.click(screen.getByTestId(navTestid.back));
+    expect(question()).toBeNull();
+    expect(address()).toBe("/puzzles");
+  });
+
+  it("R9110000 a move that stays on the page closes the question", async () => {
+    serve();
+    open("/puzzles/rush?run=run-1");
+    const board = await screen.findByTestId(puzzlesTestid.board);
+    // What accepting a friend's challenge does: a request, which may fail and leave the player here.
+    const move = vi.fn();
+    act(() => {
+      leaveFirst(move);
+    });
+    expect(move).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leaveConfirm));
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(question()).toBeNull();
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
   });
 });

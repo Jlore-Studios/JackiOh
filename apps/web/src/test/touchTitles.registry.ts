@@ -178,6 +178,7 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "Dialog", where: "the dialog's h2 heading" },
   { tag: "GameBanner", where: "the banner's printed h2 title" },
   { tag: "Group", where: "the audio settings group's printed h3 heading (aria-labelledby)" },
+  { tag: "LeaveQuestion", where: "the Rush's leave question's h2 heading (passed to ConfirmLeaveMatch's printed title)" },
   { tag: "PassiveList", where: "the dungeon run panel's printed h3 heading" },
   { tag: "PickerTitle", where: "the picker's printed heading" },
   { tag: "Section", where: "the printed section heading (the patch notes', the collection's and the dev tools' own)" },
