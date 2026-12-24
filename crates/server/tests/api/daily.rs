@@ -3385,7 +3385,7 @@ mod r8852000_a_move_is_one_write {
     use super::*;
     use crate::support::store::record_calls;
 
-    /// What a read asks of the store before it answers, after the caller's own lookup.
+    /// What a read asks of the store before it answers.
     const READ: [&str; 6] = [
         "dailyGames.get",
         "matches.get",
@@ -3395,7 +3395,7 @@ mod r8852000_a_move_is_one_write {
         "dailyGames.of",
     ];
 
-    /// The recorded calls from the game's own on: the caller's lookup is every route's.
+    /// The recorded calls past the caller's own lookup.
     fn from_the_game(calls: &Arc<std::sync::Mutex<Vec<String>>>) -> Vec<String> {
         let calls = calls.lock().expect("the calls").clone();
         let at = calls.iter().position(|call| call == READ[0]).expect("the game is read");
@@ -3439,7 +3439,7 @@ mod r8852000_a_move_is_one_write {
         let (app, ada, bo) = two_friends().await;
         let match_id = begun(&app, &ada, &bo).await;
         let (on_move, other) = holder(&app, [&ada, &bo], &match_id).await;
-        // The feed cannot be written: the concession is answered, and its board shown, all the same.
+        // The feed cannot be written.
         fail_on(&app, "notifications.add", "the store cannot answer").await;
         let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
         let (status, body) =

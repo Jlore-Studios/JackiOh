@@ -1,8 +1,7 @@
 //! A daily game's play (SPEC §9.13, #3727): nothing of it stays in memory between moves. Every request
 //! loads the `matches` row, the `daily_games` row, the log and the checkpoint, and folds the game; an
-//! action is reduced, then appended with its clock and checkpoint in one transaction, and what it tells
-//! follows the answer (`daily::told`, R8852000). No match actor (§9.2): `Registry::rebuild` refuses a
-//! daily id.
+//! action is reduced, then written in one transaction (R8852000). No match actor (§9.2):
+//! `Registry::rebuild` refuses a daily id.
 //!
 //! - `GET /api/daily`: the caller's games, challenges and seeks, and how many games wait on them.
 //! - `GET /api/daily/games/:matchId`: one game as the caller's seat sees it: view, legal actions and
@@ -139,8 +138,7 @@ async fn load_unboxed(app: &Arc<App>, match_id: &str) -> Result<Option<Loaded>, 
     }
 }
 
-/// The game's rows and, for `reader` when they play it, what their answer needs beside them: one
-/// transaction for all an answer reads (#8852).
+/// The game's rows and, for `reader` when they play it, what their answer reads beside them.
 async fn read_stored(
     app: &Arc<App>,
     match_id: &str,
@@ -264,15 +262,13 @@ async fn fold_stored_unboxed(app: &Arc<App>, stored: Stored) -> Result<Loaded, A
 }
 
 pub(crate) enum Applied {
-    /// Stored, with what the feed tells of it: the caller queues it (`daily::told`).
+    /// Stored; the caller queues what the feed tells of it.
     Done(Vec<Notice>),
     Clash,
     Refused(String),
 }
 
-/// Reduces `action` at `now`, then stores it, the clock it leaves and the checkpoint after it in one
-/// transaction (`write`), so a game's log and its clock never disagree; records the result when the game
-/// ended.
+/// Reduces `action` at `now`, stores it (`write`) and records the result when the game ended.
 pub(crate) fn apply<'a>(
     app: &'a Arc<App>,
     loaded: &'a mut Loaded,
@@ -351,7 +347,7 @@ async fn apply_unboxed(
     Ok(Applied::Done(feed_notices(loaded, &before, &sender, own)))
 }
 
-/// One action's write: its log row, and the clock and board it leaves over the row at seq `after`.
+/// One action's log row, and the clock and board it leaves over seq `after`.
 struct Step<'a> {
     row: &'a MatchActionRow,
     after: i64,
@@ -361,7 +357,7 @@ struct Step<'a> {
 }
 
 enum WriteError {
-    /// The checkpoint's own statement failed, and took the transaction with it.
+    /// The checkpoint's own statement failed, the transaction with it.
     Checkpoint(StoreError),
     Move(StoreError),
 }
@@ -372,7 +368,7 @@ impl From<StoreError> for WriteError {
     }
 }
 
-/// `step` and the checkpoint after it in one transaction; false when another request's action took its place.
+/// Log and clock never disagree; false when another request's action took its place.
 async fn write(
     app: &Arc<App>,
     step: &Step<'_>,
@@ -464,10 +460,9 @@ fn outcome_of(winner: Winner, seat: PlayerId) -> &'static str {
     }
 }
 
-/// #1169, R8433001: the state after `last`, the log's newest row, under this build's rules, so the game's
-/// next request folds only the rows after it, and a deploy that changes the rules finds the game's whole
-/// as-played state in its checkpoint (R8433000): a daily game has no actor for the restart drain to
-/// checkpoint. No play telemetry (§9.13): the recorder is empty.
+/// #1169, R8433001: the state after `last`, the log's newest row, under this build's rules: the next
+/// request folds on from it, and a deploy finds the game as played (R8433000). No play
+/// telemetry (§9.13): the recorder is empty.
 fn checkpoint_of(
     loaded: &Loaded,
     state: &EngineState,
@@ -498,7 +493,7 @@ fn checkpoint_failed(match_id: &str, seq: i64, message: &str) {
     tracing::warn!(event = "daily.checkpoint.failed", matchId = %match_id, seq = seq, message = %message);
 }
 
-/// The loaded state's checkpoint in a transaction of its own, for a game resumed under other rules.
+/// The loaded state's checkpoint on its own, for a game resumed under other rules.
 async fn store_checkpoint(app: &Arc<App>, loaded: &Loaded, now: i64) {
     let Some(row) = loaded
         .log
@@ -609,7 +604,7 @@ async fn settle_unboxed(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Result<
     Ok(loaded)
 }
 
-/// R3214000, R4039000: an action's notices, and both players' social frames, behind the answer.
+/// R3214000, R4039000: an action's notices and both players' social frames.
 async fn tell_both(app: &Arc<App>, loaded: &Loaded, notices: Vec<Notice>) {
     let (a, b) = &loaded.daily.players;
     let told = Told {
@@ -875,8 +870,8 @@ fn over_refusal(board: &DailyBoard, game: Value) -> ApiResult {
 }
 
 /// Loads the game `:matchId` for the caller, settled at now; a game the caller does not play is not
-/// found (nothing of anyone else's games). R3934000: a purged game is not folded. R4233000: the board
-/// it is about to be shown is seen, behind the answer and behind what a settling just told (R8852000).
+/// found (nothing of anyone else's games). R3934000: a purged game is not folded. R4233000: its
+/// board is marked seen, behind what a settling just told.
 async fn caller_game(app: &Arc<App>, req: &Req) -> Result<(String, Found), ApiError> {
     let me = caller_profile(req)?.id;
     let match_id = param(req, "matchId");

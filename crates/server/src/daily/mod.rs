@@ -4,7 +4,7 @@
 //! - [`games`]: a game's read and actions, its start, and the list of the caller's games.
 //! - [`invites`]: a challenge to a friend and the daily queue's seeks.
 //! - [`notify`]: "your move" by email and Web Push, the sweep, the settings and the after-move task.
-//! - [`told`]: what a read or an action tells, behind its answer: the feed, the read marks, the social frames.
+//! - [`told`]: what a read or an action tells, behind its answer.
 //! - [`webpush`]: RFC 8291's encryption, RFC 8292's VAPID.
 //!
 //! Its clock (who holds the move, until when) and what to send are `jackioh_shared`'s, pure

@@ -576,18 +576,16 @@ async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body
     (status, body)
 }
 
-/// `GET /api/daily/games/:matchId` in all, the mark behind the answer included.
+/// A daily board's read in all, the mark behind its answer included.
 const DAILY_READ_ROUND_TRIPS: usize = 20;
 
-/// Those of them before the answer: 14, and the ping a returned connection takes, which may land on either
-/// side. Before #8852, all 20.
+/// Those before the answer: 14, and the ping a returned connection takes, on either side.
 const DAILY_READ_ANSWERED_BY: usize = 15;
 
-/// The first player's mulligan answer in all, what it tells and the notifier's decisions included.
+/// The first player's mulligan in all, what it tells and the notifier's decisions included.
 const DAILY_MOVE_ROUND_TRIPS: usize = 42;
 
-/// Those of them before the answer, 20 and the ping likewise. Before #8852 an action of a running game was
-/// answered after 38 to 56.
+/// Those before the answer: 20, and the ping likewise.
 const DAILY_MOVE_ANSWERED_BY: usize = 21;
 
 #[tokio::test]
@@ -598,7 +596,7 @@ async fn r8852000_pins_a_daily_read_and_a_daily_move() {
     let proxy = Proxy::start(&url).await;
     let pool = pg::pool_options(1, ping_after_idle()).connect_lazy_with(proxy.options(&url));
     let app = app_over(&pool).await;
-    // The first game's requests are the uncounted pass that prepares every statement.
+    // The first game prepares every statement, uncounted.
     let mut counted = ((0, 0), (0, 0));
     for _ in 0..2 {
         let (_, one) = active_user(&admin, &app).await;
@@ -640,7 +638,7 @@ async fn r8852000_pins_a_daily_read_and_a_daily_move() {
     assert!(move_by <= DAILY_MOVE_ANSWERED_BY, "a move answered after {move_by}");
 }
 
-/// Everything a request left to do behind its answer is done, and its connections are back.
+/// Nothing is left behind an answer, and its connections are back.
 async fn idle(app: &Arc<jackioh_server::app::App>, pool: &PgPool) {
     app.daily.told.idle().await;
     app.daily.notifier.idle().await;

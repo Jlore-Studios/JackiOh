@@ -76,7 +76,7 @@ pub async fn notify(app: &App, notices: Vec<Notice>) {
     push_social(app, &told.iter().map(String::as_str).collect::<Vec<_>>()).await;
 }
 
-/// [`notify`] but for the social read: the accounts it wrote to, whose counts the caller pushes with its own.
+/// [`notify`] without the social push: answers the accounts it wrote to.
 pub(crate) async fn deliver(app: &App, notices: Vec<Notice>) -> Vec<String> {
     if notices.is_empty() {
         return Vec::new();
