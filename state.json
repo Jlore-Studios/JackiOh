@@ -39383,7 +39383,7 @@
       }
     },
     "9121": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -39408,21 +39408,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9110,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-24T19:40:46Z",
       "round_tier": "medium",
-      "run_id": "51656479481",
+      "run_id": "pending:49a36b72-1798154673",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1515,
-      "started_at": "2026-12-24T19:52:39Z",
+      "started_at": "2026-12-24T23:25:13Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -42688,9 +42689,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T23:08:02Z",
+    "at": "2026-12-24T23:25:13Z",
     "url": "",
-    "what": "review #9114 on claude-3"
+    "what": "spot-check #9121 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T23:15:25Z",
@@ -69079,7 +69080,15 @@
         "n": 1515,
         "pr": 9121,
         "queued_at": "2026-12-24T23:17:42Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:49a36b72-1798154673",
         "sha": "c0f1a8481ef6fd67e82834e0f40ca70832e60004",
+        "started_at": "2026-12-24T23:25:13Z",
         "status": "queued",
         "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
         "tries": 0
