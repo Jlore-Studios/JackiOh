@@ -33863,12 +33863,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-12-23T20:39:59Z",
-      "run_id": "51433406898",
+      "run_id": "pending:1b8f3af4-1798072282",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1465,
-      "started_at": "2026-12-23T20:41:26Z",
+      "started_at": "2026-12-24T00:31:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35105,9 +35106,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T00:31:07Z",
+    "at": "2026-12-24T00:31:48Z",
     "url": "",
-    "what": "review #8953 on claude-1"
+    "what": "spot-check #8999 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T00:25:12Z",
@@ -61499,7 +61500,15 @@
         "n": 1465,
         "pr": 8999,
         "queued_at": "2026-12-24T00:14:34Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:1b8f3af4-1798072282",
         "sha": "73bdad7cbe330323ccda066a91a1b9fd00394c7b",
+        "started_at": "2026-12-24T00:31:48Z",
         "status": "queued",
         "title": "Patch: Flame Tongue Totem, Felinor Feelings, Jungle Loser, Manifestor and Certified Throwcon count a GIGA in both its lanes",
         "tries": 0
