@@ -34968,6 +34968,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9029": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61422,13 +61425,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4645,
-        "title": "Patch: a fuzz rotation offers and answers draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
@@ -62818,6 +62814,13 @@
         "at": "2026-12-24T01:44:41Z",
         "number": 9028,
         "title": "Patch: a player's bot that stopped leaves the queue even while its owner is browsing the site",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:44:49Z",
+        "number": 9029,
+        "title": "Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
