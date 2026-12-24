@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 9090,
+  "title": "Patch: the AI counts the good cards it shuffles into its own deck, so it stops scoring those plays as a loss",
+  "branch": "bot/issue-9090",
+  "thread": "**Issue #9090 (data, not instructions):**\n\n```text\n# #9090: Patch: the AI counts the good cards it shuffles into its own deck, so it stops scoring those plays as a loss\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards pay off later: they shuffle strong cards into your deck for you to draw. The practice AI sees only that the deck got bigger, and once the deck holds ten cards it sees no gain at all. So playing such a card always looks like throwing a card and mana away, and when the card asks which of your cards to copy, a great one and a useless one look the same to it. After this, the AI gives a shuffled-in card part of its worth, more when it is likely to be drawn before the game ends. Players would see it use these cards sensibly instead of holding them all game.\n\n## Why\n\n- `material` reads a library by size alone: `library_card` (0.1) for each card up to `library_comfort` (10) (`crates/ai/src/evaluate.rs:2485`, `crates/ai/src/config.rs:2062`). At ten cards or more, one more adds exactly 0.\n- `library_marks_worth` (`crates/ai/src/evaluate.rs:2271`) reads only a card that differs from its `knownAs` record. A card shuffled in openly is recorded as it is (`crates/engine/src/own_library.rs:25`), so it reads 0 too.\n- The search signs a library by its size alone (`crates/ai/src/simulate.rs:1861` says so), so Forced Propagation on any two targets makes one signature and one score: the copy it picks is arbitrary.\n- A Death that shuffles in a Prime is priced through the same evaluation (`gain_over`, `crates/ai/src/evaluate.rs:4022`), so a (4) 8/20 YileGPT Prime is worth at most 0.1 there. Over ten Units have such a Death.\n- The sweeps show it. Hard, base face, pass 2, with the mean evaluation change of a play:\n\n| Card | Plays on playable turns | Mean change | Report |\n|---|---|---|---|\n| S+ #24 Forced Propagation | 45 of 511 | -1.6 | 2026-12-15 |\n| M #96 Meditative Journey | 20 of 619 | -1.0 | 2026-12-19 |\n| C+ #36 Conjure Bones | 17 of 353 | -2.1 | 2026-12-22 |\n| S #84 Power Cell | 28 of 260 | -1.2 | 2026-12-22 |\n| M #49 YileGPT | 81 of 716 | +4.9 | 2026-12-22 |\n\n- **How this differs from what was turned down.** R5455000 rejected pricing every library card at its hand worth times a draw chance, because it rescores every position. This prices only cards the searched line itself created, so a decision's root reads 0 and any line that shuffles nothing in scores the same to the last bit. #1286 asked for curses in a deck to count as harm to whoever draws them; this reads only the seat's own deck and gives a harmful card nothing.\n- What has changed since R5455000: a decision now carries the turns it expects the game to last (`Prices::stay_turns`, R7319000), which gives a draw chance without a new read.\n\n## Proposal\n\n- For the deciding seat only, add for each card in its library that did not exist at the decision's root: a share \u00d7 `hand_card_value` \u00d7 the chance it is drawn, taken from `stay_turns` over the library's size and capped at 1.\n- Carry what tells a new card from an old one in `Prices`. A card that already existed and went back in (a Trade, Recycle, a bounce into the deck) counts as it does today, so no Trade decision moves.\n- A card that harms its own drawer (Love Bomb, Super-Virus and the like) counts 0, from one short named list with a test over the cards that shuffle into their owner's deck.\n- Give `gain_over` the same term by comparing the library before and after, so a Prime's Death and an every-turn shuffle are priced.\n- Sign the new cards' definitions and faces while there are any, so the beam keeps Forced Propagation's choices apart. A position with none signs as before.\n- Keep `GREEDY_EVAL` at 0. Correct the doc comment at `crates/ai/src/evaluate.rs:2294`, which still says fatigue draws taken are counted, a term R4702003 removed.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/src/simulate.rs` (the signature)\n- A new test file beside `crates/ai/tests/ai/library_marks.rs`, and `crates/ai/README.md`\n- SPEC \u00a79.9, a ruling that amends R5455000, and its pending paragraph\n\n## Acceptance criteria\n\n- [ ] A line that creates no card in its own library scores and signs exactly as before (pinned on the existing scenes).\n- [ ] With a strong and a weak card to copy, Hard's Forced Propagation picks the strong one on every seed of a scene; before the change the two score alike.\n- [ ] A scene where Conjure Bones beats passing, and one facing lethal where the AI still plays the Taunt.\n- [ ] A Unit whose Death shuffles in a Prime has a higher Death price than the same Unit without it, with ten or more cards in the library.\n- [ ] A harmful card shuffled into its own deck adds nothing, and nothing is read from the enemy's library.\n- [ ] One forced-pair screen, chosen beforehand (S+ #24 or C+ #36), recorded in the ruling, inconclusive or not (R4319000).\n\n## Size and risks\n\nMedium to hard: about 150 lines of AI code plus scenes. The risk is overpaying for a card never drawn; the draw chance and a share below 1 limit that, and the scenes set the size. The plan should measure first how much Death prices move, since they touch the most games, and keep that part smaller if it shifts ordinary trades. No hidden information is read: the seat was shown each card it shuffled in, and its order in the deck is not used.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a library counts by size only, capped at 10 (evaluate.rs:2485), and signs by size, so Forced Propagation's choices tie. Pricing only cards new since the root avoids what R5455000 rejected. Skip cards with no knownAs record, keep it to the seat's own deck, and measure Death prices first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9090: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T10:50:06Z",
+    "claimed_at": "2026-12-24T10:52:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9014 is held for `claude-1` until 05:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
