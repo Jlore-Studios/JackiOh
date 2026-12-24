@@ -61338,6 +61338,10 @@
       "9026": {
         "at": "2026-12-24T01:29:55Z",
         "why": "Confirmed: duos_fuzz.rs:3007 and :3064 play seed 7 with the same assertion, five checkpoint tests replay seed 1, and fuzz.rs:6828 plays a wave only to fill fields. Build it file by file, keep every assertion, walk to a short seed, and drop parts that save little."
+      },
+      "9027": {
+        "at": "2026-12-24T01:29:58Z",
+        "why": "Confirmed: pictures upload only on failure (super.yml, ci.yml:1707) and only pixels.ts:35 reads one; card-diorama takes 1,584. Measure card-diorama and stinkyscape-1 first, check waits a picture may hide, and fix R3389001's line that the specs capture each signature."
       }
     },
     "auto_approved": [
