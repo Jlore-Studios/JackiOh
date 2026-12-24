@@ -1,8 +1,9 @@
 //! VG #98 ICE's "You keep them if you win the game" (#7769; R7769025, R7769026): after a ranked game between two
 //! people, the winner is granted the cards of the packs they opened in it, as a pack opening grants them, in the
-//! result's transaction; a loss, an unranked game and a game against a bot grant nothing. The pack is
-//! `TEST_PACK_WIN`'s (or `TEST_PACK_LOSS`'s): it opens a pack of `TEST_PACK_SET`, whose two cards are a Common
-//! and a Rare, then ends the game, so the result folds with the pack on the opener's seat.
+//! result's transaction; a loss, an unranked game and a game with a bot in it (a ladder bot's seat, or a seat a
+//! bot token drove) grant nothing. The pack is `TEST_PACK_WIN`'s (or `TEST_PACK_LOSS`'s): it opens a pack of
+//! `TEST_PACK_SET`, whose two cards are a Common and a Rare, then ends the game, so the result folds with the
+//! pack on the opener's seat.
 
 use std::sync::Arc;
 
@@ -11,9 +12,14 @@ use jackioh_engine::{GameOverReason, PlayerId, Winner};
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
 use jackioh_server::api::results::record_result;
+use jackioh_server::api::series::start_series;
 use jackioh_server::app::{App, now_ms};
+use jackioh_server::config::{JLORE_CONQUEST_WIN, JLORE_LADDER_WIN};
 use jackioh_server::db::store::{CollectionEntry, MatchActionRow, MatchRow, MatchSeat};
+use jackioh_server::economy::store::JloreReason;
+use jackioh_server::loadout::Loadout;
 use jackioh_shared::economy::ledger::Counter;
+use jackioh_shared::series::{NewSeriesInput, pick_deck};
 use serde_json::{Value, json};
 
 use crate::support::common::{economy_app, seat_of};
@@ -130,6 +136,79 @@ async fn counter(app: &App, profile: &str, which: Counter) -> i64 {
         .map_or(0, |entry| entry.value)
 }
 
+/// Freezes the match's loadouts with a bot token on the seats `automated` names (R7859002): the token's
+/// account stays an ordinary profile.
+async fn freeze_automated(app: &App, automated: (bool, bool)) {
+    let loadout = |automated: bool| -> Loadout {
+        serde_json::from_value(json!({
+            "seat": {
+                "table": "table-felt", "field": "field-none", "cardBack": "card-back-standard",
+                "foil": "foil-none", "finish": "finish-plain", "border": "border-standard",
+            },
+            "cards": [],
+            "automated": automated,
+        }))
+        .expect("a Loadout")
+    };
+    fake_ref(app).lock().await.tables.matches[0].loadouts =
+        Some((loadout(automated.0), loadout(automated.1)));
+}
+
+/// Makes the match `played` set up the first game of a ranked Conquest series.
+async fn in_conquest_series(app: &App) {
+    let trio = |owner: &str| {
+        let deck = |slot: u8| json!({ "name": format!("{owner} {slot}"), "cards": fake_deck(&[]) });
+        json!({ "name": owner, "decks": [deck(0), deck(1), deck(2)] })
+    };
+    let input: NewSeriesInput = serde_json::from_value(json!({
+        "seriesId": "series-pack",
+        "firstMatchId": MATCH_ID,
+        "sides": [{ "profileId": A, "trio": trio("a") }, { "profileId": B, "trio": trio("b") }],
+        "seedBase": SEED,
+        "catalogVersion": jackioh_cards::catalog_version(),
+        "ranked": true,
+    }))
+    .expect("a NewSeriesInput");
+    let mut tx = app.db.begin(None).await.expect("store.tx");
+    let mut row = start_series(app, input, &mut tx).await.expect("the series starts");
+    tx.commit().await.expect("the series commits");
+    for (slot, seat) in [(0, PlayerId::P1), (1, PlayerId::P2)] {
+        let next = pick_deck(&row, seat, slot, now_ms(), None).expect("the pick");
+        let _ = store!(app, |t| t.series_update(&next));
+        row = next;
+    }
+}
+
+/// The ledger rows the grant wrote for `profile`: those whose `ref` is the credit's log. The game's own pay
+/// references the bare match id.
+async fn grant_rows(app: &App, profile: &str) -> usize {
+    let ledger = to_json(&store!(app, |t| t.economy_ledger_get(profile)));
+    ledger
+        .as_object()
+        .expect("a ledger")
+        .values()
+        .flat_map(|rows| rows.as_array().expect("a list of rows"))
+        .filter(|row| row["reference"].as_str().is_some_and(|reference| reference.contains("\"slots\"")))
+        .count()
+}
+
+/// The Jlore the finished game itself paid `profile`.
+async fn game_jlore(app: &App, profile: &str) -> i64 {
+    store!(app, |t| t.economy_ledger_get(profile))
+        .jlore
+        .iter()
+        .filter(|grant| grant.reason == JloreReason::Game)
+        .map(|grant| grant.delta)
+        .sum()
+}
+
+/// R7769025: `profile` was granted nothing from a pack: no card, no bar point, no ledger row.
+async fn assert_kept_nothing(app: &App, profile: &str) {
+    assert_eq!(pack_cards(app, profile).await, 0, "{profile} keeps no pack card");
+    assert_eq!(counter(app, profile, Counter::CardTokenBar).await, 0, "{profile}'s bar does not move");
+    assert_eq!(grant_rows(app, profile).await, 0, "{profile} holds no row of a pack's grant");
+}
+
 async fn pity_moved(app: &App, profile: &str) -> bool {
     store!(app, |t| t.economy_counters_get(profile)).iter().any(|entry| {
         matches!(entry.counter, Counter::PityEpic | Counter::PityLegendary | Counter::PityMythic)
@@ -170,6 +249,47 @@ async fn r7769025_a_ranked_win_over_a_bot_keeps_nothing() {
     let app = played(TEST_PACK_WIN, true, true).await;
     record(&app, TEST_PACK_WIN, Winner::P1).await;
     assert_eq!(pack_cards(&app, A).await, 0);
+}
+
+#[tokio::test]
+async fn r7769025_a_tokens_ranked_win_keeps_nothing_and_still_pays_its_account() {
+    let app = played(TEST_PACK_WIN, true, false).await;
+    freeze_automated(&app, (true, false)).await;
+    record(&app, TEST_PACK_WIN, Winner::P1).await;
+    assert_kept_nothing(&app, A).await;
+    assert_kept_nothing(&app, B).await;
+    assert_eq!(game_jlore(&app, A).await, i64::from(JLORE_LADDER_WIN), "the game still pays its account");
+    assert!(!store!(app, |t| t.economy_tracks_get(A)).is_empty(), "and its XP");
+}
+
+#[tokio::test]
+async fn r7769025_a_ranked_win_over_a_token_keeps_nothing() {
+    let app = played(TEST_PACK_WIN, true, false).await;
+    freeze_automated(&app, (false, true)).await;
+    record(&app, TEST_PACK_WIN, Winner::P1).await;
+    assert_kept_nothing(&app, A).await;
+    assert_kept_nothing(&app, B).await;
+}
+
+#[tokio::test]
+async fn r7769025_a_conquest_game_with_a_token_keeps_nothing() {
+    // Between two people the same fixture grants, so the zeros below are the token's doing.
+    for token in [false, true] {
+        let app = played(TEST_PACK_WIN, true, false).await;
+        in_conquest_series(&app).await;
+        freeze_automated(&app, (false, token)).await;
+        record(&app, TEST_PACK_WIN, Winner::P1).await;
+        let series = store!(app, |t| t.series_get("series-pack")).expect("the series");
+        assert_eq!(series.games.len(), 1, "the result was the series' game");
+        assert_eq!(game_jlore(&app, A).await, i64::from(JLORE_CONQUEST_WIN), "paid as a Conquest game");
+        if token {
+            assert_kept_nothing(&app, A).await;
+            assert_kept_nothing(&app, B).await;
+        } else {
+            assert!(pack_cards(&app, A).await > 0, "a person's Conquest win keeps the pack");
+            assert!(grant_rows(&app, A).await > 0, "with its ledger rows");
+        }
+    }
 }
 
 #[tokio::test]

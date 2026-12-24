@@ -522,7 +522,9 @@ first cancelling, under the seat fence and with no churn, each open ticket taken
 (R8555000).
 The results writer rates an arena result on the arena's own ladder (`arena::rate_result`, R7861007), pays it as
 unranked and a qualifier nothing (`arena::pays`, R7861008), and leaves the owner's tickets alone.
-In every mode it saves no last board (R417) for a seat a bot token drove, by the loadouts' mark (R8924000).
+In every mode it saves no last board (R417) for a seat a bot token drove, by the loadouts' mark (R8924000),
+and a ranked game with such a seat, or a ladder bot's, grants neither side the cards of the packs opened in it
+(R7769025).
 
 Bots meeting people (SPEC §9.14, #7862) are `bot_api/people.rs`'s over `jackioh_shared::bot_people`, their rows
 `bot_api/people_store.rs`'s (`queue_ticket_terms`, `bot_people_seats`, `bot_people_ratings`, `bot_people_ranks`,
