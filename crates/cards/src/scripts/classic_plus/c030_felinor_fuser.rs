@@ -86,56 +86,36 @@ fn felinor_fuser(radiant: bool, offer: Offer, together: bool) -> Script {
     }
 }
 
-fn fuser_scripts(together: bool) -> CardScripts {
+/// Both faces' limits and prompts, and whether the picks are fused together with this (R9157001).
+fn fuser_scripts([base, radiant]: [(Option<i32>, &'static str); 2], together: bool) -> CardScripts {
+    let face = |radiant, (max_cost, prompt)| felinor_fuser(radiant, Offer { max_cost, prompt }, together);
     CardScripts {
-        base: felinor_fuser(
-            false,
-            Offer {
-                max_cost: Some(MAX_COST),
-                prompt: "Discover a (2) Cost or less Felinor Unit",
-            },
-            together,
-        ),
-        radiant: felinor_fuser(
-            true,
-            Offer {
-                max_cost: Some(MAX_COST_RADIANT),
-                prompt: "Discover a Radiant (3) Cost or less Felinor Unit",
-            },
-            together,
-        ),
+        base: face(false, base),
+        radiant: face(true, radiant),
     }
 }
 
+const OFFERS: [(Option<i32>, &str); 2] = [
+    (Some(MAX_COST), "Discover a (2) Cost or less Felinor Unit"),
+    (Some(MAX_COST_RADIANT), "Discover a Radiant (3) Cost or less Felinor Unit"),
+];
+
 pub fn script() -> CardScripts {
-    fuser_scripts(true)
+    fuser_scripts(OFFERS, true)
 }
 
 /// R767000: before issue #9157 the picks were fused into it (R9157001); `KEPT_SCRIPTS` keeps it.
 pub fn script_before_9157() -> CardScripts {
-    fuser_scripts(false)
+    fuser_scripts(OFFERS, false)
 }
 
 /// R767000: kept for replays through v0.5.2, whose Discovers offered a Felinor Unit of any cost.
 pub fn script_v0_5_2() -> CardScripts {
-    CardScripts {
-        base: felinor_fuser(
-            false,
-            Offer {
-                max_cost: None,
-                prompt: "Discover a Felinor Unit",
-            },
-            false,
-        ),
-        radiant: felinor_fuser(
-            true,
-            Offer {
-                max_cost: None,
-                prompt: "Discover a Radiant Felinor Unit",
-            },
-            false,
-        ),
-    }
+    let any = [
+        (None, "Discover a Felinor Unit"),
+        (None, "Discover a Radiant Felinor Unit"),
+    ];
+    fuser_scripts(any, false)
 }
 
 #[cfg(test)]
