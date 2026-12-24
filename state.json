@@ -41655,6 +41655,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9186": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68108,13 +68111,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4645,
-        "title": "Patch: a fuzz rotation offers and answers draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
@@ -69504,6 +69500,13 @@
         "at": "2026-12-24T21:43:04Z",
         "number": 9185,
         "title": "Patch: the AI no longer passes its turn, or a win, because one card in its hand can be played in many ways",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T21:43:10Z",
+        "number": 9186,
+        "title": "Patch: the AI's nine cards still waiting for a fresh sweep get one, so it deals itself those that pass",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
