@@ -4,6 +4,7 @@
 //! first cancels the play and the other stays set (R448, §5.1). The condition is in `when` (R99, R61).
 //! Radiant: a copy of the Spell to hand (R57, R1300) at `setCost` (R78, R386); a full hand burns it (R317);
 //! the opponent's view no longer names it (R97).
+//! R8973000: the Radiant copy keeps the Spell's printed numbers.
 
 use jackioh_engine::prelude::*;
 
@@ -42,6 +43,7 @@ fn counter_it(ctx: &EffectContext<'_>, announced: &Announced, copy: bool) -> Vec
         "defId": announced.def_id,
         "radiant": radiant,
         "costOverride": param(ctx, "setCost"),
+        "copiedStamp": copied_numbers(ctx.state, &announced.instance_id, &announced.def_id),
     });
     if countered_card.is_some_and(|card| card.chinese == Some(true)) {
         args["chinese"] = json!(true);
@@ -376,5 +378,15 @@ mod tests {
             assert_eq!(s.count(GameEventType::Countered), 0);
             assert_eq!(s.backrow(P1, 2).and_then(|card| card.face_up), Some(false));
         }
+    }
+
+    #[test]
+    fn r8973000_the_radiant_copy_keeps_the_numbers_at_its_set_price() {
+        let mut s = setup(json!({}), json!({ "hand": [crate::JOLT, REPLENISH], "mana": 10 }), true);
+        let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+        s.play(&jolt, pick::targets(pick::hero(P1)));
+        let copy = s.hand(P1).into_iter().find(|card| card.def_id == crate::JOLT).expect("the copy");
+        assert!(copy.cost_override.is_some());
+        crate::expect_numbers(&copy, None);
     }
 }
