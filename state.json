@@ -34886,6 +34886,18 @@
         "why": "No hard line holds: two files (crates/tools/src/patches.rs and one line in crates/cards/src/history.rs), no engine rule, AI, migration or contract shared between crates"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9012,
+          9011
+        ],
+        "building": [],
+        "ends": "2026-12-24T07:41:43Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-24T05:41:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T02:00:07Z",
