@@ -6,4 +6,4 @@
  * (R5235000, R5222000), Stinkyscape++ (R5680000, R5677000), Vainglorious (R5865100, R8144000),
  * Boss and Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
  */
-export type SetName = "Core" | "Classic" | "Classic+" | "Meditative" | "Meditative+" | "Stinkyscape" | "Training Grounds" | "Boss" | "Boss-X" | "Stinkyscape+" | "Infinite Assault" | "Felinors vs Humans" | "Stinkyscape++" | "Vainglorious";
+export type SetName = "Core" | "Classic" | "Classic+" | "Meditative" | "Meditative+" | "Stinkyscape" | "Training Grounds" | "Boss" | "Boss-X" | "Stinkyscape+" | "Infinite Assault" | "Felinors vs Humans" | "Stinkyscape++" | "Vainglorious" | "Puzzle Box";

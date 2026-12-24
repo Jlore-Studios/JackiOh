@@ -65,12 +65,12 @@ use jackioh_cards::{
     change_totals_since, deck_play_versions, patch_balance_lines, patch_history, patch_ship_dates,
     token_play_versions,
 };
-use jackioh_engine::catalog::is_x_cost_card;
-use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of};
+use jackioh_engine::catalog::{is_x_cost_card, rolls_outcomes};
+use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of, copies_text_by_id};
 use jackioh_engine::wire::stats::PlayVersion;
 use jackioh_engine::wire::stats::{
-    CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats, GameFigures,
-    GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchTier, PatchWindow, PilotFilter,
+    CardChoices, CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats,
+    GameFigures, GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchTier, PatchWindow, PilotFilter,
     PilotPairFigures, PlayVersionFigures, PlayVersionQuery, PlayVersionTable, RolledKind, SourceFilter,
     Sparse, StatsFace, StatsField, StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey,
     VariantKind, WindowQuery, WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport,
@@ -210,7 +210,7 @@ impl PublicCreatedStat {
 }
 
 /// R5694001: the definition's traits, then each section the drill-down at `face` shows (Outputs: a
-/// relevant row, R5697000), by the floor alone.
+/// relevant row, R5697000; Outcomes: R8850003), by the floor alone.
 fn card_trait_list(
     defs: &CardDefs,
     report: &WindowedReport,
@@ -220,11 +220,36 @@ fn card_trait_list(
     floor: &StatsField,
 ) -> Vec<CardTrait> {
     let mut traits = card_traits(def);
-    let Some(choices) = report.choices.get(id) else {
-        return traits;
-    };
+    let rolled = own_choices(report, id)
+        .map(|choices| rolled_figures(id, choices, face, floor, chaos_table_of))
+        .unwrap_or_default();
+    let rolls = rolled.iter().any(|row| row.relevant);
+    // R8850003: a card that rolled outcomes of its own has several, whatever its text says.
+    if rolls && let Some(one) = traits.iter_mut().find(|kept| **kept == CardTrait::OneOutcome) {
+        *one = CardTrait::MultipleOutcomes;
+    }
+    if let Some(choices) = report.choices.get(id) {
+        choice_traits(&mut traits, defs, report, id, choices, face, floor);
+    }
+    if rolls || rolls_outcomes(def) {
+        traits.push(CardTrait::Outcomes);
+    }
+    traits
+}
+
+/// R5694001: the Choices and Outputs sections `card_trait_list` adds.
+fn choice_traits(
+    traits: &mut Vec<CardTrait>,
+    defs: &CardDefs,
+    report: &WindowedReport,
+    id: &str,
+    choices: &CardChoices,
+    face: StatsFace,
+    floor: &StatsField,
+) {
     let counted = report.card(id).is_some() || report.created.iter().any(|row| row.stats.card == id);
     if counted
+        && !copies_text_by_id(id)
         && variant_rows(choices)
             .iter()
             .any(|row| row.games.on(face).games > 0)
@@ -237,10 +262,14 @@ fn card_trait_list(
     {
         traits.push(CardTrait::Outputs);
     }
-    if !rolled_figures(id, choices, face, floor, |_| None).is_empty() {
-        traits.push(CardTrait::Outcomes);
-    }
-    traits
+}
+
+/// R8850001: a card's choices and rolls, none for a copier (Classic #57 Echo): a record filed before it kept
+/// the copied card's on the copier.
+fn own_choices<'a>(report: &'a WindowedReport, id: &str) -> Option<&'a CardChoices> {
+    // R5698000: a copier's flag and an edition's table are their scripts', in the registry.
+    jackioh_cards::register_all();
+    report.choices.get(id).filter(|_| !copies_text_by_id(id))
 }
 
 /// R5694001: the Traits filter's floor, `CARD_STATS_MIN_SAMPLE`'s.
@@ -762,9 +791,12 @@ pub struct CardDrillDownResponse {
     pub faces: PublicCardFaces,
     pub variants: Vec<PublicVariantGroup>,
     pub outputs: Vec<PublicOutputRow>,
-    /// R4707001: each outcome its plays rolled, a group per kind (table effects, coins, dice), best adjusted
-    /// first.
+    /// R4707001: each outcome its plays rolled, a group per kind (table effects, coins, dice, crits), best
+    /// adjusted first.
     pub rolled: Vec<PublicRolledGroup>,
+    /// R8850003: whether the card's definition says it rolls outcomes, so the page shows its Outcomes before
+    /// any came up.
+    pub rolls_outcomes: bool,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -826,7 +858,8 @@ pub struct PublicRolledRow {
     pub adjusted_high: Option<f64>,
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// R5698000: under Relevant only: its own table's, coins' or dice's, not a Recursion-cast edition's.
+    /// R5698000: under Relevant only: its own table's, coins', dice's or crits', not a Recursion-cast
+    /// edition's nor a rare number of coins' (R8850001).
     pub relevant: bool,
     /// R5698000: a Call to Chaos entry's group and a Unique entry's number; absent for other outcomes.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -842,28 +875,30 @@ pub struct PublicRolledGroup {
     pub rows: Vec<PublicRolledRow>,
 }
 
-/// R4676000: a card's played games on `face`, a variant's share's denominator: a deck card's plays, or a
-/// Created card's used copies (R2089000).
-fn card_plays(report: &WindowedReport, id: &str, face: StatsFace) -> Option<Tally> {
-    if let Some(card) = report.card(id) {
-        return Some(match face {
-            StatsFace::All => card.stats.played,
-            StatsFace::Normal => card.stats.played_normal,
-            StatsFace::Radiant => card.stats.played_radiant,
+/// R4676000: a card's played games on `face`, a variant's share's denominator: a deck card's plays and
+/// (R8850004) its Created copies' used games (R2089000), as a variant counts both.
+fn card_plays(report: &WindowedReport, id: &str, face: StatsFace) -> Option<i32> {
+    let dealt = report.card(id).map(|card| match face {
+        StatsFace::All => card.stats.played.games,
+        StatsFace::Normal => card.stats.played_normal.games,
+        StatsFace::Radiant => card.stats.played_radiant.games,
+    });
+    let created = report
+        .created
+        .iter()
+        .find(|row| row.stats.card == id)
+        .map(|row| match face {
+            StatsFace::All => row.stats.created_played.games,
+            StatsFace::Normal | StatsFace::Radiant => created_face_side(&row.stats, face).games,
         });
-    }
-    let row = report.created.iter().find(|row| row.stats.card == id)?;
-    Some(match face {
-        StatsFace::All => row.stats.created_played,
-        StatsFace::Normal | StatsFace::Radiant => created_face_side(&row.stats, face),
-    })
+    (dealt.is_some() || created.is_some()).then(|| dealt.unwrap_or(0) + created.unwrap_or(0))
 }
 
 /// R4676000: the card's choices on `face`, each against its siblings (R5695000, `variant_sides`) in the
 /// variant field of the report's catalog cards, whatever the filters (`variant_field`). Empty rows and kinds
 /// are left out.
 fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -> Vec<PublicVariantGroup> {
-    let Some(choices) = report.choices.get(id) else {
+    let Some(choices) = own_choices(report, id) else {
         return Vec::new();
     };
     let Some(played) = card_plays(report, id, face) else {
@@ -892,8 +927,8 @@ fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) 
             key: row.key,
             label: row.label,
             games: i64::from(figures.games),
-            share: if played.games > 0 {
-                round_share(f64::from(seen.games) / f64::from(played.games))
+            share: if played > 0 {
+                round_share(f64::from(seen.games) / f64::from(played))
             } else {
                 0.0
             },
@@ -962,7 +997,7 @@ fn card_outputs(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -
 /// rolled field of every catalog card in the report (`rolled_field`): a group per kind in `RolledKind`'s
 /// order. Another edition's table's outcome (a Recursion's cast, R28) names that edition first.
 fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) -> Vec<PublicRolledGroup> {
-    let Some(choices) = report.choices.get(id) else {
+    let Some(choices) = own_choices(report, id) else {
         return Vec::new();
     };
     let floor = i32::try_from(CARD_STATS_MIN_SAMPLE).unwrap_or(i32::MAX);
@@ -975,8 +1010,6 @@ fn card_rolled(app: &App, report: &WindowedReport, id: &str, face: StatsFace) ->
         face,
         floor,
     );
-    // R5698000: an edition's table is its script's, in the registry.
-    jackioh_cards::register_all();
     let rows = rolled_figures(id, choices, face, &field, chaos_table_of);
     RolledKind::ALL
         .iter()
@@ -3632,6 +3665,7 @@ pub async fn get_card(app: &Arc<App>, req: Req) -> ApiResult {
         variants,
         outputs,
         rolled,
+        rolls_outcomes: rolls_outcomes(def),
     };
     Ok(reader_ok(to_json(&body)?, reader))
 }

@@ -1,0 +1,24 @@
+{
+  "group": "puzzle-box",
+  "title": "The puzzle hall",
+  "shared": "A quiet hall of checkered stone, tall shelves and one lamp, where every piece is an object with a single purpose. Violet lamplight, cyan glints.",
+  "avoid": "Crowds, battlefields, anything that needs a second look to name.",
+  "cards": {
+    "puzzlebox-001": {"name": "Practice Golem", "status": "todo", "brief": "A straw-and-stone training golem stands on a chalk circle in an empty practice hall, its chest worn smooth by ten thousand punches."},
+    "puzzlebox-002": {"name": "Glass Pawn", "status": "todo", "brief": "A clear glass chess pawn alone on a black square, a hairline crack catching the light, its reflection already broken."},
+    "puzzlebox-003": {"name": "Mirror Shard", "status": "todo", "brief": "A tall shard of mirror stands upright between two armies, and the soldier it faces is stepping out of its other side."},
+    "puzzlebox-004": {"name": "Mana Key", "status": "todo", "brief": "A blue crystal key turns in the air with no lock around it, and a door of light opens where its teeth point."},
+    "puzzlebox-005": {"name": "Lever", "status": "todo", "brief": "A brass lever as tall as a person juts from a stone floor, its cable running up into the dark to a hanging weight."},
+    "puzzlebox-006": {"name": "Domino", "status": "todo", "brief": "A person-sized ivory domino leans past its balance over a row of others that runs to the edge of the picture."},
+    "puzzlebox-007": {"name": "Tripwire Tile", "status": "todo", "brief": "One floor tile in a hundred sits a finger too high, a taut wire glinting across it, dust still falling from the last footstep."},
+    "puzzlebox-008": {"name": "Counterweight", "status": "todo", "brief": "An iron weight on a chain sinks past a giant scale's empty pan while the other pan, holding a startled knight, shoots upward."},
+    "puzzlebox-009": {"name": "Fuse Box", "status": "todo", "brief": "An open metal box on a stone wall, its rows of fuses glowing, one arc of cyan current jumping out toward the viewer."},
+    "puzzlebox-010": {"name": "Sigil Stone", "status": "todo", "brief": "A carved stone sinks into a floor tile, and a violet sigil spreads from it to the tile's exact edges and stops."},
+    "puzzlebox-011": {"name": "Double Take", "status": "todo", "brief": "A single playing card stands on edge in lamplight, and its shadow on the wall is two cards."},
+    "puzzlebox-012": {"name": "Rotator", "status": "todo", "brief": "A brass floor gear as wide as a room turns one tooth, and the chess pieces standing on it all lean the same way."},
+    "puzzlebox-013": {"name": "Healing Fountain", "status": "todo", "brief": "A small stone fountain runs in an empty hall, its water giving the only light, a single coin at the bottom."},
+    "puzzlebox-014": {"name": "Bulwark Totem", "status": "todo", "brief": "A squat totem of stacked stone shields stands between two pawns, and both pawns have raised shields of their own."},
+    "puzzlebox-015": {"name": "Copycat Construct", "status": "todo", "brief": "A faceless clay automaton mirrors a knight's pose exactly, one arm already turning to painted steel."},
+    "puzzlebox-016": {"name": "The Puzzle Box", "status": "todo", "brief": "A perfect dark cube the size of a chest floats over a plinth, seams of violet light opening along every edge."}
+  }
+}

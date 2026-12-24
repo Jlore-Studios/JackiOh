@@ -33,11 +33,10 @@ export const PACK_HOLD_MYTHIC_MS = 1200;
 export const PACK_CHARGE_TICK_MS = 60;
 /** R5573000: the scale of a canceled hold's settle, which the sheet runs on `--motion-fast`. */
 export const PACK_CHARGE_SETTLE_MS = 150;
-/**
- * R5570000: the stagger between one haul face dealing in and the next; the deal-in itself runs on
- * `--motion-fast`, and reduced motion shows every face at once with no stagger.
- */
+/** R5570000: the stagger between one haul face dealing in and the next; reduced motion has none. */
 export const PACK_HAUL_STAGGER_MS = 60;
+/** R5570000: the most haul faces that deal in one at a time; every later face arrives with the last of them. */
+export const PACK_HAUL_STAGGER_FACES = 15;
 /** R5573000: how far a fully charged back shakes side to side (`--pack-charge-shake-px`). */
 export const PACK_CHARGE_SHAKE_PX = 3;
 /** R5573000: how much a fully charged back grows (`--pack-charge-scale`). */
