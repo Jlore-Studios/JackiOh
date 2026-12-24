@@ -36015,7 +36015,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-24T09:02:55Z",
+      "feedback_since": "2026-12-24T12:02:23Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8996,
@@ -36050,11 +36050,11 @@
         "provider": "claude-6",
         "run": "51551350141"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-24T12:02:23Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
