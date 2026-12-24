@@ -41187,6 +41187,13 @@
     "9174": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T22:03:07Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only markup and CSS change of about ten files, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
