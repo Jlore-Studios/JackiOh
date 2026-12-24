@@ -62,7 +62,7 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
     {
       testid: puzzlesTestid.hall,
       name: t("Puzzle hall of fame"),
-      line: t("Hand-made puzzles, each with one answer."),
+      line: t("Twenty chosen puzzles, each with one answer."),
       note: own.kind === "ready" && own.value.hallSolved > 0 ? t("Solved: {score}", { score: formatNumber(own.value.hallSolved) }) : null,
       href: paths.puzzlesHall,
     },

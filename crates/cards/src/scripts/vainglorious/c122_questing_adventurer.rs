@@ -5,12 +5,13 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-122";
 
-fn the_quest(ctx: &EffectContext<'_>) -> Vec<String> {
+fn the_quest(ctx: &EffectContext<'_>, before: &[String]) -> Vec<String> {
     summoned_so_far(ctx)
         .into_iter()
         .filter(|id| {
-            find_instance(&*ctx.state, id)
-                .is_some_and(|card| tags_of(&*ctx.state, card).contains(&Tag::Quest))
+            !before.contains(id)
+                && find_instance(&*ctx.state, id)
+                    .is_some_and(|card| tags_of(&*ctx.state, card).contains(&Tag::Quest))
         })
         .take(1)
         .collect()
@@ -18,13 +19,19 @@ fn the_quest(ctx: &EffectContext<'_>) -> Vec<String> {
 
 /// R7781006: "Embark on a quest" (Radiant: a Radiant quest), which S #6 Tylannt's base face does too (R7867000).
 pub(crate) fn embark(radiant: bool) -> Vec<Effect> {
+    embark_after(radiant, Vec::new())
+}
+
+/// R7782009: `embark` late in a run that may have summoned a Quest already (VG #193's entry 8): `before`
+/// names what it had summoned, so only the Quest summoned here runs its Cry.
+pub(crate) fn embark_after(radiant: bool, before: Vec<String>) -> Vec<Effect> {
     vec![
         summon_random(json_as(json!({
             "query": crate::query::quests(),
             "radiant": radiant,
         }))),
         for_each_card(ForEachCardArgs {
-            cards: Arc::new(|ctx: &mut EffectContext<'_>| the_quest(ctx)),
+            cards: Arc::new(move |ctx: &mut EffectContext<'_>| the_quest(ctx, &before)),
             each: Arc::new(|instance_id: &str| trigger_cry(json_as(json!({ "instanceId": instance_id })))),
         }),
     ]

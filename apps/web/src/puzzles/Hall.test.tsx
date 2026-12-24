@@ -242,6 +242,14 @@ describe("the Puzzle Hall of Fame", () => {
     expect(server.to("GET", "/api/cosmetics")).toHaveLength(1);
   });
 
+  it("R9110000 leaving a Hall of Fame puzzle asks nothing", async () => {
+    serve([hallOf(1)]);
+    open("/puzzles/hall-of-fame?puzzle=hof-02");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(screen.queryByTestId(puzzlesTestid.leaveDialog)).toBeNull();
+    expect(window.location.pathname + window.location.search).toBe("/puzzles/hall-of-fame");
+  });
+
   it("R8366002 the solution is offered once the puzzle is solved, before or now", async () => {
     serve([hallOf(1)], solve({ verdict: { solved: false, reason: "judged" }, counted: false }));
     open("/puzzles/hall-of-fame?puzzle=hof-02", puzzleHost([false]));

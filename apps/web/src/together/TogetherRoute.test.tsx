@@ -1,16 +1,18 @@
 // #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: five tabs). It renders what the social routes
 // answer and sends intent (rule 7), against a stubbed `fetch`
-// (`test/stubServer.ts`). R5659000: an accepted request tells the toast's listeners which one was answered.
+// (`test/stubServer.ts`). R5659000: an accepted request tells the toast's listeners which one was answered. R9144000: so does an opened replay.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { manualClock } from "../game/deckbuilder/testkit.ts";
+import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { openFriendMenu, pressFriendMenuItem } from "../test/friendMenu.ts";
 import type { Friend, FriendRequest, PlayerRef, RecentOpponent, SharedReplay } from "../net/social.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { pressBack } from "../test/history.ts";
+import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, meBody, must, refusal, signIn, stubServer, wholeText, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
@@ -1066,8 +1068,9 @@ describe("the challenge dialog's focus (#1569)", () => {
     // #3727: Live or Daily first.
     const live = screen.getByTestId(challengeKindTestid("live"));
     const daily = screen.getByTestId(challengeKindTestid("daily"));
+    const rush = screen.getByTestId(challengeKindTestid("rush"));
 
-    // R3221000: it opens on Cancel, before Send, so the walk goes Send, then Live, Daily, the mode and the deck.
+    // R3221000: it opens on Cancel, before Send, so the walk goes Send, then Live, Daily, Puzzle Rush, the mode and the deck.
     await waitFor(() => {
       expect(send).toBeEnabled();
     }, SLOW);
@@ -1078,6 +1081,8 @@ describe("the challenge dialog's focus (#1569)", () => {
     expect(live).toHaveFocus();
     press("Tab");
     expect(daily).toHaveFocus();
+    press("Tab");
+    expect(rush).toHaveFocus();
     press("Tab");
     expect(mode).toHaveFocus();
     press("Tab");
@@ -1681,5 +1686,36 @@ describe("R5659000 an answer on the Friends page takes its toast away", () => {
     }, SLOW);
     await settle();
     expect(heard).toEqual([]);
+  });
+});
+
+describe("R9144000 a shared replay that opens takes its notice", () => {
+  it("R9144000 opening a shared replay answers its notice, and a replay that fails to load does not", async () => {
+    const heard: [string, string][] = [];
+    const stop = onNotificationGonePush((kind, id) => {
+      heard.push([kind, id]);
+    });
+    onTestFinished(stop);
+    let broken = true;
+    at("/together?section=shared");
+    signIn("tok-together");
+    const steps = foldedReplaySteps();
+    const server = serve(world({ friends: [CY] }), (call) => {
+      if (call.method !== "GET" || call.path !== `/api/replays/${SHARED.matchId}`) return undefined;
+      if (broken) return refusal(500, "internal", "The replay is out of reach.");
+      const from = Number(call.query.get("from") ?? "0");
+      const count = Number(call.query.get("count") ?? "1");
+      return { status: 200, body: { matchId: SHARED.matchId, from, steps: steps.slice(from, from + count), total: steps.length } };
+    });
+    render(<TogetherRoute />);
+    fireEvent.click(await screen.findByTestId(togetherTestid.sharedOpen, undefined, SLOW));
+    const retry = await screen.findByTestId(replayTestid.retry, undefined, SLOW);
+    expect(server.calls.some((call) => call.path === `/api/replays/${SHARED.matchId}`)).toBe(true);
+    expect(heard).toEqual([]);
+
+    broken = false;
+    fireEvent.click(retry);
+    await screen.findByTestId(replayTestid.player, undefined, SLOW);
+    expect(heard).toEqual([["replayShared", SHARED.matchId]]);
   });
 });

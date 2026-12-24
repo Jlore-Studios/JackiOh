@@ -1,0 +1,22 @@
+{
+  "title": "Puzzles",
+  "sources": "#8351",
+  "notes": "The Puzzles mode opens (spec 17): PUZZLES_OPEN is on in the server and the client, the pool fills, and the Play hub has a Puzzles card (R8367000). Built by #8352 to #8367. No card changed.",
+  "player": {
+    "title": "Puzzles are here",
+    "new": [
+      "Puzzles, a single-player mode: one turn, a set board and hand, and a goal to reach. Undo and Reset are free until you submit. Find it on the Play screen.",
+      "Infinite: pick Easy, Medium or Hard and solve one puzzle after another. You and every puzzle have a rating.",
+      "The Daily puzzle: a new one at each difficulty every day, the same for everyone, with a streak.",
+      "Puzzle Rush: solve as many as you can in 5 minutes; three misses end the run. Play alone, challenge a friend, or find a rated battle.",
+      "The Puzzle hall of fame: 20 set puzzles that climb from medium to very hard, and two card backs for solving 10 and all 20.",
+      "Leaderboards for puzzle rating, Rush, battles, puzzles solved and daily puzzles."
+    ],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "system": 8351
+}

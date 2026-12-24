@@ -1560,6 +1560,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::e2e::post_daily_clock),
     ),
+    // #8367's fixed puzzles, E2E mode only.
+    (
+        "POST",
+        crate::puzzles::e2e::E2E_PUZZLES_PATH,
+        AuthLevel::None,
+        h!(crate::puzzles::e2e::post_puzzles),
+    ),
     (
         "POST",
         "/api/client-errors",

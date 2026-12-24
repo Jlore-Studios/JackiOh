@@ -401,6 +401,7 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
       "practice",
       "dungeon",
       "assault",
+      "puzzles",
       "tutorial",
     ]);
     for (const card of cards) {

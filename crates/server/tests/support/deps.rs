@@ -55,6 +55,13 @@ pub async fn empty_test_app() -> Arc<App> {
     test_app_with(TestAppOptions { skip_fixtures: true, ..TestAppOptions::default() }).await
 }
 
+/// The test app out of end-to-end mode, which fills no pool.
+pub async fn live_app() -> Arc<App> {
+    let mut app = Arc::try_unwrap(empty_test_app().await).unwrap_or_else(|_| panic!("the only reference"));
+    app.env.e2e = false;
+    Arc::new(app)
+}
+
 pub fn fake_auth(app: &App) -> &E2eAuth {
     match &app.auth {
         Auth::E2e(auth) => auth,

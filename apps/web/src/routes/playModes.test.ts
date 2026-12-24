@@ -51,6 +51,7 @@ describe("R3729000 the Play hub's catalog", () => {
       "solo",
       "solo",
       "solo",
+      "solo",
     ]);
   });
 
@@ -67,7 +68,7 @@ describe("R3729000 the Play hub's catalog", () => {
   it("R3729000 a signed-out visitor gets the solo cards alone, and the engine's module is not asked", () => {
     wasmCalls.length = 0;
     const visitor = playCards({ signedIn: false, dailyWaiting: 5 });
-    expect(visitor.map((card) => card.id)).toEqual(["practice", "dungeon", "assault", "tutorial"]);
+    expect(visitor.map((card) => card.id)).toEqual(["practice", "dungeon", "assault", "puzzles", "tutorial"]);
     expect(visitor.every((card) => card.group === "solo")).toBe(true);
     // The solo cards draw no module number: the run's length stays in the module for the signed-in Assault
     // screen, and the only module call here (`dailyTime`'s) belongs to the signed-in daily card.
@@ -138,6 +139,7 @@ describe("R3729000 the Play hub's catalog", () => {
     expect(byId(signedIn, "challenge").action).toEqual({ kind: "link", href: paths.together });
     expect(byId(signedIn, "practice").action).toEqual({ kind: "link", href: paths.practice });
     expect(byId(signedIn, "dungeon").action).toEqual({ kind: "link", href: paths.dungeon });
+    expect(byId(signedIn, "puzzles").action).toEqual({ kind: "link", href: paths.puzzles });
     expect(byId(signedIn, "tutorial").action).toEqual({ kind: "link", href: paths.tutorial });
   });
 });

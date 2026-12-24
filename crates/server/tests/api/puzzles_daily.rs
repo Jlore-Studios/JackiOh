@@ -17,7 +17,7 @@ use jackioh_server::puzzles::{PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts};
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::deps::{call, empty_test_app, live_app};
 use crate::support::puzzles::{Asked, daily_stub, line_of, stub_generated};
 use crate::support::store::{Account, account, advance, fake_lock, q};
 
@@ -31,7 +31,7 @@ async fn solver_with(
     keep: impl Fn(&str, Tier) -> bool + Send + Sync + 'static,
 ) -> (Arc<App>, Account, Asked) {
     tokio::time::pause();
-    let app = empty_test_app().await;
+    let app = live_app().await;
     let who = account(&app, 1, "Solver").await;
     let (generator, asked) = daily_stub(keep);
     app.puzzles.daily.set_generator(generator);
