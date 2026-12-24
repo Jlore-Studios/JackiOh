@@ -63970,41 +63970,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T19:52:03Z",
-        "every": 5,
-        "findings": 0,
-        "head": "28937c7410e5c7600f8dc7a732503a8f8044181b",
-        "issue": 7542,
-        "merged_at": "2026-12-15T19:40:41Z",
-        "n": 1000,
-        "pr": 7551,
-        "queued_at": "2026-12-15T19:40:41Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49631436573",
-        "sha": "19c328404f3377e9d716efa4a597dd17b161b1d0",
-        "started_at": "2026-12-15T19:47:01Z",
-        "status": "done",
-        "title": "Patch: the craft ghost follows the pointer with translate, not left/top",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-4",
@@ -67488,7 +67453,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-24T17:17:52Z",
         "every": 5,
+        "findings": 0,
         "head": "ed24837d13c4b4d1e4101c91bcfe26580981df33",
         "issue": 9056,
         "merged_at": "2026-12-24T16:51:50Z",
@@ -67501,12 +67468,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:b72f907c-1798132357",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51632137818",
         "sha": "7cf329ef35e7be96784a9ec5619f7a3803c3619e",
         "started_at": "2026-12-24T17:13:16Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Watch replay in your match history opens that game's replay, not the list of all replays",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1502
