@@ -40829,6 +40829,8 @@
       }
     },
     "9149": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T15:26:06Z",
@@ -40842,8 +40844,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -c 1500; tail -30 .bot-notes.md; grep -n \\\"mod r1367000\\\\|x_and_micro_in\\\\|steady_card\\\\|DEFAULT_P2_DECK\\\\|newer\\\" crates/server/tests/api/stats.rs; git fetch or\u2026\n- Bash: {\"command\": \"f=crates/server/tests/api/stats.rs; n=$(grep -n \\\"mod r1367000\\\" $f | cut -d: -f1); sed -n \\\"1,40p\\\" $f; echo ------; sed -n \\\"$((n-5)),$((n+420))p\\\" $f; grep -rn \\\"DEFAULT_P2_DECK\\\" cra\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn card_family\\\" -B8 -A14 crates/engine/src/wire/stats.rs; grep -n \\\"def.token\\\\|is_token\\\" -B8 -A3 crates/server/src/api/stats.rs; grep -n \\\"pub static CATALOG\\\\|pub fn c\u2026\n- tool error: Exit code 2 550-} 551- 552-fn face_fields(defs: &CardDefs, report: &WindowedReport, face: StatsFace) -> FaceFields { 553- // R3022000: every deckable card, its centre and spread from the cards whose \u2026\n- Bash: {\"command\": \"grep -rn \\\"fn card_family\\\" -B8 -A12 crates/engine/src; grep -n \\\"shown\\\" -A8 crates/server/src/api/stats.rs | head -70; git diff --stat HEAD origin/patches/ship-d0779a9eb6-cut -- crates\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n\\n## State\\nEditing stats.rs helper per plan; promotion worktree at ../promo-9132 (remove before stopping).\\n## Log\\n- running the two failing tests on ../pro\u2026\n- Bash: {\"command\": \"cd ../promo-9132 && cargo test -p jackioh-server --test server r1367000 > /tmp/promo-before.log 2>&1; tail -40 /tmp/promo-before.log\", \"timeout\": 3000000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd ../promo-9132; f=$(ls crates/cards/patches.json crates/cards/patches/patches.json 2>/dev/null); echo $f; python3 - <<'E'\\nimport json,glob\\nfor p in ['crates/cards/patches.json']:\\n d\u2026\n- Bash: {\"command\": \"sed -n 60,141p crates/cards/src/patch_history.rs; git show d65828fc6:crates/cards/patches/patches.json > /tmp/p.json; python3 - <<'E'\\nimport json\\nd=json.load(open('/tmp/p.json'))\\nfor \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/stats.rs'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr(''' /// The shipped history's X\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/promo-before.log; do sleep 5; done; grep \\\"^test \\\\|panicked\\\\|result\\\\|error\\\" -A1 /tmp/promo-before.log | tail -30\", \"timeout\": 600000}\n- said: Both failures reproduce on the promotion's tree, exactly as the issue reports. Next I run the fixed file there, both the r1367000 tests and the whole stats area.\n- Bash: {\"command\": \"echo \\\"- promo tree unmodified: the 2 tests fail as reported. Fix written in stats.rs; now running it on promo, then here, then with the old filter to see the new test fail\\\" >> .bot-not\u2026\n- Bash: {\"command\": \"echo \\\"- promo with fix: api::stats:: 144 passed. Running branch checks + old-filter proof (scratch worktree at main's base)\\\" >> .bot-notes.md\\nnproc; free -g | sed -n 2p\\nS=$PWD; P=$S/\u2026\n- Bash: {\"command\": \"tail -4 /tmp/tools.log; echo ==; tail -2 /tmp/build.log; echo ==; grep \\\"FAILED\\\\|panicked\\\\|result\\\\|^error\\\" /tmp/branch.log; tail -2 /tmp/clippy.log; echo ==; tail -3 /tmp/old.log; up\u2026\n- said: The branch's stats tests pass: 144 passed, 0 failed. Clippy and the old-filter proof are still compiling, and nothing else is competing with them now.\n- Bash: {\"command\": \"grep \\\"exit\\\" /tmp/tools.log; timeout 580 sh -c 'until grep -q \\\"test result\\\" /tmp/old.log 2>/dev/null || grep -q \\\"^.*error\\\" /tmp/clippy.log; do sleep 3; done'; cargo fmt --check; ech\u2026\n- said: The new test fails with the old filter, as it should. I'll remove the scratch worktree I made.\n- Bash: {\"command\": \"git -C ../promo-9132 status --short; git worktree remove --force ../promo-9132; git worktree list | grep -c promo; python3 - <<'E'\\ns=open('.bot-notes.md').read()\\ns=s.replace(\\\"Editing \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> ## What changed and why The promotion was stuck on a wrong test helper. The server is right. - **Cause:** promotion #9107 ships v0.9.4p, whose recorded `plays` is only the token `stinkyscape-t-axnit`. In `crates/se\u2026"
       },
       "issue": 9132,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T16:17:37Z",
         "from_run": "51614510607",
         "gates": [
           {
@@ -40968,7 +40973,11 @@
         "source": "build",
         "until": "2026-12-24T16:46:15Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-24T16:16:15Z",
+      "run_id": "pending:0d37af45-1798129012",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17783775165,
@@ -40986,6 +40995,9 @@
         "provider": "claude-3",
         "run": "51614510607"
       },
+      "started_at": "2026-12-24T16:17:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40999,9 +41011,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T16:13:04Z",
+    "at": "2026-12-24T16:17:37Z",
     "url": "",
-    "what": "plan #9145 on claude-3"
+    "what": "review #9149 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T15:57:05Z",
