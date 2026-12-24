@@ -335,7 +335,7 @@ mod tests {
             let mut s = signed(true, "s166-radiant", 0);
             cast(&mut s);
             let label = fill_params(&crate::card_def(ID), FaceKind::Radiant, None);
-            assert!(label.contains("costs (1) less"), "{label}");
+            assert!(label.contains("cost (1) less"), "{label}");
             assert_eq!(labels(&s), vec![label]);
             for _turn in 0..3 {
                 next_turn(&mut s);

@@ -2690,7 +2690,7 @@ mod tests {
     const MACE: &str = "stinkyscapeplus-111";
     /// S+ #114 Reign, a 12/8 Ranged Windfury Pierce Cleave with Armor 4: "Damage also Burns 4."
     const REIGN: &str = "stinkyscapeplus-114";
-    /// S+ #151 Volcanic Rounds: "Damage dealt also Burns." (R4783001)
+    /// S+ #151 Volcanic Rounds: "Damage also Burns that much." (R4783001)
     const VOLCANIC: &str = "stinkyscapeplus-151";
     /// S+ #152 Venomous Rounds: "Damage also applies Toxic 2."
     const VENOMOUS: &str = "stinkyscapeplus-152";
