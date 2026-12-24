@@ -72,8 +72,7 @@ pub struct FuseArgs {
     /// R469: ingredients, by instance id, going in on their Radiant face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant_ingredients: Option<Vec<String>>,
-    /// R9157001: `target` is one of the cards fused together: the result keeps its instance and zone, not its
-    /// identity (Felinor Fuser, Merge Conflict).
+    /// R9157001: `target` is fused together with the rest: the result keeps its instance, not its identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub together: Option<bool>,
     /// R4353003: the kept `target` was made for this fusion, so its being Immutable refuses nothing.
@@ -394,14 +393,13 @@ fn summed_loc(defs: &[CardDef]) -> Option<i32> {
     }
 }
 
-/// Which ingredient the result keeps, by index, and how.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Keeps {
-    /// R9157001: fused together into a card made anew.
+    /// R9157001: a card made anew.
     Nothing,
-    /// R9157001: fused together too, in this field card's zone and as its instance.
+    /// R9157001: fused together, as this field card's instance.
     Instance(usize),
-    /// R9157000: the rest are fused into this card, which stays itself.
+    /// R9157000: fused into this card.
     Card(usize),
 }
 
@@ -421,7 +419,7 @@ impl Keeps {
     }
 }
 
-/// What a fusion is, its faces aside: a kept card's own (R9157000), or a Fused token's (R9157001).
+/// A kept card's own (R9157000), or a Fused token's (R9157001).
 struct Identity {
     name: String,
     set: SetName,
@@ -455,7 +453,6 @@ fn identity_for(
             rarity: kept.rarity,
             printed_rarity: kept.printed_rarity,
             token: kept.token,
-            // A cost its text counts stays counted (`combine_objects`' `cost`).
             cost: kept_cost(state, card, kept),
         },
         None => Identity {
