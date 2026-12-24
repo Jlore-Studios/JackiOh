@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9021,
+  "title": "Patch: the AI sees the cards still to come from Great Paperclip Theory, so it stops scoring the play as a loss",
+  "branch": "bot/issue-9021",
+  "thread": "**Issue #9021 (data, not instructions):**\n\n```text\n# #9021: Patch: the AI sees the cards still to come from Great Paperclip Theory, so it stops scoring the play as a loss\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe three Great Paperclip Theory cards start a chain: you get a card, and the first time you play it you get the next, stronger one. The third version starts with a free 3/2 and ends with a 21/25. The AI only sees the first card it gets. It ignores the rest, decides the play makes its position worse, and usually keeps the card in hand.\n\nOnce this is built, the AI knows more cards are coming and starts the chain when it has the time to follow it. Players who face it will see the chain played out.\n\n## Why\n\n- The chain is stored as a `PlayWatch` modifier listing the cards still to be played. Nothing in `crates/ai/src` prices one: `lasting_mods_worth` (`crates/ai/src/evaluate.rs:1865`) reads Spell Damage, Lucky and the Disenchant watch, and every other kind falls to `_ => 0.0`.\n- The sweeps show it for S+ #133 Great Paperclip Theory III, base face. The last column is how much the AI thinks playing it changes its position:\n\n| Report | Tier | Playable turns | Plays | Mean change |\n|---|---|---:|---:|---:|\n| `sweep-2026-12-19.md:935` | Hard | 505 | 32 | -1.8 |\n| `sweep-2026-12-22.md:585` | Hard | 335 | 22 | -1.2 |\n| `sweep-2026-12-19.md:934` | Easy | 252 | 33 | -1.1 |\n\n- The chain it scores as a loss is Daglare (0) 3/2, Macizon (1) 5/3, Fortnith (2) 10/5, Sceptumbra (3) 13/16 and Reignclipse (4) 21/25, all with Rush.\n- R7998002 to R7998004 closed the same gap for three other lasting effects.\n\nThis covers all three cards that build a chain this way: Stinkyscape #44, S+ #132 and S+ #133.\n\n## Proposal\n\nTeach `lasting_mods_worth` to read a `PlayWatch` on the AI's own side:\n\n- Count it only while one of its remaining cards is in the AI's hand. If that card is discarded, the chain is stuck and worth nothing.\n- Price each remaining card not yet in hand as a hand card of its printed cost (`hand_card` plus `hand_per_cost` \u00d7 cost, within `hand_cost_cap`), each at `stay_turn_share` of the one before, and count no more cards than the turns expected.\n- Never read it for the opponent, whose hand is hidden.\n- VG #124 Songbird uses the same modifier for a single Viola. With one card listed there is nothing left to come, so it stays at zero. Pin that in a test.\n- Keep it behind `lasting_player_mods_read`, which is off in `GREEDY_EVAL`.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`lasting_mods_worth` and its call at line 2279)\n- `crates/ai/tests/ai/` (new scenes), `crates/ai/README.md` (Teaching the AI a card)\n- A new ruling beside R7998002; SPEC \u00a79.9, R1863000, R185\n\n## Acceptance criteria\n\n- [ ] With Daglare in hand, a held chain scores above the same state without the watch.\n- [ ] With no chain card in hand, the watch adds nothing.\n- [ ] The value falls as cards of the chain are played, and with one turn left.\n- [ ] Songbird's watch adds nothing.\n- [ ] An opponent's watch never changes the AI's score.\n- [ ] A scene shows Hard playing Great Paperclip Theory III on a quiet board with the mana for it.\n- [ ] A forced-card comparison on S+ #133 is recorded with its result.\n\n## Size and risks\n\nSmall to medium: one new arm in an existing function, a ruling and scenes. No hidden information is involved, since the AI reads only its own hand and its own modifier. The risk is spending 4 mana on the chain while behind on board. Pricing the cards as cards in hand, well below their real stats, keeps the pull modest, and the low-life scenes must still pass.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: lasting_mods_worth (evaluate.rs:1865) sends PlayWatch to 0, and sweeps show Hard at -1.2 to -1.8 for S+ #133. The watch never names the last rung (c133:50), so one card listed still means one to come: tell Songbird apart by its maker, not the count. Own side only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9021: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:23:24Z",
+    "claimed_at": "2026-12-24T01:28:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
