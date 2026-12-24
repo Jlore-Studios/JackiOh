@@ -42136,6 +42136,8 @@
       }
     },
     "9190": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T21:19:47Z",
@@ -42149,8 +42151,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat scripts/failures.py; wc -l scripts/findings.py crates/tools/tests/triage.rs\", \"description\": \"Read the notes and the failures script\"}\n- Bash: {\"command\": \"cat crates/tools/tests/triage.rs; cat scripts/findings.py\", \"description\": \"Read the triage tests and findings script\"}\n- Bash: {\"command\": \"sed -n 1,120p scripts/failures.py\", \"description\": \"Read failures.py, first part\"}\n- Bash: {\"command\": \"sed -n 120,340p scripts/failures.py\", \"description\": \"Read failures.py, fuzz section\"}\n- Bash: {\"command\": \"sed -n 540,700p scripts/failures.py; sed -n '/## Decisions/,$p' .bot-notes.md | tail -20; grep -n \\\"failures.py\\\\|findings.py\\\" -B6 -A3 scripts/ci-scope.sh\", \"description\": \"Read keys_do\u2026\n- Grep: {\"pattern\": \"total\\\\)|seeds: \", \"path\": \"/home/runner/work/_temp/work/item-9181/crates/tools/src\", \"output_mode\": \"content\", \"-C\": 5}\n- Grep: {\"pattern\": \"seeds:|total\\\\)|SEEDS_LISTED|take\\\\(40\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-9181/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"-C\": 6, \"head_limit\": 60}\n- Bash: {\"command\": \"grep -rn \\\"total)\\\\|seeds: {\\\\| seeds:\\\" crates/tools/src/*.rs | grep -v \\\"^.*//\\\" | head -20; grep -rn \\\"seeds: \\\" crates/tools/src/fuzz*.rs crates/tools/src/report*.rs 2>/dev/null | he\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9181/crates/tools/src/fuzz.rs\", \"offset\": 3514, \"limit\": 18}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='scripts/failures.py'\\ns=open(p,encoding='utf-8').read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub('''Beside it goes `fin\u2026\n- said: Script edited. Now the tests: the cut counts, plus a multi-run test that drives both real scripts with one table carried through.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/triage.rs'\\ns=open(p,encoding='utf-8').read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub('''//! synthesized repla\u2026\n- tool error: Exit code 1 Diff in /home/runner/work/_temp/work/item-9181/crates/tools/tests/triage.rs:456: /// `seeds:` line lists them. fn seeds_log(signatures: &[(&str, &str)]) -> String { let mut log = - \"M4 fu\u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git status --short && timeout 590 cargo test -p jackioh-tools --test triage 2>&1 | tail -30\", \"description\": \"Format and run the triage tests\", \"timeout\u2026\n- said: All 14 `triage.rs` cases pass. Next I'm confirming the new tests actually fail against `main`'s `failures.py`, then restoring the fix.\n- Bash: {\"command\": \"keep=$(mktemp -d) && cp scripts/failures.py \\\"$keep/fixed.py\\\" && git show HEAD:scripts/failures.py > scripts/failures.py && timeout 500 cargo test -p jackioh-tools --test triage 2>&1 | \u2026\n- said: On `main`'s script the three new tests fail as predicted: `more` is 0 where it should be 1 or 33, and seed 500 is cleared at run 4. With the fix restored, I'm running the remaining checks.\n- Bash: {\"command\": \"echo \\\"## Log: edits done; triage 14/14 with fix, 3 new fail on main's script. Running acceptance/readers/python/clippy/comments.\\\" >> .bot-notes.md\\ntimeout 590 sh -c 'cargo test -p jac\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -8'\", \"description\": \"Run clippy and the comments c\u2026\n- Bash: {\"command\": \"git diff scripts/; timeout 300 target/release/jackioh spec check 2>&1 | tail -3; timeout 100 target/release/jackioh patches check 2>&1 | tail -3; git status --short\\nprintf '\\\\n## State \u2026\n- Bash: {\"command\": \"timeout 590 cargo jackioh spec check 2>&1 | tail -3; timeout 590 cargo jackioh patches check 2>&1 | tail -3; git status --short\", \"description\": \"Run spec check and patches check\", \"time\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a fuzz seed that still fails is no longer reported as cleared when more than twelve seeds fail the same way\"} --> A fuzz signature with more than twelve seeds now reports its list as cut: `findings.json`'s `more` counts the seeds that got no key. `findi\u2026"
       },
       "issue": 9181,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T22:28:18Z",
         "from_run": "51668920541",
         "gates": [
           {
@@ -42284,7 +42289,11 @@
         "source": "build",
         "until": "2026-12-24T22:55:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-24T22:25:38Z",
+      "run_id": "pending:16b37a89-1798151255",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17805184026,
@@ -42302,6 +42311,9 @@
         "provider": "claude-8",
         "run": "51668920541"
       },
+      "started_at": "2026-12-24T22:28:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42482,9 +42494,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T22:22:42Z",
+    "at": "2026-12-24T22:28:18Z",
     "url": "",
-    "what": "revise #9114 on claude-3"
+    "what": "review #9190 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T22:14:37Z",
