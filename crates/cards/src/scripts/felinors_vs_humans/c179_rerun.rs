@@ -2,7 +2,7 @@
 //! R5235001, R5237013, R7239000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! The last `COUNT` Spells in the controller's `played_this_game` log (R4589000) other than this card
-//! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with every choice
+//! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57, R8973000) with every choice
 //! random (R452). A random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
 
 use jackioh_engine::prelude::*;
@@ -29,11 +29,11 @@ fn rerun(count: i32) -> Script {
             spells
                 .into_iter()
                 .map(|record| {
+                    let copied = CopiedCard::of_play(&record);
                     cast_new(CastNewArgs {
-                        def: CastNewDef::Def(CastDef {
-                            def_id: record.def_id,
-                            radiant: Some(record.radiant),
-                        }),
+                        def: CastNewDef::Copy(Arc::new(move |_| {
+                            Some(copied.clone())
+                        })),
                         radiant: None,
                         how: CastHow {
                             random: Some(true),
@@ -142,5 +142,35 @@ mod tests {
         }
         s.play(ID, json!({}));
         assert_eq!(bolts(&s), 8);
+    }
+
+    /// The recast aims at random: at a hero it deals 7, and its caster heals 5.
+    #[test]
+    fn r8973000_the_recast_keeps_the_numbers_and_asks_no_x() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [crate::JOLT, card_spec(ID, radiant)],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            s.play(ID, json!({}));
+            let recast = s
+                .pile(P1, "graveyard")
+                .into_iter()
+                .find(|card| card.def_id == crate::JOLT && card.id != jolt)
+                .expect("the recast");
+            crate::expect_numbers(&recast, None);
+            let hits = s.events().iter().filter(|event| {
+                let event = js(event);
+                event["sourceId"] == json!(recast.id) && event["amount"] == json!(7)
+            });
+            assert!(hits.count() >= 1, "it dealt 7");
+        }
     }
 }

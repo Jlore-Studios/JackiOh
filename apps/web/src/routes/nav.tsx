@@ -113,13 +113,17 @@ export function BackLink({
   );
 }
 
-/** Preserves modified and non-left-click anchor behavior. */
-export function followInApp(to: string): (event: MouseEvent<HTMLAnchorElement>) => void {
+/**
+ * Preserves modified and non-left-click anchor behavior. R9097000: `onLeave` closes what holds the link, on a
+ * plain click alone, before the move, so a held move's question has nothing over it.
+ */
+export function followInApp(to: string, onLeave?: () => void): (event: MouseEvent<HTMLAnchorElement>) => void {
   return (event) => {
     if (event.defaultPrevented) return;
     if (event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    onLeave?.();
     navigate(to);
   };
 }

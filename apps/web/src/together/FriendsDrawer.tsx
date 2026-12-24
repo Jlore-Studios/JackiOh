@@ -155,10 +155,7 @@ function FriendsPanel({
         href={paths.together}
         className="friends-panel__all"
         data-testid={friendsTestid.all}
-        onClick={(event) => {
-          onClose();
-          followInApp(paths.together)(event);
-        }}
+        onClick={followInApp(paths.together, onClose)}
       >
         {t("See all friends")}
       </a>
@@ -206,13 +203,14 @@ export function FriendsDrawer({
       {open ? (
         <FriendsPanel id={id} drawer={drawer} unread={unread} onClose={onClosePanel} onChat={onChat} onChallenge={onChallenge} />
       ) : null}
-      {chatWith === null ? null : <ChatPanel key={chatWith.profileId} friend={chatWith} drawer={drawer} onClose={onCloseChat} />}
+      {chatWith === null ? null : <ChatPanel key={chatWith.profileId} friend={chatWith} drawer={drawer} onClose={onCloseChat} onLeave={onCloseChat} />}
       {challenging === null ? null : (
         <ChallengeDialog
           friend={challenging}
           liveRefusal={challenging.liveRefusal}
           {...(challenging.kind === undefined ? {} : { initialKind: challenging.kind })}
           onClose={onCloseChallenge}
+          onLeave={onCloseChallenge}
           onSent={onSentChallenge}
         />
       )}
