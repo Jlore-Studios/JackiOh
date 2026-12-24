@@ -66109,7 +66109,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9124": {
+        "at": "2026-12-24T14:36:45Z",
+        "why": "Confirmed: evaluate.rs:1541 prices a (10) Permafrost at 2.8 and a (4) card at 2.2, and it names R4154400 and R7996001. Leave out mana_cap_of: the evaluation never reads the handicap (R180), so take reach as next_turn_crystals does (evaluate.rs:1556). Keep Float cards' price."
+      }
+    },
     "auto_approved": [
       "2026-12-23T14:00:45Z",
       "2026-12-23T14:00:45Z",
