@@ -72,7 +72,11 @@ fn start(app: &Arc<App>) -> mpsc::Sender<Told> {
         while let Some(told) = receiver.recv().await {
             let Some(app) = app.upgrade() else { break };
             let _doing = Doing(&app.daily.told);
-            deliver(&app, told).await;
+            // On a task of its own: a panic ends this entry, never the ones queued behind it.
+            let telling = Arc::clone(&app);
+            if let Err(error) = tokio::spawn(async move { deliver(&telling, told).await }).await {
+                tracing::error!(event = "daily.told.failed", message = %error);
+            }
         }
     });
     sender

@@ -3462,6 +3462,27 @@ mod r8852000_a_move_is_one_write {
     }
 
     #[tokio::test]
+    async fn r8852000_a_telling_that_panics_loses_none_queued_behind_it() {
+        let (app, ada, bo) = two_friends().await;
+        let match_id = begun(&app, &ada, &bo).await;
+        let (on_move, other) = holder(&app, [&ada, &bo], &match_id).await;
+        let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+        // The concession queues its board's mark, then what it tells.
+        fake(&app).lock().await.on_call = Some(Arc::new(|called: &str| {
+            assert_ne!(called, "notifications.markGame", "the mark panics");
+            Ok(())
+        }));
+        let nonce = seq.to_string();
+        let conceded = send(&app, on_move, &match_id, seq, &nonce, json!({ "type": "concede" }));
+        let (status, body) = tokio::time::timeout(Duration::from_secs(20), conceded)
+            .await
+            .expect("the queue comes to rest");
+        assert_eq!(status, 200, "{body}");
+        stop_failing(&app).await;
+        assert_eq!(of_kind(&app, other, "dailyEnded").await.len(), 1, "the other player is told");
+    }
+
+    #[tokio::test]
     async fn r8852000_a_checkpoint_the_store_refuses_fails_no_move() {
         let logs = record_logs();
         let (app, ada, bo) = two_friends().await;
