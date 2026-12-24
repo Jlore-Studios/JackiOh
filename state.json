@@ -41817,17 +41817,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/routes/practice.tsx"
+          ],
+          "from": "8ef040c24e2d3f031a89f0ea1d37609a0fd7d783",
+          "main": "f536a3ebb638fa9fed5fb07395f104bfed8ba1af"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "51670983966",
+            "provider": "claude-1",
+            "run": "51687229161",
             "tier": "strong"
           }
         ],
-        "sha": "8ef040c24e2d3f031a89f0ea1d37609a0fd7d783",
+        "sha": "a04e6f482b252f026dec3eadb3956b82862da7fd",
         "tiers": {
           "claude": "strong"
         }
