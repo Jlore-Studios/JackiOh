@@ -39734,6 +39734,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9153,
           9129,
           9120,
           9011
@@ -39741,13 +39742,13 @@
         "building": [],
         "ends": "2026-12-24T17:33:33Z",
         "paths": [
+          "docs/v0.3.0/SURFACE.md",
           "crates/ai/src/evaluate.rs",
           "crates/ai/src/config.rs",
           "crates/ai/README.md",
-          "crates/ai/tests/ai/mod.rs",
           "spec/09-architecture/9.9-practice-ai.md",
-          "crates/ai/src/simulate.rs",
-          "docs/v0.3.0/SURFACE.md"
+          "crates/ai/tests/ai/mod.rs",
+          "crates/ai/src/simulate.rs"
         ],
         "since": "2026-12-24T15:33:33Z"
       },
