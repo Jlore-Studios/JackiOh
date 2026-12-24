@@ -1,10 +1,13 @@
 // #8366: the Puzzle Hall of Fame's screen, with a stubbed server and a scripted host. R8366000: the tiles; R8366002: the
-// solution only once solved; R8366003: the bars to each card back and a grant shown; R9100000: an answered try reads the hall
-// again behind the board.
+// solution only once solved; R8366003: the bars to each card back, a grant shown, and the card back then owned in the
+// Collection with no reload; R9100000: an answered try reads the hall again behind the board.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetOwnedFullArtForTests, ViewerAccountCosmetics } from "../cards/ownedFullArt.ts";
+import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
+import { collectionTestid } from "../collection/collection.ts";
 import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { getOwnedCosmetics } from "../net/api.ts";
@@ -60,21 +63,31 @@ function solve(over: Partial<AttemptAnswer> = {}): AttemptAnswer {
   };
 }
 
-/** The Hall of Fame as each read in turn finds it, the last one staying. */
-function serve(reads: (PuzzleHall | Promise<Reply> | Reply)[], answer: AttemptAnswer = solve()): StubServer {
+/**
+ * The Hall of Fame as each read in turn finds it, the last one staying. The account owns no card back until
+ * an answer here has granted one, when `keeps` is set.
+ */
+function serve(reads: (PuzzleHall | Promise<Reply> | Reply)[], answer: AttemptAnswer = solve(), keeps = false): StubServer {
   let read = 0;
+  const owned: string[] = [];
+  const grant = (ids: readonly string[]): void => {
+    if (keeps) owned.push(...ids);
+  };
   return stubServer((call) => {
     switch (`${call.method} ${call.path}`) {
       case "GET /api/auth/me":
         return { status: 200, body: meBody() };
       case "GET /api/cosmetics":
-        return { status: 200, body: { cards: [], account: [] } };
+        return { status: 200, body: { cards: [], account: [...owned] } };
       case "GET /api/puzzles/hall": {
         read += 1;
         const found = reads[Math.min(read, reads.length) - 1] as PuzzleHall | Promise<Reply> | Reply;
-        return found instanceof Promise || "status" in found ? found : { status: 200, body: found };
+        if (found instanceof Promise || "status" in found) return found;
+        grant(found.granted);
+        return { status: 200, body: found };
       }
       case "POST /api/puzzles/attempts":
+        grant(answer.granted);
         return { status: 200, body: answer };
       default:
         return undefined;
@@ -99,6 +112,21 @@ function barValues(): number[] {
   return [PROOF, QED].map((id) => Number(within(screen.getByTestId(puzzlesTestid.hallReward(id))).getByRole("progressbar").getAttribute("value")));
 }
 
+/**
+ * The Collection's card backs as main.tsx gates them: whether PROOF is owned once the ownership read has
+ * answered. It is left again, so no provider is mounted while a puzzle is played.
+ */
+async function collectionOwns(owns: boolean): Promise<void> {
+  const collection = render(
+    <ViewerAccountCosmetics token="e2e-token" gated>
+      <AccountCosmeticTiles />
+    </ViewerAccountCosmetics>,
+  );
+  await settle();
+  expect(screen.getByTestId(collectionTestid.tile(PROOF))).toHaveAttribute("data-owned", String(owns));
+  collection.unmount();
+}
+
 async function submit(): Promise<HTMLElement> {
   fireEvent.click(await screen.findByTestId(testid.endTurn));
   const result = await screen.findByTestId(puzzlesTestid.result);
@@ -111,6 +139,7 @@ async function submit(): Promise<HTMLElement> {
 beforeEach(() => {
   window.localStorage.clear();
   clearReadCache();
+  resetOwnedFullArtForTests();
   resetLocaleForTests();
   signIn();
   announceAccountChange();
@@ -184,6 +213,33 @@ describe("the Puzzle Hall of Fame", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-13")));
     fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
     expect(await screen.findByTestId(puzzlesTestid.hallEarned)).toHaveTextContent("Proof by Construction");
+  });
+
+  it("R8366003 a card back a solve earned is owned in the Collection with no reload", async () => {
+    const server = serve([hallOf(9), hallOf(10)], solve({ granted: [PROOF] }), true);
+    await collectionOwns(false);
+    open("/puzzles/hall-of-fame?puzzle=hof-10");
+    await submit();
+    await collectionOwns(true);
+    expect(server.to("GET", "/api/cosmetics")).toHaveLength(2);
+  });
+
+  it("R8366003 a card back a Hall of Fame read granted is owned in the Collection with no reload", async () => {
+    const server = serve([hallOf(12, [PROOF])], solve(), true);
+    await collectionOwns(false);
+    open();
+    await screen.findByTestId(puzzlesTestid.hallEarned);
+    await collectionOwns(true);
+    expect(server.to("GET", "/api/cosmetics")).toHaveLength(2);
+  });
+
+  it("R8366003 a solve that earns nothing reads the owned cosmetics no more", async () => {
+    const server = serve([hallOf(4), hallOf(5)], solve(), true);
+    await collectionOwns(false);
+    open("/puzzles/hall-of-fame?puzzle=hof-05");
+    await submit();
+    await collectionOwns(false);
+    expect(server.to("GET", "/api/cosmetics")).toHaveLength(1);
   });
 
   it("R8366002 the solution is offered once the puzzle is solved, before or now", async () => {

@@ -37,12 +37,7 @@ async function engineAgain(): Promise<void> {
 async function sceneAgain(): Promise<void> {
   const scene = await import("../../cards/art/scene.ts");
   const data = await import("../../cards/art/sceneData.ts");
-  scene.installSceneData({
-    SCENE_KIT: data.SCENE_KIT,
-    drawFigure: data.drawFigure,
-    SCENE_RECIPES: data.SCENE_RECIPES,
-    ALT_SCENE_RECIPES: data.ALT_SCENE_RECIPES,
-  });
+  scene.installSceneData(data.SCENE_TABLES);
   await (await import("../../cards/versions.ts")).loadCosmeticOffers();
 }
 

@@ -189,6 +189,7 @@ mod r451_the_last_spell_played_game_wide_classic_c57 {
                 radiant: true,
                 type_: CardType::Spell,
                 chinese: None,
+                stamped: None,
             })
         );
         // With nothing to copy, it records nothing.
@@ -206,6 +207,7 @@ mod r451_the_last_face_up_card_each_player_played_ai_autocomplete {
             radiant: false,
             type_,
             chinese: None,
+            stamped: None,
         })
     }
 

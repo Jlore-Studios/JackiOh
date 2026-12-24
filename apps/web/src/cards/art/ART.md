@@ -72,6 +72,21 @@ and list them:
 - a file in `apps/web/public/art/` that no manifest line lists (a delivery that forgot its line);
 - `planes` with no base face, or without `far` or `near`, and a layer over the far one with no transparency.
 
+## What loads when (#9112)
+
+The painters below (`stinkyscape.ts`, `stinkyscapeplus.ts`, `traininggrounds.ts`, `starshipHulls.ts`,
+`starshipModules.ts`) load with the scene tables, beside the engine module, and `svg.ts`, `dioramas/pieces.ts` and
+`ShipyardIdle.tsx` read them through `scene.ts`'s `scenePainters`, which throws before they are in. What the first load
+reads of them without drawing lives in three small modules that import no painter, and each painter exports it again:
+
+- `stinkySubject.ts`: both Stinkyscape sets' id checks, a card's family and kind (`stinkySubject`, with `FLEET_NAMES`,
+  `STARSHIP_PIECES`, `TERMINUS_KINDS` and its other word tables) and the Drone Battleship's layers (`shipArtOf`);
+- `yardSubject.ts`: the Training Grounds id check, `SNAPSHOT_ART` and `yardSubject`;
+- `starshipParts.ts`: `StarshipArt` with `starshipArtOf` and `starshipArtKey`, the names' designs
+  (`STARSHIP_DESIGN_NAMES`) and each piece's module (`STARSHIP_MODULE_IDS`, `starshipModuleOf`).
+
+A module the entry loads imports these, never a painter: `net/first-load.test.ts` fails on one that does.
+
 ## The Stinkyscape set's own art
 
 The Stinkyscape set's entries (`stinkyscape-…`) draw `stinkyscape.ts`'s procedural art instead of
@@ -455,9 +470,9 @@ from the card's id), so it prints, moves (each layer on its role's beat: `back`,
 picture does, and keeps the card's theme, layout, backdrop, sky scheme, emblem glyph and motif. The
 Stinkyscape and Training Grounds painters hand a recipe card to it (`svg.ts` `sceneArtSvg`), and a Legacy
 card draws its own scene wearing its Core card's frozen emblem (`legacySceneSvg`, R3393001), never its Core
-card's scene. The kits and both recipe tables reach the client in a chunk `loadSceneData()`
+card's scene. The kits, both recipe tables and the painters (#9112) reach the client in a chunk `loadSceneData()`
 (`sceneLoader.ts`) fetches beside the engine module (#4222), installed into `scene.ts`'s slot; `scene.ts`
-keeps its API, its types and its small constants and reads the four tables from the slot. Before the install,
+keeps its API, its types and its small constants and reads the tables from the slot. Before the install,
 `sceneRecipeOf` throws instead of answering null, so a face drawn before its gate fails a test instead of
 drawing the painter's picture.
 

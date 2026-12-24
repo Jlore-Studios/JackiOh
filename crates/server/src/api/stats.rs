@@ -66,6 +66,8 @@ use jackioh_cards::{
     token_play_versions,
 };
 use jackioh_engine::catalog::{is_x_cost_card, rolls_outcomes};
+use jackioh_engine::script::activation_decls;
+use jackioh_engine::scripts::registered_entry;
 use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of, copies_text_by_id};
 use jackioh_engine::wire::stats::PlayVersion;
 use jackioh_engine::wire::stats::{
@@ -804,10 +806,13 @@ pub struct CardDrillDownResponse {
 pub struct PublicVariantRow {
     pub key: String,
     pub label: String,
-    /// A `mode` row's options as recorded (`VariantRow::options`); absent for other kinds.
+    /// A `mode` or `activate` row's options as recorded (`VariantRow::options`); absent for other kinds.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<String>,
     pub games: i64,
+    /// R9123001: an `activate` row's uses in each game that used it; absent for other rows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uses: Option<f64>,
     pub share: f64,
     pub adjusted_win_rate: Option<f64>,
     pub adjusted_low: Option<f64>,
@@ -894,6 +899,24 @@ fn card_plays(report: &WindowedReport, id: &str, face: StatsFace) -> Option<i32>
     (dealt.is_some() || created.is_some()).then(|| dealt.unwrap_or(0) + created.unwrap_or(0))
 }
 
+/// R9123001: an ability's words as the card prints them on `face` (either face's when that one lacks it: a card
+/// turned Radiant in play), or its id for one the card no longer has.
+fn ability_label(id: &str, ability: &str, face: StatsFace) -> String {
+    jackioh_cards::register_all();
+    let Some(entry) = registered_entry(id) else {
+        return ability.to_string();
+    };
+    let faces = match face {
+        StatsFace::Radiant => [&entry.radiant, &entry.base],
+        StatsFace::All | StatsFace::Normal => [&entry.base, &entry.radiant],
+    };
+    faces
+        .iter()
+        .flat_map(|script| activation_decls(script))
+        .find(|decl| decl.id == ability)
+        .map_or_else(|| ability.to_string(), |decl| decl.label)
+}
+
 /// R4676000: the card's choices on `face`, each against its siblings (R5695000, `variant_sides`) in the
 /// variant field of the report's catalog cards, whatever the filters (`variant_field`). Empty rows and kinds
 /// are left out.
@@ -922,10 +945,16 @@ fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) 
             continue;
         }
         let figures = variant_figures(&seen, &siblings, face, &field);
+        let options = row.options();
+        let label = match row.ability() {
+            Some(ability) if options.is_empty() => ability_label(id, ability, face),
+            _ => row.label.clone(),
+        };
         let public = PublicVariantRow {
-            options: row.options(),
+            options,
+            label,
+            uses: row.uses_per_game(face),
             key: row.key,
-            label: row.label,
             games: i64::from(figures.games),
             share: if played > 0 {
                 round_share(f64::from(seen.games) / f64::from(played))

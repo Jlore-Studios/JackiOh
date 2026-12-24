@@ -11,6 +11,8 @@
 //! The discount is R65's `costMod` on `addToHand` (the copy does not exist yet for `setCostMod`), not a
 //! `costOverride`, which would make an X-cost copy free; R78 keeps it in every zone. A copy a full hand
 //! burns reaches the graveyard Radiant and undiscounted (§2.4, R4, R215).
+//! R8973000: each copy keeps the numbers printed on its card, as it does its Chinese (R1300). The copies arrive in
+//! the turn that ends (R62); the discount tunes (R386); in hand it previews how many cards it would copy (R2476000).
 
 use indexmap::IndexSet;
 use jackioh_engine::effects::{add_to_hand, delay, exile};
@@ -87,6 +89,7 @@ fn copies_of_other_plays(ctx: &EffectContext<'_>, terms: CopyTerms) -> Vec<Effec
             "defId": card.def_id,
             "player": "self",
             "radiant": terms.radiant || card.radiant,
+            "copiedStamp": numbers_of(&card),
         });
         if discount != 0 {
             args["costMod"] = json!(-discount);
@@ -571,6 +574,25 @@ mod tests {
             assert!(copy.radiant);
             assert_eq!(copy.damage, 0);
             assert_eq!(js(&copy.buffs), json!({ "attack": 0, "health": 0 }));
+        }
+    }
+
+    #[test]
+    fn r8973000_the_copies_keep_the_numbers_of_the_cards_played() {
+        for radiant in [false, true] {
+            let mut s = scn(json!({
+                "p1": {
+                    "hand": [crate::JOLT, { "def": RECYCLING, "radiant": radiant }, STOCKPILE],
+                    "library": [MENACE, POSTDOC],
+                    "mana": 10,
+                },
+                "p2": spare(),
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            s.play(RECYCLING, json!({}));
+            s.end_turn();
+            crate::expect_numbers(&copy_in_hand(&s, crate::JOLT), Some(4));
         }
     }
 }

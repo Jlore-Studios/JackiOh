@@ -1505,6 +1505,8 @@ pub const DAILY_PLAYER_EMAILS_PER_DAY: i32 = 50;
 /// §9.13: how many profiles wait for the notifier's task (`daily::notify::NotifyQueue`) before a new one
 /// is dropped; the next sweep decides for it, since nothing unsent is ever marked sent.
 pub const DAILY_NOTIFY_QUEUE: usize = 256;
+/// R8852000: how many tellings wait (`daily::told::ToldQueue`) before a request does its own.
+pub const DAILY_TOLD_QUEUE: usize = 256;
 /// RFC 8030's `TTL`: how long, in seconds, a push service keeps a "your move" push for an offline device.
 pub const PUSH_TTL_SECONDS: u64 = 86_400;
 /// How long a send to a push service may take, in milliseconds.
@@ -1644,7 +1646,7 @@ pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;
 /// R8357001: how long after its UTC day ends an attempt on a Daily puzzle still counts for that day. PUBLIC.
 pub const DAILY_PUZZLE_GRACE_MS: i64 = 60_000;
 /// R8357000: the candidates of a day's stream one walk generates for a slot before it gives up; the next
-/// request goes on from there.
+/// request or loop turn goes on.
 pub const PUZZLE_DAILY_TRIES: u32 = 6;
 /// R8357000: how long `/api/puzzles/daily` waits for a puzzle still being generated before it answers
 /// without it.

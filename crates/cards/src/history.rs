@@ -3456,6 +3456,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
         crate::scripts::vainglorious::c162_joule::script_before_8820,
     ),
+    // #8973; the engine's half is `COPIES_KEEP_NUMBERS_KEY`'s.
+    (
+        crate::scripts::vainglorious::c093_crystal_infusion::ID,
+        COPIES_KEEP_NUMBERS_KEY,
+        crate::scripts::vainglorious::c093_crystal_infusion::script_before_8973,
+    ),
     // R767000, R8975000: the five cards that read a GIGA in one lane.
     (
         crate::scripts::training_grounds::c021_flame_tongue_totem::ID,
@@ -3529,7 +3535,27 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
         paper_weights_before_8905,
     ),
+    // R3541000: before it, Astrophage also gained the points an Immutable Unit refused.
+    (
+        crate::scripts::stinkyscape_plus::c086_astrophage::ID,
+        "fragment:astrophage-gains-only-the-stats-it-really-steals",
+        crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118,
+    ),
 ];
+
+/// R8973000, R767000: the fragment a copy keeps its card's printed numbers from. The rule is the engine's, on
+/// every copy path and both play logs, so a version before it folds under a catalog that drops them
+/// (`ShippedCatalog::with_copies_dropping_numbers`), not under a kept script for each card.
+const COPIES_KEEP_NUMBERS_KEY: &str = "fragment:a-copy-keeps-the-numbers-printed-on-its-card";
+
+/// R8973000: whether `version` ran before `COPIES_KEEP_NUMBERS_KEY`'s fragment.
+fn copies_drop_numbers_at(version: &str) -> bool {
+    let last = resolve_kept_key(COPIES_KEEP_NUMBERS_KEY, &HISTORY.order, &HISTORY.fragments);
+    HISTORY
+        .order_at
+        .get(version)
+        .is_some_and(|at| last.is_some_and(|last| *at <= last))
+}
 
 /// R767000, R8972000: `scripts` with each aura reaching every card of its controller, as before #8972. Built
 /// here, not in the cards' files, so no card's code lines cross a level (R5558000).
@@ -4519,8 +4545,11 @@ fn build(delta: &VersionDelta) -> ShippedCatalog {
         .keys()
         .filter_map(|id| kept_row(&delta.version, id).map(|at| (id.clone(), (KEPT_SCRIPTS[at].2)())))
         .collect();
-    let shipped =
+    let mut shipped =
         ShippedCatalog::new(&delta.version, defs, scripts).with_win_rates(table_of(&HISTORY, delta));
+    if copies_drop_numbers_at(&delta.version) {
+        shipped = shipped.with_copies_dropping_numbers();
+    }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
         None => shipped,
@@ -6518,6 +6547,35 @@ mod tests {
     }
 
     #[test]
+    fn r3541000_r767000_games_before_it_fold_astrophage_under_the_kept_script() {
+        const KEY: &str = "fragment:astrophage-gains-only-the-stats-it-really-steals";
+        let id = crate::scripts::stinkyscape_plus::c086_astrophage::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    #[test]
     fn r8906000_r767000_games_before_it_fold_munion_seed_under_the_kept_script() {
         const KEY: &str = "fragment:a-buffed-munion-seed-grows-in-your-hand-by-the-number-on-its";
         let id = crate::scripts::vainglorious::c150_munion_seed::ID;
@@ -6662,6 +6720,54 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// R8973000: every version up to the one the key stands for folds with copies that drop the numbers, logs
+    /// without them and Crystal Infusion's kept script; the build, and a version after it, keep them.
+    #[test]
+    fn r8973000_r767000_games_before_it_fold_copies_without_the_numbers() {
+        use crate::testing::*;
+        crate::register_all();
+        let infusion = crate::scripts::vainglorious::c093_crystal_infusion::ID;
+        let last = resolve_kept_key(COPIES_KEEP_NUMBERS_KEY, &HISTORY.order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in HISTORY.order.iter().enumerate() {
+            assert_eq!(copies_drop_numbers_at(version), at <= last, "{version}");
+        }
+        let before = &HISTORY.order[last];
+        let row = kept_row(before, infusion).expect("a kept row covers the version before it");
+        assert_eq!(
+            (KEPT_SCRIPTS[row].0, KEPT_SCRIPTS[row].1),
+            (infusion, COPIES_KEEP_NUMBERS_KEY)
+        );
+        let older = catalog_at(before).expect("a carried version");
+
+        let copied = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                let mut s = crate::scenario(json!({
+                    "p1": {
+                        "backrow": [{ "def": infusion, "faceUp": true, "lane": 1 }],
+                        "hand": [crate::JOLT, STOCKPILE],
+                        "library": crate::filler(4),
+                        "mana": 10,
+                    },
+                    "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                }));
+                let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+                s.play(&jolt, pick::targets(pick::hero(P2)));
+                let copy = s.hand(P1).into_iter().find(|card| card.def_id == crate::JOLT);
+                let logged = js(&s.state().players[P1]).to_string();
+                (
+                    copy.expect("the copy"),
+                    logged.contains("stamped\":{\"cost\":4,\"damage\":7,\"heal\":5},\"turn"),
+                )
+            })
+        };
+        let (copy, logged) = copied(Some(older));
+        assert_eq!((copy.stamped, copy.fixed_x, logged), (None, None, false));
+        let (copy, logged) = copied(None);
+        crate::expect_numbers(&copy, Some(4));
+        assert!(logged, "the recursion log names them");
     }
 
     /// R767000, R4779000, R5966000: #5888's and #5966's fragments both keep each Drone Assembler. While
