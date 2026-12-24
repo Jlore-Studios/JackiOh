@@ -3,4 +3,4 @@
 /**
  * R5865400, R5865401, R5865403: a card's Heroic state.
  */
-export type HeroicView = { options?: Array<string>, mighty?: true, tribute?: number, discardsHand?: true, unlucky?: number, unluckyNeeded?: number, letters?: string, unlocked?: true, };
+export type HeroicView = { options?: Array<string>, mighty?: true, tribute?: number, discardsHand?: true, discardsDeck?: true, unlucky?: number, unluckyNeeded?: number, letters?: string, unlocked?: true, };
