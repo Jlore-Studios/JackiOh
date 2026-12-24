@@ -20,12 +20,13 @@
 pub mod battles;
 pub mod boards;
 pub mod daily;
+pub mod e2e;
 pub mod hall;
 pub mod pool;
 pub mod rush;
 pub mod store;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
@@ -44,8 +45,8 @@ use crate::app::{App, now_ms};
 use crate::config::{
     MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES,
     PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING, PUZZLE_SERVE_TRIES,
-    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY, RUSH_STARTS_PER_HOUR,
-    RUSH_SUBMITS_PER_HOUR,
+    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY, RUSH_DURATION_MS,
+    RUSH_STARTS_PER_HOUR, RUSH_SUBMITS_PER_HOUR,
 };
 
 /// Migration 0124's `puzzles.kind`.
@@ -336,6 +337,10 @@ pub struct PuzzleState {
     pub hall: hall::Hall,
     /// R8359001: the runs with answers at the judge, by how many.
     judging: Mutex<IndexMap<String, usize>>,
+    /// BUILD M8's e2e mode only (`e2e`): the pool stands still, a Rush's length, and the fixed puzzles.
+    pool_held: AtomicBool,
+    rush_ms: AtomicI64,
+    e2e_stock: Mutex<Option<Vec<PuzzleRow>>>,
 }
 
 /// R8359001: an answer to a run is with the judge until this is dropped.
@@ -375,7 +380,27 @@ impl PuzzleState {
             boards: boards::KeptBoards::default(),
             hall: hall::Hall::new(),
             judging: Mutex::new(IndexMap::new()),
+            pool_held: AtomicBool::new(false),
+            rush_ms: AtomicI64::new(RUSH_DURATION_MS),
+            e2e_stock: Mutex::new(None),
         }
+    }
+
+    fn hold_pool(&self) {
+        self.pool_held.store(true, Ordering::Relaxed);
+    }
+
+    fn pool_held(&self) -> bool {
+        self.pool_held.load(Ordering::Relaxed)
+    }
+
+    /// `RUSH_DURATION_MS`, unless an e2e spec shortened it.
+    pub(super) fn rush_ms(&self) -> i64 {
+        self.rush_ms.load(Ordering::Relaxed)
+    }
+
+    fn set_rush_ms(&self, ms: i64) {
+        self.rush_ms.store(ms, Ordering::Relaxed);
     }
 
     /// R8359001: marks an answer to `run` as being judged.
@@ -485,7 +510,8 @@ pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
         target: clamp(PUZZLE_PLAYER_START_RATING),
         low,
         high,
-        spread: f64::from(PUZZLE_PICK_SPREAD),
+        // R8367001: an account's nearest puzzle, however far off it is rated; a guest's draw is kept near.
+        spread: high - low,
         offset: None,
     };
     let rating = match &req.caller {
@@ -503,6 +529,7 @@ pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
         }
         None => {
             guest_allowed(&app.puzzles.guest_serves, &req)?;
+            pick.spread = f64::from(PUZZLE_PICK_SPREAD);
             None
         }
     };
@@ -528,7 +555,12 @@ async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiErr
     for _ in 0..PUZZLE_SERVE_TRIES {
         let mut tx = app.db.begin(None).await?;
         if pick.profile.is_none() {
-            let count = tx.puzzles_pick_count(pick).await?;
+            let mut count = tx.puzzles_pick_count(pick).await?;
+            if count == 0 {
+                // R8367001: none near, so any of the band's.
+                pick.spread = pick.high - pick.low;
+                count = tx.puzzles_pick_count(pick).await?;
+            }
             if count == 0 {
                 tx.commit().await?;
                 return Err(unavailable());

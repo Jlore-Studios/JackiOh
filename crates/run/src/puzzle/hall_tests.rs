@@ -151,7 +151,7 @@ fn r8365002_the_ramp_the_goals_and_the_cards_are_as_the_spec_says() {
 }
 
 #[test]
-#[ignore = "daily: twenty finished searches, minutes each; the twenty folds that r8365002_every_puzzle_has_a_fold_test_in_order counts hold every stored line per pull request"]
+#[ignore = "daily: twenty finished searches, two minutes together; the twenty folds that r8365002_every_puzzle_has_a_fold_test_in_order counts hold every stored line per pull request"]
 fn r8365002_every_puzzle_has_one_answer() {
     for entry in hall_of_fame() {
         let id = &entry.puzzle.id;

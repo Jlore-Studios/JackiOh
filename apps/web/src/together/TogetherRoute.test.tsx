@@ -1064,8 +1064,9 @@ describe("the challenge dialog's focus (#1569)", () => {
     // #3727: Live or Daily first.
     const live = screen.getByTestId(challengeKindTestid("live"));
     const daily = screen.getByTestId(challengeKindTestid("daily"));
+    const rush = screen.getByTestId(challengeKindTestid("rush"));
 
-    // R3221000: it opens on Cancel, before Send, so the walk goes Send, then Live, Daily, the mode and the deck.
+    // R3221000: it opens on Cancel, before Send, so the walk goes Send, then Live, Daily, Puzzle Rush, the mode and the deck.
     await waitFor(() => {
       expect(send).toBeEnabled();
     }, SLOW);
@@ -1076,6 +1077,8 @@ describe("the challenge dialog's focus (#1569)", () => {
     expect(live).toHaveFocus();
     press("Tab");
     expect(daily).toHaveFocus();
+    press("Tab");
+    expect(rush).toHaveFocus();
     press("Tab");
     expect(mode).toHaveFocus();
     press("Tab");

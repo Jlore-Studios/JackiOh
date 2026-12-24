@@ -169,20 +169,20 @@ Infinite is the tiers' endless mode: the server serves a puzzle, the browser pla
 
 - **Who** ([[R8356004]]). While `PUZZLES_OPEN` is off, every puzzle route answers 404 and the pool runs nothing, except under `E2E=1`. `/next`, `/daily` and `/attempts` take an active account or a guest, who sends no credential, is limited per address hash and leaves nothing stored; the leaderboards answer a guest too. Puzzle Rush takes an active account only ([[§17.11]]). A bot token is refused on every puzzle route ([[§9.14]]).
 - **The pool** ([[R8356003]]). A supervised loop keeps each rating bucket of Easy, Medium and Hard stocked, generating off the runtime under the server's catalog version from seeds the server draws and stores. A pass runs a fixed number of seeds and keeps what they make, since the generator cannot aim at a bucket; a tier holding `PUZZLE_POOL_TIER_MAX` puzzles makes no more, since some buckets it never reaches. Each pass gives every tier its seeds, and a seed's cost is capped ([[R8445003]]), so no tier holds another back. A generation still running when the server stops is abandoned.
-- **The pick** ([[R8356000]]). `GET /api/puzzles/next?tier=` serves the account the unretired generated puzzle of the tier it has never attempted, nearest its rating clamped into the band, within ± `PUZZLE_PICK_SPREAD`; asking again serves the same one. Each pick passes the serve check first ([[§17.6]]): a retired puzzle, or one whose check fails outright, is marked and the next tried, and a changed hash is stored. The solution never leaves with it.
+- **The pick** ([[R8356000]]). `GET /api/puzzles/next?tier=` serves the account the unretired generated puzzle of the tier it has never attempted, nearest its rating clamped into the band, however far off that is ([[R8367001]]); asking again serves the same one. A guest gets a random one within ± `PUZZLE_PICK_SPREAD` of the starting rating, or of the whole band when none is that near. Each pick passes the serve check first ([[§17.6]]): a retired puzzle, or one whose check fails outright, is marked and the next tried, and a changed hash is stored. The solution never leaves with it.
 - **The player's numbers** ([[R8360000]]). `GET /api/puzzles/me` answers an active account its ratings, its solved counts, its best Rushes and its streak, storing nothing.
 - **The attempt** ([[R8356001]]). `POST /api/puzzles/attempts` judges the log under the puzzle's catalog version, off the runtime, behind `PUZZLE_VERIFY_CONCURRENCY`. A log over `PUZZLE_LOG_MAX_ACTIONS` or `PUZZLE_LOG_MAX_BYTES` is refused (400), neither judged nor stored. An account's first attempt on a puzzle is the rated one ([[§17.9]]). A solve counts once per puzzle in its tier's solved count. An attempt faster than `PUZZLE_MIN_MS_PER_ACTION` per action is judged but neither counted nor rated, and so is a solve after the solution was seen. `GET /api/puzzles/:id/solution` answers the stored line once the caller has attempted the puzzle, and marks it seen; not while the caller's Puzzle Rush waits on that puzzle ([[R8358001]]), and none while they play a Rush battle ([[R8359001]]).
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
-| `PUZZLES_OPEN` | Whether the puzzle routes answer and the pool fills outside e2e: false until part 16 of #8351 | [[R8356004]] |
+| `PUZZLES_OPEN` | Whether the puzzle routes answer and the pool fills outside e2e: on since #8367 | [[R8356004]] |
 | `PUZZLE_POOL_BUCKET_WIDTH` | A rating bucket's width inside a band: 100 | [[R8356003]] |
 | `PUZZLE_POOL_LOW_WATER` | The fewest puzzles a bucket holds before the pool makes more, a strawman: 20 | [[R8356003]] |
 | `PUZZLE_POOL_TIER_MAX` | The most puzzles a tier's buckets hold together before the pool stops making more: 480 | [[R8356003]] |
 | `PUZZLE_GENERATE_CONCURRENCY` | Puzzles generated at once: 1 | [[R8356003]] |
 | `PUZZLE_GENERATE_PER_PASS` | Seeds a pass runs for a tier short of its low water, a strawman: 6 | [[R8356003]] |
 | `PUZZLE_POOL_PASS_MS` | The pool's sleep between passes: 60,000 | [[R8356003]] |
-| `PUZZLE_PICK_SPREAD` | How far from the clamped rating the pick looks: 150 | [[R8356000]] |
+| `PUZZLE_PICK_SPREAD` | How far from the starting rating a guest's pick looks first: 150 | [[R8367001]] |
 | `PUZZLE_SERVE_TRIES` | Picks one request puts through the serve check before it answers 503: 5 | [[R8356000]] |
 | `PUZZLE_GUEST_PER_HOUR` | Puzzles, and attempts, a guest's address may ask for in an hour: 30 | [[R8356004]] |
 | `PUZZLE_ATTEMPTS_PER_HOUR` | Attempts an account may submit in an hour: 240 | [[R8356004]] |
@@ -338,3 +338,9 @@ Every puzzle of the Hall of Fame ([[§17.14]]) is open from the start, to play i
 - **The solution** ([[R8366002]]) is shown only to a player who has solved the puzzle.
 - **The card backs** ([[R8366003]]). `HALL_OF_FAME_REWARD_SOLVES` solves earn the earned-only card backs Proof by Construction and Q.E.D. ([[§14.2]]), each granted in the transaction that settles the solve, or on the player's next read if it was earned before it could be granted.
 - **The screen** has a tile per puzzle with its title, rating and solved mark, a bar to each card back beside the back itself, and a card back just earned shown when it is granted.
+
+### 17.16 What is built
+
+- **Live** (issue #8367): `PUZZLES_OPEN` is on. The Play hub's Solo group has a Puzzles card for everyone, signed in or not ([[R3729000]]); the pool fills and every route answers ([[R8356004]]); and the Terms name Rush battles beside ranked as where an AI opponent may play ([[R8367000]]).
+- **The parts** (tracker #8351): the puzzle and its judge, the solver, the generator, the browser's worker, the pool and Infinite, the Daily puzzle, Puzzle Rush and its battles, the screens, the leaderboards, the Puzzle Box set, the Hall of Fame and its progress.
+- **Proven end to end** by `e2e/cypress/e2e/65-puzzles.cy.ts`: Infinite, the Daily, the Hall of Fame, a solo Rush and a battle against a simulated opponent, each counted on the leaderboards.

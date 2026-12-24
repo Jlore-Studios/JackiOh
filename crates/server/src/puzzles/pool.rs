@@ -36,7 +36,7 @@ pub async fn run_pool(app: Arc<App>) {
 pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
     let mut passes = FailingStreak::new("puzzles.pool");
     loop {
-        if app.puzzles.is_open() {
+        if app.puzzles.is_open() && !app.puzzles.pool_held() {
             let _ = passes.track(pass(&app, generator).await);
         }
         tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS)).await;
@@ -91,6 +91,8 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
             });
             for (seed, family, made) in futures_util::future::join_all(jobs).await {
                 match made {
+                    // An e2e spec may have fixed the pool while this seed was made.
+                    Ok(Ok(_)) if app.puzzles.pool_held() => {}
                     Ok(Ok(generated)) => {
                         let row = PuzzleRow::generated(generated.puzzle, &seed, now_ms());
                         let mut tx = app.db.begin(None).await?;

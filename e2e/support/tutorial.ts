@@ -7,6 +7,7 @@ import {
   ANIMATING,
   PROMPT,
   PROMPT_SUBMIT,
+  activateId,
   cardId,
   handCardId,
   heroId,
@@ -508,6 +509,22 @@ function finishPlay(play: PlayAction, view: PlayerViewLike, remaining: number): 
   });
 }
 
+/** R384: an ability from its card's control, its targets picked on the board. */
+function activateThroughUi(action: Extract<ActionBody, { type: "activate" }>, view: PlayerViewLike): void {
+  cy.get("body", { log: false }).then(($body) => {
+    // The control names its ability only when the card lists several.
+    const named = ts(activateId(action.instanceId, action.ability));
+    const control = $body.find(named).length > 0 ? named : ts(activateId(action.instanceId));
+    cy.get(control).should("have.attr", "data-legal", "true").click();
+  });
+  for (const target of action.targets ?? []) {
+    const where = boardTestidOf(view, target);
+    expect(where, `${JSON.stringify(target)} is on the board`).to.not.eq(null);
+    if (where !== null) cy.get(ts(where)).should("have.attr", "data-legal", "true").click();
+  }
+  if ((action.targets ?? []).length > 0) submitIfStillOpen(`${PROMPT}[data-prompt-source="play"]`);
+}
+
 export type PerformHooks = {
   afterPickUp?: (play: PlayAction) => void;
 };
@@ -535,6 +552,9 @@ export function performThroughUi(action: ActionBody, hooks: PerformHooks = {}): 
         return;
       case "switchPosition":
         cy.get(ts(switchPositionId(action.instanceId))).should("have.attr", "data-legal", "true").click();
+        return;
+      case "activate":
+        activateThroughUi(action, view);
         return;
       case "activatePower":
         expect(action.targets ?? [], "a power the coach asks for names no target (the spec clicks `power` alone)").to.deep.eq([]);

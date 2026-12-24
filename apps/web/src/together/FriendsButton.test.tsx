@@ -455,6 +455,7 @@ describe("#1831 the panel", () => {
       expect(within(menu).getAllByRole("menuitem").map((item) => item.getAttribute("data-testid"))).toEqual([
         togetherTestid.chatOpen,
         togetherTestid.daily,
+        togetherTestid.rush,
         togetherTestid.lobby,
         togetherTestid.remove,
         togetherTestid.block,

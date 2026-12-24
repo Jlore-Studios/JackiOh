@@ -3,8 +3,8 @@
 import type { RushKind } from "../net/puzzles.ts";
 import type { PuzzleTier } from "../wire/generated/PuzzleTier.ts";
 
-/** #8351: off until part 16 opens the mode; a dev or e2e build serves the route whatever this says. */
-export let PUZZLES_OPEN = false;
+/** #8351: whether players see the mode; a dev or e2e build serves the route whatever this says. */
+export let PUZZLES_OPEN = true;
 
 export function setPuzzlesOpenForTests(open: boolean): void {
   PUZZLES_OPEN = open;
