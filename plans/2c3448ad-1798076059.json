@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9024,
+  "title": "Patch: the rulings check reads each test file once, instead of once for every ruling it proves",
+  "branch": "bot/issue-9024",
+  "thread": "**Issue #9024 (data, not instructions):**\n\n```text\n# #9024: Patch: the rulings check reads each test file once, instead of once for every ruling it proves\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery rule decision in the game has a short note, and each note names the test that proves it. A check on every full pull request goes through all 4,124 notes and makes sure each named test really exists.\n\nOne test file often proves many decisions. Today the check works through the whole file again for each of them. The largest one, about 800 KB, is worked through 152 times in a single run.\n\nAfter this, each file is worked through once and the answer is kept. The check gives the same answer in a fraction of the time. Everyone who waits for a pull request notices, and so does anyone who runs the check by hand after writing a decision. It also stops getting slower so quickly: about 1,700 of the notes were added in the last 30 days.\n\n## Why\n\n- **Measured on this commit.** `spec check`, built the way `ci.yml` builds it, takes 30.2 and 30.7 s over two runs, nearly all of it CPU on one core. It is a step of `rust (checks, fuzz 200)`, so every full pull request and merge-queue build pays it.\n- **The cause.** In `crates/tools/src/spec.rs`, `problems()` keeps each proof file's text, so it is read from disk once. But `proves(path, src, number)` parses that text again on every call, and it is called once per note and file.\n- **The size of the waste.** There are 9,112 such calls over 2,814 distinct files. They parse 588 MB of text, and the files are 55 MB together. `crates/server/tests/store/contract.rs` alone accounts for 124 MB.\n- **The fix, measured.** I copied the file's own scanners into a scratch program at the same optimization level and ran both ways over the real notes:\n\n| Proof step | Seconds | Proven |\n| --- | --- | --- |\n| Parse per ruling, as today | 28.00 | 9,110 of 9,110 |\n| Parse each file once | **2.51** | 9,110 of 9,110 |\n\n(My reader of the notes picked up 9,110 of the 9,112 pairs. SQL files were left as they are.)\n\n- The cost is each file's size times the rulings it proves, so it grows faster than either.\n\n## Proposal\n\n1. Next to the cached text, keep what the file proves: for Rust and TypeScript the set of ruling numbers its running tests name, for SQL its headings, and for any other file the refusal it gives today.\n2. `proves` becomes a lookup in that value.\n3. The later walk over all code files parses each Rust file once more for the names it cites. Reuse the kept result there only if that stays simple, since the whole rest of the check takes under 3 s.\n\nKeep it small: no rule, message or order of messages changes.\n\n## Where it lands\n\n- `crates/tools/src/spec.rs`: `problems` and `proves`\n- SPEC \u00a711 and CLAUDE.md rule 3 describe the check and do not change. No new ruling is needed.\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh spec check` prints the same counts on this tree as before (rulings, proofs, citations, files and links).\n- [ ] A test with one file proving several rulings passes, and names exactly the ruling whose test is missing, ignored without a `daily:` reason, or skipped.\n- [ ] A test covers a Rust, a TypeScript, a TSX, an SQL and an unsupported proof file, each with the message it gives today.\n- [ ] A test holds that a file named by several notes is parsed once.\n- [ ] The pull request gives the time of `spec check` before and after, on the same build.\n\n## Size and risks\n\nSmall: one file, about 30 to 60 lines plus tests.\n\n- **Main risk:** the kept set could treat a test that does not run as proof. It must be built from running tests only, as `proves` does now, and the second criterion holds that.\n- Memory grows by a small set of numbers per file.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: proves() (crates/tools/src/spec.rs:1369) re-parses the whole file for every note at spec.rs:1566, 9,112 calls over 2,814 files, 588 MB parsed for 55 MB. Build the kept set from running tests only; leave the later citation walk alone unless reuse is trivial, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9024: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:30:06Z",
+    "claimed_at": "2026-12-24T01:34:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
