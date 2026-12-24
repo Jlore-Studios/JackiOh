@@ -956,9 +956,28 @@ pub fn casts_call_to_chaos(def: &CardDef) -> bool {
         })
 }
 
+/// R8850000: either face prints Crit.
+pub fn prints_crit(def: &CardDef) -> bool {
+    [&def.base, &def.radiant]
+        .into_iter()
+        .any(|face| has_keyword(&face.keywords, KeywordKind::Crit))
+}
+
+/// R8850003: whether the definition rolls outcomes the statistics read.
+pub fn rolls_outcomes(def: &CardDef) -> bool {
+    def.tags.contains(&Tag::CallToChaos)
+        || face_texts(def).iter().any(|text| text.contains(COIN_FLIP_WORDS))
+        || rolls_a_die(def)
+        || prints_crit(def)
+}
+
 /// R5694001: whether a play of the card has several possible outcomes.
 pub fn has_several_outcomes(def: &CardDef) -> bool {
-    is_embiggen_card(def) || is_choose_one_card(def) || casts_call_to_chaos(def) || rolls_dice_or_coins(def)
+    is_embiggen_card(def)
+        || is_choose_one_card(def)
+        || casts_call_to_chaos(def)
+        || rolls_dice_or_coins(def)
+        || prints_crit(def)
 }
 
 /// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant

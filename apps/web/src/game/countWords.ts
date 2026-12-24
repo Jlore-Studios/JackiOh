@@ -193,6 +193,17 @@ export function daysWord(days: number): string {
   return days === 1 ? t("{count} day", n) : t("{count} days", n);
 }
 
+/** #8362: the rated games a leaderboard still waits for. */
+export function moreRatedPuzzlesWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("Play {count} more rated puzzle to be listed.", n) : t("Play {count} more rated puzzles to be listed.", n);
+}
+
+export function moreRatedBattlesWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("Play {count} more rated battle to be listed.", n) : t("Play {count} more rated battles to be listed.", n);
+}
+
 export function daysPerMoveWord(days: number): string {
   const n = { count: formatNumber(days) };
   return days === 1 ? t("{count} day per move", n) : t("{count} days per move", n);
@@ -302,6 +313,14 @@ export function outcomesHiddenWord(hidden: number): string {
   return hidden === 1
     ? t("{count} outcome from another edition hidden", n)
     : t("{count} outcomes from other editions hidden", n);
+}
+
+/** R8850001: the outcomes of a number of coins the card rarely flips. */
+export function rareCoinsHiddenWord(hidden: number): string {
+  const n = { count: formatNumber(hidden) };
+  return hidden === 1
+    ? t("{count} outcome of a rare number of coins hidden", n)
+    : t("{count} outcomes of a rare number of coins hidden", n);
 }
 
 /**

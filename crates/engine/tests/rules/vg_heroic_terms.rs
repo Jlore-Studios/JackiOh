@@ -1,14 +1,14 @@
-//! Heroic's Mighty terms (R5865400, R5865401, R7759000), Unlucky outcomes (R5865402) and kept options
+//! Heroic's Mighty terms (R5865400, R5865401, R7759000), Unlucky outcomes (R5865402, R8907000) and kept options
 //! (R5865403) on `vg-heroic-` fixtures.
 
 use jackioh_engine::effects;
 use jackioh_engine::heroic::{
     HeroicMemory, MIGHTY, granted_by, has_option, heroic_modes, heroic_option_effects, keywords_by_option,
-    optional_mighty, spells,
+    optional_mighty, rolled_only_mighty, spells,
 };
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
-use jackioh_engine::unlucky::unlucky_count;
+use jackioh_engine::unlucky::{note_failed_roll, unlucky_count};
 
 use crate::rules::fixtures::harness::{both, live, setup_catalog};
 
@@ -29,6 +29,8 @@ const NOTE: &str = "vg-heroic-note";
 /// (0) Spells reporting one coin kept tails, or heads.
 const TAILS: &str = "vg-heroic-tails";
 const HEADS: &str = "vg-heroic-heads";
+/// (0) Spell whose chance roll failed (R8907000).
+const FAILS: &str = "vg-heroic-fails";
 /// (0) Spells named "Mouse Squeak" and "Plain Card".
 const MOUSE: &str = "vg-heroic-mouse";
 const PLAIN: &str = "vg-heroic-plain";
@@ -99,6 +101,7 @@ fn defs() -> Vec<CardDef> {
         def(5865406, NOTE, "Note", "Spell", json!(0)),
         def(5865407, TAILS, "Tails", "Spell", json!(0)),
         def(5865408, HEADS, "Heads", "Spell", json!(0)),
+        def(8907000, FAILS, "Fails", "Spell", json!(0)),
         def(5865409, MOUSE, "Mouse Squeak", "Spell", json!(0)),
         def(5865410, PLAIN, "Plain Card", "Spell", json!(0)),
         worded(
@@ -222,6 +225,13 @@ fn register() {
     merged.insert(GRANTER.into(), both(granter()));
     merged.insert(TAILS.into(), both(reporting(ROLL_TAILS)));
     merged.insert(HEADS.into(), both(reporting(ROLL_HEADS)));
+    merged.insert(
+        FAILS.into(),
+        both(Script {
+            cry: Some(hook(|_ctx| vec![note_failed_roll()])),
+            ..Script::default()
+        }),
+    );
     for plain in [FODDER, NOTE, MOUSE, PLAIN, WORDY] {
         merged.insert(plain.into(), both(Script::default()));
     }
@@ -899,5 +909,71 @@ mod r5865403_options_kept {
         reset_instance(&mut card);
         assert!(!has_option(&card, "charge"));
         assert_eq!(card.heroic, None);
+    }
+}
+
+mod r8907000_failed_rolls {
+    use super::*;
+
+    fn in_hand_count(s: &Scenario) -> i32 {
+        let memory = s.card(GAMBLER).heroic.as_ref();
+        memory.and_then(|memory| memory.unlucky).unwrap_or(0)
+    }
+
+    #[test]
+    fn r8907000_a_failed_roll_counts_once_and_is_cued() {
+        let mut s = board(
+            "r8907000-on",
+            "p1",
+            json!({ "hand": [GAMBLER, FAILS, TAILS] }),
+            json!({}),
+        );
+        play_of(&mut s, P1, FAILS);
+        assert_eq!(in_hand_count(&s), 1);
+        play_of(&mut s, P1, TAILS);
+        assert_eq!(in_hand_count(&s), 2, "beside the coins");
+        assert_eq!(unlucky_events(&s), vec![(P1, 1), (P1, 2)]);
+        let source = s.events().iter().find_map(|event| match event {
+            GameEvent::Unlucky { def_id, .. } => Some(def_id.clone()),
+            _ => None,
+        });
+        assert_eq!(
+            source.as_deref(),
+            Some(FAILS),
+            "the cue names the card that rolled"
+        );
+        assert_eq!(unlucky_count(s.state(), P2), 0);
+    }
+
+    #[test]
+    fn r8907000_a_game_without_a_counting_card_counts_no_failed_roll() {
+        let mut s = board("r8907000-off", "p1", json!({ "hand": [FAILS] }), json!({}));
+        play_of(&mut s, P1, FAILS);
+        assert_eq!(s.state().players[P1].unlucky, None);
+        assert!(unlucky_events(&s).is_empty());
+    }
+
+    /// R767000: the count a tails left standing does not open the failed rolls' gate.
+    #[test]
+    fn r8907000_rolled_only_terms_count_coins_but_no_failed_roll() {
+        let mut s = board(
+            "r8907000-kept",
+            "p1",
+            json!({ "hand": [GAMBLER, TAILS, FAILS] }),
+            json!({}),
+        );
+        let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
+        scripts.insert(
+            GAMBLER.into(),
+            rolled_only_mighty(faces(
+                json!({ "unlucky": UNLUCKY_NEED }),
+                json!({ "unlucky": RADIANT_UNLUCKY_NEED }),
+            )),
+        );
+        register_scripts(scripts);
+        play_of(&mut s, P1, TAILS);
+        play_of(&mut s, P1, FAILS);
+        assert_eq!(in_hand_count(&s), 1);
+        assert_eq!(unlucky_events(&s), vec![(P1, 1)]);
     }
 }

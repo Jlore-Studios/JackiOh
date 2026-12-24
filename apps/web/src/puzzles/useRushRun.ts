@@ -1,0 +1,151 @@
+// One Puzzle Rush run as the server holds it (#8361, §17.11): read, answered puzzle by puzzle, and read again when its
+// clock says something changed. Every time is the server's (R8361000); nothing here decides a rule (rule 7).
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { RUSH_GRACE_MS } from "@jackioh/server-config";
+
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { answerRush, getRush, type RushAnswer, type RushRun } from "../net/puzzles.ts";
+import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS } from "./config.ts";
+import type { PuzzlePlayed } from "./game.ts";
+
+const CONFLICT = 409;
+
+export type RushPlay = {
+  run: RushRun | null;
+  /** Add it to this device's clock for the server's. */
+  skew: number;
+  /** Counts the puzzles put on the board, so one dealt again starts over. */
+  deal: number;
+  /** The run would not read, with none held. */
+  failure: ReadFailure | null;
+  retry: () => void;
+  sending: "no" | "sending" | "failed";
+  /** How the last answer went. */
+  last: "solved" | "strike" | null;
+  send: (played: PuzzlePlayed) => void;
+  resend: () => void;
+};
+
+type Held = { run: RushRun; skew: number; deal: number; at: number };
+
+/** When a run is worth reading again, in ms from now; null once it is over. */
+export function nextReadIn(run: RushRun, serverNow: number): number | null {
+  if (run.finishedAt !== null) return null;
+  if (serverNow < run.startedAt) return run.startedAt - serverNow;
+  const settled = run.deadline + RUSH_GRACE_MS + RUSH_SETTLE_MARGIN_MS - serverNow;
+  if (settled <= 0) return RUSH_REREAD_MS;
+  return run.puzzle === null && serverNow < run.deadline ? Math.min(RUSH_REREAD_MS, settled) : settled;
+}
+
+export function useRushRun(id: string, first: RushRun | null, onAnswered?: () => void): RushPlay {
+  const [held, setHeld] = useState<Held | null>(() => (first === null || first.id !== id ? null : { run: first, skew: first.now - Date.now(), deal: 0, at: 0 }));
+  const [failure, setFailure] = useState<ReadFailure | null>(null);
+  const [asked, setAsked] = useState(held === null ? 1 : 0);
+  const [sending, setSending] = useState<RushPlay["sending"]>("no");
+  const [last, setLast] = useState<RushPlay["last"]>(null);
+  const pending = useRef<{ k: number; played: PuzzlePlayed } | null>(null);
+  const answered = useRef(onAnswered);
+  useLayoutEffect(() => {
+    answered.current = onAnswered;
+  });
+
+  /** `fresh`: the board's puzzle was answered, so whatever is dealt starts over. */
+  const take = useCallback((run: RushRun, fresh: boolean): void => {
+    setFailure(null);
+    setHeld((before) => ({
+      run,
+      skew: run.now - Date.now(),
+      deal: (before?.deal ?? 0) + (fresh ? 1 : 0),
+      at: (before?.at ?? 0) + 1,
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (asked === 0) return undefined;
+    let live = true;
+    getRush(id).then(
+      (run) => {
+        if (live) take(run, false);
+      },
+      (cause: unknown) => {
+        if (!live) return;
+        setFailure(readFailureOf(cause));
+        // Counted as an answer, so the run already held is asked for again in its turn.
+        setHeld((before) => (before === null ? null : { ...before, at: before.at + 1 }));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [asked, id, take]);
+
+  useEffect(() => {
+    if (held === null || sending === "sending") return undefined;
+    const wait = nextReadIn(held.run, Date.now() + held.skew);
+    if (wait === null) return undefined;
+    const timer = setTimeout(() => setAsked((count) => count + 1), wait);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [held, sending]);
+
+  const post = useCallback(
+    (k: number, played: PuzzlePlayed): void => {
+      pending.current = { k, played };
+      setSending("sending");
+      answerRush(id, k, played.log).then(
+        (answer: RushAnswer) => {
+          pending.current = null;
+          setSending("no");
+          setLast(answer.verdict.solved && !answer.tooFast ? "solved" : "strike");
+          take(answer, true);
+          answered.current?.();
+        },
+        (cause: unknown) => {
+          if (readFailureOf(cause).status !== CONFLICT) {
+            setSending("failed");
+            return;
+          }
+          // The run moved on, ended or lost that puzzle: what it holds now is what is played.
+          pending.current = null;
+          getRush(id).then(
+            (run) => {
+              setSending("no");
+              take(run, true);
+              answered.current?.();
+            },
+            () => {
+              setSending("failed");
+            },
+          );
+        },
+      );
+    },
+    [id, take],
+  );
+  const k = held?.run.k ?? 0;
+  const send = useCallback((played: PuzzlePlayed): void => post(k, played), [post, k]);
+  const resend = useCallback((): void => {
+    if (pending.current !== null) {
+      post(pending.current.k, pending.current.played);
+      return;
+    }
+    setSending("sending");
+    getRush(id).then(
+      (run) => {
+        setSending("no");
+        take(run, true);
+      },
+      () => {
+        setSending("failed");
+      },
+    );
+  }, [post, id, take]);
+  const retry = useCallback((): void => {
+    setFailure(null);
+    setAsked((count) => count + 1);
+  }, []);
+  return { run: held?.run ?? null, skew: held?.skew ?? 0, deal: held?.deal ?? 0, failure: held === null ? failure : null, retry, sending, last, send, resend };
+}

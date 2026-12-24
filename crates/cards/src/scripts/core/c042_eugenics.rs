@@ -1,4 +1,4 @@
-//! #42 Selective Breeding (SPEC §8.2; R55, R59, R60, R61, R65, R74, R135, R831014, R1431, R1438, R1748003, R3536002, R3551000, R311, R767000, R7619000).
+//! #42 Selective Breeding (SPEC §8.2; R55, R59, R60, R61, R65, R74, R135, R831014, R1431, R1438, R1748003, R3536002, R3551000, R311, R767000, R7619000, R8905000).
 //! `exile_matching` over the library with `maxCost` 2, each card's cost read per R65 (R831014). Exile moves
 //! straight to the exile zone (§2.1, §4.5, §6.3; no death trigger, R61) and bumps the exile counter (R55).
 //! Survivors turn Radiant via seeded RNG (CLAUDE.md rule 4, R60, R1438); the Radiant face marks 100% directly
@@ -20,10 +20,10 @@ const RADIANT_CHANCE: f64 = 1.0;
 const PERCENT: i32 = 100;
 
 /// The faces differ only in the chance (§6.1): base the declared `chance` (or 30% when `declared` is
-/// off), Radiant certain. Lucky given (`given_lucky_on`, R1438) rolls it twice. The exile runs first, the
-/// chance rolls over what is left, and `evolves` (replays before issue #7619) marks survivors that print an
-/// Evolve (R3536002, S01).
-fn selective_breeding(radiant: bool, declared: bool, evolves: bool) -> Script {
+/// off), Radiant certain. Each card rolls at the net luck (R8905000), with `net` off only the Lucky given
+/// (R1438). The exile runs first, the chance rolls over what is left, and `evolves` (replays before issue
+/// #7619) marks survivors that print an Evolve (R3536002, S01).
+pub(crate) fn selective_breeding(radiant: bool, declared: bool, evolves: bool, net: bool) -> Script {
     Script {
         // A Spell's script hangs off `cry`: that is its on-resolve hook (§10.9).
         cry: Some(hook(move |ctx| {
@@ -34,7 +34,9 @@ fn selective_breeding(radiant: bool, declared: bool, evolves: bool) -> Script {
             } else {
                 BASE_CHANCE
             };
-            let lucky = ctx.live_self().map_or(0, given_lucky_on);
+            let lucky = ctx.live_self().map_or(0, |me| {
+                if net { lucky_on(&*ctx.state, me) } else { given_lucky_on(me) }
+            });
             let mut chance_args = json!({ "zone": "library", "chance": chance });
             if lucky != 0 {
                 chance_args["lucky"] = json!(lucky);
@@ -54,32 +56,32 @@ fn selective_breeding(radiant: bool, declared: bool, evolves: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: selective_breeding(false, true, false),
-        radiant: selective_breeding(true, true, false),
+        base: selective_breeding(false, true, false, true),
+        radiant: selective_breeding(true, true, false, true),
     }
 }
 
 /// R767000: kept for replays before issue #7619, when the Breeding evolved the deck (R3536002).
 pub fn script_before_7619() -> CardScripts {
     CardScripts {
-        base: selective_breeding(false, true, true),
-        radiant: selective_breeding(true, true, true),
+        base: selective_breeding(false, true, true, false),
+        radiant: selective_breeding(true, true, true, false),
     }
 }
 
 /// R767000: kept for replays through v0.5.13g, when the Breeding marked no deck.
 pub fn script_v0_5_13g() -> CardScripts {
     CardScripts {
-        base: selective_breeding(false, true, false),
-        radiant: selective_breeding(true, true, false),
+        base: selective_breeding(false, true, false, false),
+        radiant: selective_breeding(true, true, false, false),
     }
 }
 
 /// R767000: kept for replays through v0.4.4b, when the base face's chance was printed.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
-        base: selective_breeding(false, false, false),
-        radiant: selective_breeding(true, false, false),
+        base: selective_breeding(false, false, false, false),
+        radiant: selective_breeding(true, false, false, false),
     }
 }
 
@@ -288,6 +290,51 @@ mod tests {
         };
         assert!(converted(&lucky) > converted(&plain));
         assert!(converted(&lucky) < 50);
+    }
+
+    /// The base face over `mixed()`: the cast's draws and the cards it made Radiant.
+    fn breed(lucky: bool, unlucky: bool) -> (u32, usize) {
+        let mut s = scenario(json!({
+            "seed": "selective-breeding-net-luck",
+            "p1": { "hand": ["core-042", "core-021", "vainglorious-105"], "library": mixed(), "mana": 20 },
+        }));
+        if lucky {
+            s.play("vainglorious-105", json!({}));
+        }
+        if unlucky {
+            s.card_mut("core-042").granted_keywords.push(Keyword::Unlucky { n: 1 });
+        }
+        let before = s.state().rng_cursor;
+        s.play("core-042", json!({}));
+        let radiants = s.pile(PlayerId::P1, "library").iter().filter(|card| card.radiant).count();
+        (s.state().rng_cursor - before, radiants)
+    }
+
+    #[test]
+    fn r8905000_player_wide_lucky_2_rolls_each_card_twice_more() {
+        crate::register_all();
+        let (plain_draws, plain) = breed(false, false);
+        let (lucky_draws, lucky) = breed(true, false);
+        assert_eq!((plain_draws, lucky_draws), (50, 150));
+        assert!(lucky > plain, "{lucky} > {plain}");
+    }
+
+    #[test]
+    fn r8905000_unlucky_1_rolls_each_card_twice_and_keeps_a_miss() {
+        crate::register_all();
+        let (_, plain) = breed(false, false);
+        let (draws, unlucky) = breed(false, true);
+        assert_eq!(draws, 100);
+        assert!(unlucky < plain, "{unlucky} < {plain}");
+    }
+
+    #[test]
+    fn r8905000_r767000_the_kept_script_ignores_player_wide_lucky() {
+        crate::under_kept(ID, crate::history::selective_breeding_before_8905(), || {
+            let (draws, radiants) = breed(true, false);
+            assert_eq!(draws, 50);
+            assert_eq!(radiants, breed(false, false).1);
+        });
     }
 
     mod radiant {

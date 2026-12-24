@@ -52,6 +52,17 @@ pub fn copies_text(card: &CardInstance) -> bool {
     copier_flags_of(card).is_some()
 }
 
+/// R8850001: whether either face of the definition is a copier's.
+pub fn copies_text_by_id(def_id: &str) -> bool {
+    crate::scripts::registered_entry(def_id).is_some_and(|entry| {
+        [&entry.base, &entry.radiant].into_iter().any(|face| {
+            face.static_flags
+                .as_ref()
+                .is_some_and(|flags| flags.copies_last_spell == Some(true))
+        })
+    })
+}
+
 /// `null` is `Some(None)`, a record with a string `defId` the copy, anything else `None`.
 fn record_from(raw: &Value) -> Option<Option<PlayRecord>> {
     if raw.is_null() {

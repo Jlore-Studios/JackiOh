@@ -275,7 +275,7 @@ async fn write_once(
     };
 
     // R7862004: a seat a bot token played in ranked is rated as the token, on its own rows, never its
-    // owner's; read only while the Bot API is.
+    // owner's; read only while the Bot API is. A rated match is no series' game, so its own bindings are all.
     let tokens: Vec<RankedToken> = if app.bot_api_live && rating_policy == RatingPolicy::Rated {
         // Only a match outside a series is rated here, so its own bindings are all there are.
         tx.bot_people_seats_of_match(&input.match_id)

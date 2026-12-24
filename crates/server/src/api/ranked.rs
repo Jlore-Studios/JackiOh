@@ -14,8 +14,9 @@ use jackioh_engine::PerPlayer;
 
 use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, log_alert, log_info, now_ms, ok_of};
+use crate::api::rematch::has_automated_seat;
 use crate::app::App;
-use crate::bot_api::people_store::{PeopleRankRow, PeopleRatingRow};
+use crate::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, PeopleStanding};
 use crate::config::{BOT_GRIND_STEP_GAMES, BOT_STRENGTHS};
 use crate::cosmetics::JLORIOUS_COSMETICS;
 use crate::db::store::{
@@ -342,13 +343,8 @@ pub async fn plan_ranked_game(
     let OpenedSeason { season, .. } = open_season_in_tx(t, &deps).await?;
     let on = input.ladder;
     let mut standings = t.ranked_standings(&season.id, on).await?;
-    // R7862004: every token's row beside people's, so percentiles and Jlorious read the whole ladder; read
-    // only while the Bot API is.
-    let (token_rows, token_people) = if app.bot_api_live {
-        crate::bot_api::people::token_standings(t, &season.id, on).await?
-    } else {
-        (Vec::new(), Vec::new())
-    };
+    // R7862004: every token's row beside people's, so percentiles and Jlorious read the whole ladder.
+    let (token_rows, token_people) = live_token_standings(app, t, &season.id, on, None).await?;
     standings.extend(token_rows);
     let mut token_owners: IndexMap<String, String> = token_people
         .iter()
@@ -580,6 +576,23 @@ pub async fn rate_ranked_game(
     Ok(plan.row)
 }
 
+/// R7862004, R8983000: the live tokens' rows on `ladder`, which stand beside people's in every Jlorious order,
+/// from `minimum` ladder position up (every row with none). A rank read passes `jlorious_floor()`, all its
+/// order needs; the leaderboard and a game's rating need every row. Empty while the Bot API is off, with no
+/// token table read.
+async fn live_token_standings(
+    app: &App,
+    tx: &mut Tx<'_>,
+    season_id: &str,
+    ladder: Ladder,
+    minimum: Option<i32>,
+) -> Result<(Vec<SeasonStanding>, Vec<PeopleStanding>), StoreError> {
+    if !app.bot_api_live {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    crate::bot_api::people::token_standings(tx, season_id, ladder, minimum).await
+}
+
 fn rank_in(standings: &[SeasonStanding], jlorious: &[String], profile_id: &str) -> VisibleRank {
     let standing = standings
         .iter()
@@ -641,9 +654,12 @@ pub struct OwnRankBody {
 pub async fn own_rank(app: &App, profile_id: &str, ladder: Ladder) -> Result<OwnRankBody, ApiError> {
     let season_id = build_season_id(&SeasonDeps::current());
     let mut tx = app.db.begin(Some(profile_id)).await?;
-    let standings = tx
+    let mut standings = tx
         .ranked_standings_subset(&season_id, ladder, &[profile_id.to_string()], jlorious_floor())
         .await?;
+    let (token_rows, _) =
+        live_token_standings(app, &mut tx, &season_id, ladder, Some(jlorious_floor())).await?;
+    standings.extend(token_rows);
     let history = tx.ranked_ranks_of(profile_id).await?;
     let usernames = usernames_of(&mut tx, [profile_id]).await?;
     tx.commit().await?;
@@ -743,11 +759,7 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
     .await?;
     // R7862005: each token's row beside people's, marked, its name and its owner's username; read only while
     // the Bot API is (#6128's round trips stay as they were while it is off).
-    let (token_rows, token_people) = if app.bot_api_live {
-        crate::bot_api::people::token_standings(&mut tx, &season_id, ladder).await?
-    } else {
-        (Vec::new(), Vec::new())
-    };
+    let (token_rows, token_people) = live_token_standings(app, &mut tx, &season_id, ladder, None).await?;
     standings.extend(token_rows);
     let badges = crate::bot_api::people::badges_of(&mut tx, &token_people).await?;
     tx.commit().await?;
@@ -868,8 +880,9 @@ pub struct DevLeaderboardBody {
 }
 
 /// The whole ladder as the dev dashboard shows it: every season row on `ladder`, each visible rank read
-/// as the public leaderboard reads it (Jlorious people's alone, and on a strict server not a hand-set
-/// rating's). Only `api::admin`, behind its dev check, calls this.
+/// as the public leaderboard reads it (no ladder bot in Jlorious, the live tokens counted in it though not
+/// listed, R8983000, and on a strict server not a hand-set rating's). Only `api::admin`, behind its dev
+/// check, calls this.
 pub async fn dev_leaderboard(
     app: &App,
     viewer_id: &str,
@@ -885,8 +898,11 @@ pub async fn dev_leaderboard(
     )
     .await?;
     let bots = tx.bots_list().await?;
+    let (token_rows, _) =
+        live_token_standings(app, &mut tx, &season_id, ladder, Some(jlorious_floor())).await?;
     tx.commit().await?;
-    let jlorious = jlorious_order(&standings_of(&standings, app.env.dev_strict));
+    let order: Vec<SeasonStanding> = standings.iter().cloned().chain(token_rows).collect();
+    let jlorious = jlorious_order(&standings_of(&order, app.env.dev_strict));
     let mut rows: Vec<DevLeaderboardRow> = standings
         .iter()
         .map(|standing| {
@@ -930,6 +946,8 @@ pub async fn dev_leaderboard(
     })
 }
 
+/// R8983000: a seat a bot token drives holds the token's rank, streak and move, under its account's
+/// `profileId` and `username`.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct SeatRank {
@@ -995,14 +1013,29 @@ pub async fn match_ranks(
         .matches_mode_of(match_id)
         .await?
         .map_or(Ladder::Constructed, ladder_of_mode);
-    let standings = tx
+    let season_id = build_season_id(&SeasonDeps::current());
+    let mut standings = tx
         .ranked_standings_subset(
-            &build_season_id(&SeasonDeps::current()),
+            &season_id,
             ladder,
             &[row.players.0.clone(), row.players.1.clone()],
             jlorious_floor(),
         )
         .await?;
+    let (token_rows, _) =
+        live_token_standings(app, &mut tx, &season_id, ladder, Some(jlorious_floor())).await?;
+    standings.extend(token_rows);
+    // R8983000: each seat a bot token drives, by its account: the token's id and its own season row, which a
+    // revoked token or one below Mythic still holds. Read only for a match with an automated seat.
+    let mut driven: IndexMap<String, (String, Option<SeasonRank>)> = IndexMap::new();
+    if app.bot_api_live && has_automated_seat(&row) {
+        for binding in crate::bot_api::people::bindings_of(&mut tx, match_id).await? {
+            let held = tx
+                .bot_people_rank_get(&season_id, ladder, &binding.token_id)
+                .await?;
+            driven.insert(binding.profile_id, (binding.token_id, held.map(|held| held.rank)));
+        }
+    }
     let usernames = usernames_of(&mut tx, [row.players.0.as_str(), row.players.1.as_str()]).await?;
     let rated = match rated_game_id(&mut tx, &row).await? {
         Some(id) => tx.ranked_game(&id).await?,
@@ -1011,20 +1044,28 @@ pub async fn match_ranks(
     tx.commit().await?;
     let jlorious = jlorious_order(&standings_of(&standings, app.env.dev_strict));
     let seat = |profile_id: &str| {
+        // The id the ladder and the record hold the seat under, and its season row. A token with no row is a
+        // new player, never its owner.
+        let (held_as, held) = match driven.get(profile_id) {
+            Some((token_id, rank)) => (token_id.as_str(), rank.as_ref()),
+            None => (
+                profile_id,
+                standings
+                    .iter()
+                    .find(|standing| standing.rank.profile_id == profile_id)
+                    .map(|standing| &standing.rank),
+            ),
+        };
         let side = rated.as_ref().and_then(|game| {
             [&game.sides.0, &game.sides.1]
                 .into_iter()
-                .find(|side| side.profile_id.as_deref().or(side.bot_id.as_deref()) == Some(profile_id))
+                .find(|side| side.profile_id.as_deref().or(side.bot_id.as_deref()) == Some(held_as))
         });
         SeatRank {
             profile_id: profile_id.to_string(),
             username: username_in(&usernames, profile_id),
-            rank: rank_in(&standings, &jlorious, profile_id),
-            streak: standings
-                .iter()
-                .find(|standing| standing.rank.profile_id == profile_id)
-                .map(|standing| standing.rank.streak as i64)
-                .unwrap_or(0),
+            rank: visible_rank(held, position_in(&jlorious, held_as)),
+            streak: held.map(|rank| rank.streak as i64).unwrap_or(0),
             you: profile_id == viewer_id,
             rank_before: side.and_then(|side| side.rank_before),
             rank_after: side.and_then(|side| side.rank_after),
@@ -1040,8 +1081,9 @@ pub async fn match_ranks(
     }))
 }
 
-/// R1442: the ladder tier each player of a match holds now (seat order), read as `match_ranks` does, for
-/// the play telemetry's rank bucket.
+/// R1442: the ladder tier each player of a match holds now (seat order), for the play telemetry's rank
+/// bucket: each account's own, a token's seat included (its rows are filed `ai` and no fit reads them,
+/// R8803000), in the Jlorious order every read takes (R8983000).
 pub async fn ladder_tiers(
     app: &App,
     match_id: &str,
@@ -1052,14 +1094,18 @@ pub async fn ladder_tiers(
         .matches_mode_of(match_id)
         .await?
         .map_or(Ladder::Constructed, ladder_of_mode);
-    let standings = tx
+    let season_id = build_season_id(&SeasonDeps::current());
+    let mut standings = tx
         .ranked_standings_subset(
-            &build_season_id(&SeasonDeps::current()),
+            &season_id,
             ladder,
             &[players.0.clone(), players.1.clone()],
             jlorious_floor(),
         )
         .await?;
+    let (token_rows, _) =
+        live_token_standings(app, &mut tx, &season_id, ladder, Some(jlorious_floor())).await?;
+    standings.extend(token_rows);
     tx.commit().await?;
     let jlorious = jlorious_order(&standings_of(&standings, app.env.dev_strict));
     let tier = |profile_id: &str| VisibleRankWire::from(rank_in(&standings, &jlorious, profile_id)).tier;

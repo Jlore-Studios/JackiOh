@@ -1,0 +1,320 @@
+// `/puzzles/battle[?id=]` (#8361, §17.11): the rated queue, and one Rush battle: its countdown, both scores while it
+// runs, and how it was decided. A simulated opponent is drawn as anyone is: the server marks none (R8359003).
+
+import { useCallback, useEffect, useState, type ReactElement } from "react";
+
+import { RUSH_BATTLE_POLL_MS } from "@jackioh/server-config";
+
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { pollWhileVisible } from "../game/net.ts";
+import { useVisibleNow } from "../game/visibleNow.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { messageOf } from "../net/errors.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { navigate, paths, rushBattlePath } from "../net/navigate.ts";
+import { askRushQueue, getOwnPuzzles, getRushBattle, leaveRushQueue, type BattleSide, type Puzzler, type RushBattle } from "../net/puzzles.ts";
+import { createRushChallenge } from "../net/social.ts";
+import type { PracticeHost } from "../practice/host.ts";
+import { BackLink, followInApp } from "../routes/nav.tsx";
+import { followChallenge } from "../together/follow.ts";
+import { reloadSocial } from "../together/socialPoll.ts";
+import { RUSH_TICK_MS } from "./config.ts";
+import { moveLine } from "./PuzzleResult.tsx";
+import { secondsLeft } from "./RushClock.tsx";
+import { RushPlay, strikesText } from "./RushPlay.tsx";
+import { SignInFirst } from "./SignInFirst.tsx";
+import { puzzlesTestid } from "./testids.ts";
+import { useRead } from "./useRead.ts";
+import { useRushRun } from "./useRushRun.ts";
+
+const CONFLICT = 409;
+const UNAVAILABLE = 503;
+
+function Page({ children }: { children: ReactElement }): ReactElement {
+  return (
+    <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.battle}>
+      <BackLink to={paths.puzzles} title={t("Rush battle")} />
+      <section className="panel puzzles-panel">{children}</section>
+    </div>
+  );
+}
+
+function nameOf(side: BattleSide): string {
+  return side.name ?? t("a deleted account");
+}
+
+function Queue({ onLeft }: { onLeft: () => void }): ReactElement {
+  const [failure, setFailure] = useState<ReadFailure | null>(null);
+  const [tries, setTries] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    let live = true;
+    let matched = false;
+    // Asked from a hidden tab too: the server drops a player it has not heard from.
+    const ask = (): void => {
+      askRushQueue().then(
+        (answer) => {
+          if (!live || answer.battleId === null) return;
+          matched = true;
+          navigate(rushBattlePath(answer.battleId), { replace: true });
+        },
+        (cause: unknown) => {
+          if (!live) return;
+          const why = readFailureOf(cause);
+          // R8359003: with no puzzle to deal the player goes on waiting; a dropped read is asked again.
+          if (why.status === UNAVAILABLE || why.status === undefined) return;
+          setFailure(why);
+          window.clearInterval(timer);
+        },
+      );
+    };
+    const timer = window.setInterval(ask, RUSH_BATTLE_POLL_MS);
+    ask();
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      // Gone from the screen is gone from the queue; the server's own drop covers one that does not arrive.
+      if (!matched) leaveRushQueue().catch(() => undefined);
+    };
+  }, [tries]);
+  if (failure !== null) {
+    return (
+      <LoadFailed
+        what={t("You're not in the queue.")}
+        failure={failure}
+        onRetry={() => {
+          setFailure(null);
+          setTries((count) => count + 1);
+        }}
+        retryTestId={puzzlesTestid.retry}
+      />
+    );
+  }
+  return (
+    <div data-testid={puzzlesTestid.battleQueue}>
+      <p role="status">{t("Finding an opponent near your battle rating…")}</p>
+      <button
+        type="button"
+        className="button-secondary"
+        data-testid={puzzlesTestid.battleQueueLeave}
+        disabled={leaving}
+        onClick={() => {
+          setLeaving(true);
+          leaveRushQueue().then(onLeft, (cause: unknown) => {
+            setLeaving(false);
+            // The battle is being made: the next ask names it.
+            if (readFailureOf(cause).status !== CONFLICT) onLeft();
+          });
+        }}
+      >
+        {t("Leave the queue")}
+      </button>
+    </div>
+  );
+}
+
+function Lobby(): ReactElement {
+  const own = useRead("own", getOwnPuzzles);
+  const [queued, setQueued] = useState(false);
+  if (queued) return <Queue onLeft={() => setQueued(false)} />;
+  return (
+    <div className="puzzles-panel" data-testid={puzzlesTestid.battleLobby}>
+      <p>{t("You and an opponent play the same Mixed Rush at the same time. The most solved wins.")}</p>
+      {own.kind === "ready" ? (
+        <p data-testid={puzzlesTestid.battleRating}>{t("Your battle rating: {rating}", { rating: formatNumber(own.value.battleRating) })}</p>
+      ) : null}
+      <p>
+        <button type="button" className="button-primary" data-testid={puzzlesTestid.battleFind} onClick={() => setQueued(true)}>
+          {t("Find an opponent")}
+        </button>
+      </p>
+      <p>
+        <a href={paths.together} onClick={followInApp(paths.together)}>
+          {t("Or challenge a friend from your friends list.")}
+        </a>
+      </p>
+    </div>
+  );
+}
+
+/** What decided the battle, in the order the server looks (R8359001). */
+export function decidedBy(battle: RushBattle): string {
+  const { you, opponent } = battle;
+  if (you.score !== opponent.score) return t("The most solved wins.");
+  if (you.strikes !== opponent.strikes) return t("You solved the same number, so the fewer strikes win.");
+  if (battle.result === "draw") return t("The same solves, strikes and time.");
+  return t("You solved the same number with the same strikes, so the earlier last solve wins.");
+}
+
+function Score({ name, side, testid }: { name: string; side: BattleSide; testid?: string }): ReactElement {
+  return (
+    <span data-testid={testid}>
+      {t("{name}: {score} solved", { name, score: formatNumber(side.score) })} · {strikesText(side.strikes)}
+    </span>
+  );
+}
+
+function Scores({ battle }: { battle: RushBattle }): ReactElement {
+  return (
+    <p className="puzzles-own">
+      <Score name={t("You")} side={battle.you} testid={puzzlesTestid.rushScore} />
+      <Score name={nameOf(battle.opponent)} side={battle.opponent} testid={puzzlesTestid.battleRival} />
+    </p>
+  );
+}
+
+function Rematch({ friendId, name }: { friendId: string; name: string }): ReactElement {
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+  if (state === "sent") return <p role="status">{t("Challenge sent. The battle starts when {name} accepts.", { name })}</p>;
+  return (
+    <>
+      <button
+        type="button"
+        className="button-primary"
+        data-testid={puzzlesTestid.battleRematch}
+        disabled={state === "sending"}
+        onClick={() => {
+          setState("sending");
+          setError(null);
+          createRushChallenge(friendId).then(
+            () => {
+              setState("sent");
+              // The shell takes the challenger to the battle once the friend accepts.
+              followChallenge();
+              reloadSocial();
+            },
+            (cause: unknown) => {
+              setState("idle");
+              setError(messageOf(cause));
+            },
+          );
+        }}
+      >
+        {t("Rematch")}
+      </button>
+      {error === null ? null : (
+        <p className="notice" role="alert">
+          {t(error)}
+        </p>
+      )}
+    </>
+  );
+}
+
+function Result({ battle }: { battle: RushBattle }): ReactElement {
+  return (
+    <div className="puzzles-panel" data-testid={puzzlesTestid.battleResult} data-result={battle.result ?? undefined}>
+      <h2>{battle.result === "win" ? t("You won the battle!") : battle.result === "loss" ? t("You lost the battle.") : t("The battle is a draw.")}</h2>
+      <Scores battle={battle} />
+      <p data-testid={puzzlesTestid.battleReason}>{decidedBy(battle)}</p>
+      {battle.rating === null ? null : <p data-testid={puzzlesTestid.battleRating}>{moveLine(t("Your battle rating"), battle.rating)}</p>}
+      {battle.kind === "friend" ? (
+        battle.friendId === null ? null : (
+          <Rematch friendId={battle.friendId} name={nameOf(battle.opponent)} />
+        )
+      ) : (
+        <p>
+          <button type="button" className="button-primary" data-testid={puzzlesTestid.battleFind} onClick={() => navigate(paths.puzzlesBattle)}>
+            {t("Find another opponent")}
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Countdown({ battle, skew }: { battle: RushBattle; skew: number }): ReactElement {
+  const now = useVisibleNow(RUSH_TICK_MS) + skew;
+  return (
+    <div data-testid={puzzlesTestid.battleCountdown}>
+      <p>{t("You against {name}.", { name: nameOf(battle.opponent) })}</p>
+      <p role="timer">{t("Starts in {seconds}", { seconds: formatNumber(secondsLeft(battle.startsAt, now)) })}</p>
+    </div>
+  );
+}
+
+function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle; skew: number; onAnswered: () => void; hostFactory?: () => PracticeHost }): ReactElement {
+  const play = useRushRun(battle.you.runId, null, onAnswered);
+  const { run } = play;
+  if (run !== null && run.finishedAt === null && run.puzzle !== null && !battle.you.finished) {
+    return (
+      <RushPlay
+        play={play}
+        heading={t("Rush battle against {name}", { name: nameOf(battle.opponent) })}
+        rival={<Score name={nameOf(battle.opponent)} side={battle.opponent} testid={puzzlesTestid.battleRival} />}
+        onLeave={() => navigate(paths.puzzles)}
+        hostFactory={hostFactory}
+      />
+    );
+  }
+  return (
+    <Page>
+      {play.failure !== null ? (
+        <LoadFailed what={t("The battle didn't load.")} failure={play.failure} onRetry={play.retry} retryTestId={puzzlesTestid.retry} />
+      ) : run === null || run.now < run.startedAt ? (
+        <Countdown battle={battle} skew={skew} />
+      ) : (
+        <div data-testid={puzzlesTestid.battleWait}>
+          <Scores battle={battle} />
+          <p role="status">
+            {battle.opponent.finished ? t("Working out who won…") : t("You're done. {name} is still playing.", { name: nameOf(battle.opponent) })}
+          </p>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+function Battle({ id, hostFactory }: { id: string; hostFactory?: () => PracticeHost }): ReactElement {
+  const [held, setHeld] = useState<{ battle: RushBattle; skew: number } | null>(null);
+  const [failure, setFailure] = useState<ReadFailure | null>(null);
+  const read = useCallback(
+    (): Promise<void> =>
+      getRushBattle(id).then(
+        (battle) => {
+          setFailure(null);
+          // A settled battle stays settled, whatever an older read still out answers.
+          setHeld((before) => (before?.battle.state === "over" ? before : { battle, skew: battle.now - Date.now() }));
+        },
+        (cause: unknown) => {
+          setFailure(readFailureOf(cause));
+        },
+      ),
+    [id],
+  );
+  const over = held?.battle.state === "over";
+  useEffect(() => {
+    if (over) return undefined;
+    void read();
+    return pollWhileVisible(() => void read(), RUSH_BATTLE_POLL_MS);
+  }, [over, read]);
+  if (held === null) {
+    return (
+      <Page>
+        {failure === null ? (
+          <p role="status" data-testid={puzzlesTestid.loading}>
+            {t("Loading the battle…")}
+          </p>
+        ) : (
+          <LoadFailed what={t("The battle didn't load.")} failure={failure} onRetry={() => void read()} retryTestId={puzzlesTestid.retry} />
+        )}
+      </Page>
+    );
+  }
+  if (over) {
+    return (
+      <Page>
+        <Result battle={held.battle} />
+      </Page>
+    );
+  }
+  return <Playing battle={held.battle} skew={held.skew} onAnswered={() => void read()} hostFactory={hostFactory} />;
+}
+
+export function BattleScreen({ who, search, hostFactory }: { who: Puzzler; search: string; hostFactory?: () => PracticeHost }): ReactElement {
+  useLocale();
+  const id = new URLSearchParams(search).get("id");
+  if (who === "account" && id !== null) return <Battle key={id} id={id} hostFactory={hostFactory} />;
+  return <Page>{who === "guest" ? <SignInFirst why={t("A Rush battle keeps a rating, so it needs an account.")} /> : <Lobby />}</Page>;
+}

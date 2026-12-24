@@ -343,6 +343,17 @@ async fn r8358001_the_deadline_the_grace_and_a_late_submit_refused() {
 }
 
 #[tokio::test]
+async fn r8361000_a_run_carries_the_servers_clock() {
+    let (app, who) = solver(4).await;
+    let state = start(&app, &who, "easy").await;
+    assert_eq!(state["now"], state["startedAt"]);
+    let at = now_ms() + 1_500;
+    move_to(at).await;
+    let read = read(&app, &who, id_of(&state)).await;
+    assert_eq!((&read["now"], &read["startedAt"]), (&json!(at), &state["startedAt"]));
+}
+
+#[tokio::test]
 async fn r8358001_three_strikes_end_the_run() {
     let (app, who) = solver(8).await;
     assert_eq!(RUSH_STRIKES, 3);

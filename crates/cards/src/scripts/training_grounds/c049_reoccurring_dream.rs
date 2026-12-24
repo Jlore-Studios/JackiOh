@@ -1,12 +1,13 @@
-//! SPEC §8.11 Training Grounds #49 Legacy: Reoccurring Dream (R1420, R2194000, R2195003, R2511000, R2511001).
+//! SPEC §8.11 Training Grounds #49 Legacy: Reoccurring Dream (R1420, R2194000, R2195003, R2511000, R2511001, R6554000,
+//! R8905000, R8907000).
 //! A copy of Core #23's code (SPEC §8.2, §8, R4, R60, R68, R74, R77, R987, §5.1), not a re-export. The roll
 //! reads the declared `chance` (R1748003); `script_kept_5414` keeps the roll that read no Unlucky (R767000,
 //! R5414000). The snapshot has no shipped history, so it copies neither Core's `script_v0_4_4b` nor its
 //! printed odds. Its Radiant face has Lucky 2 (R8846004).
 //! The pick is `setRadiantRandom` (R60); the spell is in `resolving` (§10.5), so it never picks itself.
-//! Rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4): base one roll, Radiant `lucky(1, …)` (§6.1, D14).
-//! X is the printed Lucky plus any given (`given_lucky_on`, R1438) less the Unlucky (R5236021, R5414000) and
-//! what cancelled off the face's Lucky (`face_lucky_cancelled`, R6554000).
+//! Rolls go through the seeded `ctx.rng` (CLAUDE.md rule 4) at the card's net luck (`lucky_on`, R8905000)
+//! plus its controller's Luck (R987). The kept scripts roll the fixed print plus given Lucky (R1438,
+//! R5414000, R6554000).
 //! No effect verb gates on a probability, so the hook rolls and returns the effect or nothing. An empty hand
 //! rolls nothing (R129, R60); an all-Radiant hand is rolled like any other, since which cards are Radiant is
 //! hidden (§9.1): a success cues the pick it could not make (R177's `cueUnpicked`), the hand size is public.
@@ -34,8 +35,8 @@ fn any_to_make_radiant(ctx: &EffectContext<'_>) -> bool {
     !zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand).is_empty()
 }
 
-/// §6.1: the printed Lucky, fixed (D14).
-const RADIANT_LUCKY: i32 = 2;
+/// §6.1: the printed Lucky, fixed (D14), which the kept `legacy_reoccurring_dream_before_8905` rolls.
+pub(crate) const RADIANT_LUCKY: i32 = 2;
 const RADIANT_LUCKY_BEFORE_8846: i32 = 1;
 
 /// R5236021, R5414000: the Unlucky as tuning leaves it plus any given.
@@ -43,11 +44,15 @@ fn card_unlucky(state: &GameState, card: &CardInstance) -> i32 {
     numbered_sum(&card_keywords(state, card), KeywordKind::Unlucky).unwrap_or(0)
 }
 
-/// §6.1, R1438: printed Lucky plus any given, less Unlucky when `unlucky` (R5414000).
-fn lucky(ctx: &EffectContext<'_>, printed: i32, unlucky: bool) -> i32 {
+/// R8905000: the card's net luck. With `net` off, the kept scripts' roll: printed Lucky plus any given
+/// (R1438), less Unlucky when `unlucky` (R5414000).
+fn lucky(ctx: &EffectContext<'_>, printed: i32, unlucky: bool, net: bool) -> i32 {
     let Some(me) = ctx.live_self() else {
         return printed;
     };
+    if net {
+        return lucky_on(ctx.state, me);
+    }
     // R6554000: what cancelled off its face's Lucky comes off the fixed print too, so it rolls at the net
     // it had before the Unlucky cancelled.
     let less = if unlucky {
@@ -79,17 +84,19 @@ fn end_of_turn() -> Hook {
     })
 }
 
-fn dream(unlucky: bool, radiant_lucky: i32) -> CardScripts {
+/// Both faces. `unlucky` and `net` are off in the kept scripts that predate them; `radiant_lucky` is the
+/// printed Lucky those roll, unread with `net` on.
+pub(crate) fn dream(unlucky: bool, radiant_lucky: i32, net: bool) -> CardScripts {
     let base = Script {
         cry: Some(hook(move |ctx| {
             if !any_to_make_radiant(ctx) {
                 return vec![];
             }
             // R987: the controller's Luck adds rolls (R1438).
-            let lucky = lucky(ctx, 0, unlucky) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = lucky(ctx, 0, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![] }
+            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()
@@ -101,10 +108,10 @@ fn dream(unlucky: bool, radiant_lucky: i32) -> CardScripts {
             if !any_to_make_radiant(ctx) {
                 return vec![];
             }
-            let lucky = lucky(ctx, radiant_lucky, unlucky) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = lucky(ctx, radiant_lucky, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![] }
+            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()
@@ -114,17 +121,17 @@ fn dream(unlucky: bool, radiant_lucky: i32) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
-    dream(true, RADIANT_LUCKY)
+    dream(true, RADIANT_LUCKY, true)
 }
 
 /// R767000: before #8846.
 pub fn script_before_8846() -> CardScripts {
-    dream(true, RADIANT_LUCKY_BEFORE_8846)
+    dream(true, RADIANT_LUCKY_BEFORE_8846, false)
 }
 
 /// R767000: the roll before R5414000 read no Unlucky; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_kept_5414() -> CardScripts {
-    dream(false, RADIANT_LUCKY_BEFORE_8846)
+    dream(false, RADIANT_LUCKY_BEFORE_8846, false)
 }
 
 
@@ -578,6 +585,57 @@ mod tests {
                     first_alone += i32::from(first && !second);
                 }
                 assert!(first_alone > 0, "no seed whose first roll hit and second missed");
+            });
+        }
+
+        const INITIATE: &str = "vainglorious-105";
+
+        /// Casts from a cursor where all `rolls` miss, or the last alone hits: the draws and Radiant cards.
+        fn dream_rolls(radiant: bool, lucky: bool, rolls: u32, last_hits: bool) -> (u32, usize) {
+            let seed = "dream-net-luck";
+            let mut hand = vec![card_spec(DREAM, radiant), json!(INITIATE)];
+            hand.extend(OTHERS.iter().map(|def| json!(def)));
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": hand, "mana": 20 },
+                "p2": { "hand": ["core-005"] },
+            }));
+            if lucky {
+                s.play(INITIATE, json!({}));
+            }
+            let chance = param_value(s.state(), Some(s.card(DREAM)), "chance", ParamValueOptions::default());
+            let odds = f64::from(chance) / 100.0;
+            let cursor = cursor_where(seed, |cursor| {
+                let mut rng = Rng::new(seed, cursor);
+                (0..rolls).all(|roll| rng.chance(odds) == (last_hits && roll + 1 == rolls))
+            });
+            s.state_mut().rng_cursor = cursor;
+            s.play(DREAM, json!({}));
+            let radiants = s.hand(P1).iter().filter(|card| card.radiant).count();
+            (s.state().rng_cursor - cursor, radiants)
+        }
+
+        #[test]
+        fn r8905000_player_wide_lucky_2_rolls_twice_more() {
+            crate::register_all();
+            for (radiant, rolls) in [(false, 3), (true, 5)] {
+                assert_eq!(dream_rolls(radiant, true, rolls, false), (rolls, 0), "{radiant}");
+                assert_eq!(dream_rolls(radiant, true, rolls, true).1, 1, "{radiant}");
+            }
+        }
+
+        #[test]
+        fn r8905000_with_no_luck_the_base_face_draws_once_and_the_radiant_three_times() {
+            crate::register_all();
+            assert_eq!(dream_rolls(false, false, 1, false), (1, 0));
+            assert_eq!(dream_rolls(true, false, 3, false), (3, 0));
+        }
+
+        #[test]
+        fn r8905000_r767000_the_kept_script_ignores_player_wide_lucky() {
+            crate::under_kept(DREAM, crate::history::legacy_reoccurring_dream_before_8905(), || {
+                assert_eq!(dream_rolls(false, true, 1, false), (1, 0));
+                assert_eq!(dream_rolls(true, true, 3, false), (3, 0));
             });
         }
 

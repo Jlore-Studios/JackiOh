@@ -26,7 +26,9 @@ export const DEFAULT_WEIGHT_S = 1;
  * files it timed first sum to 546 s here and took 470 s there), so that they compare with the rest; versionLooks4 and 5
  * came in under 3 s and are not listed. cards/faceSweep1 and 2, CardFace, placeholders and patches/placeholders are
  * #8959's timed run on another machine, one file at a time, each time scaled by 367/164 (the five files it timed
- * before its change sum to 367 s here and took 164 s there); references and radiantDiff came in under 3 s.
+ * before its change sum to 367 s here and took 164 s there); references and radiantDiff came in under 3 s. routes/almanac
+ * and routes/cardText are #8960's timed run on another machine, one file at a time, each time scaled by 233/131 (the two
+ * files sum to 233 s here before its change and took 131 s there).
  */
 export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/admin/src/Dashboard.test.tsx": 5,
@@ -140,9 +142,9 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/replay/opening.test.tsx": 3,
   "apps/web/src/routes/account.test.tsx": 3,
   "apps/web/src/routes/almanac-sets.test.tsx": 12,
-  "apps/web/src/routes/almanac.test.tsx": 170,
+  "apps/web/src/routes/almanac.test.tsx": 28,
   "apps/web/src/routes/almanac.virtual.test.tsx": 7,
-  "apps/web/src/routes/cardText.test.tsx": 63,
+  "apps/web/src/routes/cardText.test.tsx": 6,
   "apps/web/src/routes/collection.test.tsx": 9,
   "apps/web/src/routes/command-menu.test.tsx": 26,
   "apps/web/src/routes/decks.test.tsx": 18,

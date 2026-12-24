@@ -12,8 +12,9 @@ use crate::config::{
     ADJUSTED_FIELD_MIN_CARDS, ADJUSTED_FIELD_SPREAD_FLOOR, ADJUSTED_WIN_RATE_CENTER,
     ADJUSTED_WIN_RATE_PRIOR_SPREAD, CO_PLAYED_KEPT, COIN_DEF_ID, NORMAL_TIER_A_FROM, NORMAL_TIER_BAND_HIGH,
     NORMAL_TIER_BAND_LOW, NORMAL_TIER_C_FROM, PERCENT, RADIANT_TIER_A_FROM, RADIANT_TIER_BAND_HIGH,
-    RADIANT_TIER_BAND_LOW, RADIANT_TIER_C_FROM, ROLL_COIN_SIDES, ROLL_EXPECTED_SCALE, STATS_INTERVAL_Z,
-    STATS_SHARE_PRECISION, TIER_A_FROM, TIER_BAND_HIGH, TIER_BAND_LOW, TIER_C_FROM, VARIANT_X_GROUP_FROM,
+    RADIANT_TIER_BAND_LOW, RADIANT_TIER_C_FROM, ROLL_BATCH_RELEVANT_PERCENT, ROLL_COIN_SIDES,
+    ROLL_EXPECTED_SCALE, STATS_INTERVAL_Z, STATS_SHARE_PRECISION, TIER_A_FROM, TIER_BAND_HIGH, TIER_BAND_LOW,
+    TIER_C_FROM, VARIANT_X_GROUP_FROM,
 };
 use crate::state::EngineError;
 use crate::subsystems::{ChaosEffectDef, ChaosGroup};
@@ -281,12 +282,15 @@ string_union! {
         Effect = "effect",
         Coin = "coin",
         Die = "die",
+        Crit = "crit",
     }
 }
 
 /// R4707000: a die's outcome keys, on a face its card checks for (`RollHit`) or not.
 pub const ROLLED_HIT_KEY: &str = "hit";
 pub const ROLLED_MISS_KEY: &str = "miss";
+/// R8850000: its miss is `ROLLED_MISS_KEY`.
+pub const ROLLED_CRIT_KEY: &str = "crit";
 
 /// R4707000: a play's roll, keyed by its outcome in a fixed list so a rewording splits no row; `card` owns
 /// the table, coins or dice (a Recursion cast's edition). `effect`: rolled entries' places in an `of` table
@@ -320,16 +324,35 @@ pub enum RolledOutcome {
         hit: Option<RollHit>,
         kept: Vec<i32>,
     },
+    /// R8850000: all a play's crit rolls; `expected` crits in `ROLL_EXPECTED_SCALE`ths.
+    Crit {
+        card: String,
+        rolls: i32,
+        crits: i32,
+        expected: i64,
+    },
 }
 
 /// R4707001: the chance that any of 1 + `lucky` rolls at `chance` lands, best kept (§6.1 Lucky, R1440).
-fn lucky_chance(chance: f64, lucky: i32) -> f64 {
+pub(crate) fn lucky_chance(chance: f64, lucky: i32) -> f64 {
     let chance = chance.clamp(0.0, 1.0);
     // R5236020: below 0 all 1 + |X| rolls must land there (the worst is kept).
     if lucky < 0 {
         return chance.powi(lucky.saturating_neg().saturating_add(1));
     }
     1.0 - (1.0 - chance).powi(lucky + 1)
+}
+
+/// R8850002: the chance a d`sides` keeps `face`: its highest of 1 + `lucky` rolls, below 0 its lowest.
+fn kept_face_chance(face: i32, sides: i32, lucky: i32) -> f64 {
+    if sides <= 0 {
+        return 0.0;
+    }
+    let under = |face: i32| f64::from(face) / f64::from(sides);
+    if lucky < 0 {
+        return lucky_chance(under(sides - face + 1), lucky) - lucky_chance(under(sides - face), lucky);
+    }
+    under(face).powi(lucky + 1) - under(face - 1).powi(lucky + 1)
 }
 
 /// R4707001: the chance of exactly `k` of `n` tries landing, each at `p`.
@@ -347,7 +370,8 @@ impl RolledOutcome {
         match self {
             RolledOutcome::Effect { card, .. }
             | RolledOutcome::Coin { card, .. }
-            | RolledOutcome::Die { card, .. } => card,
+            | RolledOutcome::Die { card, .. }
+            | RolledOutcome::Crit { card, .. } => card,
         }
     }
 
@@ -356,6 +380,15 @@ impl RolledOutcome {
             RolledOutcome::Effect { .. } => RolledKind::Effect,
             RolledOutcome::Coin { .. } => RolledKind::Coin,
             RolledOutcome::Die { .. } => RolledKind::Die,
+            RolledOutcome::Crit { .. } => RolledKind::Crit,
+        }
+    }
+
+    /// R4707001: how many of its group's rolls it is.
+    pub fn rolls(&self) -> i64 {
+        match self {
+            RolledOutcome::Crit { rolls, .. } => i64::from(*rolls),
+            _ => 1,
         }
     }
 
@@ -364,22 +397,42 @@ impl RolledOutcome {
         format!("{}{ROLLED_GROUP_JOIN}{}", self.kind().as_str(), self.card())
     }
 
-    /// R4707001: its keys: entry places; `<heads>/<coins>`; whether any die hit, else each die's face.
     pub fn came_up(&self) -> Vec<String> {
+        self.landed().into_iter().map(|(key, _)| key).collect()
+    }
+
+    /// R4707001: its keys and how often each came up: entry places; `<heads>/<coins>`; whether any die hit,
+    /// else each die's face; crits and misses.
+    pub fn landed(&self) -> Vec<(String, i64)> {
+        let once = |key: String| (key, 1);
         match self {
-            RolledOutcome::Effect { picked, .. } => picked.iter().map(i32::to_string).collect(),
-            RolledOutcome::Coin { coins, heads, .. } => vec![format!("{heads}/{coins}")],
+            RolledOutcome::Effect { picked, .. } => {
+                picked.iter().map(|place| once(place.to_string())).collect()
+            }
+            RolledOutcome::Coin { coins, heads, .. } => vec![once(format!("{heads}/{coins}"))],
             RolledOutcome::Die {
                 hit: Some(hit), kept, ..
             } => {
                 let landed = kept.iter().any(|face| hit.holds(*face));
-                vec![if landed { ROLLED_HIT_KEY } else { ROLLED_MISS_KEY }.to_string()]
+                vec![once(
+                    if landed { ROLLED_HIT_KEY } else { ROLLED_MISS_KEY }.to_string(),
+                )]
             }
-            RolledOutcome::Die { hit: None, kept, .. } => kept.iter().map(i32::to_string).collect(),
+            RolledOutcome::Die { hit: None, kept, .. } => {
+                kept.iter().map(|face| once(face.to_string())).collect()
+            }
+            RolledOutcome::Crit { rolls, crits, .. } => [
+                (ROLLED_CRIT_KEY, i64::from(*crits)),
+                (ROLLED_MISS_KEY, i64::from(*rolls - *crits)),
+            ]
+            .into_iter()
+            .filter(|(_, times)| *times > 0)
+            .map(|(key, times)| (key.to_string(), times))
+            .collect(),
         }
     }
 
-    /// R4707001: every possible outcome, `(key, label if known, expected)`, at its odds (R423).
+    /// R4707001: every possible outcome, `(key, label if known, times expected)`, at its odds (R423).
     pub fn outcomes(&self) -> Vec<(String, Option<String>, f64)> {
         match self {
             RolledOutcome::Effect {
@@ -448,18 +501,30 @@ impl RolledOutcome {
             }
             RolledOutcome::Die {
                 sides,
+                lucky,
                 hit: None,
                 kept,
                 ..
-            } => {
-                let each = if *sides > 0 {
-                    kept.len() as f64 / f64::from(*sides)
-                } else {
-                    0.0
-                };
-                (1..=*sides)
-                    .map(|face| (face.to_string(), Some(face.to_string()), each))
-                    .collect()
+            } => (1..=*sides)
+                .map(|face| {
+                    let each = kept.len() as f64 * kept_face_chance(face, *sides, *lucky);
+                    (face.to_string(), Some(face.to_string()), each)
+                })
+                .collect(),
+            RolledOutcome::Crit { rolls, expected, .. } => {
+                let crits = *expected as f64 / ROLL_EXPECTED_SCALE as f64;
+                vec![
+                    (
+                        ROLLED_CRIT_KEY.to_string(),
+                        Some(ROLLED_CRIT_LABEL.to_string()),
+                        crits,
+                    ),
+                    (
+                        ROLLED_MISS_KEY.to_string(),
+                        Some(ROLLED_NO_CRIT_LABEL.to_string()),
+                        f64::from(*rolls) - crits,
+                    ),
+                ]
             }
         }
     }
@@ -471,6 +536,9 @@ pub const ROLLED_GROUP_JOIN: &str = ":";
 /// R4707001: one coin's two outcomes' words.
 pub const ROLLED_HEADS_LABEL: &str = "Heads";
 pub const ROLLED_TAILS_LABEL: &str = "Tails";
+
+pub const ROLLED_CRIT_LABEL: &str = "Crit";
+pub const ROLLED_NO_CRIT_LABEL: &str = "No crit";
 
 /// R4707001: a rolled group key's kind and card.
 pub fn rolled_group(key: &str) -> Option<(RolledKind, &str)> {
@@ -1979,7 +2047,7 @@ impl StatsTotals {
                     .rolled
                     .entry(roll.group_key())
                     .or_default();
-                *group.rolls.face_mut(*radiant) += 1;
+                *group.rolls.face_mut(*radiant) += roll.rolls();
                 for (key, label, expected) in roll.outcomes() {
                     let tally = group.outcomes.entry(key).or_default();
                     *tally.expected.face_mut(*radiant) +=
@@ -1988,8 +2056,8 @@ impl StatsTotals {
                         tally.label = label;
                     }
                 }
-                for key in roll.came_up() {
-                    *group.outcomes.entry(key).or_default().rolled.face_mut(*radiant) += 1;
+                for (key, times) in roll.landed() {
+                    *group.outcomes.entry(key).or_default().rolled.face_mut(*radiant) += times;
                 }
             }
             for (card, group, key, radiant) in &choices.rolled {
@@ -3025,8 +3093,8 @@ pub struct RolledFigures {
     /// R3022000: null below the floor, as the rate is shown.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// R5698000: whether Relevant only shows it: an outcome of the card's own table, coins or dice, not one an
-    /// edition its Recursion cast rolled (R4707000's chain).
+    /// R5698000: whether Relevant only shows it: the card's own, not one an edition its Recursion cast rolled
+    /// (R4707000's chain), nor of a rare number of coins (R8850001).
     pub relevant: bool,
     /// R5698000: a Call to Chaos entry's group in its edition's current table, read by its place.
     pub group: Option<ChaosGroup>,
@@ -3053,9 +3121,27 @@ fn chaos_entry(table: Option<&[ChaosEffectDef]>, key: &str) -> (Option<ChaosGrou
     (Some(entry.group), unique)
 }
 
+/// R8850001: whether a coin outcome's number of coins made `ROLL_BATCH_RELEVANT_PERCENT` of its group's rolls
+/// (a roll's outcomes' expected counts sum to one). Any other kind's is common.
+fn common_batch(tally: &RollTally, kind: RolledKind, key: &str, face: StatsFace) -> bool {
+    let coins = |key: &str| key.split_once('/').map(|(_, coins)| coins.to_string());
+    if kind != RolledKind::Coin {
+        return true;
+    }
+    let batch = coins(key);
+    let flips: i64 = tally
+        .outcomes
+        .iter()
+        .filter(|(other, _)| coins(other) == batch)
+        .map(|(_, outcome)| outcome.expected.on(face))
+        .sum();
+    flips * i64::from(PERCENT) >= tally.rolls.on(face) * ROLL_BATCH_RELEVANT_PERCENT * ROLL_EXPECTED_SCALE
+}
+
 /// R4707001: `card`'s rolled outcomes on `face` in `field`, sorted as `output_figures` (then by table
 /// and key): every worded outcome its rolls could or did come up with. R5698000: each says whether it is the
-/// card's own and, from `table_of` (an edition's Call to Chaos table by its id), its entry's group.
+/// card's own and, from `table_of` (an edition's Call to Chaos table by its id), its entry's group. R8850001:
+/// another card's group shows only when both are Call to Chaos editions.
 pub fn rolled_figures(
     card: &str,
     choices: &CardChoices,
@@ -3069,6 +3155,9 @@ pub fn rolled_figures(
         let Some((kind, table)) = rolled_group(group) else {
             continue;
         };
+        if table != card && (table_of(card).is_none() || table_of(table).is_none()) {
+            continue;
+        }
         let Some(tally) = choices.rolled.get(group) else {
             continue;
         };
@@ -3086,7 +3175,7 @@ pub fn rolled_figures(
         let figures = variant_figures(seen, siblings, face, field);
         let (group, unique) = match kind {
             RolledKind::Effect => chaos_entry(table_of(table), key),
-            RolledKind::Coin | RolledKind::Die => (None, None),
+            RolledKind::Coin | RolledKind::Die | RolledKind::Crit => (None, None),
         };
         rows.push(RolledFigures {
             kind,
@@ -3099,7 +3188,7 @@ pub fn rolled_figures(
             adjusted: figures.adjusted,
             tier: figures.tier,
             has_enough_games: figures.has_enough_games,
-            relevant: table == card,
+            relevant: table == card && common_batch(tally, kind, key, face),
             group,
             unique,
         });
@@ -8026,6 +8115,110 @@ mod tests {
         }
 
         #[test]
+        fn r8850000_a_play_s_crits_count_each_hit_at_its_odds_and_a_seat_once_a_game() {
+            // Hits at 50, 100 and 50 in 100.
+            let crits = RolledOutcome::Crit {
+                card: "alex".to_string(),
+                rolls: 3,
+                crits: 2,
+                expected: 2 * ROLL_EXPECTED_SCALE,
+            };
+            assert_eq!(
+                (crits.rolls(), crits.came_up()),
+                (3, vec!["crit".to_string(), "miss".to_string()])
+            );
+            let sure = RolledOutcome::Crit {
+                card: "alex".to_string(),
+                rolls: 1,
+                crits: 1,
+                expected: ROLL_EXPECTED_SCALE,
+            };
+            assert_eq!(sure.came_up(), ["crit"]);
+            let mut p1 = seat(&["alex"], &[], &[], &["alex", "alex"]);
+            p1.played_radiant = Some(vec![false, false]);
+            p1.played_variants = Some(vec![rolling(vec![crits]), rolling(vec![sure])]);
+            let record = GameRecord {
+                game: game(
+                    Winner::P1,
+                    GameOverReason::HeroDeath,
+                    9,
+                    p1,
+                    seat(&[], &[], &[], &[]),
+                ),
+                ..record()
+            };
+            let report = card_stats(&[record], &live());
+            let tallied = group(&report, "alex", "crit:alex");
+            assert_eq!(tallied.rolls, count(0, 4));
+            assert_eq!(tallied.outcomes["crit"].rolled, count(0, 3));
+            assert_eq!(tallied.outcomes["crit"].games.normal, tally(1, 1, 0));
+            let choices = &report
+                .choices
+                .iter()
+                .find(|row| row.card == "alex")
+                .unwrap()
+                .choices;
+            let rows = rolled_figures("alex", choices, StatsFace::All, &StatsField::PRIOR, |_| None);
+            let read: Vec<(&str, f64, f64, bool)> = rows
+                .iter()
+                .map(|row| (row.label.as_str(), row.share, row.expected, row.relevant))
+                .collect();
+            assert_eq!(read, [("Crit", 0.75, 0.75, true), ("No crit", 0.25, 0.25, true)]);
+        }
+
+        #[test]
+        fn r8850001_another_card_s_rolls_have_no_row_and_a_rare_number_of_coins_is_not_relevant() {
+            let mut p1 = seat(&["gary"], &[], &[], &["gary"; 30]);
+            p1.played_radiant = Some(vec![false; 30]);
+            let mut plays: Vec<Option<PlayVariant>> = (0..28).map(|_| rolling(vec![coin(6, 3, 0)])).collect();
+            // One batch of seven, and a roll of a card fused in play (a record filed before R8850001).
+            plays.push(rolling(vec![coin(7, 2, 0)]));
+            plays.push(rolling(vec![effect("t-34:gary+chaos", &[0], 10)]));
+            p1.played_variants = Some(plays);
+            let record = GameRecord {
+                game: game(
+                    Winner::P1,
+                    GameOverReason::HeroDeath,
+                    9,
+                    p1,
+                    seat(&[], &[], &[], &[]),
+                ),
+                ..record()
+            };
+            let report = card_stats(&[record], &live());
+            let choices = &report
+                .choices
+                .iter()
+                .find(|row| row.card == "gary")
+                .unwrap()
+                .choices;
+            let rows = rolled_figures("gary", choices, StatsFace::All, &StatsField::PRIOR, |_| None);
+            assert!(rows.iter().all(|row| row.table == "gary"), "{rows:?}");
+            // Seven coins are one roll in 29.
+            for row in &rows {
+                assert_eq!(row.relevant, row.key.ends_with("/6"), "{row:?}");
+            }
+            assert_eq!(rows.iter().filter(|row| row.relevant).count(), 7);
+            assert_eq!(rows.len(), 7 + 8);
+        }
+
+        #[test]
+        fn r8850002_a_split_die_and_an_unlucky_coin_expect_what_their_kept_roll_can_land() {
+            // 12 lands unless both draws miss it, 1 only when both land on it.
+            let lucky = die(12, 1, None, &[7]);
+            assert!(close(expected(&lucky, "12"), 1.0 - (11.0_f64 / 12.0).powi(2)));
+            assert!(close(expected(&lucky, "1"), (1.0_f64 / 12.0).powi(2)));
+            // Unlucky 1 (R5236020) is the mirror.
+            let unlucky = die(12, -1, None, &[7]);
+            assert!(close(expected(&unlucky, "1"), 1.0 - (11.0_f64 / 12.0).powi(2)));
+            assert!(close(expected(&coin(1, 0, -1), "1/1"), 0.25));
+            for roll in [lucky, unlucky] {
+                let sum: f64 = roll.outcomes().iter().map(|(_, _, share)| share).sum();
+                assert!(close(sum, 1.0), "{roll:?}: {sum}");
+            }
+        }
+
+        #[test]
         fn r4707001_rolled_figures_read_each_outcome_against_its_siblings() {
             let won = |games: i32, rate: f64| tally(games, (f64::from(games) * rate).round() as i32, 0);
             let outcome = |games: Tally, rolled: i64, expected: i64, label: Option<&str>| RolledTally {
@@ -8079,7 +8272,9 @@ mod tests {
             };
             let field = rolled_field([&choices], StatsFace::All, 20);
             assert_eq!(field.cards, 0);
-            let rows = rolled_figures("chaos", &choices, StatsFace::All, &field, |_| None);
+            // Both read as Call to Chaos editions, so the other's group is a chain's (R8850001).
+            let edition = |_: &str| -> Option<&'static [ChaosEffectDef]> { Some(&[]) };
+            let rows = rolled_figures("chaos", &choices, StatsFace::All, &field, edition);
             let keys: Vec<(&str, &str)> = rows
                 .iter()
                 .map(|row| (row.table.as_str(), row.key.as_str()))
@@ -8111,7 +8306,7 @@ mod tests {
             let hit = &rows[3];
             assert_eq!((hit.share, hit.expected), (0.033, 0.01));
             assert!(!hit.has_enough_games && hit.tier.is_none());
-            assert!(rolled_figures("chaos", &choices, StatsFace::Radiant, &field, |_| None).is_empty());
+            assert!(rolled_figures("chaos", &choices, StatsFace::Radiant, &field, edition).is_empty());
             assert_eq!(
                 rolled_group("effect:core-095"),
                 Some((RolledKind::Effect, "core-095"))
@@ -8176,10 +8371,10 @@ mod tests {
             assert_eq!(read("classicplus-073", "2"), (false, Some(Unique), Some(3)));
             // A coin of the card's own is relevant and no table's entry.
             assert_eq!(read("core-095", "1/1"), (true, None, None));
-            // With no table to read, no row has a group.
+            // With no table to read, no row has a group and the cast edition has no row (R8850001).
             let bare = rolled_figures("core-095", &choices, StatsFace::All, &StatsField::PRIOR, |_| None);
             assert!(bare.iter().all(|row| row.group.is_none() && row.unique.is_none()));
-            assert_eq!(bare.iter().filter(|row| !row.relevant).count(), 1);
+            assert!(bare.iter().all(|row| row.table == "core-095"), "{bare:?}");
         }
 
         #[test]
