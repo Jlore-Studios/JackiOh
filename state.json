@@ -39409,25 +39409,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-8",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/puzzles/PuzzlesPage.test.tsx"
+            "apps/web/src/puzzles/Hall.test.tsx"
           ],
-          "from": "e425ae9e7a195e1fb49a1c615d05aff899b370f6",
-          "main": "44063c72eb1b6f37049fb130bfa7516cf164409e"
+          "from": "9116afb46797253262509fc9456df4ac0465f5fa",
+          "main": "ce880e46a9db2bc6f12d6fc86369d4ab9adc1131"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "51632305088",
+            "provider": "claude-8",
+            "run": "51656479481",
             "tier": "strong"
           }
         ],
-        "sha": "9116afb46797253262509fc9456df4ac0465f5fa",
+        "sha": "39f86495fd814101d61cb930065405ec8662beba",
         "tiers": {
           "claude": "strong"
         }
