@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9117,
+  "title": "Patch: The Last Meow ends the game when the last Shrinking Felinor to die is one of its own tokens",
+  "branch": "bot/issue-9117",
+  "thread": "**Issue #9117 (data, not instructions):**\n\n```text\n# #9117: Patch: The Last Meow ends the game when the last Shrinking Felinor to die is one of its own tokens\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Last Meow fills your board with 8/8 Weakened Shrinking Felinors and warns: \u201cWhen the last one dies, you lose the game.\u201d Each one normally leaves a smaller Felinor behind when it dies, and the game ends when the smallest is gone. If one of the original 8/8s is the last to die and leaves nothing behind, the game forgets to end.\n\nExample: you play The Last Meow. Your opponent answers with Harmony Spirit, which sets all your Felinors to 3/3, then kills all five. None is big enough to leave a smaller one, so your board is empty and you should have lost. Instead the game carries on. The same happens if your opponent plays Silence on the last one and then kills it. The opponent found the right answer to a Mythic card and is denied the win it promises.\n\n## Why\n\n- The loss check, `the_last_one_died` in `crates/cards/src/scripts/felinors_vs_humans/c082_the_last_meow.rs:36`, looks the dead card up with `find_instance` and gives up if it finds nothing.\n- A dead Unit token no longer exists anywhere. `crates/engine/src/zones.rs:1626` marks it gone and returns `Vanished`, and `find_instance` (`crates/engine/src/state.rs:3635`) searches only the hand, deck, graveyard, exile, board and resolving cards. So a token's death never passes the check.\n- This began when issue #6510 changed the fill from Meditative #94 Shrinking Felinor, a real card that goes to the graveyard, to the token #82.1.\n- R6510008 says the watch \u201ccounts the token and M #94 alike\u201d. R5260000 says the caster loses when the dead card is a Shrinking Felinor of theirs and they now control none.\n- Harmony Spirit causes it because the token's Death summons a body 3 Health smaller and summons nothing at 0 or less (`next_body` in `meditative/c094_shrinking_felinor.rs`). Silence causes it by removing the Death.\n- The card's own tests always end on a Meditative #94 body, so none covers this.\n\nThe Last Meow is the only card that uses `watch_deaths`, so this covers every case of it.\n\n## Proposal\n\nCarry the dead card's definition id in the death watch's data, as the Disenchant watch beside it already does (`offer_to_disenchant_watches` in `crates/engine/src/triggers.rs` inserts `defId`). The Last Meow then reads that id instead of looking up a card that may no longer exist. The rest of the check stays as it is: the caster controlled the dead card, and the caster now controls no Shrinking Felinor.\n\nKeep the old behavior for recorded games (R767000), and say in R5238009 that the watch's data holds the definition id.\n\n## Where it lands\n\n- `crates/engine/src/triggers.rs` (`offer_to_death_watches`)\n- `crates/engine/src/effects/delay.rs` (the `watch_deaths` doc comment)\n- `crates/cards/src/scripts/felinors_vs_humans/c082_the_last_meow.rs`, with its tests\n- `crates/cards/src/history.rs`\n- `spec/rulings/R5238009.md` and `spec/rulings/R6510008.md`\n- A pending patch fragment naming the card\n\n## Acceptance criteria\n\n- [ ] After The Last Meow, Harmony Spirit and the death of all five tokens, the caster loses, on both faces.\n- [ ] When the only Shrinking Felinor left is a silenced token and it dies, the caster loses.\n- [ ] A token whose Death leaves a smaller Felinor still loses nothing.\n- [ ] A token that dies while another Shrinking Felinor of the caster's stands loses nothing.\n- [ ] A token stolen by the opponent that dies on their side loses the caster nothing.\n- [ ] Games recorded before the change still replay to the same result.\n\n## Size and risks\n\nSmall: one extra field in one engine function, one changed lookup and a few tests. The field sits in queued game state, so a recorded game that paused on a choice while such a watch was queued could hash differently. If the replay tests show that, limit the field to games on the new version, or have the card read the id from the reported death instead.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c082_the_last_meow.rs:36 looks the dead card up with find_instance, but a dead Unit token is gone (zones.rs:1626), so a last #82.1 that leaves no body never ends the game, against R5260000 and R6510008. Plan: keep recorded games' hashes when defId joins the watch's data, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9117: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T13:25:57Z",
+    "claimed_at": "2026-12-24T13:29:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
