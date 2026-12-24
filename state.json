@@ -39725,6 +39725,13 @@
     "9127": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T15:10:58Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2: it changes the AI's evaluation and its root decision prices in crates/ai/src/ (evaluate.rs, decide.rs, config.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
