@@ -19,6 +19,10 @@ const STAT_FACTOR: i32 = 2;
 /// R275's named exceptions to the stat half, by id, with the reason.
 const STAT_EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "puzzlebox-016",
+        "R8364004: PB #16 The Puzzle Box's 0/6 on both faces: it wins as it dies, so more health would only be in its controller's way",
+    ),
+    (
         "stinkyscape-083",
         "R4285006: S #83 Halo's Radiant 6/1 on its 3/1 base, the designer's printed numbers (Stinkyscape+ Balance Changes IV)",
     ),
@@ -201,7 +205,7 @@ mod r275_the_radiant_power_standard_spec_5_2 {
         assert_eq!(
             STAT_EXCEPTIONS.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
             [
-                vec!["stinkyscape-083"],
+                vec!["puzzlebox-016", "stinkyscape-083"],
                 FELINORS_VS_HUMANS_EXCEPTIONS.to_vec(),
                 vec![WEAKENED_SHRINKING_FELINOR],
                 VAINGLORIOUS_EXCEPTIONS.to_vec(),

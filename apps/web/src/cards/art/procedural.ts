@@ -117,6 +117,8 @@ const SET_VARIETY_SALTS: Readonly<Record<string, number>> = {
   stinkyscapeplusplus: 0xc2b2ae35,
   // R5865552: so no held Vainglorious card repeats a shipped card's picture.
   vainglorious: 0x27d4eb2f,
+  // R8363000: so no Puzzle Box card repeats another card's picture.
+  puzzlebox: 0xf3b5d2e9,
 };
 /**
  * R3572001: the Stinkyscape+ cards whose variety stream is drawn again, by the number of draws it is moved on, because the
@@ -226,7 +228,7 @@ const VAINGLORIOUS_REDRAWS: Readonly<Record<string, number>> = {
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;
 /** Salt the motif's and the family twist's own streams, so neither moves anything else. */
-const MOTIF_SALT = 0x165667b1;
+const MOTIF_SALT = 0xf3b5d2e9;
 const TWIST_SALT = 0x3c6ef372;
 const RADIANT_MOTIF_MIX = 0.5;
 export const MOTIF_EMBLEM_SCALE = 1.2;

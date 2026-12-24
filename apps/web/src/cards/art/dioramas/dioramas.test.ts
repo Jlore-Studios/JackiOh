@@ -52,6 +52,8 @@ const SET_DIRS: Readonly<Record<string, string>> = {
   "Stinkyscape++": "stinkyscapeplusplus",
   // R5865552: the held Vainglorious set's Mythics and its tokens printed Mythic, over their placeholder scenes.
   Vainglorious: "vainglorious",
+  // R8363000: the Puzzle Box set's Mythic.
+  "Puzzle Box": "puzzlebox",
 };
 
 const FACES = [false, true] as const;
