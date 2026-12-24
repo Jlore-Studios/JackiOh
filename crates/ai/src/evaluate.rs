@@ -40,17 +40,18 @@ use jackioh_engine::{
     card_type_of_face, cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of,
     declare_attack, declared_or, effective_cost, effective_life, exit_mark, face_of, find_def, find_instance,
     find_instance_mut, first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga,
-    has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole,
-    is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
-    is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
-    lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
-    modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
+    has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, immutable_by,
+    in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick,
+    is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type,
+    lasting_text_dormant, lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of,
+    lucky_on, modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
     param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
     printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
     slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in,
-    times_played_of, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
-    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    stolen_mana_crystals_of, subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move,
+    takes_strike_back_in, times_played_of, toxic_on, tribute_cost_of, trigger_holders_with_hook,
+    unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
+    yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -62,13 +63,13 @@ use crate::config::{
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
     AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
     AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_FLAT_FIRINGS,
-    AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
-    AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
+    AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS,
+    AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
     AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES,
-    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS,
-    AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE,
-    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
-    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS,
+    AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES,
+    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
+    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
@@ -2027,8 +2028,10 @@ fn chain_worth(
     worth
 }
 
-/// R7998002 to R7998004, R9021000: `side`'s `never` player modifiers: Spell Damage and Lucky a point each,
-/// an own Disenchant watch (R1853002) its mean Credits, an own play watch its `chain_worth`.
+/// R7998002 to R7998004, R9021000, R9091000: `side`'s `never` player modifiers: Spell Damage and Lucky a
+/// point each, infinite luck its fixed points, an own Disenchant watch (R1853002) its mean Credits, an own
+/// play watch its `chain_worth`; each other kind 0 for the reason its arm gives.
+#[deny(clippy::wildcard_enum_match_arm)]
 fn lasting_mods_worth(
     state: &GameState,
     side: &PlayerState,
@@ -2042,6 +2045,7 @@ fn lasting_mods_worth(
         .map(|held| match &held.kind {
             ModifierKind::SpellDamage { amount } => w.spell_damage * f64::from((*amount).max(0)),
             ModifierKind::PlayerLucky { amount } => w.keyword.lucky * f64::from(*amount),
+            ModifierKind::InfiniteLuck => w.keyword.lucky * AI_INFINITE_LUCK_POINTS,
             ModifierKind::DisenchantWatch { resume, .. } if own => {
                 let credits: Vec<f64> = AI_DISENCHANT_WATCH_CREDIT_KEYS
                     .iter()
@@ -2054,9 +2058,147 @@ fn lasting_mods_worth(
                 w.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS
             }
             ModifierKind::PlayWatch { def_ids, .. } if own => chain_worth(state, side, def_ids, w, &turns),
-            _ => 0.0,
+            // The enemy's: what they pay depends on its hidden hand (R185).
+            ModifierKind::DisenchantWatch { .. } | ModifierKind::PlayWatch { .. } => 0.0,
+            // Read in `lent_hand_worth`.
+            ModifierKind::SummonWatch { .. }
+            | ModifierKind::UnitsStats { .. }
+            | ModifierKind::UnitsHaveKeyword { .. }
+            | ModifierKind::CardsHaveKeyword { .. } => 0.0,
+            // Read in `held_effects_worth`, `alt_win_worth`, `upkeep_crystals` and `hero_armor_of`.
+            ModifierKind::StartOfTurnEffect { .. }
+            | ModifierKind::AltWin { .. }
+            | ModifierKind::MaxManaUpkeep { .. }
+            | ModifierKind::HeroArmor { .. } => 0.0,
+            // Lasting and unpriced: they pay on events or draws no static count foresees.
+            ModifierKind::DeathWatch { .. }
+            | ModifierKind::LaunchWatch { .. }
+            | ModifierKind::CritWatch { .. }
+            | ModifierKind::FatigueImmune => 0.0,
+            // Lasting and unpriced: the keyword they give has no weight.
+            ModifierKind::HandHasKeyword { .. } | ModifierKind::GigaUnitsAndFieldSpells => 0.0,
+            // No card makes these `never`: they end with a turn or once used.
+            ModifierKind::CostDiscount { .. }
+            | ModifierKind::EchoNextSpell { .. }
+            | ModifierKind::RadiantFirstCheapCard { .. }
+            | ModifierKind::ComboDraw { .. }
+            | ModifierKind::QuickstrikerDamage
+            | ModifierKind::RadiantNextPlay
+            | ModifierKind::CostRule { .. }
+            | ModifierKind::EnchantNextSpell { .. }
+            | ModifierKind::ReplacePlays { .. }
+            | ModifierKind::TurnEnds { .. }
+            | ModifierKind::HealToDamage { .. }
+            | ModifierKind::HeroFrozen { .. }
+            | ModifierKind::LaneWatch { .. }
+            | ModifierKind::HeroImmune
+            | ModifierKind::UnitsImmune
+            | ModifierKind::HealthPrice { .. }
+            | ModifierKind::KeywordNextSpell { .. }
+            | ModifierKind::RandomTargetsNextSpell
+            | ModifierKind::StarshipLaunchCost { .. }
+            | ModifierKind::UnitsAttack { .. }
+            | ModifierKind::LuckyNextCard { .. } => 0.0,
         })
         .sum()
+}
+
+/// R9091000: the stats a summon watch sets each Unit to: FvH #4's, tuning included. `None` for a watch that
+/// sets none (VG #190's Midas's Touch).
+fn watch_sets(resume: &Resume) -> Option<i32> {
+    let stats = resume.data.get(AI_SUMMON_WATCH_STATS_KEY)?.as_i64()?;
+    i32::try_from(stats).ok()
+}
+
+/// R9091000: what `side`'s `never` modifiers that change every Unit it fields later add to the Units in its
+/// own hand, at `face_uplift`'s share. A card `find_def` does not know (a placeholder) counts nothing.
+fn lent_hand_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -> f64 {
+    let lends: Vec<&ModifierKind> = side
+        .mods
+        .iter()
+        .filter(|held| matches!(held.expiry, ModifierExpiry::Never))
+        .map(|held| &held.kind)
+        .filter(|kind| match kind {
+            ModifierKind::SummonWatch { resume, .. } => watch_sets(resume).is_some(),
+            ModifierKind::UnitsStats { .. }
+            | ModifierKind::UnitsHaveKeyword { .. }
+            | ModifierKind::CardsHaveKeyword { .. } => true,
+            _ => false,
+        })
+        .collect();
+    if lends.is_empty() || w.radiant_face_share == 0.0 {
+        return 0.0;
+    }
+    let gains: f64 = side
+        .hand
+        .iter()
+        .filter(|card| {
+            find_def(Some(state), &card.def_id).is_some()
+                && card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit
+        })
+        .map(|card| landing_gain(state, card, &lends, w))
+        .sum();
+    w.radiant_face_share * gains
+}
+
+/// R9091000: `face_worth` of the hand Unit `card` as it lands under all of `lends` less that of the face it
+/// enters with, at its `landing_share`. As the engine applies them: none on an Immutable Unit (R5113000,
+/// R4353000), nor a Spell's on one Immune to Spells; a set (R5237000, the last made has the last word)
+/// replaces the stats, but not of a Unit landing Dormant; the lends go on top, but not on a Vanilla Unit.
+fn landing_gain(state: &GameState, card: &CardInstance, lends: &[&ModifierKind], w: &EvalWeights) -> f64 {
+    let own = card_keywords(state, card);
+    if immutable_by(state, card, &own) {
+        return 0.0;
+    }
+    let immune = has_keyword(&own, KeywordKind::ImmuneToSpells);
+    let lent = |from_spell: &Option<bool>| !card.vanilla && !(immune && *from_spell == Some(true));
+    let mut landed = card.clone();
+    start_slumber_on_field(state, &mut landed, true);
+    let mut set = None;
+    let (mut attack, mut health) = (0, 0);
+    let mut keywords = own.clone();
+    for lend in lends {
+        match lend {
+            ModifierKind::SummonWatch { resume, .. } => {
+                let spell = card_type_of_face(state, &resume.def_id, resume.radiant) == CardType::Spell;
+                if landed.slumber.is_none() && !(immune && spell) {
+                    set = watch_sets(resume).or(set);
+                }
+            }
+            ModifierKind::UnitsHaveKeyword { keyword, from_spell }
+            | ModifierKind::CardsHaveKeyword { keyword, from_spell }
+                if lent(from_spell) =>
+            {
+                // §6.1: held once, unless its kind sums.
+                let kind = keyword.kind();
+                if sums_across_sources(kind)
+                    || kind == KeywordKind::SpellDamage
+                    || !has_keyword(&keywords, kind)
+                {
+                    keywords.push(keyword.clone());
+                }
+            }
+            ModifierKind::UnitsStats {
+                attack: more_attack,
+                health: more_health,
+                tags,
+                from_spell,
+            } if lent(from_spell)
+                && tags.as_ref().is_none_or(|wanted| {
+                    let held = tags_of(state, card);
+                    wanted.iter().any(|tag| held.contains(tag))
+                }) =>
+            {
+                attack += more_attack;
+                health += more_health;
+            }
+            _ => {}
+        }
+    }
+    let stats = stats_with_buffs(state, card);
+    let (base_attack, base_health) = set.map_or((stats.attack, stats.max_health), |set| (set, set));
+    let landing = face_worth(base_attack + attack, base_health + health, &keywords, w);
+    (landing - face_worth(stats.attack, stats.max_health, &own, w)) * landing_share(state, card, w)
 }
 
 /// R7999000, R7767006, R7319000: while `side` holds a `maxManaUpkeep` modifier, the crystals its next
@@ -2541,6 +2683,10 @@ fn material(
     let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
     if w.lasting_player_mods_read {
         value += lasting_mods_worth(state, side, player == seat, w, turns);
+        // R9091000, R185: never the enemy's, whose hand is hidden.
+        if player == seat {
+            value += lent_hand_worth(state, side, w);
+        }
     }
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
