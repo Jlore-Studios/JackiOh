@@ -41710,6 +41710,13 @@
     "9180": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T21:23:06Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the rule holds: about 20 files, all in crates/cards and spec/, with no engine rules, AI, cross-crate design or migration, and #8905 is a merged precedent for the same steps"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
