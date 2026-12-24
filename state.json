@@ -41071,6 +41071,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9170": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-24T17:15:10Z",
+      "issue": 9124,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
