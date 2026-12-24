@@ -64716,6 +64716,10 @@
       "9098": {
         "at": "2026-12-24T11:16:32Z",
         "why": "Confirmed: a failed track stops at music.ts:479 and only a new track or a turn change clears it (:697, :707); the menus have neither. Build the online, focus and settings retries first; keep timed tries few, for failed downloads only, and keep music.test.ts:429 (no retry at idle) as is."
+      },
+      "9099": {
+        "at": "2026-12-24T11:16:34Z",
+        "why": "Confirmed: SharedTab reads once per mount (TogetherPanels.tsx:272, null interval) and returns quietly when the match is missing (:285), while Open and Watch only change the query. Keep it to one extra read per missing match; the test that an unheld match opens nothing must stay green."
       }
     },
     "auto_approved": [
