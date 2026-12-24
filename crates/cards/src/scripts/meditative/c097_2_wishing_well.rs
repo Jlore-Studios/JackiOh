@@ -2,7 +2,7 @@
 //! Activate (R384), once a turn, the turn it arrives included. One `rng.chance`, the Radiant face's
 //! Lucky 1 and its controller's Luck (R987) rolling it again and keeping a success (§6.1); a success
 //! adds a random non-token card of every set (R380), Radiant, hidden in hand (R97), burned by a full
-//! hand (§2.4).
+//! hand (§2.4). A failed wish is an Unlucky outcome (R8907000).
 
 use jackioh_engine::prelude::*;
 
@@ -47,7 +47,7 @@ fn wish(read_lucky: LuckyOf) -> ActivationDecl {
             if ctx.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b) {
                 vec![add_random_from_catalog(json_as(json!({ "radiant": true })))]
             } else {
-                vec![]
+                vec![note_failed_roll()]
             }
         }),
     }

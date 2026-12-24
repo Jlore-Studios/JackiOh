@@ -11,11 +11,13 @@ import {
 } from "@jackioh/engine/config";
 import { opponentOf, type CardDef, type CardDefs, type PlayerId, type PlayerView, type SandboxOp, type SpawnZone } from "@jackioh/shared";
 
+import { readerName } from "../cards/chinese.ts";
 import { CardFace } from "../cards/index.ts";
 import { faceModelIn } from "../game/faces.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { zonePlace } from "../game/placeWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { SANDBOX_RESULTS_MAX } from "./config.ts";
 import { searchCards, spawnableDefs, visibleCards, type VisibleCard } from "./sandbox.ts";
 import { practiceTestid } from "./testids.ts";
 
@@ -57,7 +59,8 @@ function wheres(view: PlayerView, seat: Seat): Where[] {
 }
 
 function nameOf(defs: CardDefs | null, view: PlayerView, defId: string): string {
-  return defs?.[defId]?.name ?? view.defs?.[defId]?.name ?? defId;
+  const def = defs?.[defId] ?? view.defs?.[defId];
+  return def === undefined ? defId : readerName(def);
 }
 
 function whole(text: string): number | null {
@@ -84,7 +87,7 @@ function ResultCard({ def, radiant, picked, onPick }: { def: CardDef; radiant: b
         className="sandbox-panel__pick"
         data-testid={practiceTestid.sandboxResult(def.id)}
         aria-pressed={picked}
-        aria-label={def.name}
+        aria-label={readerName(def)}
         onClick={onPick}
       >
         <CardFace face={face} layout="compact" lazyArt />
@@ -94,6 +97,8 @@ function ResultCard({ def, radiant, picked, onPick }: { def: CardDef; radiant: b
 }
 
 export function SandboxPanel({ view, defs, held, onHold, onTool }: SandboxPanelProps): ReactElement {
+  // R711000: a switch of language redraws the names and searches again.
+  const locale = useLocale();
   const baseId = useId();
   const [open, setOpen] = useState(true);
   const [query, setQuery] = useState("");
@@ -112,7 +117,7 @@ export function SandboxPanel({ view, defs, held, onHold, onTool }: SandboxPanelP
   const [target, setTarget] = useState("");
 
   const pool = useMemo(() => (defs === null ? [] : spawnableDefs(defs)), [defs]);
-  const results = useMemo(() => searchCards(pool, query), [pool, query]);
+  const results = useMemo(() => searchCards(pool, query, SANDBOX_RESULTS_MAX, locale), [pool, query, locale]);
   const places = wheres(view, spawnSeat);
   const place = places.find((option) => option.value === where) ?? places[0];
   const cards = visibleCards(view);

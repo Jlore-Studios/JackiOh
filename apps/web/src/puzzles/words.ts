@@ -1,6 +1,7 @@
 // What the Puzzles screens call a tier and a goal. Presentation only (rule 7): the engine's judge decides (R8352004).
 
 import { formatNumber, t } from "../i18n/i18n.ts";
+import type { RushKind } from "../net/puzzles.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
 import type { PuzzleTier } from "../wire/generated/PuzzleTier.ts";
 
@@ -33,4 +34,8 @@ export function goalLine(goal: PuzzleGoal): string {
     case "survive":
       return `${t("Survive the enemy's next turn.")} ${t("It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them.")}`;
   }
+}
+
+export function rushName(rush: RushKind): string {
+  return rush === "mixed" ? t("Mixed") : tierName(rush);
 }

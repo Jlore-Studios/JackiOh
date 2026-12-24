@@ -327,7 +327,7 @@ describe("#1309 the Jlore shop", () => {
     await setLocale("zh-CN");
     shopServer({
       wallet: { status: 200, body: { jlore: 250 } },
-      buy: refusal(409, "conflict", "not enough Jlore for a card pack"),
+      buy: refusal(409, "conflict", "the inventory refused a bought pack"),
     });
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
@@ -336,7 +336,7 @@ describe("#1309 the Jlore shop", () => {
     fireEvent.click(screen.getByTestId(T.buy("Core")));
     fireEvent.click(screen.getByTestId(T.confirm));
 
-    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("not enough Jlore for a card pack");
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("the inventory refused a bought pack");
   });
 
   it("#5819 confirming a buy moves the wallet and the count from the answer, and tells the page", async () => {

@@ -12,6 +12,7 @@ import { attempt, messageOf } from "../net/errors.ts";
 import {
   acceptFriendRequest,
   cancelChallenge,
+  cancelRushChallenge,
   cancelFriendRequest,
   declineFriendRequest,
   getRecentOpponents,
@@ -20,6 +21,7 @@ import {
   sendFriendRequest,
   unblockPlayer,
   type Challenge,
+  type RushChallenge,
   type FriendsList,
   type RecentOpponent,
   type SharedReplay,
@@ -41,10 +43,13 @@ function when(iso: string): string {
 export function RequestsTab({
   list,
   challenges,
+  rush,
   actions,
 }: {
   list: FriendsList | null;
   challenges: readonly Challenge[];
+  /** R8361002: the Rush battle challenges the player sent. */
+  rush: readonly RushChallenge[];
   actions: FriendActions;
 }): ReactElement {
   useLocale();
@@ -53,7 +58,7 @@ export function RequestsTab({
   const outgoing = Array.isArray(list?.outgoing) ? list.outgoing : [];
   return (
     <section className="lobby-card together-panel" aria-label={t("Friend requests")}>
-      {list !== null && incoming.length === 0 && outgoing.length === 0 && challenges.length === 0 ? (
+      {list !== null && incoming.length === 0 && outgoing.length === 0 && challenges.length === 0 && rush.length === 0 ? (
         <EmptyState text={t("No requests. Friend requests and the challenges you send are listed here.")} testId={togetherTestid.noRequests} />
       ) : null}
       {incoming.length === 0 && outgoing.length === 0 ? null : (
@@ -92,7 +97,7 @@ export function RequestsTab({
           ))}
         </ul>
       )}
-      {challenges.length === 0 ? null : (
+      {challenges.length === 0 && rush.length === 0 ? null : (
         <>
           <h2 className="together-group__heading">{t("Your challenges")}</h2>
           <p className="lobby-note">{t("You will be taken to the game as soon as your friend joins.")}</p>
@@ -118,6 +123,25 @@ export function RequestsTab({
                     disabled={busy}
                     onClick={() => {
                       act(() => cancelChallenge(challenge.challengeId), reloadSocial);
+                    }}
+                  >
+                    {t("Cancel")}
+                  </button>
+                </span>
+              </li>
+            ))}
+            {rush.map((challenge) => (
+              <li key={challenge.challengeId} className="together-row" data-testid={togetherTestid.outgoingRush} data-challenge-id={challenge.challengeId}>
+                <span className="together-row__who">
+                  <Named text={t("Rush battle against {name}")} name={challenge.to.username} />
+                </span>
+                <span className="together-row__actions">
+                  <button
+                    type="button"
+                    data-testid={togetherTestid.cancelRush}
+                    disabled={busy}
+                    onClick={() => {
+                      act(() => cancelRushChallenge(challenge.challengeId), reloadSocial);
                     }}
                   >
                     {t("Cancel")}

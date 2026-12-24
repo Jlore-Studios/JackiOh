@@ -15,6 +15,8 @@ import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectLoadFailed } from "../test/failed.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { fakeWorkers } from "../test/fakeWorker.ts";
+import { must } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import SeriesRoute, { endReasonWords, seriesTestid } from "./series.tsx";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
@@ -418,6 +420,34 @@ describe("the series screen", () => {
       expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(3);
     } finally {
       resetVisibility();
+      vi.useRealTimers();
+    }
+  });
+
+  it("R8986000 the series pick reads on the worker's ticks while the page's timers are held", async () => {
+    // The page's interval is faked and never advanced: a long-hidden tab's, as good as stopped.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const made = fakeWorkers();
+    try {
+      await renderSeries();
+      expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(1);
+      const worker = must(made[0], "the pick's worker");
+      expect([...worker.waits().values()]).toEqual([SERIES_POLL_SECONDS * MS_PER_SECOND]);
+
+      setVisibility("hidden");
+      for (let reads = 2; reads <= 4; reads += 1) {
+        worker.tick();
+        await settle({ ticks: 5 });
+        expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(reads);
+      }
+
+      cleanup();
+      expect(worker.terminated, "no wait, no worker").toBe(true);
+      expect(made).toHaveLength(1);
+    } finally {
+      cleanup();
+      resetVisibility();
+      vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });

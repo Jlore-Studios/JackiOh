@@ -156,7 +156,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
           </section>
         );
       case "requests":
-        return <RequestsTab list={list} challenges={social.outgoing} actions={actions} />;
+        return <RequestsTab list={list} challenges={social.outgoing} rush={social.rush.outgoing} actions={actions} />;
       case "recent":
         return <RecentTab onAdded={reloadFriends} />;
       case "blocked":

@@ -156,6 +156,18 @@ export function pageWake(handler: () => void): () => void {
 }
 
 /**
+ * R8942000: calls `handler` when the network comes back (`online`), and not when a tab turns visible.
+ * Unlike `pageWake`, the event says why, so a client may cut a waiting retry short on it.
+ */
+function onNetworkBack(handler: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  window.addEventListener("online", handler);
+  return () => {
+    window.removeEventListener("online", handler);
+  };
+}
+
+/**
  * R3205000: runs `read` every `everyMs`, except that a tick while the tab is hidden sends nothing. When
  * the tab shows again (or the network comes back, as `pageWake` has it) it reads once at once and the
  * pace starts over, so the next read is a full period later. R4691001: a tick while the tab is idle
@@ -266,6 +278,8 @@ export type WakeProbeOptions<S extends WakeProbeTarget> = {
   monotonic?: () => number;
   now?: () => number;
   wake?: (handler: () => void) => () => void;
+  /** R8942000: what the client does when the network comes back, run after the probe's own wake. */
+  networkBack?: () => void;
 };
 
 export type WakeProbe = {
@@ -292,12 +306,14 @@ export function createWakeProbe<S extends WakeProbeTarget>(options: WakeProbeOpt
     monotonic = defaultMonotonic,
     now = () => Date.now(),
     wake = pageWake,
+    networkBack,
   } = options;
 
   let heardAt = 0;
   let heardWall = 0;
   let probe: unknown = null;
   let unwake: (() => void) | null = null;
+  let unwatchNetwork: (() => void) | null = null;
 
   function hear(): void {
     heardAt = monotonic();
@@ -336,12 +352,16 @@ export function createWakeProbe<S extends WakeProbeTarget>(options: WakeProbeOpt
 
   function listen(): void {
     unwake ??= wake(onWake);
+    // R8942000: added after `wake`, so for one `online` event `onWake` has already had its say.
+    if (networkBack !== undefined) unwatchNetwork ??= onNetworkBack(networkBack);
   }
 
   function dispose(): void {
     cancel();
     unwake?.();
     unwake = null;
+    unwatchNetwork?.();
+    unwatchNetwork = null;
   }
 
   return { hear, cancel, listen, onWake, dispose };
@@ -358,11 +378,18 @@ export type Backoff = {
   cancel: () => void;
   /** Starts the steps over, as a socket that delivered a view does (R4250000). */
   reset: () => void;
+  /** R8942000: if a step waits, drops it, starts the steps over and calls `open` now; else nothing. */
+  retryNow: () => void;
 };
 
 export function createBackoff(open: () => void, disabled: () => boolean, timers: Timers, random: () => number): Backoff {
   let retry = 0;
   let pending: unknown = null;
+  const cancel = (): void => {
+    if (pending === null) return;
+    timers.clearTimeout(pending);
+    pending = null;
+  };
   return {
     schedule: () => {
       if (disabled() || pending !== null) return;
@@ -374,13 +401,15 @@ export function createBackoff(open: () => void, disabled: () => boolean, timers:
         open();
       }, delay);
     },
-    cancel: () => {
-      if (pending === null) return;
-      timers.clearTimeout(pending);
-      pending = null;
-    },
+    cancel,
     reset: () => {
       retry = 0;
+    },
+    retryNow: () => {
+      if (pending === null) return;
+      cancel();
+      retry = 0;
+      open();
     },
   };
 }
@@ -902,6 +931,9 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     timers,
     monotonic,
     wake,
+    // R8942000: no settled state leaves a step waiting, so this opens nothing once refused, voided,
+    // over, elsewhere or closed.
+    networkBack: backoff.retryNow,
   });
 
   function emit(): void {
@@ -920,7 +952,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         awaitingFirstView = false;
         // R4250000: only a delivered view proves the server answered, so only it starts the
         // backoff over; a socket refused after the upgrade climbs the steps, as one that never
-        // opened does.
+        // opened does. The device's `online` alone also starts it over (R8942000).
         if (fresh) backoff.reset();
         patch({
           view: frame.view,

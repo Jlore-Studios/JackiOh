@@ -11,6 +11,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { sendFriendRequest, type Friend, type FriendRequest, type PlayerRef } from "../net/social.ts";
 import type { ChallengeKind } from "./ChallengeDialog.tsx";
 import { FriendMenu } from "./FriendMenu.tsx";
+import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { menuItemsOf, primaryActionOf, statusLineOf } from "./friendGroups.ts";
 import { togetherTestid } from "./testids.ts";
 import { watchLink } from "./watchLink.ts";
@@ -179,7 +180,7 @@ export function FriendRow({
     onLeave?.();
     navigate(watchRoute);
   };
-  const items = menuItemsOf(friend, primary, { lobby: onLobby !== undefined, remove: onRemove !== undefined, block: onBlock !== undefined });
+  const items = menuItemsOf(friend, primary, { lobby: onLobby !== undefined, remove: onRemove !== undefined, block: onBlock !== undefined, rush: PUZZLES_OPEN });
   return (
     <li
       className="together-row"
@@ -243,6 +244,9 @@ export function FriendRow({
                   return;
                 case "daily":
                   onChallenge(opener, "daily");
+                  return;
+                case "rush":
+                  onChallenge(opener, "rush");
                   return;
                 case "lobby":
                   onLobby?.();

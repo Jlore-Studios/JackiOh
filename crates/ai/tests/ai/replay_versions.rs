@@ -6,7 +6,7 @@
 use jackioh_ai::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
 use jackioh_engine::config::REPLAY_PAGE_STEPS;
 use jackioh_engine::testkit::{
-    AI_DIFFICULTY, CardDefs, DECK_SIZE, IndexMap, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerView,
+    AI_DIFFICULTY, CardDefs, DECK_SIZE, GameState, IndexMap, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerView,
     ReplayInput, ReplayOpen, ReplayRecord, ReplayRefusal, ShippedCatalog, clear_overrides, fold, hash_state,
     register_catalog_as, register_shipped, registered_catalog, registered_win_rates, replay_open,
     replay_page, view_for,
@@ -41,6 +41,21 @@ fn patched(catalog: &CardDefs, unit: &str) -> CardDefs {
     patched
 }
 
+/// `random_decks_sized`'s deal less the `RECORD_READERS`, dropped after its shuffle: only a deal that held
+/// one changes.
+fn decks_without_record_readers(seed: &str, sizes: (i32, i32)) -> (Vec<String>, Vec<String>) {
+    let spare = RECORD_READERS.len() as i32;
+    let mut dealt = random_decks_sized(seed, (sizes.0 + sizes.1 + spare, 0)).0;
+    dealt.retain(|id| !RECORD_READERS.contains(&id.as_str()));
+    dealt.truncate((sizes.0 + sizes.1) as usize);
+    let second = dealt.split_off(sizes.0 as usize);
+    (dealt, second)
+}
+
+fn views(state: &GameState) -> [PlayerView; 2] {
+    PLAYER_IDS.map(|seat| view_for(state, seat))
+}
+
 #[test]
 fn r767000_a_practice_game_on_version_n_replays_step_for_step_after_a_patch_to_n_plus_1() {
     register_cards();
@@ -49,22 +64,33 @@ fn r767000_a_practice_game_on_version_n_replays_step_for_step_after_a_patch_to_n
     let mut proved = 0;
     for n in 1..=SEEDS_TRIED {
         let seed = format!("replay-versions-{n}");
-        let decks = random_decks_sized(&seed, (medium.deck_size, DECK_SIZE));
+        let decks = decks_without_record_readers(&seed, (medium.deck_size, DECK_SIZE));
         let handicaps = PerPlayerOpt {
             p1: Some(medium),
             p2: None,
         };
-        let record = play_match(
-            &MatchConfig {
-                seed: seed.clone(),
-                decks: decks.clone(),
-                handicaps: Some(handicaps.clone()),
-                controllers: PerPlayer::new(SeatController::Greedy, SeatController::Random),
-                max_actions: Some(120),
-                setup: MatchSetup::default(),
-            },
-            &mut MatchHooks::default(),
-        );
+        let config = MatchConfig {
+            seed: seed.clone(),
+            decks: decks.clone(),
+            handicaps: Some(handicaps.clone()),
+            controllers: PerPlayer::new(SeatController::Greedy, SeatController::Random),
+            max_actions: Some(120),
+            setup: MatchSetup::default(),
+        };
+        // Both seats' views of the dealt state and of the state after each action, taken as it is played.
+        let mut shown: Vec<[PlayerView; 2]> = Vec::new();
+        let record = {
+            let mut hooks = MatchHooks {
+                after_action: Some(Box::new(|before, after, _, _| {
+                    if shown.is_empty() {
+                        shown.push(views(before));
+                    }
+                    shown.push(views(after));
+                })),
+                ..MatchHooks::default()
+            };
+            play_match(&config, &mut hooks)
+        };
         let input = |log| ReplayInput {
             seed: seed.clone(),
             decks: decks.clone(),
@@ -72,13 +98,10 @@ fn r767000_a_practice_game_on_version_n_replays_step_for_step_after_a_patch_to_n
             handicaps: Some(handicaps.clone()),
             ..ReplayInput::default()
         };
-        let shown: Vec<[PlayerView; 2]> = (0..=record.log.len())
-            .map(|k| {
-                let folded = fold(&input(record.log[..k].to_vec()));
-                assert!(folded.errors.is_empty(), "{seed} step {k}");
-                PLAYER_IDS.map(|seat| view_for(&folded.state, seat))
-            })
-            .collect();
+        // A fold of the whole log carries every prefix's errors.
+        let whole = fold(&input(record.log.clone()));
+        assert!(whole.errors.is_empty(), "{seed}: {:?}", whole.errors);
+        assert_eq!(hash_state(&whole.state), record.hash, "{seed}");
         if record
             .played
             .p1

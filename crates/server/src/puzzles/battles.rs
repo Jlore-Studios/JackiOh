@@ -10,7 +10,7 @@
 //!   POST   /api/puzzles/battles/queue                           -> { state, battleId }              (active)
 //!   DELETE /api/puzzles/battles/queue                           -> 204                              (active)
 //!   GET    /api/puzzles/battles/:id
-//!     -> { id, kind, state, now, startsAt, deadline, you, opponent, result, rating }                (active)
+//!     -> { id, kind, state, now, startsAt, deadline, you, opponent, friendId, result, rating }      (active)
 //! ```
 //!
 //! Rows are locked players (by id), battle, runs. A run's own transaction holds its player's lock, so a battle
@@ -648,6 +648,8 @@ struct BattleAnswer {
     deadline: i64,
     you: YouAnswer,
     opponent: SideAnswer,
+    /// R8361001: the friend a friend battle is with, to challenge again; none in a rated battle, whoever is there.
+    friend_id: Option<String>,
     result: Option<&'static str>,
     /// R8359004: the caller's battle rating, whole, over a rated battle.
     rating: Option<RatingMove>,
@@ -717,6 +719,15 @@ pub async fn get_battle(app: &Arc<App>, req: Req) -> ApiResult {
             side: side(name_of(Some(&me)), Some(Tally::of_run(mine))),
         },
         opponent,
+        friend_id: (battle.kind == BattleKind::Friend)
+            .then(|| {
+                battle
+                    .players()
+                    .into_iter()
+                    .find(|player| **player != me)
+                    .cloned()
+            })
+            .flatten(),
         result,
         rating: if is_a { battle.a_move } else { battle.b_move }.map(|(before, after)| RatingMove {
             before: whole(before),
