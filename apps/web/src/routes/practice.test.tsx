@@ -780,13 +780,13 @@ describe("the deck hint says why no saved deck is offered, and never tells a sig
       loadDecks: vi.fn(() => Promise.reject(new Error("503"))),
     });
     await settle({ ticks: 10 });
-    expect(hint()).toMatch(/could not be loaded/);
+    expect(hint()).toMatch(/didn't load/);
     expect(hint()).not.toMatch(/sign in/i);
     cleanup();
 
     renderRoute(routeHost(), { account: { kind: "error", message: "offline" } });
     await settle({ ticks: 10 });
-    expect(hint()).toMatch(/could not be loaded/);
+    expect(hint()).toMatch(/didn't load/);
   });
 
   it("#1691 saved decks that failed offer Try again, which lists them", async () => {
@@ -796,7 +796,7 @@ describe("the deck hint says why no saved deck is offered, and never tells a sig
       .mockResolvedValue(decksResponse(SAVED));
     renderRoute(routeHost(), { account: readyAccount("active"), loadDecks });
     await settle({ ticks: 10 });
-    expect(hint()).toMatch(/could not be loaded/);
+    expect(hint()).toMatch(/didn't load/);
     expect(screen.getByTestId(practiceTestid.savedRetry)).toBeEnabled();
 
     fireEvent.click(screen.getByTestId(practiceTestid.savedRetry));
@@ -823,7 +823,7 @@ describe("the deck hint says why no saved deck is offered, and never tells a sig
     const retry = vi.fn();
     renderRoute(routeHost(), { account: { kind: "error", message: "offline", retry } });
     await settle({ ticks: 10 });
-    expect(hint()).toMatch(/could not be loaded/);
+    expect(hint()).toMatch(/didn't load/);
     fireEvent.click(screen.getByTestId(practiceTestid.savedRetry));
     expect(retry).toHaveBeenCalledTimes(1);
     cleanup();
@@ -941,7 +941,7 @@ describe("the setup previews the chosen deck", () => {
     await settle({ ticks: 10 });
     fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
     expect(preview()).toHaveTextContent("Blitz");
-    expect(preview()).toHaveTextContent(/card list could not be loaded/);
+    expect(preview()).toHaveTextContent(/card list didn't load/);
     expect(previewedIds()).toEqual([]);
 
     fireEvent.click(screen.getByTestId(T.start));
@@ -954,7 +954,7 @@ describe("the setup previews the chosen deck", () => {
     renderRoute(routeHost(options));
     await settle({ ticks: 10 });
     fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
-    expect(preview()).toHaveTextContent(/card list could not be loaded/);
+    expect(preview()).toHaveTextContent(/card list didn't load/);
     expect(previewedIds()).toEqual([]);
 
     options.catalog = "answer";
@@ -2215,7 +2215,7 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
     const unkept = screen.getByTestId(T.resumeUnkept);
     expect(unkept).toHaveAttribute("role", "status");
-    expect(unkept).toHaveTextContent("could not keep");
+    expect(unkept).toHaveTextContent("couldn't keep");
     expect(readPracticeResumeState()).toBeNull();
 
     // In-page Resume still picks the game up from memory.
@@ -2241,7 +2241,7 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
 
     const unkept = await screen.findByTestId(T.startUnkept);
     expect(unkept).toHaveAttribute("role", "status");
-    expect(unkept).toHaveTextContent("could not keep this game");
+    expect(unkept).toHaveTextContent("couldn't keep this game");
     expect(readPracticeResumeState()).toBeNull();
     cleanup();
 
@@ -2372,7 +2372,7 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
     expect(window.location.pathname).toBe("/practice");
     expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
-    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("could not keep");
+    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("couldn't keep");
   });
 
   it("R6915000 Back from loading a resume with a failed write says so", async () => {
@@ -2393,7 +2393,7 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
 
     expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
     expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
-    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("could not keep");
+    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("couldn't keep");
     expect(readPracticeResumeState()).toBeNull();
   });
 
@@ -2575,7 +2575,7 @@ describe("R8807000 a pickup that failed without refusing the game keeps it", () 
     renderRoute(host);
     const notice = await screen.findByTestId(T.resumeUnopened);
     expect(notice).toHaveAttribute("role", "status");
-    expect(notice).toHaveTextContent("could not be opened just now. Try Resume again.");
+    expect(notice).toHaveTextContent("couldn't be opened just now. Try Resume again.");
     expect(screen.getByTestId(T.setup)).toBeInTheDocument();
     expect(screen.getByTestId(T.resumeBanner)).toHaveAttribute("data-difficulty", "medium");
     expect(screen.queryByTestId(T.resumeLost)).toBeNull();

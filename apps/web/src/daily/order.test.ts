@@ -105,8 +105,8 @@ describe("#3727 the time left", () => {
     const { MS_PER_DAY, MS_PER_HOUR } = dailyConstants();
     expect(timeLeftText(MS_PER_DAY + 4 * MS_PER_HOUR + 1)).toBe("1 d 4 h left");
     expect(timeLeftText(13 * MS_PER_DAY)).toBe("13 d 0 h left");
-    expect(timeLeftText(5 * MS_PER_HOUR + MS_PER_HOUR - 1)).toBe("5h left");
-    expect(timeLeftText(MS_PER_HOUR)).toBe("1h left");
+    expect(timeLeftText(5 * MS_PER_HOUR + MS_PER_HOUR - 1)).toBe("5 h left");
+    expect(timeLeftText(MS_PER_HOUR)).toBe("1 h left");
     expect(timeLeftText(MS_PER_HOUR - 1)).toBe("Under 1 h left");
     expect(timeLeftText(0)).toBe("Out of time");
     expect(timeLeftText(-MS_PER_HOUR)).toBe("Out of time");

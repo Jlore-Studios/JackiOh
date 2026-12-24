@@ -43,7 +43,7 @@ function drawsOf(full: string): number {
 }
 
 const lost = (n: number): GameEvent => ({ type: "healthLost", player: "p1", amount: n });
-const said = (n: number): string => `You lost ${String(n)} health`;
+const said = (n: number): string => `You lost ${String(n)} Health`;
 
 describe("#8219 the log's mounted rows keep their identity", () => {
   it("#8219 focusing and blurring a log line redraws no unchanged row", () => {

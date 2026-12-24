@@ -131,7 +131,7 @@ const CONTENT: RunContent = {
       id: "test-event",
       text: "A stranger offers a deal.",
       options: [
-        { text: "Lose 5 max HP for 5 Coins", maxHp: -5, coins: 5, tickets: 0, card: false, artifact: false },
+        { text: "Lose 5 max Health for 5 Coins", maxHp: -5, coins: 5, tickets: 0, card: false, artifact: false },
         { text: "Walk away", maxHp: 0, coins: 0, tickets: 0, card: false, artifact: false },
       ],
     },
@@ -265,7 +265,7 @@ afterEach(() => {
 
 /** B30: HP (the run's max), Coins, Tickets, the deck, the relic held and the score, on every screen. */
 function expectHud(coins = "11", tickets = "3"): void {
-  expect(screen.getByTestId(dungeonMapTestid.hp)).toHaveTextContent("HP: 20");
+  expect(screen.getByTestId(dungeonMapTestid.hp)).toHaveTextContent("Health: 20");
   expect(screen.getByTestId(dungeonMapTestid.coins)).toHaveTextContent(coins);
   expect(screen.getByTestId(dungeonMapTestid.tickets)).toHaveTextContent(tickets);
   expect(screen.getByTestId(dungeonMapTestid.deckSize)).toHaveTextContent("3");
@@ -1178,7 +1178,7 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "event", id: "test-event" }));
     render(<RunScreen dungeon={dungeon} />);
     expect(screen.getByTestId(dungeonMapTestid.event)).toHaveTextContent("A stranger offers a deal.");
-    expect(screen.getByTestId(dungeonMapTestid.eventOption(0))).toHaveTextContent("Lose 5 max HP for 5 Coins");
+    expect(screen.getByTestId(dungeonMapTestid.eventOption(0))).toHaveTextContent("Lose 5 max Health for 5 Coins");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.eventOption(0)));
     expect(act).toHaveBeenCalledWith({ type: "choose", index: 0 });
     expectHud();

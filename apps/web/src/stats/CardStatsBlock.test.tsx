@@ -434,7 +434,7 @@ describe("R6823000 AI competence", () => {
     expect(competence.percent).toBe(100 - competence.levelPenalty - competence.sweepPenalty);
     expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent(`${competence.percent}%`);
     const title = screen.getByText("AI competence").getAttribute("title") ?? "";
-    expect(title).toContain("100% for a plain unit");
+    expect(title).toContain("100% for a plain Unit");
     expect(title).toContain(`Script: ${complexityWords(competence.level)}, −${competence.levelPenalty}.`);
     expect(title).toContain(`, −${competence.sweepPenalty}.`);
   });
@@ -514,7 +514,7 @@ describe("#7841 a tap on either label opens its hover title", () => {
     expect(screen.getByText("Loading statistics…")).toBeInTheDocument();
     const loadingLabel = screen.getByText("AI competence");
     const loadingTitle = loadingLabel.getAttribute("title") ?? "";
-    expect(loadingTitle).toContain("100% for a plain unit");
+    expect(loadingTitle).toContain("100% for a plain Unit");
     fireEvent.click(loadingLabel);
     expect(screen.getByTestId(BADGE_BUBBLE_TESTID).textContent).toBe(loadingTitle);
 

@@ -314,7 +314,7 @@ describe("#3727 a daily game's board", () => {
     );
     render(<DailyBoard matchId="g-1" />);
     const clock = await screen.findByTestId(dailyTestid.clock, undefined, SLOW);
-    expect(clock).toHaveTextContent("Their move · 2h left");
+    expect(clock).toHaveTextContent("Their move · 2 h left");
     expect(clock).toHaveAttribute("data-holder", "opponent");
     expect(clock).toHaveAttribute("data-urgent", "true");
   });

@@ -2027,7 +2027,7 @@ fn apply(
                 .ok_or("no such event")?;
             let option = def.options.get(*index).ok_or("no such option")?;
             if run_max_hp(state, content) + option.max_hp < 1 {
-                return Err("not enough max HP".into());
+                return Err("not enough max Health".into());
             }
             if state.coins + option.coins < 0 || state.tickets + option.tickets < 0 {
                 return Err("not enough to pay".into());

@@ -530,7 +530,7 @@
     "n": 5
    },
    "starter": true,
-   "text": "+5 max HP for each level."
+   "text": "+5 max Health for each level."
   },
   {
    "id": "temp-wide-net",
@@ -644,7 +644,7 @@
     "type": "maxHp",
     "n": 10
    },
-   "text": "+10 max HP."
+   "text": "+10 max Health."
   },
   {
    "id": "temp-blessing-greed",
@@ -680,7 +680,7 @@
      "card": true
     },
     {
-     "text": "Lose 5 max HP for 50 Coins",
+     "text": "Lose 5 max Health for 50 Coins",
      "maxHp": -5,
      "coins": 50
     },
@@ -694,7 +694,7 @@
    "text": "A dusty altar hums. (Placeholder story.)",
    "options": [
     {
-     "text": "Bleed on it (8 max HP) for an artifact",
+     "text": "Bleed on it (8 max Health) for an artifact",
      "maxHp": -8,
      "artifact": true
     },

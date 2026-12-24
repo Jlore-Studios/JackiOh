@@ -105,7 +105,7 @@ describe("R1303000 the practice result offers Try again beside a claim that neve
   it("R1303000 the unreachable line has a Try again that calls the handler", () => {
     const onRetry = vi.fn();
     renderEarning({ kind: "unreachable" }, onRetry);
-    expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveTextContent(/^The server could not check this game\.$/);
+    expect(screen.getByTestId(practiceTestid.resultEarning)).toHaveTextContent(/^The server couldn't check this game\.$/);
     const button = screen.getByTestId(practiceTestid.resultEarningRetry);
     expect(button).toHaveTextContent("Try again");
     fireEvent.click(button);

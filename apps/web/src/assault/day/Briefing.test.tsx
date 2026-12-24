@@ -94,13 +94,13 @@ it("R4582002 each boost shows its name, stacks and effect line, the new one stil
   render(<Briefing content={CONTENT} level={twoBoosts()} onFight={() => undefined} onAbandon={() => undefined} />);
 
   const armor = boostRow(/Hardened Shell/);
-  expect(armor).toHaveTextContent("Hardened Shell × 1");
+  expect(armor).toHaveTextContent("1 × Hardened Shell");
   expect(within(armor).getByText("Its hero starts with Armor.")).toBeInTheDocument();
   expect(armor).toHaveAttribute("data-new", "true");
   expect(armor).toHaveTextContent("New this level");
 
   const draw = boostRow(/Parallel Inference/);
-  expect(draw).toHaveTextContent("Parallel Inference × 2");
+  expect(draw).toHaveTextContent("2 × Parallel Inference");
   expect(within(draw).getByText("An extra draw each turn.")).toBeInTheDocument();
   expect(draw).not.toHaveAttribute("data-new");
   expect(draw).not.toHaveTextContent("New this level");

@@ -1196,7 +1196,7 @@ describe("the run's refusals, in both languages", () => {
       runState({ phase: { phase: "event", id: EVENT_ID } }),
       withEvent({ coins: 0, maxHp: -1000 }),
     );
-    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough max HP");
+    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough max Health");
     await setLocale("zh-CN");
     const zh = said(dungeon, { type: "choose", index: 0 });
     expect(zh).toMatch(HAN);

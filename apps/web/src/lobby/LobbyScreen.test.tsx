@@ -1176,7 +1176,7 @@ describe("R5801000 the invite panel's friends read", () => {
     show();
     const failed = expectLoadFailed(await screen.findByTestId(lobbyTestid.friendsRetry, undefined, SLOW), "Your friends didn't load.");
     expect(failed).toHaveTextContent("The friends are out of reach.");
-    expect(screen.queryByText(/Add friends on Play together/)).toBeNull();
+    expect(screen.queryByText(/Add friends on the Friends page/)).toBeNull();
     fireEvent.click(screen.getByTestId(lobbyTestid.friendsRetry));
     await waitFor(() => {
       expect(screen.getByText("Cy#3")).toBeInTheDocument();
@@ -1217,7 +1217,7 @@ describe("R5801000 the invite panel's friends read", () => {
   it("R5801000 a successful read with no friends still shows the Add friends note", async () => {
     serve(OPEN);
     show();
-    expect(await screen.findByText(/Add friends on Play together/, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText(/Add friends on the Friends page/, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId(lobbyTestid.friendsRetry)).toBeNull();
   });
 });

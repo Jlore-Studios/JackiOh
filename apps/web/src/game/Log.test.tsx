@@ -411,7 +411,7 @@ describe("R745 the log keeps the whole game, not only the view's window", () => 
   const lost = (n: number): GameEvent => ({ type: "healthLost", player: "p1", amount: n });
   const game = (count: number): GameEvent[] => Array.from({ length: count }, (_, i) => lost(i + 1));
   const windowOf = (events: readonly GameEvent[], end: number): GameEvent[] => events.slice(Math.max(0, end - WINDOW), end);
-  const said = (n: number): string => `You lost ${String(n)} health`;
+  const said = (n: number): string => `You lost ${String(n)} Health`;
   const saidRange = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => said(from + i));
   const lines = (): string[] => [...screen.getByTestId(testid.log).querySelectorAll(".log-line")].map((li) => li.textContent ?? "");
 
@@ -887,7 +887,7 @@ describe("#2252 a play names what it aimed at, and a hit off combat what dealt i
 
 describe("#4140 the log speaks its newest line to screen readers", () => {
   const lost = (n: number): GameEvent => ({ type: "healthLost", player: "p1", amount: n });
-  const said = (n: number): string => `You lost ${String(n)} health`;
+  const said = (n: number): string => `You lost ${String(n)} Health`;
   const announcer = (): HTMLElement => screen.getByTestId(testid.logLive);
 
   it("#4140 a mount with history says nothing", () => {
@@ -983,7 +983,7 @@ describe("#4614 a windowed log mounts only the rows near the viewport", () => {
   const nameOf = (defId: string): string => CATALOG[defId]?.name ?? defId;
 
   const lost = (n: number): GameEvent => ({ type: "healthLost", player: "p1", amount: n });
-  const said = (n: number): string => `You lost ${String(n)} health`;
+  const said = (n: number): string => `You lost ${String(n)} Health`;
   /** The engine's `VIEW_EVENT_LIMIT`: how many of the newest events a view carries (R168). */
   const WINDOW = 32;
   const game = (count: number): GameEvent[] => Array.from({ length: count }, (_, i) => lost(i + 1));

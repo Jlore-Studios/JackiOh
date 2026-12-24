@@ -86,7 +86,7 @@ pub const RUN_PRESET_DECKS: [(&str, &str, &str, [&str; RUN_STARTER_SIZE]); 3] = 
     (
         "first-charge",
         "First Charge",
-        "Cheap units that hit fast and hit hard.",
+        "Cheap Units that hit fast and hit hard.",
         [
             "traininggrounds-001",
             "traininggrounds-002",

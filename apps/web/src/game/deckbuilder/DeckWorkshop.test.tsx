@@ -639,7 +639,7 @@ describe("the deck list marks each card that keeps the deck from being queued", 
     expect(screen.getByTestId(deckCardId(TOKEN_ID))).toHaveAttribute("data-issue", "L3");
     const verdict = screen.getByTestId(DECK_VERDICT);
     expect(within(verdict).queryAllByTestId(loadoutErrorId("L5"))).toHaveLength(0);
-    expect(verdict).toHaveTextContent("Your collection couldn");
+    expect(verdict).toHaveTextContent("Your collection didn");
   });
 });
 

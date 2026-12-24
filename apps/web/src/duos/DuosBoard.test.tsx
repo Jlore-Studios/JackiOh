@@ -501,7 +501,7 @@ describe("B63 the portal", () => {
     try {
       renderDuosBoard();
       const own = screen.getAllByTestId(ID.ownHp)[0];
-      expect(own).toHaveAttribute("aria-label", `You: ${arabicDigits(OWN_HP)} health`);
+      expect(own).toHaveAttribute("aria-label", `You: ${arabicDigits(OWN_HP)} Health`);
       expect(own).toHaveAttribute("data-value", String(OWN_HP));
       expect(own?.querySelector(".duos-life__value")?.textContent).toBe(arabicDigits(OWN_HP));
       const pool = screen.getAllByTestId(ID.pool)[0];
@@ -511,7 +511,7 @@ describe("B63 the portal", () => {
       expect(pool?.querySelector(".duos-life__value")?.textContent).toBe(`${arabicDigits(TEAM_POOL)}/${arabicDigits(POOL_CAP)}`);
 
       const strip = screen.getByTestId(ID.teammateStrip);
-      expect(strip.querySelector(".duos-teammate__hp")?.textContent).toBe(`${arabicDigits(TEAMMATE_HP)} health`);
+      expect(strip.querySelector(".duos-teammate__hp")?.textContent).toBe(`${arabicDigits(TEAMMATE_HP)} Health`);
       expect(strip.querySelector(".duos-teammate__mana")?.textContent).toBe(`${arabicDigits(TEAMMATE_MANA)}/${arabicDigits(6)} mana`);
       expect(strip.querySelector(".duos-teammate__hand")?.textContent).toBe(`${arabicDigits(TEAMMATE_HAND)} cards in hand`);
       expect(strip).toHaveAttribute("data-hand", String(TEAMMATE_HAND));

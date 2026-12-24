@@ -794,7 +794,7 @@ describe("R2649000 the game's own mechanics", () => {
     ["ironWall", "armorAbsorbed", "Iron wall", 21, (n) => `shrugged off ${String(n)} damage`, "armor", "you"],
     ["punchingBag", "damageTaken", "Punching bag", 44, (n) => `took ${String(n)} damage`, "hit", "you"],
     ["doubleTap", "doubleAttacks", "Double tap", 5, (n) => `attacked twice in a turn ${String(n)}×`, "windfury", "you"],
-    ["vampire", "lifesteal", "Vampire", 17, (n) => `drained ${String(n)} health`, "heal", "you"],
+    ["vampire", "lifesteal", "Vampire", 17, (n) => `drained ${String(n)} Health`, "heal", "you"],
     ["martyr", "sacrificed", "Martyr", 4, (n) => `gave itself up ${String(n)}×`, "doom", "you"],
     ["coldSnap", "froze", "Cold snap", 6, (n) => (n === 1 ? "froze 1 enemy" : `froze ${String(n)} enemies`), "lunge", "you"],
     ["brainFreeze", "frozen", "Brain freeze", 5, (n) => `frozen ${String(n)}×`, "freeze", "you"],

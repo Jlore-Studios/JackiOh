@@ -951,7 +951,7 @@ describe("R5857000 the inbox says when it is still checking, or could not check,
       shell();
       const panel = await openPanel();
       const notice = await within(panel).findByTestId(inboxTestid.unchecked, undefined, SOON);
-      expect(notice).toHaveTextContent("Could not check your daily games, your friend requests, and your shared replays.");
+      expect(notice).toHaveTextContent("Couldn't check your daily games, your friend requests, and your shared replays.");
       expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
       expect(within(panel).queryByTestId(inboxTestid.checking)).toBeNull();
       expect(panel).not.toHaveTextContent("Nothing is waiting for you.");

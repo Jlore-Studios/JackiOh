@@ -154,7 +154,7 @@ describe("#3727 the Daily screen", () => {
     expect(late).toHaveTextContent("Your move · 1 d 4 h left");
     expect(late).toHaveAttribute("data-urgent", "false");
     const soon = within(rowOf("soon")).getByTestId(dailyTestid.timeLeft);
-    expect(soon).toHaveTextContent("Your move · 1h left");
+    expect(soon).toHaveTextContent("Your move · 1 h left");
     expect(soon).toHaveAttribute("data-urgent", "true");
     expect(within(rowOf("theirs")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Their move · 2 d 0 h left");
     expect(within(rowOf("done")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Lost on time");

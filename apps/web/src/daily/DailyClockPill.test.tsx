@@ -31,7 +31,7 @@ async function advance(ms: number): Promise<void> {
   });
 }
 
-/** A minute past the hour boundary: "1h left" until one tick passes, "Under 1 h left" after. */
+/** A minute past the hour boundary: "1 h left" until one tick passes, "Under 1 h left" after. */
 function hourBoundary(): number {
   const { MS_PER_HOUR } = dailyConstants();
   return Date.now() + MS_PER_HOUR + 30_000;
@@ -42,7 +42,7 @@ describe("R3205000 the daily clock's tick", () => {
     vi.useFakeTimers();
     render(<Pill deadline={hourBoundary()} />);
     await advance(0);
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1 h left");
     await advance(DAILY_TICK_MS);
     expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · Under 1 h left");
   });
@@ -51,25 +51,25 @@ describe("R3205000 the daily clock's tick", () => {
     vi.useFakeTimers();
     render(<Pill deadline={hourBoundary()} />);
     await advance(0);
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1 h left");
     act(() => {
       setVisibility("hidden");
     });
     await advance(3 * DAILY_TICK_MS);
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1 h left");
   });
 
   it("R3205000 showing the tab draws the caught-up time at once", async () => {
     vi.useFakeTimers();
     render(<Pill deadline={hourBoundary()} />);
     await advance(0);
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1 h left");
     act(() => {
       setVisibility("hidden");
     });
     // Past the hour boundary while hidden: continuous ticking would read "Under 1 h left" by now.
     await advance(3 * DAILY_TICK_MS);
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1 h left");
     act(() => {
       setVisibility("visible");
     });
