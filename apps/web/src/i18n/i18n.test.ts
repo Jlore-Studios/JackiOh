@@ -197,7 +197,10 @@ describe("R711000 internationalisation and reader language", () => {
     );
 
     expect(t("The English text governs.")).toBe("The English text governs.");
-    expect(formatDay("2026-10-10")).toBe("2026-10-10");
+    // An English day is the browser's own medium date, of the calendar day itself (UTC).
+    const englishDay = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(Date.UTC(2026, 9, 10));
+    expect(englishDay).not.toBe("2026-10-10");
+    expect(formatDay("2026-10-10")).toBe(englishDay);
     // English writes numbers and moments as the bare toLocaleString() did: the browser's way.
     expect(formatNumber(1234)).toBe((1234).toLocaleString());
     // The clock is never grouped (the match ceiling is 7200s).
@@ -270,10 +273,12 @@ describe("R711000 internationalisation and reader language", () => {
     Object.defineProperty(Intl, "NumberFormat", { value: RecordingNumberFormat, configurable: true, writable: true });
     const RealDateTimeFormat = Intl.DateTimeFormat;
     const dateTags: Intl.LocalesArgument[] = [];
+    const dateZones: (string | undefined)[] = [];
     class RecordingDateTimeFormat extends RealDateTimeFormat {
       constructor(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
         super(locales, options);
         dateTags.push(locales);
+        dateZones.push(options?.timeZone);
       }
     }
     Object.defineProperty(Intl, "DateTimeFormat", { value: RecordingDateTimeFormat, configurable: true, writable: true });
@@ -283,6 +288,12 @@ describe("R711000 internationalisation and reader language", () => {
       formatDateTime(1900000000000);
       expect(numberTags).toEqual([undefined, undefined]);
       expect(dateTags).toEqual([undefined]);
+      // A day goes by the same rule, and in UTC so it never shifts with the reader's time zone.
+      dateTags.length = 0;
+      dateZones.length = 0;
+      formatDay("2026-10-10");
+      expect(dateTags).toEqual([undefined]);
+      expect(dateZones).toEqual(["UTC"]);
 
       numberTags.length = 0;
       dateTags.length = 0;
@@ -293,6 +304,11 @@ describe("R711000 internationalisation and reader language", () => {
       formatDateTime(1900000000000);
       expect(numberTags).toEqual(["zh-CN", "zh-CN"]);
       expect(dateTags).toEqual(["zh-CN"]);
+      dateTags.length = 0;
+      dateZones.length = 0;
+      formatDay("2026-10-10");
+      expect(dateTags).toEqual(["zh-CN"]);
+      expect(dateZones).toEqual(["UTC"]);
     } finally {
       Object.defineProperty(Intl, "NumberFormat", { value: RealNumberFormat, configurable: true, writable: true });
       Object.defineProperty(Intl, "DateTimeFormat", { value: RealDateTimeFormat, configurable: true, writable: true });
@@ -362,8 +378,10 @@ describe("R711000 internationalisation and reader language", () => {
       expect(formatDay("not a date")).toBe("not a date");
       expect(built.DateTimeFormat).toBe(1);
       resetLocaleForTests();
-      for (let i = 0; i < 10; i++) expect(formatDay("2026-10-10")).toBe("2026-10-10");
-      expect(built.DateTimeFormat).toBe(1);
+      const english = new real.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(Date.UTC(2026, 9, 10));
+      for (let i = 0; i < 10; i++) expect(formatDay("2026-10-10")).toBe(english);
+      expect(formatDay("not a date")).toBe("not a date");
+      expect(built.DateTimeFormat).toBe(2);
     } finally {
       for (const name of Object.keys(real) as Name[]) {
         Object.defineProperty(Intl, name, { value: real[name], configurable: true, writable: true });
