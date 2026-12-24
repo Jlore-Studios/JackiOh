@@ -35816,6 +35816,8 @@
       }
     },
     "9050": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T01:33:13Z",
@@ -35829,8 +35831,11 @@
         "trail": "et/release/jackioh /tmp/jackioh-head2\\nexport GIT_AUTHOR_NAME=wip GIT_AUTHOR_EMAIL=wip@example.com GIT_COMMITTER_NAME=wip GIT_COMMITTER_EMAIL=wip\u2026\n- said: All 12 replays hash the same on base and head, and all four text checks pass. Classify and the card tests are still running, so I'll look over the final diff of the edited scripts in the meantime.\n- Bash: {\"command\": \"git diff crates/cards/src/scripts/vainglorious/c096_heros_journey.rs crates/cards/src/scripts/vainglorious/c121_cull.rs crates/engine/src/subsystems/quests.rs; cat crates/cards/patches/p\u2026\n- Bash: {\"command\": \"for i in $(seq 1 27); do grep -q \\\"^classify\\\" /tmp/classify2.log && grep -q \\\"^cards\\\" /tmp/cards.log && break; sleep 10; done; tail -30 /tmp/classify2.log; tail -4 /tmp/cards.log; upti\u2026\n- said: Classify now exits 0 and names exactly the seven claimed cards. With the line counts restored, the 11 list-reader cards are gone. I'll remove my extra worktree and check what's still building.\n- Bash: {\"command\": \"git -C ../wip-9022 status --short | head -3; git worktree remove ../wip-9022 && git worktree list; ps -eo pid,etime,pcpu,args --sort=-pcpu | cut -c1-170 | head -12; nproc; free -g | sed \u2026\n- Bash: {\"command\": \"cd apps/web && (timeout 280 pnpm exec vitest run src/cards/quest.test.tsx src/i18n src/cards/textLimit.test.ts 2>&1 | tail -15); cd ../..; tail -3 /tmp/cards.log; grep -n '\\\"pretest\\\"\\\\|\u2026\n- Bash: {\"command\": \"grep -rn \\\"byEffect\\\\|QuestCount\\\\|QuestGoal\\\" apps/web/src apps/web/src/wire crates/engine/src/bin 2>/dev/null | grep -v node_modules | grep -v \\\"wasm/pkg\\\" | head; grep -n -B4 \\\"enum Q\u2026\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q \\\"^cards\\\" /tmp/cards.log && break; sleep 10; done; tail -4 /tmp/cards.log\", \"timeout\": 295000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9022\\n(cd apps/web && nohup sh -c 'pnpm exec vitest run --changed HEAD --maxWorkers=2 > /tmp/web2.log 2>&1; echo \\\"web $?\\\" >> /tmp/web2.log' >/dev/n\u2026\n- said: The engine compiles with its `ts` feature. The other suites are still going.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- clippy 0, fmt 0, classify --claims 0 (7 cards), replays same, cards vainglorious 1344 pass, wip-9022 removed. Left: /tmp/cross2.log, rq.log, acc.log, web2.l\u2026\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q \\\"^acc\\\" /tmp/acc.log 2>/dev/null && grep -q \\\"^web\\\" /tmp/web2.log && break; sleep 10; done\\ntail -3 /tmp/cross2.log; grep -h \\\"test result\\\\|^rules\\\\|F\u2026\n- said: One failure, in `writing.test.ts`, about capitals in labels. That could be mine through the new `zh-CN.json` keys, so I'll look.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9022; grep -n \\\"R3230000 no label\\\" -B45 -A25 apps/web/src/writing.test.ts | head -130; (cd apps/web && timeout 150 pnpm exec vitest run src/writing.\u2026\n- said: That failure is mine: four quest stage names aren't card names, so the guard reads them as Title Case labels. I'll check how it treats the stage names already in the dictionary.\n- Bash: {\"command\": \"grep -n \\\"strayCapitals\\\\|ALLOW\\\\|allowlist\\\" -r apps/web/src/*.ts apps/web/src/test WRITING.md docs/WRITING.md 2>/dev/null | head -20; sed -n 1,110p apps/web/src/writing.test.ts; grep -\u2026\n- Bash: {\"command\": \"grep -rln \\\"stages\\\\b\\\" apps/web/src --include=*.tsx --include=*.ts | grep -iv \\\"test\\\\|generated\\\" | head; grep -rn \\\"stage.name\\\" apps/web/src | head; git log --oneline -3 -- apps/web/\u2026\n- Bash: {\"command\": \"sed -n 285,420p apps/web/src/writing.test.ts; grep -n '\\\"Upload Resume\\\"\\\\|\\\"The Interview\\\"\\\\|\\\"The Offer\\\"\\\\|\\\"Empty the Vaults\\\"\\\\|\\\"Initiation\\\"' apps/web/src/i18n/zh-CN.json crates/\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/writing.test.ts'; t=open(p).read()\\na=' \\\"Wicked Escapade\\\",\\\\n];'\\nassert t.count(a)==1\\nt=t.replace(a,''' \\\"Wicked Escapade\\\",\\n // The Vainglorious Qu\u2026\n- Bash: {\"command\": \"for i in $(seq 1 27); do grep -q \\\"^acc\\\" /tmp/acc.log 2>/dev/null && grep -q \\\"^web\\\" /tmp/web2.log && break; sleep 10; done\\ngrep -h \\\"test result\\\\|^rules\\\\|FAILED\\\" /tmp/rq.log; tail\u2026\n- said: The guard passes now (14 of 14). I'll give the web and Rust runs a bit longer to finish.\n- Bash: {\"command\": \"echo \\\"- added 4 stage names to PROPER_NAMES in writing.test.ts (it failed without)\\\" >> .bot-notes.md\\nfor i in $(seq 1 28); do grep -q \\\"^rules\\\" /tmp/rq.log 2>/dev/null && grep -q \\\"^\u2026\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q \\\"^acc\\\" /tmp/acc.log 2>/dev/null && grep -q \\\"^web\\\" /tmp/web2.log && break; sleep 10; done\\ngrep -h \\\"test result\\\\|^rules\\\\|FAILED\\\" /tmp/rq.log; tail\u2026\n- said: All the quest rule tests pass after the last edit. Still running: the acceptance tests and the wide web run.\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q \\\"^acc\\\" /tmp/acc.log 2>/dev/null && grep -q \\\"^web\\\" /tmp/web2.log && break; sleep 10; done\\ngrep \\\"test result\\\\|FAILED\\\\|^acc\\\" /tmp/acc.log; grep -n \u2026\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q \\\"^acc\\\" /tmp/acc.log 2>/dev/null && grep -q \\\"^web\\\" /tmp/web2.log && break; sleep 10; done\\ngrep \\\"test result\\\\|FAILED\\\\|^acc\\\" /tmp/acc.log; grep -n \u2026\n- Bash: {\"command\": \"pkill -f \\\"vitest.mjs run --changed\\\"; sleep 2; grep -n \\\"\\u00d7\\\\|FAIL\\\" /tmp/web2.log\\ncd apps/web\\nF=$(grep -rlE \\\"zh-CN\\\\.json|faceView|quest|questStage|StateNotes|chinese\\\\.json\\\" s\u2026\n- Bash: {\"command\": \"uptime; for i in $(seq 1 27); do grep -q \\\"^web\\\" /tmp/web3.log && break; sleep 10; done\\ngrep \\\"\\u00d7\\\\|FAIL\\\\|Test Files\\\\|Tests \\\\|^web\\\" /tmp/web3.log\", \"timeout\": 290000}\n- Bash: {\"command\": \"for i in $(seq 1 27); do grep -q \\\"^web\\\" /tmp/web3.log && break; sleep 10; done\\ngrep \\\"\\u00d7\\\\|FAIL\\\\|Test Files\\\\|Tests \\\\|^web\\\" /tmp/web3.log; uptime\", \"timeout\": 290000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Cull and A Dance with Fate show how far their Quest has come, and a Vainglorious Quest prints its quest once\"} --> ## What changed and why Cull and A Dance with Fate count their own progress and finish their Quest by an effect. The view therefore showed\u2026"
       },
       "issue": 9022,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T05:00:06Z",
         "from_run": "51483429464",
         "gates": [
           {
@@ -35958,7 +35963,11 @@
         "source": "build",
         "until": "2026-12-24T05:28:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-24T04:58:50Z",
+      "run_id": "pending:1990f467-1798088369",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17737637410,
@@ -35976,6 +35985,9 @@
         "provider": "claude-1",
         "run": "51483429464"
       },
+      "started_at": "2026-12-24T05:00:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35989,9 +36001,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T04:53:26Z",
+    "at": "2026-12-24T05:00:06Z",
     "url": "",
-    "what": "review #9043 on claude-3"
+    "what": "review #9050 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T04:48:03Z",
