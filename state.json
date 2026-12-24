@@ -36355,6 +36355,13 @@
     "9062": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T07:33:08Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: two engine test files change, with no engine source, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
