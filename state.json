@@ -38808,6 +38808,13 @@
     "9111": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T13:10:58Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "no hard line holds: no engine rules, AI, cross-crate design or migration, and only seven files in apps/web (four puzzle components, a test host and two test files)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
