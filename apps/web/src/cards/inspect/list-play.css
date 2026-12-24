@@ -17,7 +17,7 @@
   background: linear-gradient(180deg, #166534, var(--pal-jade-900));
   color: #dcfce7;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: var(--cursor-glove-point, pointer);
 }
 

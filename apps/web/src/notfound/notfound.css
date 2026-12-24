@@ -203,7 +203,7 @@
   color: var(--tavern-gold);
   font-family: var(--font-display);
   font-size: max(var(--type-xs), 14cqw);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   line-height: 1.15;
   text-align: center;
   overflow-wrap: break-word;

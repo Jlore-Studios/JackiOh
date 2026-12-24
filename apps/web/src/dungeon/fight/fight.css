@@ -60,7 +60,7 @@
 .dungeon-fight__tier {
   color: var(--text-dim);
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   white-space: nowrap;
 }
 
@@ -123,7 +123,7 @@
 }
 
 .dungeon-fight__enemy {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .run-timer {
@@ -139,5 +139,5 @@
 
 .run-timer__value {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }

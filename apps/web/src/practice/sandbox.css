@@ -6,7 +6,7 @@
   position: fixed;
   z-index: 40;
   color: var(--text, var(--pal-parchment));
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 
 .sandbox-toggle {
@@ -19,7 +19,7 @@
   background: var(--bg-raised, #2a241c);
   cursor: var(--cursor-glove-point, pointer);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .sandbox-panel {
@@ -48,7 +48,7 @@
 
 .sandbox-panel__title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--type-lg);
 }
 
 .sandbox-panel__section {
@@ -61,7 +61,7 @@
 
 .sandbox-panel__heading {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-md);
   color: var(--text-dim, var(--pal-slate-400));
   overflow-wrap: anywhere;
 }
@@ -107,7 +107,7 @@
 .sandbox-panel__button,
 .sandbox-panel__close {
   cursor: var(--cursor-glove-point, pointer);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .sandbox-panel__button:disabled {

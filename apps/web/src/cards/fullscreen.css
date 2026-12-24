@@ -146,7 +146,7 @@
   background: var(--bg-sunken);
   color: var(--text);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: var(--cursor-glove-point, pointer);
 }
 

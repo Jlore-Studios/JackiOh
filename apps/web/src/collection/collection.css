@@ -36,7 +36,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--tavern-parchment);
   text-shadow: 0 1px 2px var(--pal-black);
   pointer-events: none;
@@ -141,7 +141,7 @@
 .tavern.app-shell .dialog.collection-cardview__panel > .dialog__title,
 .tavern.app-shell .dialog.collection-preview__panel > .dialog__title {
   margin: 0;
-  font-family: var(--tavern-serif);
+  font-family: var(--font-display);
   color: var(--tavern-gold-pale);
 }
 
@@ -155,7 +155,7 @@
 .tavern.app-shell .collection-cardview__hint,
 .tavern.app-shell .collection-preview__meta {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-md);
   color: var(--tavern-text-dim);
 }
 
@@ -207,14 +207,14 @@
 .tavern.app-shell .collection-strip__title,
 .tavern.app-shell .collection-tiles__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--type-md);
   color: var(--tavern-gold-pale);
 }
 
 .tavern.app-shell button.collection-strip__default:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
   min-height: 32px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--type-sm);
   box-shadow: none;
 }
 
@@ -247,8 +247,8 @@
   box-shadow: none;
   text-shadow: none;
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-semibold);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -307,15 +307,15 @@
 
 .tavern.app-shell .collection-strip__rarity,
 .tavern.app-shell .collection-tile__rarity {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--type-xs);
+  font-weight: var(--weight-bold);
   color: var(--collection-rarity, var(--rarity-common));
 }
 
 .tavern.app-shell .collection-strip__lock,
 .tavern.app-shell .collection-tile__lock {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--type-xs);
+  font-weight: var(--weight-bold);
   color: var(--tavern-text-dim);
 }
 
@@ -407,8 +407,8 @@
   padding: 6px;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--pal-parchment) 6%, transparent);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-semibold);
 }
 
 /* The tile's one control covers it, so the picture (a div, for the backdrop's layer) sits outside it. */
@@ -864,7 +864,7 @@
   box-shadow: none;
   font-family: inherit;
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -1053,7 +1053,7 @@
   background: var(--tavern-gold);
   color: var(--pal-wood-950);
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   pointer-events: none;
 }
 

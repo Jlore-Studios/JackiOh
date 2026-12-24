@@ -37,8 +37,8 @@
 
 .tavern.app-shell .account-username__name {
   color: var(--tavern-gold-pale);
-  font-family: var(--tavern-serif);
-  font-size: 19px;
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
 }
 
 /* R3733000 (#3733): the screen is a profile header over a settings list, as iPadOS Settings lays one out: the
@@ -166,7 +166,7 @@
 }
 
 .tavern.app-shell.account-screen .account-session > p {
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 
 .tavern.app-shell.account-screen .account-section {

@@ -45,7 +45,7 @@
 
 .dungeon-run-panel__seed-code {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   overflow-wrap: anywhere;
 }
 

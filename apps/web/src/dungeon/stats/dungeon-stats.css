@@ -119,15 +119,15 @@
 }
 
 .dungeon-stats__rank {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .dungeon-stats__metric {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .dungeon-stats__seed {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .dungeon-stats__mode,

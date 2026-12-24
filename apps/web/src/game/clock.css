@@ -42,14 +42,14 @@
 .clock-side-label,
 .clock-grace-label {
   font-size: var(--type-xs-em);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .clock-digits {
   display: inline-block;
   min-width: 2.6ch;
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -98,7 +98,7 @@
 .clock-line[data-urgency="final"] .clock-digits,
 .clock-line[data-urgency="last10"] .clock-digits {
   color: var(--pal-white);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .clock-gauge {

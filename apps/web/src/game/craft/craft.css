@@ -42,7 +42,7 @@
 /* A meter over its budget reads as a warning, which is the engine's own numbers, not a rule. */
 .craft-meters [data-over="true"] {
   color: var(--pal-lacquer-300);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 /* The body has the dialog's height left over, so its rows take their content's full height and it

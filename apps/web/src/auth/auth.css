@@ -26,7 +26,7 @@
 /* 16px at least: iOS Safari zooms the whole page into any focused field smaller than that, and the
    shell's 15px would do it on every tap of Email or Password (the code field does the same). */
 .auth-screen .form-card input {
-  font-size: max(16px, 1em);
+  font-size: var(--type-lg);
 }
 
 /* The account this browser is already signed in as, above a sign-in that would replace it. */
@@ -40,7 +40,7 @@
 .auth-screen .auth-field-error {
   margin: 2px 0 0;
   color: color-mix(in srgb, var(--auth-error) 55%, var(--text));
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.35;
 }
 
@@ -55,7 +55,7 @@
 .auth-screen .auth-hint {
   margin: 0;
   color: var(--auth-dim);
-  font-size: 14px;
+  font-size: var(--type-md);
   line-height: 1.45;
 }
 
@@ -119,7 +119,7 @@
   border-radius: var(--radius-sm);
   font-family: var(--font-text);
   font-size: var(--type-md);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   text-shadow: none;
   box-shadow: none;
@@ -200,7 +200,7 @@
 
 .auth-screen .auth-cooldown {
   color: var(--auth-dim);
-  font-size: 13px;
+  font-size: var(--type-md);
   font-variant-numeric: tabular-nums;
 }
 

@@ -82,7 +82,7 @@
 
 .audio-controls legend {
   padding: 0 4px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .audio-controls__row {
@@ -144,7 +144,7 @@
   grid-row: 2;
   grid-column: 1 / -1;
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.4;
   color: var(--text-dim, inherit);
 }
@@ -156,9 +156,9 @@
 
 .audio-controls__group-title {
   margin: 6px 0 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-open);
   text-transform: none;
   color: var(--text-dim, inherit);
 }

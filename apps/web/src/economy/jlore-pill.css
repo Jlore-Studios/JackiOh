@@ -15,8 +15,8 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--pal-wood-900) 65%, transparent);
   color: var(--tavern-gold-pale, var(--pal-brass-200));
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-open);
   text-decoration: none;
   text-shadow: none;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pal-brass-200) 15%, transparent), 0 4px 14px color-mix(in srgb, var(--pal-black) 45%, transparent);

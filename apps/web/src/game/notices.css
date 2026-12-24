@@ -21,7 +21,7 @@
   box-shadow: var(--shadow-3);
   color: var(--text);
   font-size: var(--type-md);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-align: center;
   /* Only the accept/decline buttons take a pointer; the rail around them remains transparent. */
   pointer-events: none;
@@ -42,7 +42,7 @@
 .draw-toast[data-draw="waiting"] {
   border-color: var(--line-bright);
   background: var(--bg-raised);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 /* The seat that must answer: the question, then its two answers, on one row where they fit. */
@@ -62,7 +62,7 @@
 .draw-offer__actions > button {
   min-width: 88px;
   padding: var(--space-3) var(--space-6);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* What became of the offer says its piece and fades, like the refusal toast: once the animation

@@ -323,7 +323,7 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
       "line-height: 1.2;",
       "white-space: nowrap;",
       "pointer-events: auto;",
-      "font-weight: 700;",
+      "font-weight: var(--weight-bold);",
       "color: var(--text-dim);",
     ]) {
       expect(base).toContain(line);
@@ -344,7 +344,7 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     }
     expect(duos).not.toMatch(/\.duos-pass__(label|meta)/u);
     expect(trade).toContain("font-size: var(--type-xs-em);");
-    expect(duosPass).toContain("font-size: 0.72em;");
+    expect(duosPass).toContain("font-size: var(--type-xs-em);");
     // Both buttons wear the shared class.
     renderGame(holding(), [TRADE_H1, END_TURN]);
     pointAt("h1");

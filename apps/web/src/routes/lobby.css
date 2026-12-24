@@ -60,7 +60,7 @@
 }
 
 .lobby .lobby-mode__name {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-size: var(--type-lg);
 }
 
@@ -100,7 +100,7 @@
   gap: var(--space-4);
   border-color: var(--legal);
   color: var(--legal);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .lobby .lobby-verdict__mark {
@@ -200,7 +200,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-2xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--tavern-gold-pale);
 }
 
@@ -220,7 +220,7 @@
   background: radial-gradient(circle at 40% 35%, var(--pal-brass-200), var(--tavern-gold) 45%, var(--pal-brass-600));
   color: var(--tavern-ink);
   font-size: var(--type-md);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   box-shadow: 0 2px 0 #4a2a0e;
 }
 
@@ -347,7 +347,7 @@
 .tavern.play-screen .play-mode-tile .lobby-mode__name {
   font-family: var(--font-display);
   font-size: var(--type-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--tavern-gold-pale);
 }
 
@@ -378,8 +378,8 @@
 .tavern.play-screen .play-pick label {
   color: color-mix(in srgb, var(--tavern-parchment) 80%, transparent);
   font-size: var(--type-md);
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-open);
 }
 
 .tavern.play-screen .lobby-select {
@@ -474,7 +474,7 @@
   gap: 8px;
   border-color: color-mix(in srgb, var(--pal-verdigris-400) 60%, transparent);
   color: #9fe3da;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.play-screen .lobby-verdict__mark {
@@ -561,12 +561,12 @@
 
 .tavern.play-screen .play-search__text {
   color: var(--tavern-parchment);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .tavern.play-screen .play-panel--rank a {
   align-self: flex-start;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.play-screen > .notice {
@@ -576,7 +576,7 @@
 /* Paired: the "taking you to your game" line reads as an arrival, not another notice. */
 .tavern.play-screen > .notice.play-status--found {
   border-color: var(--tavern-gold);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* --- the series screen and its deck picker ----------------------------------------------------
@@ -593,7 +593,7 @@
   color: var(--tavern-gold-pale);
   font-family: var(--font-display);
   font-size: var(--type-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.play-screen .series-score {
@@ -604,19 +604,19 @@
   margin: 0;
   color: var(--tavern-parchment);
   font-size: var(--type-3xl);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .tavern.play-screen .series-score__first {
   color: var(--tavern-text-dim);
   font-size: var(--type-md);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .tavern.play-screen .series-clock {
   color: var(--tavern-gold-pale);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* A deck in the standings is a trio chip; one that has won is locked, in the ready teal (R330). */
@@ -627,7 +627,7 @@
 }
 
 .tavern.play-screen .series-deck__name {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.play-screen .series-deck__standing {
@@ -679,7 +679,7 @@
 .tavern.play-screen .series-picker__opponent {
   margin: 0;
   color: var(--tavern-text-dim);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.play-screen .series-picker__opponent[data-picked="true"] {
@@ -701,18 +701,18 @@
 
 .tavern.play-screen .series-history [data-result="win"] .series-history__result {
   color: #9fe3da;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.play-screen .series-history [data-result="loss"] .series-history__result {
   color: var(--tavern-danger-text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.play-screen .series-result__word {
   font-family: var(--font-display);
   font-size: var(--type-3xl);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   color: var(--tavern-gold-pale);
 }
 
@@ -767,11 +767,11 @@
 }
 
 .series-banner__score {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .series-banner a.series-banner__continue {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* One pip per deck, filled once it has won (R336). */

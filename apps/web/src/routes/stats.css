@@ -37,13 +37,13 @@
 
 .stats-summary-label {
   font-size: var(--type-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-dim, var(--pal-slate-400));
 }
 
 .stats-summary-value {
   font-size: var(--type-2xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text, var(--pal-white));
 }
 
@@ -58,7 +58,7 @@
 .stats-games-title {
   margin: 0 0 6px;
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-dim, var(--pal-slate-400));
 }
 
@@ -159,7 +159,7 @@
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 /* R7324002: an on/off control is a switch: a track and a knob before its words, no box of its own, so it never
@@ -175,7 +175,7 @@
   background: none;
   font-family: inherit;
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -295,7 +295,7 @@
   border-radius: var(--radius-pill);
   font-family: inherit;
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .stats-page .stats-chip[aria-pressed="true"] {
@@ -313,7 +313,7 @@
 
 .stats-sort-label {
   color: var(--text-dim, var(--pal-slate-400));
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-size: var(--type-sm);
 }
 
@@ -460,7 +460,7 @@
   border-bottom: 1px solid var(--line, var(--pal-slate-800));
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -538,7 +538,7 @@
   background: color-mix(in srgb, var(--pal-black) 40%, transparent);
   border: 1px solid var(--line-bright, var(--pal-slate-700));
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .stats-card-thumb-badge[data-rarity="Legendary"] {
@@ -562,7 +562,7 @@
 }
 
 .stats-td--name {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .stats-card-name-link {
@@ -586,7 +586,7 @@
 }
 
 .stats-winrate-text {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   min-width: 36px;
 }
 
@@ -801,7 +801,7 @@
 
 .stats-drilldown-caption {
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-dim, var(--pal-slate-400));
 }
 
@@ -843,7 +843,7 @@
 .stats-extended-table thead th {
   margin: 0;
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-dim);
   text-align: left;
 }
@@ -860,7 +860,7 @@
 }
 
 .stats-extended-table tbody th {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -929,7 +929,7 @@
 .stats-drilldown-section h3 {
   margin: 0 0 8px;
   font-size: var(--type-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-dim, var(--pal-slate-400));
 }
 
@@ -950,7 +950,7 @@
 }
 
 .stats-drilldown-label {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text, var(--pal-white));
 }
 
@@ -1008,7 +1008,7 @@
 }
 
 .stats-sets-change {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .stats-sets-change--up {
@@ -1042,7 +1042,7 @@
 }
 
 .stats-patch-tab-name {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .stats-patch-tab-games {
@@ -1123,7 +1123,7 @@
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-pill);
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text);
   white-space: nowrap;
 }
@@ -1153,7 +1153,7 @@
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-pill);
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-dim);
   white-space: nowrap;
 }
@@ -1223,7 +1223,7 @@
 .hall-rank {
   flex: none;
   width: 2ch;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-dim);
 }
 
@@ -1266,7 +1266,7 @@
 }
 
 .hall-versions {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .hall-figures {

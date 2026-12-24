@@ -19,7 +19,10 @@
   overflow-x: clip;
   background: var(--tavern-night);
   color: var(--tavern-parchment);
-  font: 16px/1.5 var(--font-text);
+  font-family: var(--font-text);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-regular);
+  line-height: 1.5;
 }
 
 .landing *,
@@ -207,11 +210,11 @@
 /* The wordmark: gold leaf, a dark engraved edge, hearth glow and a cast shadow. The glow and the
    shadow are filters rather than text-shadow, because text-shadow paints over clipped-text fills. */
 .landing .landing-wordmark {
-  font-family: var(--tavern-serif);
-  font-size: clamp(56px, 15vw, 120px);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: clamp(var(--type-5xl), 15vw, var(--type-7xl));
+  font-weight: var(--weight-bold);
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: normal;
   padding: 0 0.06em 0.08em;
   max-width: 100%;
   background: linear-gradient(
@@ -385,8 +388,8 @@
   min-height: 48px;
   padding: 10px 18px;
   border-radius: var(--radius-md);
-  font-family: var(--tavern-serif);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
   text-align: center;
   text-decoration: none;
   transition: transform 90ms ease-out, box-shadow 140ms ease-out, filter 140ms ease-out;
@@ -399,8 +402,8 @@
 /* The one dominant button: gold, lit, pressed down on click. */
 .landing a.landing-cta--primary {
   min-height: 60px;
-  font-size: clamp(22px, 6vw, 28px);
-  letter-spacing: 0.02em;
+  font-size: clamp(var(--type-2xl), 6vw, var(--type-4xl));
+  letter-spacing: var(--tracking-open);
   color: var(--tavern-ink);
   border: 2px solid var(--pal-wood-600);
   background: linear-gradient(180deg, var(--pal-brass-200) 0%, var(--tavern-gold) 42%, var(--pal-brass-500) 58%, var(--pal-brass-600) 100%);
@@ -437,7 +440,7 @@
 .landing .landing-cta-note {
   margin-top: -4px;
   color: color-mix(in srgb, var(--tavern-parchment) 70%, transparent);
-  font-size: 13px;
+  font-size: var(--type-md);
   text-align: center;
   text-wrap: pretty;
 }
@@ -449,7 +452,7 @@
 }
 
 .landing a.landing-cta--secondary {
-  font-size: 17px;
+  font-size: var(--type-xl);
   color: var(--tavern-parchment);
   border: 2px solid var(--tavern-brass);
   background: linear-gradient(180deg, var(--tavern-wood-light), var(--tavern-wood) 55%, var(--tavern-wood-deep));
@@ -480,7 +483,7 @@
 .landing a.landing-dev-link {
   align-self: center;
   color: color-mix(in srgb, var(--tavern-parchment) 65%, transparent);
-  font-size: 13px;
+  font-size: var(--type-md);
   text-decoration: underline;
   text-underline-offset: 3px;
   border: none;
@@ -538,7 +541,10 @@
   border-radius: 0;
   background: none;
   color: color-mix(in srgb, var(--tavern-gold) 70%, transparent);
-  font: 700 12px/1 var(--tavern-serif);
+  font-family: var(--font-display);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1;
   cursor: var(--cursor-glove-point, pointer);
   transition: transform var(--quests-unroll) ease-out;
 }
@@ -603,8 +609,8 @@
 /* The panel reads `/collection`'s rows, restyled for parchment. */
 .landing .landing-quests-panel .account-heading,
 .landing .landing-news-panel .account-heading {
-  font-family: var(--tavern-serif);
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
 }
 
 .landing .landing-quests-panel ul,
@@ -625,7 +631,7 @@
 
 .landing .landing-quests-panel .account-quests__title,
 .landing .landing-news-panel .account-quests__title {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .landing .landing-quests-panel progress {
@@ -634,7 +640,7 @@
 
 .landing .landing-quests-panel .account-quests__reward,
 .landing .landing-news-panel .account-quests__reward {
-  font-size: 13px;
+  font-size: var(--type-md);
 }
 
 .landing .landing-quests-panel .account-quests > p,
@@ -678,9 +684,9 @@
 .landing .landing-how-title {
   max-width: var(--tavern-content);
   margin: 0 auto 18px;
-  font-family: var(--tavern-serif);
-  font-size: 26px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: var(--type-3xl);
+  font-weight: var(--weight-bold);
   color: var(--tavern-gold);
   text-align: center;
   text-shadow: 0 2px 0 #3a1f0c, 0 0 14px rgba(255, 170, 60, 0.3);
@@ -716,7 +722,7 @@
   }
 
   .landing .landing-wordmark {
-    font-size: clamp(76px, 8.5vw, 120px);
+    font-size: clamp(var(--type-6xl), 8.5vw, var(--type-7xl));
   }
 
   .landing .landing-ctas {
@@ -754,7 +760,7 @@
   }
 
   .landing .landing-wordmark {
-    font-size: clamp(64px, 10vh, 96px);
+    font-size: clamp(var(--type-6xl), 10vh, var(--type-7xl));
   }
 
   .landing .landing-fan {
@@ -782,7 +788,7 @@
   }
 
   .landing .landing-wordmark {
-    font-size: clamp(44px, 7vh, 64px);
+    font-size: clamp(var(--type-5xl), 7vh, var(--type-6xl));
   }
 
   .landing .landing-fan {
@@ -826,7 +832,7 @@
   }
 
   .landing .landing-wordmark {
-    font-size: clamp(44px, 14vh, 68px);
+    font-size: clamp(var(--type-5xl), 14vh, var(--type-6xl));
   }
 
   .landing .landing-fan {
@@ -1079,8 +1085,8 @@
 }
 
 .landing .landing-showcase-title {
-  font-family: var(--tavern-serif);
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-size: var(--type-2xl);
   color: var(--tavern-gold);
 }
 

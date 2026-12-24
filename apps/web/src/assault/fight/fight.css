@@ -66,12 +66,12 @@
 }
 
 .assault-fight__enemy {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .assault-fight__level {
   color: var(--text-dim);
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   white-space: nowrap;
 }

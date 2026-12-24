@@ -20,7 +20,7 @@
   margin: 0;
   color: var(--tavern-parchment);
   font-size: var(--type-lg);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .app-shell .deck-preview__identity {
@@ -73,7 +73,7 @@
 
 .deck-preview__bar-cost {
   color: var(--tavern-parchment);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* Two columns that fill row by row and scroll down. A multi-column list with a capped height grew
@@ -114,7 +114,7 @@
   background: linear-gradient(160deg, var(--pal-ink-300) 0%, var(--pal-blue-600) 55%, var(--pal-blue-800) 100%);
   color: var(--pal-white);
   font-size: var(--type-xs);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   text-shadow: 0 1px 0 color-mix(in srgb, var(--pal-black) 60%, transparent);
 }
 

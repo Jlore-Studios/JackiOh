@@ -192,7 +192,7 @@
 
 .dungeon-presets > h3,
 .dungeon-preset__name {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .dungeon-preset__theme {

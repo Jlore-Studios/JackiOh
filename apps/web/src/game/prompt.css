@@ -71,7 +71,7 @@
   margin: 0;
   color: var(--text);
   font-size: var(--type-lg);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   line-height: 1.3;
 }
 
@@ -171,7 +171,7 @@
   padding: 0 var(--space-5);
   border-radius: var(--radius-pill);
   font-size: var(--type-xs);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   pointer-events: none;
   white-space: nowrap;
 }
@@ -214,7 +214,7 @@
     var(--shadow-2);
   color: var(--pal-gold-300);
   font-size: max(var(--type-2xl), 28cqw);
-  font-weight: 900;
+  font-weight: var(--weight-black);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   text-align: center;
@@ -244,7 +244,7 @@
 /* Confirm is the one primary action, a `button-primary` (buttons.css) as End turn is, so the game
    has a single "go" color rather than a blue one beside a gold one. */
 .prompt [data-testid="prompt-submit"]:not([aria-disabled="true"]) {
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 /* R831004: a set's mark beside its name (#82 KY's Trial's first Discover), the glyph a card's frame
@@ -292,7 +292,7 @@
 .prompt-card--choice[data-letter] .choice-card-text {
   color: var(--text);
   font-size: max(var(--type-sm), 12cqw);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 /* R831004: a set's mark is the picture of the option that names it. */
@@ -307,7 +307,7 @@
   flex: none;
   color: var(--text);
   font-size: max(var(--type-xs), 10cqw);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   line-height: 1.15;
   text-align: center;
   overflow-wrap: break-word;
@@ -361,13 +361,13 @@
 }
 
 .prompt-mode-label {
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .prompt-mode-detail {
   color: var(--text-dim);
   font-size: var(--type-sm);
-  font-weight: 450;
+  font-weight: var(--weight-regular);
   line-height: 1.3;
 }
 
@@ -381,7 +381,7 @@
   color: var(--pal-parchment);
   font-family: var(--font-display);
   font-size: var(--type-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* #617: a "Choose one" names the card being played, and the name reads it: a hover preview, or a
@@ -400,7 +400,7 @@
   display: block;
   color: var(--text-dim);
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .prompt-zones {
@@ -481,7 +481,7 @@
 }
 
 .prompt-card-caption-label {
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   line-height: 1.2;
 }
 
@@ -510,7 +510,7 @@
   padding: var(--space-2);
   border-radius: var(--radius-md);
   font-size: var(--type-3xl);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   font-variant-numeric: tabular-nums;
 }
 
@@ -524,7 +524,7 @@
   color: var(--pal-brass-950);
   font-family: var(--font-display);
   font-size: var(--type-xl);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -558,7 +558,7 @@
   border-radius: var(--radius-round);
   color: var(--pal-gold-300);
   font-size: var(--type-2xl);
-  font-weight: 900;
+  font-weight: var(--weight-black);
 }
 
 /* R1184000: a question sequence (Meditative+ #20) says its streak over the answers and offers Stop,
@@ -566,7 +566,7 @@
 .prompt > .prompt-streak {
   margin: 0;
   color: var(--pal-gold-300);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -593,7 +593,7 @@
   color: var(--pal-gold-300);
   font-family: var(--font-display);
   font-size: var(--type-3xl);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   text-align: center;
   text-shadow: 0 0 12px color-mix(in srgb, var(--pal-gold-300) 45%, transparent), 0 2px 0 color-mix(in srgb, var(--pal-black) 60%, transparent);
 }
@@ -622,7 +622,7 @@
   border-radius: var(--radius-md);
   background: var(--pal-wood-800);
   font-size: var(--type-md);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   line-height: 1.35;
 }
 
@@ -634,7 +634,7 @@
   background: var(--pal-wood-600);
   color: var(--pal-parchment);
   font-size: var(--type-xs);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 /* `pick` (R515): the running total over the cards; a card over the budget is greyed by index.css's
@@ -644,7 +644,7 @@
   margin: 0;
   color: var(--text);
   font-size: var(--type-md);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -1117,7 +1117,7 @@
 .prompt > .mulligan-status {
   max-width: none;
   font-size: var(--type-sm);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .prompt > .mulligan-status[data-ready="true"] {

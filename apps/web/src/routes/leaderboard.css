@@ -15,5 +15,5 @@
 }
 
 .tavern.app-shell.leaderboard-screen li[data-you="you"] {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }

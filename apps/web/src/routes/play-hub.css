@@ -103,7 +103,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--tavern-gold-pale);
 }
 
@@ -155,7 +155,7 @@
   font: inherit;
   font-family: var(--font-text);
   font-size: var(--type-md);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.35;
   text-align: start;
   text-decoration: none;
@@ -210,7 +210,7 @@
   gap: var(--space-3);
   font-family: var(--font-display);
   font-size: var(--type-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--tavern-gold-pale);
 }
 
@@ -224,13 +224,13 @@
   border-radius: var(--radius-pill);
   color: var(--tavern-teal);
   font-size: var(--type-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .tavern.play-screen.play-hub .play-card__line {
   color: var(--tavern-text-dim);
   font-size: var(--type-md);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.4;
 }
 
@@ -274,7 +274,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--hit-min);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* --- the search, outside the shell (inside it, the banner shows it) ----------------------------- */
@@ -308,7 +308,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-3xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--tavern-gold-pale);
 }
 

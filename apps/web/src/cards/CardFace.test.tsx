@@ -465,7 +465,7 @@ describe("B10: RulesText marks terms in bold", () => {
 
     const term = rules("cards.css").filter((rule) => /^\.cf .*\.cf-term$/.test(rule.selector) && !rule.selector.includes(".cf-mark"));
     expect(term, "the face's one rule for its terms").toHaveLength(1);
-    expect(term[0]?.body).toMatch(/font-weight:\s*800/);
+    expect(term[0]?.body).toMatch(/font-weight:\s*var\(--weight-heavy\)/);
     expect(term[0]?.body).toMatch(/color:\s*inherit/);
 
     const tavern = rules("../auth/tavern.css").find((rule) => rule.selector === ".tavern.app-shell strong");

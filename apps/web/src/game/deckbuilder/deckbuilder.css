@@ -241,7 +241,7 @@
 .deckbuilder.app-shell .db-sort-dir {
   min-width: 34px;
   padding: 5px 8px;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .db-chip-group {
@@ -255,7 +255,7 @@
 .db-group-label {
   margin-right: 4px;
   font-size: var(--type-xs);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   color: var(--text-dim);
 }
 
@@ -292,7 +292,7 @@
   min-width: 30px;
   padding: 3px 6px;
   border-radius: var(--radius-sm);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -483,7 +483,7 @@
   box-shadow: var(--shadow-2);
   color: var(--pal-white);
   font-size: var(--type-sm);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
   transform: translate(-50%, calc(-100% - var(--space-4)));
@@ -509,8 +509,8 @@
   box-shadow: 0 1px 5px color-mix(in srgb, var(--pal-black) 65%, transparent);
   color: var(--pal-white);
   font-size: var(--type-xs);
-  font-weight: 750;
-  letter-spacing: 0.02em;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-open);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -537,7 +537,7 @@
   box-shadow: 0 1px 5px color-mix(in srgb, var(--pal-black) 65%, transparent);
   color: var(--pal-white);
   font-size: var(--type-xs);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -557,7 +557,7 @@
   box-shadow: var(--shadow-1);
   color: var(--pal-white);
   font-size: var(--type-xs);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   white-space: nowrap;
   max-width: 92%;
   overflow: hidden;
@@ -566,7 +566,7 @@
 }
 .db-rate[data-enough="false"] {
   color: color-mix(in srgb, var(--pal-white) 70%, transparent);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 /* The "+" that adds the card to the open deck in one tap. It is drawn 28 px round in the card's
@@ -590,7 +590,7 @@
   box-shadow: 0 1px 4px color-mix(in srgb, var(--pal-black) 65%, transparent);
   color: var(--pal-white);
   font-size: var(--type-xl);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   line-height: 1;
   text-shadow: 0 1px 1px color-mix(in srgb, var(--pal-black) 60%, transparent);
 }
@@ -644,13 +644,13 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 6px 8px;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .db-deck-title {
   font-family: var(--font-display);
   font-size: var(--type-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--pal-brass-200);
 }
 
@@ -693,7 +693,7 @@
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   font-size: var(--type-sm);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -736,7 +736,7 @@
   min-height: 11px;
   color: #cfe0ff;
   font-size: var(--type-xs);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -778,9 +778,9 @@
     radial-gradient(circle at 45% 40%, #6aa7ff, var(--mana) 50%, #173a80 88%);
   color: var(--pal-white);
   font-size: var(--type-xs);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
   text-shadow: 0 0 2px var(--pal-black), 0 1px 1px var(--pal-black);
 }
 
@@ -834,7 +834,7 @@
   border-radius: var(--radius-sm);
   background: linear-gradient(180deg, var(--bg-raised), var(--bg-sunken));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pal-white) 6%, transparent);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   text-align: left;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -888,7 +888,7 @@
     radial-gradient(circle at 45% 40%, #6aa7ff, var(--mana) 50%, #173a80 88%);
   color: var(--pal-white);
   font-size: var(--type-md);
-  font-weight: 850;
+  font-weight: var(--weight-heavy);
   line-height: 1;
   text-shadow:
     0 0 2px var(--pal-black),
@@ -899,7 +899,7 @@
 /* Ceaseless Void's 100 steps down to stay inside the crystal. */
 .db-tile-cost[data-digits="3"] {
   font-size: var(--type-xs);
-  letter-spacing: -0.04em;
+  letter-spacing: var(--tracking-tighter);
 }
 
 .db-tile-name {
@@ -909,7 +909,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--pal-slate-100);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
   text-shadow:
@@ -999,7 +999,7 @@
   padding: 8px 12px;
   border-color: var(--legal);
   background: color-mix(in srgb, var(--legal) 22%, var(--bg-raised));
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .db-saved {
@@ -1089,7 +1089,7 @@
   padding: 8px 14px;
   border-color: var(--you);
   background: color-mix(in srgb, var(--you) 35%, var(--bg-raised));
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 /* --- widths ------------------------------------------------------------------------------------- */

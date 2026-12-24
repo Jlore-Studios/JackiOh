@@ -101,7 +101,7 @@
   margin: 0;
   color: var(--tavern-gold-pale);
   font-size: var(--type-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* The clears: a red edge round the zone and its heading in the danger's ink. */
@@ -165,7 +165,7 @@
   padding: var(--space-3) var(--space-5);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 /* Nothing to say yet: out of the flow, so it takes no gap, and still a live region. */
@@ -204,7 +204,7 @@
   flex: 1 1 auto;
   max-width: none;
   color: var(--tavern-parchment);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .tavern.app-shell .dev-tools .dev-tools__question > button {

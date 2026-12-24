@@ -28,8 +28,8 @@
   box-shadow: var(--shadow-3);
   color: var(--text);
   font-size: var(--type-md);
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-open);
   white-space: nowrap;
 }
 
@@ -99,7 +99,7 @@
   color: var(--pal-brass-950);
   font-family: var(--font-display);
   font-size: clamp(var(--type-md), 2.4vh, var(--type-2xl));
-  font-weight: 900;
+  font-weight: var(--weight-black);
   line-height: 1.1;
   text-align: center;
   white-space: nowrap;
@@ -159,7 +159,7 @@
   color: var(--radiant);
   font-family: var(--font-display);
   font-size: var(--type-md);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .chaos-banner-lines {
@@ -175,7 +175,7 @@
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-sm);
   font-size: clamp(var(--type-md), 2.6vh, var(--type-2xl));
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-align: center;
 }
 
@@ -263,7 +263,7 @@
   color: var(--pal-white);
   font-family: var(--font-text);
   font-size: clamp(var(--type-md), 2.2vh, var(--type-2xl));
-  font-weight: 900;
+  font-weight: var(--weight-black);
   line-height: 1;
   animation: showcase-ordinal-pop var(--showcase-burst-ms, 420ms) var(--ease-out) both;
 }

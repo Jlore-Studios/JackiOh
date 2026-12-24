@@ -200,7 +200,7 @@ describe("R507 the patch mark", () => {
   it("R507 is bold with a double underline in its own teal, and a removal is struck through, in the stylesheet the section loads", () => {
     const css = readFileSync(resolve(HERE, "patches.css"), "utf8");
     const mark = /\.patch-mark\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(mark).toMatch(/font-weight:\s*800/);
+    expect(mark).toMatch(/font-weight:\s*var\(--weight-heavy\)/);
     expect(mark).toMatch(/text-decoration:\s*underline double/);
     expect(mark).toMatch(/color:\s*var\(--patch-mark-ink\)/);
     const cut = /\.patch-cut\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";

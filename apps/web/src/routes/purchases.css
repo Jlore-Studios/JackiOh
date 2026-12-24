@@ -6,26 +6,26 @@
   width: 100%;
   border-collapse: collapse;
   color: var(--tavern-parchment);
-  font-size: 16px;
+  font-size: var(--type-lg);
 }
 
 .tavern.app-shell.purchases-screen .purchases-odds th,
 .tavern.app-shell.purchases-screen .purchases-odds td {
   padding: 4px 8px;
   text-align: left;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   border-bottom: 1px solid color-mix(in srgb, var(--tavern-brass) 35%, transparent);
 }
 
 .tavern.app-shell.purchases-screen .purchases-odds thead th {
   color: var(--tavern-gold-pale);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* The one small link at the foot of `/shop` (routes/shop.tsx), which takes this sheet for it. */
 .tavern.app-shell .shop-purchases-link {
   flex-shrink: 0;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--type-md);
   text-align: center;
 }

@@ -21,7 +21,7 @@
 }
 
 .lean-newest__label {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -73,7 +73,7 @@
   border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
   border-radius: var(--radius-sm);
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: 1.5;
   white-space: nowrap;
 }

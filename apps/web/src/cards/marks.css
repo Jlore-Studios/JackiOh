@@ -128,7 +128,10 @@
   background: radial-gradient(circle, color-mix(in srgb, var(--mark-glow) 70%, var(--pal-black)) 0%, #0b0d13 100%);
   box-shadow: 0 0 8px 1px color-mix(in srgb, var(--mark-glow) 85%, transparent);
   color: var(--mark-core);
-  font: 900 12px / 1 ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-text);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-black);
+  line-height: 1;
   pointer-events: auto;
   cursor: help;
 }

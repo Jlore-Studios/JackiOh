@@ -241,7 +241,7 @@ h3,
 .coach__eyebrow,
 .tutorial-lesson__kicker {
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking-caps);
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -276,16 +276,16 @@ h3,
 .app-shell h1 {
   font-size: var(--type-4xl);
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
   margin: 0;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .app-shell h2 {
   font-size: var(--type-2xl);
   line-height: 1.25;
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .app-shell p {
@@ -373,7 +373,7 @@ h3,
 .form-card button:where(:not(.dialog__close)) {
   border-radius: var(--radius-sm);
   padding: var(--space-4) var(--space-7);
-  font-weight: 550;
+  font-weight: var(--weight-medium);
   transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), transform var(--motion-instant) var(--ease-standard);
 }
 
@@ -391,7 +391,7 @@ h3,
   display: inline-block;
   border-radius: var(--radius-sm);
   padding: var(--space-4) var(--space-7);
-  font-weight: 550;
+  font-weight: var(--weight-medium);
   text-decoration: none;
   transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
@@ -399,7 +399,7 @@ h3,
 /* A button that should read as a link: the sign-in/sign-up toggle (its skin is buttons.css's). */
 .link-button {
   align-self: flex-start;
-  font-weight: 450;
+  font-weight: var(--weight-regular);
 }
 
 /* A way back is a finger's target on a touch screen (task 7's 44 px floor), and so is the hotseat's
@@ -548,7 +548,7 @@ html {
 .affix-button {
   border-radius: var(--radius-sm);
   padding: 0 var(--space-6);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   cursor: var(--cursor-glove-point, pointer);
   flex: 0 0 auto;
 }
@@ -579,7 +579,7 @@ html {
  */
 .stat-value {
   font-size: var(--type-3xl);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   line-height: 1.15;
   color: var(--text);
 }

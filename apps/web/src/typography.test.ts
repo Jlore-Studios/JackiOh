@@ -231,7 +231,7 @@ const UPPERCASE: Readonly<Record<string, number>> = { "cards/cards.css": 6, "ind
 /** #5013: the most selectors set in capitals, in all. */
 const UPPERCASE_MAX = 20;
 /** #5013: the one letter-spacing of index.css's small-caps labels. */
-const CAPS_TRACKING = "0.08em";
+const CAPS_TRACKING = "var(--tracking-caps)";
 
 /** #5013: the game's words set in the display face, by the sheet that sets them. */
 const DISPLAY: Readonly<Record<string, readonly string[]>> = {
@@ -424,7 +424,7 @@ const LOBBY_SELECTS = [".lobby .lobby-select", ".tavern.play-screen .lobby-selec
 const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "audio/AudioControls.tsx": { sizedBy: [".audio-controls__row select"] },
   "auth/CodeField.tsx": { exempt: "`.code-field__input` is 16 px at its base (auth/code-field.css)" },
-  "auth/ConsentFields.tsx": { exempt: "`.consent-birth select` is `max(16px, 1em)` at its base (auth/consent.css)" },
+  "auth/ConsentFields.tsx": { exempt: "`.consent-birth select` is `var(--type-lg)` at its base (auth/consent.css)" },
   "auth/UsernameField.tsx": { exempt: FORM_CARD },
   "bots/BotsPage.tsx": { sizedBy: [".bots-field"] },
   "cards/inspect/VoicePreview.tsx": { sizedBy: [".voice-preview select"] },

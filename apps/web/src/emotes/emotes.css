@@ -35,7 +35,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 4px;
-  font-size: 0.82em;
+  font-size: var(--type-sm-em);
   z-index: 2;
 }
 
@@ -126,9 +126,9 @@
 .emote-item.emote-voice {
   min-height: 36px;
   padding: 6px 12px;
-  font-size: 0.95em;
-  font-weight: 650;
-  letter-spacing: 0.02em;
+  font-size: inherit;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-open);
 }
 
 /* Each voice item's drop on the arc, from the `--emote-arc-drop` ui.tsx sets on it. Four classes,
@@ -164,12 +164,12 @@
   border-radius: inherit;
   background: color-mix(in srgb, var(--bg-sunken) 78%, transparent);
   color: var(--text);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .emote-item.emote-mute {
   padding: 8px 14px;
-  font-size: 0.9em;
+  font-size: inherit;
 }
 
 .emote-mute:disabled {
@@ -232,7 +232,7 @@
   border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: var(--bg-raised);
   color: var(--text);
-  font-size: 1em;
+  font-size: inherit;
   line-height: 1.3;
   transform-origin: 22px 100%;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--pal-black) 45%, transparent);
@@ -484,7 +484,7 @@
   background: none;
   color: var(--text-dim);
   font: inherit;
-  font-size: 0.66em;
+  font-size: var(--type-xs-em);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -554,7 +554,7 @@
 }
 
 .portrait-name {
-  font-size: 0.72em;
+  font-size: var(--type-xs-em);
   text-align: center;
   line-height: 1.2;
 }
@@ -566,7 +566,7 @@
   background: none;
   color: var(--text-dim);
   font: inherit;
-  font-size: 0.72em;
+  font-size: var(--type-xs-em);
   cursor: var(--cursor-glove-point, pointer);
 }
 

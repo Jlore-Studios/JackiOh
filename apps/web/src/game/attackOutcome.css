@@ -74,7 +74,7 @@
   translate: calc(-50% + 24px) calc(-50% - 26px);
   z-index: var(--z-hover);
   font-size: var(--type-xs);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   line-height: 1;
   color: var(--pal-slate-100);
   text-decoration: line-through;

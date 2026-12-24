@@ -36,7 +36,7 @@
   color: var(--text-dim);
   font: inherit;
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
   cursor: var(--cursor-glove-point, pointer);
 }

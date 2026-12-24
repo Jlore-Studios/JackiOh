@@ -39,7 +39,7 @@
   background: var(--pal-brass-800);
   color: var(--pal-brass-200);
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1;
   cursor: var(--cursor-glove-point, pointer);
 }

@@ -41,7 +41,7 @@
 
 .lobby__code code {
   font-size: var(--type-3xl);
-  letter-spacing: 0.12em;
+  letter-spacing: var(--tracking-code);
 }
 
 .lobby__body {
@@ -68,7 +68,7 @@
 .lobby__team-name {
   grid-column: 1 / -1;
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .lobby__switch {
@@ -118,7 +118,7 @@
 .lobby-seat__name {
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .lobby-seat__crown {

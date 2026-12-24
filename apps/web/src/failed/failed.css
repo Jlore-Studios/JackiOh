@@ -59,7 +59,7 @@
 .failed-state__title {
   font-family: var(--font-display);
   font-size: var(--type-xl);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--pal-parchment);
 }
 

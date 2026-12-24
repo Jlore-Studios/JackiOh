@@ -181,7 +181,7 @@
 .hero-seat {
   color: color-mix(in srgb, var(--text) 78%, transparent);
   font-size: var(--type-xs-em);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   /* A long name is cut with an ellipsis, so it cannot push the hero's width (#3698). */
   min-width: 0;
   max-width: 18ch;
@@ -204,7 +204,7 @@
   color: var(--pal-white);
   font-size: var(--type-lg-em);
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   text-shadow: 0 1px 2px color-mix(in srgb, var(--pal-black) 70%, transparent);
   box-shadow: var(--shadow-inset-top), var(--shadow-2);
 }
@@ -323,12 +323,12 @@
   background: var(--bg-raised);
   color: var(--text);
   font-size: var(--type-xs-em);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .power-x {
   color: var(--pal-ink-300);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -455,7 +455,7 @@ button.modifier-badge[data-open="true"] {
 
 .hero-tray .hero-counter .hero-counter-n {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* The overflow list (`tray-list-<side>`) reads like a badge bubble, one entry a row. */
@@ -549,7 +549,7 @@ button.modifier-badge[data-open="true"] {
 
 .mana-text {
   color: var(--pal-ink-200);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -624,7 +624,7 @@ button.modifier-badge[data-open="true"] {
 
 .pile-n {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* #3347: a deck riffles when it is shuffled (Board.tsx draws the leaves in the Deck pile only): its top
@@ -926,7 +926,7 @@ button.modifier-badge[data-open="true"] {
   background: color-mix(in srgb, var(--pal-white) 2%, transparent);
   color: var(--text-dim);
   font-size: var(--type-xs-em);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-align: center;
   opacity: 0.75;
   pointer-events: none;
@@ -1755,7 +1755,7 @@ button.modifier-badge[data-open="true"] {
   background: var(--pal-blue-800);
   color: var(--pal-white);
   font-size: var(--type-xs-em);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   line-height: 1;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 1px color-mix(in srgb, var(--pal-black) 60%, transparent);
@@ -1769,7 +1769,7 @@ button.modifier-badge[data-open="true"] {
   flex: 0 0 auto;
   max-height: 2.3em;
   overflow: hidden;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.15;
   /* Whole words: a first word too long to sit beside the gem drops to the line under it rather
      than being split ("Stockpil / e"). A long word (ten letters or more: "Experimentation",
@@ -1854,7 +1854,7 @@ button.modifier-badge[data-open="true"] {
   align-items: flex-end;
   gap: var(--space-1);
   margin-top: auto;
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1891,8 +1891,8 @@ button.modifier-badge[data-open="true"] {
   translate: -50% 0;
   color: var(--text-dim);
   font-size: var(--type-xs-em);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
 }
 
 .card[data-position="ATK"] .position-tag {
@@ -1913,7 +1913,7 @@ button.modifier-badge[data-open="true"] {
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--pal-black) 28%, transparent);
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .shield-icon {
@@ -1936,7 +1936,7 @@ button.modifier-badge[data-open="true"] {
   color: var(--pal-white);
   font-size: var(--type-xs-em);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .counter-plague {
@@ -1979,7 +1979,7 @@ button.modifier-badge[data-open="true"] {
   background: var(--bg-raised);
   color: var(--text);
   font-size: var(--type-xs-em);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   line-height: 1.3;
 }
 
@@ -2000,7 +2000,7 @@ button.modifier-badge[data-open="true"] {
   border-radius: var(--radius-xs);
   background: var(--bg-raised);
   font-size: var(--type-xs-em);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* A pile's depth badge is a button that reads as the badge it was (a press opens the pile as a
@@ -2012,7 +2012,7 @@ button.modifier-badge[data-open="true"] {
   border: 0;
   border-radius: var(--radius-xs);
   font-family: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -2073,7 +2073,7 @@ button.modifier-badge[data-open="true"] {
   box-shadow: var(--shadow-2);
   color: var(--pal-slate-100);
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1;
   pointer-events: none;
 }
@@ -2132,7 +2132,7 @@ button.modifier-badge[data-open="true"] {
   top: 30%;
   translate: -50% 0;
   font-size: var(--type-2xl-em);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   text-shadow: 0 1px 2px var(--pal-black);
   pointer-events: none;
 }
@@ -2789,7 +2789,7 @@ button.modifier-badge[data-open="true"] {
   background: color-mix(in srgb, var(--opponent) 16%, var(--pal-wood-800));
   color: var(--text);
   font-size: var(--type-xs-em);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-align: center;
 }
 
@@ -2805,7 +2805,7 @@ button.modifier-badge[data-open="true"] {
   background: var(--bg-sunken);
   color: var(--text);
   font-size: var(--type-xs-em);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-align: center;
 }
 
@@ -2880,8 +2880,8 @@ button.modifier-badge[data-open="true"] {
   position: relative;
   width: 100%;
   min-height: 38px;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--tracking-open);
   transition: translate var(--motion-instant) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), filter var(--motion-fast) var(--ease-standard);
 }
 
@@ -2977,7 +2977,7 @@ button.modifier-badge[data-open="true"] {
   background: color-mix(in srgb, var(--pal-wood-900) 65%, transparent);
   color: var(--pal-brass-200);
   font-size: var(--type-xs-em);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .turn-mechanism > .clock {
@@ -3040,14 +3040,14 @@ button.modifier-badge[data-open="true"] {
     display: block;
     color: var(--text-dim);
     font-size: var(--type-xs-em);
-    font-weight: 700;
+    font-weight: var(--weight-bold);
     font-variant-numeric: tabular-nums;
   }
 
   .turn-plate-whose {
     display: block;
     font-size: inherit;
-    font-weight: 750;
+    font-weight: var(--weight-bold);
   }
 
   /* R7329000: the turn's own note, under whose turn it is, in the plate rather than a second box. */
@@ -3749,7 +3749,7 @@ button.modifier-badge[data-open="true"] {
   }
 
   .zone .card-name {
-    letter-spacing: -0.015em;
+    letter-spacing: var(--tracking-tight);
   }
 
   .stat {
@@ -4540,7 +4540,7 @@ button.modifier-badge[data-open="true"] {
     min-width: 13px;
     padding: 0 var(--space-1);
     font-size: var(--type-xs-em);
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-tight);
   }
 
   /* The peek: the hand's row is half a card tall, the cards hang from its top edge, and the

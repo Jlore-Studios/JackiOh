@@ -240,12 +240,12 @@
 }
 
 .pack-object__name {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.2;
 }
 
 .pack-object[data-size="shelf"] .pack-object__name {
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 
 .pack-object[data-size="hero"] .pack-object__name {

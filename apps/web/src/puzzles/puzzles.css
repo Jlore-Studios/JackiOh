@@ -41,7 +41,7 @@
 }
 
 .puzzles-card__name {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .puzzles-card__line,
@@ -117,7 +117,7 @@
 }
 
 .puzzle-boards__own {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .puzzle-boards__rows {
@@ -137,5 +137,5 @@
 
 .puzzle-boards__rows tr[data-you="you"] {
   color: var(--selected);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
