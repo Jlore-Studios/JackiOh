@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AUDIO_FETCH_TIMEOUT_MS,
   AUDIO_SETTINGS_KEY,
   BANNED_RULES_WORDS,
   BANNED_WORDS_MAX_SHARE,
@@ -47,6 +48,8 @@ import {
   MUSIC_HANDOFF_FADE_S,
   MUSIC_LEAD_S,
   MUSIC_LOW_HEALTH_FRACTION,
+  MUSIC_RETRY_FIRST_MS,
+  MUSIC_RETRY_MAX,
   MUSIC_OPEN_LOWPASS_HZ,
   MUSIC_OPPONENT_GAIN,
   MUSIC_OPPONENT_LOWPASS_HZ,
@@ -287,6 +290,13 @@ describe("audio constants", () => {
     expect(MUSIC_DECODED_MAX).toBe(3);
     expect(MUSIC_BYTES_MAX).toBe(8);
     expect(MUSIC_BUDGET_BYTES).toBe(67 * 1024 * 1024); // R8016000: 66 until #162 to #196's intros (R8014000: 65 until #81-#96, R8015000: 64 until #97-#159, R8011000: 63 until #4-#44, R8017000: 62 until #209-#215, R8012000: 61 until #54-#80, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
+  });
+
+  it("R9098000 pins the failed track's timed tries", () => {
+    expect(MUSIC_RETRY_MAX).toBe(3);
+    expect(MUSIC_RETRY_FIRST_MS).toBe(15_000);
+    // A slow line gets a rest between the fetch that timed out and the next.
+    expect(MUSIC_RETRY_FIRST_MS).toBeGreaterThan(AUDIO_FETCH_TIMEOUT_MS);
   });
 
   it("pins the v0.2.X polish stings, pans and ducks", () => {

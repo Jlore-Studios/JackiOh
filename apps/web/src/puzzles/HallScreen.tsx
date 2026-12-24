@@ -90,6 +90,8 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
         earned={(answer: AttemptAnswer) => <EarnedBacks ids={answer.granted} />}
         next={{ label: t("Back to the hall of fame"), onClick: leave }}
         onLeave={leave}
+        // R9100000: an answered try may have moved the marks, however the board is left.
+        onAnswered={who === "account" ? read.again : undefined}
         hostFactory={hostFactory}
       />
     );
