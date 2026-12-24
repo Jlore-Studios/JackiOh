@@ -1,0 +1,150 @@
+/* A ladder's list and its rows (LadderRow.tsx, #8997): `/leaderboard` and `/arena`. Each row is a grid of
+   its own, so the whole ladder is never measured: a left column of one width per list, the name in what
+   is left, and the figure at the end. */
+
+.ladder {
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The left column: a Jlorious crest with "#100", a tier's small crest, or an Arena place of three digits. */
+.ladder--jlorious {
+  --ladder-place: 4.5em;
+}
+
+.ladder--tier {
+  --ladder-place: 1.25em;
+}
+
+.ladder--arena {
+  --ladder-place: 3ch;
+}
+
+.ladder-row {
+  display: grid;
+  grid-template-columns: var(--ladder-place) minmax(0, 1fr) auto;
+  column-gap: var(--space-5);
+  align-items: center;
+  padding: var(--space-4) var(--space-3);
+  /* Every row keeps the edge's width, so yours shifts no column. */
+  border-inline-start: 3px solid transparent;
+  border-bottom: 1px solid var(--line);
+}
+
+.ladder-row[data-you="you"] {
+  border-inline-start-color: var(--pal-brass-300);
+  background: color-mix(in srgb, var(--pal-brass-300) 16%, transparent);
+  font-weight: 700;
+}
+
+.ladder--arena .ladder-row__place {
+  text-align: end;
+}
+
+.ladder-row__who {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) max-content minmax(0, 1fr);
+  align-items: center;
+}
+
+.ladder-row__head {
+  grid-column: 1;
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  min-width: 0;
+}
+
+/* The name alone gives way; "(you)" and the badge keep their width. */
+.ladder-row__name {
+  min-width: 0;
+}
+
+.ladder-row__you {
+  flex: none;
+}
+
+/* A username is cut at this cell's edge rather than at its own 19em (auth/username.css). */
+.ladder-row__name .username,
+.ladder-row__note .username {
+  max-width: min(19em, 100%);
+}
+
+/* A name that is no username (an Arena bot's): one line, cut at its end. */
+.ladder-row__label {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.ladder-row__badge {
+  grid-column: 2;
+  white-space: nowrap;
+}
+
+.ladder-row__badge:empty {
+  display: none;
+}
+
+.ladder-row__note {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--tavern-text-dim, var(--text-dim));
+  font-size: var(--type-sm);
+}
+
+.ladder-row__figure {
+  grid-column: 3;
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.ladder-row__sep {
+  margin-inline-end: var(--space-3);
+}
+
+/* A phone: the badge goes under the name with the note beside it (under it where that leaves no room to
+   read the note), and the figure's parts stack. */
+@media (max-width: 600px) {
+  .ladder-row {
+    column-gap: var(--space-3);
+  }
+
+  .ladder-row__who {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+  }
+
+  /* "(you)" goes under a name it would otherwise cut. */
+  .ladder-row__head {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  .ladder-row__badge .automated-badge {
+    margin-inline-start: 0;
+  }
+
+  .ladder-row__note {
+    flex: 1 1 4em;
+  }
+
+  .ladder-row__figure {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
+
+  .ladder-row__sep {
+    display: none;
+  }
+}

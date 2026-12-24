@@ -23,7 +23,7 @@ insert into public.profiles (id, kind, username_base, username_key, created_at)
          timestamptz '2026-01-01' + (n || ' minutes')::interval * 30
     from generate_series(1, 20000) n;
 insert into public.matches (id, status, seed, p1_profile_id, p2_profile_id, p1_deck, catalog_version, ceiling_at,
-                            created_at, started_at, ended_at, mode)
+                            created_at, started_at, ended_at, mode, loadouts)
   select ('10000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'over', 'seed', 
          ('00000000-0000-4000-8000-' || lpad((n % 20000 + 1)::text, 12, '0'))::uuid,
          ('00000000-0000-4000-8000-' || lpad(((n + 1 + n % 7) % 20000 + 1)::text, 12, '0'))::uuid,
@@ -31,7 +31,8 @@ insert into public.matches (id, status, seed, p1_profile_id, p2_profile_id, p1_d
          timestamptz '2026-01-01' + (n || ' minutes')::interval * 10,
          timestamptz '2026-01-01' + (n || ' minutes')::interval * 10,
          timestamptz '2026-01-01' + (n || ' minutes')::interval * 10 + interval '10 minutes',
-         case when n % 3 = 0 then 'bo1' end
+         case when n % 3 = 0 then 'bo1' end,
+         jsonb_build_array(jsonb_build_object('automated', n % 20 = 0), jsonb_build_object('automated', false))
     from generate_series(1, 60000) n;
 insert into public.results (match_id, p1_profile_id, p2_profile_id, reason, turns, p1_rating_before, p1_rating_after,
                             p2_rating_before, p2_rating_after, ended_at)
@@ -39,6 +40,8 @@ insert into public.results (match_id, p1_profile_id, p2_profile_id, reason, turn
 insert into public.tickets (profile_id, rating, frozen_deck, catalog_version, status, enqueued_at, claimed_at, match_id, mode)
   select p1_profile_id, 1000, '[]', 'v1', 'claimed', created_at - interval '1 minute', created_at, id, 'bo1'
     from public.matches;
+insert into public.queue_ticket_terms (ticket_id, ranked, token_id)
+  select id, true, gen_random_uuid() from public.tickets where random() < 0.05;
 insert into public.action_timings (match_id, seq, seat, action_kind, legal_count, turn, think_ms, first_in_turn, pilot)
   select m.id, s, case when s % 2 = 0 then 'p1' else 'p2' end, 'endTurn', 2, s / 2, 1000, true,
          case when s % 5 = 0 then 'ai' else 'human' end
@@ -66,7 +69,7 @@ insert into public.run_daily (day, mode, floor, won, catalog, count)
     generate_series(1, 10) f, unnest(array[true, false]) w;
 analyze public.results, public.matches, public.tickets, public.action_timings, public.daily_games, public.series,
   public.jlore_grants, public.inventory_grants, public.cosmetic_grants, public.practice_claim_counts, public.run_daily,
-  public.profiles;";
+  public.profiles, public.queue_ticket_terms;";
 
 const SEEDED_RESULTS: i64 = 60_000;
 

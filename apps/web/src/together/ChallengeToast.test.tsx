@@ -20,6 +20,7 @@ import { expectSkeleton } from "../test/skeleton.ts";
 import { at, meBody, must, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "./challengeChoice.ts";
 import { InboxBell } from "../inbox/InboxBell.tsx";
+import { inboxPanelChunk } from "../inbox/inboxPanelChunk.ts";
 import { inboxTestid } from "../inbox/testids.ts";
 import { resetInboxForTests } from "../inbox/store.ts";
 import { ChallengeToast } from "./ChallengeToast.tsx";
@@ -33,6 +34,9 @@ vi.mock("../net/api.ts", async (importOriginal) => {
 });
 
 const { App, resetUsernamePromptForTests } = await import("../main.tsx");
+
+// #9059: the inbox's panel is a lazy chunk; warm it once, so opening the inbox draws it at once.
+await inboxPanelChunk.load();
 
 /** SPEC S8 gives the toast's poll no interval of its own; a first read comes well inside this. */
 const SOON = { timeout: 8_000 } as const;

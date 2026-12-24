@@ -88,6 +88,12 @@ pub struct RunPoolCard {
     pub card_type: CardType,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// R9069000: the base face is Immutable as the engine reads it, so no Buff changes the card on it.
+    #[serde(default)]
+    pub immutable: bool,
+    /// R9069000: the same of the Radiant face.
+    #[serde(default)]
+    pub immutable_radiant: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1487,7 +1493,34 @@ pub fn run_shop_prices(state: &RunState, content: &RunContent) -> RunShopPrices 
     }
 }
 
+/// R9069000: whether `card` is on an Immutable face, which no Buff changes; a card the pool lacks is not.
+pub(crate) fn no_buff_changes(content: &RunContent, card: &RunCard) -> bool {
+    content.pool.iter().any(|c| {
+        c.id == card.id
+            && if card.radiant {
+                c.immutable_radiant
+            } else {
+                c.immutable
+            }
+    })
+}
+
+/// The run after one action a player takes now. R9069000: only here is a Buff that would change nothing
+/// refused, so a log from before that refusal still folds (`run_fold`).
 pub fn run_reduce(state: &RunState, content: &RunContent, action: &RunAction) -> Result<RunState, String> {
+    if let (RunPhase::Shop { .. } | RunPhase::Campfire, RunAction::Buff { index }) = (&state.phase, action)
+        && state
+            .deck
+            .get(*index)
+            .is_some_and(|card| no_buff_changes(content, card))
+    {
+        return Err("a Buff cannot change this card".into());
+    }
+    step(state, content, action)
+}
+
+/// `run_reduce` without R9069000's refusal.
+fn step(state: &RunState, content: &RunContent, action: &RunAction) -> Result<RunState, String> {
     let mut next = state.clone();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     apply(&mut next, content, action, &mut rng)?;
@@ -1495,10 +1528,12 @@ pub fn run_reduce(state: &RunState, content: &RunContent, action: &RunAction) ->
     Ok(next)
 }
 
+/// The file's run replayed from its start. R9069000: a recorded Buff of an Immutable card folds as it was
+/// played, its price spent; every other refusal is `run_reduce`'s.
 pub fn run_fold(file: &RunFile, content: &RunContent) -> Result<RunState, String> {
     let mut state = run_create(&file.setup, &file.unlocks, content)?;
-    for (step, action) in file.log.iter().enumerate() {
-        state = run_reduce(&state, content, action).map_err(|e| format!("step {step}: {e}"))?;
+    for (at, action) in file.log.iter().enumerate() {
+        state = step(&state, content, action).map_err(|e| format!("step {at}: {e}"))?;
     }
     Ok(state)
 }

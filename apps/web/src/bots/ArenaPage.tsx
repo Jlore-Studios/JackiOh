@@ -7,9 +7,11 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { BadgeBubble } from "../game/badgeBubble.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
+import { LadderRow } from "../rank/LadderRow.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import type { ArenaLeaderboard } from "../wire/generated/ArenaLeaderboard.ts";
@@ -72,13 +74,24 @@ export default function ArenaPage({ live = botApiLive }: ArenaPageProps): ReactE
           {board === null && error === null ? <Skeleton variant="rows" label={t("Loading the Bot Arena…")} testId={arenaTestid.loading} /> : null}
           {board !== null && board.entries.length === 0 ? <p data-testid={arenaTestid.empty}>{t("No bot has played in the arena yet.")}</p> : null}
           {board !== null && board.entries.length > 0 ? (
-            <ol className="arena-list" data-testid={arenaTestid.list}>
+            <ol className="ladder ladder--arena" data-testid={arenaTestid.list}>
               {board.entries.map((entry, place) => (
-                <li key={`${entry.ownerUsername}/${entry.botName}`} className="arena-row" data-testid={arenaTestid.row}>
-                  {formatNumber(place + 1)}. <strong>{entry.botName}</strong>
-                  <AutomatedBadge automated owner={entry.ownerUsername} live={live} /> · <Username name={entry.ownerUsername} /> ·{" "}
-                  {t("rating {rating}", { rating: formatNumber(entry.rating) })}
-                </li>
+                <LadderRow
+                  key={`${entry.ownerUsername}/${entry.botName}`}
+                  testId={arenaTestid.row}
+                  place={formatNumber(place + 1)}
+                  name={
+                    // A bot's name is no username, so `#12` in it is no tag: cut whole, in full on a tap.
+                    <BadgeBubble note={entry.botName}>
+                      <strong className="ladder-row__label" dir="auto" title={entry.botName}>
+                        {entry.botName}
+                      </strong>
+                    </BadgeBubble>
+                  }
+                  badge={<AutomatedBadge automated owner={entry.ownerUsername} live={live} />}
+                  note={<Username name={entry.ownerUsername} />}
+                  figure={[t("rating {rating}", { rating: formatNumber(entry.rating) })]}
+                />
               ))}
             </ol>
           ) : null}

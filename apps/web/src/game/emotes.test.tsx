@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { useLayoutEffect, type ReactElement, type RefObject } from "react";
+import { useLayoutEffect, useMemo, type ReactElement, type RefObject } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, EmoteId, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
@@ -52,17 +52,25 @@ function EmoteGame(props: {
   useLayoutEffect(() => {
     apiRef.current = emotes;
   }, [apiRef, emotes]);
-  // Wrap `emotes.send` so the test sees the (player, emote) pair while the local echo still runs the real session.
-  const send = (player: PlayerId, emote: EmoteId): boolean => {
-    props.onSend?.(player, emote);
-    return emotes.send(player, emote);
-  };
+  // Wrap `emotes.send` so the test sees the (player, emote) pair while the local echo still runs the real session. The api
+  // stays one object while `useEmotes`'s does, as the routes hand it: a board that draws a show only for a new api fails here.
+  const { onSend } = props;
+  const api = useMemo(
+    () => ({
+      ...emotes,
+      send: (player: PlayerId, emote: EmoteId): boolean => {
+        onSend?.(player, emote);
+        return emotes.send(player, emote);
+      },
+    }),
+    [emotes, onSend],
+  );
   return (
     <Game
       view={props.view}
       legal={props.legal}
       onAction={props.onAction}
-      emotes={{ ...emotes, send }}
+      emotes={api}
     />
   );
 }
@@ -449,6 +457,30 @@ describe("targeting wins over the menus (R643)", () => {
     });
     expect(screen.queryByTestId("emote-menu")).toBeNull();
     expect(screen.queryByTestId("emote-mute-menu")).toBeNull();
+  });
+});
+
+describe("an emote with nothing else on the board changing (#8852)", () => {
+  it.each(["p1", "p2"] as const)("R643 %s's bubble shows as it comes and leaves when its hold ends", (player) => {
+    vi.useFakeTimers();
+    try {
+      const api = { current: null as EmotesApi | null };
+      render(<EmoteGame view={BOARD} legal={[END_TURN]} onAction={vi.fn()} apiRef={api} />);
+      const hero = screen.getByTestId(testid.hero(player === "p1" ? "you" : "opponent"));
+      expect(hero.querySelector(".emote-bubble")).toBeNull();
+      act(() => {
+        expect(api.current?.receive(player, "greetings")).toBe(true);
+      });
+      expect(hero.querySelector(".emote-bubble")).not.toBeNull();
+      const show = api.current?.visible(player) ?? null;
+      if (show === null) throw new Error("the session shows the emote");
+      act(() => {
+        vi.advanceTimersByTime(show.until - Date.now() + 1);
+      });
+      expect(hero.querySelector(".emote-bubble")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
