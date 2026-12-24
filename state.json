@@ -34728,6 +34728,22 @@
         "why": "Rule line 2: the change is in the AI's evaluation, a new PlayWatch arm of lasting_mods_worth in crates/ai/src/evaluate.rs that alters what Hard plays"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9020
+        ],
+        "building": [
+          9020
+        ],
+        "ends": "2026-12-24T04:41:57Z",
+        "paths": [
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/tests/ai/mod.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-24T02:41:57Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T01:39:38Z",
