@@ -762,8 +762,8 @@ each later one as its change from the one before, gzipped by the browser's Compr
 `.json.gz`, about a fiftieth to a hundredth of the plain JSON; a browser without CompressionStream saves plain
 `.json`, and Open replay JSON opens either.
 Every mode's end-of-game result offers one **Main menu** button after its own ways on (R4742000, issue #4742):
-`game/MainMenuButton.tsx` draws it for the result panels and screens (the dungeon run-over screen and fights, the
-Infinite Assault fight, the daily game's result, the co-op result), and `mainMenuAction` is the same label as a
+`game/MainMenuButton.tsx` draws it for the result panels and screens (the online match's result, the dungeon run-over
+screen and fights, the Infinite Assault fight, the daily game's result, the co-op result), and `mainMenuAction` is the same label as a
 `DialogAction` for the two Dialog results (practice's and a lesson's). The button decides nothing: each result's
 `onClick` is where it leaves for (a fight's is its board Menu's handler, so Assault's still reports the fight
 first; Duos' comes from `DuosChrome.onMenu`, and `/dev/duos` hangs none). Practice's Menu, its leave
