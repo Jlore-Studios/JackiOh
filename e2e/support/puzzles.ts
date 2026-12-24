@@ -1,11 +1,11 @@
 // Spec 65's hands on the Puzzles (#8367, SPEC §17): the E2E server's fixed puzzles and their winning lines, a line
 // played on the board by its clicks, a try given up, and a player's own row of a leaderboard.
 
-import { apiUrl, timeouts, type E2EAccount } from "./config.ts";
+import { apiUrl, preferReducedMotion, timeouts, type E2EAccount } from "./config.ts";
 import { profileOf } from "./daily.ts";
 import { realTimePasses } from "./noFixedWait.ts";
 import { ts } from "./testids.ts";
-import { currentView, performThroughUi, preferReducedMotion, SNAPSHOT_TIMEOUT, TUTORIAL_BOOT_TIMEOUT, type PlayerViewLike } from "./tutorial.ts";
+import { currentView, performThroughUi, SNAPSHOT_TIMEOUT, TUTORIAL_BOOT_TIMEOUT, type PlayerViewLike } from "./tutorial.ts";
 import type { Action } from "./types.ts";
 import { testid as gameTestid } from "../../apps/web/src/game/contract.ts";
 import { puzzlesTestid } from "../../apps/web/src/puzzles/testids.ts";

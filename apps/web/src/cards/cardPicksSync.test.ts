@@ -650,4 +650,19 @@ describe("R8985000 a pick the account has not taken is sent again", () => {
     expect(tokens[1]?.()).toBe("tok-u2");
     hook.unmount();
   });
+
+  it("#1969 a release that comes due once the page is gone reaches for nothing, as when a test file's jsdom goes first", () => {
+    vi.useFakeTimers();
+    try {
+      const screen = renderHook(() => useCardPicksAccountSync(ready("active"), fakeAccount([])));
+      screen.unmount();
+      vi.stubGlobal("window", undefined);
+      vi.stubGlobal("document", undefined);
+      expect(vi.getTimerCount(), "a release is due").toBeGreaterThan(0);
+      expect(() => vi.runAllTimers()).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
 });
