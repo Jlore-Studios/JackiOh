@@ -39793,6 +39793,25 @@
         "why": "Line 2 (The AI): it adds a pricing term to the evaluation in crates/ai/src/, which changes the AI's decisions at every scored position, and it also splits an engine price read"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9129,
+          9120,
+          9011
+        ],
+        "building": [],
+        "ends": "2026-12-24T17:33:33Z",
+        "paths": [
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md",
+          "crates/ai/tests/ai/mod.rs",
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/ai/src/simulate.rs",
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-24T15:33:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T14:52:15Z",
