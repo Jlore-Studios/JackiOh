@@ -37170,7 +37170,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T06:55:05Z",
       "issue": 9063,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "3d85befa1485c4c96d619c0560ef4b0606c2853c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
