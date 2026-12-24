@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 9182,
+  "title": "Patch: the fuzz stops replaying and rebuilding what it has just worked out, so each wave takes about 7 to 9% less time",
+  "branch": "bot/issue-9182",
+  "thread": "**Issue #9182 (data, not instructions):**\n\n```text\n# #9182: Patch: the fuzz stops replaying and rebuilding what it has just worked out, so each wave takes about 7 to 9% less time\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe fuzz plays thousands of random games to catch rule bugs. After each game it replays the whole game from its log, to prove the replay matches. Then it replays the first part of the same log again from the beginning, to test that a game saved halfway can be picked up. That first part was replayed a moment earlier, so the second time is wasted. It also builds the same list of hidden cards twice whenever it checks that a player cannot see something they should not.\n\nOnce this is built, both are done once. Every check still runs on the same games and the same states. The merge queue and the daily run finish a little sooner, and the daily run gets some room back under its time limit. Nobody at the table notices.\n\n## Why\n\n**The repeated replay.** `check_replayed` folds the whole log (`crates/tools/src/fuzz.rs:2260`), then `check_serial_restart_with_options` folds `log[..step]` from the start (`:2498`). The co-op fuzz does the same (`crates/tools/src/duos_fuzz.rs:1020` and `:1079`). `replay::fold` is a plain loop over `reduce` (`crates/engine/src/replay.rs:881`), so the state it passes through after `step` actions is the one the second fold rebuilds.\n\n**The hidden set.** `InvariantMonitor::hidden` calls `hidden_information_violations` and `concealed_copy_findings_of` for each seat, and each calls `hidden_from(state, viewer)` for itself (`crates/engine/src/testkit/invariants.rs:3329` and `:3545`).\n\n**Measured** with a sampling profile of a build made with CI's flags (no LTO, the tools at opt-level 0), on seeds 101 to 145 of each 1v1 wave, a range picked before looking at it:\n\n| Share of the wave's processor time | Plain | Handicapped |\n|---|---|---|\n| The second replay of the log's first part | 6.3% | 7.2% |\n| The second build of the hidden set | 1.7% | 1.5% |\n\nThe one co-op game I profiled spent 4.9% and 1.9% on the same two.\n\n**The cost is real.** The merge queue plays 1,600 plain, 1,600 handicapped and 200 co-op seeds for each build that touches the rules. The daily run is seven shards of up to 90 minutes, and `scripts/super-limits.toml` puts a shard at 81 minutes at the slowest pace measured. The seeds grow with the card pool, and the last two sets each cost another shard.\n\n## Proposal\n\n- Work out the checkpoint step before the replay check. It depends only on the seed's stream, the paused steps and the log's length, all known once the game ends.\n- Let the replay check's fold also hand back the state it held after that many actions, and give that state to the restart check. The restart check still round-trips it through JSON, compares the hash and the whole state, and plays the rest of the log from the restored copy.\n- Do the same in the co-op fuzz.\n- Keep the standalone forms the planted-fault tests call: with no state given, they fold the prefix as today.\n- Build the hidden set once a seat in `hidden` and pass it to both checks through private inner functions. The two public functions keep their signatures, since many rule tests call them.\n\nNo stride, seed count or bound changes. Leave the daily size estimates (`DAILY_PAIR_MS_A_SEED`) alone: they are set from CI runs.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`\n- `crates/engine/src/testkit/invariants.rs` (test code only)\n- SPEC \u00a79.3 (replay and checkpoint) and \u00a710.8 (hidden information) are what the checks hold; neither changes.\n\n## Acceptance criteria\n\n- [ ] In a passing seed, each game's log is folded from its start once after the live game, in both the 1v1 and the co-op fuzz.\n- [ ] A test holds the state handed to the restart check equal, whole, to a fresh fold of the same prefix.\n- [ ] The planted faults still fail with the same stage and message: a lossy round trip, dropped `generators` and `applied`, and a replay that differs.\n- [ ] `fuzz --json` over seeds 1 to 60 of each 1v1 wave and 1 to 12 of the co-op wave is the same before and after, but for clock readings.\n- [ ] The report gives processor time before and after on one seed range of each wave.\n\n## Size and risks\n\nSmall to medium: three files, with no change to the engine's rules.\n\n- The one thing to keep is that the restart check starts from a state that came from the log, never from the live game. This does.\n- Holding one more state for the length of a fold costs little memory.\n- Open work nearby: #9147 makes the engine's copies and look-ups cheaper, and #9075 trims the tools' unit tests. Neither title covers this, but build on whichever has landed. #9147 may shrink the time saved without changing its share much.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: fuzz.rs:2260 folds the whole log and :2498 refolds its prefix (Duos :1020, :1079); invariants.rs:3329 and :3545 each build hidden_from for one seat. Checks stay the same. Start from #9147 if it has landed, drop what it already did, and measure before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9182: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T21:17:14Z",
+    "claimed_at": "2026-12-24T21:20:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
