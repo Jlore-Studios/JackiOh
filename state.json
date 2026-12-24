@@ -66913,21 +66913,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-24T09:48:29Z,claude-1,ping,before,51558641678,90,2026-12-24T11:30:00Z,,,allowed_warning,100,,",
-      "2026-12-24T09:44:24Z,claude-3,stream,call,51558075049,5,2026-12-24T13:10:00Z,,,allowed,,,",
-      "2026-12-24T09:41:21Z,claude-6,ping,before,51557198204,11,2026-12-24T12:10:00Z,,,allowed,70,,",
-      "2026-12-24T09:46:12Z,claude-6,stream,call,51557198204,12,2026-12-24T12:10:00Z,,,allowed,70,,",
-      "2026-12-24T09:13:44Z,claude-4,ping,before,51551522291,6,2026-12-24T11:50:00Z,,,allowed,70,,",
-      "2026-12-24T09:41:09Z,claude-4,stream,call,51551522291,8,2026-12-24T11:50:00Z,,,allowed,70,,"
-    ],
-    "runs": [
-      "2026-12-24T09:48:29Z,51558641678,claude-1,sonnet+opus,revise,9075,medium,interrupted,5-hour cap,0,0,0,0,,90,90,,,9.4,claude-1,none,,0,,,",
-      "2026-12-24T09:44:31Z,51558075049,claude-3,opus,review,9071,medium,reviewed,,0.4,6,2066,134969,0.4172,5,5,,,,,none,,1,,,",
-      "2026-12-24T09:47:28Z,51557198204,claude-6,opus,review,9046,medium,approved,,5.9,12,4827,447743,0.7801,11,12,,,3.8,claude-6,none,,1,,,",
-      "2026-12-24T09:44:20Z,51551522291,claude-4,sonnet+opus,revise,9048,medium,approved,,3.4,14,5206,426791,0.6799,6,8,,,10.7,claude-3,none,other,1,,,"
-    ]
-  },
   "version": 1
 }
