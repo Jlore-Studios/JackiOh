@@ -258,6 +258,14 @@ mod tests {
             "{luck:?}"
         );
         assert!(!members.iter().any(|card| card.starts_with("#42 ")));
+        // R7768001: a script handing the pool's function on, uncalled, drops out of this line.
+        let from_luck = pool(&index, "benefit-from-luck");
+        assert!(
+            from_luck.contains(
+                &"Drawn by: VG #105 High Rolling Initiate, VG #170 Gachaholics Anonymous, VG #202 Paper Weights."
+            ),
+            "{from_luck:?}"
+        );
         let weapons = pool(&index, "weapons").join("\n");
         assert!(weapons.contains("- Rare: S #50 "), "{weapons}");
         assert!(weapons.contains("- Legendary: S #58 "), "{weapons}");
