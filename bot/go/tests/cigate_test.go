@@ -136,7 +136,7 @@ func (w *cigateWorld) onRunner(id int, names ...string) {
 func TestCigate_TheGateFillsTheHostedRunnersToItsTarget(t *testing.T) {
 	assertEqual(t, []int{cigate.Runners, cigate.Target}, []int{60, 57})
 	assertEqual(t, dashboard.HostedRunners, cigate.Runners)
-	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{47, 17, 20, 2})
+	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{45, 17, 20, 2})
 	w := newCigateWorld(t)
 	w.running("ci.yml", "merge_group", 1, 2) // 17 each
 	w.running("deploy-staging.yml", "push", 4)
