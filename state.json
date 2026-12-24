@@ -37865,6 +37865,8 @@
       }
     },
     "9083": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T07:57:01Z",
@@ -37878,8 +37880,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; echo; grep -n \\\"immutable_by\\\\|fn is_immutable\\\" -r crates --include=*.rs | head -20; grep -n \\\"struct RunPoolCard\\\" -B8 -A40 crates/run/src/lib.rs; grep -n \\\u2026\n- Bash: {\"command\": \"grep -n \\\"fn run_catalog_content\\\" -B25 -A70 crates/run/src/fight.rs; grep -n \\\"check_buff\\\" -B3 -A40 crates/run/src/invariants.rs; grep -n \\\"run_reduce\\\\|run_fold\\\\|run_catalog_content\\\u2026\n- Bash: {\"command\": \"cat apps/web/src/dungeon/map/TileScreens.tsx apps/web/src/dungeon/map/RunDisplay.tsx; cat apps/web/src/dungeon/test/fixtures.ts; grep -rn \\\"keyword_ids\\\\|costRadiant\\\\|cost_radiant\\\" app\u2026\n- Bash: {\"command\": \"sed -n 1470,1610p crates/run/src/lib.rs; sed -n 1785,1830p crates/run/src/lib.rs; sed -n 1970,2015p crates/run/src/lib.rs; sed -n 735,775p crates/engine/src/layers.rs; sed -n 895,930p cr\u2026\n- Bash: {\"command\": \"sed -n 1,110p crates/run/src/tests.rs; sed -n 640,690p crates/run/src/tests.rs; sed -n 790,870p crates/run/src/tests.rs; sed -n 1370,1410p crates/run/src/tests.rs; grep -n \\\"run_fold\\\" -\u2026\n- Bash: {\"command\": \"sed -n 1875,1910p crates/run/src/invariants.rs; sed -n 2040,2075p crates/run/src/invariants.rs; sed -n 1,330p crates/run/src/map_fuzz_tests.rs; sed -n 120,200p crates/run/src/walk_tests.\u2026\n- Bash: {\"command\": \"grep -n \\\"shopBuff\\\\|campfireBuff\\\\|tags: \\\\[\\\\]\\\\|cardType:\\\\|^function\\\\|^const\\\\| it(\\\\|describe(\\\" apps/web/src/dungeon/map/RunScreen.test.tsx; grep -n \\\"refusals, in both languages\\\u2026\n- Bash: {\"command\": \"sed -n 53,75p spec/README.md; cat spec/rulings/R9022000.md | head -40; grep -n \\\"Buff\\\" crates/tools/src/run_sim.rs; grep -rn \\\"RunAction::Buff\\\\|shopBuff\\\\|campfireBuff\\\\|shop-buff\\\\|ca\u2026\n- Bash: {\"command\": \"sed -n 95,170p crates/tools/tests/acceptance.rs | head -5; grep -n \\\"pub struct CardFaceDef\\\\|pub struct CardFace\\\\|pub struct CardDef\\\\b\\\\|pub struct CardDef \\\" -A40 -r crates/engine/sr\u2026\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)>=1,(p,a); s=s.replace(a,b,n) if n else s.replace(a,b); open(p,'w').write(s)\\nsub('crates/engin\u2026\n- Bash: {\"command\": \"cat > /tmp/e2.py <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,1))\\nsub('crates/run/src/fight.rs','use jackioh_engine::reduce::{begin_ga\u2026\n- Bash: {\"command\": \"cat > /tmp/e3.py <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,1))\\np='crates/run/src/fight_tests.rs'\\nsub(p,'let mut game = engine_game\u2026\n- said: It compiles. The Rust binary runs without the cargo lock, so I can split it by test group and build the WASM engine for the web tests alongside it.\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_run-3843029302f58ae0\\nsh scripts/build-wasm.sh > /tmp/wasm.log 2>&1 & W=$!\\ncd crates/run\\n(time $B map_fuzz) > /tmp/r1.log \u2026\n- Bash: {\"command\": \"git status --short; git diff crates/run/src/map_fuzz_tests.rs | head -60; cat .github/ci/rust-test.toml | grep -v \\\"^#\\\" | head -80; git diff --name-only | sh scripts/ci-scope.sh 2>&1 | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9069\\ncp crates/run/src/lib.rs /tmp/lib.keep; cp crates/run/src/map_fuzz_tests.rs /tmp/mf.keep\\npython3 - <<'E'\\np='crates/run/src/lib.rs'; s=open(p)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9069 && (time pnpm exec vitest run --project web apps/web/src/dungeon/map/RunScreen.test.tsx apps/web/src/dungeon/store.test.ts) 2>&1 | tail -40; hea\u2026\n- Bash: {\"command\": \"grep -ho \\\"SEED.*PANIC.*\\\" /tmp/s?.log | grep -oE \\\"SEED [0-9]+|: walk: [^:]*$|\\\\]? ?\\\\}: .*$\\\" | paste - - | cut -c1-110 | sort -k2n | head -20\\ncp /tmp/lib.keep crates/run/src/lib.rs; \u2026\n- tool error: Exit code 1 SEED 3 }: walk: deck holds 61 past 60 SEED 16 }: walk: deck holds 62 past 60 SEED 22 }: walk: deck holds 62 past 60 SEED 23 }: walk: deck holds 61 past 60 SEED 59 }: walk: deck holds 61 p\u2026\n- Bash: {\"command\": \"cat /tmp/tc.log | tail -8\\npython3 - <<'E'\\nimport subprocess\\np='crates/run/src/map_fuzz_tests.rs'\\ns=subprocess.check_output(['git','show','HEAD:'+p],text=True)\\ns=s.replace(\\\"[19, 50,\u2026\n- Bash: {\"command\": \"G=\\\"--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai\\\"\\ntimeout 300 cargo test $G -- export_bindings > /tmp/exp.log 2>&1; echo e\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; ls -la $J\\nfor c in \\\"spec check\\\" \\\"patches check\\\" \\\"catalog check\\\" \\\"comments check\\\"; do (timeout 200 $J $c > \\\"/tmp/c_${c%\u2026\n- Bash: {\"command\": \"sed -i 's/^Code, tests, spec all written.*/All done per plan and green (run 417, run_sim 19, acceptance 172, web dungeon+i18n 302, clippy, spec check). Nothing left. MAP_FUZZ_CATALOG_SEE\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon no longer takes your Tickets or your campfire to Buff a card that cannot be Buffed\"} --> A shop and a campfire now refuse to Buff a card whose current face is Immutable, and nothing is spent. Both Buff lists show such a card disabled. ## Wha\u2026"
       },
       "issue": 9069,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T09:36:12Z",
         "from_run": "51540608297",
         "gates": [
           {
@@ -38008,7 +38013,11 @@
         "source": "build",
         "until": "2026-12-24T10:04:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-24T09:34:34Z",
+      "run_id": "pending:c934acd2-1798104921",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17755910535,
@@ -38026,6 +38035,9 @@
         "provider": "claude-8",
         "run": "51540608297"
       },
+      "started_at": "2026-12-24T09:36:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38039,9 +38051,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T09:30:34Z",
+    "at": "2026-12-24T09:36:12Z",
     "url": "",
-    "what": "review #9082 on claude-1"
+    "what": "review #9083 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T09:29:36Z",
