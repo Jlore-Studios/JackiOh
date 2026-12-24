@@ -1,4 +1,4 @@
-//! C+ #75.1 J-lease J-Jungle EX-plorer Pack (SPEC §8.7 row 75.1, R58, R70, R97, §6.2, §7).
+//! C+ #75.1 J-lease J-Jungle EX-plorer Pack (SPEC §8.7 row 75.1, R58, R70, R97, R386, R482, §6.2, §7).
 //! Cast on draw (§6.2, R58); a spell token, so it goes to the graveyard after it resolves (§7). Pool:
 //! non-token Classic and Classic+ cards (R380), no repeat until the pool runs out (R3563000), never this token (§5.1, R387). Each
 //! card is made Radiant before it reaches the hand (R74); the hand cap burns extras (§2.4) and the Radiant
@@ -9,7 +9,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-075-1";
 
-// "Each costs (0)" on the Radiant face: the declared `setCost` (R386).
+// "They cost (0)" on the Radiant face: the declared `setCost` (R386).
 
 fn pack(free: bool) -> Script {
     Script {
@@ -98,7 +98,7 @@ mod tests {
             );
             assert_eq!(
                 fill_params(&def, FaceKind::Radiant, Some(&one)),
-                "Cast on draw: Add 1 random Radiant Classic or Classic+ card to your hand. Each costs (0)."
+                "Cast on draw: Add 1 random Radiant Classic or Classic+ card to your hand. They cost (0)."
             );
         }
 

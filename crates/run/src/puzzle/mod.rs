@@ -48,10 +48,20 @@ pub use solve::{
     solve_bounded, solve_puzzle, transposition_key,
 };
 
+use jackioh_engine::catalog::{catalog_version, with_shipped};
 use jackioh_engine::position::GamePosition;
 use jackioh_engine::puzzle::{PuzzlePolicy, PuzzleStop};
-use jackioh_engine::wire::Action;
+use jackioh_engine::replay::catalog_for;
+use jackioh_engine::wire::{Action, ReplayRefusal};
 use serde::{Deserialize, Serialize};
+
+/// R767000: under `version`.
+fn under_version<T>(version: &str, run: impl FnOnce() -> T) -> Result<T, ReplayRefusal> {
+    if version == catalog_version() {
+        return Ok(run());
+    }
+    catalog_for(version, catalog_version()).map(|shipped| with_shipped(shipped, run))
+}
 
 /// R8352004: what a puzzle asks of its solver (§17.2), read on the state its log reaches.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
