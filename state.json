@@ -36469,6 +36469,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9064": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -62933,13 +62936,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -64329,6 +64325,13 @@
         "at": "2026-12-24T06:52:44Z",
         "number": 9063,
         "title": "Patch: the fuzz and the other game simulators run on a faster memory allocator",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T06:52:51Z",
+        "number": 9064,
+        "title": "Patch: three browser tests of the rules stop waiting for animations they never check",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
