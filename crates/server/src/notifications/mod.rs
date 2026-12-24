@@ -72,8 +72,14 @@ impl Notice {
 /// a block between them, writes nothing. Called after the event's own commit, on its success path only;
 /// a failure is logged and never the event's failure.
 pub async fn notify(app: &App, notices: Vec<Notice>) {
+    let told = deliver(app, notices).await;
+    push_social(app, &told.iter().map(String::as_str).collect::<Vec<_>>()).await;
+}
+
+/// [`notify`] without the social push: answers the accounts it wrote to.
+pub(crate) async fn deliver(app: &App, notices: Vec<Notice>) -> Vec<String> {
     if notices.is_empty() {
-        return;
+        return Vec::new();
     }
     match write(app, notices).await {
         Ok(written) => {
@@ -82,13 +88,14 @@ pub async fn notify(app: &App, notices: Vec<Notice>) {
                     send_notification(app, &row.profile_id, frame);
                 }
             }
-            let mut told: Vec<&str> = written.iter().map(|(row, _)| row.profile_id.as_str()).collect();
+            let mut told: Vec<String> = written.into_iter().map(|(row, _)| row.profile_id).collect();
             told.sort_unstable();
             told.dedup();
-            push_social(app, &told).await;
+            told
         }
         Err(error) => {
             tracing::warn!(event = "notifications.write_failed", message = %error.message);
+            Vec::new()
         }
     }
 }

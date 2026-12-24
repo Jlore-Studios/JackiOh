@@ -1505,6 +1505,8 @@ pub const DAILY_PLAYER_EMAILS_PER_DAY: i32 = 50;
 /// §9.13: how many profiles wait for the notifier's task (`daily::notify::NotifyQueue`) before a new one
 /// is dropped; the next sweep decides for it, since nothing unsent is ever marked sent.
 pub const DAILY_NOTIFY_QUEUE: usize = 256;
+/// R8852000: how many tellings wait (`daily::told::ToldQueue`) before a request does its own.
+pub const DAILY_TOLD_QUEUE: usize = 256;
 /// RFC 8030's `TTL`: how long, in seconds, a push service keeps a "your move" push for an offline device.
 pub const PUSH_TTL_SECONDS: u64 = 86_400;
 /// How long a send to a push service may take, in milliseconds.
