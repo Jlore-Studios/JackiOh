@@ -2893,8 +2893,6 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     }
 
     /// R5679005: the four lifted cards. R7563000: a later sweep watches them, so they leave the unban lane.
-    /// R8388000: the 2026-12-19 sweep bans four others, the 2026-12-23 one clears #6 and #9 of theirs, and
-    /// R9018000's clears #24.
     #[test]
     fn r5679005_r7563000_r8388000_the_four_swept_again_stay_out_and_only_the_2026_12_19_bans_hold() {
         jackioh_cards::register_all();
@@ -2927,9 +2925,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         );
     }
 
-    /// R7563000: a sweep of every lifted card empties the unban lane. R8388000: 10 of the 2026-12-15 rows
-    /// and the 2026-12-19 sweep's 50 stand, less its 27 Vainglorious ones (R8000000, R8001000), the four the
-    /// 2026-12-23 sweep clears (R8388000), the 6 R8927000's sweep no longer bans and the 7 R9018000's does not.
+    /// The count: 10 rows of 2026-12-15 and 50 of 2026-12-19, less those cleared since: 27 Vainglorious
+    /// (R8000000, R8001000), 4 (R8388000), 6 (R8927000) and 7 (R9018000).
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
@@ -2957,11 +2954,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         );
     }
 
-    /// R8388000: the 2026-12-19 sweep of record stands as `sweep --write` wrote it, its 30 `error` bans (every
-    /// one the AI's search or greedy seat panicking on a redacted card, `ai:hidden`) among them, each set held
-    /// to its ceiling (R3114001) and none of a set the ban never takes. R8000000: the 2026-12-22 sweep of
-    /// record swept its Vainglorious rows again, so 13 of the 30 stood, the 17 Vainglorious ones gone.
-    /// R8927000 and R9018000: two sweeps of record over the 13, six and then seven, leave none.
+    /// R8388000: of the 2026-12-19 sweep's 30 `error` bans, later sweeps cleared 17 (R8000000), 6 (R8927000)
+    /// and 7 (R9018000).
     #[test]
     fn r8388000_the_2026_12_19_sweep_stands_its_error_bans_among_them_each_set_within_its_ceiling() {
         jackioh_cards::register_all();
@@ -2992,8 +2986,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         );
     }
 
-    /// R8927000: the cards the sweep of record of issue #8927 took again. It
-    /// flagged none, so none is banned, for an error or anything else, and none is lifted by hand.
+    /// R8927000: swept again and flagged for nothing.
     #[test]
     fn r8927000_the_cards_swept_again_hold_no_hidden_card_error_ban() {
         for def_id in [
@@ -3010,8 +3003,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R9018000: the last seven of the 13, which R8927000's sweep did not reach. Its own sweep flagged none, so
-    /// none is banned, for an error or anything else, and none is lifted by hand.
+    /// R9018000: the seven R8927000's sweep did not reach.
     #[test]
     fn r9018000_the_last_cards_swept_again_hold_no_hidden_card_error_ban() {
         for def_id in [
