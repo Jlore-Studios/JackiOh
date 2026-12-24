@@ -575,8 +575,12 @@ function PracticeScreen({
     let current = true;
     // #7620: a retry restarts the identical config, never resuming: the kept save may be what failed.
     const retried = retry.game === game && retry.count > 0;
-    if (!retried && resumeFrom.current === game) void next.resume(game);
-    else {
+    if (!retried && resumeFrom.current === game) {
+      // R7047000: a resume whose write lands clears the notice an earlier refused one raised.
+      void next.resume(game).then((kept) => {
+        if (current && kept && next.getState().phase !== "failed") setUnkeptStart(null);
+      });
+    } else {
       // R7047000: a start the device could not remember says so while the game plays on.
       void next.start(game).then((kept) => {
         if (current && !kept) setUnkeptStart(game);

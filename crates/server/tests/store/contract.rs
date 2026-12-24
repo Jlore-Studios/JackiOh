@@ -16138,6 +16138,49 @@ mod r7861000_bot_arena {
         assert!(q!(harness, bot_arena_qualifier_window("not-a-uuid", 0, 10)).is_empty(), "{}", harness.name);
     }
 
+    /// #8870 (state 39): Postgres's `on delete cascade` (0120, 0121) on the reaper's delete.
+    async fn r1450_a_reaped_match_takes_its_arena_row_its_bound_seats_and_its_reports(
+        harness: &StoreHarness,
+    ) {
+        use jackioh_server::bot_api::people_store::{BotReportRow, PeopleSeatKind, PeopleSeatRow};
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let (token, game) = (id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "reaped", None)));
+        // Reserved, and its start never came. No other case reserves a match this old.
+        let reserved_at = 10;
+        let row = arena_row(&game, ArenaKind::Arena, (Some(seat(&token, &owner.id)), None), reserved_at);
+        q!(
+            harness,
+            bot_arena_matches_insert(&row, &(owner.id.clone(), rival.id.clone()), &harness.catalog_version)
+        );
+        q!(
+            harness,
+            bot_people_seats_insert(&PeopleSeatRow {
+                match_id: Some(game.clone()),
+                series_id: None,
+                profile_id: owner.id.clone(),
+                token_id: token.clone(),
+                kind: PeopleSeatKind::Casual,
+                created_at: reserved_at,
+            })
+        );
+        let report = BotReportRow {
+            match_id: game.clone(),
+            reporter_id: rival.id.clone(),
+            token_id: token.clone(),
+            created_at: reserved_at,
+        };
+        assert!(q!(harness, bot_reports_insert(&report)), "{}", harness.name);
+
+        q!(harness, matches_reap_open(reserved_at + 1));
+        assert_eq!(q!(harness, bot_arena_matches_get(&game)), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_arena_held(&owner.id)), 0, "{}: it holds no place", harness.name);
+        assert!(q!(harness, bot_people_seats_of_match(&game)).is_empty(), "{}", harness.name);
+        // The report is gone when the same one may be made again of a new match row.
+        q!(harness, matches_create(&match_row(&game, &owner.id, &rival.id, harness, harness.now())));
+        assert!(q!(harness, bot_reports_insert(&report)), "{}", harness.name);
+    }
+
     async fn r7861006_an_open_ticket_counts_as_a_start_for_its_owner(harness: &StoreHarness) {
         let [owner, rival] = active_profiles::<2>(harness).await;
         let (mine, theirs, ticket_id) = (id(), id(), id());
@@ -16500,6 +16543,7 @@ mod r7861000_bot_arena {
     both_stores!(
         r8776000_the_arena_ticket_purge_keeps_each_tokens_newest_and_every_open_ticket,
         r7861003_arena_matches_round_trip_and_count_for_their_owners,
+        r1450_a_reaped_match_takes_its_arena_row_its_bound_seats_and_its_reports,
         r7861006_an_open_ticket_counts_as_a_start_for_its_owner,
         r7861004_arena_tickets_are_claimed_once_and_one_open_per_token,
         r7861009_arena_ratings_and_the_leaderboard,
@@ -16733,7 +16777,7 @@ mod r7862000_bot_people {
             "{}",
             harness.name
         );
-        let standings = q!(harness, bot_people_standings(season, Ladder::Random, now_ms()));
+        let standings = q!(harness, bot_people_standings(season, Ladder::Random, now_ms(), None));
         let shown: Vec<(String, String, Option<f64>)> = standings
             .iter()
             .map(|row| (row.row.rank.profile_id.clone(), row.token_name.clone(), row.rating))
@@ -16744,6 +16788,21 @@ mod r7862000_bot_people {
             "{}: a live token's row, its name and rating",
             harness.name
         );
+
+        // R8983000: with a minimum position, a row below it or still placing is left out, one at it kept.
+        let floor = 30;
+        let listed_at = |ladder: Option<i32>| {
+            let mut row = rank(&live, &owner.id);
+            row.rank.ladder = ladder;
+            row
+        };
+        for (held, kept) in [(None, false), (Some(floor - 1), false), (Some(floor), true)] {
+            q!(harness, bot_people_rank_put(&listed_at(held)));
+            let above = q!(harness, bot_people_standings(season, Ladder::Random, now_ms(), Some(floor)));
+            assert_eq!(above.len(), usize::from(kept), "{}: at {held:?}", harness.name);
+            let all = q!(harness, bot_people_standings(season, Ladder::Random, now_ms(), None));
+            assert_eq!(all.len(), 1, "{}: with no minimum, {held:?}", harness.name);
+        }
     }
 
     async fn r7862007_one_report_per_match_and_reporter_and_its_objection(harness: &StoreHarness) {
@@ -16810,16 +16869,18 @@ mod r7862000_bot_people {
 }
 
 mod r8356000_puzzles {
-    //! SPEC §17.8-§17.11 (migrations 0124 to 0126): the puzzles, their attempts and each player's row, through
+    //! SPEC §17.8-§17.13 (migrations 0124 to 0129): the puzzles, their attempts and each player's row, through
     //! both stores: the pick, the buckets, one rated and one counted attempt, the cascade with a profile, and
     //! the Daily puzzle's slot and its account's day.
 
     use super::*;
     use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
     use jackioh_server::puzzles::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival, Winner};
+    use jackioh_server::puzzles::boards::{Board, BoardCursor, BoardKey, BoardTab, Standing};
     use jackioh_server::puzzles::rush::{RushKind, RushRun};
     use jackioh_server::puzzles::{
-        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
+        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, RushBests,
+        TierCounts,
     };
     use jackioh_shared::puzzle::ghost::GhostAnswer;
 
@@ -17345,7 +17406,48 @@ mod r8356000_puzzles {
         assert_eq!(q!(harness, puzzle_attempts_of(&stays.id)).len(), 1, "{}", harness.name);
     }
 
+    /// R8362000, R8362001: every board and tab reads the same players in the same order through both stores.
+    async fn r8362001_boards_page_and_place(harness: &StoreHarness) {
+        let mut players = active_profiles::<6>(harness).await;
+        players.sort_by(|a, b| a.id.cmp(&b.id));
+        for (at, profile) in players.iter().enumerate() {
+            let at = at as i64;
+            let mut row = q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&profile.id, 10)));
+            // Two by two tied, so an order needs the id; the last player has no count and too few games.
+            let n = if at == 5 { 0 } else { 3 - at / 2 };
+            row.solved = TierCounts { easy: n, medium: n, hard: n };
+            row.dailies = TierCounts { easy: n, medium: n, hard: n };
+            row.rush_best = RushBests { easy: n, medium: n, hard: n, mixed: n };
+            (row.puzzle.rating, row.battle.rating) = (1000.25 + n as f64, 900.5 + n as f64);
+            (row.puzzle_rated, row.battle_games) = if n > 0 { (20, 10) } else { (19, 9) };
+            q!(harness, puzzle_profiles_put(&row));
+        }
+        let [dev, a, b, c, banned, _] = &players;
+        q!(harness, profiles_set_status(&banned.id, ProfileStatus::Banned));
+        let hidden = vec![dev.id.clone()];
+        for key in BoardKey::every() {
+            let ids = |rows: Vec<jackioh_server::puzzles::boards::Listed>| {
+                rows.into_iter().map(|row| row.profile_id).collect::<Vec<_>>()
+            };
+            let page = q!(harness, puzzle_board_page(key, &hidden, None, 10));
+            let edge = BoardCursor { value: page[0].value, profile_id: page[0].profile_id.clone() };
+            let c_value = page[2].value;
+            assert_eq!(page[0].username, a.username(), "{}: {key:?}", harness.name);
+            assert_eq!(ids(page), [&a.id, &b.id, &c.id].map(String::clone), "{}: {key:?}", harness.name);
+            let rest = q!(harness, puzzle_board_page(key, &hidden, Some(&edge), 1));
+            assert_eq!(ids(rest), std::slice::from_ref(&b.id), "{}: {key:?}", harness.name);
+            let at_c = BoardCursor { value: c_value, profile_id: c.id.clone() };
+            let standing = q!(harness, puzzle_board_standing(key, &hidden, &at_c));
+            let unhidden = q!(harness, puzzle_board_standing(key, &[], &at_c));
+            assert_eq!(standing, Standing { better: 1, ahead: 2 }, "{}: {key:?}", harness.name);
+            assert_eq!(unhidden, Standing { better: 2, ahead: 3 }, "{}: {key:?}", harness.name);
+        }
+        let key = BoardKey::new(Board::Solved, BoardTab::All).expect("a board");
+        assert_eq!(q!(harness, puzzle_board_page(key, &[], None, 1))[0].value, 9.0, "{}", harness.name);
+    }
+
     both_stores!(
+        r8362001_boards_page_and_place,
         r8359001_a_battle_its_runs_and_its_one_settling,
         r8359001_a_deleted_player_leaves_the_others_battle,
         r8359002_one_open_challenge_a_pair_and_direction,

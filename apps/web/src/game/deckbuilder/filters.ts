@@ -247,7 +247,7 @@ export function tileCost(cost: CardCost | undefined): string {
 }
 
 /** R711000: a card's words as a reader with a card table reads them (`terms` is `readerTerms()`; none for English). */
-function readerWords(def: CardDef, terms: ChineseTerms | undefined): string[] {
+export function readerWords(def: CardDef, terms: ChineseTerms | undefined): string[] {
   if (terms === undefined) return [];
   const read = chineseDef(def);
   return [

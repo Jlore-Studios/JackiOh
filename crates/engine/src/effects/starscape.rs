@@ -2,8 +2,8 @@
 //! `subsystems/starscape.rs`'s.
 
 use crate::config::{
-    ANCIENT_FLEET_MAP_DEF_ID, STARSCAPE_CHART, STARSCAPE_DRONE_DEF_ID, STARSCAPE_JADE_COMET_DEF_ID,
-    STARSCAPE_SPICE_COST, STARSCAPE_SPICE_DEF_ID,
+    ANCIENT_FLEET_MAP_DEF_ID, STARSCAPE_DRONE_DEF_ID, STARSCAPE_JADE_COMET_DEF_ID, STARSCAPE_SPICE_COST,
+    STARSCAPE_SPICE_DEF_ID,
 };
 use crate::effects::{
     AddToHandArgs, DamageEffectArgs, DamageFlagArgs, DrawArgs, GainManaArgs, GainResourcesArgs, HealArgs,
@@ -18,16 +18,6 @@ use crate::wire::{GameEvent, StarscapeReward};
 /// take its reward (at the edge, an `edge_def_id` card).
 pub fn travel_starscape(edge_def_id: &'static str) -> Effect {
     travel_starscape_with(edge_def_id, StarscapeChart::Dealt)
-}
-
-/// R1847000, R5347010: charting uniformly from `charted` (before #8566).
-pub fn travel_starscape_charting(edge_def_id: &'static str, charted: &'static [StarscapeReward]) -> Effect {
-    travel_starscape_with(edge_def_id, StarscapeChart::Uniform(charted))
-}
-
-/// R8566017: kept replays.
-pub fn travel_starscape_before_8566(edge_def_id: &'static str) -> Effect {
-    travel_starscape_charting(edge_def_id, STARSCAPE_CHART)
 }
 
 /// R1847000, R1847001, R8566017: travel one node, charting the map as `how` if absent.

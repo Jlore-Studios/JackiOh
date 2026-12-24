@@ -5,10 +5,12 @@
 // or a ram; and its death is a wreck. Only public events drive it (R202), each inside its entry and gone
 // within FX_MAX_TAIL_MS of it (R200).
 
+import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
 import { starshipArtOf } from "../cards/art/starshipHulls.ts";
+import { CHINESE } from "../cards/chinese.ts";
 import { starshipMountPoints } from "../cards/art/stinkyscape.ts";
 import {
   ANIMATIONS,
@@ -20,6 +22,7 @@ import {
   setPieceEntries,
   type AnimationEntry,
 } from "../game/animations.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { testid } from "../game/contract.ts";
 import { createPlayTracker } from "../game/runs.ts";
 import { baseView, dormantStarship, emptySide, unit } from "../test/fixtures.ts";
@@ -391,6 +394,29 @@ describe("R3334001 the launch", () => {
     for (const defId of ["hidden", "stinkyscape-137"]) {
       const other = entryOf([{ type: "cardPlayed", player: "p2", instanceId: "hidden", defId, costPaid: 0 }], view, () => true);
       expect(planStarship(other, view, env())).toBeNull();
+    }
+  });
+});
+
+describe("R711000 a War Doctrine for a reader of Chinese", () => {
+  it("R711000 each War Doctrine is announced by its Chinese name for a reader of Chinese", async () => {
+    const view = launchedBoard([BEAM, RUSH]);
+    const textOf = (defId: string): string => {
+      const played: GameEvent = { type: "cardPlayed", player: "p1", instanceId: `cast-${defId}`, defId, costPaid: 0 };
+      const cue = planStarship(entryOf([played], view, () => true), view, env())?.cues.find((c) => c.kind === "doctrine");
+      return cue?.kind === "doctrine" ? cue.text : "";
+    };
+    const doctrines = Object.keys(WAR_DOCTRINES);
+    expect(doctrines).toHaveLength(4);
+    for (const defId of doctrines) expect(textOf(defId), defId).toBe(CATALOG[defId]?.name);
+    try {
+      await setLocale("zh-CN");
+      for (const defId of doctrines) {
+        expect(CHINESE[defId]?.name, defId).toMatch(/条令/);
+        expect(textOf(defId), defId).toBe(CHINESE[defId]?.name);
+      }
+    } finally {
+      resetLocaleForTests();
     }
   });
 });

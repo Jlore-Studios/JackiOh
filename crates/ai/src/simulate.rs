@@ -8,13 +8,13 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jackioh_engine::effects::is_contained;
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
-    ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
-    HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase, PlayerId,
-    PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of,
-    attack_target_of, card_at, enters_giga, find_instance, has_keyword, home_of, is_open, is_sick,
+    ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, AuraTable, CardInstance, GameEvent,
+    GameState, HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase,
+    PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot,
+    active_units_of, attack_target_of, card_at, enters_giga, find_instance, home_of, is_open, is_sick,
     legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost, reduce_unpiloted,
-    row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook, unit_view,
-    units_on_field_of, zone_cards,
+    row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook, units_on_field_of,
+    zone_cards,
 };
 use serde_json::Value;
 
@@ -1292,8 +1292,9 @@ fn given_signature(state: &GameState, unit: &CardInstance) -> String {
 }
 
 /// A unit's part of `search_signature`: its layered view (§10.4) and freeze thaw (R1174000).
-fn unit_play_signature(state: &GameState, unit: &CardInstance) -> String {
-    let view = unit_view(state, unit);
+fn unit_play_signature(auras: &AuraTable<'_>, unit: &CardInstance) -> String {
+    let state = auras.state();
+    let view = auras.read(unit);
     let frozen = unit.frozen.map(|thaw| format!(":f{thaw}")).unwrap_or_default();
     // R4808000: the damage chain a Blood Bonder put the unit in (R3554007).
     let shared = unit
@@ -1443,14 +1444,14 @@ fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>)
 /// Position signature for the beam's duplicate check and, with the units' lanes (`position_key`, R4806000),
 /// the lethal solver's visited set (R1224, R3772000, R4808000).
 pub fn search_signature(state: &GameState, seat: PlayerId) -> String {
-    position_signature(state, seat, false)
+    SignatureParts::of(&AuraTable::with_units(state), seat).with_order()
 }
 
 /// R4132000: `search_signature` without where its cards stand (unit parts sorted, each led by its id, and
 /// backrow cards sorted), for the beam's lane variants; a lane that changes a card (an aura's stats, a
 /// Cry's work) still splits.
 pub fn lane_free_signature(state: &GameState, seat: PlayerId) -> String {
-    position_signature(state, seat, true)
+    SignatureParts::of(&AuraTable::with_units(state), seat).lane_free()
 }
 
 /// R5344001: each zone of `player`'s two rows by lane: its card's id, `-` open, `x` closed (a GIGA's
@@ -1480,17 +1481,97 @@ fn row_zones(state: &GameState, player: PlayerId, row: Row) -> String {
 
 /// R5344008: whether an active Unit of `player` has Cleave, whose splash meets the Units beside its target
 /// (§6.1).
-fn fields_a_cleave(state: &GameState, player: PlayerId) -> bool {
-    active_units_of(state, player)
+fn fields_a_cleave(auras: &AuraTable<'_>, player: PlayerId) -> bool {
+    active_units_of(auras.state(), player)
         .into_iter()
-        .any(|unit| has_keyword(&unit_view(state, unit).keywords, KeywordKind::Cleave))
+        .any(|unit| auras.unit_has(unit, KeywordKind::Cleave))
 }
 
-/// The two signatures' one body (`lane_free`: R4132000's). A part a rule adds is said only while it holds
-/// something.
-fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> String {
+/// A position's signature parts, built once for both signatures (#8928). A part a rule adds is said only
+/// while it holds something.
+pub(crate) struct SignatureParts {
+    /// The parts before the sides'.
+    head: Vec<String>,
+    /// In `PLAYER_IDS` order.
+    sides: Vec<SidePieces>,
+    /// The parts after them.
+    tail: Vec<String>,
+}
+
+/// One side's parts, those where its cards stand changes held apart.
+struct SidePieces {
+    /// Its Units, in `active_units_of` order.
+    units: Vec<String>,
+    /// R5344008: facing a Cleave unit, which Units stand side by side counts (`units` lists no lane); the
+    /// lane-free signature leaves that to the reply.
+    beside: Option<String>,
+    /// Its Dormant cards.
+    dormant: Vec<String>,
+    /// Its backrow by zone, `None` an empty one.
+    backrow: Vec<Option<String>>,
+    /// `push_side_parts`' own.
+    rest: Vec<String>,
+}
+
+impl SignatureParts {
+    /// The parts of `auras`' state, every Unit read through it.
+    pub(crate) fn of(auras: &AuraTable<'_>, seat: PlayerId) -> Self {
+        let state = auras.state();
+        Self {
+            head: head_parts(state, seat),
+            sides: PLAYER_IDS
+                .into_iter()
+                .map(|player| SidePieces::of(auras, player))
+                .collect(),
+            tail: tail_parts(state, seat),
+        }
+    }
+
+    /// `search_signature`.
+    pub(crate) fn with_order(&self) -> String {
+        let mut parts: Vec<&str> = self.head.iter().map(String::as_str).collect();
+        let backrows: Vec<String> = self
+            .sides
+            .iter()
+            .map(|side| {
+                let zones: Vec<&str> = side
+                    .backrow
+                    .iter()
+                    .map(|zone| zone.as_deref().unwrap_or("-"))
+                    .collect();
+                format!("b{}", zones.join(","))
+            })
+            .collect();
+        for (side, backrow) in self.sides.iter().zip(&backrows) {
+            parts.extend(side.units.iter().chain(&side.beside).map(String::as_str));
+            parts.extend(side.dormant.iter().map(String::as_str));
+            parts.push(backrow);
+            parts.extend(side.rest.iter().map(String::as_str));
+        }
+        parts.extend(self.tail.iter().map(String::as_str));
+        parts.join("|")
+    }
+
+    /// `lane_free_signature` (R4132000): no lane order, and the backrow's cards alone, sorted.
+    pub(crate) fn lane_free(self) -> String {
+        let mut parts = self.head;
+        for mut side in self.sides {
+            side.units.sort();
+            parts.extend(side.units);
+            parts.extend(side.dormant);
+            parts.push(format!("b{}", sorted(side.backrow.into_iter().flatten())));
+            parts.extend(side.rest);
+        }
+        parts.extend(self.tail);
+        parts.join("|")
+    }
+}
+
+/// The parts before the sides': both heroes, the seat's mana, the opponent's hand size, the prompt and the
+/// libraries' sizes.
+fn head_parts(state: &GameState, seat: PlayerId) -> Vec<String> {
     let opp = opponent_of(seat);
-    let mut parts: Vec<String> = vec![
+    vec![
         format!(
             "h{}/{}",
             state.players[opp].hero.health, state.players[opp].hero.armor
@@ -1513,9 +1594,13 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
             state.players[seat].library.len(),
             state.players[opp].library.len()
         ),
-    ];
-    for player in PLAYER_IDS {
-        let mut units: Vec<String> = active_units_of(state, player)
+    ]
+}
+
+impl SidePieces {
+    fn of(auras: &AuraTable<'_>, player: PlayerId) -> Self {
+        let state = auras.state();
+        let units = active_units_of(state, player)
             .into_iter()
             .map(|unit| {
                 let attacks = unit
@@ -1538,31 +1623,24 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
                     unit.buffs.health,
                     exerted,
                     unit.position.map_or("ATK", |position| position.as_str()),
-                    unit_play_signature(state, unit),
+                    unit_play_signature(auras, unit),
                 )
             })
             .collect();
-        // R4132000: the lane-free signature lists no lane order.
-        if lane_free {
-            units.sort();
-        }
-        parts.extend(units);
-        // R5344008: facing a Cleave unit, which Units stand side by side counts (the Units above list no
-        // lane); the lane-free signature leaves that to the reply.
-        if !lane_free && fields_a_cleave(state, opponent_of(player)) {
-            parts.push(format!("c{}", row_zones(state, player, Row::Units)));
-        }
+        let beside = fields_a_cleave(auras, opponent_of(player))
+            .then(|| format!("c{}", row_zones(state, player, Row::Units)));
+        let mut dormant: Vec<String> = Vec::new();
         // R1839000: a Dormant card is no active unit, yet it fills its zone and counts down.
         for unit in units_on_field_of(state, player) {
             if let Some(slumber) = unit.slumber {
-                parts.push(format!("z{}:{:?}", unit.id, slumber.turns));
+                dormant.push(format!("z{}:{:?}", unit.id, slumber.turns));
             }
             // R1852000: a Dormant Starship's pieces, which its definition names.
             if let Some(ship) = unit.starship.as_ref().filter(|_| unit.slumber.is_some()) {
-                parts.push(format!("s{}:{}:{}", unit.id, unit.def_id, ship.pieces.len()));
+                dormant.push(format!("s{}:{}:{}", unit.id, unit.def_id, ship.pieces.len()));
             }
         }
-        let zones = state.players[player].backrow.iter().map(|card| {
+        let backrow = state.players[player].backrow.iter().map(|card| {
             card.as_ref().map(|card| {
                 // R686: a revealed card shows its face but is not face-up (a Trap of it still fires).
                 let face = if card.face_up == Some(true) {
@@ -1575,18 +1653,21 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
                 format!("{}{face}:{:?}", card_signature(card), card.counters)
             })
         });
-        // R4132000: the lane-free signature signs the backrow's cards alone, sorted.
-        let backrow = if lane_free {
-            sorted(zones.flatten())
-        } else {
-            zones
-                .map(|zone| zone.unwrap_or_else(|| "-".to_string()))
-                .collect::<Vec<_>>()
-                .join(",")
-        };
-        parts.push(format!("b{backrow}"));
-        push_side_parts(state, player, &mut parts);
+        let mut rest: Vec<String> = Vec::new();
+        push_side_parts(state, player, &mut rest);
+        Self {
+            units,
+            beside,
+            dormant,
+            backrow: backrow.collect(),
+            rest,
+        }
     }
+}
+
+/// The parts after the sides': the seat's hand, its debt and what the whole game holds.
+fn tail_parts(state: &GameState, seat: PlayerId) -> Vec<String> {
+    let mut parts: Vec<String> = Vec::new();
     parts.push(format!(
         "H{}",
         state.players[seat]
@@ -1682,7 +1763,7 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
     if let Some(lane) = state.slashed_lane {
         parts.push(format!("U{lane}"));
     }
-    parts.join("|")
+    parts
 }
 
 /// Every unit's lane (Dormant ones too), with an animated card's home (R4808000), in `units_on_field_of`
@@ -1718,10 +1799,53 @@ pub(crate) fn position_key(state: &GameState, seat: PlayerId) -> String {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::PlayerState;
+    use jackioh_engine::testkit::{json, scenario};
 
     use super::*;
+    use crate::evaluate::tests::{permissions_scene, pinned_states};
 
-    /// What `position_signature` does with a field.
+    /// #8928: both signatures from one build are the ones built alone, and the ones whose every Unit is read
+    /// afresh.
+    #[test]
+    fn signatures_from_one_build_are_each_alone() {
+        let mut states = pinned_states();
+        states.push(permissions_scene());
+        // C #73 Nurse Cleaver faces two Units, one Dormant, and each backrow has an empty zone before a card.
+        let mut state = scenario(json!({
+            "p1": { "field": ["classic-073", "core-008"], "backrow": ["core-041", "classic-075"] },
+            "p2": { "field": ["core-008", "core-004", "core-008"], "backrow": ["core-041", "core-041", "classic-075"] },
+        }))
+        .state()
+        .clone();
+        let slumbering = state.players[PlayerId::P2].units[1]
+            .as_mut()
+            .and_then(|pile| pile.first_mut())
+            .expect("the unit");
+        slumbering.slumber = Some(jackioh_engine::Slumber { turns: Some(1) });
+        for player in PLAYER_IDS {
+            state.players[player].backrow[0] = None;
+        }
+        states.push(state);
+        for state in &states {
+            for seat in PLAYER_IDS {
+                for auras in [AuraTable::with_units(state), AuraTable::per_read(state)] {
+                    let parts = SignatureParts::of(&auras, seat);
+                    assert_eq!(parts.with_order(), search_signature(state, seat));
+                    assert_eq!(parts.lane_free(), lane_free_signature(state, seat));
+                }
+            }
+        }
+        // The last board shows what the lane-free one leaves out: the lanes beside a Cleave, the empty zones.
+        let last = states.last().expect("the board");
+        let ordered = search_signature(last, PlayerId::P1);
+        let free = lane_free_signature(last, PlayerId::P1);
+        for (part, ordered_has, free_has) in [("|cc", 1, 0), ("|b-,", 2, 0), ("|z", 1, 1)] {
+            assert_eq!(ordered.matches(part).count(), ordered_has, "{part} in {ordered}");
+            assert_eq!(free.matches(part).count(), free_has, "{part} in {free}");
+        }
+    }
+
+    /// What `SignatureParts` does with a field.
     enum Mark {
         Signed,
         LeftOut(&'static str),

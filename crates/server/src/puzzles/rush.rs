@@ -7,7 +7,7 @@
 //!   POST /api/puzzles/rush            <- { rush: easy|medium|hard|mixed }  -> the run      (active)
 //!   GET  /api/puzzles/rush/:id                                             -> the run      (active)
 //!   POST /api/puzzles/rush/:id/submit <- { k, log }     -> the run, { verdict, tooFast }   (active)
-//!   the run: { id, rush, k, score, strikes, startedAt, deadline, finishedAt, puzzle }
+//!   the run: { id, rush, k, score, strikes, now, startedAt, deadline, finishedAt, puzzle }
 //! ```
 
 use std::sync::Arc;
@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     AttemptMode, AttemptRow, PuzzleProfile, PuzzleRow, battles, check_stored, ensure_log_fits, ensure_open,
-    retired, verify,
+    retired, uuid_param, verify,
 };
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, bad_request, caller_of, log_warn,
@@ -169,6 +169,8 @@ struct RushAnswer {
     k: usize,
     score: i64,
     strikes: i64,
+    /// R8361000: the server's clock, which `startedAt` and `deadline` are on.
+    now: i64,
     started_at: i64,
     deadline: i64,
     finished_at: Option<i64>,
@@ -188,6 +190,7 @@ impl RushAnswer {
             k: run.answered(),
             score: run.score,
             strikes: run.strikes,
+            now: now_ms(),
             started_at: run.started_at,
             deadline: run.deadline,
             finished_at: run.finished_at,
@@ -418,13 +421,9 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// The caller's run named by the path; another's is no run.
 async fn own_run(app: &App, req: &Req, profile: &str) -> Result<RushRun, ApiError> {
-    let id = req
-        .params
-        .get("id")
-        .and_then(|id| uuid::Uuid::parse_str(id).ok())
-        .ok_or_else(no_run)?;
+    let id = uuid_param(req).ok_or_else(no_run)?;
     let mut tx = app.db.begin(Some(profile)).await?;
-    let run = tx.rush_get(&id.to_string(), false).await?;
+    let run = tx.rush_get(&id, false).await?;
     tx.commit().await?;
     run.filter(|run| run.profile_id == profile).ok_or_else(no_run)
 }
@@ -434,7 +433,9 @@ pub async fn get_run(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_of(&req)?.profile.id.clone();
     let mut run = own_run(app, &req, &profile).await?;
-    if run.finished_at.is_none() && run.lapsed(now_ms()) {
+    // R8359001: a battle waits for an answer that is with the judge, so its run does too.
+    let judged = run.battle.is_some() && app.puzzles.is_judging(&run.id);
+    if run.finished_at.is_none() && run.lapsed(now_ms()) && !judged {
         run = end_lapsed(app, &profile, &run.id).await?.ok_or_else(no_run)?;
     }
     let (run, puzzle) = deal(app, run).await?;
@@ -455,7 +456,7 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_of(&req)?.profile.id.clone();
     // R8359001: held until this returns, so an opponent's read does not settle the battle over this answer.
-    let judging = app.puzzles.judging(req.params.get("id"));
+    let judging = uuid_param(&req).map(|run| app.puzzles.judging(run));
     allowed(
         &app.puzzles.rush_submits,
         &profile,

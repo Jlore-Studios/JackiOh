@@ -151,9 +151,10 @@ before anything is weighed, and while a known card would be discarded by the opp
 part of a position's signature (its owner, choice and revealed flag, never its minted id), so the
 three choices of one Mind Games are three lines the beam weighs (R3772000). A line
 leaving a countdown waiting (an effect "in N turns" with its public badge, R1181000) is replied to again
-on a copy whose countdowns come due at the seat's next turn start, and the scores are blended at
-`AI_REPLY.countdown_share` per turn the farthest still waits past its owner's next turn start (#1995);
-with none waiting, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
+on copies whose countdowns come due at the seat's next turn start, the soonest first (#1995, R8980000):
+each group of one wait adds what its firing changes, at `AI_REPLY.countdown_share` per turn it still waits
+past its owner's next turn start, and past `AI_REPLY.countdown_groups` groups the later ones count with the
+last, at the farthest wait. With none waiting, or the game over in the reply, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
 it wakes, but the evaluation counts it as the unit it wakes as, `slumber_turn_share` of it per turn left
 on its countdown, or `slumber_waiting_share` with none (R2380000), and a hand card's face uplift (#1143)
 counts at the share of the countdown it would enter with (`landing_share`, R5224003). A Unit standing in the backrow
@@ -708,7 +709,10 @@ that hands a turn over is scored where that turn begins (#1337).
 One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
 to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives
 for that call alone, #8787). An altered copy, such as a Reborn body or a Unit with its Burn taken off, is read
-afresh, as is a graveyard card.
+afresh. A side's graveyard is read in one pass through that table (`playable_in_graveyard`), a Taunt walk reads the
+hero's Armor, divisor, cut and cap at its first hit on the hero alone (`HeroHitSteps`), and the turns left are
+estimated only for a side holding a max mana upkeep (#8928). A beam child's two signatures come from one build of its
+parts through one such table (`SignatureParts`), and its line keeps the lane-free one.
 `AI_BUDGET` is what the browser plays with; `AI_GATE_BUDGET`, the 1v1 gates' and the sweep's, is the
 same budget, so both measure the AI that ships. The Duos gate plays its AI team at `DUOS_GATE_BUDGET`,
 which is `DUOS_AI_BUDGET`, the budget the server deals every AI-played Duos seat (R6467000). The same state, seed and budget always give the

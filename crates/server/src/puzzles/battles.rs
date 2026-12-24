@@ -10,7 +10,7 @@
 //!   POST   /api/puzzles/battles/queue                           -> { state, battleId }              (active)
 //!   DELETE /api/puzzles/battles/queue                           -> 204                              (active)
 //!   GET    /api/puzzles/battles/:id
-//!     -> { id, kind, state, now, startsAt, deadline, you, opponent, result, rating }                (active)
+//!     -> { id, kind, state, now, startsAt, deadline, you, opponent, friendId, result, rating }      (active)
 //! ```
 //!
 //! Rows are locked players (by id), battle, runs. A run's own transaction holds its player's lock, so a battle
@@ -27,7 +27,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::rush::{RushKind, RushRun, allowed, choose, end};
-use super::{PuzzleProfile, PuzzleRow, RatingMove, check_stored, ensure_open, whole};
+use super::{PuzzleProfile, PuzzleRow, RatingMove, check_stored, ensure_open, uuid_param, whole};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, account_key, caller_of, lock, log_info, log_warn, ok, ok_of,
     rate_limited, str as text_field,
@@ -43,7 +43,7 @@ use crate::db::store::{Profile, StoreResult, Tx};
 use crate::social::friends::are_friends;
 use crate::social::live::{push_social, push_social_after};
 use crate::social::presence::{Status, standings};
-use crate::social::{PlayerRef, created, iso, no_content, not_found, param, profiles_by_id, refused};
+use crate::social::{PlayerRef, created, iso, no_content, not_found, profiles_by_id, refused};
 use crate::username::{render_username, username_key};
 
 /// Migration 0127's `rush_battles.kind`.
@@ -648,6 +648,8 @@ struct BattleAnswer {
     deadline: i64,
     you: YouAnswer,
     opponent: SideAnswer,
+    /// R8361001: the friend a friend battle is with, to challenge again; none in a rated battle, whoever is there.
+    friend_id: Option<String>,
     result: Option<&'static str>,
     /// R8359004: the caller's battle rating, whole, over a rated battle.
     rating: Option<RatingMove>,
@@ -717,18 +719,21 @@ pub async fn get_battle(app: &Arc<App>, req: Req) -> ApiResult {
             side: side(name_of(Some(&me)), Some(Tally::of_run(mine))),
         },
         opponent,
+        friend_id: (battle.kind == BattleKind::Friend)
+            .then(|| {
+                battle
+                    .players()
+                    .into_iter()
+                    .find(|player| **player != me)
+                    .cloned()
+            })
+            .flatten(),
         result,
         rating: if is_a { battle.a_move } else { battle.b_move }.map(|(before, after)| RatingMove {
             before: whole(before),
             after: whole(after),
         }),
     })
-}
-
-fn uuid_param(req: &Req) -> Option<String> {
-    uuid::Uuid::parse_str(&param(req, "id"))
-        .ok()
-        .map(|id| id.to_string())
 }
 
 /// The battle and its runs, for a player in it; another's is no battle.
@@ -1119,5 +1124,25 @@ pub async fn delete_queue(app: &Arc<App>, req: Req) -> ApiResult {
             ApiErrorCode::Conflict,
             "your Rush battle is starting",
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // #8870, docs/implicit-states.md, state 42 (RB14).
+    #[test]
+    fn r8359003_a_player_whose_battle_is_being_made_pairs_with_nobody_else_and_cannot_leave() {
+        let rating = PUZZLE_PLAYER_START_RATING;
+        let queue = BattleQueue::default();
+        assert_eq!(queue.ask("ada", rating, 0), Match::Wait);
+        assert_eq!(queue.ask("bea", rating, 0), Match::Pair("ada".to_string()));
+        assert!(!queue.cancel("ada") && !queue.cancel("bea"));
+        assert_eq!(queue.ask("cy", rating, 0), Match::Wait);
+        // The battle was not made: both wait on, and may leave.
+        queue.release(&["ada".to_string(), "bea".to_string()]);
+        assert!(queue.cancel("ada"));
+        assert_eq!(queue.ask("cy", rating, 0), Match::Pair("bea".to_string()));
     }
 }

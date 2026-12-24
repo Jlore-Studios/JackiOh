@@ -391,6 +391,14 @@ fn r3694000_a_game_claimed_at_the_windows_last_moment_survives_the_sweep_at_its_
     assert_eq!(book.seen("m1", P2, last + 1).match_id.as_deref(), Some("g1"));
 }
 
+/// O18: an offer newer than the sweep's clock is kept.
+#[test]
+fn r3694000_a_sweep_whose_clock_was_read_before_an_offer_keeps_it() {
+    let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 5);
+    assert_eq!(book.sweep(END + 4, |_| false), 0);
+    assert_eq!(book.seen("m1", P2, END + 5).opponent_offer, Some(STAKE_NORMAL));
+}
+
 fn finished() -> FinishedSeats {
     let slots = |name: &str| DeckSlots {
         table: Some(format!("table-{name}")),

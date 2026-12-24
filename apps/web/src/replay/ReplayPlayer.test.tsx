@@ -907,6 +907,32 @@ describe("leaving, paging and failing", () => {
     expect(shownStep()).toBe(LAST);
   });
 
+  it("#8870 an Arrow key does nothing on the failure screen, where no step is on the board", async () => {
+    const healthy = fakeReplaySource(steps);
+    let down = false;
+    const flaky: FakeReplaySource = {
+      total: healthy.total,
+      calls: healthy.calls,
+      page: (from, count) =>
+        down ? Promise.reject(new ReplayFailure("error", "Couldn't reach JackiOh.")) : healthy.page(from, count),
+    };
+    await open(flaky);
+    down = true;
+    await press(replayTestid.end);
+    expect(screen.getByTestId(replayTestid.failure)).toBeInTheDocument();
+
+    const key = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
+    await act(async () => {
+      window.dispatchEvent(key);
+      await Promise.resolve();
+    });
+    expect(key.defaultPrevented).toBe(false);
+    // Try again still repeats the move that failed.
+    down = false;
+    await press(replayTestid.retry);
+    expect(shownStep()).toBe(LAST);
+  });
+
   it("#1568 an expired replay offers no Try again", async () => {
     await open(fakeReplaySource(steps, { failFrom: 0, failure: new ReplayFailure("expired") }));
 
