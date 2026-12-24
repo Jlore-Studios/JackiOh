@@ -41249,6 +41249,8 @@
       "suggestion": true
     },
     "9178": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T19:23:12Z",
@@ -41262,8 +41264,11 @@
         "trail": "- Bash: {\"command\": \"head -c 6000 .bot-notes.md; wc -l crates/engine/src/testkit/invariants.rs crates/cards/tests/cross/invariants.rs; grep -n \\\"note_uncoverings\\\\|landed\\\\|KEPT_IN_HAND\\\\|dormant\\\\|I16\\\\|emb\u2026\n- Bash: {\"command\": \"grep -n \\\"is_play_resume\\\\|run_of\\\\|announced\\\" -r crates/engine/src | head -40; cat spec/rulings/R0226.md; grep -n \\\"I16\\\" crates/tools/README.md; grep -n \\\"^mod \\\\|^ mod \\\\|fn r1829000\u2026\n- Bash: {\"command\": \"(time cargo build --release -p jackioh-tools) 2>&1 | tail -4; ./target/release/jackioh fuzz --from 6316 --seeds 1 >/tmp/6316.txt 2>&1; ./target/release/jackioh fuzz --from 8047 --seeds 1\u2026\n- said: The build finished, but the binary isn't at `./target`, so I'll find the real target directory and read the code in the same call.\n- Bash: {\"command\": \"echo \\\"CTD=$CARGO_TARGET_DIR\\\"; cat .cargo/config.toml 2>/dev/null; nproc; free -g | head -2; T=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys;print(json.loa\u2026\n- Bash: {\"command\": \"f=crates/engine/src/testkit/invariants.rs; sed -n 45,75p $f; echo ----; sed -n 537,870p $f; echo ----; sed -n 5234,5276p $f; echo; sed -n 5478,5570p $f; sed -n 5757,5803p $f; sed -n 6320\u2026\n- Bash: {\"command\": \"sed -n 325,520p crates/engine/src/play_steps.rs; cat spec/rulings/R0226.md | cut -c1-1500; grep -n \\\"I16\\\" crates/tools/README.md | cut -c1-3000; f=crates/cards/tests/cross/invariants.rs\u2026\n- said: Both failures reproduce. Reading the relevant code in pieces.\n- Bash: {\"command\": \"f=crates/engine/src/testkit/invariants.rs; sed -n 77,192p $f | grep -v \\\"^///\\\"; sed -n 537,560p $f; sed -n 628,660p $f; sed -n 745,870p $f\"}\n- Bash: {\"command\": \"f=crates/engine/src/testkit/invariants.rs; sed -n 5234,5276p $f; sed -n 5515,5530p $f; sed -n 5763,5803p $f; sed -n 6320,6436p $f; sed -n 7500,7520p $f; sed -n 994,1022p $f\"}\n- Bash: {\"command\": \"sed -n 285,325p crates/engine/src/play_steps.rs; sed -n 360,375p crates/engine/src/play_steps.rs; sed -n 455,530p crates/engine/src/play_steps.rs; cut -c1-1200 spec/rulings/R0226.md; gre\u2026\n- Bash: {\"command\": \"f=crates/cards/tests/cross/invariants.rs; sed -n 1,75p $f; grep -n \\\"^mod \\\\|^use\\\\|^fn \\\\|r1829000\\\\|i16\\\" $f | cut -c1-170; grep -n \\\"tributeX\\\\|tribute_x\\\" crates/cards/tests/cross/pa\u2026\n- Bash: {\"command\": \"sed -n 600,740p crates/engine/src/play_steps.rs; grep -n \\\"\\\\.lost\\\\b\\\\|\\\\.announced\\\\b\\\\|lost = \\\\|announced = \\\" crates/engine/src/play_steps.rs; grep -n \\\"pub struct PendingChoice\\\" -\u2026\n- Bash: {\"command\": \"f=crates/cards/tests/cross/invariants.rs; sed -n 1880,2038p $f; sed -n 2888,2962p $f; sed -n 2240,2420p crates/cards/tests/cross/paused_sequences.rs; grep -n \\\"fn .*r226\\\" crates/cards/t\u2026\n- Bash: {\"command\": \"cd crates/tools/fuzz-corpus; for x in seed-9864-v0.7.0b.json seed-818-v0.8.5.json; do head -c 1200 $x; echo; echo ...; tail -c 500 $x; echo; done; grep -l handicapped *; grep -l glitchBo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9154; sed -n 1412,1458p crates/engine/src/play_steps.rs; sed -n 375,400p crates/engine/src/play_steps.rs; grep -n \\\"PLAY_WORK_KIND\\\\|RUN_KEY\\\" crates\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9154; grep -rn \\\"Plan written\\\\|catalogVersion\\\" crates/tools/src/fuzz*.rs | head -5; grep -rn \\\"pub fn fixture\\\\b\\\\|pub fn fixture(\\\" -A25 crates/ca\u2026\n- Bash: {\"command\": \"cat > /tmp/ed.py <<'E'\\nimport re\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(s.count(a),a)\\n s=s.replace(a,b)\\nr(\\\u2026\n- Bash: {\"command\": \"cat > /tmp/t.py <<'E'\\np='crates/cards/tests/cross/invariants.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" assert!(mismatches[0].contains(&fiender.id), \\\"{found:?}\\\");\\n }\\n}\\n\\n/// R1869002,\\\"\\\"\\\"\\n\u2026\n- said: The test fixture used the wrong field name. I'll fix that and keep a copy of the pre-fix binary to show both corpus records fail without the change. Then I'll run the independent builds side by side.\n- Bash: {\"command\": \"sed -i 's/embiggened: 2 }/embiggen: 2 }/; s/\\\"reveal\\\": \\\"endOfYourNextTurn\\\"/\\\"reveal\\\": \\\"endOfNextTurn\\\"/' crates/cards/tests/cross/invariants.rs\\nB=/home/runner/work/JackiOh/JackiOh/\u2026\n- Bash: {\"command\": \"(cargo build --release -p jackioh-tools >/tmp/rel.log 2>&1; echo \\\"rel $?\\\" >>/tmp/rel.log) &\\n(time cargo test -p jackioh-cards --test cards -- r226 r1829000 i16) 2>&1 | grep -v Compili\u2026\n- said: The tribute copy was in both hand and field, which is a setup mistake. The release build is done, so the replays and fuzz waves can run alongside the test rebuild.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/tests/cross/invariants.rs'\\ns=open(p).read()\\na=\\\"let mut fodder = in_hand(&mut g, ASKING, PlayerId::P1);\\\"\\nassert a in s\\ns=s.replace(a,\\\"let hand = Zo\u2026\n- Bash: {\"command\": \"echo \\\"- fix proven by replays/regress/200 seeds; next clippy, engine rules i16, negative proof in /tmp/neg worktree (remove after)\\\" >> .bot-notes.md\\ndf -h /tmp | tail -1\\ngit worktree\u2026\n- said: The negative proof holds: the new tests fail on the old monitor with the same findings as the fuzz. Clippy is clean. I'll finish the engine tests and remove my scratch worktree while they run.\n- Bash: {\"command\": \"git worktree remove --force /tmp/neg; rm -rf /tmp/negt; tail -3 /tmp/eng.log; pgrep -af \\\"cargo|rustc\\\" | cut -c1-120 | head\\nif pgrep -x cargo >/dev/null; then timeout 560 bash -c 'unti\u2026\n- said: Everything passes. One doc-comment line I edited is too long, so I'll rewrap it (comment only) and recheck.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\"//! R226) nor, in a graveyard or exile, R766's price; each card a hand's `revealedHandCards` names\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: super run's report-only jobs failed\"} --> ## What changed Both fuzz failures that still reproduced, `plain seed 6316 (I4)` and `handicap seed 8047 (I16)`, were false alarms of the fuzz's invariant monitor. The engine follows its rulings in both games, so o\u2026"
       },
       "issue": 9154,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T20:58:35Z",
         "from_run": "51652192288",
         "gates": [
           {
@@ -41392,7 +41397,11 @@
         "source": "build",
         "until": "2026-12-24T21:26:15Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-24T20:56:15Z",
+      "run_id": "pending:8688644f-1798145876",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17800676765,
@@ -41410,6 +41419,9 @@
         "provider": "claude-7",
         "run": "51652192288"
       },
+      "started_at": "2026-12-24T20:58:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41423,9 +41435,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T20:52:04Z",
+    "at": "2026-12-24T20:58:35Z",
     "url": "",
-    "what": "suggestions (ai) on claude-3"
+    "what": "review #9178 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-24T20:49:03Z",
