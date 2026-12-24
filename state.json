@@ -36269,6 +36269,26 @@
         "why": "no hard line holds: a client-only wording change of 18 files (web screens, dictionary, docs, tests, ruling notes), with no engine, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9053,
+          9048,
+          9046,
+          9057
+        ],
+        "building": [
+          9057
+        ],
+        "ends": "2026-12-24T08:47:20Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/routes/match.tsx",
+          "apps/web/src/routes/match.test.tsx",
+          "e2e/cypress/component/rematch-buttons.cy.tsx",
+          "apps/web/WRITING.md"
+        ],
+        "since": "2026-12-24T06:47:20Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T06:34:54Z",
