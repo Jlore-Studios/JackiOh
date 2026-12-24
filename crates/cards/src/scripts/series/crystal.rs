@@ -5,7 +5,8 @@ use jackioh_engine::prelude::*;
 
 const USES: i32 = 1;
 
-/// `reaches`: the kinds its target may be; `uses`: its uses a turn.
+/// `reaches`: the kinds its target may be, a use needing one on the field unless a hero is one; `uses`: its
+/// uses a turn.
 pub fn face(reaches: &[&str], uses: i32) -> Script {
     let zap = ActivationDecl {
         id: "zap".to_string(),
@@ -14,7 +15,13 @@ pub fn face(reaches: &[&str], uses: i32) -> Script {
         cost: None,
         targets: vec![TargetDecl::target(1, 1, json!({ "of": reaches }))],
         modes: Vec::new(),
-        can_activate: None,
+        can_activate: (!reaches.contains(&"hero")).then(|| {
+            condition_hook(|c| {
+                [PlayerId::P1, PlayerId::P2]
+                    .into_iter()
+                    .any(|player| !active_units_of(c.state, player).is_empty())
+            })
+        }),
         has: None,
         run: hook(|ctx| {
             vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") })))]

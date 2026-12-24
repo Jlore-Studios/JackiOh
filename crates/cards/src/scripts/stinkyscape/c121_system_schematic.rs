@@ -3,7 +3,7 @@
 //! Tradable is a catalog keyword the engine plays, on both faces: one Trade a turn from the hand. Four
 //! modes, one per System (S #117 to #120), chosen with the play (R81), not at random (ST-S14-10); the Cry
 //! is one `add_to_hand` of the chosen System, a full hand burning it. Radiant: the one added is Radiant
-//! (R5355001). Since #8566 it costs (0) and its Cry pays Overload (`overload`, 1) as `next_turn_mana`
+//! (R5355001). Since #8566 it costs (0) and its Cry pays Overload (`overload`, 2; 1 before #9131) as `next_turn_mana`
 //! (R5382004's shape), and it lost Flashback (card data); `script_before_balance_vg_ii` keeps the Cry
 //! without Overload (R767000), `script_before_9131` the added System's own cost before `setCost` (2, Radiant 0). Each mode is drawn as the System it adds (`mode_cards`, R8688001).
 
@@ -157,7 +157,7 @@ mod tests {
     }
 
     #[test]
-    fn it_costs_0_and_overloads_1_on_both_faces() {
+    fn it_costs_0_and_overloads_2_on_both_faces() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(SCHEMATIC, radiant), FILLER], "mana": 3, "library": filler(4) },
@@ -168,7 +168,7 @@ mod tests {
             assert_eq!(s.state().players[P1].mana.current, mana, "it costs (0), radiant {radiant}");
             crate::next_turn_of(&mut s, P1);
             let p1 = &s.state().players.p1;
-            assert_eq!(p1.mana.current, p1.mana.max - 1, "radiant {radiant}");
+            assert_eq!(p1.mana.current, p1.mana.max - 2, "radiant {radiant}");
         }
     }
 

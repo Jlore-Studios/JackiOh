@@ -215,18 +215,12 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     Payday: { label: "Payday", detail: "Gain mana this turn, draw and gain Credits." },
     "All in on red": { label: "All in on red", detail: "A spin of the wheel: a win gives twice the Payday, a loss nothing." },
   },
-  // S #116 Megabase.
-  "stinkyscape-116": {
-    "5 Credits": { label: "5 Credits", detail: "Both players gain 5 Credits." },
-    "10 Credits": { label: "10 Credits", detail: "Both players gain 10 Credits." },
-    "15 Credits": { label: "15 Credits", detail: "Both players gain 15 Credits." },
-  },
   // S #121 System Schematic (S #117 to #120).
   "stinkyscape-121": {
-    "Core System": { label: "Core System", detail: "Add a Core System to your hand." },
-    "Secure System": { label: "Secure System", detail: "Add a Secure System to your hand." },
-    "Unsecure System": { label: "Unsecure System", detail: "Add an Unsecure System to your hand." },
-    "Wild System": { label: "Wild System", detail: "Add a Wild System to your hand." },
+    "Core System": { label: "Core System", detail: "Add a Core System to your hand. It costs ({setCost})." },
+    "Secure System": { label: "Secure System", detail: "Add a Secure System to your hand. It costs ({setCost})." },
+    "Unsecure System": { label: "Unsecure System", detail: "Add an Unsecure System to your hand. It costs ({setCost})." },
+    "Wild System": { label: "Wild System", detail: "Add a Wild System to your hand. It costs ({setCost})." },
   },
   // S #148.1 Edge of the Universe (radiant).
   "stinkyscape-148-1": {
@@ -329,15 +323,14 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // VG #190 Deal with the Devil.
   "vainglorious-190": {
     "Metal Flesh": { label: "Metal Flesh", detail: "Set your hero's Health to 1. It gains Armor {armor}." },
-    "Midas's Touch": { label: "Midas's Touch", detail: "Your Units become Radiant and gain Fragile." },
+    "Midas's Touch": { label: "Midas's Touch", detail: "Your Units become Radiant and gain Fragile and Brittle {brittle}." },
     "Crowdsourced Help": { label: "Crowdsourced Help", detail: "Summon a Wardrum Blob. Something is off with it." },
     "Payday Loan": { label: "Payday Loan", detail: "Set your max mana to {mana}. Lose a max mana at the end of each of your turns." },
   },
   "vainglorious-191": {
-    None: { label: "None", detail: "Infuse none of your Health: Armor 3; its Activate casts Rupture Cascade or Halcyon Missiles." },
-    "40%": { label: "40%", detail: "Infuse 40% of your hero's Health, lost on its Death: 4/10, Armor 4; its Activate casts both." },
-    "80%": { label: "80%", detail: "Infuse 80% of your hero's Health, lost on its Death: 6/14, Immune to Spells, Armor 6; its Activate casts both." },
-    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 8/20, Immune to Spells, Armor 8; its Activate casts both, twice a turn." },
+    None: { label: "None", detail: "Infuse none of your hero's Health: 4/8, Armor 2. Its Activate casts Rupture Cascade or Halcyon Missiles." },
+    "50%": { label: "50%", detail: "Infuse 50% of your hero's Health, lost on its Death: 6/14, Armor 5, Immune to Spells. Its Activate casts both." },
+    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 8/20, Armor 7, Immune to Spells. Its Activate casts both, twice a turn." },
     "Rupture Cascade": { label: "Rupture Cascade", detail: "Cast Rupture Cascade." },
     "Halcyon Missiles": { label: "Halcyon Missiles", detail: "Cast Halcyon Missiles." },
   },
@@ -525,12 +518,6 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
     coin: { label: "Radiant The Coin", detail: "Print Radiant The Coin. Shuffle it into both decks. Flip a coin for yours: on heads, put it in your hand instead." },
     warhero: { label: "Radiant Warhero Tokens", detail: "Print Radiant Warhero Tokens. Shuffle them into both decks. Flip a coin for yours: on heads, put them in your hand instead." },
   },
-  // S #116 Megabase, radiant: "its Activate gives its controller N and the opponent N − 5".
-  "stinkyscape-116": {
-    "5 Credits": { label: "5 Credits", detail: "You gain 5 Credits, and your opponent 5 fewer." },
-    "10 Credits": { label: "10 Credits", detail: "You gain 10 Credits, and your opponent 5 fewer." },
-    "15 Credits": { label: "15 Credits", detail: "You gain 15 Credits, and your opponent 5 fewer." },
-  },
   // S #26 ZolarKeth, radiant (#2657): the University and the Starship Piece are Radiant.
   "stinkyscape-026": {
     university: { label: "Radiant University", detail: "Summon a Radiant University." },
@@ -543,20 +530,19 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   },
   // S #121 System Schematic, radiant: "The one chosen Radiant".
   "stinkyscape-121": {
-    "Core System": { label: "Core System", detail: "Add a Radiant Core System to your hand." },
-    "Secure System": { label: "Secure System", detail: "Add a Radiant Secure System to your hand." },
-    "Unsecure System": { label: "Unsecure System", detail: "Add a Radiant Unsecure System to your hand." },
-    "Wild System": { label: "Wild System", detail: "Add a Radiant Wild System to your hand." },
+    "Core System": { label: "Core System", detail: "Add a Radiant Core System to your hand. It costs ({setCost})." },
+    "Secure System": { label: "Secure System", detail: "Add a Radiant Secure System to your hand. It costs ({setCost})." },
+    "Unsecure System": { label: "Unsecure System", detail: "Add a Radiant Unsecure System to your hand. It costs ({setCost})." },
+    "Wild System": { label: "Wild System", detail: "Add a Radiant Wild System to your hand. It costs ({setCost})." },
   },
   "vainglorious-190": {
-    "Midas's Touch": { label: "Midas's Touch", detail: "Your cards become Radiant, and your Units gain Fragile." },
+    "Midas's Touch": { label: "Midas's Touch", detail: "Your cards become Radiant, and your Units gain Fragile and Brittle {brittle}." },
     "Crowdsourced Help": { label: "Crowdsourced Help", detail: "Summon a Wardrum Blob. Something is a little off with it." },
   },
   "vainglorious-191": {
-    None: { label: "None", detail: "Infuse none of your Health: Armor 6; its Activate casts a Radiant Rupture Cascade or a Radiant Halcyon Missiles." },
-    "40%": { label: "40%", detail: "Infuse 40% of your hero's Health, lost on its Death: 8/20, Armor 8; its Activate casts both, Radiant." },
-    "80%": { label: "80%", detail: "Infuse 80% of your hero's Health, lost on its Death: 12/28, Immune to Spells, Armor 12; its Activate casts both, Radiant." },
-    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 16/40, Immune to Spells, Armor 16; its Activate casts both, Radiant, twice a turn." },
+    None: { label: "None", detail: "Infuse none of your hero's Health: 8/16, Armor 4. Its Activate casts a Radiant Rupture Cascade or a Radiant Halcyon Missiles." },
+    "50%": { label: "50%", detail: "Infuse 50% of your hero's Health, lost on its Death: 12/28, Armor 10, Immune to Spells. Its Activate casts both, Radiant." },
+    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 16/40, Armor 14, Immune to Spells. Its Activate casts both, Radiant, twice a turn." },
     "Rupture Cascade": { label: "Rupture Cascade", detail: "Cast a Radiant Rupture Cascade." },
     "Halcyon Missiles": { label: "Halcyon Missiles", detail: "Cast a Radiant Halcyon Missiles." },
   },

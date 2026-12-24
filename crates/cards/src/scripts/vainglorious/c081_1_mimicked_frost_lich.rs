@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #81.1 Mimicked Frost Lich (R5865100, R1, R384, R346, R4577000, R5865960).
-//! Also R767000.
+//! Also R767000 and R9131000 (Immutable by its script, not its text).
 //! A Field Spell token of #81. Cry: summon a Mimicked Elemental (#81.2), Radiant on the Radiant face. Activate,
 //! once a turn: 1 damage (Radiant 2) with Pierce to any character; if a Unit target left the field since, an
 //! Elemental is summoned.
@@ -115,13 +115,14 @@ mod tests {
     }
 
     #[test]
-    fn either_face_is_indestructible_and_immutable() {
+    fn r9131000_either_face_is_indestructible_and_so_immutable() {
         for radiant in [false, true] {
             let mut s = board(radiant, "vg-081-1-keywords", TOUGH);
             s.play(ID, json!({}));
             let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
             assert!(has_keyword(&keywords, KeywordKind::Indestructible));
-            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+            assert!(!has_keyword(&keywords, KeywordKind::Immutable), "R9131000: not printed");
+            assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(ID)));
         }
     }
 

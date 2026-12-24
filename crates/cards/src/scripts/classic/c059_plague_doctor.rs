@@ -125,7 +125,7 @@ mod tests {
                 js(&scripts.base.targets),
                 json!([{ "kind": "target", "min": 1, "max": 1, "filter": { "side": "any", "of": ["unit", "hero"] } }]),
             );
-            assert_eq!(def["params"], json!([{ "key": "tokens", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1, "read": "cry" }]));
+            assert_eq!(def["params"], json!([{ "key": "tokens", "base": 2, "radiant": 4, "better": "up", "step": 1, "min": 1, "read": "cry" }]));
             assert_eq!(js(&scripts.radiant.targets), js(&scripts.base.targets));
             assert_eq!(scripts.radiant.cry.is_some(), scripts.base.cry.is_some());
             assert_eq!(scripts.radiant.preview.is_some(), scripts.base.preview.is_some());
@@ -135,7 +135,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn is_a_2_3_its_cry_places_1_on_itself_then_deals_one_hit_of_n_every_plague_counter_on_both_sides_face_down_cards_included()
+            fn is_a_2_3_its_cry_places_2_on_itself_then_deals_one_hit_of_n_every_plague_counter_on_both_sides_face_down_cards_included()
             {
                 let mut s = scenario(json!({
                     "p1": {
@@ -154,9 +154,9 @@ mod tests {
                 s.play(DOCTOR, json!({ "targets": pick::id(&menace) }));
 
                 s.expect_stats(DOCTOR, json!({ "attack": 2, "health": 3 }));
-                assert_eq!(s.card(DOCTOR).counters.plague, Some(1));
-                assert_eq!(hits(&s, &menace), vec![json!(8)]);
-                s.expect_stats(&menace, json!({ "health": 1 }));
+                assert_eq!(s.card(DOCTOR).counters.plague, Some(2));
+                assert_eq!(hits(&s, &menace), vec![json!(9)]);
+                s.expect_in_zone(&menace, "graveyard");
                 let doctor = s.card(DOCTOR).id.clone();
                 assert_eq!(
                     s.events()
@@ -183,8 +183,8 @@ mod tests {
                 s.play(&first, json!({ "targets": pick::hero("p2") }));
                 s.play(&second, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
 
-                s.expect_health(PlayerId::P2, 16);
-                s.expect_health(PlayerId::P1, 15);
+                s.expect_health(PlayerId::P2, 15);
+                s.expect_health(PlayerId::P1, 13);
             }
 
             #[test]
@@ -231,14 +231,14 @@ mod tests {
             }
 
             #[test]
-            fn with_no_other_token_on_the_field_it_still_deals_1_its_own() {
+            fn with_no_other_token_on_the_field_it_still_deals_its_own_2() {
                 let mut s = scenario(json!({ "p1": { "hand": [DOCTOR, ANCHOR] }, "p2": { "hand": [ANCHOR], "field": [MENACE], "health": 20 } }));
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
                 s.expect_in_zone(DOCTOR, "field");
                 assert_eq!(all_hits(&s), 1);
-                s.expect_health(PlayerId::P2, 19);
+                s.expect_health(PlayerId::P2, 18);
             }
 
             #[test]
@@ -254,7 +254,7 @@ mod tests {
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
-                s.expect_health(PlayerId::P2, 18);
+                s.expect_health(PlayerId::P2, 17);
             }
 
             #[test]
@@ -267,7 +267,7 @@ mod tests {
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
-                s.expect_health(PlayerId::P2, 18);
+                s.expect_health(PlayerId::P2, 17);
             }
 
             #[test]
@@ -279,19 +279,19 @@ mod tests {
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
-                s.expect_health(PlayerId::P2, 17);
+                s.expect_health(PlayerId::P2, 16);
                 assert!(!js(&s.view(PlayerId::P1)).to_string().contains(PAWN));
             }
 
             #[test]
-            fn r386_an_upgrade_of_its_tokens_places_2_on_itself_and_deals_2_more_than_the_field_held() {
+            fn r386_an_upgrade_of_its_tokens_places_3_on_itself_and_deals_3_more_than_the_field_held() {
                 let mut s = scenario(json!({ "p1": { "hand": [DOCTOR, ANCHOR], "field": [{ "def": VANILLA, "counters": { "plague": 1 } }] }, "p2": { "hand": [ANCHOR], "health": 20 } }));
                 step_param(s.card_mut(DOCTOR), "tokens", 1);
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
-                s.expect_health(PlayerId::P2, 17);
-                assert_eq!(s.card(DOCTOR).counters.plague, Some(2));
+                s.expect_health(PlayerId::P2, 16);
+                assert_eq!(s.card(DOCTOR).counters.plague, Some(3));
             }
         }
 
@@ -299,7 +299,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn is_a_4_6_its_cry_first_places_2_plague_counters_on_itself_then_deals_n_counting_them() {
+            fn is_a_4_6_its_cry_first_places_4_plague_counters_on_itself_then_deals_n_counting_them() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(DOCTOR, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [{ "def": MENACE, "counters": { "plague": 1 } }] },
@@ -309,8 +309,8 @@ mod tests {
                 s.play(DOCTOR, json!({ "targets": pick::id(&menace) }));
 
                 s.expect_stats(DOCTOR, json!({ "attack": 4, "health": 6 }));
-                assert_eq!(s.card(DOCTOR).counters.plague, Some(2));
-                assert_eq!(hits(&s, &menace), vec![json!(3)]);
+                assert_eq!(s.card(DOCTOR).counters.plague, Some(4));
+                assert_eq!(hits(&s, &menace), vec![json!(5)]);
                 let order: Vec<Value> = s
                     .events()
                     .iter()
@@ -322,12 +322,12 @@ mod tests {
             }
 
             #[test]
-            fn with_no_other_token_on_the_field_it_still_deals_2_its_own() {
+            fn with_no_other_token_on_the_field_it_still_deals_its_own_4() {
                 let mut s = scenario(json!({ "p1": { "hand": [card_spec(DOCTOR, true), ANCHOR] }, "p2": { "hand": [ANCHOR], "health": 20 } }));
 
                 s.play(DOCTOR, json!({ "targets": pick::hero("p2") }));
 
-                s.expect_health(PlayerId::P2, 18);
+                s.expect_health(PlayerId::P2, 16);
             }
 
             #[test]
@@ -343,12 +343,12 @@ mod tests {
                         .map(js)
                         .filter(|event| event["type"] == "counterChanged" && event["instanceId"] == doctor && event.get("placed").is_some())
                         .collect::<Vec<Value>>(),
-                    vec![json!({ "type": "counterChanged", "instanceId": doctor, "counter": "plague", "value": 2, "placed": 2 })],
+                    vec![json!({ "type": "counterChanged", "instanceId": doctor, "counter": "plague", "value": 4, "placed": 4 })],
                 );
             }
 
             #[test]
-            fn r386_an_upgrade_places_3_on_itself_and_deals_3_more_than_the_field_held_a_degrade_places_1() {
+            fn r386_an_upgrade_places_5_on_itself_and_deals_5_more_than_the_field_held_a_degrade_places_3() {
                 let mut s = scenario(json!({
                     "p1": {
                         "hand": [card_spec(DOCTOR, true), card_spec(DOCTOR, true), ANCHOR],
@@ -364,12 +364,12 @@ mod tests {
                 step_param(s.card_mut(&down), "tokens", -1);
 
                 s.play(&up, json!({ "targets": pick::hero("p2") }));
-                assert_eq!(s.card(&up).counters.plague, Some(3));
-                s.expect_health(PlayerId::P2, 16);
+                assert_eq!(s.card(&up).counters.plague, Some(5));
+                s.expect_health(PlayerId::P2, 14);
 
                 s.play(&down, json!({ "targets": pick::hero("p2") }));
-                assert_eq!(s.card(&down).counters.plague, Some(1));
-                s.expect_health(PlayerId::P2, 11);
+                assert_eq!(s.card(&down).counters.plague, Some(3));
+                s.expect_health(PlayerId::P2, 5);
             }
         }
     }

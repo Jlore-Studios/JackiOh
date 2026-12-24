@@ -272,10 +272,10 @@ mod tests {
 
     /// R5865400: Mighty pays Tribute 3 and runs every option.
     #[test]
-    fn mighty_pays_tribute_3_and_runs_every_option() {
-        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+    fn mighty_pays_tribute_5_and_runs_every_option() {
+        let fodder = json!(vec!["stand-in (0) 1/1"; 5]);
         let mut s = board(false, fodder, json!(["core-019", VANILLA]));
-        let tributes: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+        let tributes: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
         let enemies = [s.unit_at(P2, 1), s.unit_at(P2, 2)];
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
         let me = catherine(&s);
@@ -292,12 +292,12 @@ mod tests {
     /// R5865754: a Buff of `tribute` lowers the Mighty Tribute to 2, so two Units pay it.
     #[test]
     fn r5865754_mighty_pays_the_tuned_tribute() {
-        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+        let fodder = json!(vec!["stand-in (0) 1/1"; 5]);
         let mut s = board(false, fodder, json!([VANILLA]));
         jackioh_engine::params::step_param(s.card_mut(ID), "tribute", -1);
-        let tributes: Vec<String> = (1..=2).map(|lane| s.unit_at(P1, lane).id).collect();
+        let tributes: Vec<String> = (1..=4).map(|lane| s.unit_at(P1, lane).id).collect();
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
-        assert!(s.unit(P1, 3).is_some(), "the third Unit was not asked for");
+        assert!(s.unit(P1, 5).is_some(), "the fifth Unit was not asked for");
         assert!(s.card(s.unit_at(P2, 1)).vanilla, "Mighty ran");
     }
 

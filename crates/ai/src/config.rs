@@ -853,10 +853,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "stinkyscape-018-3",
         "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
     ),
-    (
-        "stinkyscape-039",
-        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (4 affordable turns); sweep-2026-12-08.md pass 2: 4 plays in 84 playable turns",
-    ),
     ("stinkyscape-050", CLEARED_2026_10_28),
     ("stinkyscape-051", CLEARED_2026_10_28),
     (
@@ -903,10 +899,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscape-112", CLEARED_2026_10_28),
     ("stinkyscape-116", CLEARED_2026_10_28),
-    (
-        "stinkyscape-125",
-        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 75 playable turns",
-    ),
     ("stinkyscape-140", CLEARED_2026_10_28),
     (
         "stinkyscape-141",

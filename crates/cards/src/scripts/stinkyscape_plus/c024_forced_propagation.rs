@@ -207,10 +207,10 @@ mod tests {
             s.answer(pick::id(&body));
         }
         let made = copies(&s, BODY);
-        assert_eq!(made.len(), 20, "Echo +1: two resolutions of ten copies");
+        assert_eq!(made.len(), 16, "Echo +1: two resolutions of eight copies");
         let mut buffed: Vec<String> = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         buffed.sort();
-        assert_eq!(buffed.len(), 20, "each copy is Buffed once, by the resolution that made it");
+        assert_eq!(buffed.len(), 16, "each copy is Buffed once, by the resolution that made it");
         let mut ids: Vec<String> = made.iter().map(|card| card.id.clone()).collect();
         ids.sort();
         assert_eq!(buffed, ids, "each copy exactly once");
@@ -226,21 +226,21 @@ mod tests {
             while s.state().pending.is_some() {
                 s.answer(pick::id(&body));
             }
-            assert_eq!(copies(&s, BODY).len(), 20, "Echo +1: two resolutions of ten copies");
+            assert_eq!(copies(&s, BODY).len(), 16, "Echo +1: two resolutions of eight copies");
             let buffed = s.events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-            assert_eq!(buffed, 30, "the old mark is shared, so the repeat re-Buffs the first ten");
+            assert_eq!(buffed, 24, "the old mark is shared, so the repeat re-Buffs the first eight");
         });
     }
 
     #[test]
-    fn r3557001_ten_fresh_copies_of_a_field_card_shuffle_into_the_deck() {
+    fn r3557001_eight_fresh_copies_of_a_field_card_shuffle_into_the_deck() {
         crate::register_all();
         let mut s = board(false);
         let body = s.unit_at(P1, 1).id;
         s.card_mut(&body).cost_mod = 2;
         s.play(ID, pick::targets(pick::id(&body)));
         let made = copies(&s, BODY);
-        assert_eq!(made.len(), 10);
+        assert_eq!(made.len(), 8);
         assert!(made.iter().all(|card| card.cost_mod == 0 && card.buffs == AttackHealth { attack: 0, health: 0 }));
         assert!(made.iter().all(|card| card.memory.get(MARK_KEY).is_none()));
         s.expect_in_zone(&body, "field");
@@ -252,7 +252,7 @@ mod tests {
         let mut s = board(false);
         let spell = s.card(SPELL).id.clone();
         s.play(ID, pick::targets(pick::id(&spell)));
-        assert_eq!(copies(&s, SPELL).len(), 10);
+        assert_eq!(copies(&s, SPELL).len(), 8);
         s.expect_in_zone(&spell, "hand");
     }
 
@@ -305,7 +305,7 @@ mod tests {
             let mut s = both_sides_board(radiant);
             let field_spell = s.backrow(P1, 1).expect("p1's Field Spell").id;
             s.play(ID, pick::targets(pick::id(&field_spell)));
-            assert_eq!(copies(&s, FIELD_SPELL).len(), 10, "radiant {radiant}: ten copies of the Field Spell");
+            assert_eq!(copies(&s, FIELD_SPELL).len(), 8, "radiant {radiant}: eight copies of the Field Spell");
             assert_eq!(copies(&s, BODY).len(), 0, "radiant {radiant}");
             assert!(
                 s.pile(P2, "library").iter().all(|card| card.def_id != FIELD_SPELL),
@@ -315,14 +315,14 @@ mod tests {
         }
     }
 
-    /// 25 since issue #6510 (40 before).
+    /// 20 since issue #9131 (25 since #6510, 40 before).
     #[test]
-    fn r3557001_embiggened_it_shuffles_twenty_five() {
+    fn r3557001_embiggened_it_shuffles_twenty() {
         crate::register_all();
         let mut s = board(false);
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick_embiggened(&body));
-        assert_eq!(copies(&s, BODY).len(), 25);
+        assert_eq!(copies(&s, BODY).len(), 20);
     }
 
     #[test]
@@ -332,9 +332,9 @@ mod tests {
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick::targets(pick::id(&body)));
         let made = copies(&s, BODY);
-        assert_eq!(made.len(), 10);
+        assert_eq!(made.len(), 8);
         let buffed = s.events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-        assert_eq!(buffed, 10, "one Buff for each copy");
+        assert_eq!(buffed, 8, "one Buff for each copy");
         assert_eq!(s.state().players[P1].library.iter().filter(|card| card.def_id == FILLER).count(), 3);
         let original = s.card(&body);
         assert_eq!(original.buffs, AttackHealth { attack: 0, health: 0 }, "the chosen card is not Buffed");
@@ -355,9 +355,9 @@ mod tests {
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick::targets(pick::id(&body)));
         s.play(ID, pick::targets(pick::id(&body)));
-        assert_eq!(copies(&s, BODY).len(), 20);
+        assert_eq!(copies(&s, BODY).len(), 16);
         let buffed = s.last_events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-        assert_eq!(buffed, 10, "the second cast Buffs its ten copies alone");
+        assert_eq!(buffed, 8, "the second cast Buffs its eight copies alone");
     }
 
     #[test]

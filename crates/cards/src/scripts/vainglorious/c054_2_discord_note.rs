@@ -67,7 +67,7 @@ mod tests {
         assert_eq!(s.card(&plain).damage, 2);
         assert_eq!(s.card(&mine).damage, 0);
         assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH - 1);
-        assert_eq!(s.state().players[P2].hero.armor, 1);
+        assert_eq!(s.state().players[P2].hero.armor, 0, "spent");
         assert_eq!(s.state().players[P1].hero.health, HERO_HEALTH);
     }
 

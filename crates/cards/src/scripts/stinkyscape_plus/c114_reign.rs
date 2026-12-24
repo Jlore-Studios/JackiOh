@@ -1,6 +1,5 @@
-//! SPEC §8.12 S+ #114 Reign (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000, R783000, R636,
-//! R63). Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per
-//! R386), both through `crate::automa`. `script_before_5382` replays Tribute 3 (R767000).
+//! SPEC §8.12 S+ #114 Reign (R1420, R3535000, R5382004, R101, R366, R3540002, R767000, R783000, R636,
+//! R63). Tribute 2 is the script's `tribute` (R101, R366) and the Burn the rider (R9131007; a number before #9131, R3540002), both through `crate::automa`. `script_before_5382` replays Tribute 3 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -108,23 +107,26 @@ mod tests {
     }
 
     #[test]
-    fn r5382004_armor_takes_its_hit_and_it_burns() {
+    fn r5382004_r9131007_armor_takes_its_hit_and_it_burns_the_rest() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             assert_eq!(s.stats(wall.as_str()).health, 60 - (ATTACK[usize::from(radiant)] - 5), "radiant {radiant}");
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
+            assert_eq!(burn_of(&s, wall.as_str()), ATTACK[usize::from(radiant)] - 5, "radiant {radiant}");
         }
     }
 
     #[test]
-    fn declared_burns_match_the_script() {
-        for radiant in [false, true] {
-            let s = on_field(radiant, json!([]));
-            let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
-            assert_eq!(declared, burns(radiant), "radiant {radiant}");
-        }
+    fn r767000_r3540002_the_kept_script_burns_its_printed_number() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = on_field(radiant, json!([WALL]));
+                let wall = s.unit_at(P2, 1).id;
+                s.attack(ID, wall.as_str());
+                assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
+            }
+        });
     }
 
     #[test]
@@ -138,14 +140,14 @@ mod tests {
     }
 
     #[test]
-    fn cleave_burns_both_neighbours() {
+    fn r9131007_cleave_burns_both_neighbours() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([WALL, WALL, WALL]));
             let lanes = [1, 2, 3].map(|lane| s.unit_at(P2, lane).id);
             s.attack(ID, lanes[1].as_str());
             for id in &lanes {
                 assert_eq!(s.stats(id.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
-                assert_eq!(burn_of(&s, id.as_str()), burns(radiant), "radiant {radiant}");
+                assert_eq!(burn_of(&s, id.as_str()), ATTACK[usize::from(radiant)], "radiant {radiant}");
             }
         }
     }
@@ -162,7 +164,7 @@ mod tests {
             for (index, id) in lanes.iter().enumerate() {
                 let lane = index + 1;
                 let (lost, burned) = if (2..=4).contains(&lane) {
-                    (ATTACK[usize::from(radiant)], burns(radiant))
+                    (ATTACK[usize::from(radiant)], ATTACK[usize::from(radiant)])
                 } else {
                     (0, 0)
                 };

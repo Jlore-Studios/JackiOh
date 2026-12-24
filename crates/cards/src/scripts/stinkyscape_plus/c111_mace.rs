@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #111 Mace (R1420, R3535000, R3540002, R386, R5382004, R767000, R783000).
-//! "Damage also Burns N" is the `burnsOnDamage` flag (R3540002), N declared as `burns` per face (R386).
+//! SPEC §8.12 S+ #111 Mace (R1420, R3535000, R3540002, R5382004, R767000, R783000).
+//! "Damage Burns" is the `damageAlsoBurns` flag (R9131007); before #9131 (`script_before_9131`) a number (R3540002).
 
 use jackioh_engine::prelude::*;
 
@@ -103,21 +103,24 @@ mod tests {
     }
 
     #[test]
-    fn declared_burns_match_the_script() {
-        for radiant in [false, true] {
-            let s = on_field(radiant, json!([]));
-            let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
-            assert_eq!(declared, burns(radiant), "radiant {radiant}");
-        }
+    fn r767000_r3540002_the_kept_script_burns_its_printed_number() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = on_field(radiant, json!([WALL]));
+                let wall = s.unit_at(P2, 1).id;
+                s.attack(ID, wall.as_str());
+                assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
+            }
+        });
     }
 
     #[test]
-    fn burns_the_hero_too() {
+    fn r9131007_burns_the_hero_too() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([]));
             s.attack(ID, "hero");
             s.expect_health(P2, HERO_HEALTH - ATTACK[usize::from(radiant)]);
-            assert_eq!(query::hero_burn_of(s.state(), P2), burns(radiant), "radiant {radiant}");
+            assert_eq!(query::hero_burn_of(s.state(), P2), ATTACK[usize::from(radiant)], "radiant {radiant}");
         }
     }
 
@@ -150,7 +153,7 @@ mod tests {
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[1]);
-            assert_eq!(burn_of(&s, wall.as_str()), burns(true));
+            assert_eq!(burn_of(&s, wall.as_str()), ATTACK[1]);
         }
     }
 }

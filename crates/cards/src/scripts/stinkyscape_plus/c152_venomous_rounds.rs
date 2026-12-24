@@ -178,7 +178,7 @@ mod tests {
         fn its_stats_are_doubled() {
             let s = rounds_on(true, json!({}));
             let view = s.stats(ID);
-            assert_eq!((view.attack, view.health), (2, 8));
+            assert_eq!((view.attack, view.health), (2, 10));
         }
     }
 }

@@ -274,7 +274,7 @@ mod tests {
                 })
                 .expect("her normal Royal Amnesty play");
             s.act(normal, P1, "Malene's normal Flashback play");
-            assert_eq!(s.unit_at(P1, 1).buffs.health, 4);
+            assert_eq!(s.unit_at(P1, 1).buffs.health, 3, "the number of its own printing, 3 since issue #9131");
         });
     }
 

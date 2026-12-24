@@ -7248,7 +7248,7 @@ stinkyscape-164: # The Syndicate
   zh:
     name: 辛迪加
     base: "可交易\n光环：你手牌中的牌具有可交易。\n每当你交易一张牌时，你洗入牌库的那张牌有{exileChance}%的几率被放逐，有{radiantChance}%的几率变为光辉。"
-    radiant: "幸运2，可交易\n光环：你手牌中的牌具有可交易。\n每当你交易一张牌时，你洗入牌库的那张牌有{exileChance}%的几率被放逐，有{radiantChance}%的几率变为光辉。"
+    radiant: "可交易，幸运2\n光环：你手牌中的牌具有可交易。\n每当你交易一张牌时，你洗入牌库的那张牌有{exileChance}%的几率被放逐，有{radiantChance}%的几率变为光辉。"
 stinkyscape-165: # The Trade Union
   flavour: One card, one trade. Unless you've paid your dues.
   voice:
@@ -10099,8 +10099,8 @@ stinkyscapeplus-151: # Volcanic Rounds
     hit: Magma delivered!
   zh:
     name: 火山弹
-    base: "星舰部件\n造成的伤害施加等量的燃烧。"
-    radiant: "星舰部件\n造成的伤害施加等量的燃烧。"
+    base: "星舰部件，顺劈\n造成的伤害施加等量的燃烧。"
+    radiant: "星舰部件，顺劈\n造成的伤害施加等量的燃烧。"
 stinkyscapeplus-152: # Venomous Rounds
   flavour: Reads the fine print on every target. The fine print says you.
   voice:
@@ -11550,7 +11550,7 @@ felinorsvshumans-084: # 𓃠
   zh:
     name: "𓃠"
     base: "嘲讽，复生\n亡语：将你的玉计数器提高{jade}点。"
-    radiant: "嘲讽，闪回，复生\n亡语：将你的玉计数器提高{jade}点。"
+    radiant: "闪回，嘲讽，复生\n亡语：将你的玉计数器提高{jade}点。"
 felinorsvshumans-085: # Living Fire Potion
   flavour: Shake well before use. Actually, do not shake it at all.
   voice:
@@ -15277,8 +15277,8 @@ vainglorious-191: # Vain Crystal
     death: The vain shard shatters.
   zh:
     name: "虚荣水晶"
-    base: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的50%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：4/8，护甲2。激活：施放破裂瀑流或宁静飞弹。\n50%：6/14，护甲5，法术免疫。激活：施放两者。\n全部：8/20，护甲7，法术免疫。激活2：施放两者。"
-    radiant: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的50%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：8/16，护甲4。激活：施放一个光辉破裂瀑流或一个光辉宁静飞弹。\n50%：12/28，护甲10，法术免疫。激活：施放两者，均为光辉。\n全部：16/40，护甲14，法术免疫。激活2：施放两者，均为光辉。"
+    base: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的50%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：4/8，护甲2。其激活施放破裂瀑流或宁静飞弹。\n50%：6/14，护甲5，法术免疫。其激活施放两者。\n全部：8/20，护甲7，法术免疫。其激活施放两者，每回合两次。\n激活：施放其注入等级的法术。"
+    radiant: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的50%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：8/16，护甲4。其激活施放一个光辉破裂瀑流或一个光辉宁静飞弹。\n50%：12/28，护甲10，法术免疫。其激活施放两者，均为光辉。\n全部：16/40，护甲14，法术免疫。其激活施放两者，均为光辉，每回合两次。\n激活：施放其注入等级的法术。"
 vainglorious-191-1: # Rupture Cascade
   flavour: The crystal cracks once, and the whole enemy line feels the aftershock.
   voice:

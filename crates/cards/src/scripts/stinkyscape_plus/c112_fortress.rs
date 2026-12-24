@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #112 Fortress (R1420, R3535000, R5382004, R3540002, R386, R767000, R101, R783000, R4353021).
-//! The Burns are the rider (R3540002), N declared as `burns` (R386); the Cry is `crate::automa`'s Overload,
+//! SPEC §8.12 S+ #112 Fortress (R1420, R3535000, R5382004, R3540002, R767000, R101, R783000, R4353021).
+//! Its damage Burns (R9131007), before #9131 a number (R3540002, `script_before_9131`); the Cry is `crate::automa`'s Overload,
 //! which a card with no Overload (S+ #129) does not pay. `script_before_5382` replays Tribute 1 (R101) with
 //! no Burns or Overload (R767000).
 
@@ -106,24 +106,27 @@ mod tests {
     }
 
     #[test]
-    fn r5382004_armor_takes_its_hit_and_it_burns() {
+    fn r5382004_r9131007_armor_takes_its_hit_and_it_burns_the_rest() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             let armored = (ATTACK[usize::from(radiant)] - 5).max(0);
             assert_eq!(s.stats(wall.as_str()).health, 60 - armored, "radiant {radiant}");
-            assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
+            assert_eq!(query::burn_on(s.card(wall.as_str())), armored, "radiant {radiant}: a hit Armor stops Burns nothing");
         }
     }
 
     #[test]
-    fn declared_burns_match_the_script() {
-        for radiant in [false, true] {
-            let s = on_field(radiant, json!([]));
-            let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
-            assert_eq!(declared, burns(radiant), "radiant {radiant}");
-        }
+    fn r767000_r3540002_the_kept_script_burns_its_printed_number() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = on_field(radiant, json!([WALL]));
+                let wall = s.unit_at(P2, 1).id;
+                s.attack(ID, wall.as_str());
+                assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
+            }
+        });
     }
 
     /// R767000: the kept scripts ask Tribute 1 and give no Burns.

@@ -173,10 +173,23 @@ mod tests {
 
     /// R6510003: the Cry's Overload (3) on either face.
     #[test]
-    fn r6510003_its_cry_overloads_3() {
+    fn r6510003_r767000_its_cry_overloaded_3_before_issue_9131_and_overloads_nothing_now() {
         for radiant in [false, true] {
             let (s, _) = played(&format!("r6510003-droat-{radiant}"), radiant);
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -3, "radiant {radiant}");
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "radiant {radiant}");
+            crate::under_kept_as(
+                ID,
+                super::script_before_9131(),
+                |def| {
+                    def.params = Some(vec![json_as(json!({
+                        "key": "mana", "base": 3, "radiant": 3, "better": "down", "step": 1, "min": 1,
+                    }))]);
+                },
+                || {
+                    let (s, _) = played(&format!("r6510003-droat-{radiant}"), radiant);
+                    assert_eq!(s.state().players.p1.mana.next_turn_mod, -3, "radiant {radiant}");
+                },
+            );
         }
     }
 

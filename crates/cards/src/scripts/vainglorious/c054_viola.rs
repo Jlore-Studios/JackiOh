@@ -644,7 +644,8 @@ mod tests {
         }
     }
 
-    /// Mighty with two cards in hand and six in the deck; how many it discards, how many of the two are kept.
+    /// Mighty with two cards in hand and six in the deck; how many of the deck reach the graveyard, how many of
+    /// the two are kept.
     fn mighty(radiant: bool) -> (Scenario, usize, usize) {
         let mut s = board(radiant, vec![json!(FILLER), json!(FILLER)], json!([]));
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
@@ -653,7 +654,7 @@ mod tests {
         let listed = abilities(&s, &me);
         assert!(listed.iter().any(|ability| ability == HARMONY));
         assert!(listed.iter().any(|ability| ability == DISCORD));
-        let discarded = s.count("discarded");
+        let discarded = s.pile(P1, "graveyard").len();
         let kept = held(&s, FILLER).len();
         (s, discarded, kept)
     }
@@ -665,7 +666,7 @@ mod tests {
             let (s, discarded, kept) = mighty(radiant);
             assert_eq!((discarded, kept), (6, 2));
             assert!(s.pile(P1, "library").is_empty());
-            assert_eq!(s.pile(P1, "graveyard").len(), 6, "discarded, not exiled");
+            assert!(s.pile(P1, "exile").is_empty(), "discarded, not exiled");
         }
     }
 

@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #81.4 Mimicked The Hollow (R5865100, R1, R757, R384, R5865309, R5865962, R5865969).
-//! Also R767000.
+//! Also R767000 and R9131000 (Immutable by its script, not its text).
 //! A Field Spell token of #81. Cry: its hero Immune until its controller's next turn begins. Activate, once a
 //! turn: `cast_last_played`, a copy of the last Spell or Unit its controller played, at its printed cost less 2
 //! (Radiant: free), on that play's face; offered only while there is one and its price can be paid.
@@ -134,13 +134,14 @@ mod tests {
     }
 
     #[test]
-    fn either_face_is_indestructible_and_immutable() {
+    fn r9131000_either_face_is_indestructible_and_so_immutable() {
         for radiant in [false, true] {
             let mut s = board(radiant, "vg-081-4-keywords", 10);
             s.play(ID, json!({}));
             let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
             assert!(has_keyword(&keywords, KeywordKind::Indestructible));
-            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+            assert!(!has_keyword(&keywords, KeywordKind::Immutable), "R9131000: not printed");
+            assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(ID)));
         }
     }
 

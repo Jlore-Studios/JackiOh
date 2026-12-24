@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #81.3 Mimicked Shadowreaper (R5865100, R1, R59, R46, R384, R346, R3548003, R119, R5865961).
-//! Also R767000.
+//! Also R767000 and R9131000 (Immutable by its script, not its text).
 //! A Field Spell token of #81. Cry: destroys every Unit with 5 or more Attack (Radiant: the enemy's), all
 //! marked together. Activate, once a turn: 2 damage (Radiant 3, with Pierce) to any character. After each card
 //! its controller plays and resolves (not the play that put it there, nor a cast on draw), it refreshes.
@@ -156,13 +156,14 @@ mod tests {
     }
 
     #[test]
-    fn either_face_is_indestructible_and_immutable() {
+    fn r9131000_either_face_is_indestructible_and_so_immutable() {
         for radiant in [false, true] {
             let mut s = board(radiant, "vg-081-3-keywords", json!([]), json!([]));
             s.play(ID, json!({}));
             let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
             assert!(has_keyword(&keywords, KeywordKind::Indestructible));
-            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+            assert!(!has_keyword(&keywords, KeywordKind::Immutable), "R9131000: not printed");
+            assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(ID)));
         }
     }
 

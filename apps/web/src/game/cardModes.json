@@ -380,22 +380,6 @@
       ]
     ]
   },
-  "stinkyscape-116": {
-    "base": [
-      [
-        "5 Credits",
-        "10 Credits",
-        "15 Credits"
-      ]
-    ],
-    "radiant": [
-      [
-        "5 Credits",
-        "10 Credits",
-        "15 Credits"
-      ]
-    ]
-  },
   "stinkyscape-121": {
     "base": [
       [
@@ -746,8 +730,7 @@
     "base": [
       [
         "None",
-        "40%",
-        "80%",
+        "50%",
         "All"
       ],
       [
@@ -758,8 +741,7 @@
     "radiant": [
       [
         "None",
-        "40%",
-        "80%",
+        "50%",
         "All"
       ],
       [

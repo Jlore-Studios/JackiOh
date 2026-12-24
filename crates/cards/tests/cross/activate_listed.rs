@@ -57,7 +57,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 193] = [
+const ACTIVATE_CARDS: [&str; 191] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,

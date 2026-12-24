@@ -35,6 +35,9 @@ const DATACENTER_FIRE: &str = "classicplus-t-ai-06";
 const TWICE_FORWARD: &str = "classicplus-074";
 const NEW_SET_PREVIEWED: [&str; 2] = [TWICE_FORWARD, DATACENTER_FIRE];
 
+/// Vainglorious: #212 Boosting Session shows both last ranks (R9131004).
+const VAINGLORIOUS_PREVIEWED: [&str; 1] = ["vainglorious-212"];
+
 /// Classic+ #1–#39 that declare one (R280), proved in their test files.
 const SNAKE: &str = "classicplus-003";
 const FROZEN_WASTES: &str = "classicplus-012-6";
@@ -295,6 +298,7 @@ mod r280_the_core_cards_that_declare_preview {
             .chain(CLASSIC_PREVIEWED.iter())
             .chain(CLASSIC_PLUS_C_PREVIEWED.iter())
             .chain(NEW_SET_PREVIEWED.iter())
+            .chain(VAINGLORIOUS_PREVIEWED.iter())
             .chain(MEDITATIVE_PREVIEWED.iter())
             .chain(AUDITS.iter())
             .chain(REMEMBERED.iter())
@@ -1724,18 +1728,18 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
     }
 
     #[test]
-    fn r280_base_in_hand_it_previews_7_and_its_cry_then_deals_exactly_that() {
-        // 6 on the field and the 1 its Cry places.
-        in_hand_previews_the_hit(FaceKind::Base, 7);
+    fn r280_base_in_hand_it_previews_8_and_its_cry_then_deals_exactly_that() {
+        // 6 on the field and the 2 its Cry places.
+        in_hand_previews_the_hit(FaceKind::Base, 8);
     }
 
     #[test]
-    fn r280_radiant_in_hand_it_previews_8_and_its_cry_then_deals_exactly_that() {
-        in_hand_previews_the_hit(FaceKind::Radiant, 8);
+    fn r280_radiant_in_hand_it_previews_10_and_its_cry_then_deals_exactly_that() {
+        in_hand_previews_the_hit(FaceKind::Radiant, 10);
     }
 
     #[test]
-    fn r280_radiant_on_the_field_the_preview_counts_its_own_tokens_plus_the_2_another_cry_would_place() {
+    fn r280_radiant_on_the_field_the_preview_counts_its_own_tokens_plus_the_4_another_cry_would_place() {
         jackioh_cards::register_all();
         let mut s = plagued(FaceKind::Radiant, PlayerId::P1);
         s.play(PLAGUE_DOCTOR, json!({ "targets": [at_enemy_hero()] }));
@@ -1745,33 +1749,33 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
         };
         let lane = must(lane, "the Doctor's lane");
         let at = usize::try_from(lane - 1).expect("a lane is 1-based");
-        assert_eq!(value_of(&s.view(PlayerId::P1).you.units[at]), 10);
-        assert_eq!(value_of(&s.view(PlayerId::P2).opponent.units[at]), 10);
+        assert_eq!(value_of(&s.view(PlayerId::P1).you.units[at]), 14);
+        assert_eq!(value_of(&s.view(PlayerId::P2).opponent.units[at]), 14);
     }
 
     #[test]
-    fn r280_base_on_the_field_it_previews_the_tokens_there_now_plus_the_1_another_cry_would_place_for_both_seats()
+    fn r280_base_on_the_field_it_previews_the_tokens_there_now_plus_the_2_another_cry_would_place_for_both_seats()
      {
         jackioh_cards::register_all();
         let s = scenario(json!({
             "p1": { "field": [{ "def": PLAGUE_DOCTOR, "counters": { "plague": 1 } }], "hand": [RAPID_REPLENISH] },
             "p2": { "field": [{ "def": MENACE, "counters": { "plague": 2 } }], "hand": [STOCKPILE] },
         }));
-        assert_eq!(value_of(&s.view(PlayerId::P1).you.units[0]), 4);
-        assert_eq!(value_of(&s.view(PlayerId::P2).opponent.units[0]), 4);
+        assert_eq!(value_of(&s.view(PlayerId::P1).you.units[0]), 5);
+        assert_eq!(value_of(&s.view(PlayerId::P2).opponent.units[0]), 5);
     }
 
     #[test]
-    fn r280_an_empty_field_previews_1_on_the_base_face_its_own_placement_and_the_cry_then_deals_that() {
+    fn r280_an_empty_field_previews_2_on_the_base_face_its_own_placement_and_the_cry_then_deals_that() {
         jackioh_cards::register_all();
         let mut s = scenario(
             json!({ "p1": { "hand": [PLAGUE_DOCTOR, RAPID_REPLENISH] }, "p2": { "hand": [STOCKPILE] } }),
         );
-        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_DOCTOR).id)), 1);
+        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_DOCTOR).id)), 2);
 
         s.play(PLAGUE_DOCTOR, json!({ "targets": [at_enemy_hero()] }));
 
-        assert_eq!(hits_on(&s, PlayerId::P2), vec![1]);
+        assert_eq!(hits_on(&s, PlayerId::P2), vec![2]);
     }
 
     #[test]
@@ -1781,11 +1785,11 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
         let card = s.card(PLAGUE_DOCTOR).id.clone();
         step_param(s.card_mut(&card), "tokens", 1);
         let value = value_of(&hand_card(&s.view(PlayerId::P1), &card));
-        assert_eq!(value, 9);
+        assert_eq!(value, 11);
 
         s.play(PLAGUE_DOCTOR, json!({ "targets": [at_enemy_hero()] }));
 
-        assert_eq!(hits_on(&s, PlayerId::P2), vec![9]);
+        assert_eq!(hits_on(&s, PlayerId::P2), vec![11]);
     }
 
     #[test]

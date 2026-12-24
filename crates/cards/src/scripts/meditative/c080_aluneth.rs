@@ -288,7 +288,7 @@ mod tests {
                 assert!(kinds(&def.base.keywords).contains(&KeywordKind::Untributable));
                 assert!(!kinds(&def.radiant.keywords).contains(&KeywordKind::Untributable));
                 assert!(kinds(&def.radiant.keywords).contains(&KeywordKind::Indestructible));
-                assert!(kinds(&def.radiant.keywords).contains(&KeywordKind::Immutable));
+                assert!(!kinds(&def.radiant.keywords).contains(&KeywordKind::Immutable), "R9131000: not printed");
             }
         }
     }

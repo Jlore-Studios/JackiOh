@@ -981,7 +981,10 @@ mod tests {
             assert_eq!(fleet.len(), 10);
             // R6216004: weakest first by full loadout, the one summoned first among those tied.
             let mut order: Vec<&CardInstance> = fleet.iter().collect();
-            order.sort_by_key(|ship| loadout_mana(loadout_in(&TERMINUS_STARSHIPS, &s, ship)));
+            order.sort_by_key(|ship| {
+                let made = ship.id.trim_start_matches('c').parse::<u32>().expect("a card id");
+                (loadout_mana(loadout_in(&TERMINUS_STARSHIPS, &s, ship)), made)
+            });
             for (at, ship) in order.iter().enumerate() {
                 let table = match at {
                     0 => &LOADOUTS_3_LIGHTER,

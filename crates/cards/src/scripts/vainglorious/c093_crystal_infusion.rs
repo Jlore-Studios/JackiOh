@@ -117,7 +117,7 @@ mod tests {
         let enemy = s.unit_at(P2, 1);
         let [first, second] = [fireballs(&s)[0].id.clone(), fireballs(&s)[1].id.clone()];
         throw(&mut s, &first);
-        s.expect_stats(&enemy, json!({ "health": 40 - 7 }));
+        s.expect_stats(&enemy, json!({ "health": 40 - 8 }));
         s.expect_in_zone(&first, "graveyard");
         let copies: Vec<CardInstance> =
             fireballs(&s).into_iter().filter(|card| card.id != second).collect();
@@ -146,7 +146,7 @@ mod tests {
 
     fn adds_spell_damage(radiant: bool) {
         let s = board(radiant, json!([FILLER]));
-        assert_eq!(spell_damage_of(s.state(), P1), 1);
+        assert_eq!(spell_damage_of(s.state(), P1), 2);
     }
 
     mod base {
@@ -163,7 +163,7 @@ mod tests {
         }
 
         #[test]
-        fn it_gives_spell_damage_1_from_the_backrow() {
+        fn it_gives_spell_damage_2_from_the_backrow() {
             adds_spell_damage(false);
         }
     }
@@ -182,7 +182,7 @@ mod tests {
         }
 
         #[test]
-        fn it_gives_spell_damage_1_from_the_backrow() {
+        fn it_gives_spell_damage_2_from_the_backrow() {
             adds_spell_damage(true);
         }
     }

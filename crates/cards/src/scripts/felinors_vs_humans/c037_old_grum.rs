@@ -1,7 +1,7 @@
 //! SPEC §8.14 FvH #37 Old Grum (R5235000, R5382015, R2657000, R767000, R5691021, R5888009, R5888008, R1220,
 //! R7867003).
 //! GIGA (four zones, two lanes wide, taken as it enters, R3546000, R3546002), Untributable, Brittle 4 (both
-//! faces since Stinkyscape++ Balance Changes V, which took Tradable off, R7867003) and Reborn are catalog data.
+//! faces since Stinkyscape++ Balance Changes V, R7867003), Tradable (off from then until #9131) and Reborn are catalog data.
 //! The Aura is `Script.stays_sick` (R5237004) with the read `returned_by_reborn`: OR-ed into
 //! `combat::is_sick`, it cannot attack while the read holds, whatever turn it entered; Rush or Charge lift
 //! it as any sickness. Its Reborn body (R83) is marked returned, so it is sick only on the turn it returns,
@@ -147,14 +147,14 @@ mod tests {
 
     /// R7867003: both faces print Brittle 4, held from the turn it enters, and neither is Tradable.
     #[test]
-    fn r7867003_both_faces_enter_with_brittle_4_and_are_not_tradable() {
+    fn r7867003_both_faces_enter_with_brittle_4_and_are_tradable() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(6), "mana": 10 },
                 "p2": { "hand": [FILLER], "library": filler(6) },
             }));
             let held = must(s.hand(P1).into_iter().find(|card| card.def_id == ID), "Old Grum in hand");
-            assert!(!is_tradable(s.state(), &held), "radiant {radiant}: no longer Tradable");
+            assert!(is_tradable(s.state(), &held), "radiant {radiant}: Tradable again since issue #9131");
             s.play(ID, json!({ "zone": 1 }));
             let grum = s.unit_at(P1, 1);
             assert_eq!(grum.brittle.map(|counter| counter.count), Some(4), "radiant {radiant}");

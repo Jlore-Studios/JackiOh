@@ -335,12 +335,23 @@ mod b3_4_params_the_numbers_a_card_declares {
 mod r1430_r1431_the_numbers_a_change_reaches {
     use super::*;
     use jackioh_engine::effects::TuneDirection;
+    use jackioh_engine::script::CardScripts;
     use jackioh_engine::testkit::{numbers_on, param_value, step_param, steppable_params};
-    use jackioh_engine::{KeywordKind, ParamTunedOn, PlayerId, has_keyword};
+    use jackioh_engine::{CardType, KeywordKind, ParamTunedOn, PlayerId, has_keyword};
+    use std::sync::LazyLock;
 
-    /// B3.4 rule 2: an Immutable card shows no number on either face, though its declared numbers still read.
+    /// B3.4 rule 2: an Immutable card shows no number on either face, though its declared numbers still read:
+    /// one that prints the word, an Indestructible Unit (R4353000), or a Field Spell Immutable with its
+    /// Indestructible (R9131000).
     fn immutable(card: &jackioh_engine::CardDef) -> bool {
-        [&card.base, &card.radiant].iter().any(|face| has_keyword(&face.keywords, KeywordKind::Immutable))
+        static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(jackioh_cards::scripts_of);
+        let scripts = &SCRIPTS[card.id.as_str()];
+        [(&card.base, &scripts.base), (&card.radiant, &scripts.radiant)].into_iter().any(|(face, script)| {
+            has_keyword(&face.keywords, KeywordKind::Immutable)
+                || has_keyword(&face.keywords, KeywordKind::Indestructible)
+                    && (card.type_ == CardType::Unit
+                        || script.flags().indestructible_is_immutable == Some(true))
+        })
     }
 
     #[test]
@@ -588,6 +599,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscape-145", KEYWORD),
         ("stinkyscape-155", KEYWORD),
         ("stinkyscape-157", KEYWORD),
+        // R9131014: The Syndicate's Radiant Lucky 2, beside its declared chances.
+        ("stinkyscape-164", KEYWORD),
         ("stinkyscape-t-korrelite", KEYWORD),
         ("stinkyscape-t-axnit", KEYWORD),
         ("traininggrounds-010", KEYWORD),

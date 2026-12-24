@@ -185,7 +185,7 @@ mod tests {
         use super::*;
 
         const PRINTED: i32 = 4;
-        const OVERLOAD: i32 = 3;
+        const OVERLOAD: i32 = 4;
 
         const FILLER: &str = "core-005"; // Stockpile: a card kept in hand
 
@@ -222,7 +222,7 @@ mod tests {
         }
 
         #[test]
-        fn r7203012_both_faces_overload_3_and_have_no_float() {
+        fn r7203012_both_faces_overload_4_and_have_no_float() {
             for radiant in [false, true] {
                 let mut s = scenario(json!({ "p1": { "hand": [{ "def": "core-052", "radiant": radiant }], "mana": MANA } }));
                 s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));

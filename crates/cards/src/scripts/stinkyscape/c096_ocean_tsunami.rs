@@ -72,22 +72,23 @@ mod tests {
     use super::{ID, script_v0_6_2c, script_v0_6_6h};
 
     const REKNITE: &str = "stinkyscape-t-reknite";
-    /// The two units its Tribute 2 takes (one through v0.6.6h).
+    /// The three units its Tribute 3 takes (two before issue #9131, one through v0.6.6h).
     const BODY: &str = "stand-in (1) 1/1";
     const SECOND: &str = "stand-in (1) 2/2";
+    const THIRD: &str = "stand-in (1) 3/3";
 
     fn tsunami(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
                 "hand": [card_spec(ID, radiant), FILLER, FILLER, FILLER, REKNITE, REKNITE],
-                "field": [BODY, SECOND],
+                "field": [BODY, SECOND, THIRD],
                 "library": filler(4),
             },
             "p2": idle(),
         }))
     }
 
-    /// A Tribute of 2: with no unit to pay it the play is refused (R101).
+    /// A Tribute of 3: with no unit to pay it the play is refused (R101).
     #[test]
     fn issue_3837_with_no_unit_to_tribute_it_cant_be_played() {
         for radiant in [false, true] {
@@ -105,7 +106,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = tsunami(radiant);
             let body = s.unit(P1, 1).expect("the body").id.clone();
-            s.play(ID, json!({ "tributes": [BODY, SECOND] }));
+            s.play(ID, json!({ "tributes": [BODY, SECOND, THIRD] }));
             s.expect_in_zone(&body, "graveyard").expect_in_zone(ID, "field");
             let kinds: Vec<GameEventType> = s.last_events().iter().map(|event| event.event_type()).collect();
             let died = kinds.iter().position(|kind| *kind == GameEventType::Destroyed);
@@ -117,11 +118,11 @@ mod tests {
 
     /// Tribute 2 on both faces; one unit no longer pays it.
     #[test]
-    fn issue_4154_both_faces_need_tribute_2() {
+    fn issue_9131_both_faces_need_tribute_3() {
         for radiant in [false, true] {
             let mut s = tsunami(radiant);
-            s.expect_refused_with(|s| s.play(ID, json!({ "tributes": [BODY] })), "Tribute");
-            s.play(ID, json!({ "tributes": [BODY, SECOND] }));
+            s.expect_refused_with(|s| s.play(ID, json!({ "tributes": [BODY, SECOND] })), "Tribute");
+            s.play(ID, json!({ "tributes": [BODY, SECOND, THIRD] }));
             s.expect_in_zone(ID, "field");
             assert!(s.unit(P1, 2).is_none_or(|unit| unit.def_id != SECOND), "radiant {radiant}");
         }
@@ -159,7 +160,7 @@ mod tests {
     #[test]
     fn r2250000_r2250001_discards_the_hand_its_resources_paying_then_fills_it_with_resources() {
         let mut s = tsunami(false);
-        s.play(ID, json!({ "tributes": [BODY, SECOND] }));
+        s.play(ID, json!({ "tributes": [BODY, SECOND, THIRD] }));
         let graveyard = s.pile(P1, "graveyard");
         assert_eq!(graveyard.iter().filter(|card| card.def_id == FILLER).count(), 3);
         assert_eq!(graveyard.iter().filter(|card| card.def_id == REKNITE).count(), 2);
@@ -184,7 +185,7 @@ mod tests {
     #[test]
     fn radiant_radiant_resources() {
         let mut s = tsunami(true);
-        s.play(ID, json!({ "tributes": [BODY, SECOND] }));
+        s.play(ID, json!({ "tributes": [BODY, SECOND, THIRD] }));
         let hand = s.hand(P1);
         assert_eq!(hand.len(), HAND_CAP as usize);
         assert!(hand.iter().all(|card| card.radiant), "every Resource gained is Radiant");

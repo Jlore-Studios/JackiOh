@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85).
-//! Also R767000 and R8817000 (a token's summoned X/X).
+//! Also R767000, R9131000 (Immutable by its script, not its text) and R8817000 (a token's summoned X/X).
 //! A Field Spell token of #81. Cry: `summon_from_deaths`, a Unit of its controller's that died this game per
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
 //! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
@@ -108,13 +108,14 @@ mod tests {
     }
 
     #[test]
-    fn either_face_is_indestructible_and_immutable() {
+    fn r9131000_either_face_is_indestructible_and_so_immutable() {
         for radiant in [false, true] {
             let mut s = board(radiant, "vg-081-5-keywords");
             s.play(ID, json!({}));
             let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
             assert!(has_keyword(&keywords, KeywordKind::Indestructible));
-            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+            assert!(!has_keyword(&keywords, KeywordKind::Immutable), "R9131000: not printed");
+            assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(ID)));
         }
     }
 

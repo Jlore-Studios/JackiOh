@@ -2659,7 +2659,7 @@ mod r8716001_a_rewording_moves_no_card_out_of_a_text_pool {
         "stinkyscape-026",
         "stinkyscape-079",
         "stinkyscape-112-1",
-        "stinkyscape-116",
+        // Not "stinkyscape-116": Megabase's Activate has no choice since issue #9131 (R9131015).
         "stinkyscape-157",
         "stinkyscapeplus-007",
         "stinkyscapeplus-132",

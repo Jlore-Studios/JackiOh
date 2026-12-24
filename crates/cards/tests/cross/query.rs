@@ -458,6 +458,7 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "felinorsvshumans-133",
                 "felinorsvshumans-136",
                 "felinorsvshumans-142",
+                "felinorsvshumans-148",
                 "vainglorious-006",
                 "vainglorious-114",
                 "vainglorious-115",
@@ -1013,8 +1014,10 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "meditative-086",
         ]);
         pool.extend(landed(&[CATBOY_MAID]));
-        // R1857000: the Stinkyscape set's; Flak mk5 (R7203003), Miners mk3 to mk5 (R5382003).
+        // R1857000: the Stinkyscape set's; Flak mk5 (R7203003), Miners mk3 to mk5 (R5382003), and #39 and
+        // #164, Lucky 2 on Radiant (R9131019, R9131014).
         pool.extend(landed(&[
+            "stinkyscape-039",
             "stinkyscape-061",
             "stinkyscape-064",
             "stinkyscape-065",
@@ -1023,6 +1026,7 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "stinkyscape-112",
             "stinkyscape-145",
             "stinkyscape-153",
+            "stinkyscape-164",
             "stinkyscape-166",
             "stinkyscape-167",
         ]));

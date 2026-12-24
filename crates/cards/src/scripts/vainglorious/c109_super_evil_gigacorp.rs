@@ -121,11 +121,11 @@ mod tests {
         assert_eq!(cost(&s), 8);
         let mine = s.unit_at(P1, 1).id;
         s.play(HIT_JOB, pick::targets(pick::id(&mine)));
-        assert_eq!(market_credits_of(s.state(), P1), 30);
+        assert_eq!(market_credits_of(s.state(), P1), 35);
         assert_eq!(cost(&s), 7, "one gain, one less");
         let gift = s.unit_at(P1, 2).id;
         s.play(HIT_JOB, pick::targets(pick::id(&gift)));
-        assert_eq!(market_credits_of(s.state(), P2), 30);
+        assert_eq!(market_credits_of(s.state(), P2), 35);
         assert_eq!(cost(&s), 7, "the opponent's gain lowers nothing");
     }
 

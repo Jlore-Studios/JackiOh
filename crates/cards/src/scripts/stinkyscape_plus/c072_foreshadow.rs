@@ -122,7 +122,7 @@ mod tests {
     }
 
     fn play(s: &mut Scenario) {
-        let tributes: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
+        let tributes: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
         let tributes: Vec<&str> = tributes.iter().map(String::as_str).collect();
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
     }
@@ -146,7 +146,7 @@ mod tests {
     }
 
     #[test]
-    fn r101_tribute_5() {
+    fn r101_tribute_3() {
         for radiant in [false, true] {
             let mut s = holding(radiant, &format!("s72-tribute-{radiant}"), TRIBUTE as usize);
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
@@ -246,14 +246,14 @@ mod tests {
         assert!(forced_attackers(s.events()).is_empty());
         s.expect_in_zone(victim.as_str(), "field");
         assert_eq!(s.state().players[P1].mana.next_turn_mod, -1);
-        s.expect_stats(hunter.as_str(), json!({ "health": 30 }));
+        s.expect_stats(hunter.as_str(), json!({ "health": 10 }));
     }
 
     /// #5888: 30/30 and 60/60, Ranged, no longer Indestructible.
     #[test]
     fn it_is_ranged_and_no_longer_indestructible() {
         let def = crate::card_def(ID);
-        for (face, stats) in [(&def.base, 30), (&def.radiant, 60)] {
+        for (face, stats) in [(&def.base, 10), (&def.radiant, 20)] {
             assert_eq!((face.attack, face.health), (Some(stats), Some(stats)));
             assert!(face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Ranged));
             assert!(!face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Indestructible));
@@ -299,9 +299,9 @@ mod tests {
             s.end_turn();
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            // 60 past no armor, and Ranged takes no strike back.
-            assert_eq!(s.stats(wall.as_str()).health, 90 - 60);
-            s.expect_stats(ID, json!({ "health": 60 }));
+            // 20 past no armor, and Ranged takes no strike back.
+            assert_eq!(s.stats(wall.as_str()).health, 90 - 20);
+            s.expect_stats(ID, json!({ "health": 20 }));
         }
     }
 }

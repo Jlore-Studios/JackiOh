@@ -169,13 +169,19 @@ mod tests {
         has_keyword(&s.stats(ID).keywords, KeywordKind::Indestructible)
     }
 
-    fn destroy_armory(s: &mut Scenario) {
-        let armory = s.card(ID).id.clone();
+    /// Marks `id` destroyed, then ends the turn, whose death check settles it (§4.5 step 1).
+    fn destroy_and_settle(s: &mut Scenario, id: &str) {
         run_as(
             s,
-            jackioh_engine::effects::destroy(json_as(json!({ "target": { "of": "instance", "instanceId": armory } }))),
+            jackioh_engine::effects::destroy(json_as(json!({ "target": { "of": "instance", "instanceId": id } }))),
             P2,
         );
+        s.end_turn();
+    }
+
+    fn destroy_armory(s: &mut Scenario) {
+        let armory = s.card(ID).id.clone();
+        destroy_and_settle(s, &armory);
     }
 
     /// The damage its lane 2 and 3 Units take from 10 each.
@@ -213,11 +219,8 @@ mod tests {
     fn r9131017_losing_the_friend_ends_it_and_an_enemy_unit_is_none() {
         let mut s = beside(false, 2);
         let friend = s.unit_at(P1, 2).id;
-        run_as(
-            &mut s,
-            jackioh_engine::effects::destroy(json_as(json!({ "target": { "of": "instance", "instanceId": friend } }))),
-            P2,
-        );
+        destroy_and_settle(&mut s, &friend);
+        s.expect_in_zone(&friend, "graveyard");
         assert!(!indestructible(&s));
         let s = scenario(json!({
             "p1": { "field": [ID], "hand": [FILLER], "library": filler(4) },

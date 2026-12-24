@@ -64,14 +64,11 @@ const AURA_FLAGS: &[&str] = &[
     "spreadsEnemies",
     "chainsAllies",
     "firstAttackRider",
-    // R7772001: VG #185 Armory's lane ward.
-    "laneWard",
     // R7772002, R7772005: VG #162 Joule's near-attack Armor and #196 Certified Throwcon's play replacement.
     "nearAttackArmor",
     "replacesPlays",
-    // R7769003, R7769000: VG #120 Rivershop's Marketplace and its Radiant Credit bonus.
+    // R7769003: VG #120 Rivershop's Marketplace.
     "marketShape",
-    "creditBonusPercent",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -83,8 +80,6 @@ const ELSEWHERE: &str = "works off the field: a Spell's, a hand's or a deck's";
 const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
     ("castOnDiscard", KEYWORD),
-    // R8389003: VG #190's discard cast rolling its Choose one, a play-time rule of Cast on Discard.
-    ("discardCastRollsModes", KEYWORD),
     ("quickdraw", KEYWORD),
     ("tribute", KEYWORD),
     ("tributeWorth", KEYWORD),
@@ -105,6 +100,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("neverBerserk", OWN),
     ("neverDefense", OWN),
     ("immuneToTribalHate", OWN),
+    // R9131000: M #80 and the five #81 Field Spells, Immutable with their printed Indestructible.
+    ("indestructibleIsImmutable", OWN),
     ("tuneMultiplier", OWN),
     ("stackBase", OWN),
     ("stackBaseBuffs", OWN),
@@ -114,9 +111,7 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("fusesCarried", OWN),
     ("reflectsDamage", OWN),
     ("reflectsToAttacker", OWN),
-    ("burnsOnDamage", OWN),
     ("damageAlsoBurns", OWN),
-    ("toxicOnDamage", OWN),
     ("freezesDamaged", OWN),
     // R7759003: VG #44 Catherine's own count of her controller's Freezes and Vanillas.
     ("countsSubdued", OWN),

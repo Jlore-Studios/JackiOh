@@ -1,7 +1,7 @@
-//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003, R5382004, R4292000,
+//! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R1420, R3535000, R3540002, R3565003, R5382004, R4292000,
 //! R767000, R636, R5888009). The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its
-//! own (R3565003). Tribute 1 is the one the two share (R101), through `crate::automa`; the Burns are the
-//! rider (R3540002), `burns` per face (R386), Scepter's and Antumbra's summed (R7368000).
+//! own (R3565003). Tribute 1 is the one the two share (R101), through `crate::automa`; its damage
+//! Burns (R9131007), before #9131 their two numbers summed (R3540002, R7368000).
 //! `script_before_5382` replays Tribute 2 and `script_before_7368` Burns 4 (8) (R767000).
 
 use jackioh_engine::prelude::*;
@@ -89,26 +89,20 @@ mod tests {
 
     /// Stats, Burns follow Scepter's and Antumbra's as the catalog prints them now.
     #[test]
-    fn r7368000_its_numbers_are_its_two_cards_numbers_summed() {
+    fn r7368000_its_stats_are_its_two_cards_stats_summed() {
         crate::register_all();
         let numbers = |id: &str| -> Vec<i32> {
             let def = crate::card_def(id);
-            let declared = |key: &str| -> [i32; 2] {
-                let params = def.params.clone().unwrap_or_default();
-                params.iter().find(|p| p.key == key).map_or([0, 0], |p| [p.base, p.radiant])
-            };
             let mut numbers = vec![];
             for face in [&def.base, &def.radiant] {
                 numbers.extend([face.attack.unwrap_or(0), face.health.unwrap_or(0)]);
             }
-            numbers.extend(declared("burns"));
             numbers
         };
         let [first, second, fused] = ["stinkyscapeplus-113", "stinkyscapeplus-118", ID].map(numbers);
         let summed: Vec<i32> = first.iter().zip(&second).map(|(a, b)| a + b).collect();
         assert_eq!(fused, summed);
-        assert_eq!(fused[4..6], [burns(false), burns(true)]);
-        assert_eq!(fused[..4], [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
+        assert_eq!(fused, [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
     }
 
     #[test]
@@ -150,7 +144,7 @@ mod tests {
 
     /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
     #[test]
-    fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
+    fn r5382004_r9131007_only_the_radiant_face_pierces_and_both_burn_as_much_as_they_deal() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
@@ -158,38 +152,40 @@ mod tests {
             let hit = ATTACK[usize::from(radiant)];
             let dealt = if radiant { hit } else { hit - 5 };
             assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
+            assert_eq!(burn_of(&s, wall.as_str()), dealt, "radiant {radiant}: what got past Armor");
         }
     }
 
     #[test]
-    fn r3565003_burns_the_hero_too() {
+    fn r3565003_r9131007_burns_the_hero_too() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([]));
             s.attack(ID, "hero");
             s.expect_health(P2, HERO_HEALTH - ATTACK[usize::from(radiant)]);
-            assert_eq!(query::hero_burn_of(s.state(), P2), burns(radiant), "radiant {radiant}");
+            assert_eq!(query::hero_burn_of(s.state(), P2), ATTACK[usize::from(radiant)], "radiant {radiant}");
         }
     }
 
     #[test]
-    fn declared_burns_match_the_script() {
-        for radiant in [false, true] {
-            let s = on_field(radiant, json!([]));
-            let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
-            assert_eq!(declared, burns(radiant), "radiant {radiant}");
-        }
+    fn r767000_r3540002_the_kept_script_burns_the_two_numbers_summed() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = on_field(radiant, json!([WALL]));
+                let wall = s.unit_at(P2, 1).id;
+                s.attack(ID, wall.as_str());
+                assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
+            }
+        });
     }
 
     #[test]
-    fn r386_an_upgrade_adds_more_burn() {
+    fn r9131007_a_buffed_attack_burns_as_much_more() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([WALL]));
-            let moved = crate::upgrade_number(&mut s, ID, "burns");
-            assert!(moved > burns(radiant), "radiant {radiant}");
+            s.card_mut(ID).buffs.attack = 3;
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(burn_of(&s, wall.as_str()), moved, "radiant {radiant}");
+            assert_eq!(query::burn_on(s.card(wall.as_str())), ATTACK[usize::from(radiant)] + 3, "radiant {radiant}");
         }
     }
 

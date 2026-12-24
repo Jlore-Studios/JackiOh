@@ -343,7 +343,7 @@
         "en": "Tradable\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant."
       },
       "radiant": {
-        "en": "Lucky 2, Tradable\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant."
+        "en": "Tradable, Lucky 2\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant."
       }
     },
     "stinkyscape-166": {

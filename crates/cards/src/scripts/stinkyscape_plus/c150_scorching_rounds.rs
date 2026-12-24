@@ -1,9 +1,8 @@
 //! SPEC §8.12 S+ #150 Scorching Rounds (R1420, R3535000, R4285001).
-//! Equip fuses a piece into a Unit (R1086), which carries the rider. R3540002: each hit its target survives
-//! adds N Burn after the hit; none if it dealt nothing or killed. N is the declared `burns` (R386), per face.
-//! `declared_or` moves the flag only by what a tune moved, so `script_v0_6_13h` keeps the old 3 (6) for
-//! replays of those versions (R767000). Since #8341 it
-//! Burns 5 (Radiant 10); `script_before_balance_vi` keeps the 4 (8).
+//! Equip fuses a piece into a Unit (R1086), which carries the rider. R9131007: each hit its target survives
+//! adds as much Burn as it dealt; none if it dealt nothing or killed. Before #9131 it added a number (R3540002):
+//! `script_before_9131` keeps 5 (Radiant 10), `script_before_balance_vi` the 4 (8) before #8341 and
+//! `script_v0_6_13h` the 3 (6) of then (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -116,8 +115,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3540002_it_burns_what_it_hits_and_the_target_survives() {
-            strikes(false, ATTACK, BURNS);
+        fn r9131007_it_burns_what_it_hits_that_much_and_the_target_survives() {
+            strikes(false, ATTACK, ATTACK);
         }
 
         #[test]
@@ -140,7 +139,7 @@ mod tests {
         }
 
         #[test]
-        fn r3540002_equipped_into_a_unit_its_host_carries_the_rider() {
+        fn r9131007_equipped_into_a_unit_its_host_carries_the_rider() {
             let mut s = weapon_board(
                 "s150-equip",
                 json!({ "hand": [ID], "field": [HOST], "mana": 10 }),
@@ -153,11 +152,11 @@ mod tests {
             let attack = s.stats(host.as_str()).attack;
             s.attack(host.as_str(), target.as_str());
             assert_eq!(hits(s.last_events()), vec![(target.clone(), attack)]);
-            assert_eq!(burn_of(&s, &target), BURNS);
+            assert_eq!(burn_of(&s, &target), attack);
         }
 
         #[test]
-        fn r3540002_a_launched_starship_carries_the_rider() {
+        fn r9131007_a_launched_starship_carries_the_rider() {
             let (mut s, ship) = built_starship(
                 "s150-ship",
                 json!([{ "def": ID, "lane": 2 }]),
@@ -165,10 +164,9 @@ mod tests {
                 json!({}),
             );
             launch_starship(&mut s, &ship);
-            // A piece fuses as its base version: the base N.
             assert_eq!(
-                jackioh_engine::scripts::flags_of(s.state(), s.card(ship.as_str())).burns_on_damage,
-                Some(BURNS)
+                jackioh_engine::scripts::flags_of(s.state(), s.card(ship.as_str())).damage_also_burns,
+                Some(true)
             );
         }
 
@@ -228,12 +226,26 @@ mod tests {
         }
 
         #[test]
-        fn burns_reads_through_param() {
+        fn r767000_the_script_kept_from_before_9131_burns_5_and_10_however_hard_it_hits() {
+            crate::under_kept(ID, script_before_9131(), || {
+                for (radiant, attack, burns) in [(false, ATTACK, BURNS), (true, RADIANT_ATTACK, RADIANT_BURNS)] {
+                    let mut s = rounds_on(radiant, json!({ "field": [TARGET] }));
+                    s.card_mut(ID).buffs.attack = 1;
+                    let target = s.unit_at(P2, 1).id;
+                    s.attack(ID, target.as_str());
+                    assert_eq!(hits(s.last_events()), vec![(target.clone(), attack + 1)], "radiant {radiant}");
+                    assert_eq!(burn_of(&s, &target), burns, "radiant {radiant}");
+                }
+            });
+        }
+
+        #[test]
+        fn r9131007_a_buffed_attack_burns_as_much_more() {
             let mut s = rounds_on(false, json!({ "field": [TARGET] }));
-            let burns = upgrade_number(&mut s, ID, "burns");
+            s.card_mut(ID).buffs.attack = 1;
             let target = s.unit_at(P2, 1).id;
             s.attack(ID, target.as_str());
-            assert_eq!(burn_of(&s, &target), burns);
+            assert_eq!(burn_of(&s, &target), ATTACK + 1);
         }
     }
 
@@ -241,8 +253,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3540002_it_burns_what_it_hits_twice_as_hard() {
-            strikes(true, RADIANT_ATTACK, RADIANT_BURNS);
+        fn r9131007_it_burns_what_it_hits_that_much_twice_as_hard() {
+            strikes(true, RADIANT_ATTACK, RADIANT_ATTACK);
         }
 
         #[test]

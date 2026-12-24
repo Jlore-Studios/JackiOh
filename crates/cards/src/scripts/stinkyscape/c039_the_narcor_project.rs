@@ -197,15 +197,19 @@ mod tests {
         s.expect_in_zone(ID, "graveyard");
     }
 
+    fn seeded(seed: &str, radiant: bool) -> Scenario {
+        scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [FILLER], "library": filler(6), "backrow": [card_spec(ID, radiant)] },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }))
+    }
+
     /// Of 200 seeds' ends of turn, how many gave a Red Narcor.
     fn reds(radiant: bool) -> usize {
         (0..200)
             .filter(|seed| {
-                let mut s = scenario(json!({
-                    "seed": format!("narcor-odds-{seed}"),
-                    "p1": { "hand": [FILLER], "library": filler(6), "backrow": [card_spec(ID, radiant)] },
-                    "p2": { "hand": [FILLER], "library": filler(6) },
-                }));
+                let mut s = seeded(&format!("narcor-odds-{seed}"), radiant);
                 s.end_turn();
                 let gained = in_hand(&s);
                 assert!(gained == [NARCOR] || gained == [RED_NARCOR], "{gained:?}");
@@ -224,17 +228,32 @@ mod tests {
     }
 
     #[test]
-    fn r9131019_the_two_a_turn_after_brittle_destroys_it_keep_its_chance() {
-        for (percent, kind) in [(100, RED_NARCOR), (0, NARCOR)] {
-            for radiant in [false, true] {
-                let mut s = project_at(radiant, percent);
-                crumble(&mut s);
-                s.end_turn();
-                assert_eq!(in_hand(&s), vec![kind; 2], "radiant {radiant}, {percent}%");
-                s.end_turn().end_turn();
-                assert_eq!(in_hand(&s), vec![kind; 4], "two more a turn");
-            }
+    fn r9131019_the_two_a_turn_after_brittle_destroys_it_keep_its_chance_and_lucky() {
+        for radiant in [false, true] {
+            let mut s = project_at(radiant, PERCENT);
+            crumble(&mut s);
+            s.end_turn();
+            assert_eq!(in_hand(&s), vec![RED_NARCOR; 2], "radiant {radiant}");
+            s.end_turn().end_turn();
+            assert_eq!(in_hand(&s), vec![RED_NARCOR; 4], "two more a turn");
         }
+        // 80 Narcors at 20%: about 16 are Red, and with Lucky 2 (48.8%) about 39.
+        let reds = |radiant: bool| -> usize {
+            (0..40)
+                .map(|seed| {
+                    let mut s = seeded(&format!("narcor-after-{seed}"), radiant);
+                    crumble(&mut s);
+                    s.end_turn();
+                    let gained = in_hand(&s);
+                    assert_eq!(gained.len(), 2, "{gained:?}");
+                    gained.iter().filter(|def_id| *def_id == RED_NARCOR).count()
+                })
+                .sum()
+        };
+        let base = reds(false);
+        assert!((5..=27).contains(&base), "about 16 of 80: {base}");
+        let radiant = reds(true);
+        assert!((28..=52).contains(&radiant), "about 39 of 80: {radiant}");
     }
 
     #[test]

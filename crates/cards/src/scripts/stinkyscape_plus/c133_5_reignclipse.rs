@@ -1,8 +1,8 @@
-//! SPEC §8.12 S+ #133.5 Reignclipse (R101, R386, R1420, R3535000, R3540002, R3565003, R4293000, R5382004,
+//! SPEC §8.12 S+ #133.5 Reignclipse (R101, R1420, R3535000, R3540002, R3565003, R4293000, R5382004,
 //! R767000, R4292000, R63, R102, R783010). The fusion of Reign and Eclipse (S+ #114, #119), with art and a
 //! name of its own (R3565003). Tribute 2 is the one the two share (R101), through `crate::automa`; keywords
-//! are their union, with one Armor, Reign's, as Eclipse prints none (R4293000); the Burns are one rider
-//! (R3540002), `burns` per face (R386), Reign's 4 (8) and Eclipse's 7 (14) summed (R4293000, R7368000).
+//! are their union, with one Armor, Reign's, as Eclipse prints none (R4293000); its damage Burns, once
+//! (R9131007, R4293000), before #9131 Reign's 4 (8) and Eclipse's 7 (14) summed (R3540002, R7368000).
 //! `script_before_5382` replays Tribute 3 and `script_before_7368` Burns 9 (18) (R767000).
 
 use jackioh_engine::prelude::*;
@@ -90,26 +90,20 @@ mod tests {
 
     /// Stats, Burns follow Reign's and Eclipse's as the catalog prints them now.
     #[test]
-    fn r7368000_its_numbers_are_its_two_cards_numbers_summed() {
+    fn r7368000_its_stats_are_its_two_cards_stats_summed() {
         crate::register_all();
         let numbers = |id: &str| -> Vec<i32> {
             let def = crate::card_def(id);
-            let declared = |key: &str| -> [i32; 2] {
-                let params = def.params.clone().unwrap_or_default();
-                params.iter().find(|p| p.key == key).map_or([0, 0], |p| [p.base, p.radiant])
-            };
             let mut numbers = vec![];
             for face in [&def.base, &def.radiant] {
                 numbers.extend([face.attack.unwrap_or(0), face.health.unwrap_or(0)]);
             }
-            numbers.extend(declared("burns"));
             numbers
         };
         let [first, second, fused] = ["stinkyscapeplus-114", "stinkyscapeplus-119", ID].map(numbers);
         let summed: Vec<i32> = first.iter().zip(&second).map(|(a, b)| a + b).collect();
         assert_eq!(fused, summed);
-        assert_eq!(fused[4..6], [burns(false), burns(true)]);
-        assert_eq!(fused[..4], [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
+        assert_eq!(fused, [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
     }
 
     #[test]
@@ -152,7 +146,7 @@ mod tests {
 
     /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
     #[test]
-    fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
+    fn r5382004_r9131007_only_the_radiant_face_pierces_and_both_burn_as_much_as_they_deal() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
@@ -160,12 +154,12 @@ mod tests {
             let hit = ATTACK[usize::from(radiant)];
             let dealt = if radiant { hit } else { hit - 5 };
             assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
+            assert_eq!(burn_of(&s, wall.as_str()), dealt, "radiant {radiant}: what got past Armor");
         }
     }
 
     #[test]
-    fn r3565003_burns_the_hero_too() {
+    fn r3565003_r9131007_burns_the_hero_too() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([]));
             s.attack(ID, "hero");
@@ -175,27 +169,24 @@ mod tests {
                 continue;
             }
             s.expect_health(P2, HERO_HEALTH - ATTACK[usize::from(radiant)]);
-            assert_eq!(query::hero_burn_of(s.state(), P2), burns(radiant), "radiant {radiant}");
+            assert_eq!(query::hero_burn_of(s.state(), P2), ATTACK[usize::from(radiant)], "radiant {radiant}");
         }
     }
 
     #[test]
-    fn r4293000_the_declared_burns_is_the_sum_and_moves_it() {
-        for radiant in [false, true] {
-            let s = on_field(radiant, json!([]));
-            let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
-            assert_eq!(declared, burns(radiant), "radiant {radiant}");
-            let mut s = on_field(radiant, json!([WALL]));
-            let moved = crate::upgrade_number(&mut s, ID, "burns");
-            assert_eq!(moved, burns(radiant) + 1, "radiant {radiant}");
-            let wall = s.unit_at(P2, 1).id;
-            s.attack(ID, wall.as_str());
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant) + 1, "radiant {radiant}");
-        }
+    fn r767000_r3540002_the_kept_script_burns_the_two_numbers_summed() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = on_field(radiant, json!([WALL]));
+                let wall = s.unit_at(P2, 1).id;
+                s.attack(ID, wall.as_str());
+                assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
+            }
+        });
     }
 
     #[test]
-    fn r4293000_prints_one_armor_and_one_burns_line() {
+    fn r4293000_r9131007_prints_one_armor_and_one_burns_line() {
         crate::register_all();
         let def = crate::card_def(ID);
         for (radiant, face, armor, text) in [
@@ -203,13 +194,13 @@ mod tests {
                 false,
                 &def.base,
                 5,
-                "Tribute 2, Rush, Windfury, Flying, Ranged, Cleave, Armor 5\nDamage also Burns {burns}.",
+                "Tribute 2, Rush, Windfury, Flying, Ranged, Cleave, Armor 5\nDamage Burns.",
             ),
             (
                 true,
                 &def.radiant,
                 10,
-                "Tribute 2, Rush, Windfury, Flying, Ranged, Pierce, Cleave, Armor 10\nDamage also Burns {burns}.",
+                "Tribute 2, Rush, Windfury, Flying, Ranged, Pierce, Cleave, Armor 10\nDamage Burns.",
             ),
         ] {
             let armors: Vec<_> = face
@@ -221,10 +212,18 @@ mod tests {
             assert_eq!(armors[0], &Keyword::Armor { n: armor }, "radiant {radiant}");
             assert_eq!(face.text, text, "radiant {radiant}");
         }
-        let params = def.params.clone().unwrap_or_default();
-        assert_eq!(params.len(), 1, "one declared number");
-        assert_eq!(params[0].key, "burns");
-        assert_eq!([params[0].base, params[0].radiant], [11, 22]);
+        assert!(def.params.unwrap_or_default().is_empty(), "no declared number (R9131007)");
+    }
+
+    #[test]
+    fn r9131007_a_buffed_attack_burns_as_much_more() {
+        for radiant in [false, true] {
+            let mut s = on_field(radiant, json!([WALL]));
+            s.card_mut(ID).buffs.attack = 3;
+            let wall = s.unit_at(P2, 1).id;
+            s.attack(ID, wall.as_str());
+            assert_eq!(query::burn_on(s.card(wall.as_str())), ATTACK[usize::from(radiant)] + 3, "radiant {radiant}");
+        }
     }
 
     #[test]
@@ -238,14 +237,14 @@ mod tests {
     }
 
     #[test]
-    fn cleave_burns_both_neighbours() {
+    fn r9131007_cleave_burns_both_neighbours() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([WALL, WALL, WALL]));
             let lanes = [1, 2, 3].map(|lane| s.unit_at(P2, lane).id);
             s.attack(ID, lanes[1].as_str());
             for id in &lanes {
                 assert_eq!(s.stats(id.as_str()).health, 60 - ATTACK[usize::from(radiant)], "radiant {radiant}");
-                assert_eq!(burn_of(&s, id.as_str()), burns(radiant), "radiant {radiant}");
+                assert_eq!(burn_of(&s, id.as_str()), ATTACK[usize::from(radiant)], "radiant {radiant}");
             }
         }
     }
