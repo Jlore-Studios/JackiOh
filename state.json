@@ -34906,6 +34906,13 @@
     "9025": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:03:30Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: two files (crates/tools/src/patches.rs and one line in crates/cards/src/history.rs), no engine rule, AI, migration or contract shared between crates"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
