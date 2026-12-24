@@ -1,0 +1,11 @@
+
+
+/* The grid's rows are all one height (stats.css), so the mark lies over the foot of the card's face there. */
+.stats-grid-card:not(.stats-grid-card--plain) > .stats-from-before {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--space-1) var(--space-2);
+  text-align: center;
+  color: var(--text, var(--pal-white));
+  background: color-mix(in srgb, var(--pal-wood-900) 85%, transparent);
+}

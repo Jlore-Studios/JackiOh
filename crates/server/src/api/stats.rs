@@ -307,6 +307,8 @@ pub enum PublicStatsSource {
     Provisional,
     Live,
     Previous,
+    /// R9151000: a card's alone, never a report's.
+    PreviousProvisional,
     Dev,
 }
 
@@ -316,6 +318,7 @@ impl PublicStatsSource {
             PublicStatsSource::Provisional => "AI games + live games (provisional)",
             PublicStatsSource::Live => "Live games",
             PublicStatsSource::Previous => "Live games (previous patch)",
+            PublicStatsSource::PreviousProvisional => "AI games + live games (before the card's last update)",
             PublicStatsSource::Dev => "AI development games",
         }
     }
@@ -324,6 +327,7 @@ impl PublicStatsSource {
         match source {
             WindowSource::Live => PublicStatsSource::Live,
             WindowSource::Previous => PublicStatsSource::Previous,
+            WindowSource::PreviousProvisional => PublicStatsSource::PreviousProvisional,
             WindowSource::Provisional => PublicStatsSource::Provisional,
             WindowSource::Dev => PublicStatsSource::Dev,
         }
@@ -2744,7 +2748,7 @@ fn patch_report(
     let counted = match source {
         PublicStatsSource::Live | PublicStatsSource::Previous => SourceFilter::Live,
         PublicStatsSource::Dev => SourceFilter::Dev,
-        PublicStatsSource::Provisional => SourceFilter::All,
+        PublicStatsSource::Provisional | PublicStatsSource::PreviousProvisional => SourceFilter::All,
     };
 
     let report = public_report(totals, counted, patch, live_pilot, mode);

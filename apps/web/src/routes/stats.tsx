@@ -96,6 +96,7 @@ import {
 import { competenceText, competenceTitle } from "../stats/CardStatsBlock.tsx";
 import { competenceOf, competencePercent } from "../stats/competence.ts";
 import { type CreatedSort } from "../stats/CreatedPanel.tsx";
+import { FromBefore, isFromBefore } from "../stats/FromBefore.tsx";
 import { GamesPanel } from "../stats/GamesPanel.tsx";
 import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
@@ -322,6 +323,7 @@ const CardTableRow = memo(function CardTableRow({
       )}
       <td className="stats-td stats-td--name">
         {plainCard ?? <span className="stats-card-name-link">{shownName(card.id, card.name)}</span>}
+        {isFromBefore(card.window) && <FromBefore />}
       </td>
       {columns.games && <td className="stats-td">{formatNumber(card.games)}</td>}
       <td className="stats-td">
@@ -2575,6 +2577,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         aria-label={shownName(card.id, card.name)}
                       >
                         {plainCard ?? <StatsGridFace defId={card.id} />}
+                        {isFromBefore(card.window) && <FromBefore />}
                       </button>
                       <dl className="stats-grid-figures">
                         <dt>{t("Tier")}</dt>

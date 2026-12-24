@@ -2349,6 +2349,30 @@ mod r1367000_card_stats_by_window {
     }
 
     #[tokio::test]
+    async fn r9151000_a_card_short_of_games_since_its_last_change_shows_the_window_before() {
+        let (x, micro, card, steady) = x_and_micro();
+        let app = test_app().await;
+        let mut records: Vec<Value> = (0..30).map(|n| dev(format!("x-{n}"), &x, card, steady)).collect();
+        records.extend((0..5).map(|n| dev(format!("micro-{n}"), &micro, card, steady)));
+        insert_records(&app, records).await;
+        let (status, _, data) = get_public(&app, &format!("/api/stats/cards?patch={micro}")).await;
+        assert_eq!(status, 200);
+        let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
+        assert_eq!(stat["window"]["from"], json!(micro));
+        assert_eq!(stat["window"]["source"], "previousProvisional");
+        assert_eq!(stat["window"]["counted"][0], json!(x));
+        assert_eq!((&stat["games"], &stat["hasEnoughGames"]), (&json!(30), &json!(true)));
+        let kept = find(&data["cards"], "id", &json!(steady)).expect("the steady card is listed");
+        assert_eq!((&kept["games"], &kept["window"]["source"]), (&json!(35), &json!("provisional")));
+        // The report's own source is the window every card shares.
+        assert_eq!(data["source"], "provisional");
+        // Asked for development games, the card's own window answers, short as it is.
+        let (_, _, data) = get_public(&app, &format!("/api/stats/cards?patch={micro}&source=dev")).await;
+        let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
+        assert_eq!((&stat["games"], &stat["hasEnoughGames"]), (&json!(5), &json!(false)));
+    }
+
+    #[tokio::test]
     async fn r1973001_r1973002_the_route_lists_every_patch_newest_first_with_a_gameless_patch_folded_in() {
         let (x, micro, card, steady) = x_and_micro();
         let app = test_app().await;
