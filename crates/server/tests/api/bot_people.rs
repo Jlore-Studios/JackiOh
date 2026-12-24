@@ -14,7 +14,9 @@ use jackioh_engine::{Action, ActionBody, GameOverReason, PlayerId, Winner};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::queue::try_pair;
-use jackioh_server::api::ranked::{RankedGameInput, leaderboard, rate_ranked_game};
+use jackioh_server::api::ranked::{
+    RankedGameInput, dev_leaderboard, ladder_tiers, leaderboard, rate_ranked_game,
+};
 use jackioh_server::api::rematch::rematch_offer_count;
 use jackioh_server::api::results::record_result;
 use jackioh_server::app::{App, now_ms};
@@ -23,13 +25,15 @@ use jackioh_server::bot_api::people::seat_binding;
 use jackioh_server::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, PeopleSeatKind};
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, MAX_SAVED_DECKS,
-    MAX_SAVED_TRIOS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
+    BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, JLORIOUS_SIZE,
+    MAX_SAVED_DECKS, MAX_SAVED_TRIOS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
 };
 use jackioh_server::cosmetics::JLORIOUS_CARD_BACK;
 use jackioh_server::db::store::{MatchActionRow, MatchRow, MatchSeat, TicketStatus};
 use jackioh_server::economy::store::{EconomyReason, JloreReason};
-use jackioh_server::ranked::ladder::{Ladder, SeasonRank, fresh_rank, tier_bottom};
+use jackioh_server::ranked::ladder::{
+    Ladder, RankTier, SeasonRank, VisibleRank, fresh_rank, tier_bottom, visible_rank,
+};
 use jackioh_server::ranked::season::season_id_of;
 use jackioh_shared::bot_arena::ARENA_START;
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
@@ -1449,6 +1453,303 @@ async fn r8924000_a_tokens_unranked_and_challenge_games_save_only_the_persons_bo
     assert!(automated(&match_of(&app, &challenged).await, &bot.owner.id));
     finish(&app, &challenged, &friend.id, token).await;
     assert_only_the_persons_board_saved(&app, &challenged, &bot, &friend).await;
+}
+
+// ---- R8983000: a token's seat and its place on every read ----
+
+/// A placed season row on `ladder` at `position`, on a win streak of `streak`.
+fn placed_on(ladder: Ladder, holder: &str, position: i32, streak: i32) -> SeasonRank {
+    let mut rank = placed(holder, position);
+    rank.format = ladder;
+    rank.streak = streak;
+    rank
+}
+
+/// The token's own season row on `ladder`, and a hidden rating beside it.
+async fn place_token_on(app: &App, bot: &Bot, ladder: Ladder, position: i32, streak: i32) {
+    q!(
+        app,
+        bot_people_rating_put(&PeopleRatingRow {
+            token_id: bot.token_id.clone(),
+            ladder,
+            profile_id: bot.owner.id.clone(),
+            glicko: Glicko { rating: 1_300.0, ..ARENA_START },
+            games: RANK_PLACEMENT_GAMES,
+            updated_at: now_ms(),
+        })
+    );
+    q!(
+        app,
+        bot_people_rank_put(&PeopleRankRow {
+            rank: placed_on(ladder, &bot.token_id, position, streak),
+            profile_id: bot.owner.id.clone(),
+        })
+    );
+}
+
+/// `GET /api/matches/:id/ranks` as `who`, with no rating and no token id anywhere in it.
+async fn ranks_of(app: &Arc<App>, who: &Account, match_id: &str, token_id: &str) -> Value {
+    let (status, body) =
+        api(app, "GET", &format!("/api/matches/{match_id}/ranks"), &who.token, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    let text = body.to_string();
+    for hidden in ["rating", "deviation", "volatility", token_id] {
+        assert!(!text.contains(hidden), "{hidden} is in {text}");
+    }
+    body
+}
+
+/// The seat of `body` that `profile_id` holds.
+fn ranked_seat<'a>(body: &'a Value, profile_id: &str) -> &'a Value {
+    [&body["seats"]["p1"], &body["seats"]["p2"]]
+        .into_iter()
+        .find(|seat| seat["profileId"] == json!(profile_id))
+        .unwrap_or_else(|| panic!("a seat of {profile_id}: {body}"))
+}
+
+/// The visible rank the record of `rated_id` holds for the side played by the profile or token `held_as`.
+async fn recorded_move(app: &App, rated_id: &str, held_as: &str) -> (Value, Value) {
+    let record = to_json(&q!(app, ranked_game(rated_id)).expect("the rated record"));
+    let side = record["sides"]
+        .as_array()
+        .expect("two sides")
+        .iter()
+        .find(|side| side["profileId"] == json!(held_as) || side["botId"] == json!(held_as))
+        .unwrap_or_else(|| panic!("a side of {held_as}: {record}"))
+        .clone();
+    assert!(!side["rankBefore"].is_null() && !side["rankAfter"].is_null(), "{side}");
+    (side["rankBefore"].clone(), side["rankAfter"].clone())
+}
+
+#[tokio::test]
+async fn r8983000_a_tokens_seat_shows_its_own_rank_streak_and_recorded_move() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, match_id) = ranked_game(&app).await;
+    let on = Ladder::Random;
+    let owner_row = placed_on(on, &bot.owner.id, tier_bottom(3) + 1, 5);
+    let rival_row = placed_on(on, &rival.id, tier_bottom(1) + 2, 1);
+    q!(app, ranked_put_rank(&owner_row));
+    q!(app, ranked_put_rank(&rival_row));
+    let owner_name = q!(app, profiles_get_by_id(&bot.owner.id)).expect("the owner").username();
+
+    // With no row of its own the token is a new player, never its owner.
+    let body = ranks_of(&app, &rival, &match_id, &bot.token_id).await;
+    let seat = ranked_seat(&body, &bot.owner.id);
+    assert_eq!((&seat["rank"], &seat["streak"]), (&to_json(&visible_rank(None, None)), &json!(0)), "{body}");
+
+    place_token_on(&app, &bot, on, tier_bottom(2) + 1, 3).await;
+    let token_row = placed_on(on, &bot.token_id, tier_bottom(2) + 1, 3);
+    for who in [&rival, &bot.owner] {
+        let body = ranks_of(&app, who, &match_id, &bot.token_id).await;
+        let token_seat = ranked_seat(&body, &bot.owner.id);
+        assert_eq!(token_seat["rank"], to_json(&visible_rank(Some(&token_row), None)), "{body}");
+        assert_eq!(token_seat["streak"], json!(3), "{body}");
+        assert_eq!(token_seat["username"], json!(owner_name), "{body}");
+        assert!(token_seat.get("rankBefore").is_none() && token_seat.get("rankAfter").is_none());
+        let person_seat = ranked_seat(&body, &rival.id);
+        assert_eq!(person_seat["rank"], to_json(&visible_rank(Some(&rival_row), None)), "{body}");
+        assert_eq!(person_seat["streak"], json!(1), "{body}");
+    }
+
+    finish(&app, &match_id, &rival.id, Some((&bot.token_id, &bot.owner.id))).await;
+    let body = ranks_of(&app, &rival, &match_id, &bot.token_id).await;
+    for (account_id, held_as) in [(&bot.owner.id, &bot.token_id), (&rival.id, &rival.id)] {
+        let seat = ranked_seat(&body, account_id);
+        let (before, after) = recorded_move(&app, &match_id, held_as).await;
+        assert_eq!((&seat["rankBefore"], &seat["rankAfter"]), (&before, &after), "{held_as}: {body}");
+        assert_eq!(seat["rank"], after, "{held_as}: {body}");
+    }
+    let token_seat = ranked_seat(&body, &bot.owner.id);
+    assert_eq!(token_seat["streak"], json!(0), "the token lost: {body}");
+    assert_eq!(ranked_seat(&body, &rival.id)["streak"], json!(2), "{body}");
+}
+
+#[tokio::test]
+async fn r8983000_a_revoked_tokens_finished_match_still_shows_its_rank() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, match_id) = ranked_game(&app).await;
+    let on = Ladder::Random;
+    q!(app, ranked_put_rank(&placed_on(on, &bot.owner.id, tier_bottom(3) + 1, 5)));
+    place_token_on(&app, &bot, on, tier_bottom(2) + 1, 3).await;
+    finish(&app, &match_id, &rival.id, Some((&bot.token_id, &bot.owner.id))).await;
+    lose(&app, &bot, Lost::Revoked).await;
+
+    let season = season_id_of(jackioh_cards::catalog_version());
+    let held = q!(app, bot_people_rank_get(&season, on, &bot.token_id)).expect("its row");
+    let body = ranks_of(&app, &rival, &match_id, &bot.token_id).await;
+    let seat = ranked_seat(&body, &bot.owner.id);
+    assert_eq!(seat["rank"], to_json(&visible_rank(Some(&held.rank), None)), "{body}");
+    let (before, after) = recorded_move(&app, &match_id, &bot.token_id).await;
+    assert_eq!((&seat["rankBefore"], &seat["rankAfter"]), (&before, &after), "{body}");
+}
+
+/// A token's ranked Conquest series against a person, played to its end with the token winning every game:
+/// the series and each game's match.
+async fn conquest_series(app: &Arc<App>) -> (Bot, Account, String, Vec<String>) {
+    let bot = bot_of(app, account(app, 2, "Owner").await).await;
+    admit(app, &bot).await;
+    let rival = person(app, 3, "Rival").await;
+    let bot_trio = save_trio(app, &bot.owner.id, 1).await;
+    let rival_trio = save_trio(app, &rival.id, 2).await;
+    let queued = json!({ "mode": "bo3", "trioId": bot_trio });
+    let (status, _, body) = bot_call(app, "POST", "/api/bot/v1/ranked/queue", &bot.token, queued, None).await;
+    assert_eq!(status, 200, "{body}");
+    let queued = json!({ "mode": "bo3", "trioId": rival_trio });
+    let (status, body) = api(app, "POST", "/api/queue", &rival.token, queued).await;
+    assert_eq!(status, 200, "{body}");
+    let found = bot_get(app, &bot, "/api/bot/v1/match").await;
+    let series_id = found["seriesId"].as_str().unwrap_or_else(|| panic!("a series: {found}")).to_string();
+
+    let mut games = Vec::new();
+    for slot in 0..3 {
+        let path = format!("/api/bot/v1/series/{series_id}/pick");
+        let (status, _, body) = bot_call(app, "POST", &path, &bot.token, json!({ "slot": slot }), None).await;
+        assert_eq!(status, 200, "game {slot}: {body}");
+        let path = format!("/api/series/{series_id}/pick");
+        let (status, body) = api(app, "POST", &path, &rival.token, json!({ "slot": 0 })).await;
+        assert_eq!(status, 200, "game {slot}: {body}");
+        let match_id = in_match(app, &rival.id).await.expect("the game started");
+        finish(app, &match_id, &bot.owner.id, Some((&bot.token_id, &bot.owner.id))).await;
+        games.push(match_id);
+    }
+    (bot, rival, series_id, games)
+}
+
+#[tokio::test]
+async fn r8983000_the_last_game_of_a_tokens_conquest_series_carries_its_move() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, series_id, games) = conquest_series(&app).await;
+    let season = season_id_of(jackioh_cards::catalog_version());
+    q!(app, ranked_put_rank(&placed_on(Ladder::Constructed, &bot.owner.id, tier_bottom(3) + 1, 5)));
+    let held = q!(app, bot_people_rank_get(&season, Ladder::Constructed, &bot.token_id)).expect("its row");
+
+    for (game, match_id) in games.iter().enumerate() {
+        let body = ranks_of(&app, &rival, match_id, &bot.token_id).await;
+        let seat = ranked_seat(&body, &bot.owner.id);
+        assert_eq!(seat["rank"], to_json(&visible_rank(Some(&held.rank), None)), "game {game}: {body}");
+        assert_eq!(seat["streak"], json!(1), "game {game}: {body}");
+        if game + 1 < games.len() {
+            for side in ["p1", "p2"] {
+                assert!(body["seats"][side].get("rankBefore").is_none(), "game {game}: {body}");
+                assert!(body["seats"][side].get("rankAfter").is_none(), "game {game}: {body}");
+            }
+            continue;
+        }
+        for (account_id, held_as) in [(&bot.owner.id, &bot.token_id), (&rival.id, &rival.id)] {
+            let seat = ranked_seat(&body, account_id);
+            let (before, after) = recorded_move(&app, &series_id, held_as).await;
+            assert_eq!((&seat["rankBefore"], &seat["rankAfter"]), (&before, &after), "{held_as}: {body}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn r7862007_an_ended_conquest_game_against_a_token_can_be_reported() {
+    let (app, _) = bot_app().await;
+    let (_, rival, _, games) = conquest_series(&app).await;
+    let path = format!("/api/matches/{}/report-bot", games.last().expect("a last game"));
+    let (status, body) = api(&app, "POST", &path, &rival.token, Value::Null).await;
+    assert_eq!(status, 204, "{body}");
+}
+
+/// The rank `GET /api/ranked` answers `who` on the All Random ladder.
+async fn own_rank_of(app: &Arc<App>, who: &Account) -> Value {
+    let (status, body) = api(app, "GET", "/api/ranked?ladder=random", &who.token, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    body["rank"].clone()
+}
+
+/// A person placed on the All Random ladder at `position`, with a hidden rating of `rating` there.
+async fn place_person_random(app: &App, profile_id: &str, rating: f64, position: i32) {
+    {
+        let mut data = fake_lock(app).await;
+        let profile =
+            data.tables.profiles.iter_mut().find(|profile| profile.id == profile_id).expect("a profile");
+        profile.random_rating = rating;
+    }
+    q!(app, ranked_put_rank(&placed_on(Ladder::Random, profile_id, position, 0)));
+}
+
+#[tokio::test]
+async fn r8983000_a_persons_jlorious_place_is_the_same_on_every_read() {
+    let (app, viewer) = bot_app().await;
+    let on = Ladder::Random;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    let rival = person(&app, 3, "Rival").await;
+    let other = person(&app, 4, "Other").await;
+    for who in [&rival, &other] {
+        let (status, body) = person_queue(&app, who, true).await;
+        assert_eq!(status, 200, "{body}");
+    }
+    let match_id = in_match(&app, &rival.id).await.expect("paired");
+    // Both Mythic: the token, rated 1300 by `place_token_on`, above the person.
+    let mythic = tier_bottom(4) + 1;
+    place_token_on(&app, &bot, on, mythic, 0).await;
+    place_person_random(&app, &rival.id, 1_200.0, mythic).await;
+
+    let second = to_json(&VisibleRank::Jlorious { position: 2 });
+    let board = to_json(&leaderboard(&app, &rival.id, on).await.expect("the leaderboard"));
+    let row = row_of(&board["jlorious"], &rival.id).unwrap_or_else(|| panic!("in Jlorious: {board}"));
+    assert_eq!(row["position"], json!(2), "{board}");
+    assert_eq!(board["you"], second, "{board}");
+    assert_eq!(own_rank_of(&app, &rival).await, second);
+    let body = ranks_of(&app, &rival, &match_id, &bot.token_id).await;
+    assert_eq!(ranked_seat(&body, &rival.id)["rank"], second, "{body}");
+    let dev = to_json(&dev_leaderboard(&app, &viewer.id, on).await.expect("the dev read"));
+    assert_eq!(row_of(&dev, &rival.id).expect("the person's row")["rank"], second, "{dev}");
+    assert!(row_of(&dev, &bot.token_id).is_none(), "the dev tab lists no token: {dev}");
+    let players = (rival.id.clone(), other.id.clone());
+    let tiers = ladder_tiers(&app, &match_id, &players).await.expect("the tiers");
+    assert_eq!(tiers.0, RankTier::Jlorious, "with room in Jlorious");
+
+    // Fill Jlorious above the person: without the token it would be #100, with it #101.
+    let above = u32::try_from(JLORIOUS_SIZE).expect("a size") - 1;
+    for n in 0..above {
+        let who = account(&app, 100 + n, &format!("Above{n}")).await;
+        place_person_random(&app, &who.id, 1_250.0, mythic).await;
+    }
+    let tiers = ladder_tiers(&app, &match_id, &players).await.expect("the tiers");
+    assert_eq!(tiers.0, RankTier::Mythic, "the token counts above it");
+    let held = own_rank_of(&app, &rival).await;
+    assert_eq!(held["tier"], json!("mythic"), "{held}");
+}
+
+#[tokio::test]
+async fn r8983000_the_token_tables_are_read_only_when_needed() {
+    for live in [false, true] {
+        let (mut app, viewer) = bot_app().await;
+        Arc::get_mut(&mut app).expect("one handle").bot_api_live = live;
+        let ada = person(&app, 2, "Ada").await;
+        let bea = person(&app, 3, "Bea").await;
+        for who in [&ada, &bea] {
+            let (status, body) = person_queue(&app, who, true).await;
+            assert_eq!(status, 200, "{body}");
+        }
+        let match_id = in_match(&app, &bea.id).await.expect("the two are paired");
+
+        let calls = record_calls(&app).await;
+        own_rank_of(&app, &ada).await;
+        ranks_of(&app, &ada, &match_id, "no-token").await;
+        leaderboard(&app, &viewer.id, Ladder::Random).await.expect("the leaderboard");
+        dev_leaderboard(&app, &viewer.id, Ladder::Random).await.expect("the dev read");
+        ladder_tiers(&app, &match_id, &(ada.id.clone(), bea.id.clone())).await.expect("the tiers");
+        let token_reads: Vec<String> = calls
+            .lock()
+            .expect("the log")
+            .iter()
+            .filter(|call| call.starts_with("botPeople."))
+            .cloned()
+            .collect();
+        if live {
+            // Every order reads the standings; a match of two people reads no seat and no token's row.
+            assert!(
+                !token_reads.is_empty() && token_reads.iter().all(|call| call == "botPeople.standings"),
+                "{token_reads:?}"
+            );
+        } else {
+            assert!(token_reads.is_empty(), "{token_reads:?}");
+        }
+    }
 }
 
 // ---- R8984000: a token's games are not its owner's ----

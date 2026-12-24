@@ -19,7 +19,10 @@ const GUARDS: readonly string[] = ["game/visibleNow.ts", "game/net.ts"];
 
 /** A file that keeps intervals running in a hidden tab: how many and why, naming the ruling. */
 const KEEPS_RUNNING: Readonly<Record<string, { count: number; why: string }>> = {
+  "net/steadyInterval.ts": { count: 1, why: "the page's timer a wait falls back to with no worker; its callers have rows of their own (R8986000)" },
+  "net/steadyInterval.worker.ts": { count: 1, why: "the worker's ticks, one interval a wait; a steadyInterval call is counted where it is written (R8986000)" },
   "net/liveGame.ts": { count: 1, why: "the shared queue-ticket wait's read keeps its ticket alive, which the server expires (R897000, R3205000)" },
+  "puzzles/BattleScreen.tsx": { count: 1, why: "the Rush queue's ask keeps the player's place, which the server drops when it goes unheard (R8359003)" },
   "routes/play.tsx": { count: 1, why: "the population read is not paused (R3207000)" },
   "routes/series.tsx": { count: 1, why: "the series pick's read: its clock expires the pick whichever tab is open (R333, R3205000)" },
   "lobby/LobbyScreen.tsx": { count: 2, why: "the socket-down read and the start countdown send each member to the board, hidden or not (R3730002, R3205000)" },
@@ -34,8 +37,11 @@ const KEEPS_RUNNING: Readonly<Record<string, { count: number; why: string }>> = 
   "tutorial/Coach.tsx": { count: 1, why: "a layout tracker that sets nothing when nothing moved (R6516000)" },
 };
 
-/** A line of code that opens an interval: not a comment's mention of one. */
-const INTERVAL = /\bsetInterval\(/;
+/**
+ * A line of code that opens an interval: not a comment's mention of one. A `steadyInterval` (R8986000) is one
+ * the browser does not slow in a hidden tab, so each call counts; its own declaration opens none.
+ */
+const INTERVAL = /\bsetInterval\(|(?<!function )\bsteadyInterval\(/;
 
 export function intervalLines(text: string): number[] {
   const lines: number[] = [];
@@ -99,6 +105,12 @@ describe("hidden-tab ticks (R6516000)", () => {
       expect.stringContaining("planted/Clock.tsx:2"),
     ]);
     expect(findings({ "planted/Clock.tsx": "// setInterval(a, 1) in a comment\n" }, {}, GUARDS)).toEqual([]);
+  });
+
+  it("R8986000 the scan counts a steadyInterval as an interval", () => {
+    const planted = { "planted/poll.ts": "const a = 1;\nconst stop = steadyInterval(read, 2000);\n" };
+    expect(findings(planted, {}, GUARDS)).toEqual([expect.stringContaining("planted/poll.ts:2")]);
+    expect(findings({ "planted/poll.ts": "export function steadyInterval(run, everyMs) {}\n" }, {}, GUARDS)).toEqual([]);
   });
 
   it("R6516000 the guard pair is written only in the hook", () => {

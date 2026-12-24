@@ -1,5 +1,6 @@
 // The Puzzles screens' `data-testid`s (#8360); a browser spec imports them from here (#5269).
 
+import type { RushKind } from "../net/puzzles.ts";
 import type { PickedTier } from "./config.ts";
 
 export const puzzlesTestid = {
@@ -34,6 +35,32 @@ export const puzzlesTestid = {
   openResult: "puzzle-open-result",
   next: "puzzle-next",
   again: "puzzle-again",
+  /** Puzzle Rush and Rush battles (#8361). */
+  rushPicker: "puzzle-rush-picker",
+  rushStart: (rush: RushKind): string => `puzzle-rush-${rush}`,
+  rushClock: "puzzle-rush-clock",
+  rushScore: "puzzle-rush-score",
+  rushStrikes: "puzzle-rush-strikes",
+  rushLast: "puzzle-rush-last",
+  rushWait: "puzzle-rush-wait",
+  rushResend: "puzzle-rush-resend",
+  rushEnd: "puzzle-rush-end",
+  rushBest: "puzzle-rush-best",
+  rushAgain: "puzzle-rush-again",
+  signIn: "puzzle-sign-in",
+  battleOpen: "rush-battle-open",
+  battle: "puzzles-battle",
+  battleLobby: "rush-battle-lobby",
+  battleRating: "rush-battle-rating",
+  battleFind: "rush-battle-find",
+  battleQueue: "rush-battle-queue",
+  battleQueueLeave: "rush-battle-queue-leave",
+  battleCountdown: "rush-battle-countdown",
+  battleRival: "rush-battle-rival",
+  battleWait: "rush-battle-wait",
+  battleResult: "rush-battle-result",
+  battleReason: "rush-battle-reason",
+  battleRematch: "rush-battle-rematch",
   /** The Daily puzzle's screen. */
   dailyScreen: "daily-puzzle",
   dailyTier: (tier: PickedTier): string => `daily-puzzle-${tier}`,

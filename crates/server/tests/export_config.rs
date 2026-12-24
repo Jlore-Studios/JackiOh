@@ -206,6 +206,11 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("PUZZLE_GUEST_PER_HOUR", json!(c::PUZZLE_GUEST_PER_HOUR)),
         ("PUZZLE_MIN_MS_PER_ACTION", json!(c::PUZZLE_MIN_MS_PER_ACTION)),
         ("PUZZLE_PLAYER_START_RATING", json!(c::PUZZLE_PLAYER_START_RATING)),
+        // R8358001, R8359003: a Rush's length, grace and strikes, and how often a battle is read.
+        ("RUSH_DURATION_MS", json!(c::RUSH_DURATION_MS)),
+        ("RUSH_GRACE_MS", json!(c::RUSH_GRACE_MS)),
+        ("RUSH_STRIKES", json!(c::RUSH_STRIKES)),
+        ("RUSH_BATTLE_POLL_MS", json!(c::RUSH_BATTLE_POLL_MS)),
         ("BOT_CONDUCT_WINDOW_GAMES", json!(c::BOT_CONDUCT_WINDOW_GAMES)),
         ("BOT_CONDUCT_MIN_GAMES", json!(c::BOT_CONDUCT_MIN_GAMES)),
         ("BOT_CONDUCT_MIN_PERSON_GAMES", json!(c::BOT_CONDUCT_MIN_PERSON_GAMES)),
@@ -287,7 +292,8 @@ fn every_name_is_listed_once() {
             + 1
             + 44
             + 4
-            - 69,
+            - 69
+            + 4,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
          telemetry's retention for the privacy policy (R1442), the age screen's and terms' three \
@@ -319,7 +325,7 @@ fn every_name_is_listed_once() {
          ADMIN_DAILY_RANGES_DAYS (R6026000), #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
          WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates, \
          and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's four puzzle numbers \
-         (R8356000, R8356001, R8356002, R8356004)"
+         (R8356000, R8356001, R8356002, R8356004), and #8361's four Rush numbers (R8358001, R8359003)"
     );
 }
 
