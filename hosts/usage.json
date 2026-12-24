@@ -39,5 +39,6 @@
 {"day":"2026-12-23","site":"account","usage_dollars":14.6},
 {"day":"2026-12-23","site":"organization","egress_gb":184.069},
 {"day":"2026-12-23","site":"production","disk_io_percent":1,"database_mb":68},
-{"day":"2026-12-23","site":"staging","disk_io_percent":1,"database_mb":95}
+{"day":"2026-12-23","site":"staging","disk_io_percent":1,"database_mb":95},
+{"day":"2026-12-24","site":"staging","database_mb":95}
 ]
