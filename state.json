@@ -39187,6 +39187,24 @@
         "why": "Rule 1, engine rules: it changes the death-watch trigger data in crates/engine/src/triggers.rs, which is hashed game state that recorded games must still reproduce"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9012,
+          9011,
+          9067,
+          9070
+        ],
+        "building": [
+          9067,
+          9070
+        ],
+        "ends": "2026-12-24T15:44:07Z",
+        "paths": [
+          "crates/cards/src/history.rs",
+          "spec/06-keywords/6.3-actions-and-verbs.md"
+        ],
+        "since": "2026-12-24T13:44:07Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T13:33:05Z",
