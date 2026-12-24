@@ -39468,6 +39468,7 @@
       "queued_at": "2026-12-24T14:06:54Z",
       "run_id": "51601390454",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1510,
       "started_at": "2026-12-24T14:08:27Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67889,9 +67890,33 @@
         "title": "Patch: Astrophage gains only the stats it really steals, so an Immutable or Indestructible Unit gives it nothing",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "5eb62bc6fb2e97952e4245cf17524af92e582e9b",
+        "issue": 9089,
+        "merged_at": "2026-12-24T20:24:39Z",
+        "n": 1510,
+        "pr": 9122,
+        "queued_at": "2026-12-24T20:24:39Z",
+        "sha": "890487a559b53fe8c2ee24e61433b36f50bcbc95",
+        "status": "queued",
+        "title": "Patch: the AI deals itself again the cards still banned over one slow decision, or as never played under a rule since replaced",
+        "tries": 0
       }
     ],
-    "count": 1509
+    "count": 1510
   },
   "statistics": {
     "at": "2026-12-24T20:14:59Z"
