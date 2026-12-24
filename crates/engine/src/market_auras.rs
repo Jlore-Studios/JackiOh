@@ -221,8 +221,20 @@ pub fn credits_at_turn_start(amount: i32, key: &'static str, to: CreditsTo) -> T
     )
 }
 
-/// R7769002: who destroyed the card a `destroyed` reports: its killer's controller (R42), if any.
+/// R7769002, R8974001: who destroyed the card a `destroyed` reports, its killer's controller (R42), if any: as
+/// the killer died, when it died in the same check, else as it is now.
 pub fn destroyer_of(state: &GameState, event: &GameEvent) -> Option<PlayerId> {
+    match event {
+        GameEvent::Destroyed {
+            killer_controller: Some(player),
+            ..
+        } => Some(*player),
+        _ => destroyer_as_it_is_now(state, event),
+    }
+}
+
+/// `destroyer_of` before R8974001, the killer read where it is now, for kept scripts (R767000).
+pub fn destroyer_as_it_is_now(state: &GameState, event: &GameEvent) -> Option<PlayerId> {
     let GameEvent::Destroyed { killer_id, .. } = event else {
         return None;
     };
@@ -237,7 +249,8 @@ pub fn destroyed_a_unit(state: &GameState, event: &GameEvent) -> bool {
     died_as.or_else(|| find_def(Some(state), def_id).map(|def| def.type_)) == Some(CardType::Unit)
 }
 
-/// R7769002 (VG #120 Rivershop): `amount` Credits (declared `key`) per Unit a reached player destroys.
+/// R7769002 (VG #120 Rivershop before #8566): `amount` Credits (declared `key`) per Unit a reached player
+/// destroys. Kept scripts alone run it, so it reads the killer as they did (R767000).
 pub fn credits_per_kill(amount: i32, key: &'static str, to: CreditsTo) -> TriggerDef {
     TriggerDef::new(
         "credits-per-kill",
@@ -246,7 +259,7 @@ pub fn credits_per_kill(amount: i32, key: &'static str, to: CreditsTo) -> Trigge
             if !destroyed_a_unit(ctx.state, event) {
                 return Vec::new();
             }
-            let Some(player) = destroyer_of(ctx.state, event) else {
+            let Some(player) = destroyer_as_it_is_now(ctx.state, event) else {
                 return Vec::new();
             };
             if !to.reaches(ctx.controller, player) {

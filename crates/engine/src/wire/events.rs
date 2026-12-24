@@ -504,6 +504,12 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         token_face: Option<TokenFace>,
+        /// R8974001: who controlled the killer as it died, set only when it died in the same check as a token
+        /// or a stolen card exiled (R1849002), so it no longer tells. Rules read it; no seat sees it, and no hash
+        /// holds it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        killer_controller: Option<PlayerId>,
         /// R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
         /// with the card (R97).
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1576,7 +1582,8 @@ impl GameEvent {
     /// `controlChanged.how` (R1366), `summoned.sourceId` (R1088), `creator` (R2089000), `cardPlayed.modes`
     /// (R4672000), `cardPlayed.runs` (R7600000), `chaosRolled`'s `indices` and `tableSize` (R4707000), `via` (R2783001; `hookResolving`
     /// never reaches the loop, R2783000), `damage.crit` (R5865000), `destroyed.animated` (R4395001) and `burned.radiant` (R5355000),
-    /// but with `destroyed.diedAs` (R4423000) and `destroyed.tokenFace` (R8817000). A `damageAbsorbed` is a hit of 0 to the rules (R1361, R63),
+    /// but with `destroyed.diedAs` (R4423000), `destroyed.tokenFace` (R8817000) and `destroyed.killerController`
+    /// (R8974001). A `damageAbsorbed` is a hit of 0 to the rules (R1361, R63),
     /// which nothing answers (R240's absorbed fatigue draw, R1362, alone reaches the loop). So every state
     /// hashes as before (D14) and a recorded replay keeps its final hash (R768).
     pub fn as_rules_read(&self) -> GameEvent {
@@ -1635,6 +1642,7 @@ impl GameEvent {
                 animated: _,
                 died_as,
                 token_face,
+                killer_controller,
                 via: _,
             } => GameEvent::Destroyed {
                 instance_id: instance_id.clone(),
@@ -1648,6 +1656,7 @@ impl GameEvent {
                 animated: None,
                 died_as: *died_as,
                 token_face: *token_face,
+                killer_controller: *killer_controller,
                 via: None,
             },
             GameEvent::ControlChanged {
@@ -2258,6 +2267,7 @@ mod tests {
                 animated: None,
                 died_as: None,
                 token_face: None,
+                killer_controller: None,
                 via: Some(KeywordKind::Poisonous),
             },
             GameEvent::Summoned {
@@ -2297,6 +2307,7 @@ mod tests {
             animated: None,
             died_as,
             token_face: None,
+            killer_controller: None,
             via: None,
         };
         let plain = serde_json::to_value(died(None)).unwrap();
@@ -2305,6 +2316,28 @@ mod tests {
         let set = died(Some(CardType::FieldTrap));
         let json = serde_json::to_string(&set).unwrap();
         assert!(json.contains(r#""diedAs":"Field Trap""#), "{json}");
+        assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), set);
+        assert_eq!(set.as_rules_read(), set);
+    }
+
+    /// R8974001: a `destroyed` names its killer's controller only when set, a stored one without it still reads,
+    /// and the rules keep it.
+    #[test]
+    fn r8974001_killer_controller_rides_only_when_set_and_the_rules_keep_it() {
+        let stored = r#"{"type":"destroyed","instanceId":"c9","defId":"core-001","owner":"p2","controller":"p2","attack":1,"maxHealth":1,"killerId":"c4"}"#;
+        let plain: GameEvent = serde_json::from_str(stored).unwrap();
+        assert_eq!(serde_json::to_string(&plain).unwrap(), stored);
+
+        let mut set = plain.clone();
+        if let GameEvent::Destroyed {
+            killer_controller, ..
+        } = &mut set
+        {
+            *killer_controller = Some(PlayerId::P1);
+        }
+        assert_ne!(set, plain);
+        let json = serde_json::to_string(&set).unwrap();
+        assert!(json.contains(r#""killerController":"p1""#), "{json}");
         assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), set);
         assert_eq!(set.as_rules_read(), set);
     }

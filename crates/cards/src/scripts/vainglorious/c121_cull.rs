@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #121 Cull (R5865100, R7775006, R7769002, R1854000, R1854001, R9022000, R78).
-//! A one-stage Quest (R1854000) whose goal its own count completes (`byEffect`, R1854001): each Unit its
-//! controller destroys (R7769002's killer) gives `credits` and heals their hero `heal`, and the `kills`th
-//! completes it (R7775006); the view shows the count (R9022000). The reward gains `reward` Credits, then
-//! sacrifices it past Indestructible.
+//! SPEC §8.16 VG #121 Cull (R5865100, R7775006, R7769002, R8974001, R1854000, R1854001, R9022000, R78,
+//! R767000). A one-stage Quest (R1854000) whose goal its own count completes (`byEffect`, R1854001): each
+//! Unit its controller destroys (R7769002's killer, a token that died killing it included, R8974001) gives
+//! `credits` and heals their hero `heal`, and the `kills`th completes it (R7775006); the view shows the
+//! count (R9022000). The reward gains `reward` Credits, then sacrifices it past Indestructible.
+//! `history::cull_before_8974` keeps the killer's reading before #8974 for replays.
 
 use jackioh_engine::effects::{GainMarketCreditsArgs, complete_this_quest, gain_market_credits, remember};
 use jackioh_engine::market_auras::{destroyed_a_unit, destroyer_of};
@@ -166,6 +167,62 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::id(&unit)));
         assert_eq!(market_credits_of(s.state(), P1), 0);
         s.expect_in_zone(ID, "field");
+    }
+
+    /// A 1/1 unit token.
+    const TOKEN: &str = "core-t-felinor";
+
+    /// P1's `mine` attacks P2's `theirs` with Cull out one kill in and P1 hurt; both die. P1's Credits, healing
+    /// and kills counted since.
+    fn traded(radiant: bool, mine: &str, theirs: &str) -> (i32, i32, i64) {
+        let mut s = scenario(json!({
+            "seed": "cull-trade",
+            "p1": {
+                "hand": [card_spec(ID, radiant), FILLER],
+                "field": [mine],
+                "library": crate::filler(3),
+                "mana": 10,
+                "health": HEALTH,
+            },
+            "p2": { "hand": [FILLER], "field": [theirs], "library": crate::filler(3) },
+        }));
+        s.play(ID, json!({}));
+        s.card_mut(ID).memory.insert(KILLS.to_string(), json!(1));
+        s.state_mut().players[P1].hero.health = HEALTH - 5;
+        for seat in [P1, P2] {
+            let id = s.unit_at(seat, 1).id;
+            s.card_mut(&id).damage = s.stats(&id).health - 1;
+        }
+        strike(&mut s);
+        assert!([P1, P2].iter().all(|seat| s.unit(*seat, 1).is_none()), "PREMISE: both die");
+        let counted = s.card(ID).memory[KILLS].as_i64().expect("a count") - 1;
+        let healed = s.state().players[P1].hero.health - (HEALTH - 5);
+        (market_credits_of(s.state(), P1), healed, counted)
+    }
+
+    #[test]
+    fn r8974001_a_tokens_last_kill_pays_heals_and_counts() {
+        assert_eq!(traded(false, TOKEN, TOKEN), (2, 1, 1));
+        assert_eq!(traded(true, TOKEN, TOKEN), (5, 2, 1));
+        assert_eq!(traded(false, VANILLA, VANILLA), (2, 1, 1), "as an ordinary trade does");
+    }
+
+    #[test]
+    fn r8974001_the_opponents_tokens_last_kill_pays_you_only_for_your_own() {
+        // Theirs kills yours and dies to it: only your Unit's kill is yours.
+        assert_eq!(traded(false, VANILLA, TOKEN), (2, 1, 1));
+    }
+
+    #[test]
+    fn r8974001_r767000_the_kept_script_plays_as_before() {
+        for radiant in [false, true] {
+            crate::under_kept(ID, crate::history::cull_before_8974(), || {
+                assert_eq!(traded(radiant, TOKEN, TOKEN), (0, 0, 0));
+            });
+        }
+        crate::under_kept(ID, crate::history::cull_before_8974(), || {
+            assert_eq!(traded(false, VANILLA, VANILLA), (2, 1, 1));
+        });
     }
 
     #[test]

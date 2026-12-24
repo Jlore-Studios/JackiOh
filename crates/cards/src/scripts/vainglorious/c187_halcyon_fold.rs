@@ -1,5 +1,6 @@
-//! SPEC §8.16 VG #187 Halcyon Fold (R5865100, R55, R64, R7770006, R7777003).
-//! Its cost reads `state.turn` (R7777003, R55); `summon_fitting` of its four (R7770006, R64).
+//! SPEC §8.16 VG #187 Halcyon Fold (R5865100, R55, R64, R7770006, R8974000, R7777003, R767000).
+//! Its cost reads `state.turn` (R7777003, R55); `summon_fitting` of its four (R7770006, R8974000,
+//! R64). `history::halcyon_fold_before_8974` keeps the order before #8974 for replays.
 
 use jackioh_engine::effects::{SummonFittingArgs, summon_fitting};
 use jackioh_engine::prelude::*;
@@ -11,7 +12,7 @@ pub const GOLD_MINER: &str = "vainglorious-148";
 pub const CRYSTAL_MINER: &str = "vainglorious-172";
 pub const THE_KRAKEN: &str = "vainglorious-149";
 
-const SUMMONS: [&str; 4] = [TURRET, GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN];
+pub(crate) const SUMMONS: [&str; 4] = [TURRET, GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN];
 
 /// R7777003: the cost each turn of the game so far takes off.
 pub const DISCOUNT_PER_TURN: i32 = 1;
@@ -27,8 +28,8 @@ fn fold(radiant: bool, printed_cost: i32) -> Script {
         cry: Some(hook(move |_ctx| {
             vec![summon_fitting(SummonFittingArgs {
                 def_ids: SUMMONS.iter().map(|def_id| (*def_id).to_string()).collect(),
-                player: None,
                 radiant: Some(radiant),
+                ..Default::default()
             })]
         })),
         ..Script::default()
@@ -45,7 +46,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, SUMMONS};
+    use super::{CRYSTAL_MINER, GOLD_MINER, ID, SUMMONS, THE_KRAKEN, TURRET};
     use crate::testing::*;
     use jackioh_engine::mana::effective_cost;
 
@@ -72,10 +73,11 @@ mod tests {
         assert_eq!(cost(&board(false, 20, json!([]))), 0);
     }
 
-    fn summons_its_four_units_left_to_right(radiant: bool) {
+    /// R8974000: the Flexible Turret last.
+    fn summons_its_four_units_the_turret_last(radiant: bool) {
         let mut s = board(radiant, 4, json!([]));
         s.play(ID, json!({}));
-        for (lane, def_id) in (1..).zip(SUMMONS) {
+        for (lane, def_id) in (1..).zip([GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN, TURRET]) {
             let unit = s.unit_at(P1, lane);
             assert_eq!(unit.def_id, def_id);
             assert_eq!(unit.radiant, radiant);
@@ -84,19 +86,55 @@ mod tests {
 
     #[test]
     fn base_summons_a_turret_a_gold_miner_a_crystal_miner_and_the_kraken() {
-        summons_its_four_units_left_to_right(false);
+        summons_its_four_units_the_turret_last(false);
     }
 
     #[test]
     fn radiant_summons_them_radiant() {
-        summons_its_four_units_left_to_right(true);
+        summons_its_four_units_the_turret_last(true);
     }
 
-    /// R7770006: with one zone free only the Turret lands.
+    fn backrow(s: &Scenario) -> Vec<String> {
+        (1..=UNIT_ZONES)
+            .filter_map(|lane| s.backrow(P1, lane).map(|card| card.def_id))
+            .collect()
+    }
+
+    /// R7770006, R8974000: the other two have no zone.
     #[test]
-    fn r7770006_with_one_zone_free_only_the_first_is_summoned() {
+    fn r7770006_with_one_unit_zone_free_the_gold_miner_takes_it_and_the_turret_stands_behind() {
         let mut s = board(false, 4, json!([VANILLA, VANILLA, VANILLA, VANILLA]));
         s.play(ID, json!({}));
-        assert_eq!(s.unit_at(P1, 5).def_id, SUMMONS[0]);
+        assert_eq!(s.unit_at(P1, 5).def_id, GOLD_MINER);
+        assert_eq!(backrow(&s), [TURRET]);
+    }
+
+    #[test]
+    fn r8974000_two_units_out_all_four_arrive_with_the_turret_in_the_backrow() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, 4, json!([VANILLA, VANILLA]));
+            s.play(ID, json!({}));
+            for (lane, def_id) in (3..).zip([GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN]) {
+                assert_eq!(s.unit_at(P1, lane).def_id, def_id);
+            }
+            assert_eq!(backrow(&s), [TURRET]);
+            assert!(s.backrow(P1, 1).is_some_and(|card| card.radiant == radiant));
+        }
+    }
+
+    /// R767000: a game before #8974 summons them in printed order, and loses The Kraken.
+    #[test]
+    fn r8974000_r767000_the_kept_script_plays_as_before() {
+        for radiant in [false, true] {
+            crate::under_kept(ID, crate::history::halcyon_fold_before_8974(), || {
+                let mut s = board(radiant, 4, json!([VANILLA, VANILLA]));
+                s.play(ID, json!({}));
+                for (lane, def_id) in (3..).zip(&SUMMONS[..3]) {
+                    let unit = s.unit_at(P1, lane);
+                    assert_eq!((unit.def_id.as_str(), unit.radiant), (*def_id, radiant));
+                }
+                assert!(backrow(&s).is_empty());
+            });
+        }
     }
 }

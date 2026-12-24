@@ -1,12 +1,12 @@
-//! Vainglorious's Credits, more (E20, #7769; R7769000 to R7769005) on `vg-credits-` fixtures.
+//! Vainglorious's Credits, more (E20, #7769; R7769000 to R7769005, R8974001) on `vg-credits-` fixtures.
 
 use jackioh_engine::effects::{
     self, AddMarketSetArgs, GainMarketCreditsArgs, RerollMarketArgs, add_market_set, gain_market_credits,
     reroll_market,
 };
 use jackioh_engine::market_auras::{
-    CreditsTo, MarketShape, credits_at_turn_start, credits_per_kill, gained_other_resource, gains_watched,
-    is_item, market_sets_of, market_shape_for,
+    CreditsTo, MarketShape, credits_at_turn_start, credits_per_kill, destroyer_as_it_is_now, destroyer_of,
+    gained_other_resource, gains_watched, is_item, market_sets_of, market_shape_for,
 };
 use jackioh_engine::marketplace::{market_card_price, roll_offers, tuned_price};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -35,6 +35,10 @@ const WEAK: &str = "vg-credits-weak";
 const SLAY: &str = "vg-credits-slay";
 const GAIN: &str = "vg-credits-gain";
 const GIGA: &str = "vg-credits-giga";
+/// A unit token that trades with `BRUTE`.
+const TOKEN: &str = "vg-credits-token";
+/// S #105's shape: every destroyed card is exiled.
+const EXILER: &str = "vg-credits-exiler";
 
 const BONUS_PERCENT: i32 = 40;
 const TURN_CREDITS: i32 = 10;
@@ -125,6 +129,11 @@ fn register() {
         spell(7769016, SLAY, "Core", json!([])),
         spell(7769017, GAIN, "Core", json!([])),
         def(7769018, GIGA, "Unit", "Core", json!([]), (0, 20)),
+        field(7769020, EXILER),
+        CardDef {
+            token: true,
+            ..def(7769019, TOKEN, "Unit", "Core", json!([]), (5, 5))
+        },
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -166,6 +175,13 @@ fn register() {
             "killCredits",
             CreditsTo::EachPlayer,
         )),
+    );
+    scripts.insert(
+        EXILER.into(),
+        flagged(StaticFlags {
+            destroyed_exiled: Some(true),
+            ..StaticFlags::default()
+        }),
     );
     scripts.insert(
         SHOP.into(),
@@ -376,6 +392,110 @@ mod r7769002_credits_for_each_unit_a_player_destroys {
         assert!(s.unit(P2, 1).is_none(), "the destroy landed");
         assert_eq!(credits(s.state(), P1), 0);
         assert_eq!(credits(s.state(), P2), 0);
+    }
+}
+
+mod r8974001_a_killer_that_dies_with_its_victim {
+    use super::*;
+
+    /// The last action's death of `id`.
+    fn death_of(s: &Scenario, id: &str) -> GameEvent {
+        s.last_events()
+            .iter()
+            .find(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == id))
+            .cloned()
+            .expect("it died")
+    }
+
+    fn named_on(event: &GameEvent) -> Option<PlayerId> {
+        match event {
+            GameEvent::Destroyed {
+                killer_controller, ..
+            } => *killer_controller,
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn r8974001_a_token_that_dies_killing_names_its_controller() {
+        let mut s = board(
+            "r8974001-token",
+            json!([]),
+            json!([TOKEN]),
+            json!([BRUTE]),
+            json!([]),
+        );
+        let (token, brute) = (s.unit_at(P1, 1).id, s.unit_at(P2, 1).id);
+        s.attack(token.as_str(), brute.as_str());
+        let killed = death_of(&s, &brute);
+        assert_eq!(named_on(&killed), Some(P1));
+        assert_eq!(destroyer_of(s.state(), &killed), Some(P1));
+        // Premise: the dead token is no longer anywhere to read.
+        assert_eq!(destroyer_as_it_is_now(s.state(), &killed), None);
+        // The token's own killer lies in its owner's graveyard, so its death needs no name.
+        let token_died = death_of(&s, &token);
+        assert_eq!(named_on(&token_died), None);
+        assert_eq!(destroyer_of(s.state(), &token_died), Some(P2));
+    }
+
+    /// P1 steals one of P2's two Brutes and the other attacks it; the attacker's death.
+    fn stolen_trade(p1_backrow: Value) -> (Scenario, GameEvent) {
+        let mut s = board(
+            "r8974001-stolen",
+            p1_backrow,
+            json!([]),
+            json!([BRUTE, BRUTE]),
+            json!([]),
+        );
+        let (stolen, other) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
+        run_effect(
+            s.state_mut(),
+            effects::steal(json_as(json!({ "instanceId": stolen }))),
+            P1,
+        );
+        s.end_turn();
+        s.attack(other.as_str(), stolen.as_str());
+        assert!(s.unit(P1, 1).is_none(), "PREMISE: the stolen one died too");
+        let killed = death_of(&s, &other);
+        (s, killed)
+    }
+
+    #[test]
+    fn r8974001_a_stolen_unit_exiled_as_it_dies_killing_names_its_thief() {
+        let (s, killed) = stolen_trade(json!([EXILER]));
+        assert_eq!(named_on(&killed), Some(P1));
+        assert_eq!(destroyer_of(s.state(), &killed), Some(P1));
+        // Premise: its owner's again in exile (R78).
+        assert_eq!(destroyer_as_it_is_now(s.state(), &killed), Some(P2));
+    }
+
+    #[test]
+    fn r8974001_r2618000_a_stolen_unit_in_its_thiefs_graveyard_needs_no_name() {
+        let (s, killed) = stolen_trade(json!([]));
+        assert_eq!(named_on(&killed), None);
+        assert_eq!(destroyer_of(s.state(), &killed), Some(P1));
+    }
+
+    #[test]
+    fn r8974001_an_ordinary_trade_and_a_destroy_carry_no_killer_controller() {
+        let mut s = board(
+            "r8974001-plain",
+            json!([]),
+            json!([BRUTE]),
+            json!([BRUTE, TOKEN]),
+            json!([SLAY]),
+        );
+        let (mine, theirs, token) = (s.unit_at(P1, 1).id, s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
+        s.attack(mine.as_str(), theirs.as_str());
+        for (dead, killer) in [(&mine, P2), (&theirs, P1)] {
+            let died = death_of(&s, dead);
+            assert_eq!(named_on(&died), None);
+            assert_eq!(destroyer_of(s.state(), &died), Some(killer));
+        }
+        s.play(SLAY, json!({}));
+        let destroyed = death_of(&s, &token);
+        assert_eq!(named_on(&destroyed), None);
+        assert_eq!(destroyer_of(s.state(), &destroyed), None, "a destroy is no one's");
     }
 }
 
