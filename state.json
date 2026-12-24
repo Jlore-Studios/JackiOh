@@ -39347,6 +39347,23 @@
         "why": "no hard line holds: one card script and its shared helper in crates/cards, a kept replay script, an amended ruling and a patch fragment (5 files), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9012,
+          9011,
+          9067,
+          9070
+        ],
+        "building": [
+          9067,
+          9070
+        ],
+        "ends": "2026-12-24T16:20:25Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-24T14:20:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T13:44:08Z",
