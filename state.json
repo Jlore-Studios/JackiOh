@@ -37622,6 +37622,7 @@
       "queued_at": "2026-12-24T09:59:55Z",
       "run_id": "51561420499",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1490,
       "started_at": "2026-12-24T10:02:42Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65386,9 +65387,33 @@
         "title": "Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "079d605ef59b783a59c1f56990bfbab30b7cd5b7",
+        "issue": 9030,
+        "merged_at": "2026-12-24T13:08:57Z",
+        "n": 1490,
+        "pr": 9084,
+        "queued_at": "2026-12-24T13:08:57Z",
+        "sha": "241273f8c666e172d3188764f437b544018f36f8",
+        "status": "queued",
+        "title": "Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each",
+        "tries": 0
       }
     ],
-    "count": 1489
+    "count": 1490
   },
   "statistics": {
     "at": "2026-12-24T12:58:38Z"
