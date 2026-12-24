@@ -1018,12 +1018,6 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7858650281": {
-      "at": "2026-12-19T01:44:28Z",
-      "lines": [
-        "/harness handoff human"
-      ]
-    },
     "c:7877310518": {
       "at": "2026-12-20T00:16:16Z",
       "lines": [
@@ -1076,6 +1070,12 @@
       "at": "2026-12-23T01:12:29Z",
       "lines": [
         "/harness build"
+      ]
+    },
+    "c:8048589835": {
+      "at": "2026-12-24T22:47:20Z",
+      "lines": [
+        "/harness review strong The conflicts with main are resolved and every required check is green on e74e6116. Beyond those merges, cdcc254a changes three fuzz invariants (I4, I16 and I32) that flagged lawful games, seeds 6316, 8047 and 21212, each with a test and a corpus record. Please check that each invariant still catches a real fault."
       ]
     }
   },
