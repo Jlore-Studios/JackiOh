@@ -1699,8 +1699,9 @@ rollback;
 -- Migration 0101 indexes three reads of src/db/pg.rs that read rows they threw away: replays_list_with_modes
 -- (GET /api/replays), one arm per seat on matches_p1_over_ended_idx and
 -- matches_p2_over_ended_idx, each the list's `order by` behind a seat and partial on `status = 'over'`;
--- results_record_for (GET /api/auth/me), one count per seat on results_p1_record_idx and
--- results_p2_record_idx; and last_boards_sample_others (every match start, R678), the boards from a
+-- results_record_for (GET /api/profile), one count per seat on results_p1_record_idx and
+-- results_p2_record_idx (less R8984000's games a bot token drove, each seat joined to the bot tables' matches,
+-- and skipped for an account with none); and last_boards_sample_others (every match start, R678), the boards from a
 -- random key on through last_boards_server_sample_idx, partial on the sample's filters. The reaper's read
 -- of the live matches past their ceiling (matches_past_ceiling) reads 0004's matches_status_ceiling_at_idx.
 -- First each index is held to its shape (its key, what it includes and what it is partial on). Then,
@@ -1813,6 +1814,37 @@ begin
                                    or (winner_profile_id is distinct from %1$L::uuid and winner_profile_id is not null
                                        and reason = any(%3$L::text[])))
            from public.results where p2_profile_id = %1$L::uuid and p1_profile_id is distinct from %1$L::uuid
+         union all
+         select -count(*) filter (where winner_profile_id = %1$L::uuid),
+                -count(*) filter (where winner_profile_id is distinct from %1$L::uuid
+                                    and ((winner_profile_id is not null and reason <> all(%3$L::text[]))
+                                         or (winner_profile_id is null and reason = any(%2$L::text[])))),
+                -count(*) filter (where (winner_profile_id is null and reason <> all(%2$L::text[]))
+                                    or (winner_profile_id is distinct from %1$L::uuid and winner_profile_id is not null
+                                        and reason = any(%3$L::text[])))
+           from (
+             select match_id, winner_profile_id, reason from public.results where p1_profile_id = %1$L::uuid
+             union all
+             select match_id, winner_profile_id, reason from public.results
+              where p2_profile_id = %1$L::uuid and p1_profile_id is distinct from %1$L::uuid
+           ) seated
+           join (
+             select a.match_id from public.bot_arena_matches a where a.p1_owner_id = %1$L::uuid
+             union all
+             select a.match_id from public.bot_arena_matches a where a.p2_owner_id = %1$L::uuid
+             union all
+             select s.match_id from public.bot_people_seats s
+              where s.profile_id = %1$L::uuid and s.match_id is not null
+             union all
+             select (g.game ->> ''matchId'')::uuid
+               from public.bot_people_seats s
+               join public.series x on x.id = s.series_id
+              cross join lateral jsonb_array_elements(x.state -> ''games'') g(game)
+              where s.profile_id = %1$L::uuid and g.game ->> ''matchId'' is not null
+           ) driven using (match_id)
+          where (select exists (select 1 from public.bot_arena_matches where p1_owner_id = %1$L::uuid)
+                     or exists (select 1 from public.bot_arena_matches where p2_owner_id = %1$L::uuid)
+                     or exists (select 1 from public.bot_people_seats where profile_id = %1$L::uuid))
        ) seats', profile, '{hero-death,concede,disconnect,won-by-effect,voted-out,fled-decisive}', '{fled}')],
     array['the board sample', format(
       'with pivot as materialized (select gen_random_uuid() as key)

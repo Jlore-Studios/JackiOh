@@ -10,14 +10,10 @@ import { RESULT_WORD } from "../game/Result.tsx";
 import { t } from "../i18n/i18n.ts";
 import type { DailyGameSummary } from "../net/daily.ts";
 import type { DailyHold } from "../wire/generated/DailyHold.ts";
-import { isUrgent, timeLeftText } from "./order.ts";
+import { isUrgent, moveLine } from "./order.ts";
 import { dailyTestid } from "./testids.ts";
 
 import "./daily.css";
-
-export function moveLine(mine: boolean, left: number): string {
-  return t(mine ? "Your move · {left}" : "Their move · {left}", { left: timeLeftText(left) });
-}
 
 /** The outcome, on time when the move's time ran out. */
 export function resultLine(game: DailyGameSummary): string {

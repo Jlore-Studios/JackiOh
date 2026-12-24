@@ -6,6 +6,7 @@ use jackioh_engine::catalog::{deckable_pool, registered_catalog};
 use jackioh_engine::combat::attack_target_of;
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap};
 use jackioh_engine::damage::DamageTarget;
+use jackioh_engine::layers::immutable_face;
 use jackioh_engine::reduce::{begin_game, reduce};
 use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::state::{
@@ -43,7 +44,8 @@ pub struct RunFightSetup {
 }
 
 /// DR14: the content for a run on the shipping cards. The pool is every card a deck may hold (`deckable`:
-/// no token, a shipping set, no rule-only card) with its rarity, set, type and tags. The starting cards are
+/// no token, a shipping set, no rule-only card) with its rarity, set, type, tags and Immutable faces
+/// (R9069000). The starting cards are
 /// `RUN_STARTER_CARDS`. Enemies, passives, events and curses are `run_placeholder_content`'s, each enemy's
 /// own cards kept only where the pool holds them, so no pseudo boss card is dealt while the Boss set
 /// has none.
@@ -57,6 +59,8 @@ pub fn run_catalog_content(catalog: &CardDefs) -> RunContent {
                 set: def.set,
                 card_type: def.type_,
                 tags: def.tags.iter().map(|tag| tag.as_str().to_string()).collect(),
+                immutable: immutable_face(def, false),
+                immutable_radiant: immutable_face(def, true),
             })
         })
         .collect();

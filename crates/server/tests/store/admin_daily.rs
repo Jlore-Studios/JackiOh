@@ -7,10 +7,17 @@ use serde_json::{Value, json};
 
 use jackioh_engine::{DECK_SIZE, PerPlayer, PlayerId};
 use jackioh_server::admin::daily::{build_day, day_of, parse_day};
+use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaSeat};
+use jackioh_server::bot_api::people_store::QueueTerms;
+use jackioh_server::bot_api::store::BotToken;
+use jackioh_server::bot_api::{mint_token, token_hash};
 use jackioh_server::config::{ADMIN_DAILY_HIGH_PERCENT, ADMIN_DAILY_MEDIAN_PERCENT, MS_PER_DAY};
 use jackioh_server::db::store::{DailyGameRow, ProfileCreateInput, QueueMode};
 use jackioh_server::economy::practice::{ClaimBucket, ClaimRefusal};
+use jackioh_server::loadout::Loadout;
 use jackioh_server::runs::{RunFinish, RunMode};
+use jackioh_shared::bot_api::BotScope;
+use jackioh_shared::bot_arena::ArenaKind;
 use jackioh_shared::host::daily::{DailyBoard, DailyClock, DailyHold};
 
 use super::contract::{BOARD_COSMETIC, FOIL_COSMETIC, PG_SERIAL, StoreHarness};
@@ -457,6 +464,98 @@ async fn r6026000_a_rebuild_keeps_keys_it_does_not_build(harness: &StoreHarness)
     assert!(q!(harness, admin_daily_get(&day_of(on(1, 0)))).is_none(), "{}", harness.name);
 }
 
+/// The loadouts a match froze, `automated` by seat (R7859002).
+fn token_loadouts(automated: (bool, bool)) -> Value {
+    let seat = |automated| Loadout { automated, ..Loadout::defaults() };
+    json!({ "loadouts": [seat(automated.0), seat(automated.1)] })
+}
+
+async fn token(harness: &StoreHarness, owner_id: &str) -> String {
+    let token = BotToken {
+        id: id(),
+        profile_id: owner_id.to_string(),
+        name: "bot".to_string(),
+        token_hash: token_hash(&mint_token()),
+        scopes: vec![BotScope::PlayRanked, BotScope::PlayArena],
+        created_at: on(-30, 0),
+        expires_at: on(400, 0),
+        revoked_at: None,
+        last_used_at: None,
+        last_ip_hash: None,
+        standing: "good".to_string(),
+    };
+    q!(harness, bot_tokens_insert(&token));
+    token.id
+}
+
+/// R8984000: a token's seat is a bot's in a day's figures, and its owner is not active for it.
+async fn r8984000_a_day_counts_a_tokens_seat_as_a_bots(harness: &StoreHarness) {
+    let owner = person(harness, on(-1, HOUR)).await;
+    let other = person(harness, on(-1, HOUR)).await;
+    let met = person(harness, on(-7, HOUR)).await;
+    let (mine, theirs) = (token(harness, &owner).await, token(harness, &other).await);
+
+    // An arena game between two tokens.
+    let arena = id();
+    let seat = |token_id: &str, owner_id: &str| {
+        Some(ArenaSeat { token_id: token_id.to_string(), owner_id: owner_id.to_string() })
+    };
+    let row = ArenaMatchRow {
+        match_id: arena.clone(),
+        kind: ArenaKind::Arena,
+        seats: (seat(&mine, &owner), seat(&theirs, &other)),
+        house_bot_id: None,
+        created_at: on(0, HOUR),
+        finished_at: None,
+    };
+    q!(harness, bot_arena_matches_insert(&row, &(owner.clone(), other.clone()), &harness.catalog_version));
+    start_match(harness, &arena, [&owner, &other], on(0, HOUR), token_loadouts((true, true))).await;
+    end_match(harness, &arena, [&owner, &other], on(0, HOUR + 5 * MINUTE), "hero-death", 7).await;
+
+    // A ranked queue game the token began in seat p1 and a Glitch's swap ended in seat p2 (R677).
+    let ids = [id(), id()];
+    for (ticket, profile) in ids.iter().zip([&owner, &met]) {
+        let row = from(json!({
+            "id": ticket, "profileId": profile, "rating": 1000, "mode": "bo1", "deck": deck(harness, 0),
+            "trio": null, "catalogVersion": harness.catalog_version, "enqueuedAt": on(0, 2 * HOUR),
+            "status": "open", "matchId": null,
+        }));
+        q!(harness, tickets_insert(&row));
+    }
+    let terms =
+        QueueTerms { ticket_id: ids[0].clone(), ranked: true, token_id: Some(mine.clone()), ip_hash: None };
+    q!(harness, queue_terms_insert(&terms));
+    let queued = id();
+    assert!(q!(harness, tickets_claim_pair(&ids[0], &ids[1], &queued, on(0, 2 * HOUR + 30 * SECOND))));
+    start_match(harness, &queued, [&owner, &met], on(0, 3 * HOUR), token_loadouts((true, false))).await;
+    end_match(harness, &queued, [&met, &owner], on(0, 3 * HOUR + 10 * MINUTE), "hero-death", 9).await;
+
+    let figures = build(harness, on(0, 0), on(1, HOUR)).await;
+    let held = |pointer: &str| figures.pointer(pointer).cloned().unwrap_or_else(|| panic!("no {pointer}"));
+    assert_eq!(held("/games/total"), json!(2), "{}", harness.name);
+    assert_eq!(
+        held("/games/bySeats"),
+        json!({ "personVsPerson": 0, "personVsAi": 1, "botVsBot": 1 }),
+        "{}",
+        harness.name
+    );
+    assert_eq!(held("/players/active"), json!(1), "{}: only the person met", harness.name);
+    assert_eq!(
+        held("/players/cohorts/0"),
+        json!({ "days": 1, "created": 2, "played": 0 }),
+        "{}: the owners played nothing",
+        harness.name
+    );
+    assert_eq!(
+        held("/players/cohorts/1"),
+        json!({ "days": 7, "created": 1, "played": 1 }),
+        "{}",
+        harness.name
+    );
+    assert_eq!(held("/times/queueWaitSeconds/count"), json!(1), "{}: the person's wait only", harness.name);
+    assert_eq!(held("/times/gameSeconds/count"), json!(1), "{}", harness.name);
+}
+
 macro_rules! both {
     ($($case:ident),+ $(,)?) => {
         mod memory {
@@ -489,4 +588,8 @@ macro_rules! both {
     };
 }
 
-both!(r6026000_a_week_of_games_yields_each_days_figures, r6026000_a_rebuild_keeps_keys_it_does_not_build);
+both!(
+    r6026000_a_week_of_games_yields_each_days_figures,
+    r6026000_a_rebuild_keeps_keys_it_does_not_build,
+    r8984000_a_day_counts_a_tokens_seat_as_a_bots
+);

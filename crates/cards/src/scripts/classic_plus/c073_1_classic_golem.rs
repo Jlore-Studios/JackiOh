@@ -414,7 +414,7 @@ mod tests {
         #[test]
         fn r53_r2285000_a_forced_attack_is_an_attack_too_the_unit_it_is_forced_to_attack_is_transformed() {
             crate::register_all();
-            // Core #9 Moths to the Flame (1/14): "Start of turn: Every enemy Unit attacks this."
+            // Core #9 Moths to the Flame (1/14): "Start of turn: All enemy Units attack this."
             let mut s = scenario(json!({
                 "p1": { "hand": [VANILLA], "field": [GOLEM], "library": [VANILLA] },
                 "p2": { "hand": [VANILLA], "field": ["core-009"], "library": [VANILLA] }
