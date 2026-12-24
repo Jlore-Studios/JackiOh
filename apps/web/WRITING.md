@@ -47,6 +47,8 @@ not the client's to reword.
 - A count that can be 1 reads in the singular: "1 game", not "1 games".
 - The straight apostrophe: can't, you're, as the cards, the engine and the server print it.
 - Curly double quotes around a name or a phrase the player typed or will see: Delete “Aggro”?
+- A day reads Dec 24, 2026 (`formatDay`), and a moment adds hours and minutes (`formatDateTime`, medium date and
+  short time). Never 2026-12-24, never seconds.
 - One character for the ellipsis, for something under way: "Loading your decks…".
 - — for an aside, – for a range or a score (A–Z, You 1 – 1 Opponent), · between parts of a dense line.
 - When something fails, say what didn't happen and what to do: "The card statistics didn't load."
