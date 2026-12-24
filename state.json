@@ -39781,8 +39781,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-7",
-      "owner_since": "2026-12-24T14:52:37Z",
-      "owner_why": "it took it up",
+      "owner_since": "2026-12-24T20:29:27Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9129, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T16:38:56Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
@@ -40637,12 +40637,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9126,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-24T16:39:23Z",
+      "queued_at": "2026-12-24T20:29:27Z",
       "run_id": "51626963197",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -40662,9 +40662,17 @@
         "provider": "claude-7",
         "run": "51626963197"
       },
+      "source": "conflict",
       "started_at": "2026-12-24T16:40:58Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-24T20:29:27Z",
+        "until": "2026-12-24T20:59:27Z",
+        "why": "it waited 120 minutes for #9129, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -40684,17 +40692,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9129
-        ],
-        "ends": "2026-12-24T20:27:02Z",
-        "from_run": "51626963197",
-        "head": "5a33e62ab473b136763502ef250109861e36eaf1",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-24T18:27:02Z"
       }
     },
     "9154": {
