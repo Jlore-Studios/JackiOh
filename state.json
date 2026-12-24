@@ -36633,11 +36633,11 @@
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "51617737460",
+            "run": "51642373702",
             "tier": "strong"
           }
         ],
-        "sha": "9707400b77f99089839ec2020f19be49f42aed3e",
+        "sha": "2014a2f6da44bea04a0b009b88eb888c5b7c5d23",
         "tiers": {
           "claude": "strong"
         }
