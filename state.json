@@ -40120,7 +40120,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T13:44:22Z",
       "issue": 9092,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a6cabc3fa2ebf934f2cc986dd21293c6a9c91e25",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
