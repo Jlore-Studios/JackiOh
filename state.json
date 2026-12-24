@@ -64281,26 +64281,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9089": {
-        "at": "2026-12-24T10:49:43Z",
-        "why": "Confirmed: 16 rows at crates/ai/src/shadow_ban.rs:76, and the eight never-played odds recompute to 0.14-0.87, above R8416000's 0.05, with no later sweep of these cards. Sweep in the order given, split the record if time runs short, and let a card flagged again stay banned."
-      },
-      "9090": {
-        "at": "2026-12-24T10:49:47Z",
-        "why": "Confirmed: a library counts by size only, capped at 10 (evaluate.rs:2485), and signs by size, so Forced Propagation's choices tie. Pricing only cards new since the root avoids what R5455000 rejected. Skip cards with no knownAs record, keep it to the seat's own deck, and measure Death prices first."
-      },
-      "9091": {
-        "at": "2026-12-24T10:49:50Z",
-        "why": "Confirmed: lasting_mods_worth's last arm gives 0 (crates/ai/src/evaluate.rs:1919), and none of the five kinds is named in crates/ai/src. Build the seat's own hand, infinite luck and the named arms; leave out the enemy's assumed Units unless a scene needs them, and leave PlayWatch to #9066."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-23T09:57:06Z",
-      "2026-12-23T09:57:06Z",
-      "2026-12-23T10:13:15Z",
-      "2026-12-23T10:13:15Z",
-      "2026-12-23T10:13:15Z",
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
@@ -64353,7 +64335,10 @@
       "2026-12-24T06:52:35Z",
       "2026-12-24T07:22:35Z",
       "2026-12-24T07:22:35Z",
-      "2026-12-24T07:22:35Z"
+      "2026-12-24T07:22:35Z",
+      "2026-12-24T10:49:53Z",
+      "2026-12-24T10:49:53Z",
+      "2026-12-24T10:49:53Z"
     ],
     "decided": [
       {
