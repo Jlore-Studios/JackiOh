@@ -38813,6 +38813,13 @@
     "9110": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T13:54:00Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only change to two puzzle screens reusing useLeaveGuard and an existing dialog, plus one ruling and tests, about 11 files with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
