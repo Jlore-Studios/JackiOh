@@ -39674,6 +39674,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9153,
           9129,
           9120
         ],
@@ -39683,6 +39684,7 @@
           "crates/ai/src/evaluate.rs",
           "crates/ai/src/config.rs",
           "crates/ai/README.md",
+          "crates/ai/tests/ai/vg_quests.rs",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-24T14:52:21Z"
