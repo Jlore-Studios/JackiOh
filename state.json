@@ -40353,10 +40353,13 @@
         ],
         "building": [],
         "ends": "2026-12-24T18:18:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T16:59:52Z",
         "paths": [
           "spec/09-architecture/9.5-matchmaking-lifecycle.md"
         ],
-        "since": "2026-12-24T16:18:43Z"
+        "since": "2026-12-24T16:18:43Z",
+        "why": "#9072, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
