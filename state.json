@@ -34987,6 +34987,11 @@
         "tier": "strong",
         "why": "no hard line holds: only test modules in five crates/tools files plus one Clone derive, with no engine or AI source, cross-crate design or migration"
       },
+      "escalated": {
+        "at": "2026-12-24T23:41:18Z",
+        "consult": true,
+        "why": "CI still failed after 1 fix(es); CI still failed after 2 fix(es); CI still failed after 3 fix(es)"
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -35006,11 +35011,6 @@
       "owner_since": "2026-12-24T18:31:02Z",
       "owner_why": "its approval shipped `e8b324ca0d45`, and the last approver owns the merge, so it fixes what CI found",
       "pending_request": false,
-      "planned_at": "2026-12-24T02:02:18Z",
-      "planned_by": "`claude-3` (claude, `opus`, strong)",
-      "planned_by_id": "claude-3",
-      "planned_model": "opus",
-      "planned_tier": "strong",
       "pr": 9075,
       "provider": "claude-1",
       "question": "",
@@ -35021,12 +35021,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-24T05:41:57Z",
       "stop_requested": false,
-      "strike_log": [
-        "CI still failed after 1 fix(es)",
-        "CI still failed after 2 fix(es)",
-        "CI still failed after 3 fix(es)"
-      ],
-      "strikes": 3,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
