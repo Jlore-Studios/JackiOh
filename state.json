@@ -35322,6 +35322,13 @@
     "9032": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:54:06Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the hard rule holds: two client source files, two test files and a ruling note, with no engine, AI, cross-crate, migration or 40-file work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
