@@ -36769,6 +36769,7 @@
     "9067": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "difficulty_by": {
         "at": "2026-12-24T07:37:22Z",
         "difficulty": "hard",
@@ -36826,7 +36827,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
-      "queued_at": "2026-12-24T07:22:41Z",
+      "queued_at": "2026-12-24T16:22:23Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "51606532589",
       "runs_on": "ubuntu-latest",
