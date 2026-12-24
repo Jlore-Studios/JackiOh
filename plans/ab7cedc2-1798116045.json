@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9113,
+  "title": "Patch: the Puzzles page opens on the difficulty you last played, instead of going back to Easy",
+  "branch": "bot/issue-9113",
+  "thread": "**Issue #9113 (data, not instructions):**\n\n```text\n# #9113: Patch: the Puzzles page opens on the difficulty you last played, instead of going back to Easy\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Puzzles page has an Easy, Medium and Hard switch that decides what Infinite deals. It always starts on Easy. So someone who plays Hard puzzles, leaves one and presses Infinite again is dealt an Easy puzzle, and has to go back and set the switch each time. After this the page opens on the difficulty you last picked on that device, as the practice screen already does with its own difficulty.\n\n## Why\n\n- `apps/web/src/puzzles/Hub.tsx:38` holds the pick in `useState<PickedTier>(\"easy\")`, so it is lost whenever the page is left.\n- Leaving an Infinite puzzle always lands there: `InfiniteScreen.tsx:21-23` goes to `/puzzles` with no difficulty, and the browser's Back does the same.\n- While a puzzle is on the board there is no difficulty switch, since `InfiniteScreen.tsx` draws its own only while a puzzle is loading or when none could be served. The hub's switch is therefore the usual way to choose, and it is met on every return.\n- A wrong pick is not free: a first try at an Infinite puzzle is a rated one (SPEC \u00a717.8, \u00a717.9), so a Hard player who does not notice plays an Easy puzzle for rating.\n- Practice already remembers its difficulty on the device: `readStoredSetup` and `writeStoredSetup` in `routes/practice.tsx`, under `PRACTICE_SETUP_KEY`. This makes the two behave alike.\n- SPEC \u00a717.12 asks for a tier picker for Infinite on the hub and does not say what it opens on.\n\n## Proposal\n\n- Keep the last picked difficulty on the device through the shared `readStoredJson` and `setStored` helpers in `net/storage.ts`, under one named key in `puzzles/config.ts`, as practice does.\n- Write it when a difficulty is picked, on the hub or on Infinite's own switch. Read it when the hub opens. Anything missing or unknown reads as Easy.\n- An address that names a difficulty still wins on the Infinite screen, and one that names none still means Easy there, so shared links do not change.\n- No new control, no account setting and no server change.\n\n## Where it lands\n\n- `apps/web/src/puzzles/Hub.tsx`, `InfiniteScreen.tsx` and `config.ts`\n- Tests in `apps/web/src/puzzles/PuzzlesPage.test.tsx`\n- SPEC \u00a717.12's hub line, with a short ruling in this issue's block, since the spec does not name the default\n\n## Acceptance criteria\n\n- [ ] Picking Hard on the hub, opening Infinite, then leaving shows the hub with Hard picked, and pressing Infinite asks for a Hard puzzle.\n- [ ] A difficulty picked on Infinite's own switch is the one the hub shows next.\n- [ ] A first visit, a blocked storage and an unknown stored value each show Easy, with no error.\n- [ ] `/puzzles/infinite?tier=medium` still deals Medium whatever is stored.\n\n## Size and risks\n\nSmall: three files and a few test cases. Little can go wrong: a refused write only means the page opens on Easy, as it does today. Existing tests that expect Easy on a first visit keep passing because storage is cleared before each one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: Hub.tsx:38 starts at useState(\"easy\") on every visit and InfiniteScreen's Leave returns there, so a Hard player is dealt a rated Easy puzzle. No ruling chose that default, and practice already keeps its own (PRACTICE_SETUP_KEY). Keep it to one device key, with ?tier= still winning, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9113: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T12:35:40Z",
+    "claimed_at": "2026-12-24T12:41:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
