@@ -33693,8 +33693,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-24T05:36:31Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "owner_since": "2026-12-24T08:53:16Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9046, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-23T20:45:33Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -35932,14 +35932,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8997,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-24T06:31:26Z",
+      "queued_at": "2026-12-24T08:53:16Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "51527628838",
@@ -35961,10 +35961,17 @@
         "provider": "claude-3",
         "run": "51519150800"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-24T06:33:26Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-24T08:53:16Z",
+        "until": "2026-12-24T09:23:16Z",
+        "why": "it waited 120 minutes for #9046, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -35985,17 +35992,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9046
-        ],
-        "ends": "2026-12-24T08:46:00Z",
-        "from_run": "51527628838",
-        "head": "bdc69c2da1450a7ce910aedaa96b94336436964d",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-24T06:46:00Z"
       }
     },
     "9050": {
