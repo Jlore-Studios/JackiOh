@@ -35215,6 +35215,21 @@
         "why": "no line of the rule holds: web client only (net/api.ts and two autosave modules) plus tests, docs and a ruling, about 19 files, with no engine, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9053,
+          9048,
+          9046,
+          9014
+        ],
+        "building": [],
+        "ends": "2026-12-24T07:59:30Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/net/api.ts"
+        ],
+        "since": "2026-12-24T05:59:30Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T02:39:32Z",
