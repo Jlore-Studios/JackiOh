@@ -35974,15 +35974,6 @@
       "failures": 0,
       "feedback_since": "2026-12-24T09:02:55Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-24T09:29:28Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nCross-review finding fixed: \"e2e/support/evidence.ts\" added to rematch-buttons.cy.tsx's list in e2e/scripts/spec-map.json. Spec-map, RankMoves and match route tests (177), typechecks and eslint pass. Only the report is left.\n\n## Log\n- confirming the #6013 test fails without the line, plus spec/comments checks\n",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n '1,60p' .bot-notes.md; grep -n '\\\"rematch-buttons.cy.tsx\\\"' -A32 e2e/scripts/spec-map.json; grep -n \\\"^import\\\\|from \\\\\\\"\\\" e2e/cypress/component/rematch-buttons.cy.tsx; git diff \u2026\n- Bash: {\"command\": \"sed -n '95,175p' apps/web/src/net/e2e-smoke-selection.test.ts; ls apps/web/src/wasm/pkg | head -3; git status --short\"}\n- said: The finding matches the code. I'll reproduce it first, then fix it.\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/net/e2e-smoke-selection.test.ts 2>&1 | tail -40\\nsed -i '1412a\\\\ \\\"e2e/support/evidence.ts\\\",' e2e/scripts/spec-map.json\\ngit diff\\nsh scr\u2026\n- Bash: {\"command\": \"pnpm --dir e2e typecheck:component 2>&1 | tail -5; pnpm --dir e2e typecheck 2>&1 | tail -5; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint e2e apps/web/src/rank apps/web/\u2026\n- said: The fix passes. My first repro didn't show the actual failure because the WASM package wasn't built yet, so I'll confirm it without the line. The checks that don't read that file can run alongside.\n- Bash: {\"command\": \"grep -rln \\\"spec-map\\\" --include=*.ts --include=*.mjs --include=*.tsx --include=*.rs --include=*.sh --include=*.py apps e2e crates scripts --exclude-dir=node_modules --exclude-dir=target\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a ranked game's result shows the rank it moved you to as crests and pips, not as a line of small gray text\"} --> ### Cross-review finding: fixed **`e2e/scripts/spec-map.json`: `rematch-buttons.cy.tsx`'s list lacked `e2e/support/evidence.ts`.** The findi\u2026"
-      },
       "interruptions": 0,
       "issue": 8996,
       "kind": "review",
