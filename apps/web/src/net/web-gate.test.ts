@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 import { loadConfigFromFile } from "vite";
 import { describe, expect, it } from "vitest";
 
+import { files } from "../test/sourceFiles.ts";
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const SCRIPT = join(ROOT, "bot/web-gate.mjs");
 const CI = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
@@ -94,6 +96,13 @@ describe("#8277 what the gate runs for the committed tree", () => {
     expect(tests.filter((file) => /\/src\/(audio|fx)\//.test(file))).toEqual([]);
   }, 120_000);
 
+  it("has one file of the client that loads the dictionary, when a test switches the language", () => {
+    const loads = [...files(join(ROOT, "apps/web/src"), ".ts", { excludeTests: true }), ...files(join(ROOT, "apps/web/src"), ".tsx", { excludeTests: true })]
+      .filter((file) => /(?:import\(|from )"[^"]*zh-CN\.json"/.test(readFileSync(file, "utf8")))
+      .map((file) => relative(ROOT, file));
+    expect(loads).toEqual(["apps/web/src/i18n/i18n.ts"]);
+  });
+
   it("runs the dictionary's own tests and a Chinese screen's, and no English one", () => {
     const tests = selected(gate.DICTIONARY);
     for (const name of ["i18n/i18n.test.ts", "i18n/LanguageButton.test.tsx", "writing.test.ts", "shop/Shop.test.tsx"]) {
@@ -104,9 +113,13 @@ describe("#8277 what the gate runs for the committed tree", () => {
 });
 
 describe("#8277 the files that rerun every test of `vitest --changed`", () => {
-  it.each(["vitest.config.ts", "apps/web/vitest.config.ts"])("%s imports none of the client", async (config) => {
+  it.each(["vitest.config.ts", "apps/web/vitest.config.ts"])("%s imports none of the client, nor the shards' times", async (config) => {
     const loaded = await loadConfigFromFile({ command: "serve", mode: "test" }, join(ROOT, config), ROOT);
-    const files = (loaded?.dependencies ?? []).map((file) => relative(ROOT, resolve(ROOT, file)));
-    expect(files.filter((file) => file.startsWith("apps/web/src/") && file !== "apps/web/src/test/shardSequencer.ts")).toEqual([]);
+    const read = (loaded?.dependencies ?? []).map((file) => relative(ROOT, resolve(ROOT, file)));
+    expect(read).toContain(config === "vitest.config.ts" ? "apps/web/src/test/shardSequencer.ts" : "apps/web/aliases.ts");
+    // A test's own plugin may change how every test runs; the client's files and the shards' times do not.
+    const client = read.filter((file) => file.startsWith("apps/web/src/") && !file.startsWith("apps/web/src/test/"));
+    expect(client).toEqual([]);
+    expect(read).not.toContain("apps/web/src/test/shardWeights.ts");
   });
 });
