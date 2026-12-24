@@ -13,7 +13,6 @@ use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 const PARAPHRASED: &[(&str, &str)] = &[
     ("classic-079", "\"(1) or more\" for \"more than (0)\""),
     ("meditative-008", "\"6 to 9\" for the climb's steps 6, 7, 8 and 9"),
-    ("stinkyscape-137-3", "\"damage equal to your Starship's Attack\" for \"1× your Starship's Attack\""),
     ("stinkyscapeplusplus-042", "the cell lists the five years in order, the card numbers them (\"Year 4\")"),
 ];
 

@@ -55,7 +55,7 @@ pub const TOXICANT: &str = "bt-toxicant";
 pub const SCOURGE: &str = "bt-scourge";
 /// A (0) 2/20: "Immune to Toxic." (R4154001)
 pub const IMMUNE: &str = "bt-immune";
-/// A (0) 4/8: "Damage dealt also Burns." (R4783001)
+/// A (0) 4/8: "Damage also Burns that much." (R4783001)
 pub const MAGMA: &str = "bt-magma";
 
 fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {

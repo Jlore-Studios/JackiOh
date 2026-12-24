@@ -232,7 +232,7 @@ mod tests {
                 let def = crate::card_def(ID);
                 assert_eq!(
                     def.radiant.text,
-                    "Rush, Windfury, First Strike\nWhen this attacks: Summon {joiners|random Unit|random Units} from your hand or deck. They attack its target first."
+                    "Rush, Windfury, First Strike\nWhen this attacks, summon {joiners|random Unit|random Units} from your hand or deck. They attack its target first."
                 );
                 assert!(def.radiant.keywords.contains(&Keyword::FirstStrike));
                 assert!(

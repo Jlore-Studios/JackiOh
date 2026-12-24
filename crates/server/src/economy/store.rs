@@ -9,6 +9,9 @@
 //! §14.5); one the schema's checks refuse is refused here first, as `StoreError::Other("economy: …")`.
 //! Lists come in their key's byte order (`collate "C"`), zero counts included; ledgers oldest first.
 
+use std::collections::HashSet;
+
+use indexmap::IndexSet;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -378,7 +381,9 @@ pub struct EconomyTables {
     pub tracks: Vec<(String, SetTrack)>,
     pub held_quests: Vec<(String, HeldQuest)>,
     pub quest_schedules: Vec<(String, Option<i64>)>,
-    pub card_cosmetics: Vec<(String, CardCosmetic)>,
+    /// `(profile_id, card_id, cosmetic_id)`, a set so that a grant or a clear finds its row without
+    /// reading the others.
+    pub card_cosmetics: IndexSet<(String, String, String)>,
     pub account_cosmetics: Vec<(String, String)>,
     pub jlore_grants: Vec<JloreGrant>,
     pub inventory_grants: Vec<InventoryGrant>,
@@ -547,6 +552,28 @@ fn check_cosmetic(grant: &CosmeticGrant) -> Result<(), StoreError> {
         )));
     }
     check_dev(grant.reason == EconomyReason::Dev, grant.dev)
+}
+
+/// R3212000: what a batch of cosmetics must hold: every grant of `delta`, for one account, and no
+/// cosmetic listed twice on one card (or twice on the account).
+fn check_cosmetic_batch(grants: &[CosmeticGrant], delta: i64) -> Result<(), StoreError> {
+    let mut listed = HashSet::with_capacity(grants.len());
+    for grant in grants {
+        check_cosmetic(grant)?;
+        if grant.delta != delta {
+            return Err(refused(format!(
+                "a batch of cosmetics of {delta} holds no {}",
+                grant.delta
+            )));
+        }
+        if !listed.insert((grant.card_id.as_deref(), grant.cosmetic_id.as_str())) {
+            return Err(refused(format!(
+                "{} on {:?} is listed twice",
+                grant.cosmetic_id, grant.card_id
+            )));
+        }
+    }
+    check_one_account(grants.iter().map(|grant| grant.profile_id.as_str()))
 }
 
 /// Migration 0067's `status between 200 and 299`: only a success is kept.
@@ -841,29 +868,22 @@ impl Tx<'_> {
     /// statement, each writing its ledger row in order. False, writing nothing, when any is owned
     /// already. A clear (−1) or a cosmetic listed twice on one card (or twice on the account) is refused.
     pub async fn economy_cosmetics_grant_all(&mut self, grants: &[CosmeticGrant]) -> StoreResult<bool> {
-        for (index, grant) in grants.iter().enumerate() {
-            check_cosmetic(grant)?;
-            if grant.delta != 1 {
-                return Err(refused(format!(
-                    "a batch of cosmetics only owns, not {}; a clear goes one grant at a time",
-                    grant.delta
-                )));
-            }
-            if grants[..index]
-                .iter()
-                .any(|before| before.card_id == grant.card_id && before.cosmetic_id == grant.cosmetic_id)
-            {
-                return Err(refused(format!(
-                    "{} on {:?} is listed twice",
-                    grant.cosmetic_id, grant.card_id
-                )));
-            }
-        }
-        check_one_account(grants.iter().map(|grant| grant.profile_id.as_str()))?;
+        check_cosmetic_batch(grants, 1)?;
         if grants.is_empty() {
             return Ok(true);
         }
         economy_dispatch!(self, cosmetics_grant_all(grants))
+    }
+
+    /// [`Tx::economy_cosmetics_grant_all`]'s clear (R1300000's): several cosmetics of one account
+    /// cleared in one statement, each writing its ledger row in order. False, writing nothing, when any
+    /// is not owned. An own (+1) or a cosmetic listed twice is refused.
+    pub async fn economy_cosmetics_clear_all(&mut self, grants: &[CosmeticGrant]) -> StoreResult<bool> {
+        check_cosmetic_batch(grants, -1)?;
+        if grants.is_empty() {
+            return Ok(true);
+        }
+        economy_dispatch!(self, cosmetics_clear_all(grants))
     }
 
     /// R1834000: the account's per-card picks, by card.
@@ -1124,7 +1144,7 @@ pub fn remove_economy_rows(tables: &mut EconomyTables, profile_id: &str) {
     tables.tracks.retain(|(owner, _)| owner != profile_id);
     tables.held_quests.retain(|(owner, _)| owner != profile_id);
     tables.quest_schedules.retain(|(owner, _)| owner != profile_id);
-    tables.card_cosmetics.retain(|(owner, _)| owner != profile_id);
+    tables.card_cosmetics.retain(|(owner, _, _)| owner != profile_id);
     tables.account_cosmetics.retain(|(owner, _)| owner != profile_id);
     tables.jlore_grants.retain(|grant| grant.profile_id != profile_id);
     tables
@@ -2094,15 +2114,8 @@ mod pg {
     /// clear and a pair listed twice): if none is owned already (`ok`), each is owned and writes its
     /// ledger row, in order. Answers `ok`.
     pub async fn cosmetics_grant_all(t: &mut PgTx<'_>, grants: &[CosmeticGrant]) -> Result<bool, StoreError> {
-        let Some(first) = grants.first() else {
-            return Ok(true);
-        };
-        run_as(t, Some(first.profile_id.as_str())).await?;
-        let reasons = grants
-            .iter()
-            .map(|grant| literal(&grant.reason))
-            .collect::<Result<Vec<String>, StoreError>>()?;
-        let fits: bool = sqlx::query_scalar(
+        cosmetics_write_all(
+            t,
             "with g as (
                select * from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::boolean[],
                                     $7::int8[])
@@ -2132,31 +2145,92 @@ mod pg {
                  from g, ok where ok.fits order by g.n
              )
              select fits from ok",
+            grants,
         )
-        .bind(first.profile_id.as_str())
-        .bind(
-            grants
-                .iter()
-                .map(|grant| grant.card_id.clone())
-                .collect::<Vec<Option<String>>>(),
+        .await
+    }
+
+    /// [`cosmetics_grant_all`]'s clear: if every pair is owned (`ok`), each is deleted and writes its
+    /// offsetting ledger row, in order. Answers `ok`.
+    pub async fn cosmetics_clear_all(t: &mut PgTx<'_>, grants: &[CosmeticGrant]) -> Result<bool, StoreError> {
+        cosmetics_write_all(
+            t,
+            "with g as (
+               select * from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::boolean[],
+                                    $7::int8[])
+                        with ordinality as g(card_id, cosmetic_id, reason, ref, dev, at, n)
+             ), ok as (
+               select not exists (
+                 select 1 from g
+                  where (g.card_id is not null and not exists (
+                           select 1 from public.card_cosmetics c
+                            where c.profile_id = $1::uuid and c.card_id = g.card_id
+                              and c.cosmetic_id = g.cosmetic_id))
+                     or (g.card_id is null and not exists (
+                           select 1 from public.account_cosmetics a
+                            where a.profile_id = $1::uuid and a.cosmetic_id = g.cosmetic_id))
+               ) as fits
+             ), cards as (
+               delete from public.card_cosmetics c using g, ok
+                where ok.fits and c.profile_id = $1::uuid and c.card_id = g.card_id
+                  and c.cosmetic_id = g.cosmetic_id
+             ), account as (
+               delete from public.account_cosmetics a using g, ok
+                where ok.fits and g.card_id is null and a.profile_id = $1::uuid
+                  and a.cosmetic_id = g.cosmetic_id
+             ), rows as (
+               insert into public.cosmetic_grants
+                      (profile_id, card_id, cosmetic_id, delta, reason, ref, dev, at)
+               select $1::uuid, g.card_id, g.cosmetic_id, -1, g.reason, g.ref, g.dev,
+                      to_timestamp(g.at::double precision / 1000.0)
+                 from g, ok where ok.fits order by g.n
+             )
+             select fits from ok",
+            grants,
         )
-        .bind(
-            grants
-                .iter()
-                .map(|grant| grant.cosmetic_id.clone())
-                .collect::<Vec<String>>(),
-        )
-        .bind(reasons)
-        .bind(
-            grants
-                .iter()
-                .map(|grant| grant.reference.clone())
-                .collect::<Vec<Option<String>>>(),
-        )
-        .bind(grants.iter().map(|grant| grant.dev).collect::<Vec<bool>>())
-        .bind(grants.iter().map(|grant| grant.at).collect::<Vec<i64>>())
-        .fetch_one(&mut **t)
-        .await?;
+        .await
+    }
+
+    /// Runs one of the two batch statements over `grants`, all one account's: `$1` the account, `$2` to
+    /// `$7` the grants' columns, one array each. Answers its `fits`.
+    async fn cosmetics_write_all(
+        t: &mut PgTx<'_>,
+        sql: &'static str,
+        grants: &[CosmeticGrant],
+    ) -> Result<bool, StoreError> {
+        let Some(first) = grants.first() else {
+            return Ok(true);
+        };
+        run_as(t, Some(first.profile_id.as_str())).await?;
+        let reasons = grants
+            .iter()
+            .map(|grant| literal(&grant.reason))
+            .collect::<Result<Vec<String>, StoreError>>()?;
+        let fits: bool = sqlx::query_scalar(sql)
+            .bind(first.profile_id.as_str())
+            .bind(
+                grants
+                    .iter()
+                    .map(|grant| grant.card_id.clone())
+                    .collect::<Vec<Option<String>>>(),
+            )
+            .bind(
+                grants
+                    .iter()
+                    .map(|grant| grant.cosmetic_id.clone())
+                    .collect::<Vec<String>>(),
+            )
+            .bind(reasons)
+            .bind(
+                grants
+                    .iter()
+                    .map(|grant| grant.reference.clone())
+                    .collect::<Vec<Option<String>>>(),
+            )
+            .bind(grants.iter().map(|grant| grant.dev).collect::<Vec<bool>>())
+            .bind(grants.iter().map(|grant| grant.at).collect::<Vec<i64>>())
+            .fetch_one(&mut **t)
+            .await?;
         Ok(fits)
     }
 
@@ -2956,7 +3030,8 @@ mod fake {
 
     /// `rows` sorted as Postgres's `order by … collate "C"` sorts them: by `key`'s bytes.
     fn sorted_by<T, K: Ord>(mut rows: Vec<T>, key: impl Fn(&T) -> K) -> Vec<T> {
-        rows.sort_by_key(|row| key(row));
+        // Each row's key is made once: an account may hold tens of thousands of cosmetics.
+        rows.sort_by_cached_key(|row| key(row));
         rows
     }
 
@@ -3329,8 +3404,11 @@ mod fake {
         let cards = tables
             .card_cosmetics
             .iter()
-            .filter(|(owner, _)| owner == profile_id)
-            .map(|(_, owned)| owned.clone())
+            .filter(|(owner, _, _)| owner == profile_id)
+            .map(|(_, card_id, cosmetic_id)| CardCosmetic {
+                card_id: card_id.clone(),
+                cosmetic_id: cosmetic_id.clone(),
+            })
             .collect();
         let account = tables
             .account_cosmetics
@@ -3350,21 +3428,48 @@ mod fake {
         Ok(change_cosmetic(call(f, "economy.cosmetics.grant")?, grant))
     }
 
-    /// `inventory_write_all` over the cosmetics: none of them once one is owned already.
+    /// None of them once one is owned already, so every pair is checked before any is written.
     pub fn cosmetics_grant_all(f: &mut FakeTx<'_>, grants: &[CosmeticGrant]) -> Result<bool, StoreError> {
         let tables = call(f, "economy.cosmetics.grantAll")?;
-        let (cards, account, rows) = (
-            tables.card_cosmetics.clone(),
-            tables.account_cosmetics.clone(),
-            tables.cosmetic_grants.len(),
-        );
-        if grants.iter().all(|grant| change_cosmetic(tables, grant)) {
-            return Ok(true);
+        if grants.iter().any(|grant| holds_cosmetic(tables, grant)) {
+            return Ok(false);
         }
-        tables.card_cosmetics = cards;
-        tables.account_cosmetics = account;
-        tables.cosmetic_grants.truncate(rows);
-        Ok(false)
+        for grant in grants {
+            change_cosmetic(tables, grant);
+        }
+        Ok(true)
+    }
+
+    /// None of them unless every one is owned.
+    pub fn cosmetics_clear_all(f: &mut FakeTx<'_>, grants: &[CosmeticGrant]) -> Result<bool, StoreError> {
+        let tables = call(f, "economy.cosmetics.clearAll")?;
+        if !grants.iter().all(|grant| holds_cosmetic(tables, grant)) {
+            return Ok(false);
+        }
+        for grant in grants {
+            change_cosmetic(tables, grant);
+        }
+        Ok(true)
+    }
+
+    /// The card set's key for the cosmetic `grant` names, on `card_id`.
+    fn card_cosmetic_key(grant: &CosmeticGrant, card_id: &str) -> (String, String, String) {
+        (
+            grant.profile_id.clone(),
+            card_id.to_string(),
+            grant.cosmetic_id.clone(),
+        )
+    }
+
+    /// Whether the account owns the cosmetic `grant` names, on its card or on the account.
+    fn holds_cosmetic(tables: &EconomyTables, grant: &CosmeticGrant) -> bool {
+        match grant.card_id.as_deref() {
+            Some(card_id) => tables.card_cosmetics.contains(&card_cosmetic_key(grant, card_id)),
+            None => tables
+                .account_cosmetics
+                .iter()
+                .any(|(owner, cosmetic_id)| *owner == grant.profile_id && *cosmetic_id == grant.cosmetic_id),
+        }
     }
 
     /// One grant, as `Tx::economy_cosmetics_grant` writes it.
@@ -3372,27 +3477,12 @@ mod fake {
         let owns = grant.delta > 0;
         let changed = match grant.card_id.as_deref() {
             Some(card_id) => {
-                let held = tables.card_cosmetics.iter().position(|(owner, owned)| {
-                    *owner == grant.profile_id
-                        && owned.card_id == card_id
-                        && owned.cosmetic_id == grant.cosmetic_id
-                });
-                match (owns, held) {
-                    (true, None) => {
-                        tables.card_cosmetics.push((
-                            grant.profile_id.clone(),
-                            CardCosmetic {
-                                card_id: card_id.to_string(),
-                                cosmetic_id: grant.cosmetic_id.clone(),
-                            },
-                        ));
-                        true
-                    }
-                    (false, Some(at)) => {
-                        tables.card_cosmetics.remove(at);
-                        true
-                    }
-                    _ => false,
+                let key = card_cosmetic_key(grant, card_id);
+                if owns {
+                    tables.card_cosmetics.insert(key)
+                } else {
+                    // Both readers sort, so the stored order is never seen: a swap is enough.
+                    tables.card_cosmetics.swap_remove(&key)
                 }
             }
             None => {
@@ -3486,7 +3576,7 @@ mod fake {
         let held = tables
             .card_cosmetics
             .iter()
-            .map(|(owner, owned)| (owner, Some(owned.card_id.clone()), owned.cosmetic_id.clone()))
+            .map(|(owner, card_id, cosmetic_id)| (owner, Some(card_id.clone()), cosmetic_id.clone()))
             .chain(
                 tables
                     .account_cosmetics
