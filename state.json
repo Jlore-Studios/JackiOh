@@ -62416,7 +62416,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9056": {
+        "at": "2026-12-24T06:19:48Z",
+        "why": "Confirmed: every Match history row's Watch replay opens plain /replays (account.tsx:655), its matchId unused. R3733000 left ?match= out only as a /replays change of its own, which this is. Follow SharedTab's open-once pattern (TogetherPanels.tsx:273) and amend that ruling."
+      }
+    },
     "auto_approved": [
       "2026-12-23T04:23:18Z",
       "2026-12-23T04:23:18Z",
