@@ -39315,11 +39315,14 @@
           9117
         ],
         "ends": "2026-12-24T16:20:25Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T16:23:40Z",
         "paths": [
           "crates/cards/src/history.rs",
           "crates/cards/patches/pending/<stem>.json"
         ],
-        "since": "2026-12-24T14:20:25Z"
+        "since": "2026-12-24T14:20:25Z",
+        "why": "it waited 120 minutes behind #9011, #9012, #9067, #9117, #9141 and #9142, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
