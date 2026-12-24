@@ -35415,6 +35415,8 @@
       "taken_asks": []
     },
     "9034": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T01:34:56Z",
@@ -35428,8 +35430,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git log --oneline -3; wc -l crates/tools/src/spec.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"limit\": 180}\n- Grep: {\"pattern\": \"\\\\bfn \\\\w+|proves\\\\(|sql_heading_names|ts_test_titles|^mod |^#\\\\[cfg\\\\(test\\\\)\\\\]\", \"path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"output_mode\": \"content\", \"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 470, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 720, \"limit\": 260}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 1320, \"limit\": 390}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 2810, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 3030, \"limit\": 240}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 3345, \"limit\": 200}\n- Grep: {\"pattern\": \"spec check|CARGO_PROFILE|opt-level\", \"path\": \"/home/runner/work/_temp/work/item-9024/.github/workflows/ci.yml\", \"output_mode\": \"content\", \"-B\": 2}\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nBuild pass (sonnet). Following the plan above. Old binary -> /tmp/jackioh-old-9024/jackioh before editing.\\\\n\\\\n## Log\\\\n- building old binary (CI flags)\\\\n' >> .bo\u2026\n- tool error: Exit code 1 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-wasm-core v0.5.0 (/home/runner/work/_temp/work/item-9024/crates/wasm/core) \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-\u2026\n- Bash: {\"command\": \"echo \\\"${CARGO_TARGET_DIR:-unset} $RUNNER_TEMP\\\"; cargo metadata --format-version 1 --no-deps | python3 -I -c 'import json,sys;print(json.load(sys.stdin)[\\\"target_directory\\\"])'\"}\n- said: The old binary is built, so I have a before-change baseline. Next I'll time it, then edit `spec.rs`.\n- Bash: {\"command\": \"mkdir -p \\\"$RUNNER_TEMP/jackioh-old-9024\\\" && cp \\\"$CARGO_TARGET_DIR/release/jackioh\\\" \\\"$RUNNER_TEMP/jackioh-old-9024/\\\" && for i in 1 2; do /usr/bin/time -f '%es %MKB' \\\"$RUNNER_TEMP/j\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/spec.rs'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,(old,s.count(old))\\n s=s.replace(old,new)\\n\\nsub(\\\"\\\"\\\"//! `pr\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 2374, \"limit\": 30}\n- Grep: {\"pattern\": \"const R3_NOTE|struct RulingNote|struct ScratchRepo\", \"path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"output_mode\": \"content\", \"-A\": 9}\n- Bash: {\"command\": \"ls spec/rulings/ | head -14\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9024/crates/tools/src/spec.rs\", \"offset\": 1241, \"limit\": 16}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/spec.rs'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,(old,s.count(old))\\n s=s.replace(old,new)\\n\\nsub(''' assert!(r\u2026\n- said: All 63 `spec::` tests pass, including the 3 new ones. Next: clippy, then a release build to compare the old and new output and timing on the same tree.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5\\nCARGO_PROFILE_RELEASE_LTO=false cargo build --release -p jackioh-tools --conf\u2026\n- Grep: {\"pattern\": \"`proves`|sql_heading_names|spec\\\\.rs.*proves|\\\\bproves\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-9024\", \"glob\": \"!crates/tools/src/spec.rs\", \"output_mode\": \"content\", \"head_limit\":\u2026\n- Bash: {\"command\": \"echo \\\"- tests 63/63, clippy, fmt ok; old vs new identical output, 51.5s -> 10.7s. DONE.\\\" >> .bot-notes.md; rm -rf \\\"$RUNNER_TEMP/jackioh-old-9024\\\"; git status --porcelain; git diff | \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the rulings check reads each test file once, instead of once for every ruling it proves\"} --> `cargo jackioh spec check` now parses each `proven_in` file once and keeps the set of ruling numbers it proves. The output is unchanged, and on this runner the\u2026"
       },
       "issue": 9024,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-24T02:47:41Z",
+      "run_id": "pending:76ffaee9-1798081295",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17730349076,
@@ -35447,6 +35454,9 @@
         "provider": "claude-4",
         "run": "51483684091"
       },
+      "started_at": "2026-12-24T03:02:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35460,9 +35470,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T02:49:30Z",
+    "at": "2026-12-24T03:02:23Z",
     "url": "",
-    "what": "review #8953 on claude-8"
+    "what": "review #9034 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T02:56:21Z",
