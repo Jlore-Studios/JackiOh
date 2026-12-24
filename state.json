@@ -36404,6 +36404,8 @@
       "suggestion": true
     },
     "9060": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T05:59:50Z",
@@ -36417,8 +36419,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ------; cat .bot-journal.md | head -80; git status; git log --oneline -3\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/RushScreen.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/useRushRun.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/DailyScreen.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/useRead.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/PuzzlesPage.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/Rush.test.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/test/history.ts; ls apps/web/src/puzzles/; ls spec/rulings | grep -E 'R(836100|836000|835700|835600|9032)'; ls spec/pending | head; cat spec/rulings/R8361000.md spec/rul\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/PuzzleScreen.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/apps/web/src/puzzles/useAttempt.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/puzzles/InfiniteScreen.tsx apps/web/src/puzzles/PuzzlesPage.tsx; cat spec/pending/8361.md; sed -n 250,270p spec/17-puzzles.md; grep -n -i 'ruling' spec/README.md | head \u2026\n- Bash: {\"command\": \"cat apps/web/src/net/readCache.ts | head -80; sed -n 40,80p apps/web/src/net/puzzles.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/puzzles/RushPlay.tsx apps/web/src/puzzles/PuzzleBoard.tsx apps/web/src/puzzles/PuzzleResult.tsx apps/web/src/puzzles/testids.ts; sed -n 1,80p apps/web/src/net/navigate.t\u2026\n- said: The code matches the plan, and the run notes show nothing has been built yet. I'm making the two source changes now, then the tests and the ruling.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='apps/web/src/puzzles/RushScreen.tsx'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub('import { useState, typ\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/PuzzlesPage.test.tsx'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub(''' await waitFor(async () =\u2026\n- said: All four new tests fail with the sources as on `main`. Both traps in the Daily change are caught too: keying the held puzzle by the answer's day, and never dropping it. Now the ruling.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/spec/rulings/R9032000.md\", \"content\": \"---\\nid: R9032000\\ntitle: \\\"What a puzzle screen reached again shows: a Rush, and the day's marks and stre\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9032/spec/pending/9032.md\", \"content\": \"**[[R9032000]] What a puzzle screen reached again shows: a Rush, and the day's marks and streak (issue #9032, \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/17-puzzles.md'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub(\\\"has the day's three with their marks, the streak,\u2026\n- Bash: {\"command\": \"git diff apps/web/src/puzzles/DailyScreen.tsx apps/web/src/puzzles/RushScreen.tsx spec/17-puzzles.md | cut -c1-220; rm -rf /tmp/m9032\\ncat > .bot-notes.md <<'EOF'\\n## State (pass 1, sonn\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the browser's Back shows a Puzzle Rush and the day's puzzles as they are now\"} --> After the browser's Back, a Puzzle Rush is now read from the server again, and the Daily list shows the new mark and streak. **What changed** - **Rush (`RushScreen.tsx`):\u2026"
       },
       "issue": 9032,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T06:32:32Z",
         "from_run": "51522500499",
         "gates": [
           {
@@ -36543,7 +36548,11 @@
         "source": "build",
         "until": "2026-12-24T07:00:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-24T06:30:20Z",
+      "run_id": "pending:7aae946c-1798093921",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17743576627,
@@ -36561,6 +36570,9 @@
         "provider": "claude-8",
         "run": "51522500499"
       },
+      "started_at": "2026-12-24T06:32:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36574,9 +36586,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T06:26:32Z",
+    "at": "2026-12-24T06:32:32Z",
     "url": "",
-    "what": "review #9041 on claude-4"
+    "what": "review #9060 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T06:18:48Z",
