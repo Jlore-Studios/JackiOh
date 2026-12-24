@@ -1158,7 +1158,8 @@ fn validate_spell_damage(failures: &mut Vec<String>, at: &str, id: &str, value: 
         }
     }
     if card_type != "Spell" {
-        if improved && listed.is_empty() {
+        // One that declares no number has none to mark.
+        if improved && listed.is_empty() && !params.is_empty() {
             fail(
                 failures,
                 at,
