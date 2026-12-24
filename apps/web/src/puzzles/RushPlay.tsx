@@ -1,10 +1,11 @@
 // A Rush run on the board (#8361): the puzzle dealt, the server's clock, the score and the strikes. Each Submit is sent
 // at once and the next puzzle comes with the answer. Solo and battles share it; a battle adds the rival's score.
 
-import type { ReactElement, ReactNode } from "react";
+import type { Dispatch, ReactElement, ReactNode, SetStateAction } from "react";
 
 import { RUSH_STRIKES } from "@jackioh/server-config";
 
+import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { PuzzleBoard } from "./PuzzleBoard.tsx";
@@ -15,6 +16,37 @@ import { tierName } from "./words.ts";
 
 export function strikesText(strikes: number): string {
   return t("Strikes: {strikes} of {max}", { strikes: formatNumber(strikes), max: formatNumber(RUSH_STRIKES) });
+}
+
+/** R9110000: the question over a live run, for the move `useLeaveGuard` holds. */
+export function LeaveQuestion({
+  leaving,
+  setLeaving,
+  title,
+  body,
+}: {
+  leaving: { leave: () => void } | null;
+  setLeaving: Dispatch<SetStateAction<{ leave: () => void } | null>>;
+  title: string;
+  body: string;
+}): ReactElement | null {
+  if (leaving === null) return null;
+  return (
+    <ConfirmLeaveMatch
+      title={title}
+      body={body}
+      testids={{ dialog: puzzlesTestid.leaveDialog, stay: puzzlesTestid.leaveStay, leave: puzzlesTestid.leaveConfirm }}
+      onStay={() => {
+        setLeaving(null);
+      }}
+      onLeave={() => {
+        // Closed first: a held move may be a request that fails and leaves the player here.
+        const go = leaving.leave;
+        setLeaving(null);
+        go();
+      }}
+    />
+  );
 }
 
 export function RushPlay({

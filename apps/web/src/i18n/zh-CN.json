@@ -4057,6 +4057,7 @@
   "Data for patch {patch} is still being collected at this time.": "版本 {patch} 的数据目前仍在收集中。",
   "See patch {patch}": "查看版本 {patch}",
   "Collected on patch {patch}": "收集于版本 {patch}",
+  "From before its last update": "上次更新前的数据",
   "Columns": "列",
   "Tokens this card makes": "这张卡牌生成的衍生物",
   "No token you hold covers it, and the Chase Shard bar isn't full": "你持有的代币都不够买它，追猎碎片进度条也还没满",
@@ -5220,5 +5221,9 @@
   "Clean Sweep": "一扫而空",
   "Two Harmonies": "双重和谐",
   "The Narrow Door": "窄门",
-  "The Last Reflection": "最后的倒影"
+  "The Last Reflection": "最后的倒影",
+  "Leave this Rush?": "离开这场冲刺？",
+  "The clock keeps running. What you solved so far still counts.": "计时不会停止。已经解开的残局仍然计入成绩。",
+  "Leave this battle?": "离开这场对决？",
+  "It goes on without you. What you solved so far still counts.": "对决会在你离开后继续进行。已经解开的残局仍然计入成绩。"
 }
