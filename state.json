@@ -34312,9 +34312,7 @@
       "source": "conflict",
       "started_at": "2026-12-24T22:54:38Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:8048589835"
-      ],
+      "taken_asks": [],
       "votes": {
         "approvals": [
           "claude"
