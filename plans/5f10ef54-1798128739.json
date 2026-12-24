@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 9145,
+  "title": "Patch: a Rush battle rematch takes the challenger to the new battle",
+  "branch": "bot/issue-9145",
+  "thread": "**Issue #9145 (data, not instructions):**\n\n```text\n# #9145: Patch: a Rush battle rematch takes the challenger to the new battle\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Rush battle is a five-minute puzzle race between two friends. When it ends, either player can press Rematch. The page says the battle starts when the friend accepts, and the player waits on that page.\n\nExample: you finish a battle against Bob and press Rematch. Bob accepts and is taken to the new battle. You stay on the old result. The new battle starts five seconds later and runs its five minutes without you. The notice that would give you a button to the battle is hidden too, because the game thinks you are already there.\n\nAfter this change, you are taken to the new battle as soon as your friend accepts. If you are looking at an older battle, the notice with its button shows.\n\nThe Puzzles mode is not open to players yet, so nobody has hit this in production. It would be there on opening day, on the main button of a finished battle.\n\n## Why\n\n- `apps/web/src/together/RushChallenges.tsx` line 39 moves the challenger only when `path !== paths.puzzlesBattle`, and line 120 hides the notice when `path === paths.puzzlesBattle`. `usePathname` returns the path without the query.\n- Every battle has the same path, `/puzzles/battle`, and differs only in `?id=<battle>` (`rushBattlePath` in `apps/web/src/net/navigate.ts`). An old battle's result therefore counts as being at the new one.\n- `Rematch` in `apps/web/src/puzzles/BattleScreen.tsx` shows only on that result page, so each rematch starts from the place where the check fails. Its comment says the shell takes the challenger to the battle once the friend accepts. Nothing else on that screen watches for the new battle.\n- A challenger waiting on the battle page with no battle chosen has the same gap.\n- R8361002 decides the behavior: the challenger's tab goes there once the friend accepts, and any other tab or screen of a player in a battle shows a toast with the way to it. R8361001 makes a rematch an ordinary challenge.\n- The notice for ordinary challenges, `ChallengeToast.tsx`, already compares the full address.\n- The tests miss it: `together/RushChallenges.test.tsx` starts only from `/decks`, and the rematch test in `puzzles/Rush.test.tsx` stops once the challenge is sent.\n\nThis was traced by reading the code, not reproduced in a running client.\n\n## Proposal\n\n1. In `RushChallenges.tsx`, compare the battle's id with the `id` in the address, using the existing `useSearch`, instead of comparing the path alone.\n2. When a followed challenge is accepted, move the challenger unless the address already names that battle.\n3. Hide the notice on that battle's own address. Also keep it hidden on the battle page with no id, where the rated queue takes the player in by itself, so it doesn't flash for a moment there.\n\nThis makes the code do what R8361002 already says, so it needs no new rule.\n\n## Where it lands\n\n- `apps/web/src/together/RushChallenges.tsx`\n- Tests: `apps/web/src/together/RushChallenges.test.tsx`, and `apps/web/src/puzzles/Rush.test.tsx` for the full rematch\n- SPEC \u00a717 (puzzles), R8361001 and R8361002, unchanged\n\n## Acceptance criteria\n\n- [ ] From `/puzzles/battle?id=b-old`, a followed challenge that is accepted moves the tab to `/puzzles/battle?id=b-new`.\n- [ ] From `/puzzles/battle` with no id, it moves there too.\n- [ ] On `/puzzles/battle?id=b-old`, a battle this tab did not follow shows the notice, and its button goes to `b-new`.\n- [ ] On `/puzzles/battle?id=b-new`, there is no notice and no second navigation.\n- [ ] A player matched by the rated queue sees no notice flash.\n- [ ] The rematch test runs on from the challenge being sent to the challenger standing on the new battle.\n- [ ] The new tests fail on the old code.\n\n## Size and risks\n\nVery small: one source file and two test files, client only. The risk is moving a player who is in the middle of another battle. The move happens only for a challenge this tab sent and is following, as today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: RushChallenges.tsx:39 and :120 compare the path alone, so a challenger on an old battle's result is neither moved nor shown the notice, against R8361002. BattleScreen.tsx does not watch for the new battle either. One client file and its tests, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9145: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T15:58:59Z",
+    "claimed_at": "2026-12-24T16:13:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9113 is held for `claude-1` until 10:30 (5-hour usage is 98%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
