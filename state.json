@@ -40030,6 +40030,17 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          9120
+        ],
+        "ends": "2026-12-24T17:24:15Z",
+        "from_run": "51607752230",
+        "head": "e516ff2d58d2b8175b2cfd59bd78083c01e43d4a",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-24T15:24:15Z"
       }
     },
     "9132": {
