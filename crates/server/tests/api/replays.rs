@@ -22,6 +22,7 @@ use jackioh_server::config::{
     REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE, REPLAY_REQUESTS_PER_MINUTE,
 };
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow, Room, StoreError};
+use jackioh_server::loadout::Loadout;
 
 use crate::support::common::default_seat_loadout;
 use crate::support::deps::{add_user, call, empty_test_app};
@@ -508,6 +509,40 @@ mod r768_the_list {
         let of = |id: &str| listed.iter().find(|entry| entry["matchId"] == id).cloned().expect("listed");
         assert_eq!(of("m-classic")["format"], "classic");
         assert_eq!(of("m-every-set").get("format"), None);
+    }
+
+    #[tokio::test]
+    async fn r8984000_a_row_marks_a_tokens_seat_and_a_row_between_people_has_no_mark() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-route-automated", 6);
+        let now = now_ms();
+        let loadouts = |first, second| {
+            let seat = |automated| Loadout { automated, ..Loadout::defaults() };
+            json!({ "loadouts": to_json(&(seat(first), seat(second))) })
+        };
+        for (id, row, ago) in [
+            ("m-people", loadouts(false, false), 3_000),
+            ("m-token-first", loadouts(true, false), 2_000),
+            ("m-token-second", loadouts(false, true), 1_000),
+        ] {
+            seed_finished(&app, Finish { row, ..Finish::new(id, &played, now - ago) }, &played).await;
+        }
+
+        for token in [&tokens.a, &tokens.b] {
+            let (status, body) = get(&app, "/api/replays", token).await;
+            assert_eq!(status, 200, "{body}");
+            let listed = body["replays"].as_array().expect("replays");
+            let of = |id: &str| listed.iter().find(|entry| entry["matchId"] == id).cloned().expect("listed");
+            assert_eq!(of("m-token-first")["automated"], json!({ "p1": true, "p2": false }));
+            assert_eq!(of("m-token-second")["automated"], json!({ "p1": false, "p2": true }));
+            let people = of("m-people");
+            let keys: Vec<&String> = people.as_object().expect("a row").keys().collect();
+            assert_eq!(
+                keys,
+                ["endedAt", "matchId", "mode", "opponent", "portraits", "result", "seat", "steps", "turns"],
+                "{people}"
+            );
+        }
     }
 
     #[tokio::test]
