@@ -34259,10 +34259,8 @@
       }
     },
     "9011": {
-      "action": "revise",
-      "asks": [
-        "c:8048589835"
-      ],
+      "action": "review",
+      "asks": [],
       "cleared": {
         "approver": {
           "family": "claude",
@@ -34282,16 +34280,16 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8974,
-      "kind": "revise",
-      "live": "resolving",
+      "kind": "review",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-24T22:47:28Z",
       "requested_by": "jgoetzmann",
       "review_floor": "strong",
       "review_notes": "The conflicts with main are resolved and every required check is green on e74e6116. Beyond those merges, cdcc254a changes three fuzz invariants (I4, I16 and I32) that flagged lawful games, seeds 6316, 8047 and 21212, each with a test and a corpus record. Please check that each invariant still catches a real fault.",
-      "run_id": "51521233516",
+      "run_id": "pending:4579d6f0-1798152841",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -34311,9 +34309,11 @@
         "run": "51466235272"
       },
       "source": "conflict",
-      "started_at": "2026-12-24T05:50:54Z",
+      "started_at": "2026-12-24T22:54:38Z",
       "stop_requested": false,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:8048589835"
+      ],
       "votes": {
         "approvals": [
           "claude"
@@ -42469,9 +42469,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T22:46:45Z",
+    "at": "2026-12-24T22:54:38Z",
     "url": "",
-    "what": "build #9186 on claude-7"
+    "what": "review #9011 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T22:44:37Z",
