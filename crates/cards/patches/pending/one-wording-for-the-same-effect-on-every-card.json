@@ -1,7 +1,7 @@
 {
   "title": "Patch: one wording for the same effect on every card, and Lifesteal as a keyword on Axnit and Spirit Lash",
   "sources": "#8716",
-  "notes": "A read of all 1,794 entries. Wording only (R8716000, R8716001), apart from Axnit's and Embiggened Spirit Lash's printed keywords (R8716002), which change neither card's damage nor its heal. The 58 changed Infinite Assault cards are in no shipped snapshot, so none is listed.",
+  "notes": "A read of all 1,810 entries. Wording only (R8716000, R8716001), apart from Axnit's and Embiggened Spirit Lash's printed keywords (R8716002), which change neither card's damage nor its heal. The 58 changed Infinite Assault cards and the two Puzzle Box ones are in no shipped snapshot, so none is listed.",
   "player": {
     "title": "Clearer card text",
     "new": [],
@@ -10,7 +10,7 @@
       "Axnit has the Lifesteal keyword, and Spirit Lash has Pierce and Lifesteal as keywords while it's Embiggened. Both deal and heal as before."
     ],
     "text": [
-      "We read every card and rewrote the text of 363 so the same effect always uses the same words. Jokes stayed as they were.",
+      "We read every card and rewrote the text of 365 so the same effect always uses the same words. Jokes stayed as they were.",
       "Burn and Toxic equal to the damage dealt now say \"that much\", so Volcanic Rounds no longer reads like a fixed Burn.",
       "Lyra's Principal Arcanum, Blackfeather and Glory Golem act before their attack deals damage, and now say \"When this attacks\".",
       "Gargantuar says that it Freezes itself, Astrophage says which stat it steals, and Gachaholics Anonymous says its Lucky is a coin flip.",

@@ -557,6 +557,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
 
     const FIXED: &[(&str, &str)] = &[
         ("core-023", KEYWORD),
+        // R8364001: PB #10 Sigil Stone's zones to pick.
+        ("puzzlebox-010", TARGETS),
         // R5236006: Core #79 Twinspell's Durability 1.
         ("core-079", KEYWORD),
         // R5347003: S+ #61.1 Shawarma Law's Brittle 4.

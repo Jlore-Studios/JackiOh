@@ -355,6 +355,23 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 14),
         ],
     },
+    // R8363000: the Puzzle Box, the puzzles' own set, single-player and held for good: in no total or tag count.
+    SetCensus {
+        set: "Puzzle Box",
+        segment: "puzzlebox",
+        cards: 16,
+        unused: &[],
+        shared_cards: &[],
+        card_defined_tokens: &[],
+        shared_tokens: &[],
+        rarities: &[
+            ("Common", 6),
+            ("Rare", 6),
+            ("Epic", 3),
+            ("Legendary", 0),
+            ("Mythic", 1),
+        ],
+    },
 ];
 
 /// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included (R278: Jlockeed is

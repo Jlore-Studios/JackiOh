@@ -20,7 +20,7 @@ use jackioh_cards::{
 use jackioh_engine::catalog::set_is_open;
 use jackioh_engine::{
     BUSTED_CODE_LINES, COMPLICATED_CODE_LINES, CardDef, Complexity, GLITCH_DEF_ID, SIMPLE_CODE_LINES,
-    SINGLE_PLAYER_SETS, card_metrics, code_lines_of, complexity_of, complexity_of_lines, is_busted,
+    SINGLE_PLAYER_SETS, SetName, card_metrics, code_lines_of, complexity_of, complexity_of_lines, is_busted,
     is_complicated, is_extra_turn_card, is_simple, with_shipped,
 };
 
@@ -146,6 +146,28 @@ fn r1846001_every_set_adds_the_open_single_player_sets_cards() {
     assert!(!added.is_empty(), "everySet adds the Assault's BUSTED cards");
     assert!(added.iter().all(|id| id.starts_with("infiniteassault-")));
     assert!(shipped.iter().all(|id| ids_of_defs(query(&every)).contains(id)));
+}
+
+/// R8363000: no pool, deck or preview-less query deals a Puzzle Box card but one that names the set or the card.
+#[test]
+fn r8363000_only_a_pool_naming_the_puzzle_box_reaches_it() {
+    register_all();
+    let of_set = |ask: &CardQuery| {
+        ids_of_defs(query(ask)).into_iter().filter(|id| id.starts_with("puzzlebox-")).count()
+    };
+    let every = CardQuery { every_set: Some(true), with_tokens: Some(true), ..CardQuery::default() };
+    assert_eq!(of_set(&CardQuery::default()), 0);
+    assert_eq!(of_set(&every), 0);
+    let named: CardQuery =
+        serde_json::from_value(serde_json::json!({ "set": "Puzzle Box" })).expect("a query");
+    let held = CATALOG.values().filter(|def| def.set == SetName::PuzzleBox).count();
+    assert!(held > 0);
+    assert_eq!(of_set(&named), held);
+    let one: CardQuery =
+        serde_json::from_value(serde_json::json!({ "defId": ["puzzlebox-001"] })).expect("a query");
+    assert_eq!(of_set(&one), 1);
+    let puzzle_box = CATALOG.values().filter(|def| def.set == SetName::PuzzleBox);
+    assert!(puzzle_box.clone().all(|def| !jackioh_engine::catalog::deckable(def)), "no deck may hold one");
 }
 
 #[test]

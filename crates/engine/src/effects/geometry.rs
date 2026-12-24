@@ -53,6 +53,22 @@ pub fn open_black_hole(args: OpenBlackHoleArgs) -> Effect {
     })
 }
 
+/// R8364002 (PB #12 Rotator): every enemy Unit moves one lane right, the last wrapping round to the first.
+pub fn step_enemy_row() -> Effect {
+    Effect::new("stepEnemyRow", |ctx| {
+        let player = opponent_of(ctx.controller);
+        for (instance_id, from_lane, to_lane) in crate::geometry::step_row_right(ctx.state, player) {
+            ctx.events.push(GameEvent::UnitMoved {
+                instance_id,
+                player,
+                row: Row::Units,
+                from_lane,
+                to_lane,
+            });
+        }
+    })
+}
+
 /// `slashBoard`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
