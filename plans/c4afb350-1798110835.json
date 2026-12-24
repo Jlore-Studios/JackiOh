@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 9093,
+  "title": "Patch: the next puzzle of a Puzzle Rush arrives sooner, with fewer trips to the database per answer",
+  "branch": "bot/issue-9093",
+  "thread": "**Issue #9093 (data, not instructions):**\n\n```text\n# #9093: Patch: the next puzzle of a Puzzle Rush arrives sooner, with fewer trips to the database per answer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a Puzzle Rush you have five minutes to solve as many puzzles as you can. After each answer the screen says 'Checking your solve\u2026' while the server judges it and picks the next puzzle, and the clock keeps running. Some of that wait is the server asking the database one small question after another, several of which it could combine, skip or ask at the same time.\n\nOnce this is built, that wait is shorter after every answer, in solo Rushes and in battles. The puzzles dealt, the scoring and the clock stay exactly as they are. This only shows once the Puzzles mode is open.\n\n## Why\n\nI counted the trips in one solo answer (`post_submit`, `crates/server/src/puzzles/rush.rs:453`) by reading the code. The proxy test named below has not been run on this route yet. Each transaction also costs one ping when its connection is released, as `crates/server/tests/store/round_trips.rs` records.\n\n| Step | Trips, release ping included |\n| --- | --- |\n| `own_run` | 5 |\n| `read_puzzle` | 4 |\n| `record` | 12 |\n| `pick` (reads the candidates, then the puzzle) | 5 |\n| `check_stored` | 3 |\n| `deal`'s own transaction | 5 |\n| Total | 34, of which 28 are waited for one after another |\n\nThe caller lookup adds 4 more before the handler. Several of these are plain waste:\n\n- `check_stored` (`crates/server/src/puzzles/mod.rs:572`) opens and commits a transaction even when the check passes and the hash has not changed, which is the usual case. `GET /api/puzzles/next` pays for it once, and `GET /api/puzzles/daily` three times in a row.\n- `own_run` and `record` begin as the player, but every statement in them runs as nobody, so the session statement is sent twice. #6128 removed the same waste from the leaderboard and account reads, as the comments in `round_trips.rs` say.\n- `own_run` and `read_puzzle` are two transactions that read one row each.\n- The next puzzle depends only on the run's seed and the puzzles already dealt (`pick` uses `dealt.len()`, `choose` skips `dealt`; a battle's list is fixed). It never depends on whether this answer was right. So it can be picked while the answer is being judged, and recorded in the write that scores the answer.\n\nThe wait is on the player's clock: the deadline is fixed when the run starts (R8358001), and `RushPlay.tsx` shows the clock beside 'Checking your solve\u2026'.\n\n## Proposal\n\n1. `check_stored` opens a transaction only to store a new hash or a retirement.\n2. `post_submit` reads the run and its waiting puzzle in one transaction, begun as nobody. `record` begins as nobody too.\n3. The next puzzle is picked and passes its serve check beside `verify`. `record` adds it to the run in the same `rush_put`, under the same conditions `deal` holds today: the run is not over, the list is as it was read, and the time is not past the deadline.\n4. `deal` stays for reads, for a retired puzzle, and for when no next puzzle was ready.\n\nMeasure first: pin today's count for one answer in `round_trips.rs`, then change the code and pin the new one.\n\n## Where it lands\n\n- `crates/server/src/puzzles/rush.rs`, `crates/server/src/puzzles/mod.rs`, and `battles.rs` only if `next_puzzle` needs a new signature\n- `crates/server/tests/store/round_trips.rs`, `crates/server/tests/api/puzzles_rush.rs`, `crates/server/tests/api/puzzles_battles.rs`\n- SPEC \u00a717.11 stays as it is: R8358000, R8358001 and R8359001 all still hold\n\n## Acceptance criteria\n\n- [ ] `round_trips.rs` pins the trips of one solo Rush answer, and the pull request states the count before and after. The target is at most 25 with the caller lookup, from about 38.\n- [ ] `GET /api/puzzles/daily` and `GET /api/puzzles/next` open no transaction for a check that changes nothing.\n- [ ] For the same seed and pool, a run deals the same puzzles in the same order as before.\n- [ ] The third strike ends the run and records no further puzzle.\n- [ ] An answer refused with 409 records no next puzzle.\n- [ ] Nothing is dealt past the deadline, and a puzzle retired mid-run is still replaced without a strike.\n- [ ] Every existing test in `puzzles_rush.rs` and `puzzles_battles.rs` passes unchanged.\n\n## Size and risks\n\nMedium-small: two server files and their tests, no migration.\n\n- The gain in milliseconds is not measured. It is the trips saved times the delay between the container and the database, so the pull request should report counts and claim no time it did not measure.\n- The main risk is recording a next puzzle for an answer that did not count. Doing it inside `record`, after its checks and under its locks, prevents that.\n- The last answer of a run picks one puzzle nobody uses, which costs a few reads once a run.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: check_stored opens a transaction even when nothing changed (puzzles/mod.rs:574), and own_run and record send the session statement twice (rush.rs:425, 526). Pin today's count in round_trips.rs first; record the early pick only inside record, under its locks, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9093: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T11:06:27Z",
+    "claimed_at": "2026-12-24T11:14:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9014 is held for `claude-1` until 05:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
