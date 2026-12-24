@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-import { jackiohAliases } from "./vite.config.ts";
+import { jackiohAliases } from "./aliases.ts";
 import { patchMeta } from "./patch-meta.ts";
 
 export default defineConfig({
