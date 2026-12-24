@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9057,
+  "title": "Patch: dates read the same everywhere in English: Dec 24, 2026, never 2026-12-24 and never with seconds",
+  "branch": "bot/issue-9057",
+  "thread": "**Issue #9057 (data, not instructions):**\n\n```text\n# #9057: Patch: dates read the same everywhere in English: Dec 24, 2026, never 2026-12-24 and never with seconds\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game writes dates in three different ways in English. Patch notes, a card's history, the daily Assault and the legal pages say 2026-12-24. Match history, replays and chat say Dec 24, 2026, 5:33 PM. Two places print a clock down to the second: you can change your username again on 12/24/2026, 5:33:10 PM. Chinese readers already get a properly written date on the same pages. Once built, an English reader sees one style everywhere: Dec 24, 2026 for a day, and the same with hours and minutes for a moment.\n\n## Why\n\n- `formatDay` (`apps/web/src/i18n/i18n.ts`) returns the raw ISO text when a language sets no `day` format. Only `zh-CN` sets one, so English, the default language, always falls through. This dates from #736, which added Chinese and left English as it was; no ruling asks for it.\n- Where a player meets it: `patches/PatchNotes.tsx:369` and `:404`, `patches/CardHistory.tsx:28`, `assault/day/DayScreen.tsx:85` and `:195`, `routes/terms.tsx:39`, `routes/privacy.tsx:40`, `routes/copyright.tsx:37`, and the Puzzles daily screen.\n- `stats/HallPanel.tsx:67` prints the server's ISO date without `formatDay` at all, so the Hall of Fame shows 2026-09-18 in Chinese too.\n- Two callers pass `formatDateTime` no options, which means date, hours, minutes and seconds: `auth/UsernameField.tsx:33` and `daily/DailyBoard.tsx:85`. The other screens that show a moment pass medium date and short time (`routes/account.tsx:651`, `routes/replays.tsx:404`, `together/TogetherPanels.tsx:40`, `bots/BotsPage.tsx:113`, `deckbuilder/DeckHistory.tsx:60`).\n- Checked with `Intl.DateTimeFormat`: medium gives Dec 24, 2026 for en-US, 24 Dec 2026 for en-GB and 2026\u5e7412\u670824\u65e5 for zh-CN, which is what Chinese shows today.\n\n## Proposal\n\n- `formatDay` writes an English day at medium length in the browser's own region, through `formatTag()` as `formatDateTime` already does, and still in UTC so the day never shifts. Text that is not a date still comes back unchanged.\n- The Hall of Fame's versions line reads its two dates through `formatDay`.\n- The two callers that print seconds pass the same medium date and short time as the others.\n- The `dateTime` attributes keep the ISO value.\n\n## Where it lands\n\n- `apps/web/src/i18n/i18n.ts`, `stats/HallPanel.tsx`, `auth/UsernameField.tsx`, `daily/DailyBoard.tsx`.\n- Tests that pin the old text: `i18n/i18n.test.ts` (three lines and one formatter count), `stats/hallOfFame.test.tsx:211`, `assault/day/DayScreen.test.tsx:242`, `routes/privacy.test.tsx` (three lines), `daily/DailyBoard.test.tsx:871`.\n- `apps/web/WRITING.md` gains one line on dates.\n\n## Acceptance criteria\n\n- [ ] In English, `formatDay` of 2026-10-10 gives the browser's medium date, in UTC whatever the reader's time zone.\n- [ ] Chinese output is unchanged on every screen that already used `formatDay`.\n- [ ] The Hall of Fame's dates are written out in both languages.\n- [ ] The username sentence and an expired daily game's Ended line show no seconds.\n- [ ] Formatters are still built once per language and shape, as R711000's test holds.\n\n## Size and risks\n\nSmall: four source files and five test files, with no new test file and no new check. The new text is about two characters longer than the ISO date, and the lines it sits in are not fixed-width. #9054 is open on one standard for text; if it already rewrites these dates, build only what it leaves.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: formatDay returns raw ISO in English (i18n.ts:578), HallPanel.tsx:67 skips it, and UsernameField.tsx:33 and DailyBoard.tsx:85 print seconds; no ruling asks for it. CardHistory.test.tsx:83 and PatchNotes.test.tsx:154 pin ISO too. Check #9054 first and build only what it leaves, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9057: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T06:20:13Z",
+    "claimed_at": "2026-12-24T06:22:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
