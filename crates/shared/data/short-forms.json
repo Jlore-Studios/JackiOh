@@ -294,7 +294,10 @@
       "radiant": "clamp"
     },
     "stinkyscape-121": {
-      "radiant": "clamp"
+      "radiant": "clamp",
+      "base": {
+        "en": "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost})."
+      }
     },
     "stinkyscape-147": {
       "radiant": {
@@ -438,10 +441,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, the first 3 at (3), (2), (1) less. Launch the weakest now and each turn start."
+        "en": "Exile all your cards. Summon {starships|random Terminus Starship|random Terminus Starships}, the first 3 holding (3), (2), (1) less. Launch the weakest now and each turn start."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, the first 3 at (3), (2), (1) less. Launch the weakest now and each turn end."
+        "en": "Exile all your cards and the enemy board. Summon {starships|random Terminus Starship|random Terminus Starships}, 3 holding (3), (2), (1) less. Launch the weakest now and each turn end."
       }
     },
     "stinkyscapeplus-098": {
@@ -769,7 +772,7 @@
         "zh": "飞行\n维奥拉的门徒：加入维奥拉和一张和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为(0)。"
       },
       "radiant": {
-        "en": "Flying\nDisciple of Viola: Add a Radiant Viola and Harmony or Discord Note; she starts with it. If Mighty, instead add {notes} of each, one Radiant, at (0).",
+        "en": "Flying\nDisciple of Viola: Add a Radiant Viola and Harmony or Discord Note; she has it. If Mighty, instead add {notes} of each, one Radiant, at (0).",
         "zh": "飞行\n维奥拉的门徒：加入光辉维奥拉和光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为(0)。"
       }
     },
@@ -824,10 +827,10 @@
     },
     "vainglorious-185": {
       "base": {
-        "en": "Flexible\nAura: Units Armor +{armor}; this is Indestructible with a friend in its lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A random Minion."
+        "en": "Flexible\nAura: Units Armor +{armor}. With a lane friend, Indestructible.\nAura: 3+ Armories: hero immune to damage.\nDeath: A random Minion."
       },
       "radiant": {
-        "en": "Flexible\nAura: Units Armor +{armor}; this is Indestructible with a friend in its lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
+        "en": "Flexible\nAura: Units Armor +{armor}. With a lane friend, Indestructible.\nAura: 3+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
       }
     },
     "vainglorious-189": {
@@ -848,10 +851,10 @@
     },
     "vainglorious-191": {
       "base": {
-        "en": "Can't attack\nCry: Infuse none, 50% or all of your Health, lost on Death: up to 8/20, Armor 7, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
+        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 8/20, Armor 7, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
       },
       "radiant": {
-        "en": "Can't attack\nCry: Infuse none, 50% or all of your Health, lost on Death: up to 16/40, Armor 14, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 16/40, Armor 14, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
       }
     },
     "vainglorious-192": {
@@ -970,6 +973,14 @@
       "radiant": {
         "en": "Immune to Spells\nStart of turn: Get two random Radiant Infinite Assault cards, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
       }
+    },
+    "classic-020": {
+      "base": {
+        "en": "Overload ({overload})\nActivate: Choose: {damage} Pierce damage; opponent discards {discards|random card|random cards}; or a Unit is destroyed at your next turn's start."
+      },
+      "radiant": {
+        "en": "Overload ({overload})\nActivate: Choose: {damage} Pierce damage; opponent discards {discards|random card|random cards}; or enemy Units are destroyed at your next turn's start."
+      }
     }
   },
   "long": [
@@ -998,6 +1009,7 @@
     "traininggrounds-039 base",
     "traininggrounds-039 radiant",
     "stinkyscapeplus-061-1 radiant",
+    "stinkyscapeplus-080 radiant",
     "stinkyscapeplus-142 base",
     "stinkyscapeplus-142 radiant",
     "felinorsvshumans-100 base",
@@ -1012,7 +1024,6 @@
     "vainglorious-097 radiant",
     "vainglorious-123 radiant",
     "vainglorious-124 radiant",
-    "vainglorious-185 base",
     "vainglorious-185 radiant",
     "vainglorious-190 base",
     "vainglorious-190 radiant",

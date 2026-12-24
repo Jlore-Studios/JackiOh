@@ -164,7 +164,6 @@ pub fn thaw_at_cleanup(sink: &mut EngineSink<'_>, player: PlayerId) {
         .filter(|unit| !crate::slumber::is_slumbering(unit))
         .map(|unit| unit.id.clone())
         .chain(
-            // R9131001: then the backrow's own.
             crate::zones::slots_of(player, Row::Backrow)
                 .into_iter()
                 .filter_map(|slot| crate::zones::card_at(sink.state, slot))

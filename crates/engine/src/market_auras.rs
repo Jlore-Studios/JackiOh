@@ -187,7 +187,6 @@ impl CreditsTo {
 /// Credits from this card"), rounded down as R7769000's bonus is.
 pub const OWN_CREDIT_BONUS_KEY: &str = "creditBonus";
 
-/// `amount` raised by the card's own bonus when `player` is its controller; `bonus` is 0 for none.
 fn own_bonus(ctx: &crate::script::EffectContext<'_>, player: PlayerId, amount: i32, bonus: i32) -> i32 {
     if bonus == 0 || player != ctx.controller {
         return amount;
@@ -221,7 +220,7 @@ pub fn credits_at_turn_start(amount: i32, key: &'static str, to: CreditsTo) -> T
     credits_at_turn_start_with_bonus(amount, key, to, 0)
 }
 
-/// `credits_at_turn_start` with R9131003's `bonus` percent for the card's controller.
+/// R9131003.
 pub fn credits_at_turn_start_with_bonus(
     amount: i32,
     key: &'static str,
@@ -286,7 +285,7 @@ pub fn credits_per_enemy_death(amount: i32, key: &'static str, to: CreditsTo) ->
     credits_per_enemy_death_with_bonus(amount, key, to, 0)
 }
 
-/// `credits_per_enemy_death` with R9131003's `bonus` percent for the card's controller.
+/// R9131003.
 pub fn credits_per_enemy_death_with_bonus(
     amount: i32,
     key: &'static str,

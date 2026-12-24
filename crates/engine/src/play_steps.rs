@@ -938,7 +938,7 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if crate::heroic::mighty_discards_hand(sink.state, &card) {
         crate::heroic::pay_mighty_discard(sink, run.player, &play_uses(&card, &run.targets));
     }
-    // R9131002: a Mighty premium of the whole deck.
+    // R9131002
     if crate::heroic::mighty_discards_deck(sink.state, &card) {
         let pile = sink.state.players[run.player].library.clone();
         crate::effects::library::discard_from_library(sink, pile);

@@ -547,7 +547,6 @@ mod r9131001_a_frozen_backrow_card_neither_activates_nor_reveals {
     use crate::rules::fixtures::combat::plain;
     use crate::rules::fixtures::freeze::{breeze, hush, ice_trap, lamp, register_freeze_fixtures, rime};
 
-    /// p1's turn 9: its lamp stands across from p2's lamp and face-down trap.
     fn board(spell: &CardDef) -> Scenario {
         register_freeze_fixtures();
         let library = [&plain.id, &plain.id, &plain.id, &plain.id];

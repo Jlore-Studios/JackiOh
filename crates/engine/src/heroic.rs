@@ -374,7 +374,7 @@ pub fn mighty_discards_hand(state: &GameState, card: &CardInstance) -> bool {
         && mighty_terms(state, card).and_then(|terms| terms.discard_hand) == Some(true)
 }
 
-/// R9131002: whether a Mighty-stamped card's play discards its player's deck.
+/// R9131002
 pub fn mighty_discards_deck(state: &GameState, card: &CardInstance) -> bool {
     card.embiggened == Some(true)
         && mighty_terms(state, card).and_then(|terms| terms.discard_deck) == Some(true)

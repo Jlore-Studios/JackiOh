@@ -237,7 +237,7 @@ fn interceptors(backrow: i32) -> Effect {
     })
 }
 
-/// R9131006: `CHAOS_SCAPE_STACKED_INTERCEPTORS` in all, the unit zones first.
+/// R9131006
 pub fn scape_interceptors() -> Effect {
     interceptors(CHAOS_SCAPE_STACKED_INTERCEPTORS - UNIT_ZONES)
 }

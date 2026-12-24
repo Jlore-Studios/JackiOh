@@ -70,12 +70,9 @@ pub static warded: LazyLock<CardDef> =
 
 /// Spell: "Freeze every backrow card", either side's, as VG #115 Scout Mine does (R9131001).
 pub static rime: LazyLock<CardDef> = LazyLock::new(|| def(11752, "rime", "Spell", json!([])));
-/// `rime` through a Freeze that names no backrow, so it passes each by.
 pub static breeze: LazyLock<CardDef> = LazyLock::new(|| def(11753, "breeze", "Spell", json!([])));
-/// Field Spell: "Activate: draw a card".
 pub static lamp: LazyLock<CardDef> = LazyLock::new(|| def(11754, "lamp", "Field Spell", json!([])));
 
-/// Freezes each card on top of a backrow pile, `backrow` as `FreezeArgs` has it.
 fn freeze_backrows(backrow: Option<bool>) -> Script {
     Script {
         cry: Some(hook(move |ctx| {

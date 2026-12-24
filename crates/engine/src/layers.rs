@@ -919,7 +919,6 @@ pub fn immutable_by(state: &GameState, instance: &CardInstance, keywords: &[Keyw
     })
 }
 
-/// `immutable_by`'s test; `innate` is read only for an Indestructible card.
 fn immutable_with(keywords: &[Keyword], innate: impl FnOnce() -> bool) -> bool {
     has_keyword(keywords, KeywordKind::Immutable)
         || (has_keyword(keywords, KeywordKind::Indestructible) && innate())
