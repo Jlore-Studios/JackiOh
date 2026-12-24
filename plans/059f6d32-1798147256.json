@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9183,
+  "title": "Patch: the engine stops re-judging a hand for a Scout when every card it could reveal is already face-up",
+  "branch": "bot/issue-9183",
+  "thread": "**Issue #9183 (data, not instructions):**\n\n```text\n# #9183: Patch: the engine stops re-judging a hand for a Scout when every card it could reveal is already face-up\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nScout Trap and Scout Mine sit face-down and show you your opponent's best card. To find it, the game tries out every card the opponent could play, on copies of the board, after every single action. It does this even when all of those cards have already been shown to you and there is nothing left to reveal.\n\nOnce this is built, the game checks first whether anything could still be revealed, and skips the work when nothing can. What each player sees stays exactly the same. Test games with a Scout on the table finish sooner, and every simulated move the practice AI makes while a Scout is set becomes cheaper on average.\n\n## Why\n\n- `reduce` calls `pareto::reveal_scouted` after every action (`crates/engine/src/reduce.rs:871`). With a Scout set, that scores each playable card with up to `SCORER_DRY_RUN_PLAYS = 8` trial plays, each on a clone of the state (`subsystems/scorer.rs`, `trial_plays`).\n- All it does with the answer is call `note_seen`, which ignores a card already marked (`crates/engine/src/revealed_hand.rs:54`). When every playable hand card is marked, the whole judging has no effect.\n- These are among the slowest games the fuzz plays. In a profile of a CI-style build, plain seed 14 spent 63% of its time here and handicapped seed 28 spent 50%.\n- **I tried the skip in a scratch copy.** It applied to 226 of 463 judgings in seed 14 and 240 of 434 in seed 28. With each skipped judging run anyway and asserted, no reveal would have been lost in either game.\n\n| Game | Before | With the skip |\n|---|---|---|\n| Handicapped seed 28 | 28.9 s | 22.7 s |\n| Plain seed 14 | 9.2 s | 7.9 s |\n| Handicapped seed 116 | 8.9 s | 8.2 s |\n| Plain seed 142 | 6.4 s | 6.4 s |\n\n- Over a whole wave the gain is modest. Scout reveals were 3.2% of the plain wave and 5.7% of the handicapped one on seeds 101 to 145, so expect roughly half of that.\n- The practice AI pays for the same judging in each step it simulates. R8000001 records one Easy practice game taking 274 to 307 s because of it, and answered by charging the AI's search for each judged card, not by making the judging cheaper. I did not measure the AI with the skip.\n\n## Proposal\n\nIn `reveal_scouted`, before `scouted_ids`:\n\n- Skip a player whose opponent has no Scout set, as now.\n- Skip when every card in the hand is already marked seen.\n- Otherwise list the plays on the state the judge would use (the opponent's own turn, or R8566011's stand-in for it), and skip when each hand card among them is already marked.\n- If some playable card is still unseen, judge every playable card exactly as today: an unseen card's verdict depends on the others' scores.\n\nLeave `scouted_ids`, `optimal_play_ids` and `judge_play` as they are, since tests and the Pareto hint read them. Leave the AI's `judged_card_nodes` charge alone too: changing it changes how the AI plays, which is separate work. Where it is easy, pass the listed plays on so they are not listed twice.\n\n## Where it lands\n\n- `crates/engine/src/subsystems/pareto.rs`\n- An engine rule test beside the existing ones in `crates/engine/tests/rules/pareto.rs`\n- R7774010 and R8566011 state what is revealed and do not change, so no new ruling is needed.\n\n## Acceptance criteria\n\n- [ ] A test plays a game with a Scout set and holds, after every action, the revealed cards equal to what a full judging gives, on both players' turns.\n- [ ] A test covers a hand where one playable card is still unseen: it is judged, and revealed when it is the best.\n- [ ] A test covers a newly drawn card, and a card that left the hand and came back: both can be revealed again.\n- [ ] The Scout Trap, Scout Mine and Pareto Optimality tests and the golden replays pass unchanged, with no fixture re-recorded.\n- [ ] The report gives processor time before and after for handicapped seed 28 and plain seed 14, and `fuzz --json` over a range of seeds matches but for clock readings.\n\n## Size and risks\n\nSmall: one function and its tests.\n\n- The part to keep right is the condition: skip only when no playable hand card is unseen. A looser one would hide a reveal the player is owed.\n- When the skip does not apply, listing the plays costs a little extra. In the four games above that never outweighed the gain.\n- #9147 (open) makes the engine's copies and look-ups cheaper. This removes whole judgings instead, so the two add up, but measure on top of it if it has landed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: reduce.rs:871 judges every playable card after each action, and note_seen (revealed_hand.rs:54) only adds unmarked ids, so all-seen judging does nothing. Skip only when no playable hand card is unseen; leave the AI's judged_card_nodes charge alone; measure on #9147 if landed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9183: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T21:17:22Z",
+    "claimed_at": "2026-12-24T21:21:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
