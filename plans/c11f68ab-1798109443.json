@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 9089,
+  "title": "Patch: the AI deals itself again the cards still banned over one slow decision, or as never played under a rule since replaced",
+  "branch": "bot/issue-9089",
+  "thread": "**Issue #9089 (data, not instructions):**\n\n```text\n# #9089: Patch: the AI deals itself again the cards still banned over one slow decision, or as never played under a rule since replaced\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI keeps a list of cards it never puts in its own decks, because an automatic test once found it slow or helpless with them. Sixteen cards are still on that list. Seven were flagged after one or two decisions took too long, and the AI has been made faster since. Eight more were banned because the AI never played them in a small batch of games; the project later decided that such a small batch proves nothing when the AI also seldom plays the card's other version, but those bans were never judged again. This runs the test again on all sixteen, so practice opponents get back every card that passes. Players would meet a wider range of cards in the AI's decks.\n\n## Why\n\n- `SHADOW_BAN` (`crates/ai/src/shadow_ban.rs:76`) holds 16 rows: 6 for `timeout` alone, 9 for `neverPlayed` alone, and FvH #173 for both.\n- **The never-played rows predate the rule in force.** R8416000 (merged 2026-12-20) bans a never-played face only when no play was unlikely, odds at or below 0.05, at the rate its other face was played (`crates/ai/src/sweep.rs:1313`). These rows come from the 2026-12-15 and 2026-12-19 reports, and the ruling left the bans standing until the next sweep of record. No later record swept these cards. Working the rule out from those reports' own pass-2 rows:\n\n| Card | Banned face | Playable turns, no play | Other face | Odds of no play |\n|---|---|---|---|---|\n| M #26 | Hard, Radiant | 22 | 13 of 441 | 0.52 |\n| M #48 | Hard, Radiant | 30 | 29 of 770 | 0.32 |\n| S #4 | Hard, Radiant | 36 | 21 of 545 | 0.24 |\n| S+ #52 | Hard, Radiant | 26 | 2 of 389 | 0.87 |\n| S+ #53 | Hard, Radiant | 8 | 12 of 231 | 0.65 |\n| S+ #69 | Hard, Radiant | 45 | 37 of 859 | 0.14 |\n| S+ #81 | Hard, Radiant | 35 | 9 of 1006 | 0.73 |\n| S+ #89 | Easy, Radiant | 20 | 23 of 362 | 0.27 |\n\n  All eight are above 0.05, so today's rule would watch them, not ban them. FvH #173's never-played half reads 0.42 (1 play of 45 on its Radiant face). The ninth, S++ #41, stays banned under the rule: its other face was never playable.\n- **The slow rows predate the speed-ups** (#8976 among them). I built `main` at 7b5492f and replayed the first failing game of each of the seven from the 2026-12-15 report with the sweep's replay command. All seven finished in 5 to 19 seconds with 0 errors, 0 timeouts and 0 raw timeouts. The tool warns that a later tree deals and plays those seeds differently, so this is encouraging and not proof; a sweep of record is what settles it.\n- Precedent: R8001000, R8927000 and R9018000 each lifted bans this way, by a sweep of record. This covers every ban left, so it need not be offered again.\n\n## Proposal\n\n1. Run a sweep of record (both passes, both faces, Easy and Hard) over the 16 ids on the tree as it stands, and file the report under `training/history/`.\n2. Let `cargo jackioh sweep --write` rewrite the tables. Edit nothing by hand and use no `SHADOW_UNBANNED` entry, which R8001000 rejects.\n3. If the run's time does not cover all 16, sweep in this order and name the rest: the eight in the table, FvH #173, then the slow six (FvH #34, #114, #115, #183, M+ #22, S #22), then S++ #41.\n4. Update the generation file's `shadowBan` and the practice-claim fixture as #9041 did, and write the ruling with a before and after table.\n\n## Where it lands\n\n- `training/history/sweep-<date>.md` (new), `crates/ai/src/shadow_ban.rs` (written by the tool), `crates/ai/generation.json`, `crates/server/tests/fixtures/practice-claim.json`\n- `crates/ai/tests/ai/shadow_ban.rs`, a ruling note, its pending paragraph, and an amendment line in R8416000\n- SPEC \u00a79.9 (R186, R390, R1675000, R8416000)\n\n## Acceptance criteria\n\n- [ ] A report of record covers the cards swept, on both faces and at both tiers, and says how it ran.\n- [ ] `cargo jackioh sweep --check` passes: the tables are exactly what the reports give.\n- [ ] The ruling lists each card's verdict before and after, a card banned again included.\n- [ ] A test named after the ruling pins the verdicts of the cards swept.\n- [ ] No AI weight, hold, search constant or sweep threshold changes.\n\n## Size and risks\n\nSmall in code, mostly machine time. The 2026-12-24 record took about 75 minutes for 7 cards on 4 cores, so 16 would take roughly three hours; two records, as R8927000 and R9018000 did it, is fine. The main risk is that a card is flagged again: then its ban stands on fresh evidence, which is also a result. Decks dealt from the live table change, so seeded fixtures that read it move, as they did in #9041.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: 16 rows at crates/ai/src/shadow_ban.rs:76, and the eight never-played odds recompute to 0.14-0.87, above R8416000's 0.05, with no later sweep of these cards. Sweep in the order given, split the record if time runs short, and let a card flagged again stay banned, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9089: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T10:49:57Z",
+    "claimed_at": "2026-12-24T10:51:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9089 needs a plan",
+    "#9090 needs a plan",
+    "#9091 needs a plan",
+    "#9014 is held for `claude-1` until 05:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
