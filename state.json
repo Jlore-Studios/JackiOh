@@ -37138,20 +37138,23 @@
         "built_by": "claude-8",
         "carried": {
           "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "72b2c1cfdbffd289eff860f1be8a6ed62064caa5",
-          "main": "83916bc775135ab32cd5e884e3e16ced24f9e968"
+          "conflicts": [
+            "apps/web/src/routes/replays.test.tsx",
+            "spec/rulings/R3733000.md"
+          ],
+          "from": "816896db5cb47a87036ba4c90baf25f75cf1d654",
+          "main": "02eb5c6bd71c8277e3500f5d7899017a458ec474"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "51564691436",
+            "run": "51589803244",
             "tier": "strong"
           }
         ],
-        "sha": "816896db5cb47a87036ba4c90baf25f75cf1d654",
+        "sha": "ed24837d13c4b4d1e4101c91bcfe26580981df33",
         "tiers": {
           "claude": "strong"
         }
