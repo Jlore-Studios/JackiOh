@@ -39135,13 +39135,16 @@
           9117
         ],
         "ends": "2026-12-24T16:20:14Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T16:23:37Z",
         "paths": [
           "crates/cards/src/history.rs",
           "crates/cards/catalog.json",
           "spec/08-catalog/8.11-training-grounds.md",
           "crates/cards/patches/pending/<slug>.json"
         ],
-        "since": "2026-12-24T14:20:14Z"
+        "since": "2026-12-24T14:20:14Z",
+        "why": "it waited 120 minutes behind #9011, #9012, #9065, #9067, #9117, #9141 and #9142, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
