@@ -61260,24 +61260,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9018": {
-        "at": "2026-12-24T01:22:43Z",
-        "why": "Confirmed: shadow_ban.rs:108-160 still holds the seven `error:` bans, all from the `ai:hidden` panic R7985001 fixed. R8927000 lists them as not reached, and no report after 2026-12-19 sweeps one. Split the run if time is short; report each card not reached."
-      },
-      "9019": {
-        "at": "2026-12-24T01:22:46Z",
-        "why": "Confirmed: upkeep_crystals (evaluate.rs:1900) returns 0 with no upkeep held, so stolen, raised or lost max mana is unpriced. R7999000 only scopes that out. Keep the weight low and measure it. Read no handicap (R180); a victim at its cap regrows by its next refresh, so it loses almost nothing."
-      },
-      "9020": {
-        "at": "2026-12-24T01:22:49Z",
-        "why": "Confirmed: evaluate.rs:2276 adds a flat 3.0 per held effect, while R7319000 already counts Field Spells over the turns left. Hard already casts VG #139 on an open turn (vg_k.rs:256), so first find a scene that fails on main, such as beside a rival play. Keep one firing at 1.5."
-      },
-      "9021": {
-        "at": "2026-12-24T01:22:52Z",
-        "why": "Confirmed: lasting_mods_worth (evaluate.rs:1865) sends PlayWatch to 0, and sweeps show Hard at -1.2 to -1.8 for S+ #133. The watch never names the last rung (c133:50), so one card listed still means one to come: tell Songbird apart by its maker, not the count. Own side only."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-23T04:23:18Z",
       "2026-12-23T04:23:18Z",
@@ -61327,7 +61310,11 @@
       "2026-12-23T20:22:38Z",
       "2026-12-23T20:22:38Z",
       "2026-12-23T20:22:38Z",
-      "2026-12-23T20:22:38Z"
+      "2026-12-23T20:22:38Z",
+      "2026-12-24T01:22:55Z",
+      "2026-12-24T01:22:55Z",
+      "2026-12-24T01:22:55Z",
+      "2026-12-24T01:22:55Z"
     ],
     "decided": [
       {
