@@ -68026,6 +68026,10 @@
       "9185": {
         "at": "2026-12-24T21:42:57Z",
         "why": "Confirmed on main: decide.rs:667 counts every X, mode and target, and pricing's caps (220 nodes) pass the 150 floor (config.rs:542), so the beam can get none and the AI passes (sweep-2026-12-24-2.md:859). Build the pricing cap first; time the wider width rule and keep only X if too slow."
+      },
+      "9186": {
+        "at": "2026-12-24T21:43:00Z",
+        "why": "R9089000 leaves exactly these nine for a later sweep of record; all are still in SHADOW_BAN and none was swept since 2026-12-19, before the #8787 and #8928 speed-ups. Take every verdict as it falls, and sweep after suggestion 1 if that lands first."
       }
     },
     "auto_approved": [
