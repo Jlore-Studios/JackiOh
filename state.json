@@ -67704,6 +67704,10 @@
       "9176": {
         "at": "2026-12-24T20:54:46Z",
         "why": "DailyFields.tsx:93 reads the remembered pick but no daily path saves one, and LobbyScreen.tsx:712-714 starts a duel on the first deck. The 'a duel's is not' comment gives no reason and no ruling decides it. Reuse challengeChoice.ts and its key; leave co-op and 2v2 alone."
+      },
+      "9177": {
+        "at": "2026-12-24T20:54:49Z",
+        "why": "R1581000 rules this for every menu, yet DailyRoute.tsx:273, the Assault, StartScreen.tsx:427 and the Puzzles roots lack one-screen and spec 46 visits none. Watch dungeon.css:256, whose card browser assumes the page scrolls. Skip any screen #9077 covers; one visit each in the daily spec."
       }
     },
     "auto_approved": [
