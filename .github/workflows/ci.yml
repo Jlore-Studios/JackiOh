@@ -465,7 +465,8 @@ jobs:
   # tests and uploads the binaries (#6040: before, every job compiled its group again, 96 of 151
   # runner-minutes); each `rust (test …)` job downloads its build's and runs its groups, or one
   # shard of a group of scripts/ci-shards.toml's count, compiling nothing
-  # (.github/ci/rust_tests.py). Both files can grow with no edit under .github/, so the night bot
+  # (.github/ci/rust_tests.py). A build with `run = true` runs its groups in its own job (#8349).
+  # Both files can grow with no edit under .github/, so the night bot
   # splits a slow group on its own: a new `rules_<n>` binary, or a higher count.
   # Each group runs only when scripts/ci-scope.sh's `rust_<scope>` line says a crate it tests, a
   # crate those build on, or a file its tests read changed (the crate graph, which acceptance.rs
@@ -494,7 +495,7 @@ jobs:
       # A part whose own line is `false` is not compiled (rust_tests.py reads SCOPES): the build is
       # here because another of its groups runs.
       - id: build
-        name: cargo test --no-run, the doc tests and the binaries check
+        name: cargo test --no-run, the doc tests and the binaries check, and the tests this build runs itself
         env:
           PARTS: ${{ toJSON(matrix.parts) }}
           SCOPES: ${{ toJSON(needs.changes.outputs) }}
@@ -554,6 +555,7 @@ jobs:
       # paths from compile time, and rust_tests.py refuses any other root.
       - name: the build's test binaries, where it compiled them
         run: zstd -dc "$RUNNER_TEMP/rust-tests.tar.zst" | tar -xf -
+      # And that they left the web's generated types and constants as committed (V20).
       - name: the tests
         env:
           PARTS: ${{ toJSON(matrix.parts) }}
@@ -567,15 +569,6 @@ jobs:
         uses: ./.github/actions/failures
         with:
           job: rust (test ${{ matrix.group }})
-      - name: the web's generated types and constants are what the Rust exports (V20)
-        run: |
-          changed=$(git status --porcelain -- apps/web/src/wire)
-          if [ -n "$changed" ]; then
-            echo "::error::apps/web/src/wire/ differs from what the Rust generates. Regenerate it with \`cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts\` and commit the result."
-            echo "$changed"
-            git --no-pager diff --stat -- apps/web/src/wire
-            exit 1
-          fi
 
   # The release binaries, built once for the run, each in a job of its own and side by side
   # (#2540): `jackioh` (the CLI the checks and the classifier run, and e2e spec 01's and 13's replay
@@ -1709,12 +1702,13 @@ jobs:
 
   # A pull request's component specs (#6013): those it edits and those e2e/scripts/spec-map.json lists for
   # a folder it changes, lightest first within shard-specs.mjs's COMPONENT_CHANGED_BUDGET_S, in one job.
-  # With none (a push, a merge queue's commit, or a change no spec's list names) it plays nothing and
-  # passes; super.yml plays every component spec daily.
+  # With none it plays nothing and passes; super.yml plays every component spec daily. On a pull request
+  # alone: the diff is its merge commit's, and in the merge queue, whose commits are squashes, the job took
+  # a runner in every build to find it had none (#8349).
   e2e-component-changed:
     name: e2e component (changed)
     needs: [changes, web-build]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.e2e == 'true' && inputs.e2e != 'all' }}
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.e2e == 'true' && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -1868,13 +1862,14 @@ jobs:
           test "$SHARDS" = success
           # The specs a pull request adds run three times there, on `e2e_new` (#6014): a skip passes
           # only for a line that is exactly `false`.
+          # So do the component specs its change reaches (#6013), picked from its diff, which no
+          # other event has (#8349).
           if [ "$EVENT" = pull_request ]; then
             if [ "$NEW_SCOPE" = false ]; then test "$NEW" = skipped; else test "$NEW" = success; fi
+            test "$CHANGED" = success
           fi
           if [ "$ALL" = true ]; then
             test "$COMPONENT" = success
-          else
-            test "$CHANGED" = success
           fi
 
   # ------------------------------------------------------------------------------------------------
