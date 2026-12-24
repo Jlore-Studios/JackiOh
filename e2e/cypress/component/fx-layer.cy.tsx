@@ -13,6 +13,7 @@ import { FX_MAX_DPR } from "../../../apps/web/src/fx/constants.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, dormantStarship, emptySide, fullBoardView, unit, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { CANVAS, LAYER } from "../../support/fxLayer.tsx";
 import { litNear } from "../../support/fxLayer.tsx";
 
@@ -223,13 +224,13 @@ describe("R2722001 a Mythic takes over a real board", () => {
     cy.get('[data-testid="game"]').should("have.attr", "data-takeover", "mythic");
     cy.get(`${FX_DOM} [data-fx="takeover"]`).should("have.attr", "data-look", "ai");
     cy.get(`${FX_DOM} .fx-takeover-sweep`).should("exist");
-    cy.screenshot("takeover-mid", { capture: "viewport", overwrite: true });
+    evidenceShot("takeover-mid", { capture: "viewport", overwrite: true });
     // At rest: nothing animating, the hold over, and every layer of the takeover gone.
     cy.get("[data-animating]", { timeout: 8_000 }).should("not.exist");
     cy.get('[data-testid="game"]').should("not.have.attr", "data-takeover");
     cy.get(`${FX_DOM} [data-fx="takeover"]`, { timeout: 4_000 }).should("not.exist");
     cy.get('[data-testid="takeover-still"]').should("not.exist");
-    cy.screenshot("takeover-rest", { capture: "viewport", overwrite: true });
+    evidenceShot("takeover-rest", { capture: "viewport", overwrite: true });
   });
 });
 
@@ -351,14 +352,14 @@ describe("R2800000 a board clear's set piece on a real board", () => {
       cy.get(GAME).should("have.attr", "data-set-piece-sides", "you opponent");
       cy.get(`${FX_DOM} [data-fx="setPiece"]`).should("have.attr", "data-shape", shape);
       cy.get(`${BOARD} [data-fx-pulled]`).should("have.length.greaterThan", 0);
-      cy.screenshot(`set-piece-${key}-mid`, { capture: "viewport", overwrite: true });
+      evidenceShot(`set-piece-${key}-mid`, { capture: "viewport", overwrite: true });
       // At rest: nothing animating, the hold over, and every layer of the set piece gone.
       cy.get("[data-animating]", { timeout: 10_000 }).should("not.exist");
       cy.get(GAME).should("not.have.attr", "data-set-piece");
       cy.get(GAME).should("not.have.attr", "data-set-piece-shape");
       cy.get(`${FX_DOM} [data-fx="setPiece"]`, { timeout: 4_000 }).should("not.exist");
       cy.get(`${FX_DOM} [data-fx="takeover"]`).should("not.exist");
-      cy.screenshot(`set-piece-${key}-rest`, { capture: "viewport", overwrite: true });
+      evidenceShot(`set-piece-${key}-rest`, { capture: "viewport", overwrite: true });
     });
   }
 });
@@ -414,14 +415,14 @@ describe("R2801000 a Starship on a real board", () => {
     cy.get('[data-testid="card-fx-ship"][data-animating="starshipFused"]', { timeout: 4_000 }).should("exist");
     cy.get(`${FX_DOM} [data-fx="module"]`).should("exist");
     cy.get(`${FX_DOM} [data-fx="ghost"]`).should("not.exist");
-    cy.screenshot("starship-fuse-mid", { capture: "viewport", overwrite: true });
+    evidenceShot("starship-fuse-mid", { capture: "viewport", overwrite: true });
     // At rest: the board shows the Starship with a plate for each of its three pieces.
     cy.get("[data-animating]", { timeout: 8_000 }).should("not.exist");
     cy.get('[data-testid="card-fx-ship"] .cf-starship-plate').should("have.length", 3);
     cy.get(`${FX_DOM} [data-fx="module"]`, { timeout: 4_000 }).should("not.exist");
     cy.get(`${FX_DOM} [data-fx="weld"]`).should("not.exist");
-    cy.screenshot("starship-fuse-rest", { capture: "viewport", overwrite: true });
-    cy.get('[data-testid="card-fx-ship"]').screenshot("starship-hull-rest", { overwrite: true });
+    evidenceShot("starship-fuse-rest", { capture: "viewport", overwrite: true });
+    evidenceShot("starship-hull-rest", { overwrite: true }, '[data-testid="card-fx-ship"]');
   });
 
   it("R2801000 R3334001 a launch mid-flight and at rest", () => {
@@ -440,13 +441,13 @@ describe("R2801000 a Starship on a real board", () => {
     cy.get(`${FX_DOM} [data-fx="cinematic"]`).should("exist");
     cy.get(`${FX_DOM} [data-fx="launch"]`).should("exist");
     cy.get(`${FX_DOM} .fx-launch-count`).should("not.exist");
-    cy.screenshot("starship-launch-mid", { capture: "viewport", overwrite: true });
+    evidenceShot("starship-launch-mid", { capture: "viewport", overwrite: true });
     // At rest: nothing animating, the hold over, and the launch gone; the Starship wears no hull plates.
     cy.get("[data-animating]", { timeout: 10_000 }).should("not.exist");
     cy.get(GAME).should("not.have.attr", "data-set-piece");
     cy.get(`${FX_DOM} [data-fx="launch"]`, { timeout: 4_000 }).should("not.exist");
     cy.get(`${FX_DOM} [data-fx="cinematic"]`).should("not.exist");
     cy.get('[data-testid="card-fx-ship"] .cf-starship-hull').should("not.exist");
-    cy.screenshot("starship-launch-rest", { capture: "viewport", overwrite: true });
+    evidenceShot("starship-launch-rest", { capture: "viewport", overwrite: true });
   });
 });

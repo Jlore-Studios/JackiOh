@@ -3,8 +3,8 @@
 // engine can say is measured here: a card of each set, a Radiant face and a Chinese face, each wears
 // its set's watermark centred in its rules box at WATERMARK_SIZE_PCT of the box's height, under the
 // words, taking no pointer and moving never; each watermark draws as one flat ink at its named
-// opacity; no two sets draw alike; and with Set watermarks off no face wears one. The first and
-// the last are snapshots (`cy.screenshot`), the pixel record of what the owner asked for.
+// opacity; no two sets draw alike; and with Set watermarks off no face wears one. With `--expose
+// shots=1` the first and the last are pictured, the pixel record of what the owner asked for.
 //
 // Every measurement sits inside `.should()`, so it retries while `useFitText` settles.
 
@@ -18,6 +18,7 @@ import {
   type Watermark,
 } from "../../../apps/web/src/cards/setMark.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -172,7 +173,7 @@ describe("R2718000 set watermarks on real faces", () => {
         expect(boxStyle.display, `${key} box shows`).to.equal("flex");
       }
     });
-    cy.screenshot("R2718000-set-watermarks", { capture: "viewport", overwrite: true });
+    evidenceShot("R2718000-set-watermarks", { capture: "viewport", overwrite: true });
   });
 
   it("R2718000 each watermark draws as one ink at its named opacity, and no two sets alike", () => {
@@ -203,6 +204,6 @@ describe("R2718000 set watermarks on real faces", () => {
       expect(doc.querySelectorAll(".cf .card-text").length, "nine rules boxes").to.equal(FACES.length);
       expect(doc.querySelectorAll(".cf-watermark").length, "no watermark").to.equal(0);
     });
-    cy.screenshot("R2718000-set-watermarks-off", { capture: "viewport", overwrite: true });
+    evidenceShot("R2718000-set-watermarks-off", { capture: "viewport", overwrite: true });
   });
 });
