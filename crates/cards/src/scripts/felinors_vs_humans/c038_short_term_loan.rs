@@ -1,7 +1,7 @@
 //! FvH #38 Short Term Loan (SPEC §8.14 row 38).
 //! `gain_mana`, which may pass the cap (§2.3), then `next_turn_mana` of minus `loss`: Overload, paid as the
 //! Spell resolves (R4751000, R1848004), floored at 0 by the next refresh. One script: `param` reads `loss`
-//! (R386).
+//! (R386, R8853000).
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +17,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's Overload (1) is its declared `loss`.
+    // Same script: `loss` is declared.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -57,13 +57,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4751000_gains_3_now_and_overloads_only_1() {
+        fn r4751000_gains_3_now_and_overloads_only_2() {
             let mut s = board(true);
             s.play(ID, json!({}));
             s.expect_mana(P1, MAX_MANA + 3);
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
             next_turn_of(&mut s, P1);
-            s.expect_mana(P1, MAX_MANA - 1);
+            s.expect_mana(P1, MAX_MANA - 2);
         }
     }
 }

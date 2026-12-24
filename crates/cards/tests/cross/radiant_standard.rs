@@ -4,10 +4,12 @@
 //! X; a "[3X/3X]" face (B2.7) is held to the factor on its X multiples. The effect half is a judgement
 //! recorded in docs/radiant-audit.md (#3111), and this file proves that document covers every entry.
 //! R276: every entry's Radiant face changes it, so no Make Radiant is spent on a card it leaves as it was.
+//! R8853000, R8853001: no number on a Radiant face is over three times its base face's, repeats counted, but
+//! the flavor numbers `CAP_EXEMPTIONS` names and the owner's `OWNER_NUMBERS`.
 //! The audit is read at compile time (`include_str!`, SURFACE §3: a pure crate's tests read no files).
 
 use jackioh_cards::CATALOG;
-use jackioh_engine::{AttackHealth, CardDef, CardType, FaceKind, GLITCH_DEF_ID, fill_params};
+use jackioh_engine::{AttackHealth, CardDef, CardFace, CardType, FaceKind, GLITCH_DEF_ID, fill_params};
 
 fn entries() -> Vec<&'static CardDef> {
     CATALOG.values().collect()
@@ -487,5 +489,234 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
         // A name the card does not name, and a list of what is not a card's name, are not its lists.
         assert!(bare_lists("Add a Radiant iKwzki and a Coin to your hand.", &names).is_empty());
         assert!(bare_lists("Add a random Radiant Book, KY card and Legendary.", &names).is_empty());
+    }
+}
+
+/// R8853000: the most a Radiant number may be of its base, and its inverse for one better lower.
+const CAP: i64 = 3;
+
+/// `(card, what, why)`; `docs/radiant-audit.md` lists the same.
+const CAP_EXEMPTIONS: &[(&str, &str, &str)] = &[(
+    "classic-023",
+    "discards",
+    "Devil's Pact discards 666, a joke for \"everything\": a hand and deck hold about 12 cards, so its Radiant 6 halves the drawback",
+)];
+
+/// R8853000: the cards whose number past the cap an owner's balance issue set by name, `(card, issue, what)`;
+/// `docs/radiant-audit.md` lists the same.
+const OWNER_NUMBERS: &[(&str, &str, &str)] = &[
+    ("meditative-092", "#7203", "Armor 1, Radiant 4"),
+    ("stinkyscape-128", "#5700", "Embiggened +1 Attack, Radiant +4"),
+    ("stinkyscape-142", "#7867", "1 damage, Radiant 2, and Activate 2"),
+    ("stinkyscapeplus-038", "#5691", "1 damage, Radiant 2, and Activate 5 to 2"),
+];
+
+/// Whether `radiant`, landing `repeats.1` times to the base's `repeats.0`, is past the cap; a 0 is no ratio.
+fn past_cap(base: i64, radiant: i64, repeats: (i64, i64)) -> bool {
+    let (base, radiant) = (base.abs() * repeats.0, radiant.abs() * repeats.1);
+    base != 0 && radiant != 0 && (radiant > CAP * base || base > CAP * radiant)
+}
+
+/// The uses a turn a line's `Activate N:` gives, else 1, and the rest of the line.
+fn repeats_of(line: &str) -> (i64, String) {
+    let number = |text: &str| -> Option<(i64, usize)> {
+        let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
+        Some((digits.parse().ok()?, digits.len()))
+    };
+    if let Some(rest) = line.strip_prefix("Activate") {
+        if let Some(rest) = rest.strip_prefix(": ") {
+            return (1, rest.to_string());
+        }
+        if let Some(rest) = rest.strip_prefix(' ')
+            && let Some((uses, length)) = number(rest)
+            && let Some(rest) = rest.get(length..).and_then(|rest| rest.strip_prefix(": "))
+        {
+            return (uses, rest.to_string());
+        }
+    }
+    (1, line.to_string())
+}
+
+/// The resolutions, N + 1, of an opening `Echo N`, and the text without it.
+fn echoes_of(text: &str) -> (i64, String) {
+    let first = text.lines().next().unwrap_or_default();
+    let printed =
+        first.split(", ").find_map(|word| Some((word, word.strip_prefix("Echo ")?.parse::<i64>().ok()?)));
+    match printed {
+        Some((word, times)) => (times + 1, text.replacen(word, "", 1)),
+        None => (1, text.to_string()),
+    }
+}
+
+/// A line's words and numbers, less what a Radiant face adds to a name or a count's grammar.
+fn tokens(line: &str) -> Vec<String> {
+    line.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty() && !["Radiant", "a", "an", "random"].contains(word))
+        .map(|word| word.trim_end_matches('s').to_string())
+        .collect()
+}
+
+/// The numbers two lines pair; `None` when their words differ.
+fn paired_numbers(base: &str, radiant: &str) -> Option<Vec<(i64, i64)>> {
+    let (base, radiant) = (tokens(base), tokens(radiant));
+    if base.len() != radiant.len() {
+        return None;
+    }
+    let mut pairs = Vec::new();
+    for (one, two) in base.iter().zip(&radiant) {
+        match (one.parse::<i64>(), two.parse::<i64>()) {
+            (Ok(one), Ok(two)) => pairs.push((one, two)),
+            (Err(_), Err(_)) if one == two => {}
+            _ => return None,
+        }
+    }
+    Some(pairs)
+}
+
+/// R8853000, R8853001: each number of `card`'s Radiant face past the cap, named by what prints it.
+fn past_the_cap(card: &CardDef) -> Vec<String> {
+    let mut past = Vec::new();
+    for param in card.params.iter().flatten() {
+        if past_cap(param.base.into(), param.radiant.into(), (1, 1)) {
+            past.push(param.key.clone());
+        }
+    }
+    let stats = |face: &CardFace| {
+        let x = face.x_stats.unwrap_or_default();
+        [
+            ("attack", face.attack.unwrap_or(0)),
+            ("health", face.health.unwrap_or(0)),
+            ("X attack", x.attack),
+            ("X health", x.health),
+        ]
+    };
+    for ((stat, base), (_, radiant)) in stats(&card.base).into_iter().zip(stats(&card.radiant)) {
+        if past_cap(base.into(), radiant.into(), (1, 1)) {
+            past.push(stat.to_string());
+        }
+    }
+    for radiant in &card.radiant.keywords {
+        let base = card.base.keywords.iter().find(|base| base.kind() == radiant.kind());
+        if let (Some(base), Some(radiant)) = (base.and_then(|base| base.n()), radiant.n())
+            && past_cap(base.into(), radiant.into(), (1, 1))
+        {
+            past.push("a keyword".to_string());
+        }
+    }
+    let (base_echoes, base_text) = echoes_of(&fill_params(card, FaceKind::Base, None));
+    let (radiant_echoes, radiant_text) = echoes_of(&fill_params(card, FaceKind::Radiant, None));
+    for base in base_text.lines() {
+        let (base_uses, base) = repeats_of(base);
+        for radiant in radiant_text.lines() {
+            let (radiant_uses, radiant) = repeats_of(radiant);
+            let repeats = (base_echoes * base_uses, radiant_echoes * radiant_uses);
+            for (one, two) in paired_numbers(&base, &radiant).unwrap_or_default() {
+                if past_cap(one, two, repeats) {
+                    past.push(format!("{one} to {two} in \"{radiant}\""));
+                }
+            }
+        }
+    }
+    past
+}
+
+mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
+    use super::*;
+
+    #[test]
+    fn r8853000_r8853001_no_card_prints_a_radiant_number_past_the_cap_but_the_exempt_ones() {
+        let past: Vec<String> = entries()
+            .into_iter()
+            .filter(|card| !CAP_EXEMPTIONS.iter().chain(OWNER_NUMBERS).any(|(id, _, _)| *id == card.id))
+            .flat_map(|card| {
+                past_the_cap(card).into_iter().map(move |what| format!("{} {}: {what}", card.id, card.name))
+            })
+            .collect();
+        assert_eq!(past, Vec::<String>::new());
+    }
+
+    #[test]
+    fn r8853000_each_exemption_is_a_number_really_past_the_cap_and_the_audit_names_it() {
+        for (id, what, reason) in CAP_EXEMPTIONS {
+            let card = CATALOG.get(*id).expect("an exempt card");
+            let past = past_the_cap(card);
+            assert_eq!(past.first().map(String::as_str), Some(*what), "{id}: {reason}");
+            let others: Vec<&String> = past
+                .iter()
+                .skip(1)
+                .filter(|other| {
+                    let printed = card.params.iter().flatten().find(|param| param.key == *what);
+                    !printed.is_some_and(|param| {
+                        other.starts_with(&format!("{} to {} in", param.base, param.radiant))
+                    })
+                })
+                .collect();
+            assert_eq!(others, Vec::<&String>::new(), "{id}");
+            assert!(
+                AUDIT.contains(&format!("| {id} | {} | `{what}` |", card.name)),
+                "{id}: docs/radiant-audit.md lists the exemption"
+            );
+        }
+    }
+
+    #[test]
+    fn r8853000_each_owner_s_number_is_past_the_cap_and_the_audit_names_its_issue() {
+        for (id, issue, what) in OWNER_NUMBERS {
+            let card = CATALOG.get(*id).expect("a card the owner set");
+            assert!(!past_the_cap(card).is_empty(), "{id}: {what}");
+            assert!(
+                AUDIT.contains(&format!("| {id} | {} | {issue} |", card.name)),
+                "{id}: docs/radiant-audit.md lists the owner's number"
+            );
+        }
+    }
+
+    #[test]
+    fn r8853000_thwomp_at_100_is_past_the_cap_and_at_30_is_not() {
+        let thwomp = CATALOG.get("traininggrounds-011").expect("Thwomp");
+        let at = |damage: i32| {
+            let mut card = thwomp.clone();
+            for param in card.params.iter_mut().flatten() {
+                param.radiant = damage;
+            }
+            past_the_cap(&card)
+        };
+        assert_eq!(
+            at(100),
+            vec!["damage".to_string(), "10 to 100 in \"Deal 100 damage to a Unit.\"".to_string()]
+        );
+        assert_eq!(at(30), Vec::<String>::new());
+        assert_eq!(past_the_cap(thwomp), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r8853000_a_number_better_lower_falls_to_no_less_than_a_third_and_a_0_is_no_ratio() {
+        assert!(past_cap(5, 1, (1, 1)));
+        assert!(!past_cap(5, 2, (1, 1)));
+        assert!(!past_cap(1, 0, (1, 1)));
+        assert!(!past_cap(0, 4, (1, 1)));
+    }
+
+    #[test]
+    fn r8853001_an_activate_s_uses_and_an_echo_multiply_the_amount_on_their_line() {
+        let raised = |id: &str, key: &str, amount: i32| {
+            let mut card = CATALOG.get(id).expect("a card that repeats").clone();
+            for param in card.params.iter_mut().flatten().filter(|param| param.key == key) {
+                param.radiant = amount;
+            }
+            past_the_cap(&card).len()
+        };
+        assert_eq!(
+            (raised("stinkyscapeplus-038", "damage2", 1), raised("stinkyscapeplus-038", "damage2", 2)),
+            (0, 1)
+        );
+        assert_eq!(
+            (raised("traininggrounds-010", "damage", 1), raised("traininggrounds-010", "damage", 2)),
+            (0, 1)
+        );
+        assert_eq!(
+            (raised("stinkyscapeplus-109", "damage", 7), raised("stinkyscapeplus-109", "damage", 8)),
+            (0, 1)
+        );
     }
 }

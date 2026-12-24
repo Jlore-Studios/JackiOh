@@ -1,4 +1,4 @@
-//! Stinkyscape #123 Gokugains (SPEC §8.10 row 123; §10.5, R1, R129, R386, R783004, R783006, R1845000,
+//! Stinkyscape #123 Gokugains (R8853000; SPEC §8.10 row 123; §10.5, R1, R129, R386, R783004, R783006, R1845000,
 //! R1845001, R1748000). Cloaked: set face-down, its Cry runs as it is revealed. `degrade_secretly { scope:
 //! the enemy's hand Units, random: 1, times }`: one random Unit of the opponent's hand that can take Nerfs
 //! (not Immutable) gets a hidden count, nothing drawn or reported, no view showing it to either seat. It
@@ -33,7 +33,7 @@ fn gokugains() -> Script {
 
 pub fn script() -> CardScripts {
     let base = gokugains();
-    // Same script: the Radiant face's 30 is its declared `times`.
+    // Same script: `times` is declared.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -119,10 +119,10 @@ mod tests {
     }
 
     #[test]
-    fn r1845000_radiant_is_a_4_2_and_nerfs_thirty_times() {
+    fn r1845000_radiant_is_a_4_2_and_nerfs_seven_times() {
         let mut s = board(true, "gokugains-radiant", json!([VANILLA]));
         s.play(ID, json!({ "zone": 1 }));
-        assert_eq!(hidden(&s), vec![(VANILLA.to_string(), Some(30))]);
+        assert_eq!(hidden(&s), vec![(VANILLA.to_string(), Some(7))]);
         let me = s.unit(P1, 1).expect("Gokugains").id;
         let stats = s.stats(me.as_str());
         assert_eq!((stats.attack, stats.health), (4, 2));

@@ -1,9 +1,9 @@
-//! SPEC §8.10 Stinkyscape 134 Felinor Containment Chamber (§6.2, §7, R64, R89, R463, R767000, R1852000, R1860007, R4396000).
+//! SPEC §8.10 Stinkyscape 134 Felinor Containment Chamber (§6.2, §7, R64, R89, R463, R767000, R1852000, R1860007, R4396000, R8853001).
 //! Death, on the snapshot it died with (R89): `summon` the Felinor Token with a `statsOverride` of its
 //! Attack and maximum Health then (its current Health is 0 or less as it died), buffs and auras included
 //! (R4396000), into the leftmost open unit zone, before its own copy fuses into the Dormant Starship,
-//! which may then stack on lane 3 if the token took the last zone. Radiant doubles both and grants Divine
-//! Shield through `summon`'s `keywords`.
+//! which may then stack on lane 3 if the token took the last zone. Radiant grants Divine Shield
+//! through `summon`'s `keywords`.
 
 use jackioh_engine::prelude::*;
 
@@ -28,8 +28,7 @@ fn chamber(doubled: bool, shielded: bool, kept: bool) -> Script {
                 crate::stats_as_it_died(ctx, &this)
             };
             let (attack, health) = if doubled {
-                let multiple = param_or(&*ctx, "multiple", 2);
-                (attack * multiple, max_health * multiple)
+                (attack * 2, max_health * 2)
             } else {
                 (attack, max_health)
             };
@@ -53,6 +52,14 @@ fn chamber(doubled: bool, shielded: bool, kept: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: chamber(false, false, false),
+        radiant: chamber(false, true, false),
+    }
+}
+
+/// R767000: before the Radiant pass (#8853) the Radiant token had twice its stats.
+pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: chamber(false, false, false),
         radiant: chamber(true, true, false),
@@ -229,18 +236,18 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4396000_radiant_death_summons_a_doubled_token_of_the_stats_it_showed_under_a_warp_disruptor() {
+        fn r4396000_radiant_death_summons_a_token_of_the_stats_it_showed_under_a_warp_disruptor() {
             let (mut s, me) = under_warp(true);
             s.expect_stats(CHAMBER, json!({ "attack": 4 + WARP_ATTACK, "maxHealth": 2 }));
             s.play(HIT_JOB, json!({ "targets": pick::instance(&me) }));
 
             let (token, stats) = summoned_with(&s);
-            assert_eq!(stats, Some(((4 + WARP_ATTACK) * 2, 4)));
+            assert_eq!(stats, Some((4 + WARP_ATTACK, 2)));
             assert!(kinds(&s, token.id.as_str()).contains(&"Divine Shield".to_string()));
         }
 
         #[test]
-        fn r4396000_radiant_death_doubles_its_destroyed_events_stats_when_the_aura_source_dies_with_it() {
+        fn r4396000_radiant_death_keeps_its_destroyed_events_stats_when_the_aura_source_dies_with_it() {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [NETHER, ANCHOR],
@@ -256,13 +263,22 @@ mod tests {
             let died_as = reported(&s, &me);
             assert_eq!(died_as, vec![(2, 2)], "4 less the Pillow's 2, read before either left the field");
             let (token, stats) = summoned_with(&s);
-            assert_eq!(stats, Some((4, 4)));
-            s.expect_stats(token.id.as_str(), json!({ "attack": 4, "health": 4, "maxHealth": 4 }));
+            assert_eq!(stats, Some((2, 2)));
+            s.expect_stats(token.id.as_str(), json!({ "attack": 2, "health": 2, "maxHealth": 2 }));
             assert!(kinds(&s, token.id.as_str()).contains(&"Divine Shield".to_string()));
         }
 
         #[test]
-        fn r1860007_radiant_death_summons_a_doubled_token_with_divine_shield() {
+        fn r1860007_r8853001_radiant_death_summons_a_token_of_its_stats_with_divine_shield() {
+            killed_to_a_token(4, 2);
+        }
+
+        #[test]
+        fn r767000_the_script_before_8853_doubled_the_token() {
+            crate::under_kept(CHAMBER, script_before_8853(), || killed_to_a_token(8, 4));
+        }
+
+        fn killed_to_a_token(attack: i32, health: i32) {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [HIT_JOB, ANCHOR],
@@ -277,7 +293,7 @@ mod tests {
 
             let token = s.unit(PlayerId::P1, 1).expect("the token in lane 1");
             assert_eq!(token.def_id, FELINOR);
-            s.expect_stats(token.id.as_str(), json!({ "attack": 8, "health": 4, "maxHealth": 4 }));
+            s.expect_stats(token.id.as_str(), json!({ "attack": attack, "health": health, "maxHealth": health }));
             assert!(kinds(&s, token.id.as_str()).contains(&"Divine Shield".to_string()));
         }
     }

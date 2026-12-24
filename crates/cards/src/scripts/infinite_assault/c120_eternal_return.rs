@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #120 Eternal Return (R4577000, R7239000).
+//! SPEC §8.13 IA #120 Eternal Return (R8853000, R4577000, R7239000).
 //! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id
 //! (R4589002), is shuffled in with `shuffleInto`'s `costMod` of `discount`, a fresh copy on the
 //! face played (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is
@@ -9,6 +9,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-120";
 
 const DRAW: i32 = 3;
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32, every_own: bool) -> Script {
@@ -139,7 +140,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4589002_radiant_shuffles_cheaper_and_draws_four() {
+        fn r4589002_radiant_shuffles_cheaper_and_draws_six() {
             let s = returned(true);
             let copies = shuffled(&s);
             assert_eq!(copies.len(), 2, "both Spells, never itself");
@@ -150,7 +151,7 @@ mod tests {
                 s.pile(P1, "library").iter().all(|card| card.def_id != ID),
                 "never itself"
             );
-            assert_eq!(s.hand(P1).len(), 4, "spent, then drew four");
+            assert_eq!(s.hand(P1).len(), 6, "spent, then drew six");
         }
     }
 

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #49 Metaglass (§4.3, §6.1, §6.3; R81, R783000, R1420, R3535000, R3547000, R4783024, R386, R656, R767000, R2261001).
+//! SPEC §8.12 S+ #49 Metaglass (§4.3, §6.1, §6.3; R81, R783000, R1420, R3535000, R3547000, R4783024, R386, R656, R767000, R2261001, R8853000).
 //! A declared target, any Unit (R81, R3547000), then `grant_keyword` Ranged (R783000) and a `buff` of
 //! attack alone, the face's declared `attack` (R386, R4783024). Kept for replays (R767000):
 //! `script_v0_6_13h` (base face gave Ranged alone, `attack` declared for Radiant only, `tunedOn`,
@@ -169,8 +169,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4783024_ranged_and_plus_5_attack_and_no_health_change() {
-            assert_eq!(glassed(true), (1, 4 + 5, 4));
+        fn r4783024_r8853000_ranged_and_plus_3_attack_and_no_health_change() {
+            assert_eq!(glassed(true), (1, 4 + 3, 4));
         }
 
         #[test]
@@ -180,16 +180,16 @@ mod tests {
             s.play(METAGLASS, pick::targets(pick::instance(&mine)));
             s.attack(&mine, &theirs);
             assert_eq!(s.card(&mine).damage, 0, "R783000");
-            assert_eq!(s.card(&theirs).damage, 4 + 5);
+            assert_eq!(s.card(&theirs).damage, 4 + 3);
         }
 
         #[test]
         fn r4783024_attack_reads_through_param() {
             let mut s = board(true, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, METAGLASS, "attack"), 6);
+            assert_eq!(upgrade_number(&mut s, METAGLASS, "attack"), 4);
             let unit = s.unit_at(P1, 1);
             s.play(METAGLASS, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 4 + 6, "health": 4 }));
+            s.expect_stats(&unit, json!({ "attack": 4 + 4, "health": 4 }));
         }
     }
 
@@ -289,8 +289,8 @@ mod tests {
         }
 
         #[test]
-        fn r7867001_radiant_a_random_unit_in_the_deck_gains_ranged_and_5_attack() {
-            gains(true, 5);
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_ranged_and_3_attack() {
+            gains(true, 3);
         }
 
         #[test]

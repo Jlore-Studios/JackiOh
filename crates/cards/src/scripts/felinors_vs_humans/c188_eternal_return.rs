@@ -1,6 +1,5 @@
 //! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 (R2195003, R4577000, FV4; §8.13,
-//! R5235001, R5237013, R7239000).
-//! A copy, not a re-export, so later IA patches do not move it.
+//! R5235001, R5237013, R7239000, R8853000).
 //! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id (R4589002), is
 //! shuffled into the deck with `shuffleInto`'s `costMod` of the declared `discount`, a fresh copy on the
 //! face it was played with (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The
@@ -14,7 +13,7 @@ pub const ID: &str = "felinorsvshumans-188";
 
 /// Base face's draw.
 const DRAW: i32 = 3;
-/// Radiant face's draw.
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32, every_own: bool) -> Script {
@@ -107,11 +106,13 @@ mod tests {
         s
     }
 
-    /// The Eternal Returns shuffled back, in the library or already drawn.
+    /// The Eternal Returns shuffled back, in the library, already drawn, or burned by a full hand: the cast
+    /// ones rest in the graveyard at full price.
     fn returned_returns(s: &Scenario) -> Vec<CardInstance> {
         s.pile(P1, "library")
             .into_iter()
             .chain(s.hand(P1))
+            .chain(s.pile(P1, "graveyard").into_iter().filter(|card| card.cost_mod != 0))
             .filter(|card| card.def_id == ID)
             .collect()
     }
@@ -160,7 +161,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4589002_radiant_shuffles_cheaper_and_draws_four() {
+        fn r4589002_radiant_shuffles_cheaper_and_draws_six() {
             let s = returned(true);
             let copies = shuffled(&s);
             assert_eq!(copies.len(), 2, "both Spells, never itself");
@@ -171,7 +172,7 @@ mod tests {
                 s.pile(P1, "library").iter().all(|card| card.def_id != ID),
                 "never itself"
             );
-            assert_eq!(s.hand(P1).len(), 4, "spent, then drew four");
+            assert_eq!(s.hand(P1).len(), 6, "spent, then drew six");
         }
 
         #[test]

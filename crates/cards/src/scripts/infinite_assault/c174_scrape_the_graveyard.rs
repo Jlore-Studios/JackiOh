@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #174 Scrape the Graveyard (R4577000, R4592000, R4592002, R7239000).
+//! SPEC §8.13 IA #174 Scrape the Graveyard (R8853000, R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -6,6 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-174";
 
 const CARDS: i32 = 2;
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_CARDS: i32 = 3;
 
 fn scrape(radiant: bool) -> Script {
@@ -47,6 +48,7 @@ mod tests {
     const SPELL1: &str = "core-016";
     const SPELL2: &str = "core-014";
     const SPELL3: &str = "core-088";
+    const FOURTH: &str = "stand-in (1) Spell";
 
     fn board(radiant: bool, opp_graveyard: Value) -> Scenario {
         scenario(json!({
@@ -87,13 +89,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn adds_copies_of_three_cards_from_graveyard() {
-            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3]));
+        fn adds_copies_of_four_cards_from_graveyard() {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FOURTH]));
             s.play(ID, json!({}));
             let hand = s.hand(P1);
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert!(hand.iter().any(|c| c.def_id == SPELL3));
+            assert!(hand.iter().any(|c| c.def_id == FOURTH));
         }
     }
 

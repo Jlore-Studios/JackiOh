@@ -1404,8 +1404,8 @@ pub const CHAIN_OF_THOUGHT_REPEATS: i32 = 4;
 /// §10.8, §10.10: recent events the view carries for animation (`view_for`).
 pub const VIEW_EVENT_LIMIT: usize = 32;
 
-/// §7: a Radiant Sheep Token is worth 3 Tributes, the base one 2 (`play_choices`).
-pub const RADIANT_SHEEP_TRIBUTE_VALUE: i32 = 3;
+/// §7: a Radiant Sheep Token is worth 4 Tributes, the base one 2 (`play_choices`).
+pub const RADIANT_SHEEP_TRIBUTE_VALUE: i32 = 4;
 pub const SHEEP_TRIBUTE_VALUE: i32 = 2;
 
 /// §6.3 Discover: "choose 1 of 3" (`effects::choose`, `effects::last_board`, `subsystems::scorer`).

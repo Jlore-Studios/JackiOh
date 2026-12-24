@@ -6837,7 +6837,7 @@ stinkyscape-134: # Felinor Containment Chamber
   zh:
     name: 猫族收容舱
     base: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值与此单位相同。"
-    radiant: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值为此单位的{multiple}倍。它获得圣盾。"
+    radiant: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值与此单位相同。它获得圣盾。"
 stinkyscape-135: # Sacked
   flavour: Into the sack it goes, kicking, until somebody lets it out.
   voice:
@@ -16775,7 +16775,7 @@ infiniteassault-098: # Echo Chamber
   zh:
     name: 回响室
     base: "回响1\n对一个敌方单位造成{damage}点伤害。"
-    radiant: "回响2\n对一个敌方单位造成{damage}点伤害。"
+    radiant: "回响3\n对一个敌方单位造成{damage}点伤害。"
 infiniteassault-099: # Recall
   flavour: Customer support found your unit. It kept the receipt this time.
   voice:

@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #192 Become the Data (R4577000, R4592000, R4592002, R7239000).
+//! SPEC §8.13 IA #192 Become the Data (R8853000, R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::{draw, swap_library};
 use jackioh_engine::prelude::*;
@@ -6,6 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-192";
 
 const DRAW: i32 = 2;
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_DRAW: i32 = 3;
 
 fn become_the_data(radiant: bool) -> Script {
@@ -71,10 +72,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn swaps_decks_and_draws_three() {
+        fn swaps_decks_and_draws_four() {
             let mut s = board(true);
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 3);
+            assert_eq!(s.hand(P1).len(), 4);
             assert_eq!(s.hand(P1)[0].def_id, CARD_P2);
         }
     }

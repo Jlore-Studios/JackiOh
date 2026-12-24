@@ -1,7 +1,7 @@
-//! SPEC §8.16 VG #140 Scrappy Inventor (R5865100, R5865704, R380, R385, R129).
+//! SPEC §8.16 VG #140 Scrappy Inventor (R8853000, R5865100, R5865704, R380, R385, R129).
 //! Cry: one random non-token Utility-Item Field Spell or Trap (a "Utility-Item permanent"), summoned into its
 //! controller's leftmost open backrow zone as R5865704's Items are, a Trap face-down; then it is given
-//! Brittle 2 (R385), read off the summons this run made. With no zone open nothing lands (R129).
+//! its declared Brittle (R385), read off the summons this run made. With no zone open nothing lands (R129).
 
 use jackioh_engine::effects::{give_brittle, summon_random};
 use jackioh_engine::prelude::*;
@@ -10,6 +10,7 @@ use crate::query::BACKROW_TYPES;
 
 pub const ID: &str = "vainglorious-140";
 
+/// The number for a version whose catalog declares no `brittle` (R767000).
 const BRITTLE: i32 = 2;
 
 fn inventor() -> Script {
@@ -34,7 +35,7 @@ fn inventor() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face doubles the stats alone: catalog data.
+    // The same script: the Radiant face's stats and `brittle` are catalog data.
     CardScripts {
         base: inventor(),
         radiant: inventor(),
@@ -62,25 +63,25 @@ mod tests {
             .collect()
     }
 
-    fn check_one_brittle_utility_item(s: &Scenario) {
+    fn check_one_utility_item_with_brittle(s: &Scenario, brittle: i32) {
         let landed = summoned(s);
         assert_eq!(landed.len(), 1, "one Utility-Item permanent");
         let def = card_def(&landed[0].def_id);
         assert!(def.tags.contains(&Tag::UtilityItem), "{} is no Utility-Item", def.id);
         assert!(matches!(def.type_, CardType::FieldSpell | CardType::Trap | CardType::FieldTrap));
-        assert_eq!(active_brittle_count(&landed[0]), Some(super::BRITTLE));
+        assert_eq!(active_brittle_count(&landed[0]), Some(brittle));
     }
 
     #[test]
     fn r5865704_r385_base_summons_a_utility_item_permanent_with_brittle_2() {
         let s = invented(false, json!([]));
-        check_one_brittle_utility_item(&s);
+        check_one_utility_item_with_brittle(&s, 2);
     }
 
     #[test]
-    fn r5865704_r385_radiant_summons_the_same_with_brittle_2() {
+    fn r5865704_r385_radiant_summons_the_same_with_brittle_4() {
         let s = invented(true, json!([]));
-        check_one_brittle_utility_item(&s);
+        check_one_utility_item_with_brittle(&s, 4);
     }
 
     #[test]

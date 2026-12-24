@@ -1,4 +1,4 @@
-//! M #81 Deadman's Hand (SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386, R1175000,
+//! M #81 Deadman's Hand (R8853000; SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386, R1175000,
 //! R767000). Copies: per card in this player's hand in hand order, then this card on the face it was played
 //! with, a library copy (`shuffle_into { copyOf }`, R57's riders) at a random position, R80's cap turning the
 //! rest away; a copy is not generation (R387). Roll (R1144): played embiggened (`ctx.embiggened`), each
@@ -141,21 +141,24 @@ mod tests {
             }
 
             #[test]
-            fn r1144_paid_rolls_per_copy() {
-                // Each copy rolls once before it goes in, in hand order then this card's; over these seeds both outcomes occur.
-                let (mut saw_radiant, mut saw_plain) = (false, false);
-                for n in 0..16 {
-                    let seed = format!("deadman-{n}");
-                    let mut s = holding(&seed, false, json!([VANILLA, FILLER, VANILLA]), 3);
-                    let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-                    let rolls: Vec<bool> = (0..4).map(|_| rng.chance(f64::from(25) / f64::from(PERCENT))).collect();
-                    s.play(ID, paid(true));
-                    let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
-                    assert_eq!(faces, rolls, "{seed}");
-                    saw_radiant |= faces.iter().any(|radiant| *radiant);
-                    saw_plain |= faces.iter().any(|radiant| !radiant);
+            fn r1144_paid_rolls_per_copy_25_percent_and_60_radiant() {
+                // Each copy rolls once before it goes in, in hand order then this card's, whose own copy is
+                // Radiant with no roll on that face; over these seeds both outcomes occur on each.
+                for (radiant, chance) in [(false, 25), (true, 60)] {
+                    let mut rolled = Vec::new();
+                    for n in 0..16 {
+                        let seed = format!("deadman-{n}");
+                        let mut s = holding(&seed, radiant, json!([VANILLA, FILLER, VANILLA]), 9);
+                        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+                        let mut roll = || rng.chance(f64::from(chance) / f64::from(PERCENT));
+                        let rolls = [roll(), roll(), roll(), radiant || roll()];
+                        s.play(ID, paid(true));
+                        let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
+                        assert_eq!(faces, rolls, "{seed}, Radiant {radiant}");
+                        rolled.extend_from_slice(&rolls[..3]);
+                    }
+                    assert!(rolled.contains(&true) && rolled.contains(&false), "Radiant {radiant}");
                 }
-                assert!(saw_radiant && saw_plain);
             }
 
             #[test]
@@ -231,12 +234,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn radiant_paid_all_radiant_then_draws_3() {
+            fn radiant_paid_then_draws_3_and_its_own_copy_is_radiant() {
                 let mut s = holding("deadman-radiant", true, json!([VANILLA, FILLER]), 0);
                 s.play(ID, paid(true));
                 let copied = copies(&s);
                 assert_eq!(copied.len(), 3);
-                assert!(copied.iter().all(|card| card.radiant));
+                assert!(copied.iter().any(|card| card.def_id == ID && card.radiant));
                 assert_eq!(s.hand(P1).len(), 5);
                 assert_eq!(s.pile(P1, "library").len(), 0);
                 assert_eq!(s.state().players[P1].fatigue_count, 0);

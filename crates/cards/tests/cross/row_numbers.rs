@@ -159,7 +159,7 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     ("core-100", "the cell names only the added Charge; the numbers live in the Base cell"),
     ("classic-009", "the cell names the (1) less without the drawn 2; it lives in the Base cell"),
     ("classic-022", "the cell says same for the Bounce without the 4 mana; it lives in the Base cell"),
-    ("classic-027", "\"Tripled\" for \"multiplied by 3\""),
+    ("classic-027", "\"Quadrupled\" for \"multiplied by 4\""),
     ("classic-035", "the cell names the (4) less without the Embiggened (+2); it lives in the Base cell"),
     (
         "classic-038",

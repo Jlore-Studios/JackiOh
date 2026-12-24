@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #35 Scatter (R1420; R3559000, R59, R63, R384, R482, R987, R1857003, R2521001, R3543000,
-//! R5382015, R767000). Flexible (R3543000) lets it take its Activate from the backrow; 1 use a turn base, 2
+//! R5382015, R767000, R8853001). Flexible (R3543000) lets it take its Activate from the backrow; 1 use a turn base, 2
 //! Radiant (R384, R1857003; labels, no param, R482). "All enemies" is every enemy Unit, then the hero
 //! (`damage_all`, R59); each target rolls its own uniform amount just before its hit, as Flak does
 //! (R2521001), Lucky and Luck applying (R987); a Unit Flying at its hit takes `damage2` instead and
@@ -17,8 +17,8 @@ const RADIANT_USES: i32 = 2;
 
 const LEAST: i32 = 0;
 const MOST: i32 = 2;
-const RADIANT_LEAST: i32 = 1;
-const RADIANT_MOST: i32 = 3;
+const RADIANT_LEAST_BEFORE_8853: i32 = 1;
+const RADIANT_MOST_BEFORE_8853: i32 = 3;
 
 const WEIGHT: i32 = 1;
 
@@ -66,7 +66,15 @@ fn scatter(uses: i32, least: i32, most: i32) -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: scatter(USES, LEAST, MOST),
-        radiant: scatter(RADIANT_USES, RADIANT_LEAST, RADIANT_MOST),
+        radiant: scatter(RADIANT_USES, LEAST, MOST),
+    }
+}
+
+/// R767000: before the Radiant pass (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: scatter(USES, LEAST, MOST),
+        radiant: scatter(RADIANT_USES, RADIANT_LEAST_BEFORE_8853, RADIANT_MOST_BEFORE_8853),
     }
 }
 
@@ -211,19 +219,32 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3559000_rolls_1_to_3_for_each_enemy_and_deals_10_to_a_flyer() {
+        fn r3559000_r8853001_rolls_0_to_2_for_each_enemy_and_deals_10_to_a_flyer() {
             let mut seen: IndexSet<i32> = IndexSet::new();
             for seed in 0..SEEDS {
                 let rolls = scatter_as_foreseen(
                     true,
                     &format!("s035-radiant-{seed}"),
-                    RADIANT_LEAST,
-                    RADIANT_MOST,
+                    LEAST,
+                    MOST,
                     RADIANT_FLYER_DAMAGE,
                 );
                 seen.extend(rolls);
             }
-            assert_eq!(seen, IndexSet::from([1, 2, 3]), "every amount from 1 to 3 comes up, none other");
+            assert_eq!(seen, IndexSet::from([0, 1, 2]), "every amount from 0 to 2 comes up, none other");
+        }
+
+        #[test]
+        fn r767000_the_script_before_8853_rolls_1_to_3() {
+            crate::under_kept(ID, script_before_8853(), || {
+                scatter_as_foreseen(
+                    true,
+                    "s035-kept",
+                    RADIANT_LEAST_BEFORE_8853,
+                    RADIANT_MOST_BEFORE_8853,
+                    RADIANT_FLYER_DAMAGE,
+                );
+            });
         }
 
         #[test]

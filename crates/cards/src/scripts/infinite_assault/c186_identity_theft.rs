@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #186 Identity Theft (R4577000, R4592000, R4592002, R7239000).
+//! SPEC §8.13 IA #186 Identity Theft (R8853000, R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::{draw, shuffle_into};
 use jackioh_engine::prelude::*;
@@ -6,6 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-186";
 
 const DRAW: i32 = 2;
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_DRAW: i32 = 3;
 
 fn identity_theft(radiant: bool) -> Script {
@@ -74,10 +75,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn shuffles_copies_and_draws_three() {
+        fn shuffles_copies_and_draws_four() {
             let mut s = board(true);
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 3);
+            assert_eq!(s.hand(P1).len(), 4);
         }
     }
 

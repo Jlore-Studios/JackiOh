@@ -455,7 +455,6 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscape-113 | A Very Dandy Lad | `exileCost` ↑ |
 | stinkyscape-128 | Jlockeed's Yamato Cannon | `embiggenedAttack` ↑ |
 | stinkyscape-129 | Jlockeed's Missile Pod | `multiple` ↑ |
-| stinkyscape-134 | Felinor Containment Chamber | `multiple` ↑ |
 | stinkyscape-144 | Prepare For Liftoff | `setCost` ↓ |
 | stinkyscape-149 | Wildar | `theirCost` ↑, `setCost` ↓ |
 | stinkyscape-173 | Abandoned Spice Tower | `setCost` ↓ |

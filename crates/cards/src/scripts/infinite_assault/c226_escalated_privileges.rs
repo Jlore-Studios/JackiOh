@@ -1,4 +1,4 @@
-//! IA #226 Escalated Privileges (SPEC §8.13 row 226, R4577000, R7239000).
+//! IA #226 Escalated Privileges (R8853000; SPEC §8.13 row 226, R4577000, R7239000).
 //! `give_from_hand`: `count` distinct random cards (R60) become the stealer's (R12), hidden per
 //! zone (R97), the hand cap burning the overflow into the stealer's graveyard (§2.4); a short hand
 //! takes what there is and draws no number for the rest (R129).
@@ -8,6 +8,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-226";
 
 const COUNT: i32 = 2;
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_COUNT: i32 = 3;
 
 fn privileges(count: i32) -> Script {
@@ -89,15 +90,15 @@ mod tests {
         use super::*;
 
         #[test]
-        fn three_random_cards_change_hands() {
+        fn four_random_cards_change_hands() {
             let s = played(
                 true,
                 "privileges-radiant",
                 json!([STOCKPILE]),
-                json!([STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE]),
+                json!([STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE]),
             );
-            assert_eq!(s.hand(P1).len(), 1 + 3);
-            assert_eq!(s.hand(P2).len(), 4 - 3);
+            assert_eq!(s.hand(P1).len(), 1 + 4);
+            assert_eq!(s.hand(P2).len(), 5 - 4);
         }
     }
 
