@@ -34832,8 +34832,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-24T07:14:50Z",
-      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-6` is busy: its lanes are all taken",
+      "owner_since": "2026-12-24T18:05:53Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T03:21:54Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -36596,14 +36596,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9023,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-24T15:43:47Z",
+      "queued_at": "2026-12-24T18:05:53Z",
       "round_tier": "strong",
       "run_id": "51617737460",
       "runs_on": "ubuntu-latest",
@@ -36624,10 +36624,17 @@
         "provider": "claude-3",
         "run": "51592573948"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-24T15:45:17Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-24T18:05:53Z",
+        "until": "2026-12-24T18:35:53Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -36648,18 +36655,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9141,
-          9012
-        ],
-        "ends": "2026-12-24T18:21:41Z",
-        "from_run": "51617737460",
-        "head": "9707400b77f99089839ec2020f19be49f42aed3e",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-24T16:21:41Z"
       }
     },
     "9066": {
