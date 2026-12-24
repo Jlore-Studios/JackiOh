@@ -15,8 +15,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
 import { TryAgainButton } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
-import { isUrgent, perMoveRowText } from "../daily/order.ts";
-import { moveLine } from "../daily/DailyClockPill.tsx";
+import { isUrgent, moveLine, perMoveRowText } from "../daily/order.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
