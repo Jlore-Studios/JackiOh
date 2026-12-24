@@ -41599,6 +41599,8 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-24T21:34:06Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "51670983966",
       "runs_on": "ubuntu-latest",
       "session": {
