@@ -38195,9 +38195,11 @@
         "by": "`claude` (strong)",
         "sha": "5babe2ce414adbb6f244c7f3cb0005f58c27bffc"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T08:45:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-24T11:02:15Z",
         "family": "claude",
@@ -38207,6 +38209,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; cat .bot-notes.md 2>/dev/null; echo ----; git status; git diff 5acd611dc957cd7a8c7faa97e918cba6eca06693...HEAD -- apps/web/src docs spec\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; cat .bot-notes.md 2>/dev/null | head -100; echo ----; git status --short; git diff 5acd611dc957cd7a8c7faa97e918cba6eca06693...HEAD -- apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; sed -n 700,1000p apps/web/src/game/deckbuilder/DeckWorkshop.test.tsx\"}\n- said: Four `DeckWorkshop.test.tsx` tests timed out at 5000 ms. I'll run that file alone first, to tell a real hang from load.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; printf '\\\\n- pass 2 (sonnet): running DeckWorkshop.test.tsx alone to reproduce the 4 timeouts\\\\n' >> .bot-notes.md; nproc; uptime; ls apps/web/\u2026\n- said: The file passes alone (93/93, the four at about 1.0\u20131.3 s each against a 5 s limit). Next I'll run the gate's exact command to see whether the timeouts reproduce under full load.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; printf -- '- file passes alone 93/93 (slow ones ~1.3s vs 5s limit); now running the exact web gate command\\\\n' >> .bot-notes.md; uptime; (time \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; sleep 570; tail -c 1500 /tmp/web-gate.log; uptime; ps -eo pcpu,etime,comm,args --sort=-pcpu | head -12 | cut -c1-200\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; printf -- '- full gate command: 361 files / 8182 tests PASS (12m, exit 0). now timing DeckWorkshop.test.tsx on base vs head\\\\n' >> .bot-notes.m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; git worktree remove --force ../jackioh-wt/base9031 && git branch -D wt/base9031; git worktree list | tail -3; git status --short; cat spec/ruli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; grep -nE \\\"DECK_SYNC_ITEMS_MAX|MAX_SAVED_DECKS|MAX_SAVED_TRIOS|DECK_NAME_MAX|NAME_MAX|DECK_SIZE\\\\b|MAX_DECK|LOADOUT_DECKS|PORTRAIT|_ID_MAX\\\" ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9031; grep -nE \\\"function (deckInput|trioInput)\\\" -A18 apps/web/src/game/deckbuilder/sync.ts; grep -nE \\\"type (DeckInput|TrioInput|DeckCosmetics)\\\\b\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a deck or setting you change just before closing the page reaches your account\"} --> ## What changed and why A deck or settings change made just before closing the tab could stay on the device and never reach the account. The page did try to save as it \u2026"
       },
+      "interruptions": 0,
       "issue": 9031,
       "kind": "review",
       "live": "reviewing",
