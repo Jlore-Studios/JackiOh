@@ -4,7 +4,7 @@
 
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
-import { SHIP_DRONE_IDS, shipLayerOf, type ShipLayer } from "../cards/art/stinkyscape.ts";
+import { SHIP_DRONE_IDS, shipLayerOf, type ShipLayer } from "../cards/art/stinkySubject.ts";
 import { armorTookHalf } from "../game/damageFeel.ts";
 import { HIDDEN_DEF_ID, IMPACT_AMOUNT_CAP } from "./constants.ts";
 import type { CueContext } from "./cues.ts";

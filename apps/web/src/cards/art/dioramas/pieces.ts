@@ -16,9 +16,8 @@
 import { currentCatalog } from "../../../game/currentCatalog.ts";
 import type { ArtMotion, ArtRole } from "../motion.ts";
 import { artPlaneUri } from "../planes.ts";
-import { composeScene, SCENE_LAYER_ROLES, SCENE_LAYERS, sceneRecipeOf, type SceneShape } from "../scene.ts";
-import { isStinkyscapeArt, stinkyParts } from "../stinkyscape.ts";
-import { mindustrialOverlay, paintsUnderOverlay } from "../stinkyscapeplus.ts";
+import { composeScene, SCENE_LAYER_ROLES, SCENE_LAYERS, scenePainters, sceneRecipeOf, type SceneShape } from "../scene.ts";
+import { isStinkyscapeArt } from "../stinkySubject.ts";
 
 /** R3350000: how many pictures' pieces, slices and slice URIs are memoised before each memo is cleared. */
 export const DIORAMA_CACHE_MAX = 512;
@@ -175,6 +174,7 @@ function scenePieces(defId: string, radiant: boolean): PicturePieces | null {
 function stinkyPieces(defId: string, radiant: boolean): PicturePieces | null {
   // #4180: the module's catalog, read in the call: pieces are drawn with the face, once it is in.
   const def = currentCatalog().cards[defId];
+  const { mindustrialOverlay, paintsUnderOverlay, stinkyParts } = scenePainters("picturePieces");
   const overlaid = paintsUnderOverlay(defId);
   if (def === undefined || !(isStinkyscapeArt(defId) || overlaid)) return null;
   const parts = stinkyParts(defId, def.name, def.tags, def.type, radiant);
