@@ -64399,42 +64399,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T22:03:12Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 7588,
-        "head": "ce7aec5bf1dfe4416b9ce183ff7a7db93d378ae3",
-        "issue": 7565,
-        "merged_at": "2026-12-15T21:46:50Z",
-        "n": 1010,
-        "pr": 7573,
-        "queued_at": "2026-12-15T21:46:50Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49656597740",
-        "sha": "f770a9af15fdafb22e73cc9bb75560a8fd7f841a",
-        "started_at": "2026-12-15T21:52:44Z",
-        "status": "done",
-        "title": "Patch: the client-error report budget restarts on each screen",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-4",
@@ -67917,7 +67881,9 @@
           "provider": "claude-7"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-24T20:37:29Z",
         "every": 5,
+        "findings": 0,
         "head": "5eb62bc6fb2e97952e4245cf17524af92e582e9b",
         "issue": 9089,
         "merged_at": "2026-12-24T20:24:39Z",
@@ -67930,12 +67896,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:2dfe1b51-1798144211",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51661977582",
         "sha": "890487a559b53fe8c2ee24e61433b36f50bcbc95",
         "started_at": "2026-12-24T20:30:38Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI deals itself again the cards still banned over one slow decision, or as never played under a rule since replaced",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1510
