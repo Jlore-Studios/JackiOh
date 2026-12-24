@@ -36228,6 +36228,8 @@
           9069
         ],
         "ends": "2026-12-24T08:47:20Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T08:55:30Z",
         "paths": [
           "apps/web/WRITING.md",
           "apps/web/README.md",
@@ -36236,7 +36238,8 @@
           "e2e/cypress/component/rematch-buttons.cy.tsx",
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-24T06:47:20Z"
+        "since": "2026-12-24T06:47:20Z",
+        "why": "it waited 120 minutes behind #9031, #9046, #9048, #9069, #9072 and #9074, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
