@@ -36595,10 +36595,11 @@
     "9065": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "died": 1,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-24T03:41:03Z",
+      "feedback_since": "2026-12-24T13:14:44Z",
       "handoff": {
         "at": "2026-12-24T06:58:35Z",
         "family": "claude",
@@ -36610,10 +36611,13 @@
       },
       "issue": 9023,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-24T09:06:26Z",
+      "round_tier": "strong",
       "run_id": "51592573948",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -36633,10 +36637,11 @@
         "provider": "claude-6",
         "run": "51502516641"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-24T13:14:44Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
