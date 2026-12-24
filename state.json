@@ -38671,6 +38671,7 @@
       "queued_at": "2026-12-24T12:13:26Z",
       "run_id": "51582899275",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1495,
       "started_at": "2026-12-24T12:15:06Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66959,9 +66960,33 @@
         "title": "Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "bc519cb81b585a0efd0200641fa7016c10f378e3",
+        "issue": 9100,
+        "merged_at": "2026-12-24T16:06:11Z",
+        "n": 1495,
+        "pr": 9106,
+        "queued_at": "2026-12-24T16:06:11Z",
+        "sha": "f616ccfba73983785651e0a9b41cdd42985ffb9b",
+        "status": "queued",
+        "title": "Patch: the browser's Back shows a Hall of Fame puzzle you just solved as solved",
+        "tries": 0
       }
     ],
-    "count": 1494
+    "count": 1495
   },
   "statistics": {
     "at": "2026-12-24T16:05:39Z"
