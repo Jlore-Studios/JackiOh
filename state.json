@@ -36053,6 +36053,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9058": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -62525,13 +62528,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -63921,6 +63917,13 @@
         "at": "2026-12-24T06:20:09Z",
         "number": 9057,
         "title": "Patch: dates read the same everywhere in English: Dec 24, 2026, never 2026-12-24 and never with seconds",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T06:20:20Z",
+        "number": 9058,
+        "title": "Patch: buttons that lead to the Play menu say so, instead of Back to the lobby",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
