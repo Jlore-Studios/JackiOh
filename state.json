@@ -38106,6 +38106,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9095": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T08:45:03Z",
+      "issue": 9031,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
