@@ -66117,6 +66117,10 @@
       "9125": {
         "at": "2026-12-24T14:36:48Z",
         "why": "Confirmed: no code in crates/ai/src reads cost_aura, and coming_cost_hike (evaluate.rs:1712) skips Auras and discounts; 13 scripts have one. Keep it free on boards with none, don't count the reply's taxed turn twice, and decide on FvH #92, whose price change is a flag, not a cost_aura."
+      },
+      "9126": {
+        "at": "2026-12-24T14:36:51Z",
+        "why": "Confirmed: the evaluation never reads quest progress; a quest card counts as backrow_base plus cost (evaluate.rs:2421) and its hooks. Cull and A Dance with Fate count in card memory, so read R9022000's shown count, not quest_progress_of. Keep the probe's nodes small and R7996001's scenes as they are."
       }
     },
     "auto_approved": [
