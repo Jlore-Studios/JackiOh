@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #113 Scepter (R1420, R3535000, R5382004, R101, R366, R3540002, R767000, R783000, R636,
-//! R5888009). Tribute 1 is the script's `tribute` (R101, R366) and the Burn the rider (R9131007; a number before #9131, R3540002), both through `crate::automa`. `script_before_5382` replays Tribute 2 with no Burns (R767000).
+//! R5888009, R386). Tribute 1 is the script's `tribute` (R101, R366) and the Burn the rider (R9131007), both through `crate::automa`. `script_before_5382` replays Tribute 2 with no Burns (R767000).
 
 use jackioh_engine::prelude::*;
 

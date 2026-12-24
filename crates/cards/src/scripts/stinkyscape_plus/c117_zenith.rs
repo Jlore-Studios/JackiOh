@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #117 Zenith (R7203003, R1420, R3535000, R5382004, R3540002, R767000, R101, R783002,
-//! R783000, R346). Its damage Burns (R9131007), before #9131 a number (R3540002, `script_before_9131`); the Cry
+//! R783000, R346, R386). Its damage Burns (R9131007); the Cry
 //! is `crate::automa`'s Overload, which a card with no Overload (S+ #129) does not pay. `script_before_5382`
 //! replays Tribute 1 (R101) with no Overload (R767000).
 

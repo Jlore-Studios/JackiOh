@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #189 Blackclaw (R5865100, R4783001, R7770000, R7770001, R7770005, R53).
+//! SPEC §8.16 VG #189 Blackclaw (R5865100, R4783001, R7770000, R7770001, R7770005, R53, R9131007).
 //! Static flags: Tribute 3, `playsInLanes`, `damageAlsoBurns`, `endOfEachTurn`; its End of turn is
 //! `attack_down_lane` (R7770000), a forced attack (R53) whose hits carry every keyword and rider it has.
 

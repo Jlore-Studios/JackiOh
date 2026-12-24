@@ -335,7 +335,6 @@ fn blueprints_with_lighter() -> Vec<StarshipBlueprint> {
         .collect()
 }
 
-/// R9131005: the first of them to launch holds (3) less mana of Pieces, the second (2), the third (1).
 fn blueprints_weakened() -> Vec<StarshipBlueprint> {
     let lighter = [&LOADOUTS_3_LIGHTER, &LOADOUTS_2_LIGHTER, &LIGHTER_LOADOUTS].map(|table| blueprints_of(table));
     blueprints()

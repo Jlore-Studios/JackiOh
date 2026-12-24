@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R1420, R3535000, R3540002, R3565003, R5382004, R4292000,
-//! R767000, R636, R5888009). The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its
+//! R767000, R636, R5888009, R386). The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its
 //! own (R3565003). Tribute 1 is the one the two share (R101), through `crate::automa`; its damage
 //! Burns (R9131007), before #9131 their two numbers summed (R3540002, R7368000).
 //! `script_before_5382` replays Tribute 2 and `script_before_7368` Burns 4 (8) (R767000).

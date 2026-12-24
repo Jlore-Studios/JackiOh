@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #96.2 Heir of the Last Light (R7760010, R7760011, R7781010, R4353020, R7867007).
+//! SPEC §8.16 VG #96.2 Heir of the Last Light (R7760010, R7760011, R7781010, R4353020, R7867007, R4353000).
 //! `cantBeExiled`; the Disciple branch reads `heroic_mighty`. A slash Bounces it rather than strand it in the
 //! void, and a token Bounced ceases (R7867007, R11).
 

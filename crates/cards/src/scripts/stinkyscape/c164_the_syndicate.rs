@@ -211,7 +211,6 @@ mod tests {
     #[test]
     fn r1864003_one_roll_exiles_makes_radiant_or_leaves_the_card() {
         for wanted in [Outcome::Exiled, Outcome::Radiant, Outcome::Left] {
-            // Its printed 50% and 50% leave nothing over; Nerfed to 30% each, a card may be left as it was.
             let seed = seed_where(&format!("syndicate-{wanted:?}"), |seed| {
                 traded(&mut syndicate_at(seed, 30)).1 == wanted
             });
@@ -241,7 +240,6 @@ mod tests {
         }
     }
 
-    /// The share of 200 seeds' Trades that made the card Radiant; every other one exiled it.
     fn radiant_share(radiant: bool) -> f64 {
         let mut made = 0_u32;
         let mut rolled = 0_u32;

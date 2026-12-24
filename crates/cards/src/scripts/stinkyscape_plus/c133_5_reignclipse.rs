@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #133.5 Reignclipse (R101, R1420, R3535000, R3540002, R3565003, R4293000, R5382004,
-//! R767000, R4292000, R63, R102, R783010). The fusion of Reign and Eclipse (S+ #114, #119), with art and a
+//! R767000, R4292000, R63, R102, R783010, R386). The fusion of Reign and Eclipse (S+ #114, #119), with art and a
 //! name of its own (R3565003). Tribute 2 is the one the two share (R101), through `crate::automa`; keywords
 //! are their union, with one Armor, Reign's, as Eclipse prints none (R4293000); its damage Burns, once
 //! (R9131007, R4293000), before #9131 Reign's 4 (8) and Eclipse's 7 (14) summed (R3540002, R7368000).

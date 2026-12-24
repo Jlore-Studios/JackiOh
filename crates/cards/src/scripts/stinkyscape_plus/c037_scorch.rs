@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #37 Scorch (R1420; R3550001, R9131007, R3540002, R783000, R346, R767000).
+//! SPEC §8.12 S+ #37 Scorch (R1420; R3550001, R9131007, R3540002, R783000, R346, R767000, R386).
 //! `attacksOnlyAcross` (R3550001): only the enemy Unit in its lane, never a hero, declared or forced.
 //! Its damage Burns (`damageAlsoBurns`, R9131007), before #9131 a number (R3540002). Keywords are catalog
 //! data (Ranged R783000, Pierce R346). `script_v0_6_4c` keeps the old ten attacks a turn for replays

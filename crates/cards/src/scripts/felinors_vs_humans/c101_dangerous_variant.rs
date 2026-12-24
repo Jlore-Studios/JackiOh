@@ -95,7 +95,6 @@ mod tests {
         }))
     }
 
-    /// Its controller's next start of turn: the Units offered, and the one of them picked.
     fn discover(s: &mut Scenario, at: usize) -> (Vec<String>, String) {
         s.end_turn();
         assert_eq!(s.unit_at(P1, 1).def_id, ID, "the opponent's start of turn leaves it be");
@@ -108,7 +107,6 @@ mod tests {
         (offered, picked)
     }
 
-    /// Over a few seeds, the Variant offers three different (4) Units and becomes the one picked.
     fn becomes_the_4_cost_unit_picked(radiant: bool) {
         for seed in 0..6 {
             let seed = format!("dangerous-variant-{radiant}-{seed}");

@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #133.3 Fortnith (R1420, R3535000, R3540002, R3565003, R5382004, R101, R767000,
-//! R4292000). The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003):
+//! R4292000, R386). The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003):
 //! their keywords and Armor are catalog data, and their Cry is `crate::automa`'s Overload 1, paid once, not
 //! stacked (R7368000), which a card added with no Overload does not pay (R5382004); its
 //! damage Burns (R9131007), before #9131 their two numbers summed (R3540002, R7368000).

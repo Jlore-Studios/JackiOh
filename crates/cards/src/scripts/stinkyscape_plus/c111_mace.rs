@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #111 Mace (R1420, R3535000, R3540002, R5382004, R767000, R783000).
+//! SPEC §8.12 S+ #111 Mace (R1420, R3535000, R3540002, R5382004, R767000, R783000, R386).
 //! "Damage Burns" is the `damageAlsoBurns` flag (R9131007); before #9131 (`script_before_9131`) a number (R3540002).
 
 use jackioh_engine::prelude::*;

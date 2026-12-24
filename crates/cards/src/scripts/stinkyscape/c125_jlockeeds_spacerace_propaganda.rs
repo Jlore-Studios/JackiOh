@@ -129,7 +129,6 @@ mod tests {
         assert_eq!(s.state().active, P1);
     }
 
-    /// The cards added to p1's hand by the last step, but not the turn's draw from the deck.
     fn added(s: &Scenario) -> Vec<(String, bool)> {
         s.last_events()
             .iter()
