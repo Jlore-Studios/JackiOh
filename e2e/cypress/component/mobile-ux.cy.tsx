@@ -17,6 +17,7 @@ import {
   pendingFor,
   unit,
 } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { ts } from "../../support/testids.ts";
 import { rectOf } from "../../support/layout.ts";
 
@@ -1294,7 +1295,7 @@ describe("R8750000 the marked Graveyard a lifted Disenchant card may be dropped 
           cy.get("body").trigger("pointermove", { ...pointer({ x: viewport.width / 2, y: viewport.height / 2 }, true), scrollBehavior: false });
           cy.get("body").trigger("pointermove", { ...pointer(to, true), scrollBehavior: false });
           cy.get(ts("drag-arrow")).should("have.attr", "data-valid", "true");
-          cy.screenshot(`R8750000-disenchant-drop-${String(viewport.width)}x${String(viewport.height)}-${filled ? "filled" : "empty"}`, {
+          evidenceShot(`R8750000-disenchant-drop-${String(viewport.width)}x${String(viewport.height)}-${filled ? "filled" : "empty"}`, {
             capture: "viewport",
             overwrite: true,
           });

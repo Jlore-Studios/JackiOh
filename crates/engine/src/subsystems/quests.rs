@@ -16,12 +16,13 @@ use crate::catalog::def_of;
 use crate::config::FIRST_QUEST_STAGE;
 use crate::faces::card_type_of;
 use crate::layers::unit_view;
+use crate::params::params_view;
 use crate::script::{Effect, EffectContext, EngineSink};
 use crate::state::{CardInstance, GameState, active_first, find_instance, find_instance_mut};
 use crate::stays::moves_in;
 use crate::wire::{
-    CardType, GameEvent, GameEventType, PlayerId, QuestItemView, QuestOpenView, QuestStageState,
-    QuestStageView, QuestView, Row, Tag, ZoneName, opponent_of,
+    CardType, FaceKind, GameEvent, GameEventType, PlayerId, QuestItemView, QuestOpenView, QuestStageState,
+    QuestStageView, QuestView, Row, Tag, ZoneName, fill_text, opponent_of,
 };
 use crate::zones::{active_units_of, card_at, slots_of};
 
@@ -61,7 +62,7 @@ pub fn quest_goal_of(quest: &QuestDef) -> i32 {
         | QuestGoal::DeckEmptiedByDraw
         | QuestGoal::PlayCosting { .. }
         | QuestGoal::DamageInstance { .. }
-        | QuestGoal::ByEffect => 1,
+        | QuestGoal::ByEffect { .. } => 1,
     }
 }
 
@@ -326,6 +327,71 @@ pub fn quest_cost_of(card: &CardInstance, goal: &QuestGoal) -> Option<i32> {
     Some(held.unwrap_or(*cost))
 }
 
+// What the card shows of a goal (R9022000)
+
+/// R9022000, R102: `card` as the text declaring quest `id` reads it: a fused card's ingredient at each level,
+/// with its definition, face and memory.
+fn quest_text_of(state: &GameState, card: &CardInstance, id: &str) -> CardInstance {
+    let (def_id, radiant) = crate::subsystems::unit_text::text_def_of(card);
+    let mut text = CardInstance {
+        def_id: def_id.to_string(),
+        radiant,
+        ..card.clone()
+    };
+    loop {
+        let specs = crate::catalog::fused_id_specs(Some(state), &text.def_id).unwrap_or_default();
+        let found = specs.into_iter().enumerate().find(|(_, spec)| {
+            let face = text.radiant || spec.radiant == Some(true);
+            let script = crate::scripts::face_ref(state, &spec.def_id, face);
+            stage_of_quest(&script.stages, id).is_some()
+        });
+        let Some((index, spec)) = found else {
+            return text;
+        };
+        text = CardInstance {
+            def_id: spec.def_id,
+            radiant: text.radiant || spec.radiant == Some(true),
+            ..crate::subsystems::fuse::as_ingredient_text(&text, index)
+        };
+    }
+}
+
+/// R9022000: quest `id`'s words with the card's numbers now.
+fn quest_words_now(state: &GameState, card: &CardInstance, id: &str, words: &str) -> String {
+    if !words.contains('{') {
+        return words.to_string();
+    }
+    let text = quest_text_of(state, card, id);
+    let face = if text.radiant {
+        FaceKind::Radiant
+    } else {
+        FaceKind::Base
+    };
+    let def = def_of(Some(state), &text.def_id);
+    fill_text(words, def, face, params_view(state, &text).as_ref())
+}
+
+/// R9022000: the progress and goal the card shows; a counted `byEffect` goal's are its own count, capped, and
+/// its number, which complete nothing (`complete` reads `quest_goal_of`).
+fn shown_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDef) -> (i32, i32) {
+    let QuestGoal::ByEffect {
+        counted: Some(counted),
+    } = &quest.goal
+    else {
+        return (quest_progress_of(state, card, quest), quest_goal_of(quest));
+    };
+    let text = quest_text_of(state, card, &quest.id);
+    let goal = params_view(state, &text)
+        .and_then(|params| params.get(&counted.param).copied())
+        .unwrap_or_else(|| quest_goal_of(quest));
+    let count = text
+        .memory
+        .get(&counted.remembered)
+        .and_then(finite_count)
+        .unwrap_or(0);
+    (goal.min(count).max(0), goal)
+}
+
 // Opening
 
 fn report(sink: &mut EngineSink<'_>, card: &CardInstance, quest: &QuestDef, progress: i32) {
@@ -334,7 +400,7 @@ fn report(sink: &mut EngineSink<'_>, card: &CardInstance, quest: &QuestDef, prog
         instance_id: card.id.clone(),
         quest: quest.id.clone(),
         progress,
-        goal: quest_goal_of(quest),
+        goal: shown_progress_of(sink.state, card, quest).1,
     });
 }
 
@@ -367,7 +433,7 @@ fn open_on(sink: &mut EngineSink<'_>, card_id: &str, id: &str, live: bool) {
     }
     write_memory(&mut card, &memory);
     store_memory(sink.state, card_id, &memory);
-    let progress = quest_progress_of(sink.state, &card, &quest);
+    let (progress, _) = shown_progress_of(sink.state, &card, &quest);
     report(sink, &card, &quest, progress);
 }
 
@@ -1057,7 +1123,12 @@ pub fn notice_quests(sink: &mut EngineSink<'_>) {
 // The view (§10.8)
 
 /// R1854000: each stage's state (hear-back turns too, R1854004).
-fn stages_view(stages: &[QuestStage], memory: &QuestMemory) -> Vec<QuestStageView> {
+fn stages_view(
+    state: &GameState,
+    card: &CardInstance,
+    stages: &[QuestStage],
+    memory: &QuestMemory,
+) -> Vec<QuestStageView> {
     let current = memory.stage.unwrap_or(FIRST_QUEST_STAGE);
     stages
         .iter()
@@ -1079,7 +1150,7 @@ fn stages_view(stages: &[QuestStage], memory: &QuestMemory) -> Vec<QuestStageVie
                 .hear_back
                 .filter(|wait| wait.stage == number)
                 .map(|wait| wait.turns);
-            let state = if hear_back.is_some() || number > current {
+            let stands = if hear_back.is_some() || number > current {
                 QuestStageState::Upcoming
             } else if !open.is_empty() {
                 QuestStageState::Current
@@ -1087,21 +1158,24 @@ fn stages_view(stages: &[QuestStage], memory: &QuestMemory) -> Vec<QuestStageVie
                 QuestStageState::Done
             };
             // The drawn goal once open; every possible goal before.
-            let shown: Vec<&str> = match state {
+            let shown: Vec<&str> = match stands {
                 QuestStageState::Current => open,
                 QuestStageState::Done if !finished.is_empty() => finished,
                 _ => ids,
             };
             QuestStageView {
                 name: stage.name.clone(),
-                state,
+                state: stands,
                 goals: stage
                     .goals
                     .iter()
                     .filter(|goal| shown.contains(&goal.id.as_str()))
-                    .map(|goal| goal.text.clone())
+                    .map(|goal| quest_words_now(state, card, &goal.id, &goal.text))
                     .collect(),
-                reward: stage.reward.text.clone(),
+                reward: stage.goals.first().map_or_else(
+                    || stage.reward.text.clone(),
+                    |goal| quest_words_now(state, card, &goal.id, &stage.reward.text),
+                ),
                 hear_back,
             }
         })
@@ -1109,7 +1183,7 @@ fn stages_view(stages: &[QuestStage], memory: &QuestMemory) -> Vec<QuestStageVie
 }
 
 /// R404, §10.8: open quests, progress, rewards, auras, all public; R1854000 adds stages, R1854002 a
-/// `playCosting` cost.
+/// `playCosting` cost, R9022000 a counted goal's count.
 pub fn quest_view_of(state: &GameState, card: &CardInstance) -> Option<QuestView> {
     let book = quest_book_of(state, card)?;
     let memory = quest_memory_of(card)?;
@@ -1128,17 +1202,18 @@ pub fn quest_view_of(state: &GameState, card: &CardInstance) -> Option<QuestView
             .iter()
             .filter_map(|id| {
                 let quest = quest_def_of(&book, id)?;
+                let (progress, goal) = shown_progress_of(state, card, quest);
                 Some(QuestOpenView {
                     id: id.clone(),
-                    text: quest.text.clone(),
-                    progress: quest_progress_of(state, card, quest),
-                    goal: quest_goal_of(quest),
+                    text: quest_words_now(state, card, id, &quest.text),
+                    progress,
+                    goal,
                     rewards: quest
                         .rewards
                         .iter()
                         .map(|reward| QuestItemView {
                             id: reward.clone(),
-                            text: reward_text(reward),
+                            text: quest_words_now(state, card, id, &reward_text(reward)),
                         })
                         .collect(),
                     cost: quest_cost_of(card, &quest.goal),
@@ -1156,7 +1231,7 @@ pub fn quest_view_of(state: &GameState, card: &CardInstance) -> Option<QuestView
         stages: if stages.is_empty() {
             None
         } else {
-            Some(stages_view(&stages, &memory))
+            Some(stages_view(state, card, &stages, &memory))
         },
     })
 }

@@ -2,14 +2,16 @@
 // Cleave's arc over the lanes beside the target, and First Strike's cancelled counter, the dying defender's
 // counter-blow breaking off with the attacker never taking a hit. The callout is a DOM badge over the
 // attacker, the arc and the break-off canvas cues. A shot waits until the canvas holds a lit pixel where the
-// cue is drawn (the arc between the two lanes, the break-off path in front of the defender), then is taken with
-// CSS animations running (e2e/README.md: by default Cypress jumps them to their end, the badge to opacity 0).
+// cue is drawn (the arc between the two lanes, the break-off path in front of the defender), then is taken, with
+// `--expose shots=1`, with CSS animations running (e2e/README.md: by default Cypress jumps them to their end, the
+// badge to opacity 0).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/keyword-beats.cy.tsx
 
 import { FX_FIRST_STRIKE_BREAK_REACH, FX_SPEED_DEFAULT, FX_SPEED_MIN } from "../../../apps/web/src/fx/constants.ts";
 import { setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { LAYER } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
@@ -43,12 +45,12 @@ function litIn(canvas: HTMLCanvasElement, box: Box): boolean {
   return false;
 }
 
-/** Retries until the canvas is lit inside the box `region` reads, then the shot follows at once, animations running. */
+/** Retries until the canvas is lit inside the box `region` reads, then the shot (`--expose shots=1`) follows at once, animations running. */
 function shootWhenLit(name: string, region: () => Box): void {
   cy.get('[data-testid="fx-canvas"]', SLOW).should(($canvas) => {
     expect(litIn($canvas[0] as HTMLCanvasElement, region()), "the cue is drawn on the canvas here").to.eq(true);
   });
-  cy.screenshot(name, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
+  evidenceShot(name, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
 }
 
 const rectOf = (selector: string): DOMRect => {

@@ -51,8 +51,7 @@ use jackioh_engine::replay::catalog_for;
 use jackioh_engine::wire::{Action, ReplayRefusal};
 use serde::{Deserialize, Serialize};
 
-/// R767000: `run` under catalog `version`. A caller already folding under it, as the generator is, keeps that
-/// catalog: `catalog_for` reads a version equal to the one in force as the build's own.
+/// R767000: `run` under catalog `version`, kept when already in force (the generator's).
 fn under_version<T>(version: &str, run: impl FnOnce() -> T) -> Result<T, ReplayRefusal> {
     if version == catalog_version() {
         return Ok(run());
