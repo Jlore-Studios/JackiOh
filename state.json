@@ -38360,6 +38360,8 @@
       "suggestion": true
     },
     "9101": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T09:54:34Z",
@@ -38373,8 +38375,11 @@
         "trail": "/MainMenuButton.test.tsx; grep -rnE \\\"lobby\\\\b\\\" --inclu\u2026\n- Bash: {\"command\": \"cd apps/web; sed -n 360,430p src/routes/match.tsx; echo ----; sed -n 530,600p src/routes/match.tsx; echo ----; sed -n 640,730p src/routes/match.tsx\"}\n- tool error: Exit code 2 /bin/bash: line 1: cd: apps/web: No such file or directory sed: can't read src/routes/match.tsx: No such file or directory ---- sed: can't read src/routes/match.tsx: No such file or direc\u2026\n- Bash: {\"command\": \"cd apps/web; cat src/writing.test.ts\"}\n- tool error: Exit code 1 /bin/bash: line 1: cd: apps/web: No such file or directory cat: src/writing.test.ts: No such file or directory\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058/apps/web; sed -n 355,430p src/routes/match.tsx; echo ----; sed -n 530,600p src/routes/match.tsx; echo ----; sed -n 640,730p src/routes/match.tsx\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058/apps/web; cat src/writing.test.ts; cat src/lobby/LobbyScreen.tsx | sed -n 1,40p; sed -n 190,225p src/lobby/LobbyScreen.tsx; sed -n 380,410p src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058; cat apps/web/WRITING.md | grep -n -B15 -A15 -i lobby; grep -n -B3 -A10 \\\"Main menu\\\" apps/web/README.md; cat spec/rulings/R3230000.md spec/ruli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058/apps/web; grep -nE \\\"PHRASES_TO_REMOVE|Play together|retired|RETIRED|EXPLICIT_NAMES|describe\\\\(|^ it\\\\(|it\\\\(\\\\\\\"\\\" src/writing.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058/apps/web; sed -n 195,215p src/lobby/LobbyScreen.tsx; sed -n 385,405p src/routes/series.tsx; cat spec/pending 2>/dev/null; cat ../../spec/pending\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058; grep -n -i \\\"lobby\\\" apps/web/src/routes/Rematch.test.tsx e2e/cypress/component/rematch-buttons.cy.tsx; grep -rn \\\"Back to the lobby\\\\|to the l\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re,pathlib\\ndef sub(path, old, new, count=1):\\n p=pathlib.Path(path); s=p.read_text()\\n n=s.count(old)\\n assert n==count, (path, old, n)\\n p.write_text(s.replac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058/apps/web/src; sed -n 25,75p routes/match.tsx; sed -n 180,285p writing.test.ts; sed -n 355,395p writing.test.ts\"}\n- said: The three screens and the shared button are edited. Next: the missing import, the dictionary, the tests and the ruling.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058 && python3 - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p=pathlib.Path(path); s=p.read_text()\\n n=s.count(old)\\n assert n==cou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058/apps/web/src; sed -n 1,200p routes/match.test.tsx; sed -n 1255,1290p routes/match.test.tsx; sed -n 1480,1540p routes/match.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058/apps/web/src; sed -n 505,535p lobby/LobbyScreen.test.tsx; sed -n 605,625p lobby/LobbyScreen.test.tsx; grep -n \\\"backToPlay\\\" -B8 -A5 routes/seri\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9058 && python3 - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p=pathlib.Path(path); s=p.read_text()\\n n=s.count(old)\\n assert n==cou\u2026\n- said: Now the ruling notes.\n- Bash: {\"command\": \"cat spec/README.md | sed -n '/[Aa]dding a ruling/,$p' | head -60; cat spec/rulings/R9032000.md; grep -n \\\"Edits\\\" spec/pending/9018.md | head -3\"}\n- Bash: {\"command\": \"cat > spec/rulings/R9058000.md <<'EOF'\\n---\\nid: R9058000\\ntitle: \\\"What a way back to the Play menu says, now that the lobby names another screen (issue #9058; amends R3230000, R4742000\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web test src/routes/match.test.tsx src/routes/series.test.tsx src/lobby/LobbyScreen.test.tsx src/game/MainMenuButton.test.tsx src/writing.test.ts src/routes/R\u2026\n- said: 312 tests pass and `spec check` is ok. Now the typechecks, lint, the comments check, and the component spec if this machine has a browser.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"--- e2e\\\"; pnpm --dir e2e typecheck:component 2>&1 | tail -8; echo \\\"--- eslint\\\"; pnpm exec eslint apps/web/src/routes/match.tsx app\u2026\n- Bash: {\"command\": \"(timeout 590 pnpm --dir e2e exec cypress run --component --spec cypress/component/rematch-buttons.cy.tsx 2>&1 | tail -30); grep -n '\\\"test:component\\\"' -A2 e2e/package.json\", \"timeout\": \u2026\n- said: The component spec passes in a real browser too (6 of 6). Last, the harness's own web run, over every test the change reaches.\n- Bash: {\"command\": \"timeout 595 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | tail -25;\u2026\n- said: The `--changed` run reaches most of the web suite and outran the 10-minute foreground limit, so I'm running it again in the background.\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/web9058.log 2>&1; ech\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('.bot-notes.md'); s=p.read_text()\\nstate='''## State\\n\\nPass 1 (sonnet): every file in the plan is edited, built as planned (R9058000). \u2026\n- Bash: {\"command\": \"git diff apps/web/src/routes/match.tsx apps/web/src/game/MainMenuButton.tsx apps/web/README.md\"}\n- said: While the full web run finishes, there's nothing else to edit. I'll wait for it.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9058/bbe8e926-ba8b-4979-8e46-e3afc061a8c4/tasks/bhl78yg4a.output | tail -40; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: buttons that lead to the Play menu say so, instead of Back to the lobby\"} --> An online match's result now ends in **Main menu**, the same button every other mode uses. The other ways to `/play` read **Back to Play**: a refused match, a match closed bef\u2026"
       },
       "issue": 9058,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T11:19:49Z",
         "from_run": "51560077011",
         "gates": [
           {
@@ -38499,7 +38504,11 @@
         "source": "build",
         "until": "2026-12-24T11:48:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-24T11:18:18Z",
+      "run_id": "pending:178b5c59-1798111140",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17762491020,
@@ -38517,6 +38526,9 @@
         "provider": "claude-4",
         "run": "51560077011"
       },
+      "started_at": "2026-12-24T11:19:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38530,9 +38542,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T11:14:42Z",
+    "at": "2026-12-24T11:19:49Z",
     "url": "",
-    "what": "plan #9093 on claude-3"
+    "what": "review #9101 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T10:54:51Z",
