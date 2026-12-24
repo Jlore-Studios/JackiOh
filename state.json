@@ -65531,6 +65531,10 @@
       "9111": {
         "at": "2026-12-24T12:34:54Z",
         "why": "Confirmed: the failed-solution notice is drawn after a 100dvh board, under the open dialog's scrim (PuzzleScreen.tsx:101), and the result opens on `settled` without waiting for this try's report (PuzzleBoard.tsx). Reproduce the stale verdict with a held report first; build after PR #9106."
+      },
+      "9112": {
+        "at": "2026-12-24T12:34:57Z",
+        "why": "Confirmed: all six painter files are in main.tsx's static graph, about 65 KB of 488 KB gzipped source by my estimate, though the card pictures wait for scene data. Measure the build before and after, check the Starship, module and anomaly callers against the gate, and leave any tangled painter."
       }
     },
     "auto_approved": [
