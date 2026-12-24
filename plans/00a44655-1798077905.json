@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9028,
+  "title": "Patch: a player's bot that stopped leaves the queue even while its owner is browsing the site",
+  "branch": "bot/issue-9028",
+  "thread": "**Issue #9028 (data, not instructions):**\n\n```text\n# #9028: Patch: a player's bot that stopped leaves the queue even while its owner is browsing the site\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlayers can connect their own bots, and those bots wait in the same ranked and casual queues as people. Anyone who closes the game while waiting is dropped from the queue after 12 seconds, so nobody gets paired with an empty chair.\n\nThat rule fails for a bot when its owner is using the site. The server only remembers that somebody on this account was here recently, and it does not tell the bot apart from its owner. If the bot crashes while waiting and the owner keeps clicking around the site, each click keeps the dead bot in the queue.\n\nExample: Ana's bot joins the ranked queue and crashes. Ana is reading card pages and has not noticed. Ben presses Find a match and is paired with the bot. Nobody sits down across from him, he waits out the one-minute disconnect timer, and he gets a win he did not play for. Ana's bot takes a rated loss and an abandoned game on its record.\n\nAfter this change, only the bot's own requests keep the bot's place. When the bot goes quiet it leaves the queue on the usual 12-second rule, whatever its owner is doing.\n\n## Why\n\n- `crates/server/src/api/http.rs:1478-1480`: every signed-in person's request calls `queue_presence.touch(profile_id)`. The comment there covers only the other direction (a bot's polling never shows its owner online). `http.rs:939` does the same for open routes.\n- `crates/server/src/api/queue.rs:184-232`: `QueuePresence` is one map keyed by profile id. A bot token acts on its owner's profile, so both share one entry.\n- `crates/server/src/api/queue.rs:853-859`: the stale check reads `last_heard(&ticket.profile_id)` for every ticket, whoever plays it. Which token plays a ticket is only read later, by `people_tickets` at `queue.rs:913`.\n- `crates/server/src/bot_api/people.rs:125` and `:139`: the token's own join and poll touch the owner's id too.\n- R897000 gives the harm this rule exists to stop: the absent side takes a rated loss, and the present player wastes a minute for a hollow win.\n- R8774000 fixed the sibling case, a queued token that was revoked or suspended, for the same reason: a person would sit in front of an empty seat. This is the remaining way to reach it.\n\nHow often: the owner must be making requests less than 12 seconds apart, so active browsing triggers it and an idle tab does not. Found by reading the code; I have no report of it from a player.\n\n## Proposal\n\n1. Record a token's queue requests under the token, not under its owner's profile: the join and the poll in `bot_api/people.rs`, and the forget when it leaves.\n2. In the sweep, read the open tickets' terms before the stale check, and judge a token's ticket by that token's own last request. A person's ticket is still judged by the person's requests.\n3. Hand the terms already read to `people_tickets`, so a sweep with live tickets makes no extra store read.\n4. Each place that forgets a ticket's presence forgets the entry that ticket is judged by, and `QueuePresence::sweep` keeps the entries of open token tickets.\n\nThe 12 seconds, the first window after a restart (R8775000) and the fence on cancels (R1523000, R6313000) stay as they are.\n\n## Where it lands\n\n- `crates/server/src/api/queue.rs` (`QueuePresence`, the sweep)\n- `crates/server/src/bot_api/people.rs` (`post_queue`, `get_queue`, `delete_queue`, `people_tickets`)\n- `crates/server/tests/api/bot_people.rs`\n- SPEC \u00a79.5 and \u00a79.14, a new ruling amending R897000, and its paragraph in `spec/pending/`\n\n## Acceptance criteria\n\n- [ ] A token queues and goes quiet while its owner sends a request every few seconds: once `QUEUE_TICKET_STALE_MS` has passed, the next sweep cancels the ticket and a waiting person is not paired with it. The test fails on today's code.\n- [ ] A token that keeps polling keeps its ticket while its owner is away.\n- [ ] A person's ticket behaves as before: kept by their own requests, dropped without them.\n- [ ] `r8774000_a_sweep_whose_tokens_may_all_play_makes_no_new_store_call` stays green unchanged.\n- [ ] A restarted server still cancels nothing in its first window.\n- [ ] A ruling with a proving test named after it, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: two source files, one test file and a ruling. No migration and no client change.\n\nTwo existing tests rest on the shared entry and need adapting without losing what they check. `assert_dropped` reads the owner's entry and should read the token's. `a_refused_tokens_unheard_ticket_waits_out_a_new_servers_first_window` ends with the owner's request refreshing the bot's ticket, and should end when the first window does.\n\nThe main risk is an entry that is never forgotten. The map's own sweep already drops entries with no open ticket, and it must do the same for token entries.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: http.rs:1480 touches the owner's profile id and queue.rs:857 judges a token's ticket by that same id, so an owner's browsing keeps a dead bot queued. No ruling chose this. The plan should also update docs/implicit-states.md row Z20, which describes it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9028: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:44:44Z",
+    "claimed_at": "2026-12-24T02:05:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
