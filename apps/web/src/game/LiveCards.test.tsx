@@ -51,7 +51,7 @@ const CONCEALED_TEXT = "???";
 const VANILLA_TEXT = "Vanilla: its text is gone";
 
 describe("R243 a fused card says what it is: name, text, tags, keywords and stats, never a blank face", () => {
-  // #99 Craft a Card's result in hand, and #85's fusion of a played unit onto one on the field.
+  // #99 Craft a Card's result in hand, and Merge Conflict's of two units on the field (R9157001).
   const crafted = fusedDef([def("core-011"), def("core-089")], 1);
   const onField = fusedDef([def("core-020"), def("core-003")], 2);
 
@@ -81,7 +81,7 @@ describe("R243 a fused card says what it is: name, text, tags, keywords and stat
   it("a crafted card in hand prints its fused name, both ingredients' text, its tags and its summed stats", () => {
     renderBoard(fusedView());
     const root = screen.getByTestId(testid.handCard("h1"));
-    expect(text(root, ".card-name")).toBe("Tempo Timmy + Corpse Eater");
+    expect(text(root, ".card-name")).toBe("Fused Unit");
     const rules = text(root, ".card-text");
     expect(rules).toContain(def("core-011").base.text);
     // R3941002: the ingredients' keyword lines print as one, every other line as written.
@@ -89,7 +89,7 @@ describe("R243 a fused card says what it is: name, text, tags, keywords and stat
     expect([...root.querySelectorAll(".cf-tag")].map((tag) => tag.textContent)).toEqual(["Human"]);
     expect(root.querySelector("[data-face-attack]")).toHaveAttribute("data-face-attack", "5");
     expect(root.querySelector("[data-face-health]")).toHaveAttribute("data-face-health", "5");
-    expect(root).toHaveAttribute("data-rarity", "Epic");
+    expect(root).toHaveAttribute("data-rarity", "Token");
     expect(root).toHaveAttribute("data-card-type", "Unit");
     // No id where a name belongs.
     expect(root.textContent).not.toContain("t-1:");
@@ -99,7 +99,7 @@ describe("R243 a fused card says what it is: name, text, tags, keywords and stat
     vi.useFakeTimers();
     renderBoard(fusedView());
     const root = screen.getByTestId(testid.card("u1"));
-    expect(text(root, ".card-name")).toBe("Pointmaster + Right-house defender");
+    expect(text(root, ".card-name")).toBe("Fused Human");
     // R4747000: the chips in the keyword line's order, Taunt before First Strike.
     expect([...root.querySelectorAll("[data-keyword]")].map((chip) => chip.getAttribute("data-keyword"))).toEqual([
       "Taunt",
@@ -108,7 +108,7 @@ describe("R243 a fused card says what it is: name, text, tags, keywords and stat
       "Reborn",
     ]);
     const preview = hover(root);
-    expect(text(preview, ".card-name")).toBe("Pointmaster + Right-house defender");
+    expect(text(preview, ".card-name")).toBe("Fused Human");
     // R3941002, R4747000: Pointmaster's "Rush, First Strike" and Right-house defender's line print as one,
     // in the keyword line's order.
     expect(text(preview, ".card-text")).toContain("Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn");
@@ -135,14 +135,14 @@ describe("R243 a fused card says what it is: name, text, tags, keywords and stat
     const before = withEvents(baseView(), [{ type: "turnStarted", player: "p2", turn: 4 }]);
     const { rerender } = render(withCatalog(<CardShowcase view={before} />));
     rerender(withCatalog(<CardShowcase view={withEvents(view, [...before.events, playedFused])} />));
-    expect(text(screen.getByTestId(showcaseTestid.face), ".card-name")).toBe("Tempo Timmy + Corpse Eater");
+    expect(text(screen.getByTestId(showcaseTestid.face), ".card-name")).toBe("Fused Unit");
     expect(text(screen.getByTestId(showcaseTestid.face), ".card-text")).toContain(
       def("core-089").base.text.split("\n").slice(1).join("\n"),
     );
     cleanup();
 
     render(withCatalog(<Log view={withEvents(view, [playedFused])} />));
-    expect(screen.getByTestId(testid.log).textContent).toContain("Tempo Timmy + Corpse Eater");
+    expect(screen.getByTestId(testid.log).textContent).toContain("Fused Unit");
     expect(screen.getByTestId(testid.log).textContent).not.toContain("t-1:");
   });
 
