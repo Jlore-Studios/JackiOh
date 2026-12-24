@@ -33183,9 +33183,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-24T00:01:11Z",
-      "owner_why": "its turn came (#9001, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "claude-3",
+      "owner_since": "2026-12-24T00:01:51Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-23T21:16:55Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
@@ -33995,7 +33995,7 @@
       }
     },
     "9002": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -34019,14 +34019,14 @@
       "issue": 8982,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-24T00:01:11Z",
       "round_tier": "strong",
-      "run_id": "51461159104",
+      "run_id": "pending:4ef5ecba-1798070469",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -34046,16 +34046,9 @@
         "run": "51447379672"
       },
       "source": "conflict",
-      "started_at": "2026-12-23T23:13:25Z",
+      "started_at": "2026-12-24T00:01:51Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-24T00:01:11Z",
-        "until": "2026-12-24T00:31:11Z",
-        "why": "#9001, which it waited behind, closed"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -34825,9 +34818,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-23T23:58:26Z",
+    "at": "2026-12-24T00:01:51Z",
     "url": "",
-    "what": "review #9012 on claude-7"
+    "what": "revise #9002 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-23T23:41:55Z",
