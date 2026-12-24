@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9019,
+  "title": "Patch: the AI values a mana crystal it steals or gains for the rest of the game, instead of counting it as nothing",
+  "branch": "bot/issue-9019",
+  "thread": "**Issue #9019 (data, not instructions):**\n\n```text\n# #9019: Patch: the AI values a mana crystal it steals or gains for the rest of the game, instead of counting it as nothing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards change how much mana a player has for the rest of the game. Mana Leech takes one of your crystals, and Wild Growth adds one. The AI sees no value in that: to it, Mana Leech is a plain 2/4 for 3 mana, so it mostly leaves the card in hand.\n\nOnce this is built, the AI counts the extra mana over the turns still to come, and counts it against itself when you do the same to it. Players will see it play these cards at sensible moments, early more than late.\n\n## Why\n\n- `upkeep_crystals` (`crates/ai/src/evaluate.rs:1900`) is the only place the evaluation prices lasting max mana. It returns 0 unless a side holds a max mana upkeep, and its doc says \"the evaluation reads no other max mana\".\n- R7999000 leaves this open: \"Every other max mana change (a ramp without an upkeep reads nothing, as before)\". That sets the ruling's scope; it is not a decision against pricing it.\n- The sweeps show the result for FvH #152 Plagiarized: Mana Leech, base face, Hard:\n\n| Report | Playable turns | Plays |\n|---|---:|---:|\n| `sweep-2026-12-19.md:418` | 1,106 | 59 |\n| `sweep-2026-12-22.md:289` | 471 | 33 |\n| the five smaller sweeps of 22 and 23 December, together | 110 | 1 |\n\n- `screen-8631-weak-cards.md` warns that plays per playable turn is not a misplay rate, since a full hand has better plays. So these numbers point at the gap, and the missing term in the code is the case.\n\n**Keep small:** the weight is a judgement call until it is screened, so start low.\n\n## Proposal\n\nAdd one term to `material`, for both sides, from public counts only:\n\n- Compare each side's coming maxima with the ones its turns started alone would give. The difference comes from stolen crystals, moved crystals, a raised cap (`mana_cap_bonus`) and `perm_mod`.\n- Sum it over the turns the decision expects (`Prices::stay_turns`), each later turn at `stay_turn_share` of the one before, as R7319000 does for Field Spells. The upkeep's undiscounted sum would not do: at 0.4 a crystal, one crystal over 28 turns would be worth about 11 points.\n- Leave the upkeep's own term alone, and do not count `perm_mod` twice while an upkeep is held.\n- Never read a handicap's bonus or cap (R180).\n- Put it behind a new `EvalWeights` field, 0 in `GREEDY_EVAL`.\n\nA victim below the cap grows its stolen crystal back, so its loss should shrink over the turns, which comparing maxima gives for free.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (beside `upkeep_crystals`), `crates/ai/src/config.rs`\n- `crates/ai/tests/ai/` (new scenes), `crates/ai/README.md` (Teaching the AI a card)\n- A ruling amending R7999000; SPEC \u00a72.3, \u00a79.9; R180, R1854003, R4331001, R5237003\n- Cards: FvH #152, #18 and #72.1, Stinkyscape #7, S+ #95, IA #135\n\n## Acceptance criteria\n\n- [ ] A state with one stolen crystal scores above the same state without it for the thief, and below it for the victim.\n- [ ] The same crystal is worth less with one turn left than with ten.\n- [ ] With no moved, stolen, raised or lost crystals, every score is unchanged to the last bit.\n- [ ] A side holding Payday Loan scores exactly as before.\n- [ ] A scene shows Hard playing Mana Leech early over a vanilla unit of the same cost and similar stats.\n- [ ] A forced-card comparison on FvH #152 is recorded with its result, as `training/improve.md` asks.\n\n## Size and risks\n\nMedium: one term, one weight, one ruling and its scenes. It costs almost nothing per evaluation, since a side with none of these fields skips it. The risk is overpricing, where the AI plays Mana Leech into a board it should answer. The discount and a low starting weight limit that, and the low-life scenes must still pass.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: upkeep_crystals (evaluate.rs:1900) returns 0 with no upkeep held, so stolen, raised or lost max mana is unpriced. R7999000 only scopes that out. Keep the weight low and measure it. Read no handicap (R180); a victim at its cap regrows by its next refresh, so it loses almost nothing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9019: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:23:08Z",
+    "claimed_at": "2026-12-24T01:26:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
