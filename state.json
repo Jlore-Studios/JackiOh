@@ -39103,7 +39103,7 @@
       "started_at": "2026-12-24T23:08:02Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
