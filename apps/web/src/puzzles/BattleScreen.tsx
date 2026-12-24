@@ -17,7 +17,7 @@ import { createRushChallenge } from "../net/social.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { followChallenge } from "../together/follow.ts";
-import { reloadSocial } from "../together/socialPoll.ts";
+import { noteRushOver, reloadSocial } from "../together/socialPoll.ts";
 import { RUSH_TICK_MS } from "./config.ts";
 import { moveLine } from "./PuzzleResult.tsx";
 import { secondsLeft } from "./RushClock.tsx";
@@ -289,6 +289,10 @@ function Battle({ id, hostFactory }: { id: string; hostFactory?: () => PracticeH
     void read();
     return pollWhileVisible(() => void read(), RUSH_BATTLE_POLL_MS);
   }, [over, read]);
+  const done = over || held?.battle.you.finished === true;
+  useEffect(() => {
+    if (done) noteRushOver(id);
+  }, [done, id]);
   if (held === null) {
     return (
       <Page>

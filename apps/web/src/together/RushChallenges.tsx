@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
-import { leaveFirst, navigate, paths, rushBattlePath, usePathname } from "../net/navigate.ts";
+import { leaveFirst, navigate, paths, rushBattlePath, usePathname, useSearch } from "../net/navigate.ts";
 import { acceptRushChallenge, declineRushChallenge, type RushChallenge } from "../net/social.ts";
 import { Toast } from "../toast/Toast.tsx";
 import { followingChallenge, stopFollowingChallenge } from "./follow.ts";
@@ -21,6 +21,10 @@ function including(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
 export function RushChallenges({ social }: { social: SocialReads }): ReactElement {
   const { rush, challengeReads } = social;
   const path = usePathname();
+  const search = useSearch();
+  const onBattlePage = path === paths.puzzlesBattle;
+  /** Every battle has one path, so its `id` tells them apart. */
+  const addressed = onBattlePage ? new URLSearchParams(search).get("id") : null;
   /** Answered here, or sent away with the ✕: the inbox still lists the latter. */
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,8 +40,8 @@ export function RushChallenges({ social }: { social: SocialReads }): ReactElemen
     if (rush.battle === null || !watching) return;
     stopFollowingChallenge();
     // R1754000: unsaved work may hold the move; the toast below stays then.
-    if (path !== paths.puzzlesBattle) navigate(rushBattlePath(rush.battle));
-  }, [challengeReads, ours, rush.battle, path]);
+    if (addressed !== rush.battle) navigate(rushBattlePath(rush.battle));
+  }, [challengeReads, ours, rush.battle, addressed]);
 
   const answer = (challenge: RushChallenge, work: () => Promise<void>): void => {
     if (busy !== null) return;
@@ -59,6 +63,8 @@ export function RushChallenges({ social }: { social: SocialReads }): ReactElemen
   };
 
   const { battle } = rush;
+  // With no `id` the page is the queue's, which takes a matched player in itself.
+  const noWayNeeded = battle === null || battle === dismissed || (onBattlePage && (addressed === null || addressed === battle));
   return (
     <>
       {rush.incoming
@@ -117,7 +123,7 @@ export function RushChallenges({ social }: { social: SocialReads }): ReactElemen
             ) : null}
           </Toast>
         ))}
-      {battle === null || battle === dismissed || path === paths.puzzlesBattle ? null : (
+      {noWayNeeded ? null : (
         <Toast
           kind="challenge"
           label={t("Rush battle")}
