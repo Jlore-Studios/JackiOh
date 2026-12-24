@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { inviteTestid, landingFanCardTestid, landingTestid, loginTestid, resetTestid, shellTestid } from "../auth/testids.ts";
+import { dailyTestid } from "../daily/testids.ts";
 import { testid } from "../game/contract.ts";
 import { WORKSHOP } from "../game/deckbuilder/testids.ts";
 import { decksResponse } from "../game/deckbuilder/testkit.ts";
@@ -61,6 +62,7 @@ const { routeChunks } = await import("./chunks.tsx");
 // After the mock, like `main.tsx`: a static import would load the real module before `doMock`.
 const { commandEntryTestid, commandMenuTestid } = await import("./CommandMenu.tsx");
 const { CosmeticLook } = await import("../collection/CosmeticLook.tsx");
+const { deferSceneDataForTests } = await import("../cards/art/sceneLoader.ts");
 const { WhenEngineReady } = await import("../wasm/WhenEngineReady.tsx");
 const { notFoundTestid } = await import("../notfound/NotFoundPlay.tsx");
 
@@ -230,6 +232,23 @@ describe("#778 the screens that never call the engine", () => {
     });
   });
 
+  it("#9112 a Starship cosmetic's look stands aside until the scene tables are in", async () => {
+    // Its painter loads with them, and the shop draws the look behind no gate (#1577).
+    const scene = deferSceneDataForTests();
+    const { container } = render(<CosmeticLook id="starship-hull-stinkyscape" cardId={null} />);
+    expect(container.querySelector(".collection-starship")).toBeNull();
+
+    await arrive();
+    expect(container.querySelector(".collection-starship")).toBeNull();
+
+    await act(async () => {
+      await scene.resolve();
+    });
+    await waitFor(() => {
+      expect(container.querySelector(".collection-starship")?.getAttribute("src")).toMatch(/^data:image\/svg\+xml,/u);
+    });
+  });
+
   it("#778 /invite shows a pending account the code screen while the module is still loading", async () => {
     signIn();
     serveAs("pending");
@@ -304,6 +323,15 @@ describe("#7429 an engine-free screen whose module did not load", () => {
       expect(container.querySelector(".cf")).not.toBeNull();
     });
     expect(screen.queryByTestId(shellTestid.engineNotice)).toBeNull();
+  });
+
+  it("#9112 a Starship cosmetic's look shows the notice when the download fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { container } = render(<CosmeticLook id="starship-hull-stinkyscape" cardId={null} />);
+    await asked();
+    await fail();
+    expect(await screen.findByTestId(shellTestid.engineNotice)).toBeTruthy();
+    expect(container.querySelector(".collection-starship")).toBeNull();
   });
 
   it("#7429 a Try again that fails again keeps the notice", async () => {
@@ -436,6 +464,34 @@ describe("#778 a screen that calls the engine", () => {
     // The gate is still checking the account: the download did not wait for it.
     expect(screen.getByTestId(shellTestid.loading)).toBeTruthy();
     expect(screen.queryByTestId(shellTestid.engineLoading)).toBeNull();
+  });
+
+  it("#8852 /daily/:id asks for its game while the engine's module is still loading, and draws that answer", async () => {
+    signIn();
+    serveAs("active");
+    const stubbed = globalThis.fetch;
+    const reads = vi.fn();
+    const game = {
+      expired: true, matchId: "g-1", mode: "random", perMoveDays: 3, seat: "p1", opponent: { profileId: "o-1", username: "Opp#7" },
+      portraits: { me: "vanilla", them: "vanilla" }, turn: 12, life: { me: 7, them: 0 }, hasMove: false, theirMove: false, deadline: null,
+      over: true, result: { outcome: "win", reason: "concede" }, endedAt: 0, createdAt: 0,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: Request | string | URL, init?: RequestInit) => {
+        if (!String(input).endsWith("/api/daily/games/g-1")) return stubbed(input, init);
+        reads();
+        return Promise.resolve(jsonResponse(200, game));
+      }),
+    );
+    at("/daily/g-1");
+    render(<App />);
+
+    expect(await screen.findByTestId(shellTestid.engineLoading, undefined, SLOW)).toBeTruthy();
+    expect(reads).toHaveBeenCalledTimes(1);
+    await arrive();
+    expect(await screen.findByTestId(dailyTestid.expired, undefined, SLOW)).toBeTruthy();
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 
   it("R6058000 /practice asks for its own code while the engine's module is still loading", async () => {

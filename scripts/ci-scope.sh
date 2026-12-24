@@ -339,6 +339,8 @@ fi
 # The skip list: true for a path no job but `bot selftest` reads.
 skipped() {
   case "$1" in
+    # The bots' web gate: web-gate.test.ts runs it (#8277).
+    bot/web-gate.mjs) return 1 ;;
     bot/* | .harness/* | .squishy/*) ;;
     CLAUDE.md | AGENTS.md | GEMINI.md | CONTRIBUTING.md) ;;
     .github/ISSUE_TEMPLATE/* | .github/pull_request_template.md | .github/CODEOWNERS) ;;
@@ -604,6 +606,7 @@ for file in $files; do
       scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | \
       scripts/mutants.sh | scripts/mutants-runner.sh) ;;
+    bot/web-gate.mjs) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;
     *) on e2e ;;
