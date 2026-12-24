@@ -35554,8 +35554,13 @@
     "what": "spot-check #9034 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-24T03:23:54Z",
-    "notes": [],
+    "at": "2026-12-24T03:31:52Z",
+    "notes": [
+      "delivered review #9037 on claude-6 (run 51497484808): approved",
+      "started review #9034 on claude-6 (run 51501942444)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T03:54:27Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9021 behind #9037 and #9039 (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 1 more), until 22:41 at most",
+      "pruned 2 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -36260,7 +36265,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T03:23:54Z",
+  "loop_tick": "2026-12-24T03:31:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
