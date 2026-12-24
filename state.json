@@ -65567,24 +65567,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9110": {
-        "at": "2026-12-24T12:34:50Z",
-        "why": "Confirmed: nothing in puzzles/ uses useLeaveGuard, and RushScreen.tsx and BattleScreen.tsx leave on a plain navigate while the server's clock runs. Every other live game asks first (R2479000, R2973000, R2972000). One correction: a left battle does show a toast back (RushChallenges.tsx:120)."
-      },
-      "9111": {
-        "at": "2026-12-24T12:34:54Z",
-        "why": "Confirmed: the failed-solution notice is drawn after a 100dvh board, under the open dialog's scrim (PuzzleScreen.tsx:101), and the result opens on `settled` without waiting for this try's report (PuzzleBoard.tsx). Reproduce the stale verdict with a held report first; build after PR #9106."
-      },
-      "9112": {
-        "at": "2026-12-24T12:34:57Z",
-        "why": "Confirmed: all six painter files are in main.tsx's static graph, about 65 KB of 488 KB gzipped source by my estimate, though the card pictures wait for scene data. Measure the build before and after, check the Starship, module and anomaly callers against the gate, and leave any tangled painter."
-      },
-      "9113": {
-        "at": "2026-12-24T12:35:00Z",
-        "why": "Confirmed: Hub.tsx:38 starts at useState(\"easy\") on every visit and InfiniteScreen's Leave returns there, so a Hard player is dealt a rated Easy puzzle. No ruling chose that default, and practice already keeps its own (PRACTICE_SETUP_KEY). Keep it to one device key, with ?tier= still winning."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
@@ -65648,7 +65631,11 @@
       "2026-12-24T11:16:40Z",
       "2026-12-24T11:16:40Z",
       "2026-12-24T11:16:40Z",
-      "2026-12-24T11:16:40Z"
+      "2026-12-24T11:16:40Z",
+      "2026-12-24T12:35:03Z",
+      "2026-12-24T12:35:03Z",
+      "2026-12-24T12:35:03Z",
+      "2026-12-24T12:35:03Z"
     ],
     "decided": [
       {
