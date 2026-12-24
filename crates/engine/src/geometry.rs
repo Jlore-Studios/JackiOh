@@ -351,6 +351,51 @@ pub(crate) fn move_pile(state: &mut GameState, from: ZoneSlot, to: &ZoneSlot) ->
     true
 }
 
+/// R8364002: every pile of `player`'s unit row steps one lane right, the last lane's to the first, all lifted
+/// before any lands; the lanes each came from and stands in. Nothing moves if one of them cannot land.
+pub(crate) fn step_row_right(state: &mut GameState, player: PlayerId) -> Vec<(String, i32, i32)> {
+    let mut stepped = state.clone();
+    let mut lifted = Vec::new();
+    for lane in 1..=UNIT_ZONES {
+        let from = ZoneSlot {
+            player,
+            row: Row::Units,
+            lane,
+        };
+        let contents = crate::zones::zone_contents(state, from);
+        let Some(top) = contents.first().map(|card| card.id.clone()) else {
+            continue;
+        };
+        let carried = crate::zones::carried_at(state, from).map(|unit| unit.id.clone());
+        for card in &contents {
+            let options = crate::zones::RemoveFromFieldOptions {
+                with_pile: Some(true),
+            };
+            crate::zones::remove_from_field(&mut stepped, card, options);
+        }
+        let to = ZoneSlot {
+            lane: lane % UNIT_ZONES + 1,
+            ..from
+        };
+        lifted.push((top, contents, carried, from, to));
+    }
+    let mut moved = Vec::new();
+    for (top, contents, carried, from, to) in lifted {
+        let takes = !is_void(state, to)
+            && !crate::zones::is_reserved(state, to)
+            && crate::zones::is_empty(&stepped, to)
+            && !contents
+                .iter()
+                .any(|card| crate::giga::is_giga(card) || crate::giga::is_wide(card));
+        if !takes || !place_contents(&mut stepped, &contents, carried.as_deref(), &to) {
+            return Vec::new();
+        }
+        moved.push((top, from.lane, to.lane));
+    }
+    *state = stepped;
+    moved
+}
+
 /// Set a moved pile down bottom-up, as `rotation::rotate_rings` does; false at the first card that cannot land.
 fn place_contents(
     state: &mut GameState,

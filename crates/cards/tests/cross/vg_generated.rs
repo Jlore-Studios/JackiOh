@@ -2,8 +2,8 @@
 
 use jackioh_cards::code_lines::rolls_with_luck;
 use jackioh_cards::query::{
-    benefit_from_luck, benefit_from_spell_damage, benefits_from_luck, benefits_from_spell_damage,
-    changed_frequently, frequently_changed, luck_based, past_versions_of, query,
+    benefit_from_luck, benefit_from_luck_before_8905, benefit_from_spell_damage, benefits_from_luck,
+    benefits_from_spell_damage, changed_frequently, frequently_changed, luck_based, past_versions_of, query,
 };
 use jackioh_cards::{LUCK_ROLLERS, register_all, text_or_number_changes, text_or_number_changes_of};
 use jackioh_engine::catalog::{deckable, past_card_of, past_ids_of, registered_catalog, split_past_id};
@@ -62,6 +62,16 @@ fn r7768001_the_luck_pool_is_the_cards_a_roll_of_which_reads_luck() {
     assert!(!pool.contains(&"core-008".to_string()), "a vanilla Unit");
     // A crit roll is luck-based (R5865003): VG #33 Glaive prints Crit, in the pool since the set ships (R8144000).
     assert!(pool.contains(&"vainglorious-033".to_string()), "Glaive prints Crit");
+}
+
+#[test]
+fn r8905000_api_key_fishing_and_selective_breeding_join_the_luck_pool_and_the_kept_pool_leaves_them_out() {
+    register_all();
+    let now = members(&benefit_from_luck());
+    let before = members(&benefit_from_luck_before_8905());
+    let added: Vec<&String> = now.iter().filter(|id| !before.contains(id)).collect();
+    assert_eq!(added, ["core-042", "meditative-021"]);
+    assert!(before.iter().all(|id| now.contains(id)), "it loses none");
 }
 
 #[test]

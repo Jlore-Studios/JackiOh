@@ -1583,10 +1583,15 @@ pub struct ConsentRow {
 /// consent, whether it holds an open queue ticket and its live co-op match.
 #[derive(Clone, Debug)]
 pub struct MeReads {
+    /// §9.5: its in-match flag, read with `bot` so the two are of one moment (R8982000).
+    pub match_id: Option<String>,
     pub series: Option<SeriesRow>,
     pub consent: ConsentRow,
+    /// R8982000: an open ticket of its person's; a bot token's does not count.
     pub queued: bool,
     pub duos_match_id: Option<String>,
+    /// R8982000: the name of the bot token that drives its seat in that match or series, if one does.
+    pub bot: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -2943,20 +2948,51 @@ impl Tx<'_> {
     }
 
     /// #6128: `series_active_for`, `consent_get`, `tickets_open_for_profile` (is there one) and
-    /// `duos_matches_live_for` for one profile, in one statement on Postgres (`pg::me_reads`), so
-    /// `GET /api/auth/me` waits on one round trip for them, not five. The fake, and a profile id that is
-    /// no uuid, read them one by one.
+    /// `duos_matches_live_for` for one profile, with its in-match flag and the bot token playing for it
+    /// (R8982000), in one statement on Postgres (`pg::me_reads`), so `GET /api/auth/me` waits on one round
+    /// trip for them all. The fake, and a profile id that is no uuid, read them one by one.
     pub async fn me_reads(&mut self, profile_id: &str) -> StoreResult<MeReads> {
         if let Tx::Pg(t) = self
             && crate::auth::is_uuid(profile_id)
         {
             return pg::me_reads(t, profile_id).await;
         }
+        let match_id = self
+            .profiles_get_by_id(profile_id)
+            .await?
+            .and_then(|profile| profile.in_match_id);
+        let series = self.series_active_for(profile_id).await?;
+        let queued = match self.tickets_open_for_profile(profile_id).await? {
+            Some(ticket) => self
+                .queue_terms_of(&[ticket.id])
+                .await?
+                .iter()
+                .all(|terms| terms.token_id.is_none()),
+            None => false,
+        };
+        let mut seats = Vec::new();
+        if let Some(id) = &match_id {
+            seats.extend(self.bot_people_seats_of_match(id).await?);
+        }
+        if let Some(series) = &series {
+            seats.extend(self.bot_people_seats_of_series(&series.id).await?);
+        }
+        let bot = match seats.into_iter().find(|seat| seat.profile_id == profile_id) {
+            Some(seat) => self
+                .bot_tokens_list(profile_id)
+                .await?
+                .into_iter()
+                .find(|token| token.id == seat.token_id)
+                .map(|token| token.name),
+            None => None,
+        };
         Ok(MeReads {
-            series: self.series_active_for(profile_id).await?,
+            match_id,
+            series,
             consent: self.consent_get(profile_id).await?,
-            queued: self.tickets_open_for_profile(profile_id).await?.is_some(),
+            queued,
             duos_match_id: self.duos_matches_live_for(profile_id).await?,
+            bot,
         })
     }
 

@@ -510,6 +510,11 @@ pub fn benefit_from_luck() -> CardQuery {
     deckable_where(benefits_from_luck)
 }
 
+/// R8905000, R767000: the luck-based pool of before #8905, for the kept scripts of VG #105, #170 and #202.
+pub fn benefit_from_luck_before_8905() -> CardQuery {
+    deckable_where(|def| !matches!(def.id.as_str(), "meditative-021" | "core-042") && benefits_from_luck(def))
+}
+
 /// R7768003 (VG #217): changed in `FREQUENTLY_CHANGED_MIN` versions or more, with a past version to offer.
 pub fn changed_frequently(def: &CardDef) -> bool {
     crate::patch_history::text_or_number_changes(&def.id) >= jackioh_engine::config::FREQUENTLY_CHANGED_MIN

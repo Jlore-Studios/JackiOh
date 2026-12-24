@@ -8226,7 +8226,8 @@ pub async fn consent_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<ConsentRo
 /// #6128: `Tx::me_reads` on Postgres, one select of what `series_active_for`, `consent_get`,
 /// `tickets_open_for_profile` and `duos::store`'s `matches_live_for` each select, in their orders: the
 /// series as a lateral join (`s.*`, null when there is none), the rest as columns named `me_*` so none
-/// shadows a series column. `profile_id` is a uuid (`Tx::me_reads` checks).
+/// shadows a series column. `profile_id` is a uuid (`Tx::me_reads` checks). R8982000: `me_bot` looks the
+/// binding up by its game, on `bot_people_seats`' two unique keys, never through all of the account's.
 pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, StoreError> {
     run_as(t, Some(profile_id)).await?;
     let row = sqlx::query(concat!(
@@ -8239,7 +8240,16 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
                   order by accepted_at, terms_version) as me_terms_sources,
            array(select accepted_at from public.terms_acceptances where profile_id = $1::uuid
                   order by accepted_at, terms_version) as me_terms_accepted_at,
-           exists(select 1 from public.tickets where profile_id = $1::uuid and status = 'queued') as me_queued,
+           exists(select 1 from public.tickets k
+                   where k.profile_id = $1::uuid and k.status = 'queued'
+                     and not exists (select 1 from public.queue_ticket_terms q
+                                      where q.ticket_id = k.id and q.token_id is not null)) as me_queued,
+           p.current_match_id as me_match_id,
+           coalesce(
+             (select t.name from public.bot_people_seats b join public.bot_tokens t on t.id = b.token_id
+               where b.match_id = p.current_match_id and b.profile_id = $1::uuid),
+             (select t.name from public.bot_people_seats b join public.bot_tokens t on t.id = b.token_id
+               where b.series_id = s.id and b.profile_id = $1::uuid)) as me_bot,
            (select id from public.duos_matches
              where (a1 = $1::uuid or a2 = $1::uuid or b1 = $1::uuid or b2 = $1::uuid)
                and ended_at is null
@@ -8252,6 +8262,7 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
             where status <> 'over' and (p1_profile_id = $1::uuid or p2_profile_id = $1::uuid)
             order by created_at, id
             limit 1) as s on true
+         left join public.profiles p on p.id = $1::uuid
          left join public.age_checks a on a.profile_id = $1::uuid"
     ))
     .bind(profile_id)
@@ -8274,6 +8285,7 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
         });
     }
     Ok(MeReads {
+        match_id: uuid_text_or_null(&row, "me_match_id")?,
         series,
         consent: ConsentRow {
             profile_id: profile_id.to_string(),
@@ -8283,6 +8295,7 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
         },
         queued: get(&row, "me_queued")?,
         duos_match_id: uuid_text_or_null(&row, "me_duos_match_id")?,
+        bot: get(&row, "me_bot")?,
     })
 }
 

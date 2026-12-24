@@ -19,8 +19,8 @@
 //!
 //! 1. every ruling note's `id` matches its file name (`R195` is `R0195.md`), and ids are unique;
 //! 2. every note has a `proven_in` path, and each exists and holds a test of the id that runs (#1718,
-//!    `proves`): a Rust `fn` or `mod` named with the token `r<n>`, a TypeScript `it`, `test` or
-//!    `describe` titled with `R<n>`, or an SQL `\echo` heading naming it;
+//!    `proven_rulings`): a Rust `fn` or `mod` named with the token `r<n>`, a TypeScript `it`, `test`
+//!    or `describe` titled with `R<n>`, or an SQL `\echo` heading naming it;
 //! 3. every `r<n>` token of a Rust `fn` or `mod` name and every `R<n>` cited in `crates`,
 //!    `apps`, `e2e` or `scripts` (comments included) has a note;
 //! 4. every `[[…]]` link in `spec/` outside code resolves to a ruling note, a section heading or a note,
@@ -1355,18 +1355,19 @@ fn sql_headings(src: &str) -> Vec<String> {
     headings
 }
 
-fn sql_heading_names(heading: &str, number: u64) -> bool {
-    citations(heading).into_iter().any(|(at, cited)| {
-        if cited != number {
-            return false;
-        }
+/// The ids an SQL heading names: each `R<n>` with `:` or `)` after it.
+fn sql_heading_ids(heading: &str) -> impl Iterator<Item = u64> + '_ {
+    citations(heading).into_iter().filter_map(|(at, cited)| {
         let digits = heading[at + 1..].bytes().take_while(u8::is_ascii_digit).count();
         let after = heading[at + 1 + digits..].trim_start();
-        after.starts_with(':') || after.starts_with(')')
+        (after.starts_with(':') || after.starts_with(')')).then_some(cited)
     })
 }
 
-fn proves(path: &str, src: &str, number: u64) -> Result<bool, String> {
+/// The ruling numbers a proof file's tests that run name, or why the file can prove none.
+type Proven = Result<BTreeSet<u64>, String>;
+
+fn proven_rulings(path: &str, src: &str) -> Proven {
     let extension = Path::new(path)
         .extension()
         .map(|ext| ext.to_string_lossy().into_owned())
@@ -1374,19 +1375,24 @@ fn proves(path: &str, src: &str, number: u64) -> Result<bool, String> {
     if extension == "rs" {
         return Ok(rust_item_names(src)
             .iter()
-            .any(|item| item.runs && name_tokens(&item.name).contains(&number)));
+            .filter(|item| item.runs)
+            .flat_map(|item| name_tokens(&item.name))
+            .collect());
     }
     if extension == "sql" {
         return Ok(sql_headings(src)
             .iter()
-            .any(|heading| sql_heading_names(heading, number)));
+            .flat_map(|heading| sql_heading_ids(heading))
+            .collect());
     }
     if TS_EXTENSIONS.contains(&extension.as_str()) {
         // In TSX `<` may open a JSX element, whose text holds no titles.
         let jsx = extension == "tsx" || extension == "jsx";
         return Ok(ts_test_titles(src, jsx)
             .iter()
-            .any(|title| citations(title).iter().any(|(_, cited)| *cited == number)));
+            .flat_map(|title| citations(title))
+            .map(|(_, cited)| cited)
+            .collect());
     }
     Err("is not a Rust, TypeScript or SQL test file".to_string())
 }
@@ -1518,6 +1524,37 @@ struct SpecCounts {
     links: usize,
 }
 
+/// Rule 2: hold each note's `proven_in` files to what `read` says each proves (`None`: it cannot be
+/// read), asking once a path, as one file often proves many rulings. Returns the number of proofs.
+fn proof_problems(
+    notes: &[RulingNote],
+    mut read: impl FnMut(&str) -> Option<Proven>,
+    problems: &mut Vec<String>,
+) -> usize {
+    let mut proofs = 0usize;
+    let mut kept: BTreeMap<&str, Option<Proven>> = BTreeMap::new();
+    for note in notes {
+        let Some(number) = note.id.as_deref().and_then(ruling_number) else {
+            continue;
+        };
+        if note.proven_in.is_empty() {
+            problems.push(format!("{}: R{number} lists no `proven_in` file", note.path));
+        }
+        for proof in &note.proven_in {
+            match kept.entry(proof).or_insert_with(|| read(proof)) {
+                None => problems.push(format!("{}: `proven_in` {proof} does not exist", note.path)),
+                Some(Ok(proven)) if proven.contains(&number) => proofs += 1,
+                Some(Ok(_)) => problems.push(format!(
+                    "{}: `proven_in` {proof} has no test that runs named after R{number} (a #[test] fn, a fn a test macro lists or a mod holding one, with the token r{number}; an it/test/describe title with R{number} and no .skip, .todo, .fixme or .only; or an SQL `### R{number}: …` heading)",
+                    note.path
+                )),
+                Some(Err(why)) => problems.push(format!("{}: `proven_in` {proof} {why}", note.path)),
+            }
+        }
+    }
+    proofs
+}
+
 fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
     let notes = read_notes(root)?;
     let mut problems: Vec<String> = Vec::new();
@@ -1546,33 +1583,14 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
         }
     }
 
-    let mut proofs = 0usize;
-    let mut sources: BTreeMap<String, Option<String>> = BTreeMap::new();
-    for note in &notes {
-        let Some(number) = note.id.as_deref().and_then(ruling_number) else {
-            continue;
-        };
-        if note.proven_in.is_empty() {
-            problems.push(format!("{}: R{number} lists no `proven_in` file", note.path));
-        }
-        for proof in &note.proven_in {
-            let src = sources
-                .entry(proof.clone())
-                .or_insert_with(|| fs::read_to_string(root.join(proof)).ok());
-            let Some(src) = src.as_deref() else {
-                problems.push(format!("{}: `proven_in` {proof} does not exist", note.path));
-                continue;
-            };
-            match proves(proof, src, number) {
-                Ok(true) => proofs += 1,
-                Ok(false) => problems.push(format!(
-                    "{}: `proven_in` {proof} has no test that runs named after R{number} (a #[test] fn, a fn a test macro lists or a mod holding one, with the token r{number}; an it/test/describe title with R{number} and no .skip, .todo, .fixme or .only; or an SQL `### R{number}: …` heading)",
-                    note.path
-                )),
-                Err(why) => problems.push(format!("{}: `proven_in` {proof} {why}", note.path)),
-            }
-        }
-    }
+    let proofs = proof_problems(
+        &notes,
+        |proof| {
+            let src = fs::read_to_string(root.join(proof)).ok()?;
+            Some(proven_rulings(proof, &src))
+        },
+        &mut problems,
+    );
 
     let mut files = Vec::new();
     for dir in CITING_ROOTS {
@@ -2376,6 +2394,32 @@ mod tests {
         let (restored, _) = problems(root).unwrap();
         let _ = fs::remove_dir_all(root);
         assert!(restored.is_empty(), "{restored:?}");
+    }
+
+    fn proves(path: &str, src: &str, number: u64) -> Result<bool, String> {
+        proven_rulings(path, src).map(|proven| proven.contains(&number))
+    }
+
+    /// R3's note, as ruling `number` proven in `proof`.
+    fn note_text(number: u64, proof: &str) -> String {
+        R3_NOTE
+            .replace("id: R3", &format!("id: R{number}"))
+            .replace("crates/fatigue.rs", proof)
+    }
+
+    fn write_note(root: &Path, number: u64, proof: &str) {
+        let path = root
+            .join("spec")
+            .join("rulings")
+            .join(format!("{}.md", note_stem(number)));
+        fs::write(path, note_text(number, proof)).unwrap();
+    }
+
+    fn unproven(number: u64, proof: &str) -> String {
+        format!(
+            "spec/rulings/{}.md: `proven_in` {proof} has no test that runs named after R{number} (a #[test] fn, a fn a test macro lists or a mod holding one, with the token r{number}; an it/test/describe title with R{number} and no .skip, .todo, .fixme or .only; or an SQL `### R{number}: …` heading)",
+            note_stem(number)
+        )
     }
 
     #[test]
@@ -3536,6 +3580,125 @@ mod tests {
     #[test]
     fn refuses_a_proof_that_is_not_a_test_file() {
         assert!(proves("notes.md", "R1", 1).is_err());
+    }
+
+    #[test]
+    fn one_proof_file_names_exactly_the_rulings_it_does_not_prove() {
+        let root = passing_tree("jackioh-spec-shared-proof");
+        let rust = "crates/fatigue.rs";
+        let ts = "apps/edge/src/proof.test.ts";
+        fs::write(
+            root.join(rust),
+            "#[test]\nfn r3_runs() {}\n#[test]\n#[ignore = \"daily: a sweep\"]\nfn r4_daily() {}\n#[test]\n#[ignore]\nfn r5_bare() {}\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join(ts),
+            "it(\"R7 runs\", () => {});\nit.skip(\"R8 skipped\", () => {});\n",
+        )
+        .unwrap();
+        for number in [4, 5, 6] {
+            write_note(&root, number, rust);
+        }
+        for number in [7, 8] {
+            write_note(&root, number, ts);
+        }
+        let (found, counts) = problems(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
+        assert_eq!(found, vec![unproven(5, rust), unproven(6, rust), unproven(8, ts)]);
+        assert_eq!(counts.proofs, 3);
+    }
+
+    #[test]
+    fn each_kind_of_proof_file_keeps_its_message() {
+        let root = passing_tree("jackioh-spec-proof-kinds");
+        let rust = "crates/fatigue.rs";
+        let ts = "apps/edge/src/proof.test.ts";
+        let tsx = "apps/edge/src/proof.test.tsx";
+        let sql = "crates/proof.sql";
+        let other = "crates/proof.md";
+        // The apostrophe in JSX text would open a string in plain TypeScript and hide the test.
+        let tsx_src = "const el = <p>you'd be fine</p>;\nit(\"R7 runs\", () => {});\n";
+        assert!(!proves(ts, tsx_src, 7).unwrap());
+        fs::write(root.join(ts), "it(\"R5 runs\", () => {});\n").unwrap();
+        fs::write(root.join(tsx), tsx_src).unwrap();
+        fs::write(
+            root.join(sql),
+            "\\echo '### R9: the fixture ###'\n\\echo '### about R10 in passing ###'\n",
+        )
+        .unwrap();
+        fs::write(root.join(other), "# proof\n").unwrap();
+        for (number, proof) in [
+            (4, rust),
+            (5, ts),
+            (6, ts),
+            (7, tsx),
+            (8, tsx),
+            (9, sql),
+            (10, sql),
+            (11, other),
+            (12, other),
+        ] {
+            write_note(&root, number, proof);
+        }
+        let (found, counts) = problems(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
+        let unsupported = |number: u64| {
+            format!(
+                "spec/rulings/{}.md: `proven_in` {other} is not a Rust, TypeScript or SQL test file",
+                note_stem(number)
+            )
+        };
+        assert_eq!(
+            found,
+            vec![
+                unproven(4, rust),
+                unproven(6, ts),
+                unproven(8, tsx),
+                unproven(10, sql),
+                unsupported(11),
+                unsupported(12),
+            ]
+        );
+        assert_eq!(counts.proofs, 4);
+    }
+
+    #[test]
+    fn a_proof_file_several_notes_name_is_parsed_once() {
+        let notes: Vec<RulingNote> = [
+            (3, "crates/a.rs"),
+            (4, "crates/a.rs"),
+            (5, "crates/a.rs"),
+            (6, "crates/b.rs"),
+            (7, "crates/missing.rs"),
+            (8, "crates/missing.rs"),
+        ]
+        .into_iter()
+        .map(|(number, proof)| {
+            let stem = note_stem(number);
+            parse_note(format!("spec/rulings/{stem}.md"), stem, &note_text(number, proof)).unwrap()
+        })
+        .collect();
+        let mut asked: Vec<String> = Vec::new();
+        let mut found = Vec::new();
+        let proofs = proof_problems(
+            &notes,
+            |proof| {
+                asked.push(proof.to_string());
+                (proof != "crates/missing.rs")
+                    .then(|| proven_rulings(proof, "#[test]\nfn r3_r4_r5_r6() {}\n"))
+            },
+            &mut found,
+        );
+        assert_eq!(asked, vec!["crates/a.rs", "crates/b.rs", "crates/missing.rs"]);
+        assert_eq!(proofs, 4);
+        assert_eq!(
+            found,
+            vec![
+                "spec/rulings/R0007.md: `proven_in` crates/missing.rs does not exist".to_string(),
+                "spec/rulings/R0008.md: `proven_in` crates/missing.rs does not exist".to_string(),
+            ]
+        );
     }
 
     #[test]

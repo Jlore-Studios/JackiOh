@@ -18,6 +18,7 @@ use jackioh_engine::prelude::{
     grant_keyword, hook, in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param,
     row_size, slot_of, tags_of,
 };
+use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
     CardDef, CardDefs, CardLists, CardScripts, FaceKind, ShippedCatalog, WinRateTable, fill_params,
@@ -3476,6 +3477,53 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
         certified_throwcon_before_8975,
     ),
+    // R767000, R8905000: the seven cards as they were before #8905.
+    // VG #105 and #202 declared their numbers from v0.9.0c: a second row each.
+    (
+        crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+        "v0.9.0b",
+        high_rolling_initiate_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c202_paper_weights::ID,
+        "v0.9.0b",
+        paper_weights_before_8905,
+    ),
+    (
+        crate::scripts::meditative::c021_api_key_fishing::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        api_key_fishing_before_8905,
+    ),
+    (
+        c023_reoccurring_dream::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        reoccurring_dream_before_8905,
+    ),
+    (
+        crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        legacy_reoccurring_dream_before_8905,
+    ),
+    (
+        crate::scripts::core::c042_eugenics::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        selective_breeding_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        high_rolling_initiate_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        gachaholics_anonymous_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c202_paper_weights::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        paper_weights_before_8905,
+    ),
 ];
 
 /// R8973000, R767000: the fragment a copy keeps its card's printed numbers from. The rule is the engine's, on
@@ -3612,6 +3660,65 @@ pub(crate) fn alternating_current_before_8782() -> CardScripts {
     use crate::scripts::vainglorious::c062_alternating_current::alternating_current;
     let filter = serde_json::json!({ "side": "ally", "of": ["unit"] });
     alternating_current(TargetDecl::target(1, 1, filter))
+}
+
+/// R767000, R8905000: M #21 before #8905, here to keep its file at 60 code lines (R5558000).
+pub(crate) fn api_key_fishing_before_8905() -> CardScripts {
+    use crate::scripts::meditative::c021_api_key_fishing::fishing;
+    CardScripts {
+        base: fishing(false, false, false),
+        radiant: fishing(true, false, false),
+    }
+}
+
+/// R767000, R8905000.
+pub(crate) fn reoccurring_dream_before_8905() -> CardScripts {
+    crate::scripts::core::c023_reoccurring_dream::dream(true, true, false)
+}
+
+/// R767000, R8905000.
+pub(crate) fn legacy_reoccurring_dream_before_8905() -> CardScripts {
+    use crate::scripts::training_grounds::c049_reoccurring_dream::{RADIANT_LUCKY, dream};
+    dream(true, RADIANT_LUCKY, false)
+}
+
+/// R767000, R8905000.
+pub(crate) fn selective_breeding_before_8905() -> CardScripts {
+    use crate::scripts::core::c042_eugenics::selective_breeding;
+    CardScripts {
+        base: selective_breeding(false, true, false, false),
+        radiant: selective_breeding(true, true, false, false),
+    }
+}
+
+/// R767000, R8905000: with the luck-based pool of before #8905.
+pub(crate) fn high_rolling_initiate_before_8905() -> CardScripts {
+    use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c105_high_rolling_initiate::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R8905000.
+pub(crate) fn gachaholics_anonymous_before_8905() -> CardScripts {
+    use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c170_gachaholics_anonymous::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R8905000.
+pub(crate) fn paper_weights_before_8905() -> CardScripts {
+    use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c202_paper_weights::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
 }
 
 /// R767000, #8820: VG #18 before big Units; here to keep its file under 100 code lines (R5558000).
@@ -4368,7 +4475,8 @@ pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
     )
 }
 
-/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively.
+/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively, and R8363004:
+/// every card of a held single-player set, which a pinned puzzle folds and no snapshot will ever hold.
 fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
     let refs_of = |id: &str| -> Vec<String> {
         let patch = delta.changed.get(id).map(|&at| &HISTORY.patches[at]);
@@ -4385,6 +4493,12 @@ fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
         .keys()
         .filter(|id| !delta.absent.contains(*id))
         .flat_map(|id| refs_of(id))
+        .chain(
+            CATALOG
+                .values()
+                .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+                .map(|def| def.id.clone()),
+        )
         .collect();
     let mut beside = IndexSet::new();
     while let Some(id) = todo.pop() {
@@ -5459,6 +5573,14 @@ mod tests {
         assert_eq!(card_lists_at("no-such-version"), None);
     }
 
+    /// The cards of `defs` its version's snapshot holds, without the held single-player sets' (R8363004).
+    fn snapshots_own(defs: &CardDefs) -> CardDefs {
+        let kept = defs
+            .iter()
+            .filter(|(_, def)| !HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+        kept.map(|(id, def)| (id.clone(), def.clone())).collect()
+    }
+
     #[test]
     fn r767000_the_build_carries_every_shipped_version_but_its_own() {
         let patches: Value =
@@ -5482,7 +5604,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest.defs()).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest.defs())).expect("serializes"),
             serde_json::to_value(&snapshot).expect("serializes")
         );
         assert!(
@@ -5535,6 +5657,32 @@ mod tests {
             "R388: `GET /api/catalog/:version` serves the snapshot alone"
         );
         assert!(snapshot_defs_at("v0.0.0-unknown").is_none());
+    }
+
+    /// R8363004: a puzzle pinned to any version this build carries can still name the Puzzle Box's cards.
+    #[test]
+    fn r8363004_every_carried_version_holds_the_puzzle_box_as_it_stands() {
+        let cards: Vec<&CardDef> = CATALOG
+            .values()
+            .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+            .collect();
+        assert!(!cards.is_empty());
+        for version in carried_versions() {
+            let defs = shipped_catalog(version).expect("carried").defs();
+            for card in &cards {
+                assert_eq!(
+                    defs.get(&card.id).and_then(|def| serde_json::to_string(def).ok()),
+                    serde_json::to_string(card).ok(),
+                    "{version} carries {} at the build's definition",
+                    card.id
+                );
+            }
+        }
+        let served = snapshot_defs_at("v0.7.0").expect("v0.7.0 is shipped");
+        assert!(
+            cards.iter().all(|card| !served.contains_key(&card.id)),
+            "R388: the snapshot alone is served"
+        );
     }
 
     #[test]
@@ -6122,7 +6270,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_1_0).expect("serializes")
         );
 
@@ -6138,7 +6286,7 @@ mod tests {
         )
         .expect("v0.3.1 reads as cards");
         assert_eq!(
-            serde_json::to_value(v0_3_7b).expect("serializes"),
+            serde_json::to_value(snapshots_own(v0_3_7b)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_3_7b).expect("serializes")
         );
 
@@ -6209,6 +6357,96 @@ mod tests {
             KEPT_SCRIPTS[at].2,
             c023_reoccurring_dream::script_v0_4_4b as fn() -> CardScripts
         ));
+    }
+
+    /// R8905000, R767000, R4779000.
+    #[test]
+    fn r8905000_r767000_games_before_it_fold_the_seven_cards_under_the_kept_scripts() {
+        const KEY: &str = "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding";
+        let kept: [KeptScript; 7] = [
+            (
+                crate::scripts::meditative::c021_api_key_fishing::ID,
+                KEY,
+                api_key_fishing_before_8905,
+            ),
+            (c023_reoccurring_dream::ID, KEY, reoccurring_dream_before_8905),
+            (
+                crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+                KEY,
+                legacy_reoccurring_dream_before_8905,
+            ),
+            (
+                crate::scripts::core::c042_eugenics::ID,
+                KEY,
+                selective_breeding_before_8905,
+            ),
+            (
+                crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+                KEY,
+                high_rolling_initiate_before_8905,
+            ),
+            (
+                crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+                KEY,
+                gachaholics_anonymous_before_8905,
+            ),
+            (
+                crate::scripts::vainglorious::c202_paper_weights::ID,
+                KEY,
+                paper_weights_before_8905,
+            ),
+        ];
+        // TG #49 has #8846's row too. `patches ship` takes the fragments in the order they merged (R646),
+        // so whichever has not shipped yet is added here in that order: #8846's, then this one.
+        const MERGED_BEFORE: &str = "fragment:vainglorious-balance-changes-iii";
+        let mut order = HISTORY.order.clone();
+        let mut fragments = HISTORY.fragments.clone();
+        for (key, next) in [(MERGED_BEFORE, "next"), (KEY, "after-next")] {
+            let stem = key.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+            if !fragments.values().any(|shipped| shipped == stem) {
+                order.push(next.to_string());
+                fragments.insert(next.to_string(), stem.to_string());
+            }
+        }
+        let ships_at = |key: &str| {
+            let stem = key.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+            order
+                .iter()
+                .position(|version| fragments.get(version).is_some_and(|shipped| shipped == stem))
+                .expect("shipped, or added above")
+        };
+        let keys: Vec<Option<usize>> = KEPT_SCRIPTS
+            .iter()
+            .map(|(_, key, _)| resolve_kept_key(key, &order, &fragments))
+            .collect();
+        let row = |version: &str, id: &str| covering_at(&order, KEPT_SCRIPTS, &keys, version, id);
+        let shipped_as = ships_at(KEY);
+        let newest_before = &order[shipped_as - 1];
+        for (id, key, script) in kept {
+            let at = row(newest_before, id).unwrap_or_else(|| panic!("{id}: no kept row"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
+        let legacy = crate::scripts::training_grounds::c049_reoccurring_dream::ID;
+        let before_both = &order[ships_at(MERGED_BEFORE) - 1];
+        let at = row(before_both, legacy).expect("#8846's row");
+        assert_eq!(KEPT_SCRIPTS[at].1, MERGED_BEFORE, "{before_both}");
+        for (id, _, script) in &kept[4..] {
+            for version in ["v0.9.0", "v0.9.0b"] {
+                let at = kept_row(version, id).unwrap_or_else(|| panic!("{id}: no kept row at {version}"));
+                assert!(
+                    std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, *script),
+                    "{id} at {version}"
+                );
+            }
+        }
     }
 
     /// R5475000, R767000, R4779000: read off the shipped history, so it holds while the fragment is
