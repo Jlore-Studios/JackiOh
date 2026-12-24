@@ -40134,10 +40134,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-24T16:04:16Z",
+        "at": "2026-12-24T21:18:17Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "ef9ce75bddbb14b9a3b076ba6cd09fc321c73c21"
+        "carried_from": "ef9ce75bddbb14b9a3b076ba6cd09fc321c73c21",
+        "resolved_by": "`claude` (strong)",
+        "sha": "8d4e6f7749ef4c6b19810e5c976a1e7412443b2a"
       },
       "died": 0,
       "difficulty": "medium",
