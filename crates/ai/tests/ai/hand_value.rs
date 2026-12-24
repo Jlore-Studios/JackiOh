@@ -187,9 +187,8 @@ mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
         SetName::StinkyscapePlusPlus,
     ];
 
-    /// The turns that open with the cast, of deals 2 to 9 at two decisions each. The Terminus card is a roll
-    /// (R380), so no one deal is pinned: with the pool rotated 0 to 4 places the cast led 14, 14, 11, 14 and
-    /// 13 of the 16, and ranked held (`added_card_play_read` off) 7, 6, 8, 7 and 7.
+    /// Of 16 turns; the Terminus card is a roll (R380). With its pool rotated 0 to 4 places the cast led 11
+    /// to 14, and 6 to 8 ranked held.
     const OLIVIAN_LEADS: usize = 10;
 
     #[test]

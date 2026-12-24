@@ -888,7 +888,6 @@ mod redact_b9 {
         );
     }
 
-    /// R7599000: a hand with one card seen, whatever a random game happens to show.
     #[test]
     fn r185_b9_a_seen_hand_card_keeps_its_place_while_the_unseen_ones_mutate() {
         let hand = json!(["core-002", "core-011", "core-005", "core-008", "core-020"]);

@@ -8,8 +8,8 @@
 //! R747000's skill (each `--skill`, full by default), the enemy's at full skill, both at the budget. Its
 //! record must end clean (no throw, refusal, fallback or caught search panic, and a result) and fold to
 //! its hash, and its report goes back through `run_fight_report`. A fight a Glitch voided is dealt again
-//! from its seed and played otherwise (R4852000; `play_dealt_again`). Every other choice (node, artifact, pack and what to keep, shop buys and
-//! upgrades, campfire, event, blessing) follows a seeded policy.
+//! from its seed and played otherwise (R4852000; `play_dealt_again`). Every other choice (node, artifact,
+//! pack and what to keep, shop buys and upgrades, campfire, event, blessing) follows a seeded policy.
 //!
 //! For each skill it prints, by kind of fight, act and tier, the elites apart (R3586001), how many were
 //! played and won, the HP they cost and their turns, then the max HP entering each boss, the rows reached,

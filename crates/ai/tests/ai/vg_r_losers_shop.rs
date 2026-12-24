@@ -215,8 +215,7 @@ fn resolved_glory(seed: &str) -> (Scenario, Vec<CardInstance>, Vec<i32>) {
     (s, items, costs)
 }
 
-/// The Items are a roll (R380), so the deal is found: the first whose cheapest Item costs 2 or more. Below
-/// that the Disenchant brings only a (0) or (1) Item in reach, which Hard does not always give an Item for.
+/// The Items are a roll (R380): Hard does not always give one up to reach an Item costing below 2.
 #[test]
 fn r7995002_hard_disenchants_a_glory_item_to_afford_another() {
     let dealt = seed_where("vg-r-glory-disenchant", |seed| {

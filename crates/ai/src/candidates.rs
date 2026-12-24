@@ -186,8 +186,7 @@ pub(crate) fn exchange(
     t: &UnitView,
 ) -> Exchange {
     let bonus = attack_mod_for(state, attacker, defender);
-    // R8286000, R5865940: an attack ramp's rise for the attack it would make next, on its own turn: off it,
-    // `exertion` still holds last turn's attacks, which its next turn start clears (§4.1).
+    // R8286000: off its turn, `exertion` still holds last turn's attacks.
     let ramp = if state.active == attacker.controller {
         next_ramp_bonus(state, attacker)
     } else {
@@ -2016,9 +2015,7 @@ mod tests {
         assert_eq!((combat.hit, combat.strike_back), (4, 2));
     }
 
-    /// R8286000: VG #69 Yates's Devastation Flail, each attack 15% of his 7 Attack more than the last: the
-    /// read of each is the forecast's, his next turn's first attack is back to 7, and no rise is read off his
-    /// turn, though `exertion` holds the turn's three attacks until his next turn starts.
+    /// R8286000: VG #69 Yates's Flail, each attack 15% of his 7 Attack more than the last.
     #[test]
     fn r8286000_the_trade_read_counts_an_attack_ramps_rise() {
         jackioh_cards::register_all();
@@ -2052,8 +2049,7 @@ mod tests {
         assert_eq!(hit(&s), 7, "his next turn's first attack");
     }
 
-    /// R8286000, R7771002: under VG #209 Skill Based Match Making two 3/6s fight by rank: the read is the
-    /// forecast's for a rank below, a rank above and an Indestructible loser, which fights on, unhurt (§4.4).
+    /// R8286000, R7771002: two 3/6s under VG #209; an Indestructible loser fights on.
     #[test]
     fn r8286000_the_trade_read_destroys_the_lower_rank_before_the_combat() {
         jackioh_cards::register_all();

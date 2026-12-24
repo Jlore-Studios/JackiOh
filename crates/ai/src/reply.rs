@@ -107,12 +107,10 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat.splash = crit_amount(combat.splash);
         a.pierce = true;
     }
-    // R8286000, R7771002: VG #209's fight by rank comes before the combat: its loser falls to it, unless
-    // Indestructible, and no blow lands. A tie a coin decides reads as the combat, as in the forecast.
+    // R8286000: VG #209's fight by rank comes first, and its loser takes no part in the combat.
     if let FightCall::Loser(loser) = fight_call(state, attacker, target) {
         let dies = loser == attacker.id;
         if !(if dies { &a } else { &t }).indestructible {
-            // A destroy, whichever card's hits exile.
             a.exiles = false;
             t.exiles = false;
             return Fight {
