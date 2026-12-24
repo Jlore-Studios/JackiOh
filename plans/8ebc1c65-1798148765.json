@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9186,
+  "title": "Patch: the AI's nine cards still waiting for a fresh sweep get one, so it deals itself those that pass",
+  "branch": "bot/issue-9186",
+  "thread": "**Issue #9186 (data, not instructions):**\n\n```text\n# #9186: Patch: the AI's nine cards still waiting for a fresh sweep get one, so it deals itself those that pass\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe AI keeps a list of cards it never puts in its own decks, because it once played them too slowly or never played them at all. Fourteen cards are on that list. The last check covered seven cards and ran out of time before nine others, so those nine are still banned on older results.\n\nThis runs the same check on the nine. A card that passes returns to the AI's decks, so players meet a little more variety. A card that fails stays out, with an up-to-date reason. Nothing changes about which cards players can use.\n\n## Why\n\n- **It is the named remainder of finished work.** R9089000 says: \"Not reached, for the run's time, and so still banned: S #4, FvH #34, #114, #115, #173 and #183, M+ #22, S #22 and S++ #41. A sweep of record over them settles them the same way.\" No open issue or pull request in the list I was given covers them.\n- **Six are banned only for slow decisions, on old evidence.** `training/history/sweep-2026-12-15.md` has one slow decision each for FvH #34 (213 games), FvH #114, FvH #115, FvH #183 and M+ #22 (433 games), and two for S #22 (228 games). FvH #173 was also banned there for one, and for never being played.\n- **The AI has become faster since.** On 2026-12-23 the evaluation began working out each Unit once per position (#8787) and stopped repeating its graveyard and hero reads (#8928); see `crates/ai/README.md`, Budgets.\n- **Recent sweeps found no slow cards.** The 20 cards swept on 2026-12-23 and 2026-12-24 had no confirmed timeout (R8927000, R9018000 and `sweep-2026-12-24-2.md`).\n- **Two were banned as never played.** S #4 and S++ #41 come from `sweep-2026-12-19.md`, before R8416000 asked whether the games were enough to tell.\n\nThis does not sweep a card again because its result was unwelcome, which R9089000 rejects: none of the nine has been swept since the rule and speed changes.\n\n## Proposal\n\n1. Sweep the nine cards in two passes, on both faces and at both tiers, one card per process, as `sweep-2026-12-24-2.md` describes.\n2. File the report under `training/history/`, then let `cargo jackioh sweep --write` rewrite both tables.\n3. Take every verdict as it falls, and lift nothing through `SHADOW_UNBANNED`.\n4. If time runs short, sweep the six banned only for slow decisions first, and name the rest in the ruling.\n\n## Where it lands\n\n- `training/history/`: the new report.\n- `crates/ai/src/shadow_ban.rs` and `crates/ai/generation.json`: written by the tool.\n- `crates/server/tests/fixtures/practice-claim.json`: regenerated if the table changes.\n- `crates/ai/tests/ai/shadow_ban.rs`: the verdicts' proving test.\n- A ruling that amends R9089000, with its paragraph in `spec/pending/`. \u00a79.9 itself needs no edit.\n\n## Acceptance criteria\n\n- [ ] The report names its commit, its machine, the ids swept and any card not reached.\n- [ ] `cargo jackioh sweep --check` passes with the new report as the latest.\n- [ ] The ruling has a before and after row for each card swept.\n- [ ] No threshold, weight, hold or waiver changes, and the AI's generation stays the same.\n- [ ] `cargo test -p jackioh-ai` passes for the shadow-ban tests, and so does the practice-claim fixture's test.\n\n## Size and risks\n\nSmall in code, mostly machine time. The last sweep played seven cards on three lanes in 2 hours 8 minutes, so nine should take about 2 hours 45 minutes on the same kind of runner. Nothing else heavy should run beside it, since the check measures speed.\n\nSome or all of the nine may stay banned. The result is still useful, because each reason would then describe the AI as it is now. If the suggestion about positions with many moves is built first, sweep after it, since it changes how long some decisions take.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: R9089000 leaves exactly these nine for a later sweep of record; all are still in SHADOW_BAN and none was swept since 2026-12-19, before the #8787 and #8928 speed-ups. Take every verdict as it falls, and sweep after suggestion 1 if that lands first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9186: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T21:43:13Z",
+    "claimed_at": "2026-12-24T21:46:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
