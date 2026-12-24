@@ -61375,6 +61375,10 @@
       "9032": {
         "at": "2026-12-24T01:48:59Z",
         "why": "Confirmed: RushScreen.tsx:187 never clears `first`, so Back restarts the run from its opening answer at a full 5:00 with no read (useRushRun.ts:43-45), against R8361000's reason; DailyScreen.tsx:90-94 re-reads only in `leave`. Build both, nothing wider."
+      },
+      "9033": {
+        "at": "2026-12-24T01:49:02Z",
+        "why": "Confirmed: setup.ts:17-20 loads the engine and all four tables before every web test file. Do the engine first and measure a full CI shard; keep the table plugin only if it saves time by itself. Keep #5437's one table list, and raise no timeout."
       }
     },
     "auto_approved": [
