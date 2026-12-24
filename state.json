@@ -34656,6 +34656,13 @@
     "9018": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T03:58:53Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Line 2, the AI: the change rewrites `crates/ai/src/shadow_ban.rs`, which decides the cards the AI deals itself; whether a table written by the sweep counts as its decisions is arguable, so the harder rating stands"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
