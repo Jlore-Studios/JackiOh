@@ -39720,6 +39720,13 @@
     "9124": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T14:49:12Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2, the AI: it changes how the evaluation in crates/ai/src/evaluate.rs prices the AI's own hand, which moves the search's decisions."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
