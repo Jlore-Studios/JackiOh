@@ -371,7 +371,7 @@
   "That trio code couldn't be read.": "无法读取该三套卡组代码。",
   "Offline. Your changes are kept on this device.": "已离线。你的更改保存在此设备上。",
   "Decks changed in a new patch. Reload to keep editing.": "卡组已随新补丁更改。请重新加载后继续编辑。",
-  "Your edits are kept on this device and will re-validate after reload.": "你的编辑保存在此设备上，重新加载后将重新校验。",
+  "Your edits are kept on this device, and we check them again after you reload.": "你的编辑保存在此设备上，重新加载后会再次检查。",
   "You're offline, so nothing was imported. Try again once you're back online.": "你已离线，因此没有导入任何内容。恢复联网后请重试。",
   "Your latest changes haven't reached the server yet, so nothing was imported. Try again once they're saved.": "你的最新更改尚未到达服务器，因此没有导入任何内容。保存完成后请重试。",
   "Nothing was imported ({message}). Try again.": "没有导入任何内容（{message}）。请重试。",

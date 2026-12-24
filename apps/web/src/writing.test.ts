@@ -89,6 +89,7 @@ const JARGON: readonly { word: string; pattern: RegExp }[] = [
   { word: "SFX", pattern: /\bSFX\b/ },
   { word: "a rule's or section's number", pattern: /\bRule [A-Z]\d|§/u },
   { word: "Failed to", pattern: /^Failed to\b/ },
+  { word: "validate", pattern: /\bvalidat/i },
 ];
 
 const MARKS: readonly { word: string; pattern: RegExp }[] = [

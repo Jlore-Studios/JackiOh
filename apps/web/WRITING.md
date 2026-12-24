@@ -29,6 +29,7 @@ not the client's to reword.
 | Elo | rating |
 | drill-down | details |
 | SFX | sound effects |
+| validate, re-validate | check, check again |
 | seed, replay, "the server's" | what it means: "we couldn't check how it was played" |
 | Failed to load …, Couldn't load …, Reading … | … didn't load; Loading … |
 
