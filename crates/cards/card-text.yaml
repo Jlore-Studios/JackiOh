@@ -999,8 +999,8 @@ core-091: # Fed Fauci
     startOfTurn: Daily briefing begins.
   zh:
     name: 联邦福奇
-    base: "突袭\n造成的伤害还会施加毒素。\n每当此单位受到伤害时，在此单位上放置一个瘟疫指示物。\n回合开始时：每有一个瘟疫指示物，便+{mana}点法力值。"
-    radiant: "突袭\n造成的伤害还会施加毒素。\n每当此单位受到伤害时，在此单位上放置一个瘟疫指示物。\n回合开始时：每有一个瘟疫指示物，便+{mana}点法力值。"
+    base: "突袭\n造成的伤害还会施加等量的毒素。\n每当此单位受到伤害时，在此单位上放置一个瘟疫指示物。\n回合开始时：每有一个瘟疫指示物，便+{mana}点法力值。"
+    radiant: "突袭\n造成的伤害还会施加等量的毒素。\n每当此单位受到伤害时，在此单位上放置一个瘟疫指示物。\n回合开始时：每有一个瘟疫指示物，便+{mana}点法力值。"
     previews:
       "+{mana} mana per Plague Counter": 每有一个瘟疫指示物，便+{mana}点法力值
 core-092: # Felinor Fiender
@@ -1250,8 +1250,8 @@ classic-005: # Tesla
       - Voltage at maximum.
   zh:
     name: 特斯拉
-    base: "活化，吸血\n当你的对手召唤一个单位时揭示：对其造成{damage}点伤害。然后将这张牌作为一个守备表示的单位召唤。\n之后的单位不会受到伤害。"
-    radiant: "活化，吸血\n当你的对手召唤一个单位时揭示：对其造成{damage}点伤害。然后将这张牌作为一个守备表示的单位召唤。\n之后的单位不会受到伤害。"
+    base: "活化，吸血\n当你的对手召唤一个单位时揭示：对其造成{damage}点伤害。然后将这张牌作为一个守备表示的单位召唤。"
+    radiant: "活化，吸血\n当你的对手召唤一个单位时揭示：对其造成{damage}点伤害。然后将这张牌作为一个守备表示的单位召唤。"
 classic-006: # Cloaked Toe Cracker
   flavour: Click, crack, and the hidden thing is free.
   voice:
@@ -1391,8 +1391,8 @@ classic-019: # Lizard's Breath
       - Morning breath, lizard style.
   zh:
     name: 蜥蜴吐息
-    base: 造成{damage}点伤害。你最大的牌堆会追加其效果：牌库，抽{draw}张牌；墓地，获得{mana}点法力值；放逐区，额外造成{extraDamage}点伤害。数量相同时，以先列出的牌堆为准。
-    radiant: 造成{damage}点伤害。你最大的两个牌堆会追加其效果：牌库，抽{draw}张牌；墓地，获得{mana}点法力值；放逐区，额外造成{extraDamage}点伤害。数量相同时，以先列出的牌堆为准。
+    base: 造成{damage}点伤害。你最大的牌堆会追加其效果：牌库，抽{draw}张牌；墓地，获得{mana}点法力值；放逐区，额外造成{extraDamage}点伤害。
+    radiant: 造成{damage}点伤害。你最大的两个牌堆会追加其效果：牌库，抽{draw}张牌；墓地，获得{mana}点法力值；放逐区，额外造成{extraDamage}点伤害。
     previews:
       Your largest pile: 你最大的牌堆
       Your two largest piles: 你最大的两个牌堆
@@ -1828,8 +1828,8 @@ classic-061: # Plague Bringer Goliath
     hurt: Tickles. Achoo.
   zh:
     name: 瘟疫使者歌利亚
-    base: "献祭1，突袭，践踏\n战吼：放置{tokens}个瘟疫指示物。抽{draw}张牌。"
-    radiant: "献祭1，突袭，践踏\n战吼：放置{tokens}个瘟疫指示物。抽{draw}张牌。"
+    base: "献祭1，突袭，践踏\n战吼：在一个永久物上放置{tokens}个瘟疫指示物。抽{draw}张牌。"
+    radiant: "献祭1，突袭，践踏\n战吼：在一个永久物上放置{tokens}个瘟疫指示物。抽{draw}张牌。"
 classic-062: # Living Bomb
   flavour: A ticking fever that makes everyone nervous.
   voice:
@@ -1837,8 +1837,8 @@ classic-062: # Living Bomb
     startOfTurn: Time's up. Boom.
   zh:
     name: 活动炸弹
-    base: "战吼：放置一个瘟疫指示物。\n在每名玩家的回合开始时：消灭该玩家控制的所有带有瘟疫指示物的永久物。"
-    radiant: "激活：放置一个瘟疫指示物。\n在你对手的回合开始时：消灭其控制的所有带有瘟疫指示物的永久物。"
+    base: "战吼：在一个永久物上放置一个瘟疫指示物。\n在每名玩家的回合开始时：消灭该玩家控制的所有带有瘟疫指示物的永久物。"
+    radiant: "激活：在一个永久物上放置一个瘟疫指示物。\n在你对手的回合开始时：消灭其控制的所有带有瘟疫指示物的永久物。"
 classic-063: # Crop Dusting
   flavour: Low flight, fine mist, wide spread.
   voice:
@@ -1914,8 +1914,8 @@ classic-070: # Book of Plague
       - Chapter one, sniffles.
   zh:
     name: 瘟疫之书
-    base: 抉择：放置{tokens}个瘟疫指示物，或者将{cards}张随机瘟疫牌置入你的手牌。
-    radiant: 抉择：放置{tokens}个瘟疫指示物，或者将{cards}张随机光辉瘟疫牌置入你的手牌。
+    base: 抉择：在一个永久物上放置{tokens}个瘟疫指示物，或者将{cards}张随机瘟疫牌置入你的手牌。
+    radiant: 抉择：在一个永久物上放置{tokens}个瘟疫指示物，或者将{cards}张随机光辉瘟疫牌置入你的手牌。
 classic-071: # Lane Eater
   flavour: It eats the lane, the plates and the floor.
   voice:
@@ -1972,8 +1972,8 @@ classic-076: # Plague Bringer
     hurt: Bless you. Achoo!
   zh:
     name: 瘟疫使者
-    base: "突袭\n战吼：放置{tokens}个瘟疫指示物。抽{draw}张牌。"
-    radiant: "突袭\n战吼：放置{tokens}个瘟疫指示物。抽{draw}张牌。"
+    base: "突袭\n战吼：在一个永久物上放置{tokens}个瘟疫指示物。抽{draw}张牌。"
+    radiant: "突袭\n战吼：在一个永久物上放置{tokens}个瘟疫指示物。抽{draw}张牌。"
 classic-077: # Anti-Magic Monkey
   flavour: Jealous of anyone who can read a book.
   voice:
@@ -2391,8 +2391,8 @@ classicplus-019: # League of Losers
       - Worst team ever drafted.
   zh:
     name: 菜鸡联盟
-    base: 召唤五黑阵容：上路菜鸡、打野菜鸡、中路菜鸡、辅助菜鸡和下路菜鸡，按此顺序依次进入你的1号至5号单位区，跳过任何已被占据或已被锁定的区域。触发中路菜鸡的战吼。
-    radiant: 召唤光辉五黑阵容：光辉上路菜鸡、光辉打野菜鸡、光辉中路菜鸡、光辉辅助菜鸡和光辉下路菜鸡，按此顺序依次进入你的1号至5号单位区，跳过任何已被占据或已被锁定的区域。触发中路菜鸡的战吼。
+    base: 召唤五黑阵容：上路菜鸡、打野菜鸡、中路菜鸡、辅助菜鸡和下路菜鸡，依次进入1号至5号中空着的单位区。触发中路菜鸡的战吼。
+    radiant: 召唤光辉五黑阵容：光辉上路菜鸡、光辉打野菜鸡、光辉中路菜鸡、光辉辅助菜鸡和光辉下路菜鸡，依次进入1号至5号中空着的单位区。触发中路菜鸡的战吼。
 classicplus-019-1: # Top Loser
   flavour: Top lane, alone, and determined to keep it that way.
   voice:
@@ -3968,8 +3968,8 @@ meditative-049-3: # AI Girlfriend
     death: We are so over.
   zh:
     name: AI女友
-    base: "无法攻击\n回合开始时：每个敌方单位都攻击本牌。\n当本牌受到攻击后：削弱攻击者。"
-    radiant: "无法攻击\n回合开始时：每个敌方单位都攻击本牌。\n当本牌受到攻击后：削弱攻击者{times}次。"
+    base: "无法攻击\n回合开始时：所有敌方单位都攻击本牌。\n本牌受到攻击后，削弱攻击者。"
+    radiant: "无法攻击\n回合开始时：所有敌方单位都攻击本牌。\n本牌受到攻击后，削弱攻击者{times}次。"
 meditative-050: # CN Tech
   flavour: The algorithm has already decided. It likes your odds.
   voice:
@@ -4490,8 +4490,8 @@ meditative-091-1: # Windfurious Prime
     death: The winds fall still.
   zh:
     name: 至尊狂风
-    base: "突袭，风怒\n当它攻击时：从你的手牌或牌库中召唤{joiners}个随机单位。它们首先攻击其目标。"
-    radiant: "突袭，风怒，先攻\n当它攻击时：从你的手牌或牌库中召唤{joiners}个随机单位。它们首先攻击其目标。"
+    base: "突袭，风怒\n当它攻击时，从你的手牌或牌库中召唤{joiners}个随机单位。它们首先攻击其目标。"
+    radiant: "突袭，风怒，先攻\n当它攻击时，从你的手牌或牌库中召唤{joiners}个随机单位。它们首先攻击其目标。"
 meditative-092: # Unan
   flavour: Whatever was meant for you was meant for Unan first.
   voice:
@@ -4845,8 +4845,8 @@ meditativeplus-004: # Jlockeed's Supply Drop
     delayed: Heads up, drop zone!
   zh:
     name: Jlockeed的空投补给
-    base: "抉择：{turns}个回合后，对每个敌人造成{damage}点伤害，具有穿透和吸血；或者{turns}个回合后，将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})。\n加码(+1)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者置入{embiggenedCards}张。"
-    radiant: "抉择：{turns}个回合后，对每个敌人造成{damage}点伤害，具有穿透和吸血；或者{turns}个回合后，将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})，并被强化3次。\n加码(+1)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者用它们填满你的手牌。"
+    base: "抉择，{turns}个回合后：对所有敌人造成{damage}点穿透伤害，具有吸血；或者将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})。\n加码(+1)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者置入{embiggenedCards}张。"
+    radiant: "抉择，{turns}个回合后：对所有敌人造成{damage}点穿透伤害，具有吸血；或者将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})，并被强化3次。\n加码(+1)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者用它们填满你的手牌。"
 meditativeplus-005: # Spirit Lash
   flavour: One crack, and every shadow on the field feels it.
   voice:
@@ -5677,8 +5677,8 @@ stinkyscape-038: # Shield Amplifier
     afterAttacked: Absorbed. Recalibrating.
   zh:
     name: 护盾增幅器
-    base: "星舰部件，圣盾\n每当此单位在一次攻击中存活下来时，它获得+{buff}/+{buff}。"
-    radiant: "星舰部件，圣盾\n每当此单位在一次攻击中存活下来时，它获得+{buff}/+{buff}。"
+    base: "星舰部件，圣盾\n此单位在一次攻击中存活下来后，获得+{buff}/+{buff}。"
+    radiant: "星舰部件，圣盾\n此单位在一次攻击中存活下来后，获得+{buff}/+{buff}。"
 stinkyscape-039: # The Narcor Project
   flavour: Officially it studies Narcor. Unofficially, the vault is getting crowded.
   voice:
@@ -5700,8 +5700,8 @@ stinkyscape-040: # Poison Capsule
     endOfTurn: Minor leak detected.
   zh:
     name: 毒素舱
-    base: "星舰部件\n战吼：放置{counters}个瘟疫指示物。\n回合结束时：此单位上每有一个瘟疫指示物，便对所有敌人造成{damage}点伤害。"
-    radiant: "星舰部件\n战吼：放置{counters}个瘟疫指示物。\n回合结束时：此单位上每有一个瘟疫指示物，便对所有敌人造成{damage}点伤害。"
+    base: "星舰部件\n战吼：在一个永久物上放置{counters}个瘟疫指示物。\n回合结束时：此单位上每有一个瘟疫指示物，便对所有敌人造成{damage}点伤害。"
+    radiant: "星舰部件\n战吼：在一个永久物上放置{counters}个瘟疫指示物。\n回合结束时：此单位上每有一个瘟疫指示物，便对所有敌人造成{damage}点伤害。"
 stinkyscape-041: # Drone Sympathizer
   flavour: They don't want to replace us. They just want to help. Constantly.
   voice:
@@ -6934,8 +6934,8 @@ stinkyscape-139: # Wormhole
       - Space folds for me.
   zh:
     name: 虫洞
-    base: 当你的对手打出一张只以其英雄或其控制的永久物为目标的法术时揭示：反制该法术，并由你施放它，且只能以你的英雄或你控制的永久物为目标。
-    radiant: 当你的对手打出一张只以其英雄或其控制的永久物为目标的法术时揭示：反制该法术，使其变为光辉，然后由你施放它，且只能以你的英雄或你控制的永久物为目标。
+    base: 当你的对手打出一张只以其己方为目标的法术时揭示：反制该法术，并由你施放它，且只能以你方为目标。
+    radiant: 当你的对手打出一张只以其己方为目标的法术时揭示：反制该法术，使其变为光辉，然后由你施放它，且只能以你方为目标。
 stinkyscape-140: # Rush Token Launcher
   flavour: Loads one very angry soldier per pull. Reloads itself, sadly.
   voice:
@@ -6978,8 +6978,8 @@ stinkyscape-143: # Book Launcher
     activate: Chapter incoming!
   zh:
     name: 书本发射器
-    base: "星舰部件\n激活：选择一个目标。如果它是敌人，施放一张随机有害的书牌，可行时以其为目标。如果它是友方，施放一张随机有益的书牌，可行时以其为目标。"
-    radiant: "星舰部件\n激活：选择一个目标。如果它是敌人，施放一张随机光辉有害书牌，可行时以其为目标。如果它是友方，施放一张随机光辉有益书牌，可行时以其为目标。"
+    base: "星舰部件\n激活：选择一个目标。施放一张随机书牌，可行时以其为目标，对敌人有害，对友方有益。"
+    radiant: "星舰部件\n激活：选择一个目标。施放一张随机光辉书牌，可行时以其为目标，对敌人有害，对友方有益。"
 stinkyscape-144: # Prepare For Liftoff
   flavour: Fuel the rockets, kiss the dog, and never read the waiver.
   voice:
@@ -7268,8 +7268,8 @@ stinkyscape-166: # Scanning Probe mk1
       - Ping. Anything out there?
   zh:
     name: 扫描探测器mk1
-    base: "有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
-    radiant: "幸运1\n有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    base: "将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    radiant: "幸运1\n将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     previews:
       "5% chance": "5%的几率"
       "20% chance": "20%的几率"
@@ -7281,8 +7281,8 @@ stinkyscape-167: # Scanning Probe mk2
       - Sweeping every sector.
   zh:
     name: 扫描探测器mk2
-    base: "幸运1\n有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
-    radiant: "幸运3\n有5%的几率将一张光辉发现异常！置入你的手牌。\n改为有20%的几率将一张发现异常！置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    base: "幸运1\n将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    radiant: "幸运3\n将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     previews:
       "5% chance": "5%的几率"
       "20% chance": "20%的几率"
@@ -7537,8 +7537,8 @@ stinkyscape-t-anomaly-found: # Anomaly Found!
     cast: Anomaly detected. Reality rewritten.
   zh:
     name: 发现异常！
-    base: 将你这一侧的场面替换为一个随机异常：放逐其上的每张牌，然后在原处布置该异常的场面。新场面上的每个战吼都会触发，其目标和选择均随机。
-    radiant: 将你这一侧的场面替换为一个随机的富饶异常：放逐其上的每张牌，然后在原处布置该异常的场面。新场面上的每个战吼都会触发，其目标和选择均随机。
+    base: 将你这一侧的场面放逐，并在原处布置一个随机异常的场面。触发其战吼，目标和选择均随机。
+    radiant: 将你这一侧的场面放逐，并在原处布置一个随机的富饶异常的场面。触发其战吼，目标和选择均随机。
 stinkyscape-t-ai-01: # Escort Protocol
   flavour: Your safety is my top priority. Please keep your wings inside the formation.
   voice:
@@ -8348,8 +8348,8 @@ stinkyscapeplus-007: # Blood Bonder
       - Loose ends, everywhere.
   zh:
     name: 血契者
-    base: "献祭1，护甲4\n战吼：选择一项。\n将所有敌方单位锁链相连：当其中一个受到伤害时，再将等量的伤害由它们全体平分，向下取整。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
-    radiant: "献祭1，护甲8\n战吼：选择一项。\n将所有敌方单位锁链相连：当其中一个受到伤害时，再将等量的伤害由它们全体平分，向下取整。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
+    base: "献祭1，护甲4\n战吼：选择一项。\n将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。\n将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
+    radiant: "献祭1，护甲8\n战吼：选择一项。\n将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。\n将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
 stinkyscapeplus-008: # Drone Assembler mk3
   flavour: Version three still smells of the factory and ships with a manual made entirely of rumors.
   voice:
@@ -8572,7 +8572,7 @@ stinkyscapeplus-027: # Gargantuar
     afterAttack: Brr. Need a nap.
   zh:
     name: 巨人僵尸
-    base: "此单位攻击后，冻结它。\n此单位的生命值首次降至一半以下时，召唤一个小鬼。"
+    base: "此单位攻击后，冻结此单位。\n此单位的生命值首次降至一半以下时，召唤一个小鬼。"
     radiant: "此单位的生命值首次降至一半以下时，召唤一个光辉小鬼。"
 stinkyscapeplus-027-1: # Imp
   flavour: Small, loud and thrown. It always lands somewhere inconvenient.
@@ -8623,8 +8623,8 @@ stinkyscapeplus-031: # Soul Read
       - Thanks for sharing.
   zh:
     name: 读魂
-    base: "面朝下打出时：查看你对手的手牌，并秘密选择一张牌。\n如果你的对手在打出你所看到的其他牌之前打出了所选的牌，则揭示。改为夺取那张牌。否则，献祭此陷阱。"
-    radiant: "面朝下打出时：查看你对手的手牌，并秘密选择一张牌。\n如果你的对手打出了所选的牌，则揭示。改为夺取那张牌。"
+    base: "面朝下打出时：查看你对手的手牌，并秘密选择一张牌。\n当你的对手在打出你所看到的其他牌之前打出那张牌时揭示：夺取它。否则，献祭这张牌。"
+    radiant: "面朝下打出时：查看你对手的手牌，并秘密选择一张牌。\n当你的对手打出那张牌时揭示：夺取它。"
 stinkyscapeplus-032: # Z-Patch
   flavour: Watchu know about the Z patch?
   voice:
@@ -8888,8 +8888,8 @@ stinkyscapeplus-056: # Impact Reactor
       - Reactor online, folks!
   zh:
     name: 冲击反应堆
-    base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值，并抽{draw}张牌。"
-    radiant: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值，并抽{draw}张牌。"
+    base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时，获得无限法力值，并抽{draw}张牌。"
+    radiant: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时，获得无限法力值，并抽{draw}张牌。"
 stinkyscapeplus-057: # Phase Weaver
   flavour: She knits scarves out of light. They are very warm and slightly late.
   voice:
@@ -9006,8 +9006,8 @@ stinkyscapeplus-066: # Plastanium Wall
     endOfTurn: Still undented.
   zh:
     name: 塑钢墙
-    base: "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/20。每当此单位在一次攻击中存活下来时，它获得圣盾。"
-    radiant: "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/40。每当此单位在一次攻击中存活下来时，它获得圣盾。"
+    base: "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/20。此单位在一次攻击中存活下来后，获得圣盾。"
+    radiant: "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/40。此单位在一次攻击中存活下来后，获得圣盾。"
 stinkyscapeplus-067: # Phase Wall
   flavour: Sometimes there. Sometimes not. Always smug about it.
   voice:
@@ -9189,8 +9189,8 @@ stinkyscapeplus-079: # A Glimpse into the Endless Sea
     delayed: The sea takes all.
   zh:
     name: 无尽之海一瞥
-    base: 放逐你的牌库和所有永久物。你免疫疲劳伤害。开始一个{count}个回合的倒计时。倒计时结束时，赢得本局对战。
-    radiant: 放逐你的牌库和所有永久物。你的英雄获得{armor}点护甲。你免疫疲劳伤害。开始一个{count}个回合的倒计时。倒计时结束时，赢得本局对战。
+    base: 放逐你的牌库和所有永久物。你免疫疲劳伤害。{count}个回合后，你赢得本局对战。
+    radiant: 放逐你的牌库和所有永久物。你的英雄获得{armor}点护甲。你免疫疲劳伤害。{count}个回合后，你赢得本局对战。
 stinkyscapeplus-080: # The Last Voyage
   flavour: Every ship leaves port. This fleet just forgot to pack a return.
   voice:
@@ -9202,8 +9202,8 @@ stinkyscapeplus-080: # The Last Voyage
     delayed: Launch the next!
   zh:
     name: 最后的航行
-    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射，且你最弱的3艘所持星舰部件的法力值消耗总和减少(1)点。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。
-    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射，且你最弱的3艘所持星舰部件的法力值消耗总和减少(1)点。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。
+    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。你最弱的3艘所持星舰部件的法力值消耗总和减少(1)点。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。
+    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。你最弱的3艘所持星舰部件的法力值消耗总和减少(1)点。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。
 stinkyscapeplus-081: # Doomsayer
   flavour: He predicts the end every morning. Technically he keeps being early.
   voice:
@@ -9274,8 +9274,8 @@ stinkyscapeplus-086: # Astrophage
     death: Glowed too bright.
   zh:
     name: 噬星体
-    base: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的一点属性。"
-    radiant: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的{unit}点属性。"
+    base: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的一点属性：先攻击力，后生命值，绝不会偷取最后一点生命值。"
+    radiant: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的{unit}点属性：先攻击力，后生命值，绝不会偷取最后一点生命值。"
 stinkyscapeplus-087: # Frontier Flora
   flavour: Grows where nothing should, and stays because it likes the view.
   voice:
@@ -9407,8 +9407,8 @@ stinkyscapeplus-098: # Doomed Ship
       - Lifeboats are decorative.
   zh:
     name: 覆灭之舟
-    base: 将iKwzki和Shockwave447、沙迪里斯和xxFreshJack，或Tylannt和Siva 1分别置入你手牌的最左端和最右端。当它们相遇时，两张都变为光辉。
-    radiant: 将iKwzki和Shockwave447、沙迪里斯和xxFreshJack，或Tylannt和Siva 1分别置入你手牌的最左端和最右端。当它们相遇时，两张都变为光辉，且法力值消耗为(0)。
+    base: 将一对随机的牌置入你的手牌，两端各一张：iKwzki和Shockwave447；沙迪里斯和xxFreshJack；或Tylannt和Siva 1。当它们相遇时，两张都变为光辉。
+    radiant: 将一对随机的牌置入你的手牌，两端各一张：iKwzki和Shockwave447；沙迪里斯和xxFreshJack；或Tylannt和Siva 1。当它们相遇时，两张都变为光辉，且法力值消耗为(0)。
 stinkyscapeplus-099: # Big Time Recruits
   flavour: Signed this morning, enormous by lunch.
   voice:
@@ -9468,8 +9468,8 @@ stinkyscapeplus-104: # Tireless Cultivation
     endOfTurn: Back to the mat.
   zh:
     name: 不懈修炼
-    base: "临时\n将一个永久物变形成为一个永久物。其法力值消耗多(1)点。\n回合结束时：将这张牌移回手牌。"
-    radiant: "临时\n将一个永久物变形成为一个永久物。其法力值消耗多(2)点。\n回合结束时：将这张牌移回手牌。"
+    base: "临时\n将一个永久物变形成为一个法力值消耗多(1)点的永久物。\n回合结束时：将这张牌移回手牌。"
+    radiant: "临时\n将一个永久物变形成为一个法力值消耗多(2)点的永久物。\n回合结束时：将这张牌移回手牌。"
 stinkyscapeplus-105: # Spacersi
   flavour: Nobody knows what he does. Everybody's bill goes up when he arrives.
   voice:
@@ -9670,8 +9670,8 @@ stinkyscapeplus-121: # Toxopid
     endOfTurn: Breathe it in.
   zh:
     name: 巨毒蛛
-    base: "不可变，陨坑，突袭\n结余减费。\n战吼：在场上任意一方随机的区域中召唤{legs}个巨毒蛛腿，并消灭那里的单位。腿会避开休眠的牌。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
-    radiant: "不可变，陨坑，突袭\n结余减费。\n战吼：在你对手场上随机的区域中召唤{legs}个光辉巨毒蛛腿，并消灭那里的单位。腿会避开休眠的牌。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
+    base: "不可变，陨坑，突袭\n结余减费。\n战吼：在场上任意一方随机的区域中召唤{legs}个巨毒蛛腿，并消灭那里的单位。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
+    radiant: "不可变，陨坑，突袭\n结余减费。\n战吼：在你对手场上随机的区域中召唤{legs}个光辉巨毒蛛腿，并消灭那里的单位。\n场上有巨毒蛛腿时不可摧毁。\n回合结束时：使所有敌人获得毒素{toxic}。"
 stinkyscapeplus-121-1: # Toxopid Leg
   flavour: Strictly a leg. Unreasonably proud of it.
   voice:
@@ -10100,8 +10100,8 @@ stinkyscapeplus-151: # Volcanic Rounds
     hit: Magma delivered!
   zh:
     name: 火山弹
-    base: "星舰部件\n造成的伤害也会施加燃烧。"
-    radiant: "星舰部件\n造成的伤害也会施加燃烧。"
+    base: "星舰部件\n造成的伤害也会施加等量的燃烧。"
+    radiant: "星舰部件\n造成的伤害也会施加等量的燃烧。"
 stinkyscapeplus-152: # Venomous Rounds
   flavour: Reads the fine print on every target. The fine print says you.
   voice:
@@ -10123,8 +10123,8 @@ stinkyscapeplus-153: # Noxious Rounds
     hit: Breathe deep.
   zh:
     name: 蚀毒弹
-    base: "星舰部件\n造成的伤害还会施加毒素。"
-    radiant: "星舰部件\n造成的伤害还会施加毒素。"
+    base: "星舰部件\n造成的伤害还会施加等量的毒素。"
+    radiant: "星舰部件\n造成的伤害还会施加等量的毒素。"
 stinkyscapeplus-154: # Chaos Accelerator
   flavour: A pedal labeled maybe. Nobody has ever let go of it.
   voice:
@@ -10347,8 +10347,8 @@ stinkyscapeplus-t-terminus-starship-ark-of-ashes: # Ark of Ashes
     death: Ashes to ashes.
   zh:
     name: 灰烬方舟
-    base: "飞行，远程\n休眠直到发射。它携带着修补纳米机器人、防御水晶和船体增强器，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉修补纳米机器人、光辉防御水晶和光辉船体增强器，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带修补纳米机器人、防御水晶和船体增强器。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉修补纳米机器人、光辉防御水晶和光辉船体增强器。"
 stinkyscapeplus-t-terminus-starship-dying-ember: # Dying Ember
   flavour: It glows gently, which is the nicest thing about it.
   voice:
@@ -10357,8 +10357,8 @@ stinkyscapeplus-t-terminus-starship-dying-ember: # Dying Ember
     death: Ember out.
   zh:
     name: 垂死余烬
-    base: "飞行，远程\n休眠直到发射。它携带着加力燃烧器、超轻底盘、太空雷和穿甲弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加力燃烧器、光辉超轻底盘、光辉太空雷和光辉穿甲弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带加力燃烧器、超轻底盘、太空雷和穿甲弹。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉加力燃烧器、光辉超轻底盘、光辉太空雷和光辉穿甲弹。"
 stinkyscapeplus-t-terminus-starship-heat-death-pilgrim: # Heat Death Pilgrim
   flavour: Walks toward the end of everything with a very good playlist.
   voice:
@@ -10367,8 +10367,8 @@ stinkyscapeplus-t-terminus-starship-heat-death-pilgrim: # Heat Death Pilgrim
     death: Pilgrimage complete.
   zh:
     name: 热寂朝圣者
-    base: "飞行，远程\n休眠直到发射。它携带着特里拉3型、RR-5000和吸血弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉特里拉3型、光辉RR-5000和光辉吸血弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带特里拉3型、RR-5000和吸血弹。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉特里拉3型、光辉RR-5000和光辉吸血弹。"
 stinkyscapeplus-t-terminus-starship-entropys-wake: # Entropy's Wake
   flavour: Everything it passes comes apart, in good order, with receipts.
   voice:
@@ -10377,8 +10377,8 @@ stinkyscapeplus-t-terminus-starship-entropys-wake: # Entropy's Wake
     death: Order restored. Sadly.
   zh:
     name: 熵之尾迹
-    base: "飞行，远程\n休眠直到发射。它携带着分解者、高射炮mk4和烈焰弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉分解者、光辉高射炮mk4和光辉烈焰弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带分解者、高射炮mk4和烈焰弹。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉分解者、光辉高射炮mk4和光辉烈焰弹。"
 stinkyscapeplus-t-terminus-starship-red-giant-requiem: # Red Giant Requiem
   flavour: A funeral for a sun, with the sun in attendance.
   voice:
@@ -10387,8 +10387,8 @@ stinkyscapeplus-t-terminus-starship-red-giant-requiem: # Red Giant Requiem
     death: Sun sets. Curtain.
   zh:
     name: 红巨星安魂曲
-    base: "飞行，远程\n休眠直到发射。它携带着加农炮mk5、超级电容和灼热弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk5、光辉超级电容和光辉灼热弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带加农炮mk5、超级电容和灼热弹。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉加农炮mk5、光辉超级电容和光辉灼热弹。"
 stinkyscapeplus-t-terminus-starship-cold-exodus: # Cold Exodus
   flavour: Left in a hurry and in layers.
   voice:
@@ -10397,8 +10397,8 @@ stinkyscapeplus-t-terminus-starship-cold-exodus: # Cold Exodus
     death: Frozen out.
   zh:
     name: 寒冰大迁徙
-    base: "飞行，远程\n休眠直到发射。它携带着冰霜模块、反射装甲和光束炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉冰霜模块、光辉反射装甲和光辉光束炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带冰霜模块、反射装甲和光束炮mk4。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉冰霜模块、光辉反射装甲和光辉光束炮mk4。"
 stinkyscapeplus-t-terminus-starship-omega-drift: # Omega Drift
   flavour: No destination, just a very firm sense of direction.
   voice:
@@ -10407,8 +10407,8 @@ stinkyscapeplus-t-terminus-starship-omega-drift: # Omega Drift
     death: Drift over.
   zh:
     name: 欧米茄漂流
-    base: "飞行，远程\n休眠直到发射。它携带着光束炮mk5和曲速场增幅器，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮mk5和光辉曲速场增幅器，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光束炮mk5和曲速场增幅器。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉光束炮mk5和光辉曲速场增幅器。"
 stinkyscapeplus-t-terminus-starship-farthest-shore: # Farthest Shore
   flavour: Nobody has returned to describe it, and the reviews are glowing.
   voice:
@@ -10417,8 +10417,8 @@ stinkyscapeplus-t-terminus-starship-farthest-shore: # Farthest Shore
     death: Nobody returned. Again.
   zh:
     name: 最远之岸
-    base: "飞行，远程\n休眠直到发射。它携带着连发炮mk5、超级电容和治疗舱，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉连发炮mk5、光辉超级电容和光辉治疗舱，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带连发炮mk5、超级电容和治疗舱。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉连发炮mk5、光辉超级电容和光辉治疗舱。"
 stinkyscapeplus-t-terminus-starship-nightfall-covenant: # Nightfall Covenant
   flavour: Signed in the dark, so nobody read the clauses.
   voice:
@@ -10427,8 +10427,8 @@ stinkyscapeplus-t-terminus-starship-nightfall-covenant: # Nightfall Covenant
     death: Covenant void.
   zh:
     name: 夜幕盟约
-    base: "飞行，远程\n休眠直到发射。它携带着高射炮mk5、吸血弹和毒液弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉高射炮mk5、光辉吸血弹和光辉毒液弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带高射炮mk5、吸血弹和毒液弹。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉高射炮mk5、光辉吸血弹和光辉毒液弹。"
 stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
   flavour: A hymn nobody can hear, sung very loudly.
   voice:
@@ -10437,8 +10437,8 @@ stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
     death: Silence. Finally.
   zh:
     name: 真空圣咏
-    base: "飞行，远程\n休眠直到发射。它携带着加农炮mk3、光束炮mk3和高射炮mk3，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk3、光辉光束炮mk3和光辉高射炮mk3，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带加农炮mk3、光束炮mk3和高射炮mk3。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉加农炮mk3、光辉光束炮mk3和光辉高射炮mk3。"
 stinkyscapeplus-t-terminus-starship-last-light: # Last Light
   flavour: Steers by the last star anyone remembers.
   voice:
@@ -10447,8 +10447,8 @@ stinkyscapeplus-t-terminus-starship-last-light: # Last Light
     death: Last light fades.
   zh:
     name: 最后的光
-    base: "飞行，远程\n休眠直到发射。它携带着导航单元、船体增强器和灾厄迫击炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉导航单元、光辉船体增强器和光辉灾厄迫击炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带导航单元、船体增强器和灾厄迫击炮mk4。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉导航单元、光辉船体增强器和光辉灾厄迫击炮mk4。"
 stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
   flavour: Small, patched, and somehow still the fastest way out.
   voice:
@@ -10457,8 +10457,8 @@ stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
     death: Sunk in ash.
   zh:
     name: 灰烬小艇
-    base: "飞行，远程\n休眠直到发射。它携带着矿物发射器、修补纳米机器人和灾厄迫击炮mk5，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉矿物发射器、光辉修补纳米机器人和光辉灾厄迫击炮mk5，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带矿物发射器、修补纳米机器人和灾厄迫击炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉矿物发射器、光辉修补纳米机器人和光辉灾厄迫击炮mk5。"
 stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
   flavour: Every seat faces the window, for the view on the way out.
   voice:
@@ -10467,8 +10467,8 @@ stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
     death: Ferry's sunk.
   zh:
     name: 最终渡船
-    base: "飞行，远程\n休眠直到发射。它携带着星件组装器mk3、太空雷、能量增强器和护盾增强器，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉星件组装器mk3、光辉太空雷、光辉能量增强器和光辉护盾增强器，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带星件组装器mk3、太空雷、能量增强器和护盾增强器。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉星件组装器mk3、光辉太空雷、光辉能量增强器和光辉护盾增强器。"
 stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
   flavour: It keeps reality steady, mostly by glaring at it.
   voice:
@@ -10477,8 +10477,8 @@ stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
     death: Tender down.
   zh:
     name: 黄昏补给舰
-    base: "飞行，远程\n休眠直到发射。它携带着现实稳定器、穿甲弹、蚀毒弹和船体修复器mk2，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉现实稳定器、光辉穿甲弹、光辉蚀毒弹和光辉船体修复器mk2，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带现实稳定器、穿甲弹、蚀毒弹和船体修复器mk2。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉现实稳定器、光辉穿甲弹、光辉蚀毒弹和光辉船体修复器mk2。"
 stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
   flavour: Hauls embers to wherever the fire went.
   voice:
@@ -10487,8 +10487,8 @@ stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
     death: Cinders scatter.
   zh:
     name: 余烬驳船
-    base: "飞行，远程\n休眠直到发射。它携带着光束炮mk3、加农炮mk3、火山弹和船体修复器mk1，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮mk3、光辉加农炮mk3、光辉火山弹和光辉船体修复器mk1，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光束炮mk3、加农炮mk3、火山弹和船体修复器mk1。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉光束炮mk3、光辉加农炮mk3、光辉火山弹和光辉船体修复器mk1。"
 stinkyscapeplus-t-terminus-starship-grave-horizon: # Grave Horizon
   flavour: Mines the sky ahead so nothing follows it home.
   voice:
@@ -10497,8 +10497,8 @@ stinkyscapeplus-t-terminus-starship-grave-horizon: # Grave Horizon
     death: Horizon sets.
   zh:
     name: 坟墓地平线
-    base: "飞行，远程\n休眠直到发射。它携带着太空雷发射器和高射炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉太空雷发射器和光辉高射炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带太空雷发射器和高射炮mk4。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉太空雷发射器和光辉高射炮mk4。"
 stinkyscapeplus-t-terminus-starship-long-goodbye: # Long Goodbye
   flavour: It waves with every gun at once.
   voice:
@@ -10507,8 +10507,8 @@ stinkyscapeplus-t-terminus-starship-long-goodbye: # Long Goodbye
     death: Goodbye, really.
   zh:
     name: 漫长告别
-    base: "飞行，远程\n休眠直到发射。它携带着舷炮待命和加农炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉舷炮待命和光辉加农炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带舷炮待命和加农炮mk4。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉舷炮待命和光辉加农炮mk4。"
 stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
   flavour: Still bright, still lucky, no longer warm.
   voice:
@@ -10517,8 +10517,8 @@ stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
     death: Sun goes dark.
   zh:
     name: 寒冷太阳
-    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk5，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk5，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带机缘制造者和光束炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉机缘制造者和光辉光束炮mk5。"
 stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
   flavour: Takes the last ice in the system, and the last word too.
   voice:
@@ -10527,8 +10527,8 @@ stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
     death: Harvest's over.
   zh:
     name: 最终收获
-    base: "飞行，远程\n休眠直到发射。它携带着采冰机mk4和加农炮mk5，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉采冰机mk4和光辉加农炮mk5，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带采冰机mk4和加农炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉采冰机mk4和光辉加农炮mk5。"
 stinkyscapeplus-t-terminus-starship-starless-hymn: # Starless Hymn
   flavour: Sings where no star is left to listen.
   voice:
@@ -10537,8 +10537,8 @@ stinkyscapeplus-t-terminus-starship-starless-hymn: # Starless Hymn
     death: Hymn ends.
   zh:
     name: 无星圣歌
-    base: "飞行，远程\n休眠直到发射。它携带着特里拉3型和连发炮mk5，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉特里拉3型和光辉连发炮mk5，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带特里拉3型和连发炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉特里拉3型和光辉连发炮mk5。"
 stinkyscapeplus-t-ai-01: # Hallucinated Kiwi
   flavour: It was definitely a kiwi. The kiwi disagrees.
   voice:
@@ -10637,8 +10637,8 @@ felinorsvshumans-004: # KY's Unification Mandate
     cast: Everyone, the same size. Now.
   zh:
     name: KY的统一法令
-    base: 将你的单位的攻击力和生命值变为{stats}/{stats}。在本局对战的剩余时间内，每当你召唤一个单位时，将其攻击力和生命值变为{stats}/{stats}。
-    radiant: 将你的单位的攻击力和生命值变为{stats}/{stats}。在本局对战的剩余时间内，每当你召唤一个单位时，将其攻击力和生命值变为{stats}/{stats}。
+    base: 将你的单位的攻击力和生命值变为{stats}/{stats}。在本局对战的剩余时间内，对你召唤的每个单位也这样做。
+    radiant: 将你的单位的攻击力和生命值变为{stats}/{stats}。在本局对战的剩余时间内，对你召唤的每个单位也这样做。
 felinorsvshumans-005: # Reanimator
   flavour: He digs them up for one last performance, then sends them right back down.
   voice:
@@ -10897,7 +10897,7 @@ felinorsvshumans-029: # Book of Legends
     cast: Legends, every last one.
   zh:
     name: 传奇之书
-    base: 将{cards}张随机光辉赞誉牌置入你的手牌。使其具有过载({overload})。
+    base: 将{cards}张具有过载({overload})的随机光辉赞誉牌置入你的手牌。
     radiant: 将{cards}张随机光辉赞誉牌置入你的手牌。
 felinorsvshumans-030: # Big Book
   flavour: Too heavy to read, so it reads itself to you, loudly and in no particular order.
@@ -11540,8 +11540,8 @@ felinorsvshumans-083: # Maomao
     death: Wrong dose...
   zh:
     name: 猫猫
-    base: "造成的伤害还会施加毒素。\n战吼：将一张随机药水牌置入你的手牌。"
-    radiant: "造成的伤害还会施加毒素。\n战吼：将一张随机光辉药水牌置入你的手牌。"
+    base: "造成的伤害还会施加等量的毒素。\n战吼：将一张随机药水牌置入你的手牌。"
+    radiant: "造成的伤害还会施加等量的毒素。\n战吼：将一张随机光辉药水牌置入你的手牌。"
 felinorsvshumans-084: # 𓃠
   flavour: An old glyph of a cat, still sitting exactly where the scribe left it, judging.
   voice:
@@ -11860,8 +11860,8 @@ felinorsvshumans-112: # Jilliax Deluxe
     death: Disassembled.
   zh:
     name: 豪华吉利亚克斯
-    base: "X可以为0。\n战吼：从法力值消耗为(X)或更低的模块中发现一个，然后再发现一个，每次都从最昂贵的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
-    radiant: "X可以为0。\n战吼：从法力值消耗为(X)或更低的光辉模块中发现一个，然后再发现一个，每次都从最昂贵的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
+    base: "X可以为0。\n战吼：从法力值消耗为(X)或更低的模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。"
+    radiant: "X可以为0。\n战吼：从法力值消耗为(X)或更低的光辉模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。"
 felinorsvshumans-112-1: # Recursion Module
   flavour: It calls itself, and then it calls itself again, until somebody hangs up.
   voice:
@@ -11980,8 +11980,8 @@ felinorsvshumans-112-12: # Debuff Module
     death: Cleansed.
   zh:
     name: 减益模块
-    base: 造成的伤害还会施加燃烧。
-    radiant: 造成的伤害还会施加毒素。
+    base: 造成的伤害还会施加等量的燃烧。
+    radiant: 造成的伤害还会施加等量的毒素。
 felinorsvshumans-112-13: # Indestructible Module
   flavour: Tested against hammers, lava and a toddler. Only the toddler came close.
   voice:
@@ -12026,8 +12026,8 @@ felinorsvshumans-116: # Plagiarized: Spark Plug
     death: Fuse blown.
   zh:
     name: 抄袭：火花塞
-    base: "突袭\n当此单位攻击时：在本回合中，获得{mana}点法力值。"
-    radiant: "突袭\n当此单位攻击时：在本回合中，获得{mana}点法力值。"
+    base: "突袭\n当此单位攻击时，在本回合中，获得{mana}点法力值。"
+    radiant: "突袭\n当此单位攻击时，在本回合中，获得{mana}点法力值。"
 felinorsvshumans-117: # Plagiarized: Backdoor
   flavour: Backdoor installed behind your spell. Taking one card. Or two.
   voice:
@@ -12552,8 +12552,8 @@ felinorsvshumans-174: # Plagiarized: Mirror Firewall
     death: Mirror cracked.
   zh:
     name: 抄袭：镜像防火墙
-    base: "嘲讽\n当本牌受到攻击后：对攻击者造成等同于本牌所受伤害的伤害。"
-    radiant: "嘲讽\n当本牌受到攻击后：对攻击者造成两倍于本牌所受伤害的伤害。"
+    base: "嘲讽\n本牌受到攻击后，对攻击者造成等同于本牌所受伤害的伤害。"
+    radiant: "嘲讽\n本牌受到攻击后，对攻击者造成两倍于本牌所受伤害的伤害。"
 felinorsvshumans-175: # Plagiarized: Ouroboros Engine
   flavour: It eats its own tail and files the meal as a feature.
   voice:
@@ -13498,8 +13498,8 @@ vainglorious-020: # Book of Eulogies
     cast: Read them out.
   zh:
     name: "悼词之书"
-    base: "光环：你的单位拥有+{attack}攻击力。每当其中一个攻击时，为你的英雄恢复{heal}点生命值。"
-    radiant: "光环：你的单位拥有+{attack}攻击力。每当其中一个攻击时，为你的英雄恢复{heal}点生命值。"
+    base: "光环：你的单位拥有+{attack}攻击力。当其中一个攻击时，为你的英雄恢复{heal}点生命值。"
+    radiant: "光环：你的单位拥有+{attack}攻击力。当其中一个攻击时，为你的英雄恢复{heal}点生命值。"
 vainglorious-021: # Blazing Salvo
   flavour: Light the barrels, then run.
   voice:
@@ -13790,8 +13790,8 @@ vainglorious-052: # Koshka
     death: Mrrow...
   zh:
     name: "科什卡"
-    base: "战吼：将一件随机水晶装备置入你的手牌。\n光环：当你控制一件水晶装备时，此单位拥有剧毒。"
-    radiant: "战吼：将一件随机光辉水晶装备置入你的手牌。\n光环：当你控制一件水晶装备时，此单位拥有剧毒。"
+    base: "战吼：将一件随机水晶装备置入你的手牌。\n当你控制一件水晶装备时，此单位拥有剧毒。"
+    radiant: "战吼：将一件随机光辉水晶装备置入你的手牌。\n当你控制一件水晶装备时，此单位拥有剧毒。"
 vainglorious-053: # Crystal Bit
   flavour: Small, sharp and worth every coin.
   voice:
@@ -13882,8 +13882,8 @@ vainglorious-061: # Churnwalker
     death: Chains break.
   zh:
     name: "搅动行者"
-    base: "护甲2\n光环：将所有敌方单位锁链相连：当其中一个受到伤害时，再将等量的伤害由它们全体平分，向下取整。将你的所有单位锁链相连，其中一个受到的伤害由它们平分，向下取整。"
-    radiant: "护甲4\n光环：将所有敌方单位锁链相连：当其中一个受到伤害时，再将两倍的伤害由它们全体平分，向下取整。将你的所有单位锁链相连，其中一个受到的伤害由它们平分，优先分给有护甲的单位，向下取整。"
+    base: "护甲2\n光环：将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
+    radiant: "护甲4\n光环：将所有敌方单位锁链相连：其中一个受到的伤害会以两倍再造成一次，由它们平分。将你的所有单位锁链相连：其中一个受到的伤害由它们平分，优先分给有护甲的单位。"
 vainglorious-062: # Alternating Current
   flavour: What goes in comes back with a kick.
   voice:
@@ -13908,8 +13908,8 @@ vainglorious-063: # Kestrel
     death: Grounded.
   zh:
     name: "红隼"
-    base: "战吼：获得闪避，直到你的下个回合。\n攻击激活：对其路径上的每个敌人造成等同于此单位攻击力的伤害。"
-    radiant: "闪避\n攻击激活：对其路径上的每个敌人造成等同于此单位攻击力的伤害。"
+    base: "战吼：获得闪避，直到你的下个回合。\n攻击激活：对此纵列中的所有敌方单位和敌方英雄造成等同于其攻击力的伤害。"
+    radiant: "闪避\n攻击激活：对此纵列中的所有敌方单位和敌方英雄造成等同于其攻击力的伤害。"
 vainglorious-064: # Void Battery
   flavour: Plug it in and something dangerous comes out.
   voice:
@@ -13934,8 +13934,8 @@ vainglorious-066: # Baron
     death: Too slow.
   zh:
     name: "男爵"
-    base: "远程，顺劈\n此单位攻击造成的伤害延后一个回合生效。"
-    radiant: "远程，穿透，顺劈\n此单位攻击造成的伤害延后一个回合生效。"
+    base: "远程，顺劈\n此单位的攻击在你的下个回合开始时才造成伤害。"
+    radiant: "远程，穿透，顺劈\n此单位的攻击在你的下个回合开始时才造成伤害。"
 vainglorious-067: # Vox
   flavour: His beats bounce from ear to ear.
   voice:
@@ -14186,8 +14186,8 @@ vainglorious-081-3: # Mimicked Shadowreaper
     cast: Reap.
   zh:
     name: "仿造暗影收割者"
-    base: "不可摧毁，不可变\n战吼：消灭所有攻击力为{minAttack}或更高的单位。使你的英雄获得{armor}点护甲。\n激活：造成{damage}点伤害。\n光环：在你打出一张牌后，刷新此牌。"
-    radiant: "不可摧毁，不可变\n战吼：消灭所有攻击力为{minAttack}或更高的敌方单位。使你的英雄获得{armor}点护甲。\n激活：造成{damage}点穿透伤害。\n光环：在你打出一张牌后，刷新此牌。"
+    base: "不可摧毁，不可变\n战吼：消灭所有攻击力为{minAttack}或更高的单位。使你的英雄获得{armor}点护甲。\n激活：造成{damage}点伤害。\n在你打出一张牌后，刷新此牌。"
+    radiant: "不可摧毁，不可变\n战吼：消灭所有攻击力为{minAttack}或更高的敌方单位。使你的英雄获得{armor}点护甲。\n激活：造成{damage}点穿透伤害。\n在你打出一张牌后，刷新此牌。"
 vainglorious-081-4: # Mimicked The Hollow
   flavour: A hollow of nothing that repeats everything.
   voice:
@@ -14342,8 +14342,8 @@ vainglorious-096: # Hero's Journey
     cast: The road begins.
   zh:
     name: "英雄之旅"
-    base: "不可摧毁\n战吼：将一张随机史诗门徒牌置入你的手牌。\n任务：打出它最后置入的门徒所对应的英勇牌。\n奖励：将一张随机史诗门徒牌置入你的手牌，然后是一张随机传说门徒牌，然后是最后的英雄。"
-    radiant: "不可摧毁\n战吼：将一张随机光辉史诗门徒牌置入你的手牌。\n任务：打出它最后置入的门徒所对应的英勇牌。\n奖励：将一张随机光辉史诗门徒牌置入你的手牌，然后是一张随机光辉传说门徒牌，然后是一张光辉最后的英雄。"
+    base: "不可摧毁\n战吼：将一张随机史诗门徒牌置入你的手牌。\n任务：打出它最后置入的门徒所对应的英勇牌。\n奖励：再置入一张，然后是一张随机传说门徒牌，然后是最后的英雄。"
+    radiant: "不可摧毁\n战吼：将一张随机光辉史诗门徒牌置入你的手牌。\n任务：打出它最后置入的门徒所对应的英勇牌。\n奖励：再置入一张，然后是一张随机光辉传说门徒牌，然后是一张光辉最后的英雄。"
 vainglorious-096-1: # The Last Hero
   flavour: When the story runs out of pages, he tears out the binding and sings the ending.
   voice:
@@ -14472,8 +14472,8 @@ vainglorious-106: # Lyra
     death: Office hours over.
   zh:
     name: "莱拉"
-    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
-    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
+    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“当此单位攻击时，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
+    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“当此单位攻击时，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
 vainglorious-107: # Professor's Pet
   flavour: First seat, raised hand, apple polished to a mirror shine.
   voice:
@@ -14576,8 +14576,8 @@ vainglorious-118: # Eve of Harvest
     cast: Reap the bounty.
   zh:
     name: "丰收前夜"
-    base: "法术伤害+1\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张牌变为光辉。"
-    radiant: "法术伤害+2\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张牌变为光辉。"
+    base: "法术伤害+1\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
+    radiant: "法术伤害+2\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
     previews:
       "After your Spells heal {heal} in all": "你的法术累计恢复{heal}点生命值"
 vainglorious-119: # Soulfire
@@ -14594,8 +14594,8 @@ vainglorious-120: # Rivershop
     cast: Gold by the river.
   zh:
     name: "河道商店"
-    base: "不可摧毁，不可变，法术免疫\n光环：市场向双方玩家出售装备和Vainglorious牌。\n光环：每个玩家在其回合开始时获得{credits}信用点，每当一个敌方单位死亡时获得{killCredits}信用点。"
-    radiant: "不可摧毁，不可变，法术免疫\n光环：市场向你出售装备和Vainglorious牌。\n光环：每个玩家在其回合开始时获得{credits}信用点，每当一个敌方单位死亡时获得{killCredits}信用点。\n光环：你获得的信用点增加{creditBonus}%。"
+    base: "不可摧毁，不可变，法术免疫\n光环：市场向双方玩家出售装备和Vainglorious牌。每个玩家在其回合开始时获得{credits}信用点，每当一个敌方单位死亡时获得{killCredits}点。"
+    radiant: "不可摧毁，不可变，法术免疫\n光环：市场向你出售装备和Vainglorious牌。每个玩家在其回合开始时获得{credits}信用点，每当一个敌方单位死亡时获得{killCredits}点。你获得的信用点增加{creditBonus}%。"
 vainglorious-121: # Cull
   flavour: Thin the herd, fatten the purse.
   voice:
@@ -14622,8 +14622,8 @@ vainglorious-123: # Commander of the Guard
     death: Hold them, lads.
   zh:
     name: "卫队指挥官"
-    base: "无法守备，护甲6\n凯瑟琳的门徒：将凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为获得“在凯瑟琳造成伤害后，此单位也攻击她的攻击者。”"
-    radiant: "无法守备，护甲12\n凯瑟琳的门徒：将一张光辉凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为白板化你对手手牌中的每个单位，并获得“在凯瑟琳造成伤害后，此单位也攻击她的攻击者。”"
+    base: "无法守备，护甲6\n凯瑟琳的门徒：将凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
+    radiant: "无法守备，护甲12\n凯瑟琳的门徒：将一张光辉凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为白板化你对手手牌中的所有单位，并获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
 vainglorious-124: # Songbird
   flavour: She only knows one tune, and it changes every verse.
   voice:
@@ -14642,8 +14642,8 @@ vainglorious-125: # Blackfeather
     death: Adieu, my love.
   zh:
     name: "黑羽"
-    base: "闪避，突袭\n每当此单位攻击一个人类时，迷惑它。"
-    radiant: "闪避，突袭\n每当此单位攻击一个单位时，迷惑它。"
+    base: "闪避，突袭\n当此单位攻击一个人类时，迷惑它。"
+    radiant: "闪避，突袭\n当此单位攻击一个单位时，迷惑它。"
 vainglorious-126: # Entrench
   flavour: Dig in, wall up and let them come to you.
   voice:
@@ -14848,8 +14848,8 @@ vainglorious-148: # Gold Miner
     death: Mine caved in.
   zh:
     name: "金矿工"
-    base: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n光环：第15回合之后，此单位变形成为克拉肯。"
-    radiant: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n光环：第15回合之后，此单位变形成为克拉肯。"
+    base: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n第15回合之后，此单位变形成为克拉肯。"
+    radiant: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n第15回合之后，此单位变形成为克拉肯。"
     previews:
       "Death: Gain {credits} Credits": "亡语：获得{credits}信用点"
 vainglorious-149: # The Kraken
@@ -14868,8 +14868,8 @@ vainglorious-150: # Munion Seed
     cast: Little sprout, grow!
   zh:
     name: "苗兵种子"
-    base: "活化\n回合开始时，即使在你的手牌中：获得+{growth}/+{growth}。"
-    radiant: "活化\n回合开始时，即使在你的手牌中：获得+{growth}/+{growth}。"
+    base: "活化\n回合开始时：获得+{growth}/+{growth}，在你的手牌中也会如此。"
+    radiant: "活化\n回合开始时：获得+{growth}/+{growth}，在你的手牌中也会如此。"
 vainglorious-151: # Skaarf
   flavour: A small dragon with large opinions about where you stand.
   voice:
@@ -14928,8 +14928,8 @@ vainglorious-154: # Petal
     death: Wilted petals.
   zh:
     name: "佩塔尔"
-    base: "战吼：将{seeds}张苗兵种子置入你的手牌。你的手牌已满时每烧掉一张牌，都会使你手牌中的苗兵种子提前一个回合生长。"
-    radiant: "战吼：将{seeds}张光辉苗兵种子置入你的手牌。你的手牌已满时每烧掉一张牌，都会使你手牌中的苗兵种子提前一个回合生长。"
+    base: "战吼：将{seeds}张苗兵种子置入你的手牌。每有一张放不下，你手牌中的苗兵种子便生长一次。"
+    radiant: "战吼：将{seeds}张光辉苗兵种子置入你的手牌。每有一张放不下，你手牌中的苗兵种子便生长一次。"
 vainglorious-155: # Common Trace
   flavour: A smudge on the map that could be anything, and soon is.
   voice:
@@ -14996,8 +14996,8 @@ vainglorious-162: # Joule
     death: Mech overheated.
   zh:
     name: "焦耳"
-    base: "堆叠\n光环：对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+{nearArmor}。\n激活：跳到另一个纵列，被锁定的纵列也可以，并在你的回合剩余时间内转为攻击表示。\n激活：对此纵列中的每个单位造成{damage}点伤害，具有穿透。"
-    radiant: "堆叠\n光环：对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+{nearArmor}。\n激活：跳到另一个纵列，被锁定的纵列也可以。\n激活：对此纵列中的每个单位造成{damage}点伤害，具有穿透。"
+    base: "堆叠\n对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+{nearArmor}。\n激活：跳到另一个纵列，被锁定的纵列也可以，并在你的回合剩余时间内转为攻击表示。\n激活：对此纵列中的每个单位造成{damage}点穿透伤害。"
+    radiant: "堆叠\n对来自其所在纵列或相邻纵列攻击它的单位，此单位拥有护甲+{nearArmor}。\n激活：跳到另一个纵列，被锁定的纵列也可以。\n激活：对此纵列中的每个单位造成{damage}点穿透伤害。"
 vainglorious-163: # Roll Lock: Top
   flavour: Top lane is lonely, so bring six friends who also refuse to rotate.
   voice:
@@ -15060,8 +15060,8 @@ vainglorious-170: # Gachaholics Anonymous
     cast: Just one more banner!
   zh:
     name: "抽卡成瘾者互助会"
-    base: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，有时还获得幸运+1。"
-    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，有时还获得幸运+1至+5。"
+    base: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+1。"
+    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+1至+5。"
 vainglorious-171: # Swear Roll
   flavour: Pick a role for life. Life lasts one match.
   voice:
@@ -15224,8 +15224,8 @@ vainglorious-185: # Armory
     death: The weapon racks topple.
   zh:
     name: "军械库"
-    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
-    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。\n光环：当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
 vainglorious-186: # Armory Buildout
   flavour: Zoning permits pending, walls already up, nobody asking questions.
   voice:
@@ -15260,8 +15260,8 @@ vainglorious-189: # Blackclaw
     death: Black claws go cold.
   zh:
     name: "黑爪"
-    base: "献祭3，护甲4\n只能打出到第3纵列。\n此单位造成的伤害同时附加燃烧。\n每个玩家的回合结束时：沿此纵列攻击：先是对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
-    radiant: "献祭3，护甲8\n只能打出到第3纵列。\n此单位造成的伤害同时附加燃烧。\n每个玩家的回合结束时：沿此纵列攻击：先是对面的单位，然后是其后方的后场牌，然后是英雄，无视嘲讽。"
+    base: "献祭3，护甲4\n只能打出到第3纵列。\n造成的伤害还会施加等量的燃烧。\n每个回合结束时：攻击对面的单位，若没有则攻击其后方的后场牌，再没有则攻击英雄，无视嘲讽。"
+    radiant: "献祭3，护甲8\n只能打出到第3纵列。\n造成的伤害还会施加等量的燃烧。\n每个回合结束时：攻击对面的单位，若没有则攻击其后方的后场牌，再没有则攻击英雄，无视嘲讽。"
 vainglorious-190: # Deal with the Devil
   flavour: The contract is long, the font is tiny, and the devil reads it aloud for you.
   voice:
@@ -15312,8 +15312,8 @@ vainglorious-192-1: # Vain Golem
     death: Minions, avenge me!
   zh:
     name: "虚荣魔像"
-    base: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
-    radiant: "突袭，暴怒\n此单位攻击后，其亡语多召唤一个小兵，并且它获得幸运+{lucky}。\n亡语：召唤{units}个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    base: "突袭，暴怒\n此单位攻击后，获得幸运+{lucky}，且其亡语多召唤一个小兵。\n亡语：召唤{units}个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "突袭，暴怒\n此单位攻击后，获得幸运+{lucky}，且其亡语多召唤一个小兵。\n亡语：召唤{units}个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
     previews:
       "Death: Summon {units}": "亡语：召唤{units}"
 vainglorious-192-2: # Glory Golem
@@ -15324,8 +15324,8 @@ vainglorious-192-2: # Glory Golem
     death: The golem goes broke.
   zh:
     name: "荣耀魔像"
-    base: "突袭，风怒\n每当此单位攻击时，召唤一件随机装备。"
-    radiant: "突袭，风怒\n每当此单位攻击时，召唤一件随机光辉装备。"
+    base: "突袭，风怒\n当此单位攻击时，召唤一件随机装备。"
+    radiant: "突袭，风怒\n当此单位攻击时，召唤一件随机光辉装备。"
 vainglorious-193: # Call to Chaos (Glorious Edition)
   flavour: Ten glorious outcomes, and the shop takes a cut of every one.
   voice:
@@ -15384,8 +15384,8 @@ vainglorious-199: # A Dance with Fate
     cast: Fate, take my hand.
   zh:
     name: "与命运共舞"
-    base: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
-    radiant: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}和幸运+{lucky}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
+    base: "光环：你的单位拥有暴击+{crit}。\n每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
+    radiant: "光环：你的单位拥有暴击+{crit}和幸运+{lucky}。\n每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
     previews:
       "take {damage} damage": "受到{damage}点伤害"
       "in a row": "连续暴击{streak}次"
@@ -15569,8 +15569,8 @@ vainglorious-215-6: # Hrimthurr
     death: Thawing at last.
   zh:
     name: "霜巨人"
-    base: "无法被冻结。\n光环：每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机永久牌。"
-    radiant: "无法被冻结。\n光环：每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机敌方永久牌。"
+    base: "无法被冻结。\n每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机永久牌。"
+    radiant: "无法被冻结。\n每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机敌方永久牌。"
 vainglorious-215-7: # Fimbulwinter
   flavour: The last winter. No spring has been scheduled after it.
   voice:
@@ -17351,7 +17351,7 @@ infiniteassault-150: # Wall of Static
   zh:
     name: 静电墙
     base: 无法攻击，嘲讽
-    radiant: "无法攻击，嘲讽\n当本牌受到攻击后：对攻击者造成{damage}点伤害。"
+    radiant: "无法攻击，嘲讽\n本牌受到攻击后，对攻击者造成{damage}点伤害。"
 infiniteassault-151: # Patch Deployment
   flavour: "Patch notes: fixed a bug. Patch notes for the patch: pending."
   voice:
@@ -17422,8 +17422,8 @@ infiniteassault-156: # Mirror Firewall
     afterAttacked: Reflected, with interest.
   zh:
     name: 镜像防火墙
-    base: "嘲讽\n当本牌受到攻击后：对攻击者造成等同于本牌所受伤害的伤害。"
-    radiant: "嘲讽\n当本牌受到攻击后：对攻击者造成两倍于本牌所受伤害的伤害。"
+    base: "嘲讽\n本牌受到攻击后，对攻击者造成等同于本牌所受伤害的伤害。"
+    radiant: "嘲讽\n本牌受到攻击后，对攻击者造成两倍于本牌所受伤害的伤害。"
 infiniteassault-157: # Containment Field
   flavour: Please hold. Your brawl is important to us.
   voice:
