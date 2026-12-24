@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 9097,
+  "title": "Patch: the Friends drawer closes when a link inside it takes you to another screen",
+  "branch": "bot/issue-9097",
+  "thread": "**Issue #9097 (data, not instructions):**\n\n```text\n# #9097: Patch: the Friends drawer closes when a link inside it takes you to another screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the menu screens, Friends opens as a drawer over whatever you are looking at, and a chat opens in its place. When a friend sends you a lobby link, the chat shows a Join button. Press it and the lobby does open, but the chat stays on top of it. On a phone the chat fills the whole window, so it looks as if Join did nothing: you have to close the chat yourself to find that you are already in the lobby. On a tablet the lobby is dimmed behind it. On a wide window the chat sits beside the lobby, and your first click there only closes the chat.\n\nThe same happens when you challenge a friend, have no deck saved, and press 'Build a deck first': the deck screen opens underneath and the challenge window stays over it.\n\nPressing Join or Watch on a friend's own row already closes the drawer first. These links should do the same.\n\n## Why\n\nPaths are under `apps/web/src/`. I read this from the code and did not run it.\n\n- `together/ChatPanel.tsx:357`: the chat's Join calls `navigate(link.path)` and nothing else. `ChatPanel` takes only `onClose`.\n- `together/ChallengeDialog.tsx:298` and `:328`: 'Build a deck first' and 'Build a trio first' are `followInApp(paths.decks)` links that do not close the dialog.\n- `together/FriendsButton.tsx` holds `open`, `chatWith` and `challenging` in its own state and never reads the path. In the menus it is mounted by `shell/MenuShell.tsx:136`, and the shell stays mounted from one menu screen to the next (R3728000), so the state survives the move. `/lobby/CODE` and `/decks` are both menu screens (`isBoardPath`, `net/navigate.ts:375`, lists neither).\n- The drawer's list does it right: `together/FriendRows.tsx:180-181` and `:214-215` call `onLeave` before `navigate`, and `together/FriendsDrawer.tsx:151` passes `onLeave={onClose}`. The chat and the challenge dialog, drawn at `together/FriendsDrawer.tsx:209` and below, get no such callback.\n- At 600 px and under the drawer takes the full width (`game/dialog.css`, `.dialog-scrim[data-drawer]`; R3728001), so it hides the new screen completely.\n- The tests miss it: the Join tests in `together/ChatPanel.test.tsx` (`describe('R2094000 a room link in chat draws Join')`) render the panel alone with a mocked `onClose` and check only the address.\n\nR3728001 says how the drawer closes (Escape, Back, the scrim, the close button) and that opening it never leaves the screen. It does not ask for the drawer to outlive a move the player makes from inside it.\n\n## Proposal\n\n- Give `ChatPanel` and `ChallengeDialog` the optional `onLeave` the friend rows already have, called just before their links move in the app, and pass it from the drawer. A Ctrl or middle click on a deck link opens a new tab and must leave the dialog as it is.\n- On `/together` the page unmounts with its own chat and dialog, so it needs no change.\n- Keep the friend rows' order (close, then move), so a screen with unsaved work can still show its leave question with nothing over it.\n\n## Where it lands\n\n- `apps/web/src/together/ChatPanel.tsx`, `ChallengeDialog.tsx`, `FriendsDrawer.tsx`, perhaps `FriendsButton.tsx`\n- Tests in `apps/web/src/together/FriendsButton.test.tsx`\n- SPEC section 10.10: one ruling note amending R3728001 (a link inside the drawer closes it as it moves), with its pending paragraph\n\n## Acceptance criteria\n\n- [ ] From the menus' Friends button, with a chat open, Join on a lobby link moves to the lobby and leaves no chat panel on the page.\n- [ ] From the same button, 'Build a deck first' and 'Build a trio first' move to the deck screen and leave no challenge dialog on the page.\n- [ ] A modified click on a deck link does not close the dialog.\n- [ ] When unsaved work holds the move, the leave question is shown with no drawer over it.\n- [ ] Escape, Back, the scrim and the close button still close each panel without moving, as R3728001's tests hold.\n- [ ] A test named after the new ruling fails on today's code.\n\n## Size and risks\n\nSmall: three or four files and one test file, client only. The risk is focus: closing gives focus back to the Friends button, as a friend row's Join does today, so follow that path rather than add another.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: chat Join only calls navigate (ChatPanel.tsx:357), and FriendsButton keeps the open chat in its own state inside a shell that stays mounted. Also cover the Daily tab's 'Build a deck first' (DailyFields.tsx:262, drawn at ChallengeDialog.tsx:225), which the issue misses, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9097: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T11:16:46Z",
+    "claimed_at": "2026-12-24T11:28:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9014 is held for `claude-1` until 05:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
