@@ -1136,7 +1136,11 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   at `keyword.lucky` a point (R7998003), the seat's own Disenchant watch at one Disenchant's mean Credits
   (R7998004) and its own play watch at the cards its chain still brings past the first one in hand
   (`chain_worth`, R9021000; a card whose watch leaves out the last card it adds joins
-  `AI_CHAIN_LAST_CARDS`); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
+  `AI_CHAIN_LAST_CARDS`), infinite luck at `AI_INFINITE_LUCK_POINTS` Lucky points (R9091000); a "this turn"
+  modifier is spent by the reply and read by none. The match names every `ModifierKind`, with no catch-all, so
+  a new kind needs an arm with its price or its reason for 0. The kinds that change each Unit the seat fields
+  later (a `SummonWatch` that sets stats, `UnitsStats`, `UnitsHaveKeyword`, `CardsHaveKeyword`) are read
+  together in `lent_hand_worth`, on the Units in its own hand (R9091000). A held max mana upkeep (VG #190's
   Payday Loan) is read apart, in `upkeep_crystals` (`AI_EVAL.max_mana_upkeep`, 0 in `GREEDY_EVAL`,
   R7999000): its side's coming maxima over the turns the root expects the game to run on (R7319000), against
   those its crystal count alone would give, so the loan's burst above `MAX_MANA` and its drain both count.
