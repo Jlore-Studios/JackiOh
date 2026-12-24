@@ -1,7 +1,7 @@
 //! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000).
 //! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001); a fused card (R179) is
 //! not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
-//! face. The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
+//! face, with its printed numbers (R8973000). The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
 
 use std::sync::Arc;
 
@@ -45,7 +45,12 @@ fn propagation(radiant: bool) -> Script {
             };
             let copies = if ctx.embiggened { param(ctx, "copy2") } else { param(ctx, "copy") };
             let mark = cast_mark(ctx);
-            let mut args = json!({ "defId": chosen.def_id, "count": copies, "radiant": chosen.radiant });
+            let mut args = json!({
+                "defId": chosen.def_id,
+                "count": copies,
+                "radiant": chosen.radiant,
+                "copiedStamp": numbers_of(&chosen),
+            });
             let mut effects = Vec::new();
             if radiant {
                 args["memory"] = json!({ MARK_KEY: mark.clone() });
@@ -372,5 +377,24 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&fused.id)));
         assert_eq!(s.state().players[P1].library.len(), before, "nothing was copied");
         s.expect_in_zone(&fused.id, "hand");
+    }
+
+    #[test]
+    fn r8973000_the_copies_keep_the_numbers_of_the_card_chosen() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": SEED,
+                "p1": { "hand": [card_spec(ID, radiant), crate::JOLT, FILLER], "library": filler(3), "mana": 10 },
+                "p2": idle(),
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(ID, pick::targets(pick::id(&jolt)));
+            let made = copies(&s, crate::JOLT);
+            assert!(!made.is_empty());
+            for copy in &made {
+                crate::expect_numbers(copy, Some(4));
+            }
+        }
     }
 }
