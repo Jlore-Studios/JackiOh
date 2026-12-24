@@ -61367,20 +61367,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9028": {
-        "at": "2026-12-24T01:44:30Z",
-        "why": "Confirmed: http.rs:1480 touches the owner's profile id and queue.rs:857 judges a token's ticket by that same id, so an owner's browsing keeps a dead bot queued. No ruling chose this. The plan should also update docs/implicit-states.md row Z20, which describes it."
-      },
-      "9029": {
-        "at": "2026-12-24T01:44:33Z",
-        "why": "Confirmed: results.rs:428 tests only ProfileKind::Bot, so a token's seat passes as a person's, while R7769025 grants only between two people and never with a bot seat; token_drove (results.rs:92) is the right test. The plan should name the exception beside \u00a79.14's ranked pay line."
-      },
-      "9030": {
-        "at": "2026-12-24T01:44:36Z",
-        "why": "Confirmed: dev.rs:321 and :484 grant one row at a time and the fake store scans its whole list per grant (store.rs:3375), so a fill is quadratic (1,259 cards x 27 looks alone). Keep rows and order identical, and measure before and after; I did not re-run the timings."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-23T04:23:18Z",
       "2026-12-23T04:23:18Z",
@@ -61440,7 +61427,10 @@
       "2026-12-24T01:30:01Z",
       "2026-12-24T01:30:01Z",
       "2026-12-24T01:30:01Z",
-      "2026-12-24T01:30:01Z"
+      "2026-12-24T01:30:01Z",
+      "2026-12-24T01:44:38Z",
+      "2026-12-24T01:44:38Z",
+      "2026-12-24T01:44:38Z"
     ],
     "decided": [
       {
