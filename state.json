@@ -35344,6 +35344,13 @@
     "9033": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:53:54Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: only web test support, one test-only hook in apps/web/src/wasm/index.ts and docs change, about 7 to 17 files, with no engine rules, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
