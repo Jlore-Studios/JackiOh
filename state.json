@@ -37164,6 +37164,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9080": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T06:55:05Z",
+      "issue": 9063,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
