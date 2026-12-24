@@ -1,4 +1,4 @@
-//! #70 Spiteful Stab (SPEC §8.3, §3, §4.4, §10.9, R72, R81, R90; §2, §10.8, R55, R63, R275, R280, R346, R662, R4154213).
+//! #70 Spiteful Stab (SPEC §8.3, §3, §4.4, §10.9, R72, R81, R90; §2, §10.8, R55, R63, R275, R280, R346, R386, R662, R4154213).
 //! Both faces have Pierce (R346, R4154213), read off the Spell as it resolves and stated on the hit
 //! (`ignoreArmor`) as #44's is, so §4.4 step 2 skips Armor; `script_v0_6_6h` keeps the version without it (R767000).
 //! R72: the controller's own exile pile (§3), never `counters.exiled` (R55); missing health counts from 30
