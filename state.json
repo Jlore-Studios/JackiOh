@@ -37948,9 +37948,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-24T21:34:33Z",
-      "owner_why": "its approval shipped `c04748d8757a`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-3",
+      "owner_since": "2026-12-24T22:22:42Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-24T11:23:02Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -38897,7 +38897,7 @@
       "waiting_comment": 8038453192
     },
     "9114": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -38927,10 +38927,10 @@
       "issue": 9093,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-24T21:34:31Z",
       "requested_by": "jgoetzmann-bot",
@@ -38938,7 +38938,7 @@
         "0fc321bd221f3d8eca3e30e89e25bb83856128bd": "a008d0490d364992a285311f7a0e5aa1613ad1f9"
       },
       "round_tier": "medium",
-      "run_id": "51667189416",
+      "run_id": "pending:b3a1147f-1798150918",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -38958,7 +38958,7 @@
         "run": "51658905343"
       },
       "source": "ci",
-      "started_at": "2026-12-24T21:07:33Z",
+      "started_at": "2026-12-24T22:22:42Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -42081,9 +42081,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T22:16:36Z",
+    "at": "2026-12-24T22:22:42Z",
     "url": "",
-    "what": "review #9189 on claude-3"
+    "what": "revise #9114 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T22:14:37Z",
