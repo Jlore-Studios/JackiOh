@@ -41079,6 +41079,8 @@
       }
     },
     "9170": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T17:15:10Z",
@@ -41092,8 +41094,11 @@
         "trail": "h: {\"command\": \"grep -n \\\"fn r7388000_the_ai_sets_thorium\\\" -B12 -A45 crates/ai/tests/ai/chance_hooks.rs; grep -n \\\"fn strip_miner_mk5_scores\\\" -B30 -A60 crates/ai/tests/ai/miners.rs; cut -c1-300 .bot-s\u2026\n- Bash: {\"command\": \"sleep 45; tail -c 3500 ../ctl-9124/ai.log; date; wc -l .bot-screen.jsonl\"}\n- Bash: {\"command\": \"sed -n 1,146p crates/ai/tests/ai/miners.rs; sed -n 1,80p crates/ai/tests/ai/chance_hooks.rs; grep -rn \\\"miners.rs\\\\|34\\\\.8\\\" spec/rulings | cut -c1-300 | head; date; wc -l .bot-screen.js\u2026\n- Bash: {\"command\": \"cat > /tmp/dbg2.rs <<'E'\\n\\n#[test]\\nfn dbg_thorium() {\\n let start = scene(SAFE_LIFE);\\n for cursor in 0..10 {\\n let mut current = start.clone();\\n for _ in 0..TURN_ACTIONS {\\n if curre\u2026\n- Bash: {\"command\": \"cat > /tmp/dbg3.rs <<'E'\\n\\n#[test]\\nfn dbg_thorium() {\\n for (name, lib) in [(\\\"nine\\\", LIB), (\\\"four\\\", \\\"stand-in (4) 1/1\\\"), (\\\"four22\\\", \\\"stand-in (4) 3/3\\\"), (\\\"one\\\", \\\"stand-in \u2026\n- Bash: {\"command\": \"cat /tmp/dbg3.rs >> crates/ai/tests/ai/chance_hooks.rs\\ncargo test -p jackioh-ai --test ai dbg_thorium -- --nocapture 2>&1 | tail -30 | cut -c1-400; cp /tmp/ch.rs crates/ai/tests/ai/chan\u2026\n- Bash: {\"command\": \"echo \\\"- 18:02 DECISION fixed before reading any result: the screen plays about 1 deal/min here, so 200 deals do not fit; it stops at 19:20 UTC by the clock, whatever it reads, and the f\u2026\n- said: Swapping the definitions had no effect because the AI reads its library from each card's record, so I have to deal the libraries through the scenario itself.\n- Bash: {\"command\": \"cat > /tmp/mk.py <<'E'\\ns=open('/tmp/ch.rs').read()\\ns=s.replace(\\\"fn scene(life: i32) -> GameState {\\\",\\\"fn scene(life: i32) -> GameState { scene_l(life, LIB, LIB) }\\\\nfn scene_l(life: \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef ed(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\ned('crates/ai/tests/ai/chance_hook\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai -- chance_hooks miners hand_value r9124000 vg_quests float_discount tradable enabling_spells vg_traces_hand infinite_mana 2>&1 | tail -30 | cut -c1-300\u2026\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never\\nsed -i 's/const OWN_LIB: &str = \\\"stand-in (4) 1\\\\/1\\\";/const OWN_LIBRARY: [\\\\&str; 10] = [\\\"stand-in (4) 1\\\\/1\\\"; 10];/; s/\\\"library\\\": \\\\[OWN_LIB; 10\\\\]/\u2026\n- said: All 84 tests in the affected areas pass and clippy is clean. Next are the spec and comment checks, run with the binary I already built, plus the other crates that play AI decisions.\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never\\nC=../ctl-9124/candidate; $C spec check 2>&1 | tail -8; $C comments check 2>&1 | tail -5; $C patches check 2>&1 | tail -3; $C catalog check 2>&1 | tail -2\\n\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R7320001.md'; s=open(p).read()\\na=\\\"**Amended by [[R9124000]].** While a card in the seat's own hand still costs more than the most crystals the seat can\u2026\n- said: The spec check passes. Next I'm running the final full AI suite and the slow AI tests, which share one build with what's already compiled.\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; sleep 1\\n(time cargo test -p jackioh-ai --test ai_slow) > ../ctl-9124/slow.log 2>&1 \\ngrep \\\"FAILED\\\\|panicked\\\\|^test result\\\\|^error\\\\|^real\\\" ../ctl-912\u2026\n- Bash: {\"command\": \"git diff crates/ai/src spec; cat spec/rulings/R9124000.md; tail -5 docs/issues-and-patches.md >/dev/null; python3 - <<'E'\\nimport json\\nfor l in open('.bot-screen.jsonl').read().splitlin\u2026\n- Bash: {\"command\": \"sleep 570; tail -2 ../ctl-9124/slow.log | cut -c1-200; date; wc -l .bot-screen.jsonl\", \"timeout\": 590000}\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; grep \\\"FAILED\\\\|^test result\\\\|^real\\\" ../ctl-9124/slow.log; echo \\\"- 18:31 ai_slow done; running tools/shared/wasm group then web tutorial+practice (logs \u2026\n- Bash: {\"command\": \"sleep 585; grep \\\"FAILED\\\\|^test result\\\\|^error\\\\|^real\\\" ../ctl-9124/tools.log; date; wc -l .bot-screen.jsonl\", \"timeout\": 598000}\n- Bash: {\"command\": \"grep \\\"FAILED\\\\|^test result\\\" ../ctl-9124/slow.log; tail -3 ../ctl-9124/tools.log; uptime; sleep 420; tail -3 ../ctl-9124/tools.log | cut -c1-200; date; wc -l .bot-screen.jsonl\", \"timeo\u2026\n- Bash: {\"command\": \"sleep 480; grep \\\"FAILED\\\\|^test result\\\\|^real\\\" ../ctl-9124/tools.log; tail -3 ../ctl-9124/web.log 2>/dev/null; date; wc -l .bot-screen.jsonl\", \"timeout\": 598000}\n- Bash: {\"command\": \"grep -n \\\"edgeLow\\\\|fn .*edge\\\\|fn paired\\\\|1\\\\.96\\\\|diverged\\\" -r crates/tools/src/arena.rs | head -30\"}\n- Bash: {\"command\": \"sed -n 1445,1525p crates/tools/src/arena.rs; python3 - <<'E'\\nimport json\\nd=json.loads(open('.bot-screen.jsonl').read().splitlines()[1]); print({k:(v if k!='duels' else None) for k,v in\u2026\n- Bash: {\"command\": \"cat > ../ctl-9124/tally.py <<'E'\\nimport json,math\\nd=[json.loads(l) for l in open('.bot-screen.jsonl') if l.strip()]; d=[x for x in d if 'deal' in x and 'results' in x]\\ne=[];w=l=0;faul\u2026\n- Bash: {\"command\": \"while [ $(date +%H%M) -lt 1920 ]; do sleep 5; done; pkill -f 'ctl-9124/candidate arena'; sleep 1; pkill -f 'ctl-9124/control'; date; python3 ../ctl-9124/tally.py; tail -8 ../ctl-9124/web\u2026\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never\\npython3 - <<'E'\\ndef ed(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\ned('crates/ai/src/config.rs',\\\" // R9124\u2026\n- said: The full AI suite is green (188 and 1,867 passed). I'm removing my scratch binaries and closing the notes.\n- Bash: {\"command\": \"ls ../ctl-9124 && rm -r ../ctl-9124; rm -f /tmp/dbg*.{py,rs} /tmp/ed.py /tmp/mk.py /tmp/hv.rs /tmp/ch.rs\\npython3 - <<'E'\\ns=open('.bot-notes.md').read(); i=s.index(\\\"## State\\\")\\nj=s.in\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI stops counting a card it can't afford as its best card, so turning its own hand into Permafrost no longer looks like a gain\"} --> Closes #9124 ## What changed In the AI's own hand, a card now counts one crystal less for each crystal it costs past\u2026"
       },
       "issue": 9124,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T19:56:53Z",
         "from_run": "51632451430",
         "gates": [
           {
@@ -41222,7 +41227,11 @@
         "source": "build",
         "until": "2026-12-24T20:25:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-24T19:55:45Z",
+      "run_id": "pending:bd889379-1798142186",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17795663739,
@@ -41240,6 +41249,9 @@
         "provider": "claude-6",
         "run": "51632451430"
       },
+      "started_at": "2026-12-24T19:56:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41253,9 +41265,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T19:52:39Z",
+    "at": "2026-12-24T19:56:53Z",
     "url": "",
-    "what": "revise #9121 on claude-8"
+    "what": "review #9170 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T19:48:10Z",
