@@ -10,6 +10,7 @@ use serde_json::json;
 
 use crate::draw::{AddToHandOutcome, add_to_hand};
 use crate::effects::brittle::give_brittle;
+use crate::effects::stamp::{numbers_of, print_on_copy};
 use crate::effects::targets::{PlayerSpec, player_of};
 use crate::prelude::json_as;
 use crate::script::Effect;
@@ -66,6 +67,8 @@ pub fn add_library_copies(args: AddLibraryCopiesArgs) -> Effect {
             if let Some(tuning) = source.tuning.clone() {
                 copy.tuning = Some(tuning);
             }
+            // R8973000: and the numbers printed on it.
+            print_on_copy(ctx.state, &mut copy, numbers_of(source));
             crate::generators::record_generator(ctx, &copy);
             if let Some(cost_mod) = args.cost_mod {
                 copy.cost_mod += cost_mod;

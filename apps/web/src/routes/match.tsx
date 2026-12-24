@@ -52,9 +52,10 @@ import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
-import { rankCaption, rankShortWords, rankWords } from "../rank/rank.ts";
+import { rankCaption, rankShortWords } from "../rank/rank.ts";
 import { MATCH_RANKS_READ_ATTEMPTS, MATCH_RANKS_RETRY_MS } from "../game/config.ts";
 import RankCrest from "../rank/RankCrest.tsx";
+import RankMoves, { rankMovesTestid } from "../rank/RankMoves.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { ShareWithFriend } from "../together/ShareReplay.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
@@ -92,7 +93,7 @@ export const matchTestid = {
   /** R6371000: the same badge in the result panel. */
   resultFormat: "match-result-format",
   /** R2388000: one seat's rank before → after in a ranked match's result panel (`data-seat`). */
-  rankMove: "match-rank-move",
+  rankMove: rankMovesTestid.move,
   /** R768000: in a finished match's result panel, its replay from step 0. */
   watchReplay: "match-watch-replay",
   /** R768000: in a finished match's result panel, its last turn's GIF. */
@@ -166,14 +167,21 @@ function recorded(ranks: MatchRanksResponse): boolean {
  * Both seats' ranks and win streaks for the match bar (R604, R612, R2101000), by username, never profile id (R1436).
  * Read when the match opens, so a promotion mid-match shows on the next one, and again once its result has come while a
  * ranked read carries no move (R2388000). An answer that is not a ranks body leaves no banner rather than breaking the board.
+ * `spent`: those reads after this match's result have run out, so no move is still on its way.
  */
-function useMatchRanks(token: string, matchId: string, gameOver: boolean): MatchRanksResponse | null {
+function useMatchRanks(token: string, matchId: string, gameOver: boolean): { ranks: MatchRanksResponse | null; spent: boolean } {
   const [ranks, setRanks] = useState<MatchRanksResponse | null>(null);
+  // Which match's reads ran out, not whether some did: a rematch keeps this route mounted.
+  const [spentFor, setSpentFor] = useState<string | null>(null);
   useEffect(() => {
     let canceled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     function scheduleRetry(reads: number): void {
-      if (canceled || !gameOver || reads >= MATCH_RANKS_READ_ATTEMPTS) return;
+      if (canceled || !gameOver) return;
+      if (reads >= MATCH_RANKS_READ_ATTEMPTS) {
+        setSpentFor(matchId);
+        return;
+      }
       retry = setTimeout(() => {
         read(reads + 1);
       }, MATCH_RANKS_RETRY_MS);
@@ -207,7 +215,7 @@ function useMatchRanks(token: string, matchId: string, gameOver: boolean): Match
       if (retry !== undefined) clearTimeout(retry);
     };
   }, [token, matchId, gameOver]);
-  return ranks;
+  return { ranks, spent: spentFor === matchId };
 }
 
 export default function MatchRoute({ matchId, token, socketFactory }: MatchRouteProps): ReactElement {
@@ -217,7 +225,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     token,
     ...(socketFactory === undefined ? {} : { socketFactory }),
   });
-  const ranks = useMatchRanks(token, matchId, match.view?.result != null);
+  const { ranks, spent: rankReadsSpent } = useMatchRanks(token, matchId, match.view?.result != null);
   // R336: a Conquest game shows its series' score and won decks, and once it is over the way to the next game.
   const series = useMatchSeries(token, matchId, match.view?.result != null, match.series);
   // #8768: held here, above the result panel, which unmounts its actions when folded or behind the replay.
@@ -513,16 +521,10 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // window keeps its result, so it says nothing of the kind.
   const gone = match.connection === "closed" && (view.result === null || voided);
 
-  // R2388000: each seat's recorded move, both ends present, for the result panel.
-  const moves =
-    view.result === null || ranks === null
-      ? []
-      : (["p1", "p2"] as const).flatMap((side) => {
-          const seat = ranks.seats[side];
-          return seat.rankBefore === undefined || seat.rankAfter === undefined
-            ? []
-            : [{ side, seat, before: seat.rankBefore, after: seat.rankAfter }];
-        });
+  // R2388000: a ranked result keeps the moves' room while their record may still land, so the buttons stay
+  // put when it does. A series carries a move on its last game alone, so one between games keeps none.
+  const awaitingMoves =
+    !voided && ranks !== null && ranks.ranked && !recorded(ranks) && !rankReadsSpent && series?.status !== "picking";
 
   const board = (
     <Game
@@ -549,6 +551,10 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
         refusedWith === null
           ? match.error
           : t("{reason}. Head back to Play.", { reason: connectionWords("refused") })
+      }
+      // R2388000: each seat's rank before → after this ranked game, once its record is written.
+      resultUnderReason={
+        view.result === null || ranks === null ? null : <RankMoves seats={ranks.seats} waiting={awaitingMoves} />
       }
       resultActions={
         // A rematch, never for a series game (the server refuses those, `series_game`, and the
@@ -597,13 +603,6 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
               {t("Daily Jlore reached")}
             </p>
           ) : null}
-          {/* R2388000: each seat's rank before → after this ranked game, once its record is written. */}
-          {moves.map(({ side, seat, before, after }) => (
-            <p key={side} className="result-overlay__note" data-testid={matchTestid.rankMove} data-seat={side}>
-              <Username name={seat.username} />
-              {seat.you ? t(" (you)") : ""}: {rankWords(before)} → {rankWords(after)}
-            </p>
-          ))}
           {/* #1664: the tracks the game moved, level by level with their rewards, and the quests it completed,
               played once the panel has come in. */}
           {view.result !== null && match.economy !== null ? (

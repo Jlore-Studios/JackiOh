@@ -4,11 +4,14 @@
 // R5659000: an accepted request in the drawer tells the toast's listeners which one was answered.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Board from "../game/Board.tsx";
+import ConfirmLeaveMatch, { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { NO_HIGHLIGHT } from "../game/contract.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { paths, useLeaveGuard } from "../net/navigate.ts";
 import { routeChunks } from "../routes/chunks.tsx";
 import { navTestid } from "../routes/nav.tsx";
 import { BackLink } from "../routes/nav.tsx";
@@ -21,7 +24,7 @@ import { COPIED_MS } from "../net/useCopied.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectEmptyState } from "../test/empty.ts";
-import { pressBack } from "../test/history.ts";
+import { HISTORY_TURNS, pressBack } from "../test/history.ts";
 import { openFriendMenu, pressFriendMenuItem } from "../test/friendMenu.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -29,7 +32,7 @@ import { menuShellTestid } from "../shell/testids.ts";
 import { stopFollowingChallenge } from "./follow.ts";
 import { ChallengeToast } from "./ChallengeToast.tsx";
 import { UNDO_TOAST_UNDO } from "../undo/UndoToast.tsx";
-import { challengeKindTestid, chatTestid, friendsTestid, togetherTestid } from "./testids.ts";
+import { challengeKindTestid, challengeModeTestid, chatTestid, friendsTestid, togetherTestid } from "./testids.ts";
 import { FriendsButton } from "./FriendsButton.tsx";
 import { onNotificationGonePush } from "./socialPoll.ts";
 import { friendsDrawerChunk } from "./friendsDrawerChunk.ts";
@@ -1314,6 +1317,181 @@ describe("R5659000 an answer in the friends drawer takes its toast away", () => 
       expect(await screen.findByTestId(friendsTestid.error, undefined, SLOW)).toHaveTextContent("You have as many friends as a list can hold.");
       await settle();
       expect(heard).toEqual([]);
+    },
+    TEST_MS,
+  );
+});
+
+describe("R9097000 a link inside the friends panel, its chat or its challenge dialog", () => {
+  const LOBBY = "ABC234";
+
+  /** A screen holding a move (R1754000), asking as the match screen does. */
+  function HeldMove(): ReactElement | null {
+    const [leaving, setLeaving] = useLeaveGuard(true);
+    return leaving === null ? null : (
+      <ConfirmLeaveMatch
+        onStay={() => {
+          setLeaving(null);
+        }}
+        onLeave={() => {
+          setLeaving(null);
+          leaving.leave();
+        }}
+      />
+    );
+  }
+
+  /** No saved deck or trio, so the challenge offers its deck links; Ann's chat holds a lobby link. */
+  function serveLinks(): void {
+    const body = `Join my lobby: ${window.location.origin}${paths.lobby(LOBBY)}`;
+    const message = { id: "msg-1", from: ANN.profileId, to: ME.profileId, body, createdAt: SINCE, read: true };
+    serve(world(), (call) => {
+      if (call.method !== "GET") return undefined;
+      if (call.path === "/api/decks") return { status: 200, body: { ...DECKS, decks: [], trios: [] } };
+      if (call.path === `/api/chat/${ANN.profileId}`) return { status: 200, body: { messages: [message], nextCursor: null } };
+      return undefined;
+    });
+  }
+
+  /** The shell's Friends alone: it stays mounted across a move, as inside the menus' shell. */
+  function rail(held = false): void {
+    render(
+      <>
+        <ChallengeToast />
+        <FriendsButton placement="rail" />
+        {held ? <HeldMove /> : null}
+      </>,
+    );
+  }
+
+  async function annRow(): Promise<HTMLElement> {
+    const panel = await openPanel();
+    await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
+    const row = within(panel)
+      .getAllByTestId(togetherTestid.friendRow)
+      .find((each) => each.getAttribute("data-profile-id") === ANN.profileId);
+    return must(row, "Ann's row");
+  }
+
+  async function chatJoin(): Promise<HTMLElement> {
+    pressFriendMenuItem(await annRow(), togetherTestid.chatOpen);
+    await screen.findByTestId(chatTestid.panel, undefined, SLOW);
+    return screen.findByTestId(chatTestid.join, undefined, SLOW);
+  }
+
+  /** The challenge to Ann, taken to the kind and mode asked for, up to its deck link. */
+  async function deckLink(kind: "live" | "daily", mode: "bo1" | "bo3", words: string): Promise<HTMLElement> {
+    fireEvent.click(within(await annRow()).getByTestId(togetherTestid.challenge));
+    const form = await screen.findByTestId(togetherTestid.challengeForm, undefined, SLOW);
+    if (kind === "daily") fireEvent.click(screen.getByTestId(challengeKindTestid("daily")));
+    else fireEvent.click(screen.getByTestId(challengeModeTestid(mode)));
+    return within(form).findByRole("link", { name: words }, SLOW);
+  }
+
+  it(
+    "R9097000 Join on a lobby link in the chat closes the chat and moves to the lobby",
+    async () => {
+      signIn("tok-link-join");
+      at("/replays");
+      serveLinks();
+      rail();
+      fireEvent.click(await chatJoin());
+      expect(window.location.pathname).toBe(paths.lobby(LOBBY));
+      await waitFor(() => {
+        expect(screen.queryByTestId(chatTestid.panel)).toBeNull();
+      }, SLOW);
+      expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
+      expect(await button()).toHaveFocus();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9097000 Build a deck first and Build a trio first close the challenge and move to the decks",
+    async () => {
+      signIn("tok-link-decks");
+      const cases = [
+        { kind: "live", mode: "bo1", words: "Build a deck first" },
+        { kind: "live", mode: "bo3", words: "Build a trio first" },
+        { kind: "daily", mode: "bo1", words: "Build a deck first" },
+      ] as const;
+      for (const entry of cases) {
+        at("/replays");
+        serveLinks();
+        rail();
+        fireEvent.click(await deckLink(entry.kind, entry.mode, entry.words));
+        expect(window.location.pathname, entry.words).toBe(paths.decks);
+        await waitFor(() => {
+          expect(screen.queryByTestId(togetherTestid.challengeForm), `${entry.kind} ${entry.mode}`).toBeNull();
+        }, SLOW);
+        cleanup();
+      }
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9097000 a modified click on a link inside closes nothing",
+    async () => {
+      signIn("tok-link-modified");
+      at("/replays");
+      serveLinks();
+      rail();
+      const link = await deckLink("live", "bo1", "Build a deck first");
+      fireEvent.click(link, { ctrlKey: true });
+      fireEvent.click(link, { metaKey: true });
+      await settle();
+      expect(screen.getByTestId(togetherTestid.challengeForm)).toContainElement(link);
+      expect(window.location.pathname).toBe("/replays");
+      fireEvent.click(screen.getByTestId(togetherTestid.challengeClose));
+      await waitFor(() => {
+        expect(screen.queryByTestId(togetherTestid.challengeForm)).toBeNull();
+      }, SLOW);
+
+      const panel = await openPanel();
+      const all = within(panel).getByTestId(friendsTestid.all);
+      fireEvent.click(all, { ctrlKey: true });
+      fireEvent.click(all, { metaKey: true });
+      await settle();
+      expect(screen.getByTestId(friendsTestid.panel)).toContainElement(all);
+      expect(window.location.pathname).toBe("/replays");
+
+      // A plain click closes the panel and moves.
+      fireEvent.click(all);
+      expect(window.location.pathname).toBe(paths.together);
+      await waitFor(() => {
+        expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
+      }, SLOW);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9097000 a held move shows its question with no drawer over it",
+    async () => {
+      signIn("tok-link-held");
+      const cases: readonly { press: () => Promise<HTMLElement>; to: string }[] = [
+        { press: chatJoin, to: paths.lobby(LOBBY) },
+        { press: () => deckLink("live", "bo1", "Build a deck first"), to: paths.decks },
+      ];
+      for (const entry of cases) {
+        at("/replays");
+        serveLinks();
+        rail(true);
+        fireEvent.click(await entry.press());
+        await screen.findByTestId(leaveMatchTestid.dialog, undefined, SLOW);
+        await settle({ macrotasks: HISTORY_TURNS });
+        expect(screen.queryByTestId(chatTestid.panel), entry.to).toBeNull();
+        expect(screen.queryByTestId(togetherTestid.challengeForm), entry.to).toBeNull();
+        expect(screen.queryByTestId(friendsTestid.panel), entry.to).toBeNull();
+        expect(screen.getByTestId(leaveMatchTestid.dialog), entry.to).toBeInTheDocument();
+        expect(screen.getByTestId(leaveMatchTestid.stay), entry.to).toHaveFocus();
+        expect(window.location.pathname, entry.to).toBe("/replays");
+        fireEvent.click(screen.getByTestId(leaveMatchTestid.leave));
+        expect(window.location.pathname, entry.to).toBe(entry.to);
+        await settle({ macrotasks: HISTORY_TURNS });
+        cleanup();
+      }
     },
     TEST_MS,
   );

@@ -20,7 +20,7 @@ use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
 use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
     AnswersTried, LineStatus, SignatureParts, UNPAID_SURCHARGE, added_below_printed, added_play_score,
-    best_auto_answer, close_line, create_sub_counter, lane_free_signature, line_status, own_prompt_answered,
+    best_auto_answer, close_line, create_sub_counter, lane_free_since, line_status, own_prompt_answered,
     own_prompt_score, simulate, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
@@ -36,7 +36,7 @@ pub struct Line {
 
 struct OpenLine {
     state: GameState,
-    /// `state`'s `lane_free_signature`, by which a kept line keeps its lane variants (#1797, #8928).
+    /// `state`'s `lane_free_since`, by which a kept line keeps its lane variants (#1797, #8928).
     lane_free: String,
     actions: Vec<ActionBody>,
     score: f64,
@@ -262,7 +262,7 @@ pub fn beam_search(
     let mut complete: Vec<Line> = Vec::new();
     let mut frontier: Vec<OpenLine> = vec![OpenLine {
         state: det.clone(),
-        lane_free: lane_free_signature(det, seat),
+        lane_free: lane_free_since(det, seat, prices),
         actions: Vec::new(),
         score: evaluate_priced(det, seat, NextSwing::Enemy, &AI_EVAL, prices),
         discounted: false,
@@ -292,7 +292,7 @@ pub fn beam_search(
         }
         let mut children: Vec<OpenLine> = Vec::new();
         // #1797: each open child's position with its lanes; how many children each lane-free position
-        // (`lane_free_signature`, R4132000) has had; its lane variants.
+        // (`lane_free_since`, R4132000) has had; its lane variants.
         let mut seen: IndexSet<(String, String)> = IndexSet::new();
         let mut placements: IndexMap<String, usize> = IndexMap::new();
         let mut variants: Vec<(String, GameState, Vec<ActionBody>)> = Vec::new();
@@ -341,7 +341,7 @@ pub fn beam_search(
                     continue;
                 }
                 // #8928: one build of the position's parts says both its signatures.
-                let parts = SignatureParts::of(&AuraTable::with_units(&next), seat);
+                let parts = SignatureParts::since(&AuraTable::with_units(&next), seat, prices);
                 if !seen.insert((parts.with_order(), unit_lanes(&next))) {
                     continue;
                 }
@@ -409,7 +409,7 @@ pub fn beam_search(
                     let score = own_prompt_score(&next, seat, counter, prices)
                         .unwrap_or_else(|| evaluate_priced(&next, seat, NextSwing::Enemy, &AI_EVAL, prices));
                     children.push(OpenLine {
-                        lane_free: lane_free_signature(&next, seat),
+                        lane_free: lane_free_since(&next, seat, prices),
                         state: next,
                         actions,
                         score,

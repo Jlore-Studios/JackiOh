@@ -102,15 +102,17 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
     let Some(record) = play_record_of(state, card) else {
         return;
     };
+    // R1300: a Chinese card's record is Chinese (T-AI-5's copy too), and R8973000: a stamped one's holds its
+    // numbers; a `records_play_as` card records the other as printed.
+    let (chinese, stamped) = if record.def_id == card.def_id {
+        (card.chinese, crate::effects::stamp::numbers_of(card))
+    } else {
+        (None, None)
+    };
     // R4589000: Recursion cards are AI cards, which the record below skips, so log first; face-down plays
     // never log (R451). R4592000: Scraper cards read it, copies keeping the Chinese.
     if !played_face_down(type_) {
-        let chinese = if record.def_id == card.def_id {
-            card.chinese
-        } else {
-            None
-        };
-        crate::recursion_log::note_play(state, player, &record, type_, chinese);
+        crate::recursion_log::note_play(state, player, &record, type_, chinese, stamped.clone());
     }
     if type_ == CardType::Spell {
         state.last_spell = Some(record.clone());
@@ -130,18 +132,12 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
         if keeps_before {
             log.play_before_last = log.last_face_up_play.clone();
         }
-        // R1300: a Chinese card's record is Chinese (T-AI-5's copy too); a `records_play_as` card records the
-        // other as printed.
-        let chinese = if record.def_id == card.def_id {
-            card.chinese
-        } else {
-            None
-        };
         log.last_face_up_play = Some(FaceUpRecord {
             def_id: record.def_id,
             radiant: record.radiant,
             type_,
             chinese,
+            stamped,
         });
     }
 }

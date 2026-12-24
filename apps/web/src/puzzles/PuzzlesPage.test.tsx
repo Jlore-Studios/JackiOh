@@ -1,7 +1,7 @@
 // #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
 // and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move.
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
@@ -13,7 +13,7 @@ import { settle } from "../test/settle.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
-import { PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS } from "./config.ts";
+import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, PUZZLE_TIER_KEY, type PickedTier } from "./config.ts";
 import { daysBefore } from "./DailyScreen.tsx";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
@@ -57,7 +57,7 @@ const slot = (tier: "easy" | "medium" | "hard", state = "unattempted", made = tr
 });
 
 /** The routes a test names, over an account's usual answers. */
-function serve(own: Partial<Record<string, (call: Call) => Reply | undefined>> = {}): StubServer {
+function serve(own: Partial<Record<string, (call: Call) => Reply | Promise<Reply> | undefined>> = {}): StubServer {
   let served = 0;
   return stubServer((call) => {
     const mine = own[`${call.method} ${call.path}`]?.(call);
@@ -101,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   at("/");
@@ -119,6 +120,81 @@ describe("the hub", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+});
+
+describe("the difficulty the hub opens on", () => {
+  const shown = (): PickedTier[] => PICKED_TIERS.filter((tier) => screen.getByTestId(puzzlesTestid.tier(tier)).getAttribute("aria-pressed") === "true");
+  const asked = (server: StubServer): (string | null | undefined)[] => server.to("GET", "/api/puzzles/next").map((call) => call.query.get("tier"));
+
+  it("R9113000 the hub opens on the difficulty last picked there", async () => {
+    const server = serve();
+    open("/puzzles");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.tier("hard")));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    await screen.findByTestId(puzzlesTestid.board);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["hard"]);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    await waitFor(() => {
+      expect(asked(server)).toEqual(["hard", "hard"]);
+    });
+  });
+
+  it("R9113000 a difficulty picked on Infinite's own switch is the one the hub shows", async () => {
+    const server = serve({ "GET /api/puzzles/next": () => refusal(503, "unavailable", "none") });
+    open("/puzzles");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.infinite));
+    await screen.findByTestId(puzzlesTestid.noPuzzle);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("medium")));
+    await waitFor(() => {
+      expect(asked(server)).toEqual(["easy", "medium"]);
+    });
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.hub)).toBeInTheDocument();
+    expect(shown()).toEqual(["medium"]);
+  });
+
+  it("R9113000 a first visit, a blocked storage and an unknown stored value each show Easy", async () => {
+    serve();
+    const opensOnEasy = async (): Promise<void> => {
+      open("/puzzles");
+      await screen.findByTestId(puzzlesTestid.hub);
+      expect(shown()).toEqual(["easy"]);
+      cleanup();
+    };
+    await opensOnEasy();
+    for (const stored of ["{not json", '{"tier":"mixed"}', '{"tier":"hallOfFame"}', '"hard"', "{}"]) {
+      window.localStorage.setItem(PUZZLE_TIER_KEY, stored);
+      await opensOnEasy();
+    }
+    window.localStorage.setItem(PUZZLE_TIER_KEY, JSON.stringify({ tier: "hard" }));
+    for (const method of ["getItem", "setItem"] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    }
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["easy"]);
+    // A refused write leaves the switch working for as long as the page is open.
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
+    expect(shown()).toEqual(["hard"]);
+  });
+
+  it("R9113000 an address's difficulty wins over the stored one, and is not kept", async () => {
+    window.localStorage.setItem(PUZZLE_TIER_KEY, JSON.stringify({ tier: "hard" }));
+    const server = serve();
+    for (const path of ["/puzzles/infinite?tier=medium", "/puzzles/infinite"]) {
+      open(path);
+      await screen.findByTestId(puzzlesTestid.board);
+      cleanup();
+    }
+    expect(asked(server)).toEqual(["medium", "easy"]);
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["hard"]);
   });
 });
 
@@ -336,7 +412,7 @@ describe("the Daily puzzle", () => {
     expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-day-hard");
   });
 
-  it("R8360002 the archive lists the days before today, says a past day is unrated and an unopened one has none", async () => {
+  it("R8360002 the archive lists the days before today, says a past day is unrated and one with no puzzles has none", async () => {
     serve({
       "GET /api/puzzles/daily": (call) => (call.query.get("day") === "2026-12-21" ? refusal(404, "not_found", "none that day") : undefined),
       "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ rated: false, rating: null, puzzleRating: null }) }),
@@ -348,7 +424,7 @@ describe("the Daily puzzle", () => {
     expect(days[0]).toBe("2026-12-22");
     for (const day of days) expect(screen.getByTestId(puzzlesTestid.dailyPast(day))).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-21")));
-    expect(await screen.findByTestId(puzzlesTestid.dailyNone)).toBeInTheDocument();
+    expect(await screen.findByTestId(puzzlesTestid.dailyNone)).toHaveTextContent("No Daily puzzle was made that day, so there is none to play.");
     fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-22")));
     fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
     await submit();
@@ -377,3 +453,164 @@ describe("the Daily puzzle", () => {
     });
   });
 });
+
+/** A one-move solution: the scripted host ends the game on it, as it does on a Submit. */
+const LINE = [{ type: "endTurn", playerId: "p1", nonce: "h0" }];
+
+const solutionOf = (puzzleId: string): Reply => ({ status: 200, body: { puzzleId, log: LINE, finalHash: "h" } });
+
+/** A solution route that answers only when the test does, one resolver a request. */
+function heldSolution(): { route: () => Promise<Reply>; asked: ((reply: Reply) => void)[] } {
+  const asked: ((reply: Reply) => void)[] = [];
+  return {
+    asked,
+    route: () =>
+      new Promise<Reply>((resolve) => {
+        asked.push(resolve);
+      }),
+  };
+}
+
+/** Past the result's own 0 ms wait, so a result that is not there was not merely not there yet. */
+const pastTheResultTimer = (): Promise<void> => settle({ macrotasks: HISTORY_TURNS });
+
+async function tryAgain(): Promise<void> {
+  fireEvent.click(screen.getByTestId(puzzlesTestid.again));
+  await waitFor(() => {
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+  });
+}
+
+describe("a puzzle's result", () => {
+  it("R8360003 a solution that did not load says so inside the result, and is asked for again", async () => {
+    const solution = heldSolution();
+    const server = serve({ "GET /api/puzzles/next-1/solution": solution.route });
+    open("/puzzles/infinite");
+    const result = await submit();
+    const button = await screen.findByTestId(puzzlesTestid.solution);
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(solution.asked).toHaveLength(1);
+    });
+    solution.asked[0]?.(refusal(500, "internal", "down"));
+    expect(await within(result).findByRole("alert")).toHaveTextContent("The solution didn't load");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(within(result).queryByRole("alert"), "asking again drops the last failure").toBeNull();
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/next-1/solution")).toHaveLength(2);
+    });
+    solution.asked[1]?.(solutionOf("next-1"));
+    expect(await screen.findByTestId(puzzlesTestid.solutionStep)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("R8360003 one press asks for the solution once, and the button waits for the answer", async () => {
+    const solution = heldSolution();
+    const server = serve({ "GET /api/puzzles/next-1/solution": solution.route });
+    open("/puzzles/infinite");
+    await submit();
+    const button = await screen.findByTestId(puzzlesTestid.solution);
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await pastTheResultTimer();
+    expect(server.to("GET", "/api/puzzles/next-1/solution")).toHaveLength(1);
+    solution.asked[0]?.(solutionOf("next-1"));
+    expect(await screen.findByTestId(puzzlesTestid.solutionStep)).toBeInTheDocument();
+  });
+
+  it("R8360003 a solution's failure stays with its puzzle", async () => {
+    const solution = heldSolution();
+    serve({ "GET /api/puzzles/next-1/solution": solution.route });
+    const host = open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solution));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1", "next-2"]);
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    });
+    const result = await submit();
+    const button = await screen.findByTestId(puzzlesTestid.solution);
+    expect(button, "the last puzzle's request does not hold this one's").toBeEnabled();
+    solution.asked[0]?.(refusal(500, "internal", "down"));
+    await pastTheResultTimer();
+    expect(within(result).queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(button).toBeEnabled();
+  });
+
+  it("R8360001 a second try's result waits for its own report", async () => {
+    let tries = 0;
+    serve({
+      "POST /api/puzzles/attempts": () => {
+        tries += 1;
+        return { status: 200, body: tries === 1 ? answered({ verdict: { solved: false, reason: "judged" }, counted: false }) : answered() };
+      },
+    });
+    const host = open("/puzzles/infinite", puzzleHost([false, true]));
+    expect(await submit()).toHaveAttribute("data-solved", "false");
+    await tryAgain();
+    const release = host.hold("puzzleReport");
+    const drawn: (string | null)[] = [];
+    const watch = new MutationObserver(() => {
+      const result = screen.queryByTestId(puzzlesTestid.result);
+      if (result !== null) drawn.push(result.getAttribute("data-solved"));
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    await waitFor(() => {
+      expect(host.count("puzzleReport")).toBe(2);
+    });
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result), "no result on the last try's verdict").toBeNull();
+    release();
+    expect(await screen.findByTestId(puzzlesTestid.result)).toHaveAttribute("data-solved", "true");
+    watch.disconnect();
+    expect(new Set(drawn)).toEqual(new Set(["true"]));
+  });
+
+  it("R8360003 Play it yourself opens no result while the reset is out, and sends no try", async () => {
+    const server = serve({ "GET /api/puzzles/next-1/solution": () => solutionOf("next-1") });
+    const host = open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solution));
+    const step = await screen.findByTestId(puzzlesTestid.solutionStep);
+    const before = host.acts().length;
+    fireEvent.click(step);
+    await waitFor(() => {
+      expect(host.acts().slice(before)).toEqual([{ type: "endTurn" }]);
+    });
+    // The solution's finished board settles while it is still the solution's.
+    await pastTheResultTimer();
+    await pastTheResultTimer();
+    const release = host.hold("reset");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.solutionDone));
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    release();
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+  });
+
+  it("R8360001 a report that failed leaves the board's notice and no result", async () => {
+    const server = serve();
+    const host = open("/puzzles/infinite", puzzleHost([false]));
+    await submit();
+    await tryAgain();
+    host.failNext("puzzleReport", "the judge stopped");
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The puzzle's result could not be read: the judge stopped");
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+  });
+});
+

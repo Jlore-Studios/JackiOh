@@ -13,6 +13,8 @@ export function setPuzzlesOpenForTests(open: boolean): void {
 /** The tiers a player picks from, easiest first; the Hall of Fame's own is not one. */
 export type PickedTier = Exclude<PuzzleTier, "hallOfFame">;
 export const PICKED_TIERS: readonly PickedTier[] = ["easy", "medium", "hard"];
+/** R9113000: where this device keeps the difficulty last picked. */
+export const PUZZLE_TIER_KEY = "jackioh.puzzles.tier";
 
 /** R8360002: past days the Daily puzzle's archive lists. */
 export const PUZZLE_ARCHIVE_DAYS = 14;

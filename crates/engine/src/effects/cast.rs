@@ -12,13 +12,15 @@ use serde_json::{Value, json};
 
 use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query_whole};
 use crate::effects::each::{ForEachCardArgs, for_each_card};
+use crate::effects::stamp::{StampedNumbers, numbers_of, print_on_copy};
 use crate::effects::summon::SummonArgs;
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
 use crate::modifiers::add_modifier;
 use crate::random_cast::may_cast_now;
+use crate::recursion_log::FaceUpPlay;
 use crate::resolve::{CastAfterward, CastOptions, cast_card, lazy_part};
 use crate::script::{Effect, EffectContext, EffectPart, EngineSink};
-use crate::state::{CostRule, ModifierExpiry, ModifierKind, find_instance_mut, new_instance};
+use crate::state::{CardInstance, CostRule, ModifierExpiry, ModifierKind, find_instance_mut, new_instance};
 use crate::subsystems::call_to_chaos::{CHAOS_CHAIN_KEY, CHAOS_TAG, chaos_chain_of};
 use crate::subsystems::perfect_hand::{RankPerfectHandOptions, rank_perfect_hand};
 use crate::wire::{CardType, Enchantment, PlayerId, Zone, ZoneName};
@@ -201,10 +203,45 @@ pub enum CastNewDef {
     Def(CastDef),
     #[serde(skip)]
     Read(CastDefReader),
+    /// R8973000: a copy of a card, with its numbers (`cast_copy`).
+    #[serde(skip)]
+    Copy(CopiedCardReader),
 }
 
 /// `CastNewDef::Read`'s function.
 pub type CastDefReader = Arc<dyn Fn(&mut EffectContext<'_>) -> Option<CastDef> + Send + Sync>;
+
+/// R8973000: a card a cast copies: its definition, its face and the numbers printed on it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct CopiedCard {
+    pub def_id: String,
+    #[serde(default)]
+    pub radiant: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stamped: Option<StampedNumbers>,
+}
+
+impl CopiedCard {
+    pub fn of(card: &CardInstance) -> CopiedCard {
+        CopiedCard {
+            def_id: card.def_id.clone(),
+            radiant: card.radiant,
+            stamped: numbers_of(card),
+        }
+    }
+
+    pub fn of_play(play: &FaceUpPlay) -> CopiedCard {
+        CopiedCard {
+            def_id: play.def_id.clone(),
+            radiant: play.radiant,
+            stamped: play.stamped.clone(),
+        }
+    }
+}
+
+/// `CastNewDef::Copy`'s function.
+pub type CopiedCardReader = Arc<dyn Fn(&mut EffectContext<'_>) -> Option<CopiedCard> + Send + Sync>;
 
 impl From<&str> for CastNewDef {
     fn from(def_id: &str) -> CastNewDef {
@@ -240,6 +277,7 @@ pub struct CastNewArgs {
 /// `caster` names, into their graveyard (R87); `radiant` is the face if `def` gives none.
 pub fn cast_new(args: CastNewArgs) -> Effect {
     Effect::new("castNew", move |ctx| {
+        let mut numbers = None;
         let named: Option<CastDef> = match &args.def {
             CastNewDef::Id(def_id) => Some(CastDef {
                 def_id: def_id.clone(),
@@ -247,6 +285,13 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             }),
             CastNewDef::Def(def) => Some(def.clone()),
             CastNewDef::Read(read) => read(ctx),
+            CastNewDef::Copy(read) => read(ctx).map(|copied| {
+                numbers = copied.stamped;
+                CastDef {
+                    def_id: copied.def_id,
+                    radiant: Some(copied.radiant),
+                }
+            }),
         };
         let Some(def) = named else {
             return;
@@ -265,8 +310,10 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             Zone::Resolving { player: controller },
         );
         card.radiant = def.radiant.or(args.radiant).unwrap_or(false);
+        print_on_copy(ctx.sink.state, &mut card, numbers);
         if let Some(x) = args.how.x {
             card.x = Some(x);
+            card.fixed_x = None;
         }
         // R1180005, R1875006: an illegal aim casts nothing (Stinkyscape #138).
         if args.how.aim_only == Some(true)
@@ -277,6 +324,19 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
         crate::generators::record_generator(ctx, &card);
         let options = options_of(&args.how);
         cast_card(&mut sink_of(ctx), &card, options);
+    })
+}
+
+/// R8973000: `cast_new` of a copy of the card `read` names, with the numbers printed on it: a stamped cost is
+/// its X (R1848003), asked of no one.
+pub fn cast_copy(
+    how: CastHow,
+    read: impl Fn(&mut EffectContext<'_>) -> Option<CopiedCard> + Send + Sync + 'static,
+) -> Effect {
+    cast_new(CastNewArgs {
+        def: CastNewDef::Copy(Arc::new(read)),
+        radiant: None,
+        how,
     })
 }
 
