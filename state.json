@@ -40590,6 +40590,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9148": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-24T15:09:12Z",
+      "issue": 9112,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
