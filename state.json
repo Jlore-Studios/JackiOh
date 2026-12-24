@@ -40392,6 +40392,20 @@
         "why": "No hard line holds: client only, three source files and two test files in apps/web, with no engine, AI, cross-crate or migration work; the plan adds clearing a finished battle from the social read so the id check cannot flash a stale notice"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9161,
+          9121
+        ],
+        "building": [],
+        "ends": "2026-12-24T22:39:18Z",
+        "paths": [
+          "apps/web/src/together/socialPoll.ts",
+          "apps/web/src/puzzles/BattleScreen.tsx",
+          "apps/web/src/puzzles/Rush.test.tsx"
+        ],
+        "since": "2026-12-24T20:39:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T16:19:07Z",
