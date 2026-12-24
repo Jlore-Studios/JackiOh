@@ -193,6 +193,7 @@ mod r1300_the_flag_and_its_verb {
             radiant: false,
             type_: CardType::Unit,
             chinese: None,
+            stamped: None,
         };
         assert!(json_of(&record).get("chinese").is_none());
         let view = json_of(view_for(&state, P1));

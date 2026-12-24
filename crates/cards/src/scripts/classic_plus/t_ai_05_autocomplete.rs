@@ -3,6 +3,7 @@
 //! the AI tag (`LAST_FACE_UP_SKIPPED_TAGS`, a fused one included), so two Autocompletes can't feed each
 //! other. Casts count (R70), a cast on draw not (R2179002). Adds the copy through §6.3's Add to hand: a new
 //! card of yours with the face played (R57), the hand cap burning it (§2.4).
+//! R8973000: the copy keeps the numbers its play logged.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -15,7 +16,7 @@ fn autocomplete(ctx: &EffectContext<'_>, cost_override: Option<i32>) -> Vec<Effe
     let Some(last) = last_face_up_played(&*ctx.state, opponent_of(ctx.controller)) else {
         return vec![];
     };
-    let mut args = json!({ "defId": last.def_id, "radiant": last.radiant });
+    let mut args = json!({ "defId": last.def_id, "radiant": last.radiant, "copiedStamp": last.stamped });
     // R1300: a copy of a Chinese card is Chinese.
     if last.chinese == Some(true) {
         args["chinese"] = json!(true);
@@ -363,6 +364,22 @@ mod tests {
                 s.play(AUTOCOMPLETE, json!({}));
                 assert_eq!(s.hand(P1).len(), hand_before - 1);
             }
+        }
+    }
+
+    #[test]
+    fn r8973000_the_copy_keeps_the_numbers_of_the_card_played() {
+        for (radiant, x) in [(false, Some(4)), (true, None)] {
+            let mut s = crate::scenario(json!({
+                "active": "p2",
+                "p1": { "hand": [card_spec(AUTOCOMPLETE, radiant), VANILLA], "library": [TIMMY, TIMMY] },
+                "p2": { "hand": [crate::JOLT, VANILLA], "library": [VANILLA, VANILLA], "mana": 10 },
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P1)));
+            s.end_turn();
+            s.play(AUTOCOMPLETE, json!({}));
+            crate::expect_numbers(&copy_of(&s, crate::JOLT).expect("the copy"), x);
         }
     }
 }

@@ -2,11 +2,11 @@
 //! A hand and deck trigger (B5 E26) on the play that is the threshold-th non-Unit play of the turn (casts
 //! count, R70; a cast on draw is no play, R2179002) summons it into the leftmost open unit zone, else the
 //! leftmost empty Locked one (R688), with no Cry; it glows in hand when that play would (R195, R5380002).
-//! The end of turn casts fresh copies by definition and face (E12, R87), skipping cards that no longer
+//! The end of turn casts fresh copies by definition, face and printed numbers (E12, R87, R8973000), skipping cards that no longer
 //! exist (R86).
 
 use jackioh_engine::effects::{
-    CastDef, CastHow, CastNewArgs, CastNewDef, ForEachCardArgs, cast_new, for_each_card, summon_this,
+    CastHow, CopiedCard, ForEachCardArgs, cast_copy, for_each_card, summon_this,
 };
 use jackioh_engine::prelude::*;
 
@@ -99,29 +99,13 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn cast_new_read(read: impl Fn(&mut EffectContext<'_>) -> Option<CastDef> + Send + Sync + 'static) -> Effect {
-    cast_new(CastNewArgs {
-        def: CastNewDef::Read(Arc::new(read)),
-        radiant: None,
-        how: CastHow::default(),
-    })
-}
-
-fn copy_of(id: String) -> impl Fn(&mut EffectContext<'_>) -> Option<CastDef> + Send + Sync + 'static {
-    move |ctx| {
-        find_instance(ctx.state, &id).map(|card| CastDef {
-            def_id: card.def_id.clone(),
-            radiant: Some(card.radiant),
-        })
-    }
-}
-
 fn played_non_unit_ids(pool: Pool) -> impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static {
     move |ctx| pool(ctx.state, ctx.controller).into_iter().map(|card| card.id).collect()
 }
 
 fn cast_copy_of(id: &str) -> Effect {
-    cast_new_read(copy_of(id.to_string()))
+    let id = id.to_string();
+    cast_copy(CastHow::default(), move |ctx| find_instance(ctx.state, &id).map(CopiedCard::of))
 }
 
 fn wardrum(end_of_turn: Hook) -> Script {
@@ -141,12 +125,9 @@ fn wardrum(end_of_turn: Hook) -> Script {
 
 fn scripts(pool: Pool) -> CardScripts {
     let base = wardrum(hook(move |_ctx| {
-        vec![cast_new_read(move |ctx| {
+        vec![cast_copy(CastHow::default(), move |ctx| {
             let plays = pool(ctx.state, ctx.controller);
-            ctx.rng.pick(&plays).map(|card| CastDef {
-                def_id: card.def_id.clone(),
-                radiant: Some(card.radiant),
-            })
+            ctx.rng.pick(&plays).map(CopiedCard::of)
         })]
     }));
 
@@ -856,5 +837,28 @@ mod tests {
         let drum = s.unit_at(P1, 4);
         assert_eq!(drum.def_id, WARDRUM);
         assert_eq!(drum.giga, Some(true));
+    }
+
+    /// The end of turn casts a copy of the one non-Unit played, asking its controller for a target and no X.
+    #[test]
+    fn r8973000_the_copy_cast_keeps_the_numbers_of_the_card_played() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [card_spec(WARDRUM, radiant)],
+                    "hand": [crate::JOLT, FILLER],
+                    "library": LIBRARY,
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": LIBRARY },
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            let before = s.state().players[P2].hero.health;
+            s.end_turn();
+            assert_eq!(s.state().pending.as_ref().map(|asked| asked.kind), Some(PromptKind::Target), "no X asked");
+            s.answer(pick::hero(P2));
+            assert_eq!(s.state().players[P2].hero.health, before - 7);
+        }
     }
 }
