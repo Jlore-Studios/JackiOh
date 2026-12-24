@@ -2414,6 +2414,7 @@ mod r8716000_one_wording_for_each_clause {
 
     /// `(card, retired wording, why it stays)`.
     const EXEMPT: &[(&str, &str, &str)] = &[
+        ("core-098", "reduce the cost", "each line is its power's label, word for word (R752)"),
         ("classic-029", " health", "\"Set health\" is the glossary's term (§6.3)"),
         ("classic-054", "one of your units", "its Unit may be in the graveyard, where none is friendly"),
         ("stinkyscape-053", "damage to each enemy", "each Unit takes its own random roll"),

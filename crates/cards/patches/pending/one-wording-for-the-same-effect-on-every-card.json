@@ -10,7 +10,7 @@
       "Axnit has the Lifesteal keyword, and Spirit Lash has Pierce and Lifesteal as keywords while it's Embiggened. Both deal and heal as before."
     ],
     "text": [
-      "We read every card and rewrote the text of 364 so the same effect always uses the same words. Jokes stayed as they were.",
+      "We read every card and rewrote the text of 363 so the same effect always uses the same words. Jokes stayed as they were.",
       "Burn and Toxic equal to the damage dealt now say \"that much\", so Volcanic Rounds no longer reads like a fixed Burn.",
       "Lyra's Principal Arcanum, Blackfeather and Glory Golem act before their attack deals damage, and now say \"When this attacks\".",
       "Gargantuar says that it Freezes itself, Astrophage says which stat it steals, and Gachaholics Anonymous says its Lucky is a coin flip.",
@@ -70,7 +70,6 @@
     "core-087",
     "core-089",
     "core-091",
-    "core-098",
     "felinorsvshumans-002",
     "felinorsvshumans-004",
     "felinorsvshumans-016",

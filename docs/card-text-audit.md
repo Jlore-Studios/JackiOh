@@ -1,6 +1,6 @@
 # Card text audit (issue #8716)
 
-A record of one pass over the rules text of every catalog entry, both faces: 1794 entries read, 364 reworded, 1430 kept. The wordings it settled are §5.4's (R8716000); this page is their history, no rule reads it, and later cards owe it nothing.
+A record of one pass over the rules text of every catalog entry, both faces: 1794 entries read, 363 reworded, 1431 kept. The wordings it settled are §5.4's (R8716000); this page is their history, no rule reads it, and later cards owe it nothing.
 
 Sets read: Vainglorious, Felinors vs Humans, Stinkyscape++, Infinite Assault, Stinkyscape+, Stinkyscape, Meditative, Meditative+, Classic+, Classic, Core, Training Grounds. None is unread.
 
@@ -1843,7 +1843,7 @@ No script was found to disagree with its card's rules.
 
 ## Core
 
-111 entries: 14 changed, 97 kept.
+111 entries: 13 changed, 98 kept.
 
 | Entry | Verdict | Why | Before | After |
 |---|---|---|---|---|
@@ -1949,7 +1949,7 @@ No script was found to disagree with its card's rules.
 | #95.1 Chaos Golem | kept | Only a keyword line. | | |
 | #96 My Pawn | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | #97 Zephrys | kept | One short effect that names what it hits or gives. | | |
-| #98 Heroic Power | changed | KY Brainstorm and End Times say "costs (N) less"; every power stays, each being a choice. | (1) KY Brainstorm: Add a random KY card to your hand. Reduce the cost of all Spells in your hand by ({discount}). / ({endTimes}) End Times: Discover a Terminus card. Each end of turn, reduce the cost of the next use of this by ({endTimesCut}).<br>Radiant: (1) KY Brainstorm: Add a Radiant KY card to your hand. Reduce the cost of all Spells in your hand by ({discount}). / ({endTimes}) End Times: Discover a Terminus card. Each end of turn, reduce the cost of the next use of this by ({endTimesCut}). | (1) KY Brainstorm: Add a random KY card to your hand. Spells in your hand cost ({discount}) less. / ({endTimes}) End Times: Discover a Terminus card. Each end of turn, the next use of this costs ({endTimesCut}) less.<br>Radiant: (1) KY Brainstorm: Add a Radiant KY card to your hand. Spells in your hand cost ({discount}) less. / ({endTimes}) End Times: Discover a Terminus card. Each end of turn, the next use of this costs ({endTimesCut}) less. |
+| #98 Heroic Power | kept | 15 effects, each in §5.4's words, with nothing to cut that a player doesn't need; the edge cases are in its long description. | | |
 | #99 Craft a Card | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | #100 Ceaseless Void | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need; the edge cases are in its long description. | | |
 | #T-rush Rush Token | kept | Only a keyword line. | | |
