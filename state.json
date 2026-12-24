@@ -35668,14 +35668,15 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-24T05:33:34Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "51519027819",
+      "run_id": "pending:558735aa-1798092615",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1475,
-      "started_at": "2026-12-24T05:35:41Z",
+      "started_at": "2026-12-24T06:10:57Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36034,9 +36035,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T06:03:11Z",
+    "at": "2026-12-24T06:10:57Z",
     "url": "",
-    "what": "suggestions (ui) on claude-6"
+    "what": "spot-check #9043 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-24T06:03:54Z",
@@ -62431,7 +62432,15 @@
         "n": 1475,
         "pr": 9043,
         "queued_at": "2026-12-24T06:07:03Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:558735aa-1798092615",
         "sha": "1fe3fa2cdd152e5c2aec44c1d1fb6624f64bddaa",
+        "started_at": "2026-12-24T06:10:57Z",
         "status": "queued",
         "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
         "tries": 0
