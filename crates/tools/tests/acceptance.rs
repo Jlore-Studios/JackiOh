@@ -357,6 +357,8 @@ fn v2_every_entry_of_the_pure_crates_clippy_toml_fires() {
 const STRUCTURAL_READERS: &[&str] = &[
     // The audit's table of Radiant faces (R275).
     "crates/cards/tests/cross/radiant_standard.rs",
+    // The audit's tables of numbers a Buff and a Nerf reach or leave (R8854001).
+    "crates/cards/tests/cross/tune_audit.rs",
     // SPEC §7's table of tokens (R1177001).
     "crates/cards/tests/cross/catalog.rs",
     // SPEC §8's card tables, each row's Stats cell and its Radiant `A/B` (#3804).
