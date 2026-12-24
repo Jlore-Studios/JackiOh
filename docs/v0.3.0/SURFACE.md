@@ -202,6 +202,7 @@ on this list during Waves 1–3.
 | tracing | 0.1.44 | — | server |
 | tracing-subscriber | 0.3.23 | json, env-filter | server |
 | anyhow | 1.0.104 | — | server (main and CLIs only), tools |
+| mimalloc | 3.7.3 | — (none by default; never `override`, which would replace C's `malloc` too) | tools (the `jackioh` binary's global allocator, #9063) |
 | thiserror | 2.0.21 | — | server |
 | clap | 4.6.7 | derive | server (main), tools |
 | rayon | 1.12.0 | — | tools (parallel games) |
@@ -926,7 +927,10 @@ the web build.
 `application/wasm` type a static server that labels the file by its extension leaves out, and refusing,
 with the route it missed, a body that arrives still compressed),
 `export function loadWasmSync(bytes: BufferSource): void` (for jsdom tests, from
-`apps/web/src/test/setup.ts`), and one typed function for each binding the client calls that parses and stringifies, named
+`apps/web/src/test/setup.ts`),
+`export function loadWasmOnDemandForTests(load: () => void): void` (tests only, #9033: `setup.ts` registers a
+`load` that calls `loadWasmSync`, and the first call that needs the module runs it, `wasmLoaded`,
+`whenWasmLoaded`, `loadWasm` and `loadWasmFrom` included; the page and the worker register nothing), and one typed function for each binding the client calls that parses and stringifies, named
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
 `dealEmoteHand`, `catalogAt` and `puzzleJudge` (R8355000, R8355002), `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).

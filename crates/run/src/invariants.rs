@@ -526,8 +526,8 @@ fn check_make_radiant(
 }
 
 /// Buffing a card (§15.8): only its `buffs` rises by 1, counted once. The shop charges
-/// `RUN_BUFF_TICKETS`; the campfire is free and walks on to the map.
-fn check_buff(prior: &RunState, _content: &RunContent, index: usize, next: &RunState) -> Result<(), String> {
+/// `RUN_BUFF_TICKETS`; the campfire is free and walks on to the map. R9069000: never an Immutable face.
+fn check_buff(prior: &RunState, content: &RunContent, index: usize, next: &RunState) -> Result<(), String> {
     let free = match &prior.phase {
         RunPhase::Shop { .. } => false,
         RunPhase::Campfire => true,
@@ -544,6 +544,9 @@ fn check_buff(prior: &RunState, _content: &RunContent, index: usize, next: &RunS
             prior.deck.len()
         )
     })?;
+    if no_buff_changes(content, card) {
+        return Err(format!("walk: a buff of {}, whose face is Immutable", card.id));
+    }
     if free {
         if next.tickets != prior.tickets || next.stats.tickets_spent != prior.stats.tickets_spent {
             return Err(format!(
@@ -2060,6 +2063,18 @@ mod tests {
         let action = RunAction::Buff { index: 0 };
         let next = run_reduce(&prior, &content, &action).unwrap();
         check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("free buff: {e}"));
+    }
+
+    #[test]
+    fn r9069000_step_a_buff_of_an_immutable_card_fails() {
+        let (prior, mut content) = shopping();
+        let action = RunAction::Buff { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        let id = &prior.deck[0].id;
+        let card = content.pool.iter_mut().find(|c| &c.id == id).unwrap();
+        card.immutable = true;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("Immutable"), "{err}");
     }
 
     #[test]

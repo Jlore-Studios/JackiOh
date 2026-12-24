@@ -14,7 +14,7 @@ const SORROW_BLADE: &str = "vainglorious-022";
 const BONESAW: &str = "vainglorious-023";
 /// VG #26 Tyrant's Monocle: "Aura: Your Units have Crit +25."
 const MONOCLE: &str = "vainglorious-026";
-/// VG #28 Tension Bow; Radiant: "Your first attack each turn deals 1 more damage, Crits and has Trample."
+/// VG #28 Tension Bow; Radiant: "Your first attack each turn deals 1 more damage, crits and has Trample."
 const TENSION_BOW: &str = "vainglorious-028";
 /// VG #29 Serpent Mask: "Aura: Your Units have Lifesteal."
 const SERPENT_MASK: &str = "vainglorious-029";

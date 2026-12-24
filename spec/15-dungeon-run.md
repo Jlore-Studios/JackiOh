@@ -226,7 +226,7 @@ What is extracted leaves the run at once and is unlocked for future starting dec
 - buy each item once, a card only while the deck has room ([[R2701000]]);
 - remove a card for `RUN_REMOVE_PRICE` Coins, never the last;
 - make a card Radiant for `RUN_RADIANT_TICKETS`;
-- buff a card for `RUN_BUFF_TICKETS`;
+- buff a card for `RUN_BUFF_TICKETS`, never one on an Immutable face ([[R9069000]]);
 - level an artifact for `RUN_LEVEL_TICKETS` times its level, up to `RUN_ARTIFACT_LEVEL_MAX`.
 
 Discounts cut Coin prices only, and a price the run cannot pay is refused.
@@ -235,7 +235,7 @@ Discounts cut Coin prices only, and a price the run cannot pay is refused.
 
 - rest: `RUN_CAMPFIRE_MAX_HP` more max HP for the rest of the run;
 - make a card that is not Radiant Radiant;
-- buff a card;
+- buff a card, never one on an Immutable face ([[R9069000]]);
 - or remove `RUN_CAMPFIRE_REMOVE` different cards, leaving at least one.
 
 **Event** (placeholder stories): an option may change max HP ([[R3584001]]), Coins and Tickets, add a random open-pool card the deck lacks (none to a full deck, [[R2701000]]), or give an artifact. It is refused if max HP would fall below 1 or it costs more than the run holds. HP follows the max.

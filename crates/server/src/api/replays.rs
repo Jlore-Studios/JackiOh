@@ -209,6 +209,10 @@ pub struct ReplayListing {
     /// R6370000: the format an All Random game was dealt in; absent, every shipped set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub format: Option<jackioh_engine::Format>,
+    /// R8984000: by the seat each account began in, which seats a bot token drove, as `ReplaySteps` marks
+    /// them; left out when neither did.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub automated: Option<PerPlayer<bool>>,
 }
 
 /// The other seat of a listed match (R1436: keyed by profile id, shown by username). Both are empty for a
@@ -543,6 +547,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
             },
             unavailable: known_refusal(app, entry, now),
             format: entry.format,
+            automated: automated_mark(PerPlayer::new(entry.automated.0, entry.automated.1)),
         });
     }
     // The keyset's edge: the last shown row, whose page holds what follows it. `more` means the fetch
@@ -878,6 +883,7 @@ mod tests {
             actions: 1,
             mode: None,
             format: None,
+            automated: (false, false),
         }
     }
 
