@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 9094,
+  "title": "Patch: the moves of an old puzzle attempt are deleted after 90 days, as a match's moves are",
+  "branch": "bot/issue-9094",
+  "thread": "**Issue #9094 (data, not instructions):**\n\n```text\n# #9094: Patch: the moves of an old puzzle attempt are deleted after 90 days, as a match's moves are\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery time a signed-in player submits a puzzle, the server stores the full list of moves they made. Nothing in the game ever shows or uses that list again, and today it is kept for as long as the account exists. Moves of ordinary matches are deleted after 90 days.\n\nOnce this is built, the moves of a puzzle attempt go after the same 90 days. Everything a player can see stays: ratings, solved counts, streaks, best Rushes, and which puzzles they have already tried. The maintainer gets a database that does not grow with moves nobody reads.\n\n## Why\n\n- `puzzle_attempts.log` (`crates/server/migrations/0124_puzzles.sql`) is written by every stored attempt, Infinite, Daily, Hall of Fame and Rush alike. The only code that reads it back is `puzzle_attempts_of` (`crates/server/src/puzzles/store.rs:881`), and its only callers are tests (`tests/store/contract.rs`, `tests/api/puzzles_rush.rs`).\n- What the server does need from an old attempt is `rated`, `solved`, `counted`, `solution_seen`, `at` and `rush_run`, and those stay.\n- The log is most of the row. The 20 Hall of Fame solutions, a fair stand-in for a hard puzzle, are 968 bytes at the median as JSON (10 actions). One log may be up to 32 KB (`PUZZLE_LOG_MAX_BYTES`), and an account may send 240 attempts and 720 Rush answers an hour.\n- The retention loop states the project's rule: 'rows nothing reads any more are deleted once old, so the privacy policy can say how long each is kept' (`crates/server/src/api/retention.rs`). Match logs, co-op logs, play telemetry, chat and a bot's conduct each have a window. Puzzle attempts were added later and have none.\n- The mode is about to open (#9077), so this lands before the table has any size.\n\n## Proposal\n\n- Add one step to `run_purge`, with its own `FailingStreak` as every other step has. It sets `log` to an empty list on attempts older than `PUZZLE_LOG_RETENTION_DAYS` (90, the same as `MATCH_ACTION_RETENTION_DAYS`).\n- Keep the row. This follows what migration 0041 does for game records: the detail is emptied and the row stays.\n- Add a partial index on `at` for attempts whose log is not empty, so a pass that finds nothing reads almost nothing.\n- Give the fake store the same method, and add the alert text for the new step.\n\nRejected alternative: not storing the log at all. It is smaller, but it leaves nothing to look at when a player reports a wrong verdict or a suspicious score.\n\n## Where it lands\n\n- `crates/server/src/api/retention.rs`, `crates/server/src/puzzles/store.rs`, `crates/server/src/config.rs`, `crates/server/src/alerts.rs`\n- One new migration (the index), `crates/server/src/db/migrate.rs`, `crates/server/tests/sql/`, `crates/server/tests/store/contract.rs`\n- SPEC \u00a717.8, with a ruling beside R8356001\n\n## Acceptance criteria\n\n- [ ] An attempt older than the window has an empty log after a pass, and one inside it keeps its log.\n- [ ] Every other column of a purged attempt is unchanged.\n- [ ] A purged puzzle is still never served again by Infinite, never counted twice, and still marked as seen if its solution was.\n- [ ] A second pass changes no row.\n- [ ] Both stores pass the same contract test.\n- [ ] A step that keeps failing raises its own alert, with its text in `alerts.rs`.\n\n## Size and risks\n\nSmall: one retention step, one index and their tests.\n\n- There is no storage problem today, because the mode is still closed. This is upkeep, and it is cheapest to add before the table fills.\n- The privacy page already covers it ('We keep your data while you have an account'), so it needs no change and nobody has to agree again.\n- The migration number must be the next one free when it is built.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: only tests read puzzle_attempts.log back (store.rs:162), and run_purge has no step for it, though match and co-op logs go after 90 days. Keep it small: one step that empties the log and keeps the row, one partial index, no new setting, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9094: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T11:06:35Z",
+    "claimed_at": "2026-12-24T11:21:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9014 is held for `claude-1` until 05:30 (it refused a call)",
+    "#9091: not built yet, waits behind #9090 (being built now), which edits the same files (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 2 more), until 07:20 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
