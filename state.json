@@ -39783,9 +39783,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-24T20:29:27Z",
-      "owner_why": "its turn came (it waited 120 minutes for #9129, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "claude-1",
+      "owner_since": "2026-12-24T20:31:25Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-24T16:38:56Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
@@ -40619,7 +40619,7 @@
       }
     },
     "9153": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -40641,12 +40641,12 @@
       "interruptions": 0,
       "issue": 9126,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-1",
       "queued_at": "2026-12-24T20:29:27Z",
-      "run_id": "51626963197",
+      "run_id": "pending:53aa3af2-1798144253",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -40666,16 +40666,9 @@
         "run": "51626963197"
       },
       "source": "conflict",
-      "started_at": "2026-12-24T16:40:58Z",
+      "started_at": "2026-12-24T20:31:25Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-24T20:29:27Z",
-        "until": "2026-12-24T20:59:27Z",
-        "why": "it waited 120 minutes for #9129, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -41641,9 +41634,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T20:30:38Z",
+    "at": "2026-12-24T20:31:25Z",
     "url": "",
-    "what": "spot-check #9122 on claude-1"
+    "what": "revise #9153 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T20:23:21Z",
