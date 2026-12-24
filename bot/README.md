@@ -1449,8 +1449,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches,
      spec and comment-density checks (`comments check`, the ratchet CI's tools tests hold), the cargo tests, and the web's unit tests the change can affect
      ([`web-gate.mjs`](web-gate.mjs), without the daily audio, fx and asset tests): what
-     `vitest --changed` selects, plus each test that reads a changed file by its path, with the WASM
-     module built only when a test will load it or what builds it changed (#8277). Its last lines say
+     `vitest --changed` selects, plus each test that reads a changed file by its path. The WASM
+     module is built only for a test to load or when what builds it changed; any other crate change
+     is compiled for its target, unoptimized (#8277). The check's last lines say
      what the module and the tests each took. A check with a `scope` runs what CI would run for the change (#6045,
      [`go/internal/gates/scope.go`](go/internal/gates/scope.go)): `scripts/ci-scope.sh` prints the
      lines the diff turns on, and a check scoped to one (rustfmt and clippy to `clippy`, the web's

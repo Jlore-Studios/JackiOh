@@ -17,7 +17,7 @@ const CI = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
 type Gate = {
   DICTIONARY: string;
   LEFT_OUT: readonly string[];
-  moduleStep: (changed: readonly string[], tests: number) => "build" | "check" | "none";
+  moduleStep: (changed: readonly string[], tests: number) => "build" | "compile" | "none";
   readersOf: (changed: readonly string[], tests: ReadonlyMap<string, string>, helpers: ReadonlyMap<string, string>) => string[];
 };
 const gate = (await import(/* @vite-ignore */ SCRIPT)) as Gate;
@@ -46,9 +46,9 @@ describe("#8277 the web gate's module", () => {
     }
   });
 
-  it("is only type-checked for a crate's change that no test reads, and left alone for no crate", () => {
-    expect(gate.moduleStep(["crates/engine/src/layers.rs", "spec/rulings/R0058.md"], 0)).toBe("check");
-    expect(gate.moduleStep(["crates/cards/catalog.json"], 0)).toBe("check");
+  it("is only compiled for a crate's change that no test reads, and left alone for no crate", () => {
+    expect(gate.moduleStep(["crates/engine/src/layers.rs", "spec/rulings/R0058.md"], 0)).toBe("compile");
+    expect(gate.moduleStep(["crates/cards/catalog.json"], 0)).toBe("compile");
     expect(gate.moduleStep(["spec/rulings/R0058.md", "infra/cloudflare.json"], 0)).toBe("none");
   });
 });

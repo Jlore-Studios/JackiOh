@@ -17,9 +17,9 @@
 // every screen that calls `t()` ran, past the gate's time, and a gate that runs out of time has said nothing.
 //
 // The module costs more than most changes' tests (4 to 6 minutes when a crate changed), so it is built only for
-// tests to load. With none selected, a crate's change is type-checked for the module's target instead, what only
-// that build would have found (clippy and the tests compile the crates for this machine), and still built when what
-// builds it changed (BUILDS_MODULE).
+// tests to load. With none selected, a crate's change is compiled for the module's target unoptimized instead, which
+// fails on all the release build would (clippy and the tests compile the crates for this machine alone), and the
+// module is still built when what builds it changed (BUILDS_MODULE).
 //
 // The audio and fx layers and the art convention test are left to CI and the daily run, as they always were (LEFT_OUT).
 // The last lines it prints say what the module and the tests took.
@@ -47,14 +47,14 @@ const WALKED = /^(apps|e2e|scripts|\.github)\//;
 /** A test that can load the dictionary says so: the locale's tag, what switches it, or Chinese it expects. */
 const READS_CHINESE = /zh|setLocale|LOCALES|language-|LanguageButton|[\u4e00-\u9fff]/i;
 
-/** What decides how the module is built or bound, so a type check alone would miss what breaks it. */
+/** What decides how the module is built or bound, so compiling the crates alone would miss what breaks it. */
 const BUILDS_MODULE =
   /^(Cargo\.(toml|lock)|rust-toolchain\.toml|\.cargo\/.*|scripts\/build-wasm\.sh|bot\/web-gate\.mjs|crates\/wasm\/.*|crates\/[^/]+\/(Cargo\.toml|build\.rs))$/;
 
-/** `build` for tests to load or when what builds it changed, `check` for any other crate change, else `none`. */
+/** `build` for tests to load or when what builds it changed, `compile` for any other crate change, else `none`. */
 export function moduleStep(changed, tests) {
   if (tests > 0 || changed.some((file) => BUILDS_MODULE.test(file))) return "build";
-  return changed.some((file) => file.startsWith("crates/")) ? "check" : "none";
+  return changed.some((file) => file.startsWith("crates/")) ? "compile" : "none";
 }
 
 /**
@@ -159,7 +159,7 @@ async function gate(base) {
     const made =
       step === "build"
         ? run("sh", ["scripts/build-wasm.sh"])
-        : run("cargo", ["check", "--release", "-p", "jackioh-wasm", "--target", "wasm32-unknown-unknown", "--features", "preview"]);
+        : run("cargo", ["build", "-p", "jackioh-wasm", "--target", "wasm32-unknown-unknown", "--features", "preview", "--config", "profile.dev.debug=0"]);
     code = made.code;
     said.push(`web-gate: the module (${step}) took ${made.seconds} s`);
   }
