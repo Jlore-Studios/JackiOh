@@ -905,6 +905,12 @@ pub static ROUTES: &[Route] = &[
         h!(crate::puzzles::boards::get_boards),
     ),
     (
+        "GET",
+        "/api/puzzles/hall",
+        AuthLevel::ActiveOrGuest,
+        h!(crate::puzzles::hall::get_hall),
+    ),
+    (
         "POST",
         "/api/puzzles/rush",
         AuthLevel::Active,

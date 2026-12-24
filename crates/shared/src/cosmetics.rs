@@ -61,7 +61,7 @@ use jackioh_engine::wire::emotes::{DEFAULT_PORTRAIT, PORTRAIT_IDS, PortraitId};
 use jackioh_engine::{CardDef, CardDefs, CardType, Rarity, SetName, Tag};
 
 use crate::config::{
-    FLEET_TRACK_LEVELS, GLOBAL_COSMETIC_FLOOR_RARITY, OFFER_SAMPLE_PERCENT_SCALE,
+    FLEET_TRACK_LEVELS, GLOBAL_COSMETIC_FLOOR_RARITY, HALL_OF_FAME_REWARD_SOLVES, OFFER_SAMPLE_PERCENT_SCALE,
     PLAYER_SETTINGS_TEXT_MAX_LENGTH,
 };
 
@@ -347,11 +347,11 @@ pub struct Cosmetic {
     /// person it leaves Jlorious ([`JLORIOUS_CARD_BACK`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub jlorious: bool,
-    /// R3335002: the earned track that alone pays it, the Fleet track (§14.15); gated as a Jlorious one is,
-    /// so never a chase, a default, a starter or per card ([`Cosmetic::earned_only`]).
+    /// R3335002: the earned track that alone pays it (§14.15, R8366003); gated as a Jlorious one is, so never a chase, a default, a starter or per card ([`Cosmetic::earned_only`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track: Option<CosmeticTrack>,
-    /// R3335001: the level of its `track` that pays it, from 1.
+    /// R3335001: the level of its `track` that pays it, from 1; R8366003: the puzzles solved, on the Hall of
+    /// Fame's.
     #[serde(default, rename = "trackLevel", skip_serializing_if = "Option::is_none")]
     pub track_level: Option<u32>,
     /// The card a full art belongs to, by catalog id (R1313000); at most one full art of each rarity per card
@@ -379,6 +379,8 @@ pub struct Cosmetic {
 pub enum CosmeticTrack {
     /// §14.15: the Fleet track, earned by playing Stinkyscape in recorded games.
     Fleet,
+    /// R8366003: the Puzzle Hall of Fame (§17.15), its levels the puzzles of it solved.
+    HallOfFame,
 }
 
 impl Cosmetic {
@@ -927,7 +929,35 @@ pub fn problems(cosmetics: &[Cosmetic]) -> Vec<String> {
     }
     level_problems(cosmetics, &mut out);
     fleet_problems(cosmetics, &mut out);
+    hall_problems(cosmetics, &mut out);
     out
+}
+
+/// R8366003: what is wrong with the Puzzle Hall of Fame's rewards: a registry that lists one lists a card
+/// back at each of [`HALL_OF_FAME_REWARD_SOLVES`], and none elsewhere.
+fn hall_problems(cosmetics: &[Cosmetic], out: &mut Vec<String>) {
+    let rewards: Vec<&Cosmetic> = cosmetics
+        .iter()
+        .filter(|cosmetic| cosmetic.track == Some(CosmeticTrack::HallOfFame))
+        .collect();
+    let mut levels: Vec<u32> = rewards
+        .iter()
+        .filter_map(|cosmetic| cosmetic.track_level)
+        .collect();
+    levels.sort_unstable();
+    if !rewards.is_empty() && levels != HALL_OF_FAME_REWARD_SOLVES {
+        out.push(format!(
+            "the Puzzle Hall of Fame's rewards are at {levels:?} solved, but it pays at {HALL_OF_FAME_REWARD_SOLVES:?}"
+        ));
+    }
+    for reward in rewards {
+        if reward.kind != CosmeticKind::CardBack {
+            out.push(format!(
+                "the Puzzle Hall of Fame's reward {:?} is a {:?}, but it pays card backs",
+                reward.id, reward.kind
+            ));
+        }
+    }
 }
 
 /// R3335001: what is wrong with the Fleet track's rewards: a registry that lists one lists the whole track,
@@ -935,7 +965,10 @@ pub fn problems(cosmetics: &[Cosmetic]) -> Vec<String> {
 /// design. The shipped registry lists it
 /// (`r3335002_the_fleet_track_has_one_reward_per_level_the_stinkyscape_hull_last`).
 fn fleet_problems(cosmetics: &[Cosmetic], out: &mut Vec<String>) {
-    if cosmetics.iter().all(|cosmetic| cosmetic.track.is_none()) {
+    if cosmetics
+        .iter()
+        .all(|cosmetic| cosmetic.track != Some(CosmeticTrack::Fleet))
+    {
         return;
     }
     let mut levels: Vec<u32> = cosmetics
@@ -1378,6 +1411,18 @@ pub fn fleet_reward(level: u32) -> Option<&'static Cosmetic> {
         .find(|cosmetic| cosmetic.track == Some(CosmeticTrack::Fleet) && cosmetic.track_level == Some(level))
 }
 
+/// R8366003: the card backs a player with `solved` Puzzle Hall of Fame puzzles has earned, fewest solves first.
+pub fn hall_rewards(solved: i64) -> impl Iterator<Item = &'static Cosmetic> {
+    HALL_OF_FAME_REWARD_SOLVES
+        .into_iter()
+        .filter(move |level| i64::from(*level) <= solved)
+        .filter_map(|level| {
+            registry().iter().find(|cosmetic| {
+                cosmetic.track == Some(CosmeticTrack::HallOfFame) && cosmetic.track_level == Some(level)
+            })
+        })
+}
+
 /// What a portrait's registry id starts with: `portrait-` and its `PortraitId` (R1827000).
 pub const PORTRAIT_ID_PREFIX: &str = "portrait-";
 
@@ -1676,13 +1721,23 @@ mod tests {
     /// track's thirty rewards (R3335001).
     const R3335000_NEW: usize = 4 + 1 + 30;
 
+    /// R8366003: the Puzzle Hall of Fame's two card backs, which #8366 appends.
+    const R8366003_NEW: usize = 2;
+
+    /// The registry before #8366's two (R8366003).
+    fn before_r8366003(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        &cosmetics[..cosmetics.len() - R8366003_NEW]
+    }
+
     /// The registry before #3335's 35 (R3335000).
     fn before_r3335000(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        let cosmetics = before_r8366003(cosmetics);
         &cosmetics[..cosmetics.len() - R3335000_NEW]
     }
 
     /// The 35 #3335 appends (R3335000).
     fn r3335000_new(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        let cosmetics = before_r8366003(cosmetics);
         &cosmetics[cosmetics.len() - R3335000_NEW..]
     }
 
@@ -2159,6 +2214,7 @@ mod tests {
         }
         assert!(
             cosmetics[..cosmetics.len()
+                - R8366003_NEW
                 - R3335000_NEW
                 - R3017000_NEW
                 - R3015000_NEW
@@ -3963,7 +4019,8 @@ mod tests {
         // #1833's 72, then each later append.
         assert_eq!(
             cosmetics.len(),
-            72 + R3335000_NEW
+            72 + R8366003_NEW
+                + R3335000_NEW
                 + R3017000_NEW
                 + R3015000_NEW
                 + R2655000_NEW
@@ -4200,6 +4257,7 @@ mod tests {
     fn r2755000_the_jlorious_card_back_ships_after_the_full_arts_mythic_and_no_pool_offers_it() {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let back = &cosmetics[cosmetics.len()
+            - R8366003_NEW
             - R3335000_NEW
             - R3017000_NEW
             - R3015000_NEW
@@ -4278,7 +4336,7 @@ mod tests {
     #[test]
     fn r3335000_each_starship_kind_has_one_owned_default() {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
-        // #3335's 35, last: four defaults, the Jlorious Starship, the Fleet track's thirty in level order.
+        // #3335's 35: four defaults, the Jlorious Starship, the Fleet track's thirty in level order.
         let new = r3335000_new(&cosmetics);
         assert!(
             before_r3335000(&cosmetics)
@@ -4327,7 +4385,7 @@ mod tests {
             .collect();
         assert_eq!(
             earned.len(),
-            JLORIOUS_COSMETICS.len() + FLEET_TRACK_LEVELS as usize
+            JLORIOUS_COSMETICS.len() + FLEET_TRACK_LEVELS as usize + HALL_OF_FAME_REWARD_SOLVES.len()
         );
         assert!(earned.iter().any(|cosmetic| cosmetic.id == JLORIOUS_STARSHIP));
         for pool in [
@@ -4434,6 +4492,43 @@ mod tests {
                 problems(&cosmetics)
             );
         }
+    }
+
+    #[test]
+    fn r8366003_the_hall_of_fame_pays_a_card_back_at_10_and_at_20_that_nothing_else_offers() {
+        let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
+        let ids = |solved| {
+            hall_rewards(solved)
+                .map(|back| back.id.as_str())
+                .collect::<Vec<_>>()
+        };
+        let [proof, qed] = ["card-back-proof-by-construction", "card-back-qed"];
+        assert_eq!((ids(0), ids(9)), (vec![], vec![]));
+        assert_eq!((ids(10), ids(19)), (vec![proof], vec![proof]));
+        assert_eq!((ids(20), ids(21)), (vec![proof, qed], vec![proof, qed]));
+        for back in hall_rewards(20) {
+            assert!(back.earned_only() && !back.chase && !back.jlorious, "{}", back.id);
+            assert_eq!(back.kind, CosmeticKind::CardBack, "{}", back.id);
+            assert!(!owns(back, None, &OwnedCosmetics::default()), "{}", back.id);
+        }
+        assert!(problems(&cosmetics).is_empty(), "{:?}", problems(&cosmetics));
+        let refused = |change: fn(&mut Cosmetic), says: &str| {
+            let mut changed = cosmetics.clone();
+            let back = changed
+                .iter_mut()
+                .find(|cosmetic| cosmetic.id == qed)
+                .expect("Q.E.D.");
+            change(back);
+            let found = problems(&changed);
+            assert!(
+                found.iter().any(|problem| problem.contains(says)),
+                "{says}: {found:?}"
+            );
+        };
+        refused(|back| back.track_level = Some(19), "are at [10, 19] solved");
+        refused(|back| back.kind = CosmeticKind::Table, "but it pays card backs");
+        refused(|back| back.chase = true, "earned only");
+        refused(|back| back.starter = true, "a default or a starter");
     }
 
     #[test]

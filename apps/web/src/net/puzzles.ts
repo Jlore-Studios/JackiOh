@@ -1,4 +1,4 @@
-// The puzzles' REST surface (#8351, §17.8-§17.11). A guest sends no credential (R8356004); an account goes through
+// The puzzles' REST surface (#8351, §17.8-§17.15). A guest sends no credential (R8356004); an account goes through
 // the tab's session. Rule 7: verdicts, ratings and counts shown for an account are the server's.
 
 import type { Action } from "@jackioh/shared";
@@ -6,7 +6,7 @@ import type { Action } from "@jackioh/shared";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 import type { PickedTier } from "../puzzles/config.ts";
-import { apiRequest, keptGet, keptPaths } from "./api.ts";
+import { apiRequest, forgetOwnedCosmetics, keptGet, keptPaths } from "./api.ts";
 import { sessionRequest, withSession } from "./gate.ts";
 
 /** Who asks: an active account, or a guest, whose tries leave nothing stored. */
@@ -37,7 +37,7 @@ export type OwnPuzzles = {
   hallSolved: number;
 };
 
-export type AttemptMode = "infinite" | "daily";
+export type AttemptMode = "infinite" | "daily" | "hall";
 
 /** `POST /api/puzzles/attempts`; the ratings are null when the attempt moved none. */
 export type AttemptAnswer = {
@@ -48,6 +48,8 @@ export type AttemptAnswer = {
   rating: RatingMove | null;
   puzzleRating: RatingMove | null;
   solved: TierCounts | null;
+  /** R8366003: the card backs the solve earned, by cosmetic id. */
+  granted: string[];
 };
 
 export type DailyPuzzleState = "unattempted" | "failed" | "solved";
@@ -75,12 +77,40 @@ export function getDailyPuzzles(who: Puzzler, day: string | null): Promise<Daily
   return ask<DailyPuzzles>(who, day === null ? "/api/puzzles/daily" : `/api/puzzles/daily?day=${encodeURIComponent(day)}`);
 }
 
-/** 409 once the puzzle was retired. */
-export function sendAttempt(who: Puzzler, attempt: { puzzleId: string; mode: AttemptMode; log: readonly Action[]; clientMs: number }): Promise<AttemptAnswer> {
-  return ask<AttemptAnswer>(who, "/api/puzzles/attempts", { method: "POST", body: attempt });
+/** `answer`, the kept list of owned cosmetics dropped when it says one was granted (R3206000). */
+async function granting<T extends { granted: string[] }>(who: Puzzler, asked: Promise<T>): Promise<T> {
+  const answer = await asked;
+  if (who === "account" && answer.granted.length > 0) {
+    await withSession((token) => {
+      forgetOwnedCosmetics(token);
+      return Promise.resolve();
+    });
+  }
+  return answer;
 }
 
-/** An account's only, and only after an attempt (404 before); no later solve of that puzzle counts. */
+/** 409 once the puzzle was retired. */
+export function sendAttempt(who: Puzzler, attempt: { puzzleId: string; mode: AttemptMode; log: readonly Action[]; clientMs: number }): Promise<AttemptAnswer> {
+  return granting(who, ask<AttemptAnswer>(who, "/api/puzzles/attempts", { method: "POST", body: attempt }));
+}
+
+/** `GET /api/puzzles/hall` (#8366, §17.15): the Hall of Fame in order. */
+export type PuzzleHall = {
+  puzzles: { title: string; puzzle: Puzzle; solved: boolean }[];
+  /** 0 for a guest. */
+  solved: number;
+  /** The card backs, and how many solves earn each. */
+  rewards: { cosmeticId: string; at: number }[];
+  /** Card backs this read granted, earned before it. */
+  granted: string[];
+};
+
+export function getPuzzleHall(who: Puzzler): Promise<PuzzleHall> {
+  return granting(who, ask<PuzzleHall>(who, "/api/puzzles/hall"));
+}
+
+/** An account's only, and only after an attempt (404 before); no later solve of that puzzle counts.
+ * R8366002: 409 for a Hall of Fame puzzle the account has not solved. */
 export function getSolution(puzzleId: string): Promise<PuzzleSolution> {
   return sessionRequest<PuzzleSolution>(`/api/puzzles/${encodeURIComponent(puzzleId)}/solution`);
 }
