@@ -35414,10 +35414,13 @@
     "what": "review #8953 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-24T02:44:52Z",
+    "at": "2026-12-24T02:39:17Z",
     "notes": [
-      "#9031 left the Needs plan stage",
-      "started a night run, as a lane was free: #9033 (medium) is queued to build, for `claude-3`: plan on `claude-3` (claude, `opus`, strong)"
+      "delivered plan #9031 on claude-3 (run 51492168825): planned",
+      "delivered build #9024 on claude-4 (run 51483684091): built",
+      "delivered revise #8953 on claude-8 (run 51476517632): built",
+      "started review #8953 on claude-8 (run 51494882616)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8996 behind #9002 and #9027 (being built now) (`apps/web/README.md`, `e2e/scripts/spec-map.json`), until 20:51 at most; #8997 behind #9002 and #9027 (being built now) (`apps/web/README.md`, `e2e/scripts/spec-map.json`), until 20:52 at most; #8998 behind #9002 (`apps/web/README.md`), until 20:52 at most; #9021 behind #9020 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 1 more), until 22:41 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -36123,7 +36126,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T02:29:57Z",
+  "loop_tick": "2026-12-24T02:39:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
