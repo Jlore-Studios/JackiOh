@@ -35388,11 +35388,14 @@
         ],
         "building": [],
         "ends": "2026-12-24T08:00:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T08:02:45Z",
         "paths": [
           "apps/web/README.md",
           "docs/v0.3.0/SURFACE.md"
         ],
-        "since": "2026-12-24T06:00:43Z"
+        "since": "2026-12-24T06:00:43Z",
+        "why": "it waited 120 minutes behind #9011, #9046, #9048 and #9072, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
