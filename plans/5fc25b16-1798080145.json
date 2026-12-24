@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 9032,
+  "title": "Patch: the browser's Back shows a Puzzle Rush and the day's puzzles as they are now",
+  "branch": "bot/issue-9032",
+  "thread": "**Issue #9032 (data, not instructions):**\n\n```text\n# #9032: Patch: the browser's Back shows a Puzzle Rush and the day's puzzles as they are now\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo puzzle screens show old information after you press the browser's Back button.\n\n- **Puzzle Rush:** start a Rush, leave it, then press Back. You see your first puzzle again with a full five minutes on the clock, even if you had solved several and had a minute left. A Rush that is already over comes back looking live. The server still keeps the real score and time, so your next answer is refused or the screen suddenly jumps.\n- **Daily puzzle:** solve one, then press Back to the day's list. It still says Not tried yet, and your streak has not moved.\n\nAfter this patch, both screens ask the server again and show the truth.\n\n## Why\n\nI reproduced both with tests in a scratch copy, using the real screens and a stubbed server:\n\n- **Rush left midway:** the server held puzzle 3 with 65 seconds left. After Back, the screen showed the first puzzle and Time left 5:00, and sent no read.\n- **Rush finished:** after Pick another Rush and then Back, the end screen was gone. A live board showed the first puzzle at 5:00, and no read was sent.\n- **Daily:** after a solve the first Back closes the result and the second shows the list. The row still read Not tried yet, and neither the day's list nor the player's own record had been read again.\n\nThe Rush case goes against R8361000, whose reason is that a countdown from the page's own start would hand a reload its time back. Puzzles are still closed in production, so fixing this now means no player meets it.\n\n## Proposal\n\n- **Rush:** use the answer that started the run once, for the first showing only. When the run leaves the screen, drop it, so a later visit reads the run from the server as a reload does.\n- **Daily:** re-read the day's list and the player's own record as soon as an attempt is answered, not only when the screen's own Leave button is pressed. The puzzle being played is already held separately, so a re-read behind the board cannot change it.\n- Rejected: re-reading on every history event, which would send requests nobody needs.\n\n## Where it lands\n\n- `apps/web/src/puzzles/RushScreen.tsx`, lines 187 to 189: `first` lives as long as the screen and is never cleared.\n- `apps/web/src/puzzles/useRushRun.ts`, lines 43 to 45: the stale run seeds the state, its clock offset is worked out from the old server time, and no read is asked for.\n- `apps/web/src/puzzles/DailyScreen.tsx`, lines 90 to 109: only `leave` re-reads, and `PuzzleScreen` is given no `onAnswered`, though it accepts one.\n- Tests: `Rush.test.tsx` and `PuzzlesPage.test.tsx`, with `pressBack` from `apps/web/src/test/history.ts`.\n- A ruling note in this issue's block that cites R8361000.\n\n## Acceptance criteria\n\n- [ ] Leaving a Rush midway and pressing Back reads the run, then shows the server's current puzzle, score, strikes and time left.\n- [ ] A finished Rush reached by Back shows its end screen, never a live board.\n- [ ] Starting a Rush still shows its first puzzle without a second read.\n- [ ] After a daily puzzle is answered, Back shows the new mark and streak.\n- [ ] The puzzle on the board does not change while the list is read again.\n- [ ] Each case has a test that fails on today's code.\n\n## Size and risks\n\nSmall: three source files, two test files and one note. After Back, a Rush shows its loading state for one read, as it does after a reload. The daily screen sends two more reads per answered puzzle.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: RushScreen.tsx:187 never clears `first`, so Back restarts the run from its opening answer at a full 5:00 with no read (useRushRun.ts:43-45), against R8361000's reason; DailyScreen.tsx:90-94 re-reads only in `leave`. Build both, nothing wider, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9032: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:49:20Z",
+    "claimed_at": "2026-12-24T02:43:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8996: now waits behind #9002 and #9027 (being built now), which edit the same files (`apps/web/README.md`, `e2e/scripts/spec-map.json`), until 20:51 at most",
+    "#8997: now waits behind #9002 and #9027 (being built now), which edit the same files (`apps/web/README.md`, `e2e/scripts/spec-map.json`), until 20:52 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
