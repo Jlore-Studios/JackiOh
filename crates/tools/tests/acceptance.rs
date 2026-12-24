@@ -95,6 +95,9 @@
 //!  - Chrome pin (#8652, follow-up to #8639): each `e2e/cypress.config.ts` pin comment names every
 //!    `BROKEN_CHROME_MAJORS` major as `Chrome <major>`, and no other major, so the reasons move with
 //!    the list instead of going stale again (CLAUDE.md rule 15).
+//!  - Held effects (R9127000): every card script whose live code calls `for_rest_of_game`, and each Call to
+//!    Chaos whose engine entry does, is in exactly one of the AI's `AI_HELD_EFFECT_CARDS` and
+//!    `HELD_EFFECT_WAIVED` (`crates/ai/src/config.rs`), and neither list names any other card.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11304,4 +11307,173 @@ fn e2e_chrome_pin_comment_scan_finds_a_stale_wording_and_passes_a_true_one() {
         chrome_pin_comment_problems("config.browsers = browsers;\n", &broken).len(),
         1
     );
+}
+
+/// R9127000: the engine files whose live code starts a rest-of-game effect, with the card whose entry each
+/// is; `effects/delay.rs` defines the verb.
+const HELD_EFFECT_ENGINE_STARTERS: &[(&str, Option<&str>)] = &[
+    ("crates/engine/src/effects/delay.rs", None),
+    (
+        "crates/engine/src/subsystems/call_to_chaos_meditative.rs",
+        Some("meditative-095"),
+    ),
+    (
+        "crates/engine/src/subsystems/call_to_chaos_scape.rs",
+        Some("stinkyscape-151"),
+    ),
+    (
+        "crates/engine/src/subsystems/call_to_chaos_training_grounds.rs",
+        Some("traininggrounds-039"),
+    ),
+];
+
+/// Whether `text`'s live code (no comment, no `#[cfg(test)]` item) calls `for_rest_of_game`.
+fn starts_held_effect(text: &str) -> bool {
+    let live = without_test_items(&without_line_comments(text));
+    live.match_indices("for_rest_of_game").any(|(at, name)| {
+        !live[..at].chars().next_back().is_some_and(is_identifier)
+            && live[at + name.len()..].trim_start().starts_with('(')
+    })
+}
+
+/// A card script's `pub const ID`.
+fn script_id(text: &str) -> Option<&str> {
+    text.lines()
+        .find_map(|line| line.strip_prefix("pub const ID: &str = \""))?
+        .split('"')
+        .next()
+}
+
+/// What `listed` and `waived` get wrong about the cards `scripts` (path, text) and `engine` start effects on.
+fn held_effect_list_problems(
+    scripts: &[(String, String)],
+    engine: &[&str],
+    listed: &[&str],
+    waived: &[(&str, &str)],
+) -> Vec<String> {
+    let mut starters: BTreeSet<String> = engine.iter().map(|id| (*id).to_string()).collect();
+    let mut problems = Vec::new();
+    for (path, text) in scripts.iter().filter(|(_, text)| starts_held_effect(text)) {
+        match script_id(text) {
+            Some(id) => {
+                starters.insert(id.to_string());
+            }
+            None => problems.push(format!(
+                "{path} starts a rest-of-game effect and has no `pub const ID`"
+            )),
+        }
+    }
+    for id in &starters {
+        let lists = listed.iter().filter(|card| *card == id).count()
+            + waived.iter().filter(|(card, _)| card == id).count();
+        if lists != 1 {
+            problems.push(format!(
+                "{id} starts a rest-of-game effect and is in {lists} entries of the two lists"
+            ));
+        }
+    }
+    for id in listed.iter().chain(waived.iter().map(|(card, _)| card)) {
+        if !starters.contains(*id) {
+            problems.push(format!("{id} starts no rest-of-game effect: drop its entry"));
+        }
+    }
+    for (id, reason) in waived {
+        if reason.trim().is_empty() {
+            problems.push(format!("{id} is waived with no reason"));
+        }
+    }
+    problems
+}
+
+fn texts_under(dir: &str) -> Vec<(String, String)> {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(dir), &mut files);
+    files
+        .iter()
+        .map(|file| {
+            let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+            (path, fs::read_to_string(file).unwrap_or_default())
+        })
+        .collect()
+}
+
+#[test]
+fn held_effect_starters_are_listed_or_waived() {
+    let scripts = texts_under(CARD_SCRIPTS);
+    assert!(
+        scripts.len() > CARD_SCRIPT_FILES,
+        "only {} scripts",
+        scripts.len()
+    );
+    let mut engine: Vec<String> = texts_under("crates/engine/src")
+        .into_iter()
+        .filter(|(_, text)| starts_held_effect(text))
+        .map(|(path, _)| path)
+        .collect();
+    engine.sort();
+    let known: Vec<&str> = HELD_EFFECT_ENGINE_STARTERS
+        .iter()
+        .map(|(path, _)| *path)
+        .collect();
+    assert_eq!(
+        engine, known,
+        "the engine files that start a rest-of-game effect: name each new one's card in HELD_EFFECT_ENGINE_STARTERS"
+    );
+    let calls: Vec<&str> = HELD_EFFECT_ENGINE_STARTERS
+        .iter()
+        .filter_map(|(_, card)| *card)
+        .collect();
+    let problems = held_effect_list_problems(
+        &scripts,
+        &calls,
+        jackioh_ai::AI_HELD_EFFECT_CARDS,
+        jackioh_ai::HELD_EFFECT_WAIVED,
+    );
+    assert!(
+        problems.is_empty(),
+        "a card whose play starts a rest-of-game effect goes in AI_HELD_EFFECT_CARDS, any other that starts one \
+         in HELD_EFFECT_WAIVED with why (R9127000, crates/ai/src/config.rs): {problems:?}"
+    );
+}
+
+#[test]
+fn held_effect_scan_names_a_card_in_neither_list() {
+    let script = |id: &str, body: &str| {
+        (
+            format!("{id}.rs"),
+            format!(
+                "use jackioh_engine::effects::for_rest_of_game;\npub const ID: &str = \"{id}\";\n{body}\n"
+            ),
+        )
+    };
+    let scripts = [
+        script("made-up-001", "fn cry() { for_rest_of_game(args) }"),
+        script("made-up-002", "fn cry() { effects::for_rest_of_game(args) }"),
+        script("made-up-003", "// for_rest_of_game(args)"),
+        script(
+            "made-up-004",
+            "#[cfg(test)]\nmod tests { fn t() { for_rest_of_game(args) } }",
+        ),
+    ];
+    let problems = |listed: &[&str], waived: &[(&str, &str)]| {
+        held_effect_list_problems(&scripts, &["made-up-005"], listed, waived)
+    };
+    let waived = [("made-up-002", "its Death"), ("made-up-005", "one entry of ten")];
+    assert!(problems(&["made-up-001"], &waived).is_empty());
+    for (listed, waived, named) in [
+        (&[][..], &waived[..], "made-up-001"),
+        (&["made-up-001", "made-up-002"][..], &waived[..], "made-up-002"),
+        (&["made-up-001", "made-up-003"][..], &waived[..], "made-up-003"),
+        (&["made-up-001", "made-up-004"][..], &waived[..], "made-up-004"),
+        (&["made-up-001"][..], &waived[..1], "made-up-005"),
+        (
+            &["made-up-001"][..],
+            &[waived[0], ("made-up-005", " ")][..],
+            "made-up-005",
+        ),
+    ] {
+        let found = problems(listed, waived);
+        assert!(found.len() == 1 && found[0].contains(named), "{named}: {found:?}");
+    }
 }

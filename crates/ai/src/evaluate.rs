@@ -30,27 +30,28 @@ use jackioh_engine::state::{GrantOn, KnownAs};
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, AuraTable, CardDef, CardInstance, CardType,
     CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
-    GameEventType, GameState, Grant, HasHook, HeroHitSteps, HookArgs, HookName, Keyword, KeywordKind,
-    ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase,
-    PlayerId, PlayerState, Position, Resume, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber,
-    SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
-    active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
-    attack_restriction_in, attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals,
-    brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card,
-    converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or,
-    effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
-    first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
-    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
-    is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
-    lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
-    modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
-    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
-    printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
-    slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    GameEventType, GameState, Grant, HasHook, HeroHitSteps, HookArgs, HookKind, HookName, Keyword,
+    KeywordKind, ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter,
+    ParamValueOptions, Phase, PlayerId, PlayerModifier, PlayerState, Position, Resume, ResumeOptions, Rng,
+    Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
+    TurnLog, UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of,
+    acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction_in, attack_targets,
+    attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
+    cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing,
+    damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life,
+    exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of,
+    freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of,
+    hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card,
+    is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
+    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after,
+    legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
+    outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
+    pile_at, plague_on, playable_in_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
+    reset_instance, run_resume, script_of, scripts_for, settle, slots_of, starship_pieces_of,
+    start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
+    sync_fused_scripts, takes_move, takes_strike_back_in, toxic_on, tribute_cost_of,
+    trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused,
+    with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -61,14 +62,15 @@ use crate::config::{
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
     AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
-    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_FLAT_FIRINGS,
+    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS,
+    AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES,
     AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
     AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
     AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES,
     AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRAP_PROBE_ANSWERS,
     AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
@@ -548,6 +550,30 @@ pub struct Prices {
     /// R9090000: what tells a card the searched line shuffled into the deciding seat's library from one
     /// already there; `None` outside a decision.
     pub created_since: Option<CreatedSince>,
+    /// R9127000: what one firing of each rest-of-game effect gives its holder.
+    pub held_effects: Vec<HeldEffectPrice>,
+}
+
+/// R9127000: the gain of one firing of a held effect (`held_effect_prices`), keyed by its holder, its card's
+/// face and the hook and step it re-enters. Its `data` is no key: a line's copy counts other turns.
+#[derive(Clone, Debug, PartialEq)]
+pub struct HeldEffectPrice {
+    pub holder: PlayerId,
+    pub def_id: String,
+    pub radiant: bool,
+    pub hook: String,
+    pub step: String,
+    pub price: f64,
+}
+
+impl HeldEffectPrice {
+    fn is_for(&self, holder: PlayerId, resume: &Resume) -> bool {
+        self.holder == holder
+            && self.def_id == resume.def_id
+            && self.radiant == resume.radiant
+            && self.hook == resume.hook
+            && self.step == resume.step
+    }
 }
 
 /// R9090000: a decision's root as `library_created_worth` reads it. It names the seat, as `pool_loss` does:
@@ -618,6 +644,7 @@ impl Prices {
         infinite_freed: Vec::new(),
         stay_turns: None,
         created_since: None,
+        held_effects: Vec::new(),
     };
 
     /// R9090000: `created_since` alone, for a probe that prices what a Death or a turn hook shuffles in: with
@@ -1926,9 +1953,9 @@ fn discards_hand(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// R458, R9020000: what the rest-of-game effects `side` holds are worth: each `start_of_turn_effect` outside a
-/// decision and for `AI_FLAT_HELD_EFFECTS`; else one firing (that over `AI_HELD_EFFECT_FLAT_FIRINGS`) for each
-/// of the root's `stay_turns` still to come.
-fn held_effects_worth(side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f64 {
+/// decision and for `AI_FLAT_HELD_EFFECTS`; else one firing (R9127000: its root price, or without one that
+/// over `AI_HELD_EFFECT_FLAT_FIRINGS`) for each of the root's `stay_turns` still to come.
+fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f64 {
     let turns = prices.stay_turns.filter(|_| w.stay_turn_share != 0.0);
     side.mods
         .iter()
@@ -1938,8 +1965,13 @@ fn held_effects_worth(side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f
         })
         .map(|(resume, ran)| match turns {
             Some(turns) if !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str()) => {
-                w.start_of_turn_effect / AI_HELD_EFFECT_FLAT_FIRINGS
-                    * held_firings(side, resume, ran, turns, w.stay_turn_share)
+                let priced = prices
+                    .held_effects
+                    .iter()
+                    .find(|entry| entry.is_for(player, resume));
+                priced.map_or(w.start_of_turn_effect / AI_HELD_EFFECT_FLAT_FIRINGS, |entry| {
+                    entry.price
+                }) * held_firings(side, resume, ran, turns, w.stay_turn_share)
             }
             _ => w.start_of_turn_effect,
         })
@@ -1951,16 +1983,22 @@ fn held_effects_worth(side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f
 /// fires at every other turn of its holder's (R5888000).
 fn held_firings(side: &PlayerState, resume: &Resume, ran: bool, turns: i32, share: f64) -> f64 {
     let first = i32::from(ran);
-    let since = Some(resume)
-        .filter(|resume| resume.def_id == AI_ALTERNATE_EFFECT)
-        .and_then(|resume| resume.data.get(AI_ALTERNATE_EFFECT_START)?.as_i64())
-        .map(|started| i64::from(side.turns_started) - started);
-    let Some(since) = since else {
+    let Some(since) = alternate_turns(side, resume) else {
         return discounted_turns(turns, share) - discounted_turns(first, share);
     };
     // The holder's next turn is `since + 1` turns after the cast; it fires at the odd ones.
     let next = first + i32::from(since.rem_euclid(2) == 1);
     (next..turns).step_by(2).map(|k| share.powi(k)).sum()
+}
+
+/// R9020000: the turns `side` has started since it cast S+ #82, for its effect; `None` for any other.
+fn alternate_turns(side: &PlayerState, resume: &Resume) -> Option<i64> {
+    let started = Some(resume)
+        .filter(|resume| resume.def_id == AI_ALTERNATE_EFFECT)?
+        .data
+        .get(AI_ALTERNATE_EFFECT_START)?
+        .as_i64()?;
+    Some(i64::from(side.turns_started) - started)
 }
 
 /// R9021000: the cards `side`'s play watch over `def_ids` still brings, past the first it holds.
@@ -2509,7 +2547,7 @@ fn material(
         value += w.marked_share * marked_enemy_worth(auras, player, w, prices);
     }
     // Its public player modifiers (R169): rest-of-game effects (R458) and closest alt win (R848).
-    value += held_effects_worth(side, w, prices);
+    value += held_effects_worth(player, side, w, prices);
     value += alt_win_worth(state, player, w);
     let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
     if w.lasting_player_mods_read {
@@ -4615,6 +4653,188 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
         }
     }
     priced
+}
+
+/// The rest-of-game effects each player holds, `first`'s first: the holder, the modifier and its resume.
+fn held_effects_of(
+    state: &GameState,
+    first: PlayerId,
+) -> impl Iterator<Item = (PlayerId, &PlayerModifier, &Resume)> {
+    [first, first.opponent()].into_iter().flat_map(move |holder| {
+        state.players[holder]
+            .mods
+            .iter()
+            .filter_map(move |held| match &held.kind {
+                ModifierKind::StartOfTurnEffect { resume, .. } => Some((holder, held, resume)),
+                _ => None,
+            })
+    })
+}
+
+/// R9127000: whether a held effect of `def_id` is priced by a probe at all.
+fn prices_held_effect(def_id: &str) -> bool {
+    !AI_FLAT_HELD_EFFECTS.contains(&def_id) && !AI_UNPRICED_HELD_EFFECTS.contains(&def_id)
+}
+
+/// R9127000: what one firing of `holder`'s effect `resume` gives it on sandbox `before`: the median of up to
+/// `AI_HELD_EFFECT_SAMPLES` firings, each re-entered as the engine does (`turn::run_due_entry`) with the
+/// random cursor where the last left it, one when nothing was drawn. Its holder's turn is counted first, as
+/// S+ #82 and Training Grounds #39 fire on none of the turn they were made. `None`: counter refused the
+/// first; `Some(None)`: no firing settled, or the median is 0 (a full board today is not one for the game).
+fn held_effect_probe(
+    before: &GameState,
+    holder: PlayerId,
+    resume: &Resume,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let mut start = before.clone();
+    start.players[holder].turns_started += 1;
+    if alternate_turns(&start.players[holder], resume).is_some_and(|since| since.rem_euclid(2) == 0) {
+        start.players[holder].turns_started += 1;
+    }
+    let mut gains: Vec<f64> = Vec::new();
+    for sample in 0..AI_HELD_EFFECT_SAMPLES {
+        let fired = settled_raw(&start, counter, true, |sink| {
+            run_resume(
+                sink,
+                resume,
+                ResumeOptions {
+                    controller: Some(holder),
+                    mark: Some(HookKind::Delayed),
+                    ..ResumeOptions::default()
+                },
+            );
+        });
+        let Some(fired) = fired else {
+            if sample == 0 {
+                return None;
+            }
+            break;
+        };
+        // A panic leaves no cursor to go on from.
+        let Some(after) = fired else {
+            break;
+        };
+        if after.pending.is_none() && after.result.is_none() {
+            gains.push(gain_over(&after, &start, holder));
+        }
+        if after.rng_cursor == start.rng_cursor {
+            break;
+        }
+        start.rng_cursor = after.rng_cursor;
+    }
+    Some(median(gains).filter(|price| *price != 0.0))
+}
+
+/// The middle of `values`, or the mean of the middle two; `None` for none.
+fn median(mut values: Vec<f64>) -> Option<f64> {
+    values.sort_by(f64::total_cmp);
+    let upper = *values.get(values.len() / 2)?;
+    let lower = values[(values.len() - 1) / 2];
+    Some(f64::midpoint(lower, upper))
+}
+
+/// R9127000: the held-effect prices a decision of `seat`'s passes (`Prices`), probed on `world` (R185): each
+/// distinct effect either player holds, then what each castable `AI_HELD_EFFECT_CARDS` card of the seat's
+/// hand would start, cast first by its first legal play, unless its face's effect is held already. Never the
+/// enemy's hand. Within `AI_HELD_EFFECT_PROBE_NODES`; with nothing to probe, no node.
+pub fn held_effect_prices(
+    world: &GameState,
+    seat: PlayerId,
+    counter: &dyn NodeCounter,
+) -> Vec<HeldEffectPrice> {
+    if AI_EVAL.start_of_turn_effect == 0.0
+        || AI_EVAL.stay_turn_share == 0.0
+        || world.pending.is_some()
+        || world.result.is_some()
+    {
+        return Vec::new();
+    }
+    let mut held: Vec<(PlayerId, &Resume)> = Vec::new();
+    for (holder, _, resume) in held_effects_of(world, seat) {
+        let seen = held
+            .iter()
+            .any(|(of, kept)| held_effect_price(*of, kept, 0.0).is_for(holder, resume));
+        if prices_held_effect(&resume.def_id) && !seen {
+            held.push((holder, resume));
+        }
+    }
+    let mut starters: Vec<&CardInstance> = Vec::new();
+    for card in &world.players[seat].hand {
+        let same_face = |def_id: &str, radiant: bool| card.def_id == def_id && card.radiant == radiant;
+        if AI_HELD_EFFECT_CARDS.contains(&card.def_id.as_str())
+            && !starters.iter().any(|kept| same_face(&kept.def_id, kept.radiant))
+            && !held
+                .iter()
+                .any(|(of, resume)| *of == seat && same_face(&resume.def_id, resume.radiant))
+        {
+            starters.push(card);
+        }
+    }
+    let legal = if starters.is_empty() {
+        Vec::new()
+    } else {
+        legal_actions(world, seat)
+    };
+    let plays: Vec<&ActionBody> = starters
+        .iter()
+        .filter_map(|card| {
+            legal.iter().find(|action| {
+                matches!(
+                    action,
+                    ActionBody::Play { instance_id, face_down: None, .. } if *instance_id == card.id
+                )
+            })
+        })
+        .collect();
+    if held.is_empty() && plays.is_empty() {
+        return Vec::new();
+    }
+    let sandbox = sandbox_copy(world);
+    let probes = create_sub_counter(counter, AI_HELD_EFFECT_PROBE_NODES);
+    let mut priced: Vec<HeldEffectPrice> = Vec::new();
+    for (holder, resume) in held {
+        match held_effect_probe(&sandbox, holder, resume, &probes) {
+            None => return priced,
+            Some(None) => {}
+            Some(Some(price)) => priced.push(held_effect_price(holder, resume, price)),
+        }
+    }
+    for play in plays {
+        let Some(cast) = play_probe(&sandbox, seat, play, &probes) else {
+            return priced;
+        };
+        let Some(cast) = cast else {
+            continue;
+        };
+        for (holder, started, resume) in held_effects_of(&cast, seat) {
+            let known = sandbox.players[holder]
+                .mods
+                .iter()
+                .any(|old| old.id == started.id)
+                || priced.iter().any(|entry| entry.is_for(holder, resume));
+            if known || !prices_held_effect(&resume.def_id) {
+                continue;
+            }
+            match held_effect_probe(&cast, holder, resume, &probes) {
+                None => return priced,
+                Some(None) => {}
+                Some(Some(price)) => priced.push(held_effect_price(holder, resume, price)),
+            }
+        }
+    }
+    priced
+}
+
+fn held_effect_price(holder: PlayerId, resume: &Resume, price: f64) -> HeldEffectPrice {
+    HeldEffectPrice {
+        holder,
+        def_id: resume.def_id.clone(),
+        radiant: resume.radiant,
+        hook: resume.hook.clone(),
+        step: resume.step.clone(),
+        price,
+    }
 }
 
 /// R7391000: the Field Spells with a turn hook that a card in `seat`'s hand names in its `refs`, each once.
