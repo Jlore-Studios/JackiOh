@@ -2781,5 +2781,18 @@
   {"version":"v0.9.4","commit":"3c6a5f67ea9ea282db133392f3ba45787b0614d6","pr":8933,"title":"a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account","kind":"app"},
   {"version":"v0.9.4","commit":"64a74e8fe73babba35123a30eb4c84c77315049a","pr":8926,"title":"bot: build pass 1 for #8903","kind":"app"},
   {"version":"v0.9.4","commit":"e93f10daef156cc200e493599800a1a66fdc685b","pr":8939,"title":"bot: build pass 1 for #8923","kind":"app"},
-  {"version":"v0.9.4","commit":"f14e0226993c62b25259cd8d0ecab5a5d9e5f912","pr":8943,"title":"bot: build pass 1 for #8725","kind":"ai"}
+  {"version":"v0.9.4","commit":"f14e0226993c62b25259cd8d0ecab5a5d9e5f912","pr":8943,"title":"bot: build pass 1 for #8725","kind":"ai"},
+  {"version":"v0.9.4","commit":"93b0efd0dca525447c19cd5f03760e2092c17a21","pr":9037,"title":"bot: build pass 1 for #9019","kind":"ai"},
+  {"version":"v0.9.4","commit":"cc7dc698af995526b03b475459049dfeb505204b","pr":9002,"title":"bot: build pass 1 for #8982","kind":"app"},
+  {"version":"v0.9.4","commit":"0e1a94973095e432d16ba6bd7b93626976918380","pr":9049,"title":"patches ship: v0.9.4k, v0.9.4l, v0.9.4m","kind":"app"},
+  {"version":"v0.9.4","commit":"370fb16b41d18c9cd3f2484dbf1dc18be8f70c9a","pr":9039,"title":"bot: build pass 1 for #9020","kind":"ai"},
+  {"version":"v0.9.4","commit":"1fe3fa2cdd152e5c2aec44c1d1fb6624f64bddaa","pr":9043,"title":"bot: build pass 1 for #9027","kind":"internal"},
+  {"version":"v0.9.4","commit":"8a6fabb33515843916e88fd183042349e910ac70","pr":9053,"title":"bot: build pass 1 for #8998","kind":"app"},
+  {"version":"v0.9.4","commit":"92f7dd07ef55c35526e5e235dface83c7dc62f86","pr":9041,"title":"the AI deals itself again the last seven cards banned for a crash that is already fixed","kind":"ai"},
+  {"version":"v0.9.4","commit":"00d2bf45e447cf98e2fd23dc06ffb0c6089e877d","pr":9060,"title":"bot: build pass 1 for #9032","kind":"app"},
+  {"version":"v0.9.4","commit":"c9d77692cad455e07d66b79481c573f35427b3fb","pr":9061,"title":"patches ship: v0.9.4n","kind":"app"},
+  {"version":"v0.9.4","commit":"b352f2b2b33549ba4d15963bb9a0406493496cab","pr":9044,"title":"the AI reads attack ramps and rank fights as the forecast does, and the super run's standing findings are fixed at their causes","kind":"ai"},
+  {"version":"v0.9.4","commit":"bb2a37bfde3d023bc7820c4a4d8aee9fa1450c8c","pr":9071,"title":"bot: build pass 1 for #9062","kind":"internal"},
+  {"version":"v0.9.4","commit":"306a046408cda4d7233de169744114bf89ed55ef","pr":9074,"title":"bot: build pass 1 for #9057","kind":"app"},
+  {"version":"v0.9.4","commit":"83916bc775135ab32cd5e884e3e16ced24f9e968","pr":9076,"title":"bot: build pass 1 for #9064","kind":"internal"}
 ]

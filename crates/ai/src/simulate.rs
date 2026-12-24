@@ -1458,6 +1458,11 @@ pub fn lane_free_signature(state: &GameState, seat: PlayerId) -> String {
     SignatureParts::of(&AuraTable::with_units(state), seat).lane_free()
 }
 
+/// `lane_free_signature` as the beam compares it, with the cards made since the root (R9090000).
+pub fn lane_free_since(state: &GameState, seat: PlayerId, prices: &Prices) -> String {
+    SignatureParts::since(&AuraTable::with_units(state), seat, prices).lane_free()
+}
+
 /// R5344001: each zone of `player`'s two rows by lane: its card's id, `-` open, `x` closed (a GIGA's
 /// covered zone, a Locked or reserved one).
 fn side_zones(state: &GameState, player: PlayerId) -> String {
@@ -1529,6 +1534,18 @@ impl SignatureParts {
                 .collect(),
             tail: tail_parts(state, seat),
         }
+    }
+
+    /// `of`, plus the cards made since a decision's root in its seat's library, which `material` prices
+    /// (R9090000); said only while there are any.
+    pub(crate) fn since(auras: &AuraTable<'_>, seat: PlayerId, prices: &Prices) -> Self {
+        let mut parts = Self::of(auras, seat);
+        let created = prices
+            .created_since
+            .as_ref()
+            .and_then(|root| root.signature(auras.state()));
+        parts.tail.extend(created.map(|cards| format!("+{cards}")));
+        parts
     }
 
     /// `search_signature`.
@@ -1858,7 +1875,8 @@ mod tests {
 
     const PROBED: &str =
         "unsigned: #8786's probe of 1,794 cards' plays from one board saw no choice merge on it";
-    const LIBRARY: &str = "the owner's record of a library card (R311), and a library signs its size alone";
+    const LIBRARY: &str = "the owner's record of a library card (R311): a library signs its size, and the \
+                           beam the recorded face of each card made since the root (R9090000)";
     const CLEARED: &str = "R1845000: `forget_hidden_nerfs` clears it on every card before the search";
     const DEALT: &str = "fixed as the game is dealt, so alike in every position compared";
 

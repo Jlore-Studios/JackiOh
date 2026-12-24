@@ -1063,7 +1063,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
 `matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
-purge's thirteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`,
+purge's fourteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`, `puzzles.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
 email's `message` field holds the error. A reaper pass in which any match would not reap counts as failed,
@@ -1124,7 +1124,7 @@ it is its `matches` row (unranked, its catalog version frozen, R3727005), its `m
 of rules when the whole log's fold refuses a row, `daily.checkpoint.resumed`, R8433000), and a `daily_games` row holding its clock
 (`jackioh_shared::host::daily::DailyClock`: who holds the move and until when) and a board summary for the
 list. Each request loads and folds the game (`daily::games::load`, as a rebuild folds), and an action is
-reduced, appended and the clock stored in one transaction, the next `seq` the log's own key, so of two
+reduced and then appended, with the clock and the checkpoint after it, in one transaction (R8852000), the next `seq` the log's own key, so of two
 requests at once one lands and the other is `stale`. It never has a match actor: `Registry::rebuild` refuses
 a daily id, `app.live_matches()` and both stores' `matches_live` and `matches_past_ceiling` leave daily games
 out of a restart's recovery and the reaper's ceiling,
@@ -1147,6 +1147,12 @@ R3727004's cap is read once before the choice is frozen, for a quick `daily_full
 transaction that writes the challenge, the seek or the game, under the account's daily lock
 (`Tx::daily_lock_account`: a transaction-level advisory lock in Postgres; the fake runs one transaction at a
 time), so of requests at once only those that fit are written (#3842).
+
+**What a request costs.** A read is one transaction for the game and what the answer shows beside it
+(`daily::games::read_stored`: the opponent's profile, the caller's other games), and an action one more
+(`daily::games::write`). What either tells (the feed's rows, the read marks, both players' social frames) is
+queued for one task behind the answer, in order (`daily::told`, `DAILY_TOLD_QUEUE` deep, R8852000); the shutdown
+drain waits for it. `tests/store/round_trips.rs` pins the round trips.
 
 **Telling a player.** What to send is `jackioh_shared::notify::decide_notify`'s (a game newly waiting, and
 once `DAILY_REMINDER_HOURS` before a deadline; an email at most every `DAILY_EMAIL_MIN_GAP_HOURS`, and none
@@ -1177,8 +1183,8 @@ replaces its recipient's unread row of the same kind, actor and subject (`Tx::no
 account keeps its newest `NOTIFICATIONS_KEEP`, and the sweep deletes rows older than `NOTIFICATIONS_KEEP_DAYS`
 (`notifications_purge`). R4233000 (issue #4233): a row counts as seen once its owner opens or answers what it is
 about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read, and the
-accepted `dailyAnswered` row whose payload `matchId` is the game (R5638000), inside the
-read's own transaction (`Tx::notifications_mark_game`, in `daily::games::game_json` and `expired_json`); accepting or declining a daily challenge or a
+accepted `dailyAnswered` row whose payload `matchId` is the game (R5638000), behind the
+answer (`Tx::notifications_mark_game`, in `daily::told`); accepting or declining a daily challenge or a
 friend request, entering a lobby and a friend's read of a shared replay each mark that subject's row read after
 their own commit (`notifications::mark_subject`, which pushes the owner's social frame when it changed a row and
 logs a failure as `notifications.mark_failed` without failing the act). The sender's own `dailyEnded` row is
@@ -1451,7 +1457,9 @@ the result) and `duos_match_actions` (the log, unique by seq and by nonce); the 
 the server's alone, as a 1v1 match's are: a room's host and guest may read it (but its frozen deck
 choices), and no client role reads a co-op match or its log (no grant, no policy). The retention
 loop deletes a co-op match's log `MATCH_ACTION_RETENTION_DAYS` after the match ended, as a 1v1
-match's (`duos::purge_expired_logs`); the match row and its result stay. The loop also deletes a replay
+match's (`duos::purge_expired_logs`); the match row and its result stay. The loop also empties a puzzle
+attempt's log `PUZZLE_LOG_RETENTION_DAYS` after the attempt and keeps its row (`puzzles.logs.purge`,
+R9094000, served by migration 0130's index). The loop also deletes a replay
 share whose match's log is gone (`shares.purge`, R4390001). It also deletes a cancelled queue ticket
 enqueued more than `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago (`tickets.purge`, R4446000); queued and
 claimed tickets stay, as a queue match's mode is read from its claimed ticket (`matches_mode_of`).

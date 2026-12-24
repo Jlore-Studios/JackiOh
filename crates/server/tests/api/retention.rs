@@ -6,24 +6,28 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use jackioh_engine::wire::GameRecord;
+use jackioh_run::puzzle::Tier;
 use jackioh_server::api::retention::{
-    BotStepPurged, purge_bot_records, purge_expired, purge_shares, purge_tickets, run_purge, sweep_lobbies,
+    BotStepPurged, purge_bot_records, purge_expired, purge_puzzle_logs, purge_shares, purge_tickets,
+    run_purge, sweep_lobbies,
 };
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     CODE_ATTEMPT_RETENTION_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, IDEMPOTENCY_KEY_TTL_HOURS,
-    MATCH_ACTION_RETENTION_DAYS, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS,
+    MATCH_ACTION_RETENTION_DAYS, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS, PUZZLE_LOG_RETENTION_DAYS,
     QUEUE_TICKET_CANCELLED_KEEP_SECONDS,
 };
 use jackioh_server::db::store::{CodeAttempt, MatchActionRow, MatchRow, MatchSignalRow, ReplayShare};
 use jackioh_server::economy::idempotency::sweep_expired;
 use jackioh_server::economy::store::IdempotencyRow;
 use jackioh_server::lobby::store::Lobby;
+use jackioh_server::puzzles::{AttemptMode, AttemptRow};
 use jackioh_shared::bot_conduct::BotStanding;
 
 use crate::api::bot_arena::{Owner, bench, enqueue, set_standing};
 use crate::support::common::bot_call;
 use crate::support::deps::{call, record_logs, test_app};
+use crate::support::puzzles::{line_of, seed};
 use crate::support::store::{account, advance, fake_lock, from, to_json, uuid};
 
 const DAY_MS: i64 = 86_400_000;
@@ -119,6 +123,29 @@ async fn holds_ticket(app: &App, ticket_id: &str) -> bool {
     let held = tx.tickets_get(ticket_id).await.expect("tickets.get").is_some();
     tx.commit().await.expect("commit");
     held
+}
+
+/// One stored solve, made at `at`, of a seeded puzzle by a new account.
+async fn attempt_made(app: &std::sync::Arc<App>, n: u32, id: &str, at: i64) -> AttemptRow {
+    let who = account(app, n, "Solver").await;
+    let row = seed(app, id, Tier::Easy, 950.0).await;
+    let attempt = AttemptRow {
+        id: uuid(n),
+        profile_id: who.id,
+        puzzle_id: id.to_string(),
+        mode: AttemptMode::Infinite,
+        rated: true,
+        solved: true,
+        counted: true,
+        solution_seen: false,
+        log: line_of(&row.puzzle),
+        client_ms: 5_000,
+        at,
+        rush_run: None,
+    };
+    assert!(!attempt.log.is_empty());
+    fake_lock(app).await.tables.puzzles.attempts.push(attempt.clone());
+    attempt
 }
 
 mod the_retention_purge {
@@ -530,6 +557,43 @@ mod the_retention_purge {
         let purged = logs.named("bots.purged");
         assert_eq!(purged.len(), 1);
         assert_eq!(purged[0].data["data"], json!({ "conduct": 0, "hours": 1, "tickets": 1, "addresses": 1 }));
+    }
+
+    /// R9094000: the puzzle step empties the log of an attempt past `PUZZLE_LOG_RETENTION_DAYS`, keeps the
+    /// rest of its row, and keeps the log of one inside it.
+    #[tokio::test(start_paused = true)]
+    async fn r9094000_the_puzzle_step_empties_a_log_past_its_window_and_keeps_one_inside_it() {
+        let app = test_app().await;
+        let window = PUZZLE_LOG_RETENTION_DAYS * DAY_MS;
+        let mut old = attempt_made(&app, 63, "puzzle-old", now_ms() - window - MINUTE_MS).await;
+        let kept = attempt_made(&app, 64, "puzzle-kept", now_ms() - window + MINUTE_MS).await;
+
+        assert_eq!(purge_puzzle_logs(&app).await.expect("the puzzle step"), 1);
+        old.log.clear();
+        assert_eq!(fake_lock(&app).await.tables.puzzles.attempts, [old, kept]);
+        assert_eq!(purge_puzzle_logs(&app).await.expect("the puzzle step"), 0);
+    }
+
+    /// R9094000: the hourly loop runs the puzzle step and logs what it took.
+    #[tokio::test(start_paused = true)]
+    async fn r9094000_the_purge_loop_runs_the_puzzle_step_and_logs_what_it_took() {
+        let logs = record_logs();
+        let app = test_app().await;
+        attempt_made(&app, 65, "puzzle-old", now_ms() - (PUZZLE_LOG_RETENTION_DAYS + 1) * DAY_MS).await;
+
+        let purge = tokio::spawn(run_purge(app.clone()));
+        for _ in 0..500 {
+            if !logs.named("puzzles.logs.purged").is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        purge.abort();
+
+        let purged = logs.named("puzzles.logs.purged");
+        assert_eq!(purged.len(), 1);
+        assert_eq!(purged[0].data["data"], json!({ "attempts": 1 }));
+        assert!(fake_lock(&app).await.tables.puzzles.attempts[0].log.is_empty());
     }
 
     /// R4446000: the hourly loop runs the ticket step and logs what it took.
