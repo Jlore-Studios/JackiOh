@@ -40843,7 +40843,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T16:48:36Z",
       "issue": 9116,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "caab684f3ebc979b0f5c386c386c68679a6010dd",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
