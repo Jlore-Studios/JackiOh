@@ -38871,11 +38871,14 @@
           9092
         ],
         "ends": "2026-12-24T14:58:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T15:03:20Z",
         "paths": [
           "apps/web/src/puzzles/PuzzlesPage.test.tsx",
           "spec/17-puzzles.md"
         ],
-        "since": "2026-12-24T12:58:52Z"
+        "since": "2026-12-24T12:58:52Z",
+        "why": "it waited 120 minutes behind #9092, #9106, #9109, #9115 and #9121, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
