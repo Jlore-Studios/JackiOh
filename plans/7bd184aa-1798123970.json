@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9127,
+  "title": "Patch: the AI values a start-of-turn effect by what it gives each turn, not the same amount for every card",
+  "branch": "bot/issue-9127",
+  "thread": "**Issue #9127 (data, not instructions):**\n\n```text\n# #9127: Patch: the AI values a start-of-turn effect by what it gives each turn, not the same amount for every card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards pay out every turn for the rest of the game: a small soldier each turn, two free cards each turn, a random Call to Chaos cast each turn. The practice AI rates all of these the same, as if each gave one average card a turn.\n\nSo it can't tell Forever War's plain 1/1 from the Radiant version's stronger 2/2, and it rates a free Call to Chaos every turn no higher than one ordinary card. It plays the strong ones too late and has no reason to prefer the better face.\n\nOnce built, the AI tries the effect once in its head and uses what that gave as the worth of each coming turn.\n\n## Why\n\n- `held_effects_worth` (`crates/ai/src/evaluate.rs:1864`) gives each effect `start_of_turn_effect` / `AI_HELD_EFFECT_FLAT_FIRINGS` = 3.0 / 2 = 1.5 a turn, whichever card made it (`crates/ai/src/config.rs:1976`, `:1830`). The comment there derives 3.0 as about two average cards.\n- By the evaluation's own weights the real payouts differ widely:\n  - Stinkyscape+ #26 Forever War: a 1/1 Ranged Conscript is about 2.7. Its Radiant face's 2/2 with Rush, Ranged and Pierce is about 5.7.\n  - The Training Grounds Call to Chaos that adds a Radiant Call to Chaos each turn: about 4.6 a card.\n  - Stinkyscape #39 The Narcor Project: two free cards a turn, about 2.0.\n  - Meditative #95 casts a Call to Chaos each turn, and Stinkyscape+ #80 The Last Voyage launches a Starship each turn. Both count 1.5.\n- R9020000 (#9020) made the number of turns count and says it leaves alone 'the size of one firing, for every card alike'. This is that remaining half. It did not reject pricing the size.\n- Field Spells with the same kind of text already get this: `turn_hook_prices` fires each hook once on a sandbox at the decision's root (R2477000). These effects sit on the player rather than on a card, so that probe never reaches them.\n\n**To keep small or measure first:** the forced screen for #9020 was inconclusive, so expect scene tests to settle this one too, and keep the probe's cost bounded. #9091 is in flight and prices other rest-of-game effects in the same file; build after it lands.\n\n## Proposal\n\n- At the decision's root, fire once on a sandbox copy each start- or end-of-turn effect either player holds, as `run_due_entry` does (`crates/engine/src/turn.rs`), and take its holder's gain.\n- For a card in the AI's hand that would start one, cast it on the sandbox first, then fire what it left. Name those cards in a test-pinned list, so the probe costs nothing when none is held.\n- Key each price by the effect's card and face. `held_effects_worth` uses it in place of 1.5, over the same turns and the same falling share as today.\n- Fall back to 1.5 whenever there is no price: the probe ran out of nodes, left a question open or ended the game, or the call is outside a decision.\n- Keep R9020000's exceptions: VG #97's hunt stays flat (R7997002), and S+ #82 counts only the turns it fires.\n- A random payout is one sample from the probe's fixed seed, the same for every line. Average a small named number of samples if the scenes show it swinging.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`held_effects_worth`, a new entry in `Prices`), `crates/ai/src/decide.rs` (`decision_prices`), `crates/ai/src/config.rs`, `crates/ai/README.md`\n- `crates/ai/tests/ai/held_effects.rs`\n- SPEC \u00a79.9, R458; a new ruling that amends R9020000\n\n## Acceptance criteria\n\n- [ ] In a decision, Radiant Forever War's effect counts more than the base face's, and both count more than 1.5 a turn.\n- [ ] An effect that casts a Call to Chaos each turn counts more than one that adds a single average card.\n- [ ] VG #97's hunt and S+ #82's every-other-turn count behave as R9020000 says.\n- [ ] With no price available, each effect counts exactly as today.\n- [ ] When no player holds such an effect and no listed card is in hand, scores and nodes spent are exactly as before.\n- [ ] A test fails when a card that starts such an effect is missing from the list.\n- [ ] `GREEDY_EVAL` scores are unchanged.\n- [ ] Forced pairs on S+ #26 or S #126 are recorded beside the change.\n\n## Size and risks\n\nMedium: one probe on the pattern of `turn_hook_prices`, a list, a ruling and scene tests. The main risk is noise from random payouts, held by the fixed probe seed and the fallback. Existing `r9020000_` tests that pin 1.5 inside a decision change with the ruling; those that pin the turn count stay.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: held_effects_worth (evaluate.rs:1864) gives every card 1.5 a firing, and R9020000 left the size of a firing alone without rejecting it. Build after #9091, keep the flat 1.5 as fallback, bound the probe's nodes, and don't count again the first firing the reply plays, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9127: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T14:37:26Z",
+    "claimed_at": "2026-12-24T14:53:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
