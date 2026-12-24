@@ -1,4 +1,4 @@
-//! C+ #49 Jay Fungus (SPEC §8.7 row 49, §6.2, §2.3, R60, R177, R386, R3551000, R7619000).
+//! C+ #49 Jay Fungus (R8853000; SPEC §8.7 row 49, §6.2, §2.3, R60, R177, R386, R3551000, R7619000).
 //! `costMod` −discount on a random hand card it can make cheaper: cost above 0 and not X (R65); none,
 //! nothing; floors at 0 (§2.3). "End of turn" is its controller's (§6.2). The pick and R129's empty-choice
 //! rule are `discount_random_in_hand`'s. Issue #7619 took its Poisonous clause off (R3551000 withdrawn);

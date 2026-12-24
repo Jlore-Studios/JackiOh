@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #186 Identity Theft (R4577000, R4592000, R4592002, R7239000).
+//! SPEC §8.13 IA #186 Identity Theft (R8853000, R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::{draw, shuffle_into};
 use jackioh_engine::prelude::*;

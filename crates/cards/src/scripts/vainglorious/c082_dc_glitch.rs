@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #82 DC Glitch (R456, R1438, R5865305, R5865306, R5865934, R7053001, R8907000).
+//! SPEC §8.16 VG #82 DC Glitch (R8853000, R456, R1438, R5865305, R5865306, R5865934, R7053001, R8907000).
 //! `Rng::lucky_outcome` over `ban`, `nothing`, `immune` (R5865306), Lucky `lucky_on` plus 3 Embiggened
 //! (R1438, R5865934): `lose_game` or `make_hero_immune` (R5865305); the base face then ends the turn.
 

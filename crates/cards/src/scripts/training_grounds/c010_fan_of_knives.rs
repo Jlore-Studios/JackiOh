@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #10 Fan of Knives (R1420, R2194000; §4.4, §6.1, §6.2, R51, R59, R346).
+//! SPEC §8.11 TG #10 Fan of Knives (R8853001, R1420, R2194000; §4.4, §6.1, §6.2, R51, R59, R346).
 //! `damage_all` before one state check (R51, R59), then `draw`. Pierce stated by effect (R346); Spell Damage
 //! raises hit (§4.4 step 0). Radiant prints Echo 1 (`StaticFlags.echo`), so it resolves twice.
 

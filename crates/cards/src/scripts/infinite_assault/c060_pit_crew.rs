@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #60 Pit Crew (R4577000).
+//! SPEC §8.13 IA #60 Pit Crew (R8853000, R4577000).
 //! Core #35's `costDiscount` narrowed to Units, spent on the next Unit its controller plays this turn
 //! (`oncePerTurn`, expiry `thisTurn`, §2.2); a Spell neither uses nor spends it.
 

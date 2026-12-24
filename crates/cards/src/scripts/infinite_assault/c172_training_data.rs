@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #172 Training Data (R4577000, R4592000, R7239000).
+//! SPEC §8.13 IA #172 Training Data (R8853000, R4577000, R4592000, R7239000).
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;

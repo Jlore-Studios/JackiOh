@@ -1,4 +1,4 @@
-//! IA #226 Escalated Privileges (SPEC §8.13 row 226, R4577000, R7239000).
+//! IA #226 Escalated Privileges (R8853000; SPEC §8.13 row 226, R4577000, R7239000).
 //! `give_from_hand`: `count` distinct random cards (R60) become the stealer's (R12), hidden per
 //! zone (R97), the hand cap burning the overflow into the stealer's graveyard (§2.4); a short hand
 //! takes what there is and draws no number for the rest (R129).

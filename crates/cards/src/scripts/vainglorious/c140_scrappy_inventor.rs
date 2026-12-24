@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #140 Scrappy Inventor (R5865100, R5865704, R380, R385, R129).
+//! SPEC §8.16 VG #140 Scrappy Inventor (R8853000, R5865100, R5865704, R380, R385, R129).
 //! Cry: one random non-token Utility-Item Field Spell or Trap (a "Utility-Item permanent"), summoned into its
 //! controller's leftmost open backrow zone as R5865704's Items are, a Trap face-down; then it is given
 //! its declared Brittle (R385), read off the summons this run made. With no zone open nothing lands (R129).

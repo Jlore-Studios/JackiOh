@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #148 Gold Miner (R5865100, R7775003, R1840005, R78, R2476000, R8686001).
+//! SPEC §8.16 VG #148 Gold Miner (R8853000, R5865100, R7775003, R1840005, R78, R2476000, R8686001).
 //! At the end of its controller's turn it remembers `mine` more Credits (R7775003), kept on it while it
 //! stays (R78); its Death gains `credits` and what it mined. From player-turn 11 (`GameState.turn` past
 //! `PAST_TURN`) it transforms into VG #149 The Kraken, its face kept, as that turn starts or as it lands.

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #72 Ringo (R5865100, R3550001, R5865218, R5236000, R5865852). It attacks 6 (Radiant 8) times
+//! SPEC §8.16 VG #72 Ringo (R8853001, R5865100, R3550001, R5865218, R5236000, R5865852). It attacks 6 (Radiant 8) times
 //! a turn, and a Unit its crit damages is Frozen. Embiggened (R65): its Cry gives Durability 1 and an Activate
 //! that Burns 5 (Radiant 10) an enemy with that much Health or less, spending it: once a stay, as R78's reset
 //! takes the Durability. `script_before_8819` keeps it for good (R767000).

@@ -1,4 +1,4 @@
-//! M #60 Eschews (SPEC §8.8 row 60, R1082, R70, R452, R2476000, R380).
+//! M #60 Eschews (R8853000; SPEC §8.8 row 60, R1082, R70, R452, R2476000, R380).
 //! `cast_random` over `{ anyTags: [Human, Book, CN, AI] }` (R1422, R1421), each definition once, never
 //! Eschews (R387); a `destroyed` trigger counts your Units' deaths in `memory.deaths` since entry (R78);
 //! `tribute_when` Tributes it at the next state check (C #88, R403). R4423000: a death is read by what the

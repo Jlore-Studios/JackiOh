@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #177 Predictive Text (R4577000, R4592000, R7239000).
+//! SPEC §8.13 IA #177 Predictive Text (R8853000, R4577000, R4592000, R7239000).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw, for_each_card};
 use jackioh_engine::prelude::*;

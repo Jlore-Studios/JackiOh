@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #194 Diamond Hands (R5865100, R7772000, R1840005, R767000).
+//! SPEC §8.16 VG #194 Diamond Hands (R8853000, R5865100, R7772000, R1840005, R767000).
 //! `StaticFlags.holds_at_half` (R7772000): the first hit that would take each of its controller's Units below
 //! half its max Health leaves it at half, once a Unit, and gains its declared `credits`. The Radiant face's
 //! Cry draws a card.

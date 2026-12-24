@@ -1,4 +1,4 @@
-//! M #81 Deadman's Hand (SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386, R1175000,
+//! M #81 Deadman's Hand (R8853000; SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386, R1175000,
 //! R767000). Copies: per card in this player's hand in hand order, then this card on the face it was played
 //! with, a library copy (`shuffle_into { copyOf }`, R57's riders) at a random position, R80's cap turning the
 //! rest away; a copy is not generation (R387). Roll (R1144): played embiggened (`ctx.embiggened`), each

@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #113 Rerun (R4577000, R7239000).
+//! SPEC §8.13 IA #113 Rerun (R8853000, R4577000, R7239000).
 //! The last `COUNT` Spells of the controller's `played_this_game` log (R4589000), never a Rerun
 //! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with
 //! every choice random (R452); a random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.

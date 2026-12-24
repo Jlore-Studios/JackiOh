@@ -1,4 +1,4 @@
-//! C #82 Sheeople (SPEC §8.6 row 82; §2.5, §3.2, §7, R101, R386).
+//! C #82 Sheeople (R8853000; SPEC §8.6 row 82; §2.5, §3.2, §7, R101, R386).
 //! The worth is the Sheep Token's static flag, read by `playChoices.tributeValueOf` through the
 //! declared `worth`, toward a play's Tribute X only; a script's Tribute counts units (C #21
 //! Turtinator's counts it once). Tributing is a death (§6.2), so the draw happens then.

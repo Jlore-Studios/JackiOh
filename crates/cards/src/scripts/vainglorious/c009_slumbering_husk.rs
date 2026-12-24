@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #9 Slumbering Husk (R5865100, R5865200).
+//! SPEC §8.16 VG #9 Slumbering Husk (R8853000, R5865100, R5865200).
 //! A Field Spell capping each hit on its controller's Units and hero (A1) at 60% (Radiant 25%) of the
 //! target's max health, rounded down (§4.4 step 3), the declared `hitCap` (R386).
 

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #170 Gachaholics Anonymous (R5865100, R7758000, R7783004, R7768001, R384, R1438, R1440).
+//! SPEC §8.16 VG #170 Gachaholics Anonymous (R8853000, R5865100, R7758000, R7783004, R7768001, R384, R1438, R1440).
 //! Activate, once a turn (R384): a luck-based card (R7768001) with Disenchant; on a luck-based coin's heads
 //! (R1440) it also gets Lucky (R1438), Radiant 1 to 4 (R7783004).
 

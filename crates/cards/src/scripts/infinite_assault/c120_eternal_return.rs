@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #120 Eternal Return (R4577000, R7239000).
+//! SPEC §8.13 IA #120 Eternal Return (R8853000, R4577000, R7239000).
 //! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id
 //! (R4589002), is shuffled in with `shuffleInto`'s `costMod` of `discount`, a fresh copy on the
 //! face played (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is

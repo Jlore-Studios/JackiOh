@@ -1,4 +1,4 @@
-//! IA #217 Echo-1, First Hallucination (SPEC §8.13 row 217, R4577000, R4586000, R2657001, R4586007, R4594000, R57, §10.3).
+//! IA #217 Echo-1, First Hallucination (R8853001; SPEC §8.13 row 217, R4577000, R4586000, R2657001, R4586007, R4594000, R57, §10.3).
 //! A Figment of its own revealing is an ordinary trigger that runs after the combat (§10.3): this
 //! answers its `trapFired` (one of mine, the Figment's, no refire via `again`, R2657001), and the
 //! firing names the attack it answered (`attackerId`, R4586007). The hit lands only on an

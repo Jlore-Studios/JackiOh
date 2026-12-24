@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #174 Scrape the Graveyard (R4577000, R4592000, R4592002, R7239000).
+//! SPEC §8.13 IA #174 Scrape the Graveyard (R8853000, R4577000, R4592000, R4592002, R7239000).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;

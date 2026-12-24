@@ -1,4 +1,4 @@
-//! C #27 Pestilent Slime (SPEC §8.6 row 27; R471, R689, R2521005; Plague Counters §6.3).
+//! C #27 Pestilent Slime (R8853000; SPEC §8.6 row 27; R471, R689, R2521005; Plague Counters §6.3).
 //! R471: `plague.placePlagueOn` multiplies every placement onto it by `plagueMultiplier` (read through
 //! `param`, R386), each split placement too, and each stays ONE placement. R78 clears its tokens.
 //! The Death (R2521005): each counter it held, read off the Death's snapshot (before R78's reset, R89),

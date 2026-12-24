@@ -1,4 +1,4 @@
-//! Stinkyscape #123 Gokugains (SPEC §8.10 row 123; §10.5, R1, R129, R386, R783004, R783006, R1845000,
+//! Stinkyscape #123 Gokugains (R8853000; SPEC §8.10 row 123; §10.5, R1, R129, R386, R783004, R783006, R1845000,
 //! R1845001, R1748000). Cloaked: set face-down, its Cry runs as it is revealed. `degrade_secretly { scope:
 //! the enemy's hand Units, random: 1, times }`: one random Unit of the opponent's hand that can take Nerfs
 //! (not Immutable) gets a hidden count, nothing drawn or reported, no view showing it to either seat. It

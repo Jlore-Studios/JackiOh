@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
+//! SPEC §8.16 VG #38 Miho (R8853000, R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
 //! R8513000, R8907000, R767000, §6.3, R437, R963, R1140, R5238008).
 //! Heroic, in printed order when Mighty, at the normal price but open once its holder has been Unlucky 5
 //! times (Radiant twice, the tuned `unlucky`, R5865754) with Miho in hand. Options: Reizan, Charge and Divine

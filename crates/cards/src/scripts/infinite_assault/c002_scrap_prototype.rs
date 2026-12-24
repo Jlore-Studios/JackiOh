@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #2 Scrap Prototype (R4577000).
+//! SPEC §8.13 IA #2 Scrap Prototype (R8853001, R4577000).
 //! Core #90.1's fresh copies of the face that died, riders included (R57), each with `shuffleInto`'s `buff`
 //! (R4577002): a copy of a copy is no bigger than the first. A full library refuses a copy (R80, R316).
 

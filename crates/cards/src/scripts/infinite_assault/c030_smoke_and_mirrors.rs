@@ -1,4 +1,4 @@
-//! IA #30 Smoke and Mirrors (SPEC §8.13 row 30) (R4577000, R7239000).
+//! IA #30 Smoke and Mirrors (SPEC §8.13 row 30) (R8853000, R4577000, R7239000).
 //! Plain face-down Figments on both faces (§7, `c025_1_figment::set_figments`), then the draw; with no
 //! open backrow zone a set fizzles and the draw still happens (R4586000, R61).
 

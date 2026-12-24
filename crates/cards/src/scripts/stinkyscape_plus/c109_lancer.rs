@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #109 Lancer (R1420, R3554005, R384, R386, R422, R1857003, R3543000, R5382015, R767000,
+//! SPEC §8.12 S+ #109 Lancer (R8853001, R1420, R3554005, R384, R386, R422, R1857003, R3543000, R5382015, R767000,
 //! R482). Flexible (R3543000): in the backrow it is a Unit and still activates. The Activate uses a turn
 //! (R384, R1857003). It opens a Discover of `DISCOVER_OPTIONS` enemy tiles drawn from the game's Rng as the
 //! prompt opens (R3554005), a `mode` prompt that `legal_actions`, the AI, the random policy and the timeout
