@@ -3530,6 +3530,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:astrophage-gains-only-the-stats-it-really-steals",
         crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118,
     ),
+    // R6510008: before #9117 its watch looked the dead card up, so a dead token never counted.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:the-last-meow-ends-the-game-when-its-last-token-dies",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_9117,
+    ),
 ];
 
 /// R8973000, R767000: the fragment a copy keeps its card's printed numbers from. The rule is the engine's, on

@@ -1,0 +1,16 @@
+{
+  "title": "Patch: The Last Meow ends the game when its last token dies",
+  "sources": "#9117",
+  "notes": "R6510008, R5238009: The Last Meow's death watch reads the dead card's definition id from the death, so a Weakened Shrinking Felinor that dies last and leaves no body ends the game. Games before it fold under script_before_9117 (R767000). No catalog entry changed.",
+  "player": {
+    "title": "The Last Meow ends the game when it should",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "The Last Meow now ends the game when the last Shrinking Felinor to die leaves no smaller one behind, such as after Harmony Spirit or Silence."
+    ]
+  },
+  "cards": []
+}

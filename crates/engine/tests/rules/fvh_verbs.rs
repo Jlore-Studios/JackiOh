@@ -829,8 +829,12 @@ mod r5238009_watch_deaths {
 
     const HUMAN: &str = "fvhv-human";
     const WATCH_HUMANS: &str = "fvhv-watch-human-deaths";
+    const HUMAN_TOKEN: &str = "fvhv-human-token";
+    const WATCH_NAMED: &str = "fvhv-watch-named-deaths";
     const BOLT: &str = "fvhv-bolt";
     const DIED_STEP: &str = "died";
+    /// The step's damage when it is given the dead card's definition.
+    const NAMED_DAMAGE: i32 = 3;
 
     fn cards() -> Vec<(CardDef, Script)> {
         vec![
@@ -870,6 +874,73 @@ mod r5238009_watch_deaths {
                 }),
             ),
         ]
+    }
+
+    /// The damage a watch placed with `data` deals at a Human token's death: `NAMED_DAMAGE` when its step is
+    /// given the token's definition, `WATCH_DAMAGE` when given none.
+    fn damage_at_a_token_s_death(seed: &str, data: Option<IndexMap<String, Value>>) -> i32 {
+        let mut token = unit(HUMAN_TOKEN, 523_893, 0, (1, 1), vec![Tag::Human]);
+        token.token = true;
+        let watch = Script {
+            cry: Some(hook(move |_ctx| {
+                vec![effects::delay::watch_deaths(WatchDeathsArgs {
+                    tag: Tag::Human,
+                    step: DIED_STEP.to_string(),
+                    label: "fvh death watch".to_string(),
+                    hook: None,
+                    data: data.clone(),
+                })]
+            })),
+            resume: IndexMap::from([(
+                DIED_STEP,
+                hook(|ctx| {
+                    let id = ctx.data["instanceId"].as_str().expect("the dead card's id");
+                    assert!(
+                        find_instance(ctx.state, id).is_none(),
+                        "a dead token is nowhere (R11)"
+                    );
+                    let amount = match ctx.data.get(effects::delay::DEATH_WATCH_DEF_KEY) {
+                        None => WATCH_DAMAGE,
+                        Some(named) => {
+                            assert_eq!(named, HUMAN_TOKEN);
+                            NAMED_DAMAGE
+                        }
+                    };
+                    vec![effects::damage(json_as(
+                        json!({ "to": { "of": "enemyHero" }, "amount": amount }),
+                    ))]
+                }),
+            )]),
+            ..Script::default()
+        };
+        let mut all = cards();
+        all.push((token, Script::default()));
+        all.push((spell(WATCH_NAMED, 523_894), watch));
+        install(all);
+        let mut s = board(
+            seed,
+            json!({ "hand": [WATCH_NAMED, BOLT], "field": [HUMAN_TOKEN] }),
+            json!({}),
+        );
+        let token = lane_id(&s, P1, 1);
+        s.play(WATCH_NAMED, json!({}));
+        let health = hero_health(&s, P2);
+        s.play(BOLT, pick::targets(pick::id(&token)));
+        health - hero_health(&s, P2)
+    }
+
+    #[test]
+    fn r5238009_a_watch_that_asks_is_given_the_definition_of_a_dead_token() {
+        let asked = IndexMap::from([(effects::delay::DEATH_WATCH_DEF_KEY.to_string(), Value::Null)]);
+        assert_eq!(
+            damage_at_a_token_s_death("r5238009-named", Some(asked)),
+            NAMED_DAMAGE
+        );
+    }
+
+    #[test]
+    fn r5238009_r767000_a_watch_that_does_not_ask_is_given_no_definition() {
+        assert_eq!(damage_at_a_token_s_death("r5238009-unnamed", None), WATCH_DAMAGE);
     }
 
     #[test]

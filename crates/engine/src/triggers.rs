@@ -1272,6 +1272,10 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
             "watcher".to_string(),
             Value::String(controller.as_str().to_string()),
         );
+        // R5238009: only where asked, as the queue is hashed (R767000).
+        if let Some(asked) = data.get_mut(crate::effects::delay::DEATH_WATCH_DEF_KEY) {
+            *asked = Value::String(def_id.clone());
+        }
         let entry = QueuedTrigger {
             id: entry_id,
             seq,
