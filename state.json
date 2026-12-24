@@ -38617,25 +38617,20 @@
     "what": "plan #9100 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-24T11:07:38Z",
+    "at": "2026-12-24T11:29:48Z",
     "notes": [
-      "#9092 needs a plan",
-      "#9093 needs a plan",
-      "#9094 needs a plan",
-      "#9014 is held for `claude-1` until 05:30 (it refused a call)",
-      "delivered suggest on claude-8 (run 51570568583): suggested",
-      "delivered build #9058 on claude-4 (run 51560077011): built",
-      "started review #9101 on claude-4 (run 51574099576)",
-      "started build #9094 on claude-8 (run 51574302469)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-24T11:30:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9014 held for `claude-1` until 05:30 (it refused a call); not built yet, as work ahead of them edits the same files: #9070 behind #9011, #9012, #9065, #9067 (being built now) and #9085 (`crates/cards/src/history.rs`, `crates/cards/catalog.json`), until 06:27 at most; #9091 behind #9090 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 2 more), until 07:20 at most",
-      "#9100: typed it Task",
-      "#9099: typed it Task",
-      "#9098: typed it Bug",
-      "#9097: typed it Feature",
-      "#9094: typed it Task",
-      "#9093: typed it Task",
-      "#9092: typed it Task",
-      "runner gate: started 0 of 14 waiting run(s); 14 wait for room (107 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#9014: `claude-1` can start again, so its hold is lifted",
+      "delivered review #9081 on claude-8 (run 51575400984): reviewed",
+      "delivered plan #9092 on claude-3 (run 51573105146): planned",
+      "delivered review #9075 on claude-3 (run 51572583408): approved",
+      "started review #9014 on claude-1 (run 51576516251)",
+      "started build #9093 on claude-3 (run 51576715907)",
+      "started build #9098 on claude-1 (run 51576876704)",
+      "started build #9099 on claude-8 (run 51577039001)",
+      "started plan #9100 on claude-3 (run 51577200096)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9070 behind #9011, #9012, #9065, #9067 (being built now) and #9085 (`crates/cards/src/history.rs`, `crates/cards/catalog.json`), until 06:27 at most; #9091 behind #9090 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 2 more), until 07:20 at most; #9092 behind #9014, #9067 (being built now), #9082, #9083 and #9101 (`apps/web/src/i18n/zh-CN.json`, `crates/server/src/app.rs`, `crates/server/README.md`), until 07:35 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 1 of 14 waiting run(s) (run 51557651257 on bot/issue-8984, 38 job(s)); 13 wait for room (80 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -39339,7 +39334,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T11:07:38Z",
+  "loop_tick": "2026-12-24T11:29:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
