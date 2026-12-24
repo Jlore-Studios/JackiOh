@@ -36443,6 +36443,13 @@
     "9063": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T09:07:08Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: one dependency and one static in crates/tools plus manifests and a doc row (5 files), with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
