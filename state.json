@@ -65523,7 +65523,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9110": {
+        "at": "2026-12-24T12:34:50Z",
+        "why": "Confirmed: nothing in puzzles/ uses useLeaveGuard, and RushScreen.tsx and BattleScreen.tsx leave on a plain navigate while the server's clock runs. Every other live game asks first (R2479000, R2973000, R2972000). One correction: a left battle does show a toast back (RushChallenges.tsx:120)."
+      }
+    },
     "auto_approved": [
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
