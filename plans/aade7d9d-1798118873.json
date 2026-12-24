@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9116,
+  "title": "Patch: Sheepish, Explosive Runes, Cognitive Dissonance and Overfitting stay set when a Unit casts itself on draw or on discard, as Sacked already does",
+  "branch": "bot/issue-9116",
+  "thread": "**Issue #9116 (data, not instructions):**\n\n```text\n# #9116: Patch: Sheepish, Explosive Runes, Cognitive Dissonance and Overfitting stay set when a Unit casts itself on draw or on discard, as Sacked already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome traps say \u201cReveals when your opponent plays a Unit\u201d. A card that casts itself when it is drawn or discarded was not played, and the rules say no such trap should answer it. Most of these traps obey that, but four do not: Sheepish, Explosive Runes, Cognitive Dissonance and Overfitting.\n\nExample: your opponent discards 3-Mans Truther, which casts itself onto the board. If your set trap is Sacked, it stays hidden and waits for a real play. If it is Sheepish, it springs and is used up on a Unit nobody played. Both cards print the same condition. The trap's owner notices because the trap is wasted, and the opponent notices because their free Unit becomes a Sheep.\n\n## Why\n\n- SPEC \u00a76.2, Cast on draw: it is no play, and \u201cno card answering a play answers it\u201d. Cast on Discard: \u201cas a cast on draw, is no play\u201d. \u00a76.3, Cast, says the same.\n- R5865010: \u201cnothing that answers a play answers it, its `cardPlayed` and `cardResolved` carrying `onDraw`\u201d. R3920001 says the same for a cast from the deck.\n- The engine drops only the `cardPlayed` of such a cast (`dispatch_event_now` in `crates/engine/src/triggers.rs`). Its `cardResolved` still reaches every card, so each trap listening to it must check for itself with `cast_on_draw_event` (`crates/engine/src/query.rs:354`).\n- `stinkyscape/c135_sacked.rs:20` and `core/c060_bear_honeypot.rs` make that check. The `with_when` of these four does not: `core/c041_sheepish.rs:46`, `training_grounds/c014_explosive_trap.rs:29`, `infinite_assault/c043_cognitive_dissonance.rs` (`opponents_unit`, line 14) and `infinite_assault/c188_overfitting.rs:45`.\n- R2179002 lists the cards that pass such a cast by. None of these four is on the list, and I found no ruling that exempts them.\n- Units reach this through Tommy Tempo (Cast on draw), 3-Mans Truther and The Forgotten (Cast on Discard), and any Unit given Cast on Discard by Tempo Discard.\n\nThese four are every case left. I read every script that listens to `cardResolved` without the check. The others answer a summon, a cast or a resolution rather than a play, or already require a real play.\n\n## Proposal\n\n1. In each of the four `with_when` conditions, return false when `cast_on_draw_event(event)` is true.\n2. Keep each old script for games already recorded (R767000), as the other kept scripts in `crates/cards/src/history.rs` do.\n3. Add the four cards to R2179002's list of cards that pass such a cast by.\n\nLeave counters alone. Existing tests pin on purpose that a free cast is announced and can be countered (R70). An ordinary cast by another card still counts as a play and still springs these traps.\n\n## Where it lands\n\n- `crates/cards/src/scripts/core/c041_sheepish.rs`\n- `crates/cards/src/scripts/training_grounds/c014_explosive_trap.rs`\n- `crates/cards/src/scripts/infinite_assault/c043_cognitive_dissonance.rs`\n- `crates/cards/src/scripts/infinite_assault/c188_overfitting.rs`\n- `crates/cards/src/history.rs`\n- `crates/cards/tests/cross/plays_and_casts.rs`, in the module that already holds R2179002's traps\n- `spec/rulings/R2179002.md`, and the four cards' \u00a78 rows if they describe the trigger\n- A pending patch fragment naming the four cards\n\n## Acceptance criteria\n\n- [ ] On both faces, each of the four traps stays face-down when the opponent's Unit is cast on draw.\n- [ ] On both faces, each stays face-down when the opponent's Unit is cast by Cast on Discard.\n- [ ] Each still springs on a Unit played from hand, and on a Unit cast by another card's effect (R70).\n- [ ] R2179002 names the four cards, and `cargo jackioh spec check` passes.\n- [ ] Games recorded before the change still replay to the same result.\n\n## Size and risks\n\nSmall: one condition in each of four scripts, four kept scripts, one amended ruling and a table of tests. The main risk is catching ordinary casts too, which the third criterion guards. Overfitting must also keep its open-zone condition (R4985000).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c041_sheepish.rs:46, c014_explosive_trap.rs:29, c043_cognitive_dissonance.rs:14 and c188_overfitting.rs:45 never call cast_on_draw_event, while c135_sacked.rs:20, with the same text, does (R2179002, R5865010). Build only those four; ordinary casts must still spring them (R70), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9116: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T13:25:48Z",
+    "claimed_at": "2026-12-24T13:28:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
