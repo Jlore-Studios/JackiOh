@@ -64708,7 +64708,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9097": {
+        "at": "2026-12-24T11:16:29Z",
+        "why": "Confirmed: chat Join only calls navigate (ChatPanel.tsx:357), and FriendsButton keeps the open chat in its own state inside a shell that stays mounted. Also cover the Daily tab's 'Build a deck first' (DailyFields.tsx:262, drawn at ChallengeDialog.tsx:225), which the issue misses."
+      }
+    },
     "auto_approved": [
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
