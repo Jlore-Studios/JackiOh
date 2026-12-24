@@ -37855,6 +37855,8 @@
       }
     },
     "9084": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T08:44:03Z",
@@ -37868,8 +37870,11 @@
         "trail": "er/work/_temp/work/item-9030/crates/server/tests/store && grep -n \\\"seed_cosmetics\\\\|^mod \\\\|^ mod \\\\|both_stores!\\\\|FOIL_COSMETIC\\\\|fn cosmetic(\\\\|fn r3212000\\\\|async fn r3\u2026\n- Bash: {\"command\": \"sed -n 440,560p contract.rs; sed -n 185,215p contract.rs; grep -n \\\"fn pending_profiles\\\\|fn economy_of\\\\|fn no_economy\\\\|fn cosmetic(\\\\|fn now(\\\\|playable_ids\\\\|cosmetics\\\" contract.rs \u2026\n- Bash: {\"command\": \"sed -n 10105,10230p contract.rs; sed -n 11755,11800p contract.rs; sed -n 625,650p contract.rs; sed -n 395,410p contract.rs; grep -n \\\"public.cosmetics\\\" -r . | head; grep -n \\\"TRUNCATE\\\"\u2026\n- said: Adding the two contract cases (with 100 more fixture cosmetics for the large batch):\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9030 && cat > /tmp/edit_contract.py <<'EOF'\\np='crates/server/tests/store/contract.rs'\\ns=open(p).read()\\ndef sub(old,new,count=1):\\n global s\\n asse\u2026\n- said: The fake store passes; the Postgres variants skipped there, so now the real Postgres suite.\n- Bash: {\"command\": \"cat crates/server/tests/db/run.sh; docker ps 2>&1 | head -3\"}\n- said: While the Postgres suite runs, I'll work out how to time one fill against real Postgres.\n- Bash: {\"command\": \"(KEEP_DB=1 sh crates/server/tests/db/run.sh > /tmp/dbrun.log 2>&1; echo \\\"exit $?\\\" >> /tmp/dbrun.log) \", \"description\": \"Run the Postgres store suite, keeping the database\", \"timeout\": \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9030/crates/server && grep -n \\\"pub async fn test_app_with\\\" -A90 tests/support/deps.rs | head -140; grep -n \\\"Db::Pg\\\\|pub enum Db\\\\|pub async fn co\u2026\n- Bash: {\"command\": \"grep -n \\\"test_app_with\\\\b\\\" -r tests/support/*.rs | head -5; grep -n \\\"fn test_app_with\\\" -B5 -A80 tests/support/deps.rs tests/support/store.rs 2>/dev/null | head -130; grep -n \\\"seed.c\u2026\n- Bash: {\"command\": \"cat tests/support/test_app.rs | sed -n 20,200p; sed -n 1790,1825p src/db/store.rs; grep -n \\\"pub fn create_postgres_store\\\" -B3 -A8 src/db/pg.rs\"}\n- Bash: {\"command\": \"sleep 240; tail -15 /tmp/dbrun.log\", \"description\": \"Wait for the Postgres suite\", \"timeout\": 300000}\n- Bash: {\"command\": \"grep -E \\\"test result|large_batch|batch_clear|FAIL|panicked\\\" /tmp/dbrun.log\"}\n- said: All three Postgres shards pass (337 + 336 + 336), both new cases included. Now I'll set up a fresh database to time one fill, using a throwaway test that I'll remove afterwards.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9030 && C=jackioh-pg-store-test; U=postgres://postgres:postgres@127.0.0.1:55433/timing; docker exec $C psql -U postgres -q -c 'create database timing\u2026\n- Bash: {\"command\": \"cp crates/server/tests/api/dev.rs /tmp/dev_test.keep && cp crates/server/src/api/dev.rs /tmp/dev_src.keep && cp crates/server/src/economy/store.rs /tmp/store.keep && cat >> crates/server\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server --no-run 2>&1 | grep -E \\\"^error|Finished|Executable\\\" -A10 | head -30\", \"description\": \"Build the timing harness with the change\", \"timeout\": \u2026\n- Bash: {\"command\": \"cd crates/server && cp $CARGO_TARGET_DIR/debug/deps/server-e10ce1168fbf8f87 /tmp/server-new-timing && for n in 1 2; do TIMING_DB=postgres://postgres:postgres@127.0.0.1:55433/timing TIMIN\u2026\n- said: With the change, one fill on real Postgres takes 2.0 s (1,208 cards and 51,367 cosmetics), and a clear 1.2 s. Now the same harness against the base sources.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9030 && git show 5acd611dc:crates/server/src/api/dev.rs > crates/server/src/api/dev.rs && git show 5acd611dc:crates/server/src/economy/store.rs > cra\u2026\n- Bash: {\"command\": \"cp /tmp/dev_test.keep /home/runner/work/_temp/work/item-9030/crates/server/tests/api/dev.rs; docker rm -f jackioh-pg-store-test >/dev/null; cd /home/runner/work/_temp/work/item-9030/crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9030 && python3 -I - <<'EOF'\\np='crates/server/tests/api/dev.rs'\\ns=open(p).read()\\nold=''' let cosmetics: Vec<&str> = asked\\n .iter()\\n .map(String:\u2026\n- Bash: {\"command\": \"ls patches 2>/dev/null | head; ls patches/pending 2>/dev/null | head; grep -n -i \\\"fragment\\\\|^Patch\\\\|\\\\`Patch: \\\" docs/issues-and-patches.md | head -40\"}\n- Bash: {\"command\": \"cargo test -p jackioh-server 2>&1 | grep -E \\\"test result|FAILED|panicked|^error|failed\\\" | head -40\", \"description\": \"Run the whole server test suite\", \"timeout\": 600000}\n- said: The filter cut the output off before the big binaries' results, so I'll rerun it into a log.\n- Bash: {\"command\": \"cargo test -p jackioh-server > /tmp/server-all.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"^test result|\\\\.\\\\.\\\\. FAILED|^error|^failures\\\" /tmp/server-all.log | head -30; git status --short\",\u2026\n- said: The whole server suite passes: 2,583 in the main binary with its 2 existing ignores, 1,009 in the store binary. Now the final timing and the repo checks.\n- Bash: {\"command\": \"bin=$(ls -t $CARGO_TARGET_DIR/debug/deps/server-* | grep -v '\\\\.d$' | head -1); cargo test -p jackioh-server --test server --no-run 2>&1 | grep Executable; cd crates/server; bin=$CARGO_T\u2026\n- Bash: {\"command\": \"for c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"comments check\\\"; do echo \\\"== $c\\\"; cargo run --release -q -p jackioh-tools -- $c 2>&1 | tail -5; echo \\\"exit ${PIPESTATUS[\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9030 && git diff crates/server/src\"}\n- Grep: {\"pattern\": \"\\\\.card_cosmetics\\\\b|EconomyTables\", \"path\": \"/home/runner/work/_temp/work/item-9030/crates/tools\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('## State (build pass 1, started)')\\nj=s.index('## Goal')\\nnew='''## State (build pass 1, DONE)\\n- Built the plan below as\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each\"} --> The dev fill, the cosmetics unlock and the cosmetics clear now read the account's cosmetics once, after the economy lock, and writ\u2026"
       },
       "issue": 9030,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T10:02:42Z",
         "from_run": "51548281293",
         "gates": [
           {
@@ -37994,7 +37999,11 @@
         "source": "build",
         "until": "2026-12-24T10:29:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-24T09:59:55Z",
+      "run_id": "pending:4aa7c6f2-1798106515",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17755974494,
@@ -38012,6 +38021,9 @@
         "provider": "claude-4",
         "run": "51548281293"
       },
+      "started_at": "2026-12-24T10:02:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38201,9 +38213,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T09:55:38Z",
+    "at": "2026-12-24T10:02:42Z",
     "url": "",
-    "what": "build #9059 on claude-6"
+    "what": "review #9084 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T09:32:47Z",
