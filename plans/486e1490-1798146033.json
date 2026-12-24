@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9176,
+  "title": "Patch: daily games and private 1v1 lobbies open on the deck you used last, not the first in your list",
+  "branch": "bot/issue-9176",
+  "thread": "**Issue #9176 (data, not instructions):**\n\n```text\n# #9176: Patch: daily games and private 1v1 lobbies open on the deck you used last, not the first in your list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIf you own several decks and play daily games with the third one, you have to choose it again in every daily game you start, accept or rematch. A private 1v1 lobby is worse: it always starts on the first complete deck in your list, whatever you played before, so pressing Ready without looking plays the wrong deck. The Play screen, friends' live challenges and co-op lobbies all remember your last deck. After this, daily games and private 1v1 lobbies do too, for Conquest trios as well.\n\n## Why\n\n**Daily games read a memory they never write.**\n\n- `apps/web/src/daily/DailyFields.tsx:93` and `:110` start the deck from `readChallengeChoice()`, the pick kept for friends' challenges, and `:77` takes the mode from it.\n- Nothing on the daily side saves to it. The only callers of `rememberChallengeChoice` are the live challenge toast, the inbox's live Accept, and the live branch of the challenge window (`apps/web/src/together/ChallengeDialog.tsx:151`).\n- Starting a daily game (`NewDailyDialog.tsx:111` and `:112`), accepting one (`DailyRoute.tsx:181`) and sending one from the friends list (`ChallengeDialog.tsx:142`) all skip it.\n- So a player who only plays daily games gets the first complete deck every time.\n\n**Private 1v1 lobbies ignore every memory.**\n\n- `apps/web/src/lobby/LobbyScreen.tsx:712` and `:714` start a duel on `firstDeck` and `firstTrio`, while a co-op lobby on the same line starts on the remembered deck.\n- The join card for an older room does the same at `:1000` and `:1001`.\n- The comment at `:731` says a duel's pick is not remembered. I found no ruling that decides this: R2094000 and R3730006 speak only of the co-op pick, and R1831000 made a friend's challenge start \"on the pick last used for that mode in this browser\" to save steps.\n\nThese are all the deck pickers left without a working memory. Practice's own is #9143, which this does not touch.\n\n## Proposal\n\n1. Call `rememberChallengeChoice` after a daily game is started, sent, rematched or accepted. A start or a send also keeps the mode; an accept keeps only the deck, as the live toast does.\n2. In a private 1v1 lobby with no pick sent yet, and on a classic 1v1 room's join card, start on `pickDeck` and `pickTrio` with the remembered ids. Both already fall back to the first complete deck when the remembered one is gone.\n3. Remember the pick there when it is sent, when Ready sends it, and when the join card joins.\n4. Keep the one existing storage key and its shape. Co-op and 2v2 keep their own memory.\n\n## Where it lands\n\n- `apps/web/src/daily/NewDailyDialog.tsx`, `apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/together/ChallengeDialog.tsx`\n- `apps/web/src/lobby/LobbyScreen.tsx`\n- Their existing test files\n- One ruling beside R1831000 (SPEC \u00a79.5, \u00a79.13)\n\n## Acceptance criteria\n\n- [ ] With three complete decks, starting a daily game with the third makes the next New daily game, Accept and Rematch open on the third.\n- [ ] Sending a daily challenge from the friends list is remembered the same way.\n- [ ] Accepting a daily challenge does not change the mode the next challenge opens on.\n- [ ] A private 1v1 lobby with no pick sent starts on the remembered deck, and in Conquest on the remembered trio; a pick already sent to the server still wins.\n- [ ] A classic 1v1 room's join card starts on the remembered deck and remembers the one it joins with.\n- [ ] A remembered deck that was deleted falls back to the first complete deck.\n- [ ] A refused request remembers nothing new for a daily game.\n- [ ] Co-op and 2v2 lobbies behave exactly as before.\n\n## Size and risks\n\nSmall: four source files and their tests, no server change and no new storage. The one risk is a lobby whose default changes under a player who relied on the first deck; the picker shows the chosen deck's name before Ready.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: DailyFields.tsx:93 reads the remembered pick but no daily path saves one, and LobbyScreen.tsx:712-714 starts a duel on the first deck. The 'a duel's is not' comment gives no reason and no ruling decides it. Reuse challengeChoice.ts and its key; leave co-op and 2v2 alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9176: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T20:55:11Z",
+    "claimed_at": "2026-12-24T21:01:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
