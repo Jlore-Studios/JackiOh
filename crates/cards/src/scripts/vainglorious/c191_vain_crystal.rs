@@ -289,8 +289,8 @@ pub fn script_before_balance_vg_i() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, INFUSIONS};
-    use crate::infusion::{FORTY, INFUSION, summon_crystal_at};
+    use super::{ID, INFUSIONS, script_before_9131};
+    use crate::infusion::{ALL, HALF, INFUSION, summon_crystal_at};
     use crate::testing::*;
     use jackioh_engine::effects::destroy;
 
@@ -340,12 +340,12 @@ mod tests {
 
     #[test]
     fn r8389006_the_cry_loses_no_health_and_its_death_loses_the_levels_share_rounded_down() {
-        for (mode, lost) in [("None", 0), ("40%", 9), ("80%", 19)] {
-            let mut s = infused(false, mode, 24);
-            assert_eq!(hero_of(s.state(), P1).health, 24, "{mode}: nothing lost with the Cry");
+        for (mode, lost) in [("None", 0), ("50%", 11)] {
+            let mut s = infused(false, mode, 23);
+            assert_eq!(hero_of(s.state(), P1).health, 23, "{mode}: nothing lost with the Cry");
             kill_crystal(&mut s);
             assert!(s.card(ID).zone.z() == ZoneName::Graveyard, "{mode}: it died");
-            assert_eq!(hero_of(s.state(), P1).health, 24 - lost, "{mode}");
+            assert_eq!(hero_of(s.state(), P1).health, 23 - lost, "{mode}");
             assert!(s.state().result.is_none());
         }
     }
@@ -372,14 +372,14 @@ mod tests {
             "p2": idle(),
         }));
         let health = hero_of(s.state(), P1).health;
-        run_as(&mut s, summon_crystal_at(FORTY, false), P1);
+        run_as(&mut s, summon_crystal_at(HALF, false), P1);
         kill_crystal(&mut s);
         assert_eq!(hero_of(s.state(), P1).health, health);
     }
 
     #[test]
     fn r7776003_base_each_level_takes_its_stats_armor_and_keywords() {
-        for (level, infusion) in INFUSIONS.iter().enumerate().take(3) {
+        for (level, infusion) in INFUSIONS.iter().enumerate() {
             let s = infused(false, infusion.mode, 30);
             let view = s.stats(ID);
             assert_eq!(
@@ -400,7 +400,7 @@ mod tests {
 
     #[test]
     fn r7776003_radiant_each_level_doubles_its_stats_and_armor() {
-        for infusion in INFUSIONS.iter().take(3) {
+        for infusion in INFUSIONS {
             let s = infused(true, infusion.mode, 30);
             let view = s.stats(ID);
             assert_eq!(
@@ -420,7 +420,7 @@ mod tests {
             "p2": idle(),
         }));
         let view = s.stats(ID);
-        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 8, 3));
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 8, 2));
     }
 
     fn enemy_damage(s: &Scenario) -> i32 {
@@ -445,8 +445,8 @@ mod tests {
     }
 
     #[test]
-    fn r7776004_base_40_percent_casts_both_once_a_turn() {
-        let mut s = infused(false, "40%", 30);
+    fn r7776004_base_50_percent_casts_both_once_a_turn() {
+        let mut s = infused(false, "50%", 30);
         s.end_turn();
         s.end_turn();
         s.activate(ID, json!({}));
@@ -456,7 +456,7 @@ mod tests {
 
     #[test]
     fn r7776004_radiant_casts_radiant_spells() {
-        let mut s = infused(true, "80%", 30);
+        let mut s = infused(true, "50%", 30);
         s.end_turn();
         s.end_turn();
         s.activate(ID, json!({}));
@@ -469,7 +469,7 @@ mod tests {
             "p1": { "field": [ID], "hand": [FILLER], "library": filler(4) },
             "p2": { "field": [BIG, BIG], "hand": [FILLER], "library": filler(4) },
         }));
-        s.card_mut(ID).memory.insert(INFUSION.to_string(), json!(3));
+        s.card_mut(ID).memory.insert(INFUSION.to_string(), json!(ALL));
         s.activate(ID, json!({}));
         s.activate(ID, json!({}));
         assert_eq!(enemy_damage(&s), 2 * (4 + 3));
@@ -477,8 +477,8 @@ mod tests {
     }
 
     #[test]
-    fn r7776003_radiant_80_percent_is_immune_to_spells_and_none_and_40_percent_are_not() {
-        for (mode, immune) in [("None", false), ("40%", false), ("80%", true)] {
+    fn r7776003_radiant_50_percent_is_immune_to_spells_and_none_is_not() {
+        for (mode, immune) in [("None", false), ("50%", true)] {
             let s = infused(true, mode, 30);
             let view = s.stats(ID);
             assert_eq!(view.keywords.contains(&Keyword::ImmuneToSpells), immune, "{mode}");
@@ -504,7 +504,7 @@ mod tests {
             "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER], "library": filler(4) },
             "p2": { "field": [tough, tough], "hand": [FILLER], "library": filler(4) },
         }));
-        s.card_mut(ID).memory.insert(INFUSION.to_string(), json!(3));
+        s.card_mut(ID).memory.insert(INFUSION.to_string(), json!(ALL));
         s.activate(ID, json!({}));
         s.activate(ID, json!({}));
         assert_eq!(enemy_damage(&s), 2 * (8 + 6));
@@ -512,16 +512,43 @@ mod tests {
     }
 
     #[test]
-    fn r7776003_a_crystal_summoned_at_40_percent_takes_the_level_and_loses_no_health() {
+    fn r7776003_a_crystal_summoned_at_50_percent_takes_the_level_and_loses_no_health() {
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "library": filler(4) },
             "p2": idle(),
         }));
         let health = hero_of(s.state(), P1).health;
-        run_as(&mut s, summon_crystal_at(FORTY, false), P1);
+        run_as(&mut s, summon_crystal_at(HALF, false), P1);
         let view = s.stats(ID);
-        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 10, 4));
-        assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(FORTY)));
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (6, 14, 5));
+        assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(HALF)));
         assert_eq!(hero_of(s.state(), P1).health, health);
+    }
+
+    #[test]
+    fn r9131011_the_levels_are_none_half_and_all_and_the_kept_script_has_the_old_four() {
+        fn offered(s: &Scenario) -> Vec<String> {
+            let mut modes: Vec<String> = plays_in(s.state(), P1, &s.card(ID).id)
+                .into_iter()
+                .filter_map(|action| match action {
+                    ActionBody::Play { modes, .. } => modes?.into_iter().next(),
+                    _ => None,
+                })
+                .collect();
+            modes.sort();
+            modes.dedup();
+            modes
+        }
+        for radiant in [false, true] {
+            assert_eq!(offered(&crystal(radiant, 30)), ["50%", "All", "None"]);
+        }
+        let s = infused(false, "50%", 30);
+        assert_eq!(armor_of(&s.stats(ID)), 5);
+        crate::under_kept(ID, script_before_9131(), || {
+            assert_eq!(offered(&crystal(false, 30)), ["40%", "80%", "All", "None"]);
+            let s = infused(false, "80%", 30);
+            let view = s.stats(ID);
+            assert_eq!((view.attack, view.max_health, armor_of(&view)), (6, 14, 6));
+        });
     }
 }

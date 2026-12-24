@@ -170,6 +170,7 @@ pub mod vg_hand_luck;
 pub mod vg_heroes;
 pub mod vg_hidden_card_bans;
 pub mod vg_humans_catalysts;
+pub mod vg_iv;
 pub mod vg_k;
 pub mod vg_mechanics;
 pub mod vg_minions;

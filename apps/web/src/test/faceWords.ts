@@ -9,7 +9,7 @@ import { legacyText, type TextRange, type TunedRange } from "./faceData.ts";
 import type { FaceTuning } from "../wire/generated/FaceTuning.ts";
 
 export const BERSERK_WORDS = "Berserk: at the start and end of its controller's turn it attacks its own hero";
-export const FROZEN_WORDS = "Frozen: can't attack, switch position or use its Activate; it thaws at the end of the turn it could have acted in";
+export const FROZEN_WORDS = "Frozen: can't attack, switch position, use its Activate or, as a Trap, reveal; it thaws at the end of the turn it could have acted in";
 export const FROZEN_FOREVER_WORDS = "Frozen forever: can't attack, switch position or use its Activate, and never thaws";
 export const DORMANT_WORDS = "Dormant: it can't attack or be attacked and nothing reaches it, until an effect awakens it";
 export const DORMANT_NEXT_TURN_WORDS = "Dormant: it awakens at the start of its controller's next turn; until then nothing reaches it";

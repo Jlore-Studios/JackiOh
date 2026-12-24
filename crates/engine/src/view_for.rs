@@ -573,6 +573,19 @@ fn with_marks(state: &GameState, instance_id: &str) -> Option<Vec<CardMark>> {
     if marks.is_empty() { None } else { Some(marks) }
 }
 
+/// R9131001: a backrow card's marks, Frozen among them, public to both seats even face-down. A standing Unit's
+/// is `UnitView.frozen`.
+fn with_backrow_marks(state: &GameState, card: &CardInstance) -> Option<Vec<CardMark>> {
+    let mut marks: Vec<CardMark> = marks_on(state, &card.id).into_iter().collect();
+    if card.frozen.is_some() && !is_standing_unit(state, card) {
+        marks.push(CardMark {
+            mark: crate::config::FROZEN_MARK.mark.to_string(),
+            color: crate::config::FROZEN_MARK.color.to_string(),
+        });
+    }
+    (!marks.is_empty()).then_some(marks)
+}
+
 /// R243, §10.8: an own hand card in full; a Unit is face plus hand buffs (§10.4 layers 1, 3, 4), attack at
 /// least 0; a #98 names its power (R43, R151), a card its label (R2247000).
 fn hand_card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: PlayerId) -> CardView {
@@ -1161,7 +1174,7 @@ fn backrow_view(
             cost: Some(effective_cost(state, card, Default::default())),
             plague: plague_shown,
             buried,
-            marks: with_marks(state, &card.id),
+            marks: with_backrow_marks(state, card),
             // R3546004: public face-down too.
             giga: card.giga,
         }));
@@ -1197,7 +1210,7 @@ fn backrow_view(
             .keywords
             .or_else(|| crate::instance_view::durability_keywords_view(state, card))
             .map(folded_keywords),
-        marks: view.marks,
+        marks: with_backrow_marks(state, card),
         activations: view.activations,
         mode_cards: view.mode_cards,
         quest: view.quest,

@@ -1764,6 +1764,9 @@ pub struct EvalWeights {
     /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
     /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
     pub max_mana_upkeep: f64,
+    /// R9131020: per deal a side has taken with VG #190 Deal with the Devil (`evaluate::deals_taken`), so the
+    /// seat takes one its price would put off.
+    pub deal_taken: f64,
     /// R9019000: per crystal a side's coming maxima stand above (signed) those its turns started alone give,
     /// each refresh at `stay_turn_share` of the one before, while it holds no max mana upkeep
     /// (`evaluate::lasting_crystals`: FvH #152, #18 and #72.1, IA #135, Stinkyscape #7, S+ #95).
@@ -1831,6 +1834,13 @@ pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
 /// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
 pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
+
+/// R9131020: VG #190 Deal with the Devil, whose deals taken `EvalWeights::deal_taken` prices.
+pub const AI_DEAL_CARD: &str = "vainglorious-190";
+
+/// R9131020: M #26 Alternate Fate, traded away beside the seat's own Field Spell or Field Trap, or while its
+/// opponent shows none (`evaluate::dead_in_hand`).
+pub const AI_TRADED_BY_FIELD_CARDS: [&str; 1] = ["meditative-026"];
 
 /// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
 pub const AI_ALTERNATE_EFFECT: &str = "stinkyscapeplus-082";
@@ -2101,6 +2111,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
     // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
     max_mana_upkeep: 0.4,
+    // R9131020 (issue #9131): 8.0, asked for by the designer: Metal Flesh breaks even at about 22 Health;
+    // devil_deals.rs's scenes settle it. 0 turns it off (GREEDY_EVAL).
+    deal_taken: 8.0,
     // R9019000 (issue #9019): 0.2, half `max_mana_upkeep`: a crystal held for good is worth at most 0.8.
     // Forced pairs (stats --force felinorsvshumans-152, games 1-40), the holder 55.0% -> 55.0%, paired +0.000,
     // 0 decided, 3 diverged vs control d9bea5780: inconclusive (R4319000); lasting_mana.rs's r9019000_ tests
@@ -3024,6 +3037,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
     max_mana_upkeep: 0.0,
+    deal_taken: 0.0,
     lasting_max_mana: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
@@ -3710,6 +3724,7 @@ mod tests {
             random_targets,
             enemy_zone_lock,
             max_mana_upkeep,
+            deal_taken,
             lasting_max_mana,
             infinite_mana,
             threat_per_damage,
@@ -3821,6 +3836,7 @@ mod tests {
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
         assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
+        assert_eq!(deal_taken, 0.0, "deal_taken");
         assert_eq!(lasting_max_mana, 0.0, "lasting_max_mana");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");

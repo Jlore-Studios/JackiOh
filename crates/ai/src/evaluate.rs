@@ -34,7 +34,7 @@ use jackioh_engine::{
     SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
     active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
     attack_restriction_in, attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals,
-    brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card,
+    brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of, card_type_of_face, cast_card,
     converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or,
     effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
     first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
@@ -46,7 +46,8 @@ use jackioh_engine::{
     param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
     printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
     slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in, toxic_on,
+    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in, times_played_of,
+    toxic_on,
     tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
     why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
@@ -57,13 +58,13 @@ use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
-    AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
+    AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
     AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
     AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HELD_EFFECT_FLAT_FIRINGS,
     AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
     AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
     AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES,
-    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRAP_PROBE_ANSWERS,
+    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS,
     AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
     AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
     AI_YARD_PROBES, EvalWeights, trace_cost,
@@ -1565,11 +1566,25 @@ fn next_turn_crystals(side: &PlayerState) -> i32 {
 }
 
 /// R4154400: whether `card` in `seat`'s hand is a dead Tradable card: Tradable now (lent ones included,
-/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000).
+/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000), or one
+/// the field cards tell it to trade (R9131020).
 /// A Trade swaps it for a draw (R2657003), so the move order tries it before the plays.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
-    own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+    (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+        || traded_by_field_cards(state, seat, card))
         && is_tradable(state, card)
+}
+
+/// R9131020: whether `card` is one the field cards tell `seat` to trade (`AI_TRADED_BY_FIELD_CARDS`): its own
+/// backrow holds a Field Spell or a Field Trap, or its opponent shows none. An enemy face-down card is not read.
+fn traded_by_field_cards(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
+    let holds = |player: PlayerId| {
+        state.players[player].backrow.iter().flatten().any(|held| {
+            readable_by(state, held, seat)
+                && matches!(card_type_of(state, held), CardType::FieldSpell | CardType::FieldTrap)
+        })
+    };
+    AI_TRADED_BY_FIELD_CARDS.contains(&card.def_id.as_str()) && (holds(seat) || !holds(seat.opponent()))
 }
 
 /// An own hand card in `material`: `doomed_hand_card_value`, a dead Tradable card at `dead_tradable_discount`
@@ -1758,6 +1773,16 @@ fn coming_random_targets(state: &GameState, side: &PlayerState) -> i32 {
             matches!(modifier.kind, ModifierKind::RandomTargetsNextSpell) && modifier_is_live(state, modifier)
         })
         .count() as i32
+}
+
+/// R9131020: the deals taken with the Deals with the Devil in `side`'s graveyard: their plays (R429), so one
+/// discarded unplayed counts none.
+pub fn deals_taken(side: &PlayerState) -> i32 {
+    side.graveyard
+        .iter()
+        .filter(|card| card.def_id == AI_DEAL_CARD)
+        .map(times_played_of)
+        .sum()
 }
 
 /// R5353000, §6.3, R688: the plays `player`'s coming turn loses to Locks on its empty unit zones: of the
@@ -2390,6 +2415,9 @@ fn material(
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
         value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
+    }
+    if w.deal_taken != 0.0 {
+        value += w.deal_taken * f64::from(deals_taken(side));
     }
     // R9019000: every other lasting change to its maximum, one refresh of it outside a decision, as R7319000
     // counts a Field Spell. Outside `coming_refreshes`: a reply spends none of it.

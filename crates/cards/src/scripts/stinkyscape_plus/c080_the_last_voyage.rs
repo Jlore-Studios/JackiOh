@@ -750,6 +750,7 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
                 def_id: id.to_string(),
                 pieces: pieces.iter().map(|piece| (*piece).to_string()).collect(),
                 lighter: None,
+                weakened: None,
             }],
             count: 1,
             radiant: if radiant { Some(true) } else { None },

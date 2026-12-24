@@ -49,7 +49,7 @@
   "stinkyscape-122": "none: vanilla", // Vamp Rounds
   "stinkyscape-123": "none: its Nerf is secret (R202)", // Gokugains
   "stinkyscape-124": { cast: { motif: "send", palette: "Tech/rocket" } }, // Jlockeed's Shipbuilding Grant
-  "stinkyscape-125": { cast: { motif: "conjure", palette: "Tech/rocket" }, activate: { motif: "send", palette: "Tech/rocket" }, aura: { look: "ember", palette: "Tech/rocket", scope: "zone" } }, // Jlockeed's Spacerace Propaganda
+  "stinkyscape-125": { cast: { motif: "conjure", palette: "Tech/rocket" }, trigger: { motif: "send", palette: "Tech/rocket" }, aura: { look: "ember", palette: "Tech/rocket", scope: "zone" } }, // Jlockeed's Spacerace Propaganda
   "stinkyscape-126": { cast: { motif: "send", palette: "Tech/rocket" }, trigger: { motif: "send", palette: "Tech/rocket" }, aura: { look: "arcane", palette: "Tech/rocket", scope: "side" } }, // Jlockeed's Permanent Procurement Lobbying
   "stinkyscape-127": { trigger: { motif: "bolt", palette: "Tech/laser" } }, // Jlockeed's Siege Tank
   "stinkyscape-128": "none: vanilla", // Jlockeed's Yamato Cannon

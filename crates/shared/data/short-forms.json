@@ -12,10 +12,10 @@
     },
     "core-091": {
       "base": {
-        "en": "Rush\nDamage also applies that much Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
+        "en": "Rush\nDamage applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
       },
       "radiant": {
-        "en": "Rush\nDamage also applies that much Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
+        "en": "Rush\nDamage applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
       }
     },
     "core-093": {
@@ -266,10 +266,10 @@
     },
     "stinkyscape-039": {
       "base": {
-        "en": "Brittle 4\nEnd of turn: Gain a Narcor.\nActivate: Discard a Narcor: −1 Brittle.\nDeath: If by Brittle, 2 Narcors a turn."
+        "en": "Brittle 4\nEnd of turn: Gain a Narcor, or a Red Narcor ({redChance}%).\nDeath: If by Brittle, two a turn instead."
       },
       "radiant": {
-        "en": "Brittle 4\nEnd of turn: +1 Red Narcor.\nActivate: Discard a Narcor or Red Narcor: −1 Brittle.\nDeath: If by Brittle, 2 Red Narcors a turn."
+        "en": "Lucky 2, Brittle 4\nEnd of turn: Gain a Narcor, or a Red Narcor ({redChance}%).\nDeath: If by Brittle, two a turn instead."
       }
     },
     "stinkyscape-077": {
@@ -343,7 +343,7 @@
         "en": "Tradable\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant."
       },
       "radiant": {
-        "en": "Tradable\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant."
+        "en": "Lucky 2, Tradable\nAura: Cards in your hand have Tradable.\nA traded card: {exileChance}% exiled, {radiantChance}% Radiant."
       }
     },
     "stinkyscape-166": {
@@ -430,18 +430,18 @@
     },
     "stinkyscapeplus-072": {
       "base": {
-        "en": "Tribute 5, Flexible, Indestructible, Immutable, Immune to Spells, Can't attack, Can't Defend, Ranged\nAttacks each summoned enemy; Overload ({mana})."
+        "en": "Tribute 3, Flexible, Immutable, Immune to Spells, Can't attack, Ranged\nAttacks each summoned enemy; Overload ({mana})."
       },
       "radiant": {
-        "en": "Tribute 5, Flexible, Indestructible, Immutable, Immune to Spells, Can't Defend, Ranged\nAttacks each summoned enemy; Overload ({mana})."
+        "en": "Tribute 3, Flexible, Immutable, Immune to Spells, Ranged\nAttacks each summoned enemy; Overload ({mana})."
       }
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, 3 holding (1) less. Launch the weakest now and each turn start."
+        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, the first 3 at (3), (2), (1) less. Launch the weakest now and each turn start."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, 3 holding (1) less. Launch the weakest now and each turn end."
+        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, the first 3 at (3), (2), (1) less. Launch the weakest now and each turn end."
       }
     },
     "stinkyscapeplus-098": {
@@ -619,12 +619,12 @@
     },
     "vainglorious-054": {
       "base": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your hand.\nCry: Immune until your next turn. Add {notes} random Notes.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：免疫直到你的下个回合。置入{notes}张随机音符。"
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Immune until your next turn. Add {notes} random Notes.",
+        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：免疫直到你的下个回合。置入{notes}张随机音符。"
       },
       "radiant": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your hand.\nCry: Immune until your next turn. Add 4 (0) Cost Notes.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：免疫直到你的下个回合。置入4张法力值消耗为(0)的音符。"
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Immune until your next turn. Add 4 (0) Cost Notes.",
+        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：免疫直到你的下个回合。置入4张法力值消耗为(0)的音符。"
       }
     },
     "vainglorious-061": {
@@ -684,7 +684,7 @@
     "vainglorious-081-3": {
       "base": "clamp",
       "radiant": {
-        "en": "Indestructible, Immutable\nCry: Destroy {minAttack}+ Attack enemies. Hero +{armor} Armor.\nActivate: {damage} damage, Pierce. Refreshes as you play."
+        "en": "Indestructible\nCry: Destroy {minAttack}+ Attack enemies. Hero +{armor} Armor.\nActivate: {damage} damage, Pierce. Refreshes as you play."
       }
     },
     "vainglorious-081-4": {
@@ -694,7 +694,7 @@
     "vainglorious-081-5": {
       "base": "clamp",
       "radiant": {
-        "en": "Indestructible, Immutable\nCry: Refill with your best dead Units, +{buff}/+{buff}. Hero +{armor} Armor.\nActivate: {damage} damage. Lifesteal."
+        "en": "Indestructible\nCry: Refill with your best dead Units, +{buff}/+{buff}. Hero +{armor} Armor.\nActivate: {damage} damage. Lifesteal."
       }
     },
     "vainglorious-082": {
@@ -715,18 +715,18 @@
     },
     "vainglorious-096-1": {
       "base": {
-        "en": "Indestructible, Immutable\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nMighty at an empty deck.\nCry: Exile all your cards."
+        "en": "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nMighty at an empty deck.\nCry: Exile all your cards."
       },
       "radiant": {
-        "en": "Indestructible, Immutable\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards."
+        "en": "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards."
       }
     },
     "vainglorious-096-2": {
       "base": {
-        "en": "Indestructible, Immutable\nCan't be exiled.\nDisciple of The Last Hero: Add it, exile your deck. If it's Mighty, instead you're immune to fatigue damage."
+        "en": "Indestructible\nCan't be exiled.\nDisciple of The Last Hero: Add it, exile your deck. If it's Mighty, instead you're immune to fatigue damage."
       },
       "radiant": {
-        "en": "Indestructible, Immutable\nCan't be exiled.\nDisciple of The Last Hero: Add a Radiant one, exile deck. If Mighty, instead fatigue immune, Armor {armor}."
+        "en": "Indestructible\nCan't be exiled.\nDisciple of The Last Hero: Add a Radiant one, exile deck. If Mighty, instead fatigue immune, Armor {armor}."
       }
     },
     "vainglorious-097": {
@@ -747,30 +747,30 @@
     },
     "vainglorious-120": {
       "base": {
-        "en": "Indestructible, Immutable, Immune to Spells\nAura: Shops sell Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} an enemy death."
+        "en": "Indestructible, Immune to Spells\nAura: Shops sell Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} an enemy death; you +{creditBonus}%."
       },
       "radiant": {
-        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your shop sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a foe's death; you +{creditBonus}%."
+        "en": "Indestructible, Immune to Spells\nAura: Your shop sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a foe's death; you +{creditBonus}%."
       }
     },
     "vainglorious-123": {
       "base": {
-        "en": "Can't Defend, Armor 6\nDisciple of Catherine: Add Catherine; summon {sheep|Sheep|Sheep}. If she's Mighty, instead this attacks her attackers too.",
-        "zh": "无法守备，护甲6\n凯瑟琳的门徒：加入凯瑟琳；召唤{sheep}只绵羊。若她为强力，改为此单位也攻击她的攻击者。"
+        "en": "Can't Defend, Armor 4\nDisciple of Catherine: Add Catherine; summon {sheep|Sheep|Sheep}. If she's Mighty, instead this attacks her attackers too.",
+        "zh": "无法守备，护甲4\n凯瑟琳的门徒：加入凯瑟琳；召唤{sheep}只绵羊。若她为强力，改为此单位也攻击她的攻击者。"
       },
       "radiant": {
-        "en": "Can't Defend, Armor 12\nDisciple of Catherine: Add a Radiant Catherine; summon {sheep|Sheep|Sheep}. If Mighty, instead Vanilla Units in their hand; this attacks her attackers.",
-        "zh": "无法守备，护甲12\n凯瑟琳的门徒：加入光辉凯瑟琳；召唤{sheep}只绵羊。若为强力，改为白板化其手牌中的单位；此单位攻击她的攻击者。"
+        "en": "Can't Defend, Armor 8\nDisciple of Catherine: Add a Radiant Catherine; summon {sheep|Sheep|Sheep}. If Mighty, instead Vanilla Units in their hand; this attacks her attackers.",
+        "zh": "无法守备，护甲8\n凯瑟琳的门徒：加入光辉凯瑟琳；召唤{sheep}只绵羊。若为强力，改为白板化其手牌中的单位；此单位攻击她的攻击者。"
       }
     },
     "vainglorious-124": {
       "base": {
-        "en": "Disciple of Viola: Add Viola; cast a Harmony or Discord Note, which her next starts with. If Mighty, instead add {notes} of each Note, costing (0).",
-        "zh": "维奥拉的门徒：加入维奥拉；施放和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为(0)。"
+        "en": "Flying\nDisciple of Viola: Add Viola and a Harmony or Discord Note, which her next starts with. If Mighty, instead add {notes} of each Note, costing (0).",
+        "zh": "飞行\n维奥拉的门徒：加入维奥拉和一张和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为(0)。"
       },
       "radiant": {
-        "en": "Disciple of Viola: Add a Radiant Viola; cast a Radiant Harmony or Discord Note; she starts with it. If Mighty, instead add {notes} of each, one Radiant, at (0).",
-        "zh": "维奥拉的门徒：加入光辉维奥拉；施放光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为(0)。"
+        "en": "Flying\nDisciple of Viola: Add a Radiant Viola and Harmony or Discord Note; she starts with it. If Mighty, instead add {notes} of each, one Radiant, at (0).",
+        "zh": "飞行\n维奥拉的门徒：加入光辉维奥拉和光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为(0)。"
       }
     },
     "vainglorious-162": {
@@ -824,34 +824,34 @@
     },
     "vainglorious-185": {
       "base": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A random Minion."
+        "en": "Flexible\nAura: Units Armor +{armor}; this is Indestructible with a friend in its lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A random Minion."
       },
       "radiant": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
+        "en": "Flexible\nAura: Units Armor +{armor}; this is Indestructible with a friend in its lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
       }
     },
     "vainglorious-189": {
       "base": {
-        "en": "Tribute 3, Armor 4\nLane 3 only.\nDamage also Burns that much.\nEnd of each turn: Attack down this lane, ignoring Taunt."
+        "en": "Tribute 3, Armor 4\nLane 3 only.\nDamage Burns.\nEnd of each turn: Attack down this lane, ignoring Taunt."
       },
       "radiant": {
-        "en": "Tribute 3, Armor 8\nLane 3 only.\nDamage also Burns that much.\nEnd of each turn: Attack down this lane, ignoring Taunt."
+        "en": "Tribute 3, Armor 8\nLane 3 only.\nDamage Burns.\nEnd of each turn: Attack down this lane, ignoring Taunt."
       }
     },
     "vainglorious-190": {
       "base": {
-        "en": "Cast on Discard. End of turn: Discard this.\nChoose: Health 1, {armor} Armor; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Choose: Health 1, {armor} Armor; Units Radiant, Fragile, Brittle {brittle}; an odd Wardrum Blob; or max mana {mana}, -1 a turn."
       },
       "radiant": {
-        "en": "Cast on Discard. End of turn: Discard this.\nChoose: Health 1, {armor} Armor; cards Radiant, Units Fragile; odd Blob; or max mana {mana}, -1 a turn."
+        "en": "Choose: Health 1, {armor} Armor; cards Radiant, Units Fragile, Brittle {brittle}; an odd Wardrum Blob; or max mana {mana}, -1 a turn."
       }
     },
     "vainglorious-191": {
       "base": {
-        "en": "Can't attack.\nCry: Infuse 0-100% Health, lost on Death: up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
+        "en": "Can't attack\nCry: Infuse none, 50% or all of your Health, lost on Death: up to 8/20, Armor 7, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
       },
       "radiant": {
-        "en": "Can't attack.\nCry: Infuse 0-100% Health, lost on Death: up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+        "en": "Can't attack\nCry: Infuse none, 50% or all of your Health, lost on Death: up to 16/40, Armor 14, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
       }
     },
     "vainglorious-192": {
@@ -920,10 +920,10 @@
     },
     "vainglorious-212": {
       "base": {
-        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When you play a card ranked lower than your last, make it Radiant."
+        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: Any player's card ranked lower than their last becomes Radiant."
       },
       "radiant": {
-        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When you play a card ranked no higher than your last, make it Radiant."
+        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: Any player's card ranked no higher than their last becomes Radiant."
       }
     },
     "vainglorious-213": {

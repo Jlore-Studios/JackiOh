@@ -169,7 +169,7 @@ mod tests {
     use jackioh_engine::effects::FREEZE_ON_LANDING;
     use jackioh_engine::heroic::MIGHTY;
 
-    use super::{AMNESTY, ESCAPADE, HIT_DAMAGE, ID, RIBBONS, TENDRILS, script_before_8513};
+    use super::{AMNESTY, ESCAPADE, ID, PRINTED, RIBBONS, TENDRILS, script_before_8513};
 
     const BIG: &str = "stand-in (5) 2/9";
     const SMALL: &str = "stand-in (1) 1/3";
@@ -188,12 +188,12 @@ mod tests {
         let s = played(radiant, RIBBONS);
         for lane in [1, 2] {
             let unit = s.unit_at(P2, lane);
-            assert_eq!(unit.damage, HIT_DAMAGE);
+            assert_eq!(unit.damage, PRINTED.damage);
             assert!(unit.frozen.is_some(), "a survivor on the field is Frozen");
         }
         let hand = s.hand(P2);
         let big = hand.iter().find(|card| card.def_id == BIG).expect("the 9-Health card survives");
-        assert_eq!(big.buffs.health, -HIT_DAMAGE, "its Health lowered, carried as it lands");
+        assert_eq!(big.buffs.health, -PRINTED.damage, "its Health lowered, carried as it lands");
         assert_eq!(big.damage, 0, "damage is field state (R78)");
         assert_eq!(big.memory.get(FREEZE_ON_LANDING), Some(&Value::Bool(true)), "it lands Frozen");
         assert!(hand.iter().all(|card| card.def_id != SMALL), "the 3-Health card is destroyed in hand");
@@ -226,7 +226,7 @@ mod tests {
         s.answer(pick::mode(AMNESTY));
         let on_field = s.unit_at(P1, 1);
         assert!(on_field.granted_keywords.contains(&Keyword::Reborn), "Wicked Escapade ran");
-        assert_eq!(on_field.buffs.health, 4, "Royal Amnesty ran");
+        assert_eq!(on_field.buffs.health, 3, "Royal Amnesty ran");
         assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
     }
 
@@ -255,7 +255,7 @@ mod tests {
         }
         s.act(mighty, P1, "Malene's Mighty Flashback play");
         s.answer(pick::mode(AMNESTY));
-        assert_eq!(s.unit_at(P1, 1).buffs.health, 4, "Royal Amnesty ran");
+        assert_eq!(s.unit_at(P1, 1).buffs.health, 3, "Royal Amnesty ran");
     }
 
     #[test]
@@ -340,11 +340,11 @@ mod tests {
         }
 
         #[test]
-        fn royal_amnesty_gives_her_4_4_and_divine_shield() {
+        fn royal_amnesty_gives_her_3_3_and_divine_shield() {
             let s = played(false, AMNESTY);
             let malene = s.unit_at(P1, 1);
-            assert_eq!(malene.buffs.attack, 4);
-            assert_eq!(malene.buffs.health, 4);
+            assert_eq!(malene.buffs.attack, 3);
+            assert_eq!(malene.buffs.health, 3);
             assert!(malene.granted_keywords.contains(&Keyword::DivineShield));
         }
 
@@ -356,7 +356,7 @@ mod tests {
             assert!(malene.granted_keywords.contains(&Keyword::Reborn));
             assert_eq!(s.unit_at(P2, 1).damage, 0, "nothing yet");
             s.play(KILL, pick::targets(pick::instance(&malene)));
-            assert_eq!(s.unit_at(P2, 1).damage, HIT_DAMAGE, "her Death ran Light Ribbons");
+            assert_eq!(s.unit_at(P2, 1).damage, PRINTED.damage, "her Death ran Light Ribbons");
         }
 
         #[test]
@@ -367,7 +367,7 @@ mod tests {
             s.state_mut().players[P1].mana.current = 10;
             s.play(KILL, pick::targets(pick::instance(&malene)));
             let card = s.card(&malene.id);
-            assert_eq!((card.buffs.attack, card.buffs.health), (0, 0), "no +4/+4: {card:?}");
+            assert_eq!((card.buffs.attack, card.buffs.health), (0, 0), "no +3/+3: {card:?}");
             assert!(!card.granted_keywords.contains(&Keyword::DivineShield), "no Divine Shield");
         }
     }

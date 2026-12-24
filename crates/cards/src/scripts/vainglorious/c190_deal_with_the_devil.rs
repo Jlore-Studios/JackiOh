@@ -5,7 +5,8 @@
 //! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
 //! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
 //! Since #8566 (R8566015, R8566016): Payday Loan stops crystal growth, and Midas's Touch lasts;
-//! `script_before_balance_vg_ii` keeps the deals before. Since #9131 Midas's Touch gives Brittle `brittle` too.
+//! `script_before_balance_vg_ii` keeps the deals before. Since #9131 Midas's Touch gives Brittle `brittle` too, and
+//! the card counts its plays (R429) for the AI (R9131020).
 
 use jackioh_engine::effects::{chosen_options, give_brittle};
 use jackioh_engine::prelude::*;
@@ -210,9 +211,11 @@ fn face(radiant: bool, since: Since) -> Script {
     let choose = since >= Since::BalanceVgI;
     let discards = since < Since::BalanceVgIv;
     Script {
-        static_flags: discards.then(|| StaticFlags {
-            cast_on_discard: Some(true),
-            discard_cast_rolls_modes: choose.then_some(true),
+        static_flags: Some(StaticFlags {
+            cast_on_discard: discards.then_some(true),
+            discard_cast_rolls_modes: (discards && choose).then_some(true),
+            // R9131020: the AI reads the deals taken off the card.
+            counts_plays: (!discards).then_some(true),
             ..StaticFlags::default()
         }),
         hand_triggers: if discards { vec![discard_this_trigger()] } else { Vec::new() },

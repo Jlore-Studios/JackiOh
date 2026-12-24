@@ -215,10 +215,10 @@
     },
     "classic-020": {
       "base": {
-        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
+        "en": "Cry: Overload ({overload}): at the start of your next turn you get {overload} less mana.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
       },
       "radiant": {
-        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
+        "en": "Cry: Overload ({overload}): at the start of your next turn you get {overload} less mana.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
       }
     },
     "classic-021": {
@@ -721,10 +721,10 @@
     },
     "meditative-080": {
       "base": {
-        "en": "Indestructible, Immutable, Untributable.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
+        "en": "Indestructible, Untributable.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
       },
       "radiant": {
-        "en": "Indestructible, Immutable.\nActivate: Exile this.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
+        "en": "Indestructible.\nActivate: Exile this.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
       }
     },
     "meditative-085": {
@@ -859,10 +859,10 @@
     },
     "stinkyscape-039": {
       "base": {
-        "en": "Brittle 4.\nAt the end of each of your turns, add a Narcor to your hand.\nActivate: Discard a Narcor from your hand to lower this card's Brittle by 1. It is offered only while you hold a Narcor.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two Narcors to your hand."
+        "en": "Brittle 4.\nAt the end of each of your turns, add a card to your hand: a Red Narcor with a {redChance}% chance, otherwise a Narcor.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two such cards to your hand, each rolled on its own."
       },
       "radiant": {
-        "en": "Brittle 4.\nAt the end of each of your turns, add a Red Narcor to your hand.\nActivate: Discard a Narcor or a Red Narcor from your hand to lower this card's Brittle by 1. It is offered only while you hold one.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two Red Narcors to your hand."
+        "en": "Lucky 2. Brittle 4.\nAt the end of each of your turns, add a card to your hand: a Red Narcor with a {redChance}% chance, otherwise a Narcor. Lucky 2 rolls the chance twice more if it misses.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two such cards to your hand, each rolled on its own."
       }
     },
     "stinkyscape-040": {
@@ -1133,10 +1133,10 @@
     },
     "stinkyscapeplus-005": {
       "base": {
-        "en": "Cry: Random Fruits are drawn one by one, at least two, until their printed costs add up to (5) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns.\nOverload ({mana}): at the start of your next turn you get {mana} less mana."
+        "en": "Cry: Random Fruits are drawn one by one, at least two, until their printed costs add up to (5) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns."
       },
       "radiant": {
-        "en": "Cry: Random Radiant Fruits are drawn one by one, at least two, until their printed costs add up to (5) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns.\nOverload ({mana}): at the start of your next turn you get {mana} less mana."
+        "en": "Cry: Random Radiant Fruits are drawn one by one, at least two, until their printed costs add up to (5) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns."
       }
     },
     "stinkyscapeplus-006": {
@@ -1380,10 +1380,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The 3 weakest of them, which launch first, hold Pieces that cost (1) less in all than usual. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The first you launch holds Pieces that cost (3) less in all than usual, the second (2) less and the third (1) less. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The 3 weakest of them, which launch first, hold Pieces that cost (1) less in all than usual. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The first you launch holds Pieces that cost (3) less in all than usual, the second (2) less and the third (1) less. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
       }
     },
     "stinkyscapeplus-081": {
@@ -1703,10 +1703,10 @@
     },
     "felinorsvshumans-101": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, transform this into a random Unit that costs (4). The new Unit cannot attack that turn."
+        "en": "At the start of each of your turns, before you draw, Discover a Unit that costs (4): choose one of three, and this transforms into it. The new Unit cannot attack that turn."
       },
       "radiant": {
-        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, transform this into a random Radiant Unit that costs (4). The new Unit cannot attack that turn."
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, Discover a Radiant Unit that costs (4): choose one of three, and this transforms into it. The new Unit cannot attack that turn."
       }
     },
     "felinorsvshumans-108": {
