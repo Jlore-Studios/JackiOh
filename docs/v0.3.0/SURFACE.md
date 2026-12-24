@@ -826,7 +826,7 @@ pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<S
     // `leanSet`, R1370: at least ceil(size × AI_DECK.lean_min_share) of the deck from that set; absent, the
     // pre-R1370 draw, a pick that would cost the theme's and the units' floors drawn again from the same
     // roll, R4784000; `format: Option<Format>`, R6368000: only that format's sets dealt, as gating every set
-    // outside it would; absent, every set)
+    // outside it would; absent, every set; `even: bool`, R9133000: every card about as likely, the gather lane's)
 pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> TracedAiDeck;  // { deck, lean_forced }
 pub fn redact(state: &GameState, seat: PlayerId) -> GameState;
 pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool;
@@ -1514,3 +1514,5 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§6.1 / §9.11 / §10.10, the outcomes a card rolled (issue #8850, R8850000–R8850003):** `critRolled` gains `odds?` (the chance to crit in `ROLL_EXPECTED_SCALE`ths; absent when the roller's Crit X can never miss) and `rolled` gains `worstKept?` (only `true`), both bookkeeping for the game record: `as_rules_read` drops `odds`, no view forwards either and golden traces omit them, so no state hash moves. `RolledOutcome` gains the kind `crit` (`card`, `rolls`, `crits`, `expected`), `RolledKind` gains `crit`, and `GET /api/stats/cards/:id` gains `rollsOutcomes`. An older record or client ignores each.
 - **§4.4 / §9.9, a position's facts read once by the AI (issue #8928):** `damage` gains `HeroHitSteps`, a hero's Armor, divisor, percent cut and cap (§4.4 steps 2 and 3) read once, whose `wearing` deals a projection's next hit; `hero_hit_amount` runs the same body, and the AI's Taunt walk now reads it in place of `projected_hero_damage_worn`. `graveyard_play` gains `playable_in_graveyard(&AuraTable, PlayerId)`, `playable_from_graveyard` for a whole side. `items::cut_hero_hit` takes the cut in place of the state. No state, view or wire shape changes, and every game plays and hashes as before.
 - **§9.9 / §10.1, one quest priced by the AI (issue #9126, R9126000):** `subsystems::shown_progress_of(&GameState, &CardInstance, &QuestDef) -> (i32, i32)`, the progress and goal a card shows (R9022000), is public, and `subsystems::complete_quest(&mut EngineSink, card_id, quest_id)` marks one open quest of a card met. The AI's root probe alone calls it. No state, view or wire shape changes, and every game plays and hashes as before.
+
+**§9.11, the gather lane's even deal (issue #9133, R9133000):** `AiDeckOptions` gains `even` (absent, `false`). The AI crate gains `EvenDeal { new_cards }`, `DEV_NEW_CARD_WEIGHT` and `even_dev_game_config`, and `DevRunOptions` gains `even: Option<EvenDeal>`, which `cargo jackioh stats --even` fills. No state, view or wire shape changes, and every other deal is what it was.

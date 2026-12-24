@@ -4057,6 +4057,7 @@
   "Data for patch {patch} is still being collected at this time.": "版本 {patch} 的数据目前仍在收集中。",
   "See patch {patch}": "查看版本 {patch}",
   "Collected on patch {patch}": "收集于版本 {patch}",
+  "From before its last update": "上次更新前的数据",
   "Columns": "列",
   "Tokens this card makes": "这张卡牌生成的衍生物",
   "No token you hold covers it, and the Chase Shard bar isn't full": "你持有的代币都不够买它，追猎碎片进度条也还没满",
