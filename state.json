@@ -64729,6 +64729,9 @@
     "readings": [
       "2026-12-24T02:24:14Z,claude-8,ping,before,51490863990,1,2026-12-24T07:10:00Z,,,allowed,85,,",
       "2026-12-24T02:37:18Z,claude-8,stream,call,51490863990,2,2026-12-24T07:10:00Z,,,allowed,85,,"
+    ],
+    "runs": [
+      "2026-12-24T03:40:54Z,51490863990,claude-8,opus,revise,9002,hard,built,,12.8,6,1122,120785,0.467,1,2,,,9,claude-3,fresh,other,1,,,"
     ]
   },
   "version": 1
