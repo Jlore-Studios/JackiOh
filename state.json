@@ -36332,6 +36332,19 @@
         "why": "No line of the rule holds: web client only (apps/web), 12 files, no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9053,
+          9048,
+          9046
+        ],
+        "building": [],
+        "ends": "2026-12-24T08:47:27Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-24T06:47:27Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T06:43:08Z",
