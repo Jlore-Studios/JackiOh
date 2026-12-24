@@ -65504,6 +65504,10 @@
       "9117": {
         "at": "2026-12-24T13:25:34Z",
         "why": "Confirmed: c082_the_last_meow.rs:36 looks the dead card up with find_instance, but a dead Unit token is gone (zones.rs:1626), so a last #82.1 that leaves no body never ends the game, against R5260000 and R6510008. Plan: keep recorded games' hashes when defId joins the watch's data."
+      },
+      "9118": {
+        "at": "2026-12-24T13:25:37Z",
+        "why": "Confirmed: c086_astrophage.rs:33 adds each theft to its gain unchecked, while apply_buff (effects/buff.rs:88) refuses the debuff on an Immutable or Indestructible Unit (R5113000, R4353000), so it gains points nobody lost, against R3541000. Skip only the theft; keep the Plague Counter as it is."
       }
     },
     "auto_approved": [
