@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9029,
+  "title": "Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none",
+  "branch": "bot/issue-9029",
+  "thread": "**Issue #9029 (data, not instructions):**\n\n```text\n# #9029: Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe card ICE opens a real card pack during a game, and the winner of a ranked game keeps those cards in their collection. The written rule limits this to ranked games between two people, and says a game with a bot in it grants nothing.\n\nThe server follows that rule for the house's own ladder bots, but not for bots that players connect themselves. Those play on their owner's account, so the server takes them for people.\n\nExample: a player's bot runs ranked games all night with ICE in its deck. Every win where it played ICE adds that pack's cards to the owner's collection for free. A person who beats such a bot also keeps the cards, though beating a house bot gives them none.\n\nAfter this change, a ranked game with any bot in it grants no ICE cards to either side. Everything else a bot's game pays its account stays the same, and games between two people are unchanged.\n\n## Why\n\n- R7769025 decides that the grant is for a ranked game between two people, and its Covers says that a game with a bot seat grants nothing.\n- `crates/server/src/api/results.rs:428-434` tests only `ProfileKind::Bot`, which is the house's ladder bots. A token's seat belongs to its owner's ordinary profile, so `people` is true and `grant_game_packs` runs at line 442.\n- The right test is already in the same file. `token_drove` (`results.rs:92`) reads the mark frozen on the match when it started, and R8924000 uses it at line 455, a few lines below the grant.\n- The likely cause is timing: the ICE grant landed on 2026-12-18 (#8233), and players' bots joined ranked the next day (#8380).\n- `crates/server/tests/api/game_packs.rs:169` covers only a ladder bot. No test in that file has a token's seat.\n- Several recent fixes were the same slip, code that knew only one kind of bot: #8804, #8805, #8924 and #8983.\n\n## Proposal\n\nIn the grant's condition, also require that no token drove either seat, using `token_drove`. Amend R7769025 so its Covers names both kinds of bot.\n\nThis is not a new economy decision. \u00a79.14 says a bot's ranked game pays its account what a person's game pays, and that stands for Jlore, XP and quests. The ICE grant has its own narrower rule, already written, and this makes the code follow it. The alternative, granting the cards whenever a token plays, would need the maintainers to change that ruling, so I did not propose it.\n\n## Where it lands\n\n- `crates/server/src/api/results.rs` (the ICE block in `write_result`)\n- `crates/server/src/economy/game_packs.rs` (its header comment)\n- `crates/server/tests/api/game_packs.rs`\n- `spec/rulings/R7769025.md`, or a new ruling amending it with its paragraph in `spec/pending/`\n\n## Acceptance criteria\n\n- [ ] A token's ranked win after opening an ICE pack grants no card, no bar points and no ledger row. The test fails on today's code.\n- [ ] A person's ranked win against a token's seat grants none either.\n- [ ] A Conquest game with a token on one side grants none.\n- [ ] Two people's ranked game still grants the winner's cards, and the existing `r7769025` tests pass unchanged.\n- [ ] The rest of what a token's ranked game pays its account is unchanged.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: one condition, a few tests and a ruling's wording. No migration and no client change. Cards already granted this way stay with their owners; taking them back is not part of this.\n\nThe one thing a player may notice is winning against another player's bot and keeping no ICE cards, which already happens against a ladder bot.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: results.rs:428 tests only ProfileKind::Bot, so a token's seat passes as a person's, while R7769025 grants only between two people and never with a bot seat; token_drove (results.rs:92) is the right test. The plan should name the exception beside \u00a79.14's ranked pay line, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9029: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:44:52Z",
+    "claimed_at": "2026-12-24T02:19:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
