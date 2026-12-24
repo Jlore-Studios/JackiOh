@@ -34831,6 +34831,13 @@
     "9024": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:46:03Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: one tooling file (crates/tools/src/spec.rs) changes, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
