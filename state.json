@@ -39610,7 +39610,8 @@
         "tiers": {
           "claude": "strong"
         }
-      }
+      },
+      "waiting_comment": 8039252947
     },
     "9122": {
       "action": "review",
