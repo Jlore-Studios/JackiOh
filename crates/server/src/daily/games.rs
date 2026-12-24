@@ -206,7 +206,11 @@ async fn fold_stored_unboxed(app: &Arc<App>, stored: Stored) -> Result<Loaded, A
             reason = checkpoint::Refusal::Rules.as_str(),
         );
     }
-    if !folded.errors.is_empty() {
+    if !folded.errors.is_empty() && daily.ended_at.is_some() {
+        // R8481000: a finished game keeps its result, and a later build's rules may refuse its rows
+        // (R767000), so opening it is logged and files nothing.
+        tracing::warn!(event = "daily.fold.finished", matchId = %match_id, errors = ?folded.errors);
+    } else if !folded.errors.is_empty() {
         // §9.3: the engine refused an action it once accepted. The game goes on from what folds (R8433000:
         // from its checkpoint as played, when one of another rules build passes every other check); the
         // night bot hears of it under its own signature (R8433002).

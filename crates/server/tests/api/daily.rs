@@ -1,5 +1,5 @@
 //! Daily games (SPEC §9.13): R3727000, R3727004, R3727005, R3727007, R3727008, R3934000, R4621000,
-//! R8433000, R8433001, R8433002.
+//! R8433000, R8433001, R8433002, R8481000.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -699,6 +699,33 @@ async fn r8433002_a_daily_fold_refusal_is_filed_as_a_daily_game() {
     assert!(title.contains("(DailyRebuild/"), "{title}");
     assert!(reports[0].body.contains("loading the daily game from its log"), "{}", reports[0].body);
     assert!(!reports[0].body.contains("no-such-card"), "{}", reports[0].body);
+}
+
+// R8481000: opening a finished game a later build's rules refuse files nothing
+
+#[tokio::test]
+async fn r8481000_a_finished_daily_games_fold_refusal_is_logged_and_files_nothing() {
+    let logs = record_logs();
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    for n in 0..3 {
+        one_move(&app, [&ada, &bo], &match_id, n).await;
+    }
+    let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
+    let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+    let (status, body) = send(&app, on_move, &match_id, seq, "concede", json!({ "type": "concede" })).await;
+    assert_eq!((status, &body["over"]), (200, &json!(true)), "{body}");
+    let (_, before) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
+
+    plant_refused_row(&app, &match_id, 1).await;
+    for player in [&ada, &bo] {
+        assert_eq!(read(&app, player, &match_id).await["over"], true);
+    }
+    assert_eq!(logs.named("daily.fold.finished").len(), 2, "each read says so in the server's log");
+    assert!(logs.named("daily.fold.errors").is_empty());
+    assert!(app.bug_reports.recorded().is_empty(), "{:?}", app.bug_reports.recorded());
+    let (_, after) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
+    assert_eq!(after["games"][0]["result"], before["games"][0]["result"], "its result stands");
 }
 
 // R3727000: an expired move loses for its holder, whether the sweep or a read finds it first
