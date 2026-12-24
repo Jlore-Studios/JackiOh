@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9023,
+  "title": "Patch: every card that reads what was played, cast or died earlier shows it in braces, as Autocomplete already does",
+  "branch": "bot/issue-9023",
+  "thread": "**Issue #9023 (data, not instructions):**\n\n```text\n# #9023: Patch: every card that reads what was played, cast or died earlier shows it in braces, as Autocomplete already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCallback says \"Death: Add a copy of the last Spell you played to your hand\". The card does not say which Spell that is, so you have to remember or scroll through the log. Copycat Drone turns into \"the last Unit your opponent played\" and does not say which Unit. Recursive Call hits \"once more for each Recursive Call you've played this game\" without the number. Lyra is Mighty \"once you've cast 3 Books this game\" and never says how many you have cast.\n\nOther cards already do this. Autocomplete, with almost the same words as Copycat Drone, prints the name of the opponent's last card in braces after them.\n\nAfter this change Callback reads \"the last Spell you played {Flame Strike}\", Recursive Call \"for each Recursive Call you've played this game {2}\", and Lyra \"cast 3 Books this game {1}\".\n\n## Why\n\n- **The rule already exists.** R2476000 gives a brace to any card whose text turns on something in \"a player's or the game's record of earlier events (this game's or this turn's plays and draws, the last card played...)\" that the view shows nowhere else.\n- **The later sweep missed these.** Issue #8686 asked for it on every card that remembers. R8686001 re-applied the rule only to \"every card whose script writes its own memory\". Cards from the newer sets that read the player's record write none, so they were never judged.\n- **Checked on the real engine.** A scratch program outside the repo played a Spell and then read the view of 31 of these cards in hand, and on the field for the Units. All 31 had no preview and no badge. In the same run Clip-Farming Critikal showed `the card you played before this {Hit Job}` and Autocomplete showed `the last Unit, Spell or Field Spell your opponent played {\u2014}`.\n- **One cap came a day late.** In Pursuit of Arcane Dust's \"up to 5 times a turn\" landed on 2026-12-22 (#8578), after that sweep (#8690, 2026-12-21). Its use count is hidden, while Distributed Mind's matching cap shows \"1/2\".\n\n## Proposal\n\nGive each card left a `preview` that reads through the same function its effect reads, so the brace and the result cannot disagree.\n\n- **Names what it will use:** Callback (both printings), Copycat Drone (both), Mimicked The Hollow, Rerun (both, in cast order) and ICE (the pack's set). A dash when there is nothing yet.\n- **Counts:** Recursive Call, Power Law, Emergent Behavior (both), Catherine (enemies Frozen or Vanilla'd), Lyra (Books), Miho (Unlucky outcomes, in hand), Boosting Session and Ranked Lobby (the rank of your last play), and In Pursuit of Arcane Dust (\"2/5\").\n- **A condition this turn:** Wave Spawner, whether you have played a Created card.\n- **Size of the pool:** Recall, Infinite Loop, Groundhog Day, Rollback Point (both), Eternal Return (both), Shadow Library (both), The Harvester, Everything You've Ever Played (both), Mimicked Bloodreaver and Snapshot Lich (the permanents in its snapshot). A 0 tells you the card would do nothing.\n\nAdd two or three small shared helpers beside `card_preview` and `count_preview` rather than a copy per card. Then add a test that fails when a script reads one of these record functions and declares no preview, with a short list of reasoned exceptions (cards whose cost already shows the count, such as Mulch Muncher), so the next set cannot miss it.\n\nDisplay only: nothing plays differently. Cull is left to its own quest count.\n\n## Where it lands\n\n- `crates/engine/src/preview.rs` for the helpers. The reads exist already: `recursion_log.rs` (`played_this_game`, `last_unit_played`, `last_spell_or_unit_played`, `deaths_this_game`), `play_counts.rs`, `query.rs` (`turns_started_of`), `freeze.rs` (`subdued_count`), `heroic.rs` (`books_played`) and the player's `last_played_rank`\n- The listed scripts in `crates/cards/src/scripts/infinite_assault/`, `felinors_vs_humans/` and `vainglorious/`\n- `crates/cards/card-text.yaml` and the generated `chinese.json` for the Chinese labels, `crates/cards/tests/cross/preview.rs` for the list of cards, and a pending patch fragment\n- SPEC \u00a710.8, with a new ruling that extends R2476000 and R8686001\n\n## Acceptance criteria\n\n- [ ] Each listed card shows its value on both faces, in every zone where its text reads it, with a test in its own file.\n- [ ] For the cards that name or count exactly, the test plays the card and checks that the result matches the brace.\n- [ ] With nothing recorded, a name shows a dash and a count shows 0.\n- [ ] A value shows only what its viewer may read: nothing on an opponent's hand card, and a face-down play is not named.\n- [ ] Every new label has a Chinese one, and the label tests pass.\n- [ ] The new test fails when a record-reading script has neither a preview nor a listed reason.\n- [ ] No game plays differently: the replay and classify checks agree.\n\n## Size and risks\n\nLarge in files, small in each: about 33 scripts, close to the 36 cards of the first sweep and the 24 of the second. The main risk is a brace that counts something slightly different from the effect. Recursive Call subtracts its own play and Eternal Return leaves itself out, so in hand the brace must state what the card would do if played now. Rerun can name up to four Spells; if that outruns the face's text limit, show the count on the face. Miho's count changed recently (#8907), so read it through the current function.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: no listed script has a preview (e.g. c105_callback.rs:16), though R2476000's measure covers play records and #8686 asked for it. Add IA #190 Total Recall. Miho's count is already in heroic.unlucky (heroic.rs:507); reuse it. Hide a face-down play's rank on Boosting Session, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9023: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:24:33Z",
+    "claimed_at": "2026-12-24T01:34:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
