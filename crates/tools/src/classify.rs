@@ -1531,11 +1531,16 @@ pub fn run(args: Args) -> Result<()> {
                 loaded.effective
             );
         }
-        crate::claims::problems(
+        let at_head = crate::claims::fragments_at(&root, &head)?;
+        let at_base = crate::claims::fragments_at(&root, &loaded.effective)?;
+        let mut problems = crate::claims::problems(&classification, &at_head, &at_base);
+        problems.extend(crate::claims::kept_script_problems(
             &classification,
-            &crate::claims::fragments_at(&root, &head)?,
-            &crate::claims::fragments_at(&root, &loaded.effective)?,
-        )
+            &at_head,
+            &at_base,
+            jackioh_cards::KEPT_SCRIPTS.iter().map(|(id, key, _)| (*id, *key)),
+        ));
+        problems
     } else {
         Vec::new()
     };

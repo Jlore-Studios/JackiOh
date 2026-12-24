@@ -12,5 +12,8 @@
       "The Last Meow now ends the game when the last Shrinking Felinor to die leaves no smaller one behind, such as after Harmony Spirit or Silence."
     ]
   },
-  "cards": []
+  "cards": [],
+  "plays": [
+    "felinorsvshumans-082"
+  ]
 }
