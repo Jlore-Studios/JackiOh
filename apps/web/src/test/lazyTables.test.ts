@@ -1,8 +1,9 @@
-// #5437: the lazily loaded tables install through one function, for the unit tests' setup and for the component
-// specs' support alike. The component specs run only in the daily super run, so the support's shape is held here
-// per pull request, as source text, beside the function's own behaviour.
+// #5437: the lazily loaded tables install from one list, for the unit tests and for the component specs' support
+// alike: the specs' support calls one function, and a unit test installs a table as it imports its reader (#9033).
+// The component specs run only in the daily super run, so the support's shape is held here per pull request, as
+// source text, beside the function's own behaviour.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,6 +13,7 @@ import { setSfxForTests, sfxNow } from "../audio/sfxLoader.ts";
 import { clearSceneDataForTests, sceneDataReady } from "../cards/art/scene.ts";
 import { cardTablesReady, resetCardTablesForTests } from "../cards/chinese.ts";
 import { clearCosmeticOffersForTests, cosmeticOffersReady } from "../cards/versions.ts";
+import { LAZY_TABLES } from "./lazyTableList.ts";
 import { installLazyTablesForTests } from "./lazyTables.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -30,6 +32,16 @@ function emptyAllTables(): void {
   clearCosmeticOffersForTests();
   setSfxForTests(null);
 }
+
+// First in the file: nothing has emptied or installed a table yet, so only the import of each reader has.
+describe("#9033 tables on import", () => {
+  it("#9033 each table is ready in a file that imports its reader", () => {
+    expect(sceneDataReady()).toBe(true);
+    expect(cosmeticOffersReady()).toBe(true);
+    expect(sfxNow()).not.toBeNull();
+    expect(cardTablesReady()).toBe(true);
+  });
+});
 
 describe("#5437 installLazyTablesForTests", () => {
   afterEach(async () => {
@@ -65,17 +77,50 @@ describe("#5437 installLazyTablesForTests", () => {
   });
 });
 
-describe("#5437 the two setups share the one function", () => {
-  const SETUPS = ["apps/web/src/test/setup.ts", "e2e/support/component.tsx"];
-  const TABLE_INSTALLS = ["installSceneData", "installCosmeticOffers", "setSfxForTests", "loadCardTables", "loadSceneData"];
+describe("#5437 both kinds of test install the same tables", () => {
+  const installs = LAZY_TABLES.map((table) => table.install);
+  const installers = LAZY_TABLES.map((table) => table.installer).sort();
 
-  it("#5437 setup.ts and the component support install the lazy tables only through installLazyTablesForTests", () => {
-    for (const path of SETUPS) {
-      const source = read(path);
-      expect(source, path).toMatch(/import \{ installLazyTablesForTests \} from "[^"]*lazyTables\.ts"/);
-      for (const name of TABLE_INSTALLS) {
-        expect(source, `${path} calls ${name}`).not.toContain(`${name}(`);
-      }
+  it("#9033 the plugin and installLazyTablesForTests install the same tables", () => {
+    const source = read("apps/web/src/test/lazyTables.ts");
+    const imported = new Map(
+      [...source.matchAll(/^import \{ install as (\w+) \} from "\.\/tables\/([\w-]+\.ts)";$/gm)].map(
+        (match) => [match[2], match[1]],
+      ),
+    );
+    expect([...imported.keys()].sort()).toEqual(installers);
+    expect(readdirSync(join(ROOT, "apps/web/src/test/tables")).sort()).toEqual(installers);
+
+    // The function's whole body is one call per entry of the list, so a table cannot be added to it alone.
+    const body = /export async function installLazyTablesForTests\(\): Promise<void> \{\n([\s\S]*?)\n\}/.exec(source)?.[1];
+    const calls = (body ?? "").split("\n").map((line) => line.trim().replace(/^await /, ""));
+    expect(calls.filter((line) => line !== "").sort()).toEqual(
+      LAZY_TABLES.map((table) => `${String(imported.get(table.installer))}(${table.install});`).sort(),
+    );
+
+    // An entry that named no reader or no function of it would leave the plugin doing nothing.
+    for (const table of LAZY_TABLES) {
+      expect(read(`apps/web/src/${table.reader}`), table.reader).toMatch(
+        new RegExp(`^export function ${table.install}\\(`, "m"),
+      );
+    }
+  });
+
+  it("#9033 setup.ts installs no table: vitest.config.ts installs them on import, and the page's build does not", () => {
+    const setup = read("apps/web/src/test/setup.ts");
+    expect(setup).not.toContain("lazyTables");
+    for (const name of [...installs, "loadSceneData"]) {
+      expect(setup, `setup.ts calls ${name}`).not.toContain(`${name}(`);
+    }
+    expect(read("apps/web/vitest.config.ts")).toContain("lazyTablesOnImport()");
+    expect(read("apps/web/vite.config.ts")).not.toContain("lazyTable");
+  });
+
+  it("#5437 the component support installs the lazy tables only through installLazyTablesForTests", () => {
+    const support = read("e2e/support/component.tsx");
+    expect(support).toMatch(/import \{ installLazyTablesForTests \} from "[^"]*lazyTables\.ts"/);
+    for (const name of [...installs, "loadSceneData"]) {
+      expect(support, `component.tsx calls ${name}`).not.toContain(`${name}(`);
     }
   });
 
