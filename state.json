@@ -805,7 +805,6 @@
       "asked": 8376,
       "recent": [
         true,
-        true,
         false,
         false,
         false,
@@ -823,7 +822,8 @@
         false,
         true,
         false,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
