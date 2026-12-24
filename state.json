@@ -36562,7 +36562,7 @@
       },
       "issue": 9023,
       "kind": "revise",
-      "queued_at": "2026-12-24T07:02:00Z",
+      "queued_at": "2026-12-24T07:06:27Z",
       "session": {
         "action": "build",
         "artifact": 17744523941,
@@ -36580,6 +36580,8 @@
         "provider": "claude-6",
         "run": "51502516641"
       },
+      "source": "conflict",
+      "stop_requested": false,
       "votes": {
         "approvals": [],
         "builder": "claude",
