@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9059,
+  "title": "Patch: the Inbox panel loads when you reach for the bell, not in everyone's first page load",
+  "branch": "bot/issue-9059",
+  "thread": "**Issue #9059 (data, not instructions):**\n\n```text\n# #9059: Patch: the Inbox panel loads when you reach for the bell, not in everyone's first page load\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe first visit to the site downloads the code for the whole Inbox panel, along with the online match's result panel, which the Inbox drags in for one line of text. Most visitors never open the Inbox on that visit, and someone who is signed out cannot. Once built, the bell and its count still show at once, and the panel's code arrives as you move to the bell or touch it. The first page gets a little lighter and nothing else looks different. The Friends drawer, the button beside it, already works this way.\n\n## Why\n\n- `apps/web/src/inbox/InboxBell.tsx` imports `InboxPanel.tsx` directly, and the bell is in the entry through `routes/landing.tsx:23` and `routes/nav.tsx:7`.\n- `InboxPanel.tsx:19` takes `moveLine` from `daily/DailyClockPill.tsx`, which imports `RESULT_WORD` from `game/Result.tsx`, which brings `TheirHand.tsx`, `gameOverWords.ts`, `reveal.css` and more. So a menu page downloads the end-of-match panel.\n- Estimate from following the static imports from `main.tsx`: 13 modules are in the first load only because of this one import, about 12.4 KB gzipped of script source and 1.6 KB of styles, out of about 478 KB of script source counted the same way. That is unminified source with comments removed, so the real saving will be smaller; the build must measure it.\n- The pattern exists and is the maintainers' own: `together/friendsDrawerChunk.ts` (#4444, merged as #4502) does exactly this for the Friends drawer. The Inbox arrived eight days before that change and was not included.\n- This is not the settings panel suggestion that was turned down (#4539): that one put a download in front of Mute. Nothing in the Inbox is needed at once, and the prefetch covers the wait.\n\n## Proposal\n\n- Add `inbox/inboxPanelChunk.ts` on the model of `friendsDrawerChunk.ts`: a `routeChunk` for the panel and one prefetch per page load, skipped with no session or when the browser asks to save data.\n- The bell starts the prefetch on pointer enter, focus and touch start, and draws the chunk's screen when opened, with the same loading and failure handling the Friends drawer has.\n- Change nothing inside the panel, and keep the bell's badge, dot and polling in the entry.\n- Measure the entry's gzipped size before and after, and lower `FIRST_LOAD_GZIP_BUDGET_BYTES` to match.\n\n## Where it lands\n\n- `apps/web/src/inbox/InboxBell.tsx` and the new `inbox/inboxPanelChunk.ts`.\n- `apps/web/src/net/first-load.test.ts`: extend the existing #4444 checks to cover the Inbox panel, and lower the budget.\n- `inbox/InboxBell.test.tsx`, where opening the panel becomes asynchronous.\n\n## Acceptance criteria\n\n- [ ] No module in the entry's static imports reaches `InboxPanel.tsx`, and only the new chunk file imports it.\n- [ ] The pull request states the entry's gzipped size before and after, and the budget is lowered. If the saving is under 4 KB, say so and leave the code as it is.\n- [ ] Hovering, focusing or touching the bell starts the download once per page load.\n- [ ] Opening the Inbox, answering a row and closing it behave as before, with focus back on the bell.\n- [ ] A failed download shows the same failure and retry as the Friends drawer's.\n- [ ] `57-inbox` and `58-notifications` pass unchanged.\n\n## Size and risks\n\nSmall to medium: one new file of about 35 lines, one edited component and two test files. The cost to later changes is nothing new, since it extends a check that already runs. The risk is a short wait on a slow phone at the first tap, which the touch prefetch shortens; styles the bell itself needs must stay imported by the bell.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: InboxPanel alone pulls 13 modules into the first load, the match result panel among them. First move moveLine out of daily/DailyClockPill.tsx: by estimate about two thirds of the saving, with no wait at the tap. Add the lazy chunk only if what is left measures worth it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9059: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T06:20:32Z",
+    "claimed_at": "2026-12-24T06:34:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
