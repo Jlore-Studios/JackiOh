@@ -1068,6 +1068,45 @@ describe("R634 R1758000 the page hiding, showing and coming back online", () => 
   });
 });
 
+describe("R9031000 a settings save outlives its page", () => {
+  it("R9031000 a change followed at once by pagehide, or by the page going hidden, is sent with keepalive", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await fire(window, new Event("pagehide"));
+    await settleSyncs();
+    expect(api.save.mock.calls.map((call) => call[2] as unknown)).toEqual([{ keepalive: true }]);
+
+    await pass(1_000);
+    writeAudioSettings({ master: 0.3 });
+    await showPage("hidden");
+    await settleSyncs();
+    expect(api.save.mock.calls.map((call) => call[2] as unknown)).toEqual([{ keepalive: true }, { keepalive: true }]);
+  });
+
+  it("R9031000 a settings save already out when the page hides was itself sent with keepalive", async () => {
+    const api = fakeApi();
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    const release = gate(api);
+    writeAudioSettings({ master: 0.2 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+
+    await fire(window, new Event("pagehide"));
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(api.save.mock.calls[0]?.[2]).toEqual({ keepalive: true });
+
+    release();
+    await settleSyncs();
+  });
+});
+
 describe("R634 a request that fails is dropped, and the device keeps what it has", () => {
   it("R634 a failed send leaves the setting in force, says so, and goes again on the player's retry", async () => {
     const api = fakeApi();
@@ -1706,6 +1745,20 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
     });
     expect(api.load).toHaveBeenCalledTimes(2);
     another.unmount();
+  });
+
+  it("R9031000 a screen's sync passes keepalive through to its api", async () => {
+    const api = fakeApi();
+    const view = render(<Screen account={ready("p1")} api={api} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.save.mock.calls.map((call) => call[2] as unknown)).toEqual([{ keepalive: true }]);
+    view.unmount();
   });
 
   it("R634 uses the screen's current token for each request", async () => {
