@@ -232,11 +232,13 @@ mod tests {
     /// R767000: an older version's Spirit Lash has neither keyword, and heals through its hits.
     #[test]
     fn r8716002_the_kept_script_holds_no_keyword() {
-        let kept = super::script_before_8716();
+        use crate::scripts::meditative_plus::c005_spirit_lash::{script, script_before_8716};
+
+        let kept = script_before_8716();
         for face in [&kept.base, &kept.radiant] {
             assert!(face.conditional_keywords.is_none() && face.cry.is_some());
         }
-        assert!(super::script().base.conditional_keywords.is_some());
+        assert!(script().base.conditional_keywords.is_some());
     }
 
     #[test]
