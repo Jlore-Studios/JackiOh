@@ -37958,10 +37958,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9109,
           9106,
           9101,
           9083,
-          9082,
           9014,
           9067
         ],
@@ -37970,10 +37970,10 @@
         ],
         "ends": "2026-12-24T13:35:52Z",
         "paths": [
+          "crates/server/src/config.rs",
+          "crates/server/README.md",
           "spec/17-puzzles.md",
-          "apps/web/src/i18n/zh-CN.json",
-          "crates/server/src/app.rs",
-          "crates/server/README.md"
+          "apps/web/src/i18n/zh-CN.json"
         ],
         "since": "2026-12-24T11:35:52Z"
       },
