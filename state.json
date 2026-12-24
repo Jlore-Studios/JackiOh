@@ -41445,6 +41445,13 @@
     "9179": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T22:09:11Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: the rule change is in crates/run (not crates/engine/src), with one web test, the spec and docs, about eleven small files, no migration, and the client already renders None"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
