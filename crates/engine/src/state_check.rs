@@ -229,10 +229,9 @@ fn leave_defense(sink: &mut EngineSink<'_>) {
 /// resumes it with `run_owed_deaths`, else R113's order is lost.
 pub const DEATHS_WORK: &str = "@deaths";
 
-/// The pass's one step, named for `state.work`'s reader.
 const DEATHS_STEP: &str = "hooks";
 
-/// The pass's key in `resume.data`, beside `PAUSE_KEY`.
+/// The pass's key in `resume.data`.
 const PASS_KEY: &str = "pass";
 
 /// What a pass owes once its collected cards have moved (§4.5 steps 3 to 5):
@@ -447,7 +446,6 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
         if let Some(count) = entry.brittle {
             crate::brittle_count::give_brittle_count(&*sink.state, &mut copy, count);
         }
-        // A body with no room keeps these changes in its pile.
         if entry.token.is_none()
             && let Some(card) = find_instance_mut(sink.state, &entry.id)
         {
@@ -518,7 +516,7 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
             arrived_during: None,
             exits_from: None,
             creator: None,
-            // R2783001: the body is Reborn's return.
+            // R2783001.
             via: Some(KeywordKind::Reborn),
         };
         sink.events.push(event);
@@ -539,7 +537,6 @@ pub fn reborn_body_of(state: &GameState, unit: &CardInstance) -> CardInstance {
         crate::zones::forget_set_stats(&mut snapshot);
         reborn_token(kept, &snapshot)
     } else {
-        // `reborn_token`'s reset stands in for `move_to_zone`'s landing in the graveyard.
         let mut card = reborn_token(kept, unit);
         crate::zones::reset_price(&mut card);
         card
