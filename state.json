@@ -33687,6 +33687,17 @@
         "why": "no hard line holds: web client only (icons, four SVG drawings, a test scan), about 14 files, no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9002
+        ],
+        "building": [],
+        "ends": "2026-12-24T02:52:05Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-24T00:52:05Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T20:41:10Z",
