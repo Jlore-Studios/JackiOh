@@ -1,7 +1,6 @@
 //! Stinkyscape #129 Jlockeed's Missile Pod (SPEC §8.10 row 129; §4.4, §10.4, R59, R60, R62, R63, R102,
-//! R767000, R831013, R1086, R1852001, R1869000, R1878001, R1878002, R4285001, R4285002, R1175000, R5700001,
-//! R8853001).
-//! End of turn: its layered Attack then (§10.4),
+//! R767000, R831013, R1086, R1852001, R1869000, R1878001, R1878002, R4285001, R4285002, R1175000, R5700001).
+//! End of turn: its layered Attack then (§10.4), times `ATTACK_MULTIPLE` (Radiant `RADIANT_ATTACK_MULTIPLE`),
 //! dealt by `damage_split` (R59, R60): one point at a time, each to a random enemy still standing, hero or
 //! Unit, by the match rng; 0 or less deals nothing. The Embiggened Starship Piece, with no Equip, is lent by
 //! its text to the card stamped embiggened. Equipped by a lent Equip (S #16, R1869000), its text runs on its
@@ -15,9 +14,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-129";
 
-/// R4285002, R8853001: either face's hits are its Attack.
+/// R4285002: the base face's hits are its Attack.
 const ATTACK_MULTIPLE: i32 = 1;
-const RADIANT_ATTACK_MULTIPLE_BEFORE_8853: i32 = 2;
+/// R4285002: the Radiant face's twice its Attack.
+const RADIANT_ATTACK_MULTIPLE: i32 = 2;
 
 /// R4285001: the keyword holds only on a card stamped embiggened (R1878001).
 fn embiggened_piece(args: HookArgs<'_>) -> Vec<Keyword> {
@@ -65,22 +65,14 @@ fn split_pod(multiple: i32, attack: bool) -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: split_pod(ATTACK_MULTIPLE, true),
-        radiant: split_pod(ATTACK_MULTIPLE, true),
-    }
-}
-
-/// R767000: before the Radiant pass (#8853).
-pub fn script_before_8853() -> CardScripts {
-    CardScripts {
-        base: split_pod(ATTACK_MULTIPLE, true),
-        radiant: split_pod(RADIANT_ATTACK_MULTIPLE_BEFORE_8853, true),
+        radiant: split_pod(RADIANT_ATTACK_MULTIPLE, true),
     }
 }
 
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
         base: split_pod(ATTACK_MULTIPLE, false),
-        radiant: split_pod(RADIANT_ATTACK_MULTIPLE_BEFORE_8853, false),
+        radiant: split_pod(RADIANT_ATTACK_MULTIPLE, false),
     }
 }
 
@@ -133,7 +125,7 @@ mod tests {
     use crate::testing::*;
 
     use super::{
-        ATTACK_MULTIPLE, ID, RADIANT_ATTACK_MULTIPLE_BEFORE_8853, script_before_8853, script_before_balance_vi, script_v0_5_11o, script_v0_6_7k,
+        ATTACK_MULTIPLE, ID, RADIANT_ATTACK_MULTIPLE, script_before_balance_vi, script_v0_5_11o, script_v0_6_7k,
     };
 
     const POD: &str = "stinkyscape-129";
@@ -171,9 +163,9 @@ mod tests {
         out
     }
 
-    /// R4285002: the hits of a Pod of `attack` Attack on `radiant`'s face: one point each, `multiple` times
-    /// its Attack, each on an enemy.
-    fn splits(radiant: bool, attack: i32, multiple: i32) {
+    /// R4285002: the hits of a Pod of `attack` Attack on `radiant`'s face: one point each, as many as its
+    /// multiple of its Attack, each on an enemy.
+    fn splits(radiant: bool, attack: i32) {
         let mut s = standing_against(radiant, BIG);
         let id = pod(&s);
         let printed = s.stats(id.as_str()).attack;
@@ -182,6 +174,7 @@ mod tests {
         let targets = enemies(&s);
         s.end_turn();
         let hits = hits(&s);
+        let multiple = if radiant { RADIANT_ATTACK_MULTIPLE } else { ATTACK_MULTIPLE };
         assert_eq!(hits.len() as i32, attack * multiple, "{hits:?}");
         assert!(hits.iter().all(|hit| hit.1 == 1), "{hits:?}");
         assert!(hits.iter().all(|hit| targets.contains(&hit.0)), "{hits:?}");
@@ -248,19 +241,14 @@ mod tests {
 
     #[test]
     fn r4285002_end_of_turn_splits_its_attack_one_point_at_a_time_among_enemies() {
-        splits(false, 2, ATTACK_MULTIPLE);
-        splits(false, 5, ATTACK_MULTIPLE);
+        splits(false, 2);
+        splits(false, 5);
     }
 
     #[test]
-    fn r4285002_r8853001_radiant_end_of_turn_splits_its_attack_once_among_enemies() {
-        splits(true, 4, ATTACK_MULTIPLE);
-        splits(true, 1, ATTACK_MULTIPLE);
-    }
-
-    #[test]
-    fn r767000_the_script_before_8853_splits_a_radiant_one_s_attack_twice() {
-        crate::under_kept(POD, script_before_8853(), || splits(true, 4, RADIANT_ATTACK_MULTIPLE_BEFORE_8853));
+    fn r4285002_radiant_end_of_turn_splits_twice_its_attack_among_enemies() {
+        splits(true, 4);
+        splits(true, 1);
     }
 
     #[test]

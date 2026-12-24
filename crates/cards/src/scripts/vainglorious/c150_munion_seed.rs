@@ -9,10 +9,10 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-150";
 
 /// The printed `growth` of each face, which its static flag holds.
-const GROWTH: i32 = 2;
+pub(crate) const GROWTH: i32 = 2;
 const RADIANT_GROWTH: i32 = 4;
 
-fn seed(growth: i32) -> Script {
+pub(crate) fn seed(growth: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             hand_growth: Some(AttackHealth {
@@ -36,14 +36,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the Radiant pass (#8853) both faces grew by the base face's number.
-pub fn script_before_8853() -> CardScripts {
-    CardScripts {
-        base: seed(GROWTH),
-        radiant: seed(GROWTH),
-    }
-}
-
 /// R767000: before #8906 no tune moved its growth in hand.
 pub fn script_before_8906() -> CardScripts {
     let mut face = seed(GROWTH);
@@ -58,7 +50,7 @@ pub fn script_before_8906() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{GROWTH, ID, RADIANT_GROWTH, script_before_8853, script_before_8906};
+    use super::{GROWTH, ID, RADIANT_GROWTH, script_before_8906};
     use crate::testing::*;
 
     fn growth_of(radiant: bool) -> i32 {
@@ -155,7 +147,7 @@ mod tests {
     /// R767000: an older catalog declares 2 on both faces, and its kept script's flag is 2 as well.
     #[test]
     fn r767000_the_kept_scripts_flag_a_radiant_seed_at_the_base_growth() {
-        for kept in [script_before_8853(), script_before_8906()] {
+        for kept in [crate::history::munion_seed_before_8853(), script_before_8906()] {
             let flags = kept.radiant.static_flags.expect("the flags");
             assert_eq!(flags.hand_growth, Some(AttackHealth { attack: GROWTH, health: GROWTH }));
         }

@@ -8,11 +8,10 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-194";
 
 /// The declared `credits` each face prints (R386).
-const CREDITS: i32 = 1;
+pub(crate) const CREDITS: i32 = 1;
 const RADIANT_CREDITS: i32 = 3;
-const RADIANT_CREDITS_BEFORE_8853: i32 = 10;
 
-fn hands(credits: i32, draws: bool) -> Script {
+pub(crate) fn hands(credits: i32, draws: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             holds_at_half: Some(credits),
@@ -30,17 +29,9 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the Radiant pass (#8853).
-pub fn script_before_8853() -> CardScripts {
-    CardScripts {
-        base: hands(CREDITS, false),
-        radiant: hands(RADIANT_CREDITS_BEFORE_8853, true),
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_before_8853};
+    use super::ID;
     use crate::testing::*;
 
     const MINE: &str = "stand-in (1) 1/10";
@@ -80,6 +71,6 @@ mod tests {
 
     #[test]
     fn r767000_the_script_before_8853_gains_10_on_its_radiant_face() {
-        crate::under_kept(ID, script_before_8853(), || held(true, 10));
+        crate::under_kept(ID, crate::history::diamond_hands_before_8853(), || held(true, 10));
     }
 }

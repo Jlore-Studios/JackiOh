@@ -248,13 +248,13 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r1204_radiant_is_6_26_with_armor_2_and_guards_through_it() {
+            fn r1204_radiant_is_6_26_with_armor_4_and_guards_through_it() {
                 crate::register_all();
                 let def = crate::card_def(ID);
-                assert_eq!(def.radiant.keywords, vec![Keyword::Armor { n: 2 }]);
+                assert_eq!(def.radiant.keywords, vec![Keyword::Armor { n: 4 }]);
                 assert_eq!(
                     def.radiant.text,
-                    "Armor 2\nAura: Lethal damage your hero or your other Units would take is redirected to this."
+                    "Armor 4\nAura: Lethal damage your hero or your other Units would take is redirected to this."
                 );
                 assert_eq!(
                     registered_scripts()[ID].radiant.replacements.len(),
@@ -268,7 +268,7 @@ mod tests {
                 s.end_turn();
                 s.attack(STRIKER, ALLY);
                 assert_eq!(s.stats(ALLY).health, 3, "the ally is untouched");
-                assert_eq!(s.stats(UNAN).health, 26 - (9 - 2));
+                assert_eq!(s.stats(UNAN).health, 26 - (9 - 4));
             }
         }
     }

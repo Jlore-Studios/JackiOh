@@ -4502,7 +4502,7 @@ meditative-092: # Unan
   zh:
     name: 乌南
     base: "护甲1\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
-    radiant: "护甲2\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
+    radiant: "护甲4\n光环：你的英雄或其他单位将受到的致命伤害改为由它承担。"
 meditative-093: # Growing Felinor
   flavour: Every kitten thinks it's a lion. This one is working on it.
   voice:
@@ -6775,7 +6775,7 @@ stinkyscape-128: # Jlockeed's Yamato Cannon
   zh:
     name: Jlockeed的大和炮
     base: "突袭，远程，顺劈\n加码(+1)：星舰部件，+1攻击力。"
-    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+3攻击力。"
+    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+4攻击力。"
 stinkyscape-129: # Jlockeed's Missile Pod
   flavour: Small enough to bolt onto anything. Loud enough to wake the whole sector.
   voice:
@@ -6786,7 +6786,7 @@ stinkyscape-129: # Jlockeed's Missile Pod
   zh:
     name: Jlockeed的导弹舱
     base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
-    radiant: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
+    radiant: "回合结束时：造成等同于此单位攻击力两倍的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
 stinkyscape-130: # Jlockeed's Starship Retrofitting Program
   flavour: New fins, new paint, the same invoice. Now with a launch clause.
   voice:

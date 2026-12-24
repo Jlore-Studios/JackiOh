@@ -977,7 +977,7 @@
         "en": "At the end of each of your turns, deal damage equal to this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece, and this has +{embiggenedAttack} Attack."
       },
       "radiant": {
-        "en": "At the end of each of your turns, deal damage equal to this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece, and this has +{embiggenedAttack} Attack."
+        "en": "At the end of each of your turns, deal damage equal to twice this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece, and this has +{embiggenedAttack} Attack."
       }
     },
     "stinkyscape-144": {

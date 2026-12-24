@@ -347,16 +347,16 @@ mod tests {
             }
 
             #[test]
-            fn in_lane_3_it_tributes_itself_and_with_4_mana_it_bounces_four() {
+            fn in_lane_3_it_tributes_itself_and_with_4_mana_it_bounces_three() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(RUNNER, true), ANCHOR] },
-                    "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO, VANILLA, MENACE] },
+                    "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO] },
                 }));
 
                 s.play(RUNNER, json!({ "zone": 3 }));
 
                 s.expect_in_zone(RUNNER, "graveyard");
-                assert_eq!(distinct(&bounced_ids(&s)), 4);
+                assert_eq!(distinct(&bounced_ids(&s)), 3);
             }
 
             #[test]

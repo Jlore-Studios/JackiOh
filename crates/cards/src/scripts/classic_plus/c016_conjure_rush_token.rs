@@ -75,7 +75,7 @@ mod tests {
     const RUSH_TOKEN: &str = "core-t-rush";
     const HEADS: usize = 3;
     const TAILS: usize = 2;
-    const RADIANT_KEYWORDS: usize = 3;
+    const RADIANT_KEYWORDS: usize = 5;
     const BODY: &str = "core-019";
 
     fn tokens(s: &Scenario) -> Vec<CardInstance> {

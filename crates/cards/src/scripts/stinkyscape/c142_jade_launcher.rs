@@ -74,8 +74,9 @@ mod tests {
     use crate::testing::*;
 
     const REWARDS: [&str; 3] = ["meditative-039-2", "meditative-039-3", "meditative-039-4"];
-    /// R7867006, R8853001: 1 on both faces.
+    /// R7867006: 1 on the base face, 2 on the Radiant one.
     const DAMAGE: i32 = 1;
+    const RADIANT_DAMAGE: i32 = 2;
     /// An enemy that outlives every hit here.
     const TOUGH: &str = "stand-in (1) 9/9";
 
@@ -216,14 +217,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1857003_r7867006_two_uses_a_turn_of_1_each_and_the_third_refused() {
+        fn r1857003_r7867006_two_uses_a_turn_of_2_each_and_the_third_refused() {
             let mut s = launcher_on(true, json!({}));
             let tough = s.unit_at(P2, 1).id;
             let target = enemy(&s);
             for _ in 0..RADIANT_USES {
                 s.activate(ID, target.clone());
             }
-            assert_eq!(s.card(tough.as_str()).damage, RADIANT_USES * DAMAGE);
+            assert_eq!(s.card(tough.as_str()).damage, RADIANT_USES * RADIANT_DAMAGE);
             s.expect_health(P2, HERO_HEALTH);
             assert_eq!(rewards(&s.hand(P1)).len(), RADIANT_USES as usize);
             s.expect_refused_with(

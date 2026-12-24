@@ -5,7 +5,7 @@
 //! recorded in docs/radiant-audit.md (#3111), and this file proves that document covers every entry.
 //! R276: every entry's Radiant face changes it, so no Make Radiant is spent on a card it leaves as it was.
 //! R8853000, R8853001: no number on a Radiant face is over three times its base face's, repeats counted, but
-//! the flavor numbers `CAP_EXEMPTIONS` names.
+//! the flavor numbers `CAP_EXEMPTIONS` names and the owner's `OWNER_NUMBERS`.
 //! The audit is read at compile time (`include_str!`, SURFACE §3: a pure crate's tests read no files).
 
 use jackioh_cards::CATALOG;
@@ -502,6 +502,15 @@ const CAP_EXEMPTIONS: &[(&str, &str, &str)] = &[(
     "Devil's Pact discards 666, a joke for \"everything\": a hand and deck hold about 12 cards, so its Radiant 6 halves the drawback",
 )];
 
+/// R8853000: the cards whose number past the cap an owner's balance issue set by name, `(card, issue, what)`;
+/// `docs/radiant-audit.md` lists the same.
+const OWNER_NUMBERS: &[(&str, &str, &str)] = &[
+    ("meditative-092", "#7203", "Armor 1, Radiant 4"),
+    ("stinkyscape-128", "#5700", "Embiggened +1 Attack, Radiant +4"),
+    ("stinkyscape-142", "#7867", "1 damage, Radiant 2, and Activate 2"),
+    ("stinkyscapeplus-038", "#5691", "1 damage, Radiant 2, and Activate 5 to 2"),
+];
+
 /// Whether `radiant`, landing `repeats.1` times to the base's `repeats.0`, is past the cap; a 0 is no ratio.
 fn past_cap(base: i64, radiant: i64, repeats: (i64, i64)) -> bool {
     let (base, radiant) = (base.abs() * repeats.0, radiant.abs() * repeats.1);
@@ -615,10 +624,10 @@ mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
     use super::*;
 
     #[test]
-    fn r8853000_r8853001_no_card_prints_a_radiant_number_past_the_cap_but_the_flavor_numbers() {
+    fn r8853000_r8853001_no_card_prints_a_radiant_number_past_the_cap_but_the_exempt_ones() {
         let past: Vec<String> = entries()
             .into_iter()
-            .filter(|card| !CAP_EXEMPTIONS.iter().any(|(id, _, _)| *id == card.id))
+            .filter(|card| !CAP_EXEMPTIONS.iter().chain(OWNER_NUMBERS).any(|(id, _, _)| *id == card.id))
             .flat_map(|card| {
                 past_the_cap(card).into_iter().map(move |what| format!("{} {}: {what}", card.id, card.name))
             })
@@ -646,6 +655,18 @@ mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
             assert!(
                 AUDIT.contains(&format!("| {id} | {} | `{what}` |", card.name)),
                 "{id}: docs/radiant-audit.md lists the exemption"
+            );
+        }
+    }
+
+    #[test]
+    fn r8853000_each_owner_s_number_is_past_the_cap_and_the_audit_names_its_issue() {
+        for (id, issue, what) in OWNER_NUMBERS {
+            let card = CATALOG.get(*id).expect("a card the owner set");
+            assert!(!past_the_cap(card).is_empty(), "{id}: {what}");
+            assert!(
+                AUDIT.contains(&format!("| {id} | {} | {issue} |", card.name)),
+                "{id}: docs/radiant-audit.md lists the owner's number"
             );
         }
     }
@@ -697,32 +718,5 @@ mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
             (raised("stinkyscapeplus-109", "damage", 7), raised("stinkyscapeplus-109", "damage", 8)),
             (0, 1)
         );
-    }
-
-    #[test]
-    fn r8853001_shrinking_felinor_s_radiant_chain_is_within_three_times_the_base_chain() {
-        let card = CATALOG.get("meditative-094").expect("Shrinking Felinor");
-        let shrink = |face: FaceKind| {
-            card.params
-                .iter()
-                .flatten()
-                .find(|param| param.key == "shrinkAttack")
-                .map(|param| if face == FaceKind::Radiant { param.radiant } else { param.base })
-                .expect("a declared shrink")
-        };
-        // Each body after the first is a base one (R1828003), shrinking by the base face's number.
-        let chain = |first: i32, by: i32| {
-            let mut body = first - by;
-            let mut sum = first;
-            while body > 0 {
-                sum += body;
-                body -= shrink(FaceKind::Base);
-            }
-            sum
-        };
-        let base = chain(card.base.attack.unwrap_or(0), shrink(FaceKind::Base));
-        let radiant = chain(card.radiant.attack.unwrap_or(0), shrink(FaceKind::Radiant));
-        assert_eq!((base, radiant), (18, 48));
-        assert!(!past_cap(base.into(), radiant.into(), (1, 1)));
     }
 }

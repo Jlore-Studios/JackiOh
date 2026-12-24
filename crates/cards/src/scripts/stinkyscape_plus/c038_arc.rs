@@ -67,8 +67,9 @@ mod tests {
     const TOUGH: &str = "stand-in (1) 0/40";
     const FLYING: &str = "stand-in (1) 0/40 Flying";
 
-    /// R5691005, R8853001: on both faces.
+    /// R5691005.
     const DAMAGE: i32 = 1;
+    const RADIANT_DAMAGE: i32 = 2;
     const RADIANT_HEALTH: i32 = 4;
     const SEEDS: usize = 20;
 
@@ -94,7 +95,7 @@ mod tests {
     fn r3554006_the_chain_stays_on_the_hit_side() {
         crate::register_all();
         for radiant in [false, true] {
-            let amount = DAMAGE;
+            let amount = if radiant { RADIANT_DAMAGE } else { DAMAGE };
             for seed in 0..SEEDS {
                 for hit_side in [P1, P2] {
                     // Arc stands in lane 5, cut off from p1's Toughs in lanes 1 to 3 by the empty lane 4.
@@ -245,7 +246,7 @@ mod tests {
             }
             assert_eq!(offers(&s), 0);
             s.expect_refused(|s| s.activate(ID, at(&enemy)));
-            assert_eq!(damage(&s, &enemy), RADIANT_USES * DAMAGE);
+            assert_eq!(damage(&s, &enemy), RADIANT_USES * RADIANT_DAMAGE);
         }
 
         #[test]
@@ -260,7 +261,7 @@ mod tests {
             let lanes: Vec<String> = (1..=3).map(|lane| s.unit_at(P2, lane).id).collect();
             s.activate(ID, at(&lanes[0]));
             for id in &lanes {
-                assert_eq!(damage(&s, id), DAMAGE);
+                assert_eq!(damage(&s, id), RADIANT_DAMAGE);
             }
         }
 

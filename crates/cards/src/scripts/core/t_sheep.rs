@@ -5,10 +5,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-t-sheep";
 
-/// For the versions whose Sheep declares no `worth`.
-const RADIANT_WORTH_BEFORE_8853: i32 = 3;
-
-fn sheep(worth: i32) -> Script {
+pub(crate) fn sheep(worth: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             tribute_worth: Some(worth),
@@ -22,14 +19,6 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: sheep(SHEEP_TRIBUTE_VALUE),
         radiant: sheep(RADIANT_SHEEP_TRIBUTE_VALUE),
-    }
-}
-
-/// R767000: before the Radiant pass (#8853).
-pub fn script_before_8853() -> CardScripts {
-    CardScripts {
-        base: sheep(SHEEP_TRIBUTE_VALUE),
-        radiant: sheep(RADIANT_WORTH_BEFORE_8853),
     }
 }
 
@@ -109,9 +98,9 @@ mod tests {
 
         #[test]
         fn r767000_the_kept_script_is_worth_3_on_its_radiant_face() {
-            let kept = script_before_8853();
+            let kept = crate::history::sheep_before_8853();
             assert!(is_only_tribute_worth(&kept.base, SHEEP_TRIBUTE_VALUE));
-            assert!(is_only_tribute_worth(&kept.radiant, RADIANT_WORTH_BEFORE_8853));
+            assert!(is_only_tribute_worth(&kept.radiant, 3));
         }
 
         mod base {

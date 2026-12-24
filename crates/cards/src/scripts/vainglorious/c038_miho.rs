@@ -16,9 +16,8 @@ const TSUKUYOMI: &str = "tsukuyomi";
 const UNGUARDED: &str = "unguarded";
 const OPTIONS: [&str; 4] = [REIZAN, SHINGETSU, TSUKUYOMI, UNGUARDED];
 
-const UNLUCKY: i32 = 5;
+pub(crate) const UNLUCKY: i32 = 5;
 const RADIANT_UNLUCKY: i32 = 2;
-const RADIANT_UNLUCKY_BEFORE_8853: i32 = 1;
 const STEAL: i32 = 4;
 const STEAL_STEP: &str = "shingetsu";
 
@@ -99,7 +98,7 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })
 }
 
-fn face(unlucky: i32) -> Script {
+pub(crate) fn face(unlucky: i32) -> Script {
     let mut tsukuyomi_target = TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }));
     tsukuyomi_target.for_modes = Some(vec![TSUKUYOMI.to_string(), MIGHTY.to_string()]);
     Script {
@@ -117,14 +116,6 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: face(UNLUCKY),
         radiant: face(RADIANT_UNLUCKY),
-    }
-}
-
-/// R767000: before the Radiant pass (#8853).
-pub fn script_before_8853() -> CardScripts {
-    CardScripts {
-        base: face(UNLUCKY),
-        radiant: face(RADIANT_UNLUCKY_BEFORE_8853),
     }
 }
 

@@ -149,10 +149,10 @@ mod tests {
     }
 
     #[test]
-    fn r4154208_r8853000_the_radiant_face_allows_five_and_refuses_a_sixth() {
-        let mut s = unionised("union-five", true);
+    fn r4154208_the_radiant_face_allows_three_and_refuses_a_fourth() {
+        let mut s = unionised("union-three", true);
         let trades = param_value(s.state(), Some(&union_of(&s)), "trades", ParamValueOptions::default());
-        assert_eq!(trades, 5, "the printed number");
+        assert_eq!(trades, 3, "the printed number");
         assert_eq!(trades_per_turn_of(s.state(), P1), trades);
         for _ in 0..5 {
             let card = held(&s, P1, FILLER)[0].clone();
@@ -173,7 +173,7 @@ mod tests {
         let union = union_of(&s);
         let stockpile = held(&s, P1, FILLER)[0].clone();
         s.trade(&stockpile);
-        assert_eq!(trades_left(s.state(), P1), 4, "four of the five left");
+        assert_eq!(trades_left(s.state(), P1), 2, "two of the three left");
         by_hand(
             &mut s,
             vec![destroy(json_as(json!({ "target": { "of": "instance", "instanceId": union.id } })))],
@@ -188,11 +188,11 @@ mod tests {
     }
 
     #[test]
-    fn r1864004_two_unions_still_make_five() {
+    fn r1864004_two_unions_still_make_three() {
         let mut s = scenario(json!({
             "seed": "union-twice",
             "p1": {
-                "hand": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
+                "hand": [FILLER, FILLER, FILLER, FILLER],
                 "field": [
                     { "def": ID, "lane": 1, "radiant": true },
                     { "def": ID, "lane": 2 },
@@ -201,14 +201,14 @@ mod tests {
             },
             "p2": idle(),
         }));
-        assert_eq!(trades_per_turn_of(s.state(), P1), 5, "the most holds, never a sum");
+        assert_eq!(trades_per_turn_of(s.state(), P1), 3, "the most holds, never a sum");
         let cards = held(&s, P1, FILLER);
-        for card in &cards[..5] {
+        for card in &cards[..3] {
             s.trade(card);
         }
         assert_eq!(
-            trade_refusal(&s, &cards[5]).as_deref(),
-            Some("you have made this turn's 5 Trades")
+            trade_refusal(&s, &cards[3]).as_deref(),
+            Some("you have made this turn's 3 Trades")
         );
     }
 
@@ -229,7 +229,7 @@ mod tests {
         crate::under_kept(ID, script_v0_6_6h(), || {
             for radiant in [false, true] {
                 let s = unionised("union-kept", radiant);
-                let expected = if radiant { 5 } else { TRADES_PER_TURN };
+                let expected = if radiant { 3 } else { TRADES_PER_TURN };
                 assert_eq!(trades_per_turn_of(s.state(), P1), expected, "radiant {radiant}");
             }
         });
