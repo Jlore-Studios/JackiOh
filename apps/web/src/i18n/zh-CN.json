@@ -3827,6 +3827,7 @@
   "{price} Tickets needed, {held} held": "需要 {price} 票券，现有 {held}",
   "not enough to pay": "不足以支付",
   "not enough max HP": "生命上限不足",
+  "a Buff cannot change this card": "强化无法改变这张牌",
   "the deck is full at {count} cards": "牌组已满，上限 {count} 张牌",
   "Rarity: {rarity}": "稀有度：{rarity}",
   "Set: {set}": "系列：{set}",
