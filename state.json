@@ -64252,6 +64252,10 @@
       "9089": {
         "at": "2026-12-24T10:49:43Z",
         "why": "Confirmed: 16 rows at crates/ai/src/shadow_ban.rs:76, and the eight never-played odds recompute to 0.14-0.87, above R8416000's 0.05, with no later sweep of these cards. Sweep in the order given, split the record if time runs short, and let a card flagged again stay banned."
+      },
+      "9090": {
+        "at": "2026-12-24T10:49:47Z",
+        "why": "Confirmed: a library counts by size only, capped at 10 (evaluate.rs:2485), and signs by size, so Forced Propagation's choices tie. Pricing only cards new since the root avoids what R5455000 rejected. Skip cards with no knownAs record, keep it to the seat's own deck, and measure Death prices first."
       }
     },
     "auto_approved": [
