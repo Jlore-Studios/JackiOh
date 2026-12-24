@@ -1123,7 +1123,7 @@ it is its `matches` row (unranked, its catalog version frozen, R3727005), its `m
 of rules when the whole log's fold refuses a row, `daily.checkpoint.resumed`, R8433000), and a `daily_games` row holding its clock
 (`jackioh_shared::host::daily::DailyClock`: who holds the move and until when) and a board summary for the
 list. Each request loads and folds the game (`daily::games::load`, as a rebuild folds), and an action is
-reduced, appended and the clock stored in one transaction, the next `seq` the log's own key, so of two
+reduced and then appended, with the clock and the checkpoint after it, in one transaction (R8852000), the next `seq` the log's own key, so of two
 requests at once one lands and the other is `stale`. It never has a match actor: `Registry::rebuild` refuses
 a daily id, `app.live_matches()` and both stores' `matches_live` and `matches_past_ceiling` leave daily games
 out of a restart's recovery and the reaper's ceiling,
@@ -1146,6 +1146,12 @@ R3727004's cap is read once before the choice is frozen, for a quick `daily_full
 transaction that writes the challenge, the seek or the game, under the account's daily lock
 (`Tx::daily_lock_account`: a transaction-level advisory lock in Postgres; the fake runs one transaction at a
 time), so of requests at once only those that fit are written (#3842).
+
+**What a request costs.** A read is one transaction for the game and what the answer shows beside it
+(`daily::games::read_stored`: the opponent's profile, the caller's other games), and an action one more
+(`daily::games::write`). What either tells (the feed's rows, the read marks, both players' social frames) is
+queued for one task behind the answer, in order (`daily::told`, `DAILY_TOLD_QUEUE` deep, R8852000); the shutdown
+drain waits for it. `tests/store/round_trips.rs` pins the round trips.
 
 **Telling a player.** What to send is `jackioh_shared::notify::decide_notify`'s (a game newly waiting, and
 once `DAILY_REMINDER_HOURS` before a deadline; an email at most every `DAILY_EMAIL_MIN_GAP_HOURS`, and none
@@ -1176,8 +1182,8 @@ replaces its recipient's unread row of the same kind, actor and subject (`Tx::no
 account keeps its newest `NOTIFICATIONS_KEEP`, and the sweep deletes rows older than `NOTIFICATIONS_KEEP_DAYS`
 (`notifications_purge`). R4233000 (issue #4233): a row counts as seen once its owner opens or answers what it is
 about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read, and the
-accepted `dailyAnswered` row whose payload `matchId` is the game (R5638000), inside the
-read's own transaction (`Tx::notifications_mark_game`, in `daily::games::game_json` and `expired_json`); accepting or declining a daily challenge or a
+accepted `dailyAnswered` row whose payload `matchId` is the game (R5638000), behind the
+answer (`Tx::notifications_mark_game`, in `daily::told`); accepting or declining a daily challenge or a
 friend request, entering a lobby and a friend's read of a shared replay each mark that subject's row read after
 their own commit (`notifications::mark_subject`, which pushes the owner's social frame when it changed a row and
 logs a failure as `notifications.mark_failed` without failing the act). The sender's own `dailyEnded` row is
