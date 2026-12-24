@@ -21,6 +21,7 @@ import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
 import { connectionWords, watchersWords } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
+import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { OnceRevealed, resultSaysOpponentLeft } from "../game/Result.tsx";
@@ -392,7 +393,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           </p>
           <div className="row">
             <a className="button-primary" href={paths.play} onClick={followInApp(paths.play)}>
-              {t("Back to the lobby")}
+              {t("Back to Play")}
             </a>
           </div>
         </ShellPanel>
@@ -407,7 +408,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           </p>
           <div className="row">
             <a className="button-primary" href={paths.play} onClick={followInApp(paths.play)}>
-              {t("Back to the lobby")}
+              {t("Back to Play")}
             </a>
           </div>
         </ShellPanel>
@@ -547,12 +548,12 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       error={
         refusedWith === null
           ? match.error
-          : t("{reason}. Head back to the lobby.", { reason: connectionWords("refused") })
+          : t("{reason}. Head back to Play.", { reason: connectionWords("refused") })
       }
       resultActions={
         // A rematch, never for a series game (the server refuses those, `series_game`, and the
         // Conquest continue flow owns what comes next) nor one with a player's bot (R8804000), then the
-        // series' next game, then the lobby.
+        // series' next game, then, last of the ways out, Main menu (R4742000).
         <>
           {followsRematch && !over ? (
             <RematchButtons
@@ -583,9 +584,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             opponentAutomated={match.automated?.[opponent] === true}
             report={botReport}
           />
-          <button type="button" data-testid="result-back" data-route={paths.play} onClick={() => navigate(paths.play)}>
-            {t("Back to the lobby")}
-          </button>
+          <MainMenuButton testid="result-back" route={paths.play} onClick={() => navigate(paths.play)} />
           {/* R6371000: the format the game was dealt in, on the result as on the board's rail. */}
           {view.result !== null && match.format !== "all" ? (
             <p className="result-overlay__note">
@@ -704,7 +703,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           <p className="board-read-only" data-testid={matchTestid.gone} role="alert">
             {t("This match is no longer available.")}{" "}
             <a href={paths.play} onClick={followInApp(paths.play)}>
-              {t("Back to the lobby")}
+              {t("Back to Play")}
             </a>
           </p>
         ) : readOnly ? (

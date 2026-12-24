@@ -108,12 +108,22 @@ export type RequestOptions = {
   signal?: AbortSignal;
   /** A spend's `Idempotency-Key` (R2124000): `spendRequest` below sets it, and nothing else does. */
   idempotencyKey?: string;
-  /** R2119000: the request outlives the page (`fetch`'s `keepalive`), for one sent as it goes away. */
+  /**
+   * The request outlives the page (`fetch`'s `keepalive`): a held deletion sent as the page goes away
+   * (R2119000), and every autosave (R9031000). A body over `KEEPALIVE_BODY_MAX_BYTES` goes without it.
+   */
   keepalive?: boolean;
 };
 
-/** R2119000: how a held deletion goes; `keepalive` when the page is going away. */
+/** How a write goes; `keepalive` for one that must outlive the page (R2119000, R9031000). */
 export type SendOptions = { keepalive?: boolean };
+
+/**
+ * R9031000: the largest body, in UTF-8 bytes, sent with `keepalive`. The browser refuses one once the
+ * `keepalive` bodies in flight pass 64 KiB together, so half of that lets a deck save and a settings
+ * save go at once.
+ */
+export const KEEPALIVE_BODY_MAX_BYTES = 32 * 1024;
 
 function errorBodyOf(value: unknown, status: number): ApiErrorBody {
   if (typeof value === "object" && value !== null) {
@@ -159,6 +169,11 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.idempotencyKey !== undefined) headers["idempotency-key"] = options.idempotencyKey;
 
+  const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+  // R9031000: measured in bytes, as the browser counts them (a deck's name may be multi-byte).
+  const keepalive =
+    options.keepalive === true && (body === undefined || new TextEncoder().encode(body).length <= KEEPALIVE_BODY_MAX_BYTES);
+
   // A request that never answers must not leave a screen on "Redeeming…" for ever. Headers and body
   // share the helper's one wait (and the caller's abort), so a `fetch` that ignores its signal still
   // gives up, and a mid-body stall answers at the same overall deadline. Every transport failure
@@ -171,8 +186,8 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
       {
         method: options.method ?? "GET",
         headers,
-        ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
-        ...(options.keepalive === true ? { keepalive: true } : {}),
+        ...(body === undefined ? {} : { body }),
+        ...(keepalive ? { keepalive: true } : {}),
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       },
       API_REQUEST_TIMEOUT_SECONDS * 1000,
@@ -1300,12 +1315,14 @@ export async function getPlayerSettings(token: string): Promise<PlayerSettingsAc
 export async function putPlayerSettings(
   token: string,
   groups: Record<string, PlayerSettingsGroup>,
+  options: SendOptions = {},
 ): Promise<PlayerSettingsAccountCopy> {
   return (
     await apiRequest<{ settings: PlayerSettingsAccountCopy }>("/api/settings", {
       method: "PUT",
       token,
       body: { groups },
+      ...options,
     })
   ).settings;
 }
@@ -1563,6 +1580,8 @@ export type OnlineReplayListing = {
   /** Both empty for a seat a deleted account left. */
   opponent: { profileId: string; username: string };
   unavailable?: ReplayRefusal;
+  /** R8984000: by the seat each account began in, which seats a bot token drove; absent when neither did. */
+  automated?: unknown;
 };
 
 /** `GET /api/replays`: one page, newest first, and the cursor the next starts at (null on the last). */

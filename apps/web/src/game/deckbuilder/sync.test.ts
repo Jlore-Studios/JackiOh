@@ -122,7 +122,7 @@ type Call = {
   id: string;
   body?: DeckInput | TrioInput | TrioImportInput;
   versionId?: string;
-  /** R2119000: sent with `keepalive`, as the page went away. */
+  /** R2119000, R9031000: sent with `keepalive`, to outlive the page. */
   keepalive?: true;
 };
 
@@ -274,6 +274,19 @@ function mint(): string {
 
 const stores: DeckStore[] = [];
 
+/** The page going hidden, then jsdom's own visibility again. */
+async function hidePage(): Promise<void> {
+  const visibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+  try {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle({ macrotasks: 5, ticks: 0, act: false });
+  } finally {
+    if (visibility === undefined) Reflect.deleteProperty(document, "visibilityState");
+    else Object.defineProperty(document, "visibilityState", visibility);
+  }
+}
+
 function open(overrides: Partial<DeckStoreOptions> & Pick<DeckStoreOptions, "api">): DeckStore {
   const store = createDeckStore({
     profileId: PROFILE,
@@ -392,16 +405,61 @@ describe("the debounced save", () => {
     const store = open({ api: server.api, clock });
     store.start();
     store.createDeck({ name: "Aggro" });
-    const visibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
-    try {
-      document.dispatchEvent(new Event("visibilitychange"));
-      await settle({ macrotasks: 5, ticks: 0, act: false });
-    } finally {
-      if (visibility === undefined) Reflect.deleteProperty(document, "visibilityState");
-      else Object.defineProperty(document, "visibilityState", visibility);
-    }
+    await hidePage();
     expect(server.calls).toHaveLength(1);
+  });
+
+  it("R9031000 an edit followed at once by pagehide, or by the page going hidden, is sent with keepalive", async () => {
+    const server = fakeServer();
+    const store = open({ api: server.api });
+    store.start();
+    const first = store.createDeck({ name: "Aggro" }) ?? "";
+    window.dispatchEvent(new Event("pagehide"));
+    await settle({ macrotasks: 5, ticks: 0, act: false });
+    expect(server.calls.map((call) => [call.id, call.keepalive])).toEqual([[first, true]]);
+
+    store.updateDeck(first, { cards: [fixtureCardId(1)] });
+    await hidePage();
+    expect(server.calls.map((call) => [call.id, call.keepalive])).toEqual([
+      [first, true],
+      [first, true],
+    ]);
+  });
+
+  it("R9031000 a save already out when the page hides was itself sent with keepalive", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock });
+    store.start();
+    const id = store.createDeck({ name: "Aggro" }) ?? "";
+    const release = server.holdRequests();
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+    window.dispatchEvent(new Event("pagehide"));
+    await settle({ macrotasks: 5, ticks: 0, act: false });
+    expect(server.calls.map((call) => [call.id, call.keepalive])).toEqual([[id, true]]);
+
+    release();
+    await settle({ macrotasks: 5, ticks: 0, act: false });
+  });
+
+  it("R9031000 a retry and a deletion go with keepalive too", async () => {
+    const server = fakeServer();
+    const clock = manualClock();
+    const store = open({ api: server.api, clock, server: response([savedDeck("d1", "Aggro", [], 1)]) });
+    server.state.offline = true;
+    store.updateDeck("d1", { name: "Aggro v2" });
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+    server.state.offline = false;
+    await clock.advance(RETRY_MS);
+    store.deleteDeck("d1");
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+    expect(server.calls.map((call) => [call.op, call.keepalive])).toEqual([
+      ["putDeck", true],
+      ["putDeck", true],
+      ["deleteDeck", true],
+    ]);
   });
 
   it("R256 createDeck and createTrio return null at the caps", () => {
@@ -832,21 +890,16 @@ describe("a held deletion (R2119000)", () => {
   });
 
   it("R2119000 a flush made as the page hides sends its deletions with keepalive", async () => {
-    const { server, store } = seeded(
-      [savedDeck("d1", "Aggro", [], 1), savedDeck("d2", "Control", [], 2)],
-      [savedTrio("t1", "Ladder", ["d1", null, null], 3)],
-    );
+    const { server, store } = seeded([savedDeck("d1", "Aggro", [], 1)], [savedTrio("t1", "Ladder", ["d1", null, null], 2)]);
+    store.start();
     store.deleteDeck("d1");
     store.deleteTrio("t1");
-    await store.flush({ keepalive: true });
+    window.dispatchEvent(new Event("pagehide"));
+    await settle({ macrotasks: 5, ticks: 0, act: false });
     expect(server.calls).toEqual([
       { op: "deleteTrio", id: "t1", keepalive: true },
       { op: "deleteDeck", id: "d1", keepalive: true },
     ]);
-
-    store.deleteDeck("d2");
-    await store.flush();
-    expect(server.calls.at(-1), "the next flush is a plain one").toEqual({ op: "deleteDeck", id: "d2" });
   });
 
   it("R2119000 a refused deletion puts the deck back in the server's words, and a transport failure keeps it deleted and tries again", async () => {

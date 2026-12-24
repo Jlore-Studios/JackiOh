@@ -109,7 +109,7 @@ export type ServerCall = {
   id: string;
   body?: DeckInput | TrioInput | TrioImportInput;
   versionId?: string;
-  /** R2119000: the request was sent with `keepalive`, as the page went away. */
+  /** R2119000, R9031000: the request was sent with `keepalive`, to outlive the page. */
   keepalive?: true;
 };
 

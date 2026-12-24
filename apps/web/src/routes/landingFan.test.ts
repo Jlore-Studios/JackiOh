@@ -297,10 +297,10 @@ describe("R1017002 the fan deals only cards that print whole on it", () => {
     // Reach the Summit and Combo-Index print short forms; Recycling Initiative's base face fits and its
     // Radiant face does not.
     for (const id of ["meditative-008", "core-093", "core-039"]) expect(fitsTheFan(card(id), true), id).toBe(false);
-    // League of Losers' text runs past 5 lines of 25, so it fits only as a full-art card (R2655001, #2655).
-    expect(overLimit(text("classicplus-019", false), FAN_TEXT_LIMIT)).toBe(true);
-    expect(fitsTheFan(card("classicplus-019"), true)).toBe(true);
-    expect(fitsTheFan(card("classicplus-019"), false)).toBe(false);
+    // KY's Papaya's text runs past 5 lines of 25, so it fits only as a full-art card (R2655001, #2655).
+    expect(overLimit(text("classicplus-062", false), FAN_TEXT_LIMIT)).toBe(true);
+    expect(fitsTheFan(card("classicplus-062"), true)).toBe(true);
+    expect(fitsTheFan(card("classicplus-062"), false)).toBe(false);
     expect(overLimit(text("core-039", false), FAN_TEXT_LIMIT)).toBe(false);
     expect(overLimit(text("core-039", true), FAN_TEXT_LIMIT)).toBe(true);
     // Every full-art card is in while full art is on; off, each is held to its text. A card is one

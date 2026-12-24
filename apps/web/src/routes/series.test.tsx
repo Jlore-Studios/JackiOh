@@ -601,6 +601,7 @@ describe("the series screen", () => {
     expect(result).toHaveTextContent(`You won a game with each of your ${String(SERIES_WINS_NEEDED)} decks.`);
     expect(result).toHaveTextContent("Ranked series: counted as one rated game.");
     expect(screen.getByTestId(seriesTestid.backToPlay)).toHaveAttribute("href", "/play");
+    expect(screen.getByTestId(seriesTestid.backToPlay)).toHaveTextContent("Back to Play");
     expect(screen.queryByTestId(seriesTestid.pick(1))).toBeNull();
     expect(screen.queryByTestId(seriesTestid.clock)).toBeNull();
   });

@@ -84,7 +84,7 @@ export const EXTRACTABLE = "traininggrounds-003";
 export const LOCKED = "traininggrounds-005";
 
 function poolCard(id: string, name: string, rarity: "Common" | "Rare", cardType: "Unit" | "Spell" | "Field Spell"): RunContent["pool"][number] {
-  return { id, name, rarity, set: "Training Grounds", cardType, tags: [] };
+  return { id, name, rarity, set: "Training Grounds", cardType, tags: [], immutable: false, immutableRadiant: false };
 }
 
 /** The ten starters, one a run could unlock and one it has not. */
