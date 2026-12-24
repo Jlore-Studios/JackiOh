@@ -34960,6 +34960,7 @@
     "9023": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -34970,7 +34971,7 @@
       "owner_why": "it took it up",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-24T01:24:33Z",
+      "queued_at": "2026-12-24T03:04:27Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "51483558101",
       "runs_on": "ubuntu-latest",
