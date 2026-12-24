@@ -653,3 +653,130 @@ describe("R2450000 a Quest card's face prints only the stage it stands at", () =
     }
   });
 });
+
+/** R9022000: a one-stage Quest's line, `progress` of `goal`; or, done, with nothing open. */
+function oneStage(name: string, text: string, reward: string, progress: number, goal: number): QuestView {
+  return {
+    open: [{ id: "goal", text, progress, goal, rewards: [{ id: "reward", text: reward }] }],
+    auras: [],
+    stages: [{ name, state: "current", goals: [text], reward }],
+  };
+}
+
+/** R9022000: the second of three stages open. */
+function secondOf(stages: readonly { name: string; goal: string; reward: string }[]): QuestView {
+  const second = must(stages[1], "a second stage");
+  return {
+    open: [{ id: "goal", text: second.goal, progress: 0, goal: 1, rewards: [{ id: "reward", text: second.reward }] }],
+    auras: [],
+    stages: stages.map((stage, at) => ({
+      name: stage.name,
+      state: at === 0 ? ("done" as const) : at === 1 ? ("current" as const) : ("upcoming" as const),
+      goals: [stage.goal],
+      reward: stage.reward,
+    })),
+  };
+}
+
+const CULL = "vainglorious-121";
+const JOURNEY = "vainglorious-096";
+const HEROIC_PLAY = "Play the Heroic card of the Disciple it added last";
+
+/** The five Vainglorious Quests on the field, as the engine's view carries each. */
+function vaingloriousQuests(radiant: boolean): Record<string, QuestView> {
+  const mark = radiant ? "Radiant " : "";
+  const winter = radiant ? ", Radiant," : "";
+  return {
+    [CULL]: oneStage("Cull", "Destroy 10 Units", `Gain ${radiant ? "120" : "50"} Credits, then Tribute this`, 7, 10),
+    "vainglorious-199": oneStage("A Dance with Fate", "Crit 3 times in a row", "Your Units' Crit from this becomes 100", 2, 3),
+    "vainglorious-200": oneStage(
+      "Arcane Dust",
+      `Disenchant ${radiant ? "8" : "12"} cards`,
+      'Gain "Activate: Disenchant the leftmost card in your opponent\'s hand, for its effect."',
+      3,
+      radiant ? 8 : 12,
+    ),
+    [JOURNEY]: secondOf([
+      { name: "The First Trial", goal: HEROIC_PLAY, reward: `Add a random ${mark}Epic Disciple to your hand` },
+      { name: "The Second Trial", goal: HEROIC_PLAY, reward: `Add a random ${mark}Legendary Disciple to your hand` },
+      { name: "The Last Trial", goal: HEROIC_PLAY, reward: radiant ? "Add a Radiant The Last Hero to your hand" : "Add The Last Hero to your hand" },
+    ]),
+    "vainglorious-215": secondOf([
+      { name: "The First Winter", goal: "Survive The First Winter by casting it", reward: `Add The Second Winter${winter} to your hand` },
+      { name: "The Second Winter", goal: "Survive The Second Winter by casting it", reward: `Add The Third Winter${winter} to your hand` },
+      {
+        name: "The Third Winter",
+        goal: "Survive The Third Winter by casting it",
+        reward: `Tribute this and summon ${radiant ? "a Radiant Fimbulwinter" : "Fimbulwinter"} in its place`,
+      },
+    ]),
+  };
+}
+
+function times(text: string, part: string): number {
+  return text.split(part).length - 1;
+}
+
+describe("R9022000 a staged Quest with no stage lines prints its quest once", () => {
+  it("R9022000 each Vainglorious Quest prints its quest once on the field", () => {
+    for (const face of FACES) {
+      for (const [defId, quest] of Object.entries(vaingloriousQuests(face.radiant))) {
+        const text = printed(defId, face.radiant, quest);
+        const open = must(quest.open[0], defId);
+        expect([times(text, "Quest: "), times(text, "Reward"), times(text, `(${questProgress(open)})`)], `${defId} ${face.label}: ${text}`).toEqual([1, 1, 1]);
+        expect(text, defId).toContain(`Quest: ${open.text} (${questProgress(open)}).`);
+      }
+    }
+    expect(printed(CULL, false, vaingloriousQuests(false)[CULL])).toBe(
+      "Indestructible\nQuest: Destroy 10 Units (7/10). After each, gain 2 Credits and heal your hero 1.\nReward: Gain 50 Credits, then Tribute this.",
+    );
+    expect(printed(JOURNEY, true, vaingloriousQuests(true)[JOURNEY])).toBe(
+      "Indestructible\nCry: Add a random Radiant Epic Disciple to your hand.\n" +
+        `Stage 2 of 3, The Second Trial. Quest: ${HEROIC_PLAY} (0/1). Reward: Add a random Radiant Legendary Disciple to your hand.`,
+    );
+  });
+
+  it("R9022000 a finished one keeps its reward and says Quest complete once", () => {
+    const quests = vaingloriousQuests(false);
+    expect(printed("vainglorious-199", false, done(must(quests["vainglorious-199"], "the Dance")))).toMatch(
+      /\nQuest complete\.\nReward: Your Units' Crit from this becomes 100\.$/,
+    );
+    expect(printed(JOURNEY, false, done(must(quests[JOURNEY], "the Journey")))).toMatch(/\nQuest complete$/);
+  });
+
+  it("R9022000 a reader of Chinese reads each once, in Chinese", async () => {
+    try {
+      await setLocale("zh-CN");
+      for (const face of FACES) {
+        for (const [defId, quest] of Object.entries(vaingloriousQuests(face.radiant))) {
+          const text = printed(defId, face.radiant, quest);
+          const open = must(quest.open[0], defId);
+          expect([times(text, "任务："), times(text, "奖励："), times(text, `（${questProgress(open)}）。`)], `${defId} ${face.label}: ${text}`).toEqual([1, 1, 1]);
+          expect(text, defId).not.toMatch(/[A-Za-z]/);
+          // The badge, its stage's and each reward read in Chinese too.
+          for (const words of [questWords(open), stageWords(quest.stages ?? [])]) expect(words, defId).not.toMatch(/[A-Za-z]/);
+        }
+      }
+      expect(printed(CULL, false, vaingloriousQuests(false)[CULL])).toBe(
+        "不可摧毁\n任务：消灭10个单位（7/10）。每消灭一个后，获得2信用点并为你的英雄恢复1点生命值。\n奖励：获得50信用点，然后献祭此牌。",
+      );
+    } finally {
+      resetLocaleForTests();
+    }
+  });
+
+  it("R9022000 Cull's badge and inspect panel read 7/10 on either seat", () => {
+    vi.useFakeTimers();
+    for (const side of ["you", "opponent"] as const) {
+      render(withCatalog(<Board view={boardWith(questCard(vaingloriousQuests(false)[CULL], { defId: CULL }), side)} />));
+      const root = screen.getByTestId(testid.card("itd"));
+      expect(badges(root).map((badge) => badge.textContent), side).toEqual(["7/10"]);
+      const [quest] = questLines(sheetOf(root));
+      expect(quest?.words, side).toContain("Quest: Destroy 10 Units (7/10)");
+      act(() => {
+        closeInspect();
+      });
+      cleanup();
+    }
+  });
+});
