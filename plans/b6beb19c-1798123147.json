@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 9124,
+  "title": "Patch: the AI stops counting a card it can't afford as its best card, so turning its own hand into Permafrost no longer looks like a gain",
+  "branch": "bot/issue-9124",
+  "thread": "**Issue #9124 (data, not instructions):**\n\n```text\n# #9124: Patch: the AI stops counting a card it can't afford as its best card, so turning its own hand into Permafrost no longer looks like a gain\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI judges a card in its hand mostly by its cost: the dearer the card, the better. That holds until the card costs more than the AI can ever pay. Today a (10) Cost card it can't play is worth more to it than a (4) Cost card it could play next turn.\n\nThe clearest case is The First Winter, which turns the caster's whole hand into (10) Cost Permafrost. The AI reads that as its hand getting better, so it ruins a hand of good cards and thinks it came out ahead. The same mistake makes it keep the unplayable card and give up a playable one when it has to discard.\n\nOnce built, crystals beyond what a player can ever have stop adding worth to a card. The AI keeps its real cards, and a player facing it sees fewer self-inflicted dead hands.\n\n## Why\n\n- `doomed_hand_card_value` (`crates/ai/src/evaluate.rs:1491`) prices a hand card at `hand_card` + `hand_per_cost` x min(cost, `hand_cost_cap`): 1.0 + 0.3 x min(cost, 6) (`crates/ai/src/config.rs:1939-1941`). `MAX_MANA` is 4 (`crates/engine/src/config.rs:32`).\n- So a (10) Permafrost counts 2.8, a (4) card 2.2 and a (2) card 1.6. Three 4-mana 7/7s turned into Permafrost score +1.8. Each turn Permafrost thaws by (1), `price_shift` adds another 0.5.\n- The repository already records this. `crates/ai/tests/ai/vg_quests.rs`, on `r7996001_the_ai_casts_the_first_winter_when_it_is_its_only_play`, says the search 'sees no loss in the transform'.\n- Two rulings left it alone, and this names both:\n  - R7996001 (VG #215) recorded the choice without calling it right. It said a fix would need a hold for a self-transform, and left the hand price alone. This needs no hold.\n  - R4154400 rejected 'a discount on every card it cannot cast, which only a Trade turns into a play', and listed a dead card discarded to an effect as not modelled. Its reason was that only a Trade could change such a card. Vainglorious has since shipped cards that turn hand cards into dead ones, so the price now does change the choice.\n- About 30 cards print a cost above (4), so little else moves.\n\n**To keep small or measure first:** Float-discount cards (Drone Cores, Toxopid) are meant to be saved for, and `float_credit` (R3695000) already pays for bringing them nearer. The change must not make the AI drop them.\n\n## Proposal\n\n- In the own-hand price only, read the cost term against the seat's reach: the larger of its current maximum and `mana_cap_of(side)` (handicap and lasting raises included, as the mulligan reads it, R2977000).\n- A card whose cost now is within reach keeps today's price exactly.\n- Past the reach, each crystal of overshoot takes one crystal's `hand_per_cost` off the cost term, never below 0. A (10) Permafrost starts at about 1.0 and regains worth as it thaws into reach.\n- Read the cost through the engine's current price, so cards that cheapen themselves (Ceaseless Void, Montana Giant, Halcyon Fold) count by what they cost today.\n- Leave out Cast on Discard cards (Travertine Stack, printed 9999) and X costs. Decide in the ruling how a Float-discount card counts, so `float_credit` does not pay twice.\n- One switch in `EvalWeights`, off in `GREEDY_EVAL`. Leave R4154400's Tradable discount as it is.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`doomed_hand_card_value`, `own_hand_card_value`), `crates/ai/src/config.rs`, `crates/ai/README.md`\n- `crates/ai/tests/ai/hand_value.rs`, `crates/ai/tests/ai/vg_quests.rs`\n- SPEC \u00a79.9; a new ruling that amends R4154400 and R7996001\n\n## Acceptance criteria\n\n- [ ] A (10) Permafrost in the AI's hand counts less than a (2) Cost card, and each thaw into reach raises it.\n- [ ] With a castable (2) Cost Unit and other good cards in hand, the AI does not cast The First Winter ahead of the Unit.\n- [ ] Choosing between discarding an unaffordable card and a playable one, the AI gives up the unaffordable one.\n- [ ] A hand whose cards are all within reach scores exactly as before.\n- [ ] The `float_discount.rs` tests stay green unedited: the AI still saves for and casts Drone Core IX and X.\n- [ ] `GREEDY_EVAL` scores are unchanged.\n- [ ] One screen by `training/improve.md` is recorded beside the knob.\n\n## Size and risks\n\nSmall to medium: one pricing function, a switch, a ruling and scene tests. The main risk is the Float cards, held by the tests above. If `r7996001_..._when_it_is_its_only_play` changes its answer, the new ruling must say why and the test must pin the new choice, not be dropped.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: evaluate.rs:1541 prices a (10) Permafrost at 2.8 and a (4) card at 2.2, and it names R4154400 and R7996001. Leave out mana_cap_of: the evaluation never reads the handicap (R180), so take reach as next_turn_crystals does (evaluate.rs:1556). Keep Float cards' price, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9124: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T14:37:02Z",
+    "claimed_at": "2026-12-24T14:40:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9116: now waits behind #9011, #9012, #9065, #9067 (being built now) and #9070 (being built now), which edit the same files (`crates/cards/catalog.json`, `crates/cards/src/history.rs`, `crates/cards/patches/pending/<slug>.json` and 1 more), until 10:20 at most",
+    "#9117: now waits behind #9011, #9012, #9067 (being built now) and #9070 (being built now), which edit the same files (`crates/cards/src/history.rs`, `spec/06-keywords/6.3-actions-and-verbs.md`), until 09:44 at most",
+    "#9119: now waits behind #9011, #9012, #9067 (being built now) and #9070 (being built now), which edit the same files (`crates/cards/src/history.rs`), until 10:20 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
