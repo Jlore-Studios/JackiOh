@@ -60,8 +60,7 @@ mod tests {
     const FILLER: &str = "stand-in (0) Spell";
     const BOLT: &str = "stand-in (0) Spell";
 
-    /// p1 casts Bolts, then Rerun: of four the base face casts the last three again, and of seven the
-    /// Radiant face the last six.
+    /// Of four Bolts the base face casts the last three again; of seven, the Radiant the last six.
     fn rerun(radiant: bool) -> Scenario {
         let cast = if radiant { 7 } else { 4 };
         let mut hand = vec![json!(BOLT); cast];

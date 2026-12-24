@@ -1,6 +1,5 @@
 //! SPEC §8.14 FvH #179 Plagiarized: Rerun, a frozen copy of IA #113 (R2195003, R4577000, FV4; §8.13,
 //! R5235001, R5237013, R7239000, R8853000).
-//! A copy, not a re-export, so later IA patches do not move it.
 //! The last `COUNT` Spells in the controller's `played_this_game` log (R4589000) other than this card
 //! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with every choice
 //! random (R452). A random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
@@ -64,8 +63,7 @@ mod tests {
     const FILLER: &str = "stand-in (0) Spell";
     const BOLT: &str = "stand-in (0) Spell";
 
-    /// p1 casts Bolts, then Rerun: of four the base face casts the last three again, and of seven the
-    /// Radiant face the last six.
+    /// Of four Bolts the base face casts the last three again; of seven, the Radiant the last six.
     fn rerun(radiant: bool) -> Scenario {
         let cast = if radiant { 7 } else { 4 };
         let mut hand = vec![json!(BOLT); cast];

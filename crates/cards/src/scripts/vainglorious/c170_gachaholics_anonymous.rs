@@ -13,7 +13,6 @@ const LUCKY: i32 = 1;
 const RADIANT_LUCKY_MOST: i32 = 4;
 pub(crate) const RADIANT_LUCKY_MOST_BEFORE_8853: i32 = 5;
 
-/// Lucky +1, or +1 to `most` on the Radiant face.
 fn pull(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Hook {
     hook(move |ctx| {
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);

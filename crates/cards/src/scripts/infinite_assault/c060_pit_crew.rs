@@ -22,7 +22,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // Same script: `discount` is declared.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

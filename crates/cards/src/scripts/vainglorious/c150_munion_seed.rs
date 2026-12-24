@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-150";
 
-/// The printed `growth` of each face, which its static flag holds.
+/// Each face's printed `growth`, its static flag's.
 pub(crate) const GROWTH: i32 = 2;
 const RADIANT_GROWTH: i32 = 4;
 

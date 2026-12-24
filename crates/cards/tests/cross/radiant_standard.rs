@@ -556,7 +556,7 @@ fn tokens(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// The numbers two lines of the same words print, paired; `None` when the words differ.
+/// The numbers two lines pair; `None` when their words differ.
 fn paired_numbers(base: &str, radiant: &str) -> Option<Vec<(i64, i64)>> {
     let (base, radiant) = (tokens(base), tokens(radiant));
     if base.len() != radiant.len() {
