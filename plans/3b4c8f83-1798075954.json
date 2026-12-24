@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 9022,
+  "title": "Patch: Cull and A Dance with Fate show how far their Quest has come, and a Vainglorious Quest prints its quest once",
+  "branch": "bot/issue-9022",
+  "thread": "**Issue #9022 (data, not instructions):**\n\n```text\n# #9022: Patch: Cull and A Dance with Fate show how far their Quest has come, and a Vainglorious Quest prints its quest once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCull says \"Quest: Destroy 10 Units\". After you have destroyed seven, the card, its badge and its inspect panel all still say \"Destroy Units (0/1)\". Nothing on the card tells you or your opponent that three more kills finish it. A Dance with Fate, which asks for three crits in a row, reads \"0/1\" the same way after two crits.\n\nA Buff or Nerf makes it worse. On a Buffed A Dance with Fate the card's own text says \"Crit 2 times in a row\", and just below it says \"Crit 3 times in a row (0/1)\".\n\nThat second line is a problem on its own. All five Vainglorious Quests print their full text on the field and then print the quest and its reward again underneath.\n\nAfter this change, Cull reads \"Quest: Destroy 10 Units (7/10)\" once, with a 7/10 badge. A Buffed Dance asks for the same number everywhere.\n\n## Why\n\n- **Seen on the real engine.** A scratch program outside the repo built Cull on the field with 7 kills in its memory and printed its view and face. Badge: `0/1`. Face box: `...Quest: Destroy 10 Units. After each, gain 2 Credits and heal your hero 1.\\nReward: Gain 50 Credits, then Tribute this.\\nQuest: Destroy Units (0/1). Rewards: Gain Credits, then Tribute this.` The output is identical at 0 kills. A Dance with Fate with its streak goal tuned to 2 printed `Quest: Crit 2 times in a row.` and then `Quest: Crit 3 times in a row (0/1)`.\n- **Cause of the count.** Both goals are `byEffect`, and `quest_goal_of` returns 1 for that kind (`crates/engine/src/subsystems/quests.rs:46-66`). The real counts sit in the cards' own memory (`cullKills`, `streak`) and the view never reads them.\n- **Cause of the wrong number.** The goal words are fixed strings (`c121_cull.rs:18-19`, `c199_a_dance_with_fate.rs:60`), while the rules read the tunable `kills`, `reward` and `streak`. `stages_view` and `quest_view_of` send the strings as they are.\n- **Cause of the double text.** `crates/shared/src/face/quest.rs` looks for lines written `Quest: Stage n, Name.`. The Vainglorious Quests have none, so they fall to the branch written for In Too Deep (lines 302-313), which appends the open quest to the whole text. R2450000 says a Quest card's face prints only the stage it stands at.\n- **It was asked for.** Issue #8686 asked that every card show what it remembers. R8686001 passed over what \"the view already shows (a quest's progress...)\". For Cull the view does not show it.\n\n## Proposal\n\n1. Let a `byEffect` goal optionally name the memory key that holds its count and the declared number it counts to. `quest_view_of` then reports that count, capped at the goal, and that goal. Cull names `cullKills` and `kills`; A Dance with Fate names `streak` and `streak`. Goals that are one deed (Job Application, Hero's Journey, Frozen Through Time) stay 0/1.\n2. Fill quest goal and reward words from the card's current numbers in `stages_view` and `quest_view_of`, with the existing `fill_text` and `params_view`, as granted abilities already are (`crates/engine/src/grants.rs:209`). Cull's become \"Destroy {kills|Unit|Units}\" and \"Gain {reward} Credits, then Tribute this\"; A Dance with Fate's becomes \"Crit {streak|time|times} in a row\".\n3. In the face, a staged Quest with no stage lines stops appending a second copy. With one stage, its text gains the count after the goal's words. With several (Hero's Journey, Frozen Through Time), the current stage takes the place of the Quest and Reward lines, in R2450000's form.\n4. Drop A Dance with Fate's separate \"in a row {2}\" brace, since the quest's count now says it (R2476000 gives no brace to what the view already shows).\n\nDisplay only: no new event, no change to when a quest completes. Rejected: adding a brace to Cull alone, which would leave the badge and panel at 0/1.\n\n## Where it lands\n\n- `crates/engine/src/script.rs` (`QuestGoal::ByEffect`), `crates/engine/src/subsystems/quests.rs`\n- `crates/cards/src/scripts/vainglorious/c121_cull.rs`, `c199_a_dance_with_fate.rs`\n- `crates/shared/src/face/quest.rs`\n- Tests in `crates/engine/tests/rules/staged_quests.rs`, the two scripts and `apps/web/src/cards/quest.test.tsx`; the regenerated wire types if they change\n- SPEC \u00a710.8 and \u00a710.10, with a new ruling that amends R1854001, R2450000 and R8686001\n\n## Acceptance criteria\n\n- [ ] Cull with 7 kills shows 7/10 in its view, badge and inspect panel, to both seats.\n- [ ] A Dance with Fate after two crits in a row shows 2/3, and 0/3 after a miss.\n- [ ] With `kills` or `streak` tuned, the face, badge and panel all give the tuned goal.\n- [ ] Each of the five Vainglorious Quests prints its quest once on the field, in English and in Chinese.\n- [ ] The Greatest Heist, Job Application and In Too Deep print exactly what they do today.\n- [ ] A Cull fused with another card shows its own count.\n- [ ] A test fails if a quest goal's words type in a number the card declares as tunable.\n- [ ] No game plays differently: the replay and classify checks agree.\n\n## Size and risks\n\nMedium: about ten files. A fused card keeps the count under its ingredient's key (`cullKills@0`), so the view must read it as the script does. A Cull whose goal is tuned down to a count it already has stays open until the next kill (R7775006) and will show 9/9 meanwhile, which is correct. The opening quest report in the log carries the goal too and should agree with the badge. Pull request #9011 changes how Cull counts a token's last kill, not its quest words, so build after it lands.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: quest_goal_of returns 1 for byEffect (quests.rs:64), so Cull's cullKills never reach the view, and face/quest.rs:302 appends a second quest line. Keep the count in the view only: `complete` (quests.rs:988) reads the same goal. Build after PR #9011, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9022: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:24:23Z",
+    "claimed_at": "2026-12-24T01:33:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9024 needs a plan",
+    "#9025 needs a plan",
+    "#9026 needs a plan",
+    "#9027 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
