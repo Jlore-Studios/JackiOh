@@ -39131,6 +39131,7 @@
     "9117": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "difficulty_by": {
         "at": "2026-12-24T13:37:59Z",
         "difficulty": "hard",
@@ -39183,7 +39184,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-8",
-      "queued_at": "2026-12-24T13:25:57Z",
+      "queued_at": "2026-12-24T17:43:29Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "51621123722",
       "runs_on": "ubuntu-latest",
