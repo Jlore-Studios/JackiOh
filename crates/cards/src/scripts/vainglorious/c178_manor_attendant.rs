@@ -5,7 +5,6 @@
 //! price lasts, R766).
 
 use jackioh_engine::prelude::*;
-
 use jackioh_engine::query::zone_cards;
 use jackioh_engine::zones::OffFieldZone;
 

@@ -36,12 +36,12 @@ fn eat_self(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
-/// R7778000: the Radiant face's "Activate: This eats its next Shawarma of Shawarma Law.", once a turn.
 /// R8855000: the Shawarmas it has eaten.
 fn eaten() -> PreviewHook {
     on_field(|ctx| [of_goal("eats its next Shawarma", eaten_by(ctx.self_), THIRD as i32)])
 }
 
+/// R7778000: the Radiant face's "Activate: This eats its next Shawarma of Shawarma Law.", once a turn.
 fn eat_now() -> ActivationDecl {
     ActivationDecl {
         id: EAT.to_string(),

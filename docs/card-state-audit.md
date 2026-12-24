@@ -46,7 +46,7 @@ Before this issue none of these said its state anywhere. Both faces show it unle
 | FvH #192 Plagiarized: Loopback, Who Returns | The returns it has used this game, of its limit | Both | After "a game" |
 | S #16 Rod of Ages | Its keywords, of the number that makes it Radiant (base) | Both | After "make this Radiant" |
 | VG #185 Armory | Your Armories, of the number it asks | Both | After "or more" |
-| VG #177 Malene | Which effect her Death runs, once Wicked Escapade's pick gave her one | Both | After "to gain as a Death" |
+| VG #177 Malene | Which effect her Death runs, once Wicked Escapade's pick gave her one | Holder only, on the field too: the pick is not told to the opponent (§10.6) | After "to gain as a Death" |
 | VG #113 Pound Packer | The Shawarmas it has eaten, of 3 | Both | After "eats its next Shawarma" |
 | VG #123 Commander of the Guard | Whether it gained its line | Both | After "this attacks her attacker too" |
 | VG #178 Manor Attendant | Whether it gained its Death | Both | After "gain" |

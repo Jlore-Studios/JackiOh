@@ -759,10 +759,9 @@ mod tests {
             s.play(MALENE, json!({ "zone": 1, "modes": ["wickedEscapade"] }));
             assert_eq!(both(&s, &s.unit_at(P1, 1)), "");
             s.answer(pick::mode("shadowTendrils"));
-            assert_eq!(
-                both(&s, &s.unit_at(P1, 1)),
-                "to gain as a Death {Shadow Tendrils}"
-            );
+            let malene = s.unit_at(P1, 1);
+            assert_eq!(read(&s, P1, &malene), "to gain as a Death {Shadow Tendrils}");
+            assert_eq!(read(&s, P2, &malene), "", "§10.6: the pick is hers alone");
         }
     }
 

@@ -9,10 +9,10 @@
 use indexmap::IndexMap;
 use jackioh_engine::effects::{HitHandUnitArgs, chosen_options, choose_mode, hit_hand_unit, remember};
 use jackioh_engine::prelude::*;
-
-use crate::live_counts::{on_field, worded};
 use jackioh_engine::query::zone_cards;
 use jackioh_engine::zones::OffFieldZone;
+
+use crate::live_counts::{on_field, worded};
 
 pub const ID: &str = "vainglorious-177";
 
@@ -118,7 +118,7 @@ fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-/// R8855000: the option her Death runs, by name; Royal Amnesty runs nothing there.
+/// R8855000: the option her Death runs, by name, a pick §10.6 tells her controller alone; Royal Amnesty runs nothing there.
 fn promised() -> PreviewHook {
     on_field(|ctx| {
         let kept = ctx.self_.memory.get(ESCAPADE_KEY).and_then(Value::as_str);
@@ -143,6 +143,7 @@ fn face() -> Script {
             }),
         )]),
         preview: Some(promised()),
+        preview_private: true,
         ..Script::default()
     }
 }
