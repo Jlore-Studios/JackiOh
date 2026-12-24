@@ -4,7 +4,7 @@
 //! extras. `addRandomFromCatalog` prices only a card that reached the hand (R4). R5482001: the count is one
 //! even draw of 1 or 2 from the match rng, as C+ #53 rolled through v0.5.9f; Lucky X (§6.1) rolls X more
 //! times keeping the most: Radiant prints Lucky 1, read off the running card (R1438), beside its
-//! controller's Luck (R987). No declared number, so no Buff or Nerf moves it (`tests/cross/params.rs`).
+//! controller's Luck (R987). The high end is the declared `most` (R8854001).
 //! `script_before_5482` keeps the declared `books`, 2 (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
@@ -25,14 +25,14 @@ fn roll_of(rng: &mut Rng, most: i32) -> i32 {
 }
 
 fn add_books(ctx: &EffectContext<'_>, radiant: bool, count: i32) -> Effect {
-    add_random_from_catalog(json_as(json!({
+    let args = json!({
         "query": { "tags": ["Book"] },
         "count": count,
         // "Each costs (0)": the declared `setCost` (R386).
         "costOverride": param(ctx, "setCost"),
         "radiant": radiant,
-        "temporary": true,
-    })))
+    });
+    add_random_from_catalog(json_as(crate::query::with_temporary(args, param_or(ctx, "temporary", 1))))
 }
 
 fn book_of_books(radiant: bool) -> Script {

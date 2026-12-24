@@ -1,12 +1,14 @@
 //! R6080000: the player lookups' generic plans read through their indexes, as `stats_plans.rs` holds
-//! R5369000's, and so does Recently played's read (R8805000). Database only (`DATABASE_URL`).
+//! R5369000's, and so do Recently played's read (R8805000) and the record's and recent opponents' (R8984000).
+//! Database only (`DATABASE_URL`).
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgPool, Row};
 
 use jackioh_server::db::pg::{
     MATCHES_OF_PROFILE_BEFORE_SQL, MATCHES_OF_PROFILE_SQL, PROFILES_SEARCH_USERNAME_SQL,
-    REPLAYS_RECENT_PEOPLE_BEFORE_SQL, REPLAYS_RECENT_PEOPLE_SQL,
+    REPLAYS_RECENT_PEOPLE_BEFORE_SQL, REPLAYS_RECENT_PEOPLE_SQL, RESULTS_RECENT_OPPONENTS_SQL,
+    RESULTS_RECORD_SQL,
 };
 
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
@@ -45,8 +47,27 @@ insert into public.series (id, p1_profile_id, p2_profile_id, status, next_match_
          jsonb_build_object('games', jsonb_build_array(jsonb_build_object('matchId', id::text)))
     from (select id, p1_profile_id, p2_profile_id, row_number() over (order by id) as n from public.matches) m
    where n % 10 = 0;
+-- R8984000: the bot tables' rows spread over every account, as most accounts run no bot.
+insert into public.bot_tokens (id, profile_id, name, token_hash, scopes, created_at, expires_at)
+  select gen_random_uuid(), id, 'p8984', encode(sha256(convert_to(id::text, 'UTF8')), 'hex'), '{play:ranked}', 0, 1
+    from public.profiles;
+create temp table p8984 on commit drop as
+  select id, profile_id, row_number() over (order by id) as k from public.bot_tokens;
+insert into public.bot_arena_matches (match_id, kind, p1_token_id, p1_owner_id, p2_token_id, p2_owner_id, created_at)
+  select m.id, 'arena', a.id, a.profile_id, b.id, b.profile_id, 0
+    from (select id, row_number() over (order by id) as n from public.matches) m
+    join p8984 a on a.k = m.n % 5000 + 1
+    join p8984 b on b.k = (m.n + 7) % 5000 + 1;
+insert into public.bot_people_seats (match_id, profile_id, token_id, kind, created_at)
+  select m.id, t.profile_id, t.id, 'ranked', 0
+    from (select id, row_number() over (order by id) as n from public.matches) m
+    join p8984 t on t.k = m.n % 5000 + 1;
+insert into public.bot_people_seats (series_id, profile_id, token_id, kind, created_at)
+  select s.id, t.profile_id, t.id, 'ranked', 0
+    from (select id, row_number() over (order by id) as n from public.series) s
+    join p8984 t on t.k = s.n;
 analyze auth.users, public.profiles, public.matches, public.results, public.match_actions, public.tickets,
-  public.series;";
+  public.series, public.bot_tokens, public.bot_arena_matches, public.bot_people_seats;";
 
 struct Read {
     name: &'static str,
@@ -91,6 +112,32 @@ const RECENT_PEOPLE_READS: &[Read] = &[
         sql: REPLAYS_RECENT_PEOPLE_BEFORE_SQL,
         indexes: &["matches_p1_over_ended_idx", "matches_p2_over_ended_idx"],
         unsorted: true,
+    },
+];
+
+/// R8984000: the games a token drove are found by the bot tables' own indexes and taken away. The seat counts'
+/// covering indexes are CHECK 29's (`tests/sql/`): a generic plan reads them only once the visibility map is
+/// set, which another shard's open transaction holds back.
+const OWN_GAMES_READS: &[Read] = &[
+    Read {
+        name: "an account's record",
+        sql: RESULTS_RECORD_SQL,
+        indexes: &[
+            "bot_arena_matches_p1_owner_idx",
+            "bot_arena_matches_p2_owner_idx",
+            "bot_people_seats_profile_idx",
+        ],
+        unsorted: false,
+    },
+    Read {
+        name: "an account's recent opponents",
+        sql: RESULTS_RECENT_OPPONENTS_SQL,
+        indexes: &[
+            "bot_arena_matches_p1_owner_idx",
+            "bot_arena_matches_p2_owner_idx",
+            "bot_people_seats_profile_idx",
+        ],
+        unsorted: false,
     },
 ];
 
@@ -147,6 +194,11 @@ async fn r6080000_the_player_lookups_read_through_their_indexes() {
 #[tokio::test]
 async fn r8805000_the_recent_read_walks_each_seats_index() {
     plans_hold(RECENT_PEOPLE_READS).await;
+}
+
+#[tokio::test]
+async fn r8984000_the_record_and_recent_opponents_read_through_their_indexes() {
+    plans_hold(OWN_GAMES_READS).await;
 }
 
 /// Seeds the accounts and their matches, then holds each read's generic plan to its `Read`.

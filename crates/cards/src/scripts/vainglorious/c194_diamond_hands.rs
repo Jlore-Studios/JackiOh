@@ -17,7 +17,7 @@ fn hands(radiant: bool) -> Script {
             holds_at_half: Some(if radiant { RADIANT_CREDITS } else { CREDITS }),
             ..StaticFlags::default()
         }),
-        cry: radiant.then(|| hook(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
+        cry: radiant.then(|| hook(|ctx| vec![draw(json_as(json!({ "count": param_or(&*ctx, "draw", 1) })))])),
         ..Script::default()
     }
 }

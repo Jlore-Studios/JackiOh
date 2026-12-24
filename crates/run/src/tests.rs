@@ -2220,3 +2220,141 @@ fn r5737000_a_row_reads_over_its_count_exactly_when_the_run_refuses_the_deck_for
         }
     }
 }
+
+/// R9069000: `content` with the pool's marks set for `id`, each face its own.
+fn marked(content: &RunContent, id: &str, immutable: bool, immutable_radiant: bool) -> RunContent {
+    let mut content = content.clone();
+    let card = content.pool.iter_mut().find(|c| c.id == id).unwrap();
+    card.immutable = immutable;
+    card.immutable_radiant = immutable_radiant;
+    content
+}
+
+const NO_BUFF: &str = "a Buff cannot change this card";
+
+fn shop_with_tickets(content: &RunContent, tickets: i32) -> RunState {
+    let mut state = start(content);
+    state.phase = RunPhase::Shop { stock: Vec::new() };
+    state.tickets = tickets;
+    state
+}
+
+#[test]
+fn r9069000_a_shop_refuses_to_buff_an_immutable_card_and_keeps_the_tickets() {
+    let content = content();
+    let state = shop_with_tickets(&content, RUN_BUFF_TICKETS);
+    let content = marked(&content, &state.deck[0].id, true, true);
+    let before = state.clone();
+    let buff = RunAction::Buff { index: 0 };
+    assert_eq!(run_reduce(&state, &content, &buff), Err(NO_BUFF.to_string()));
+    assert_eq!(state, before);
+    let other = act(&state, &content, RunAction::Buff { index: 1 });
+    assert_eq!(
+        (other.tickets, other.deck[1].buffs),
+        (0, 1),
+        "the Tickets still pay"
+    );
+}
+
+#[test]
+fn r9069000_a_campfire_refuses_to_buff_an_immutable_card_and_stays_open() {
+    let content = content();
+    let mut state = start(&content);
+    state.phase = RunPhase::Campfire;
+    let content = marked(&content, &state.deck[0].id, true, true);
+    let before = state.clone();
+    let buff = RunAction::Buff { index: 0 };
+    assert_eq!(run_reduce(&state, &content, &buff), Err(NO_BUFF.to_string()));
+    assert_eq!(state, before);
+    let rested = act(&state, &content, RunAction::GainMaxHp);
+    assert_eq!(rested.max_hp_bonus, RUN_CAMPFIRE_MAX_HP);
+}
+
+#[test]
+fn r9069000_a_card_is_judged_by_the_face_the_run_holds() {
+    let plain = content();
+    for phase in [RunPhase::Shop { stock: Vec::new() }, RunPhase::Campfire] {
+        for (base, radiant_face) in [(true, false), (false, true)] {
+            for radiant in [false, true] {
+                let mut state = shop_with_tickets(&plain, RUN_BUFF_TICKETS);
+                state.phase = phase.clone();
+                state.deck[0].radiant = radiant;
+                let content = marked(&plain, &state.deck[0].id, base, radiant_face);
+                let refused = if radiant { radiant_face } else { base };
+                let got = run_reduce(&state, &content, &RunAction::Buff { index: 0 });
+                assert_eq!(
+                    got.map(|next| next.deck[0].buffs),
+                    if refused { Err(NO_BUFF.to_string()) } else { Ok(1) },
+                    "{phase:?}: marks {base}/{radiant_face}, Radiant {radiant}"
+                );
+            }
+        }
+    }
+    // Any other phase keeps its own refusal.
+    let state = start(&plain);
+    let content = marked(&plain, &state.deck[0].id, true, true);
+    let buff = RunAction::Buff { index: 0 };
+    assert_eq!(
+        run_reduce(&state, &content, &buff),
+        run_reduce(&state, &plain, &buff)
+    );
+    assert_ne!(run_reduce(&state, &content, &buff), Err(NO_BUFF.to_string()));
+}
+
+#[test]
+fn r9069000_any_other_card_is_buffed_more_than_once() {
+    let content = content();
+    let state = shop_with_tickets(&content, 2 * RUN_BUFF_TICKETS);
+    let content = marked(&content, &state.deck[0].id, true, true);
+    let once = act(&state, &content, RunAction::Buff { index: 1 });
+    assert_eq!((once.deck[1].buffs, once.tickets), (1, RUN_BUFF_TICKETS));
+    let twice = act(&once, &content, RunAction::Buff { index: 1 });
+    assert_eq!((twice.deck[1].buffs, twice.tickets), (2, 0));
+    assert_eq!(twice.stats.cards_buffed, 2);
+}
+
+/// R9069000: a run kept from before the refusal is folded on every load, so it must still fold.
+#[test]
+fn r9069000_a_recorded_buff_of_an_immutable_card_still_folds() {
+    let plain = content();
+    let mut found = None;
+    for n in 1..=200 {
+        let mut setup = setup(&plain);
+        setup.seed = run_daily_seed("2026-11-01", n);
+        let mut state = run_create(&setup, &RunUnlocks::default(), &plain).unwrap();
+        let mut log = Vec::new();
+        while !matches!(state.phase, RunPhase::Won | RunPhase::Dead | RunPhase::Campfire) {
+            let action = autoplay(&state);
+            state = act(&state, &plain, action.clone());
+            log.push(action);
+        }
+        if state.phase == RunPhase::Campfire {
+            found = Some((setup, state, log));
+            break;
+        }
+    }
+    let (setup, campfire, mut log) = found.expect("a seed's first path meets a campfire");
+    let content = marked(&plain, &campfire.deck[0].id, true, true);
+    let buff = RunAction::Buff { index: 0 };
+    assert_eq!(run_reduce(&campfire, &content, &buff), Err(NO_BUFF.to_string()));
+    // The run as it was played before the marks: the Buff taken, then the next step.
+    let buffed = act(&campfire, &plain, buff.clone());
+    let later = autoplay(&buffed);
+    let end = act(&buffed, &plain, later.clone());
+    log.extend([buff, later]);
+    let file = RunFile {
+        setup,
+        unlocks: RunUnlocks::default(),
+        log,
+    };
+    let folded = run_fold(&file, &content).unwrap();
+    assert_eq!(folded, end);
+    assert_eq!(folded.deck[0].buffs, 1);
+
+    // Pool JSON from before the marks reads as unmarked.
+    let mut old = serde_json::to_value(&content.pool[0]).unwrap();
+    let fields = old.as_object_mut().unwrap();
+    assert!(fields.remove("immutable").is_some() && fields.remove("immutableRadiant").is_some());
+    let card: RunPoolCard = serde_json::from_value(old).unwrap();
+    assert!(!card.immutable && !card.immutable_radiant);
+}

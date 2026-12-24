@@ -41,7 +41,7 @@ fn zone_lock(count: i32) -> Script {
                     _ => None,
                 })
                 .collect();
-            effects.push(draw(json_as(json!({ "count": DRAWS }))));
+            effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAWS) }))));
             effects
         })),
         ..Script::default()

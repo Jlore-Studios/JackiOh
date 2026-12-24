@@ -36,6 +36,8 @@ tokio-tungstenite = { workspace = true }
 rustls = { workspace = true }
 futures-util = { workspace = true, features = ["sink"] }
 base64 = { workspace = true }
+# The binary's global allocator: the game simulators allocate and free all the time (#9063).
+mimalloc = { workspace = true }
 
 [dev-dependencies]
 # export_card_text.rs: crates/cards/card-text.yaml, parsed (#2498).

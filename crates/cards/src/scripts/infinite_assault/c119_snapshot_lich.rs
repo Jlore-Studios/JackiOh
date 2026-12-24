@@ -24,7 +24,7 @@ fn lich(radiant: bool) -> Script {
             }
             let mut effects = vec![reset_side_keeping_self()];
             if radiant {
-                effects.push(draw(json_as(json!({ "count": DRAW }))));
+                effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAW) }))));
             }
             effects
         })),

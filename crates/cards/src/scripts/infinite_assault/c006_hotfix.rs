@@ -32,7 +32,7 @@ fn hotfix(radiant: bool) -> Script {
                 )));
             }
             if is_created(&unit) {
-                effects.push(draw(json_as(json!({ "count": DRAWS }))));
+                effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAWS) }))));
             }
             effects
         })),

@@ -22,7 +22,7 @@ fn undo(tax: i32, draws: bool) -> Script {
                 "costMod": param_or(&*ctx, "surcharge", tax),
             })))];
             if draws {
-                effects.push(draw(json_as(json!({ "count": DRAW }))));
+                effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAW) }))));
             }
             effects
         })),

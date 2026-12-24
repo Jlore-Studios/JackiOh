@@ -678,15 +678,8 @@ fn r5721000_cant_be_attacked_is_no_term_in_either_locale() {
 fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
     use jackioh_shared::face::{data::ShortForm, short::short_form_of};
     // R3134001's Radiant Cry and Aura.
-    let both = [
-        "core-065",
-        "classicplus-037",
-        "meditative-020",
-        "meditative-040",
-        "meditative-054",
-        "meditative-081",
-        "meditativeplus-022",
-    ];
+    let both =
+        ["classicplus-037", "meditative-020", "meditative-040", "meditative-054", "meditativeplus-022"];
     let written =
         |id: &str, radiant: bool| matches!(short_form_of(id, radiant), Some(ShortForm::Written { .. }));
     for id in both {
@@ -694,6 +687,10 @@ fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
             assert!(written(id, radiant), "{id} {radiant}");
         }
     }
+    // R8716000: shorter words fit #65's base face and M #81 whole.
+    assert!(written("core-065", true));
+    assert_eq!(short_form_of("core-065", false), None);
+    assert_eq!(short_form_of("meditative-081", false), None);
     // R5038000: Core #89 fits whole.
     assert_eq!(short_form_of("core-089", false), None);
     assert_eq!(short_form_of("core-089", true), None);
@@ -967,21 +964,21 @@ fn a_short_form_is_the_printed_texts_and_only_a_clamped_one_clamps() {
 /// A Radiant face marks what its base face lacks (R277); a tuned face prints its whole text (R386).
 #[test]
 fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
-    let face = printed("meditative-081", false, Locale::En);
+    let face = printed("meditativeplus-022", false, Locale::En);
     assert!(face.has_short_form && !face.clamp);
     assert_eq!(
         face.short.as_ref().map(|short| short.full.as_str()),
         Some(
-            "Shuffle a copy of this and of each card in your hand into your deck. Draw 1 card.\n\
-             Embiggened (+1): Copies 25% Radiant."
+            "Cry: Add a random embiggen card.\n\
+             Aura: Embiggened versions cost their normal price. Any card may be played Radiant for (2) more."
         )
     );
     assert!(
-        face.text.full.starts_with("Shuffle a copy of each card in your hand, and of this, into your deck."),
+        face.text.full.starts_with("Cry: Add a random embiggen card to your hand."),
         "{}",
         face.text.full
     );
-    let played = in_play("meditative-081", false, Locale::En, json!({}));
+    let played = in_play("meditativeplus-022", false, Locale::En, json!({}));
     assert_eq!(played.short.map(|short| short.full), face.short.map(|short| short.full));
     let radiant = printed("stinkyscapeplus-157", true, Locale::En);
     let spans = radiant.short.expect("a written Radiant face").spans;
@@ -991,17 +988,17 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
 /// R3941001: a face's written words are its catalog text's, so other text under the same id clamps as it did.
 #[test]
 fn r3941001_an_older_text_of_a_written_face_clamps() {
-    let mut older = catalog_def("meditative-081");
+    let mut older = catalog_def("meditativeplus-022");
     older.base.text = format!("{} Older.", older.base.text);
     let face = face_of_def(&older, false, Locale::En, json!({}));
     assert!(face.clamp && face.short.is_none());
-    assert!(face_of_def(&catalog_def("meditative-081"), false, Locale::En, json!({})).short.is_some());
+    assert!(face_of_def(&catalog_def("meditativeplus-022"), false, Locale::En, json!({})).short.is_some());
 }
 
 /// R3941001: a face printed in Chinese whose written form has no Chinese words of its own clamps, as it did.
 #[test]
 fn r3941001_a_chinese_face_without_written_words_clamps() {
-    let face = printed("meditative-081", false, Locale::ZhCn);
+    let face = printed("meditativeplus-022", false, Locale::ZhCn);
     assert!(face.has_short_form && face.clamp && face.short.is_none());
 }
 
@@ -1978,7 +1975,7 @@ fn r7599000_a_seen_card_in_the_opponents_hand_has_its_live_face() {
 
 const JOLT: &str = "vainglorious-062-1";
 const JOLT_PRINTED_EN: &str =
-    "Costs its Unit's cost. Deal damage equal to its Unit's Attack and heal your hero by its Unit's Health.";
+    "Costs its Unit's Cost. Deal damage equal to its Unit's Attack and heal your hero by its Unit's Health.";
 const JOLT_PRINTED_ZH: &str =
     "法力值消耗与其单位相同。造成等同于其单位攻击力的伤害，并为你的英雄恢复等同于其单位生命值的生命值。";
 const STAMPED_COST: i32 = 3;
@@ -2038,7 +2035,7 @@ fn r5865303_a_stamped_second_jolt_words_its_damage_and_heal() {
 #[test]
 fn r5865303_a_stamp_missing_a_number_words_it_as_the_script_reads_it() {
     let (en, _) = jolt_text(false, Some(json!({ "damage": STAMPED_DAMAGE })), Locale::En);
-    assert_eq!(en, "Costs its Unit's cost. Deal 9 damage and heal your hero by 0.");
+    assert_eq!(en, "Costs its Unit's Cost. Deal 9 damage and heal your hero by 0.");
     let (zh, _) = jolt_text(false, Some(json!({ "damage": STAMPED_DAMAGE })), Locale::ZhCn);
     assert_eq!(zh, "法力值消耗与其单位相同。造成9点伤害，并为你的英雄恢复0点生命值。");
 }

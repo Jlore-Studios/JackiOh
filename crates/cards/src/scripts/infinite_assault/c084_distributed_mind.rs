@@ -76,7 +76,7 @@ fn distributed_mind(cap: i32) -> Script {
                 "key": DRAWN_KEY,
                 "value": { "turn": ctx.state.turn, "draws": draws_this_turn(ctx) + 1 },
             }))),
-            draw(json_as(json!({ "count": DRAWS }))),
+            draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAWS) }))),
         ]
     })
     .with_when(move |ctx, event| answers(ctx, event, cap));

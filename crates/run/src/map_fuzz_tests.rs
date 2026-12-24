@@ -213,8 +213,9 @@ fn abandon_walk(content: &RunContent, tag: &str, n: usize, seen: &mut Vec<&'stat
 }
 
 /// The catalog seeds the fast test walks: fixed seeds whose keeps fill the deck to the cap, so an uncapped
-/// keep overfills it and fails the test (scanned over 0..300 with the cap off: about one seed in fourteen).
-const MAP_FUZZ_CATALOG_SEEDS: [usize; MAP_FUZZ_SEEDS] = [19, 50, 65, 86, 100, 114, 119, 125, 149, 153];
+/// keep overfills it and fails the test (scanned over 0..171 with the cap off: about one seed in eleven).
+/// A change to the pool or to what a run refuses shifts the walks, so scan again after a large one.
+const MAP_FUZZ_CATALOG_SEEDS: [usize; MAP_FUZZ_SEEDS] = [3, 16, 22, 23, 59, 74, 75, 82, 86, 89];
 
 #[test]
 fn map_fuzz_random_policy_with_illegal_probes_stays_in_bounds_and_replays() {

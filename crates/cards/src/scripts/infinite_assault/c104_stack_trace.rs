@@ -16,7 +16,7 @@ fn trace(echo: bool) -> Script {
             echo: Some(RADIANT_ECHO),
             ..StaticFlags::default()
         }),
-        cry: Some(hook(|_ctx| vec![draw(json_as(json!({ "count": DRAW })))])),
+        cry: Some(hook(|ctx| vec![draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAW) })))])),
         ..Script::default()
     }
 }

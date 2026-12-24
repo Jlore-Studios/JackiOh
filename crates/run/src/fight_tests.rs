@@ -9,6 +9,8 @@ use jackioh_engine::catalog::{deckable, registered_catalog};
 use jackioh_engine::config::{
     AI_DIFFICULTY, DRAW_EVERY_TURN, GLITCH_DEF_ID, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,
 };
+use jackioh_engine::effects::tune::{TuneDirection, applicable_changes};
+use jackioh_engine::layers::is_immutable;
 use jackioh_engine::reduce::{begin_game, legal_actions, reduce, seat_to_act};
 use jackioh_engine::replay::{ReplayInput, fold};
 use jackioh_engine::state::{CreateGameOptions, SetupKind, create_recorded_game, validate_setup};
@@ -1131,4 +1133,33 @@ fn r3496000_removed_cards_leave_the_fight_deck_but_stay_in_the_run() {
     );
     assert!(state.deck.iter().any(|card| card.id == "removed-card-xyz"));
     assert_eq!(engine_takes(&setup), Ok(()));
+}
+
+#[test]
+fn r9069000_the_pool_marks_the_faces_the_engine_holds_immutable() {
+    let content = catalog_content();
+    let setup = run_fight_setup(&fight_at(&content, 0), &content).unwrap();
+    let mut game = create_recorded_game(&fight_options(&setup));
+    for card in &content.pool {
+        for (radiant, marked) in [(false, card.immutable), (true, card.immutable_radiant)] {
+            let held = &mut game.players[PlayerId::P1].library[0];
+            held.def_id = card.id.clone();
+            held.radiant = radiant;
+            let held = game.players[PlayerId::P1].library[0].clone();
+            let name = &card.name;
+            assert_eq!(is_immutable(&game, &held), marked, "{name}, Radiant {radiant}");
+            if marked {
+                let changes = applicable_changes(&game, &held, TuneDirection::Upgrade);
+                assert!(changes.is_empty(), "{name}, Radiant {radiant}: {changes:?}");
+            }
+        }
+    }
+    let marks = |id: &str| {
+        let card = content.pool.iter().find(|c| c.id == id).unwrap();
+        (card.name.as_str(), card.immutable, card.immutable_radiant)
+    };
+    assert_eq!(marks("meditative-080"), ("Aluneth", true, true));
+    assert_eq!(marks("core-066"), ("The Rock", true, true));
+    assert_eq!(marks("core-019"), ("Midrange Menace", false, true));
+    assert_eq!(marks("classicplus-033"), ("Ivory Tower", false, false));
 }

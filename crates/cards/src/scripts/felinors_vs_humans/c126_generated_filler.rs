@@ -27,11 +27,11 @@ fn filler(radiant: bool) -> Script {
             let mut args = json!({
                 "query": { "set": SET, "tags": [TAG], "type": "Unit", "cost": PRICE },
                 "count": param_or(&*ctx, "units", UNITS),
-                "temporary": true,
             });
             if radiant {
                 args["costOverride"] = json!(param(&*ctx, "setCost"));
             }
+            let args = crate::query::with_temporary(args, param_or(&*ctx, "temporary", 1));
             vec![add_random_from_catalog(json_as(args))]
         })),
         ..Script::default()

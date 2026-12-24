@@ -5,6 +5,7 @@
 //! [`POOLS`] (#3804).
 
 use jackioh_engine::config::MINION_ODDS;
+use jackioh_engine::prelude::{Value, json};
 use jackioh_engine::{
     CardDef, CardType, CatalogQueryArgs, KeywordKind, OneOrMany, PrintedRarity, Rarity, SetName, Tag,
 };
@@ -858,3 +859,14 @@ pub use jackioh_engine::catalog::TRAP_TYPES;
 pub use jackioh_engine::catalog::query_cost;
 
 // Never sort, filter or de-duplicate a pool after `query`: §5.1 forbids duplicating the filter.
+
+/// `args` with the Temporary N it gives each card it adds. 1 stays the plain keyword, no count, as the cards
+/// that print "Temporary 1" gave it before the number was declared (R8854001, R767000).
+pub fn with_temporary(mut args: Value, n: i32) -> Value {
+    if n == 1 {
+        args["temporary"] = json!(true);
+    } else {
+        args["temporaryCount"] = json!(n);
+    }
+    args
+}
