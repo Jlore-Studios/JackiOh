@@ -1695,6 +1695,10 @@ pub struct EvalWeights {
     /// R7322000: the share of one reveal's worth of an own face-down Trap (`evaluate::trap_prices`), times
     /// its chance (`evaluate::reveal_chance`), that `material` adds. At 0 the root probes nothing.
     pub trap_reveal: f64,
+    /// R9126000: the share of an open quest's reward (`evaluate::quest_prices`), times the square of its
+    /// progress over its goal, that `material` adds for each face-up quest card, either side's. Below 1, so a
+    /// reward taken beats one still to come. At 0 nothing reads it and the root probes nothing.
+    pub quest: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
     /// point taken off its worth; a Divine Shield a tick takes costs the same share of
@@ -2043,6 +2047,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7322000: #7921 fork-screened 1.0 on improve-dev, cut 74/200, vs 8918cb8e4: 16 forks, 8 live, -0.051
     // (-0.177..+0.074); 50-game rerun: 15, 8, -0.091. Inconclusive.
     trap_reveal: 0.5,
+    // R9126000: an untuned start, as R2688000's. Forced pairs (stats --force classic-090, games 1-40), the
+    // holder 55.0% -> 50.0%, paired -0.050 (-0.118 to +0.018), 2 decided (0-2) vs control 7c438b796:
+    // inconclusive (R4319000); its scenes hold it.
+    quest: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
@@ -2175,6 +2183,8 @@ const _: () = assert!(AI_EVAL.credits_card_discount >= 0.0 && AI_EVAL.credits_ca
 const _: () = assert!(AI_EVAL.evolve_event_share >= 0.0 && AI_EVAL.evolve_event_share <= 1.0);
 // R5247000: a share, so a unit's text never counts for more than what one of each staged event gives.
 const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
+// R9126000: below 1, so a quest's reward counts for more taken than nearly earned.
+const _: () = assert!(AI_EVAL.quest >= 0.0 && AI_EVAL.quest < 1.0);
 
 /// R4154402: the cards whose turn hooks destroy every permanent with a Plague Counter that the player whose
 /// turn starts controls (Classic #62 Living Bomb, R400): its start-of-turn hook its controller's, its
@@ -2844,6 +2854,11 @@ pub const AI_AWAKEN_PROBE_NODES: usize = 16;
 /// evolve for each own hand Unit with an Evolve text.
 pub const AI_EVOLVE_PROBE_NODES: usize = 16;
 
+/// R9126000: the most nodes a decision's quest probes (`evaluate::quest_prices`) spend: one completion for
+/// each open quest that can be partway, its reward's prompts at `AI_SEARCH.max_auto_answer_options` answers
+/// each, and the uses of an Activate it earns: about two quests that ask.
+pub const AI_QUEST_PROBE_NODES: usize = 16;
+
 /// R5247000: the most nodes a decision's trigger probes (`evaluate::trigger_prices`) spend: two (the
 /// unit's and its hookless twin's) per staged summon, play or hit its text answers, three per staged death
 /// (the victim's spawn, then two destroys), and a spawn more per own hand Unit: about three engines, on
@@ -3001,6 +3016,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     evolve_event_share: 0.0,
     trigger: 0.0,
     trap_reveal: 0.0,
+    quest: 0.0,
     unit_affliction: 0.0,
     unit_doomed: 0.0,
     hero_affliction: 0.0,
@@ -3687,6 +3703,7 @@ mod tests {
             evolve_event_share,
             trigger,
             trap_reveal,
+            quest,
             unit_affliction,
             unit_doomed,
             hero_affliction,
@@ -3798,6 +3815,7 @@ mod tests {
         assert_eq!(evolve_event_share, 0.0, "evolve_event_share");
         assert_eq!(trigger, 0.0, "trigger");
         assert_eq!(trap_reveal, 0.0, "trap_reveal");
+        assert_eq!(quest, 0.0, "quest");
         assert_eq!(unit_affliction, 0.0, "unit_affliction");
         assert_eq!(unit_doomed, 0.0, "unit_doomed");
         assert_eq!(hero_affliction, 0.0, "hero_affliction");

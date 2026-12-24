@@ -2,12 +2,15 @@
 //! Time). Hero's Journey's ban was a panic in `redact`, not its own fault (R7996000): the opponent's VG #103
 //! Crystal Hoarder summed Spell Damage over a face-down backrow card `redact` had made a placeholder, which
 //! R7985001's guard now skips. Frozen Through Time needs no list of its own (R7996001): the search plays it,
-//! and its Winters, by their text.
+//! and its Winters, by their text. R9126000: an open quest counts by how far it has come and what its reward
+//! gives.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, card_by_id, register_cards};
+use super::support::{
+    AI, HUMAN, ai_options, budget_counter, card_by_id, close, decision_prices_at, register_cards,
+};
 
 /// VG #96 Hero's Journey, a (2) Field Spell quest whose Cry adds a random Epic Disciple.
 const HEROS_JOURNEY: &str = "vainglorious-096";
@@ -166,4 +169,297 @@ fn r7996001_the_ai_casts_the_first_winter_when_it_is_its_only_play() {
         "decided {:?}",
         decision.action
     );
+}
+
+/// VG #121 Cull, a (1) Field Spell quest: destroy 10 Units for Credits, then Tribute it.
+const CULL: &str = "vainglorious-121";
+/// VG #200 In Pursuit of Arcane Dust: Disenchant 12 cards for an Activate.
+const ARCANE_DUST: &str = "vainglorious-200";
+/// Classic #90 In Too Deep, a (1) Field Spell whose quests follow each other.
+const IN_TOO_DEEP: &str = "classic-090";
+/// Stinkyscape #112 Job Application, whose Interview may ask for 2 different costs in one turn.
+const JOB_APPLICATION: &str = "stinkyscape-112";
+/// Core #16 Hit Job, a (3) Spell: destroy a Unit.
+const HIT_JOB: &str = "core-016";
+/// IA #232 Spaghettification, a (3) Spell: exile an enemy Unit and those beside it.
+const SPAGHETTIFICATION: &str = "infiniteassault-232";
+const LIBRARY: [&str; 4] = [FILLER; 4];
+
+/// `card` face-up in `player`'s backrow with quests `open` at their counts and `memory` beside the line.
+fn quest_scene(
+    player: PlayerId,
+    card: (&str, bool),
+    open: &[(&str, i32)],
+    memory: &[(&str, Value)],
+    mut own: Value,
+    mut theirs: Value,
+) -> GameState {
+    register_cards();
+    own["library"] = json!(LIBRARY);
+    theirs["library"] = json!(LIBRARY);
+    let side = if player == AI { &mut own } else { &mut theirs };
+    // For In Too Deep's reward C, "return 2 random cards from your graveyard to your hand".
+    side["graveyard"] = json!([SEVEN_SEVEN, SEVEN_SEVEN]);
+    side["backrow"] = json!([{ "def": card.0, "radiant": card.1, "faceUp": true, "lane": 1 }]);
+    let mut state = scenario(json!({
+        "seed": "ai-quest-progress", "active": "p1", "turn": 7, "p1": own, "p2": theirs,
+    }))
+    .state()
+    .clone();
+    for side in PLAYER_IDS {
+        state.players[side].auto_end_turn = Some(false);
+    }
+    let quest = quest_card(&mut state, player);
+    let ids: Vec<&str> = open.iter().map(|(id, _)| *id).collect();
+    let progress: serde_json::Map<String, Value> =
+        open.iter().map(|(id, n)| (id.to_string(), json!(n))).collect();
+    quest.memory.insert(
+        subsystems::QUEST_MEMORY_KEY.to_string(),
+        json!({ "active": ids, "progress": progress, "done": [], "auras": [], "waiting": [] }),
+    );
+    for (key, value) in memory {
+        quest.memory.insert(key.to_string(), value.clone());
+    }
+    state
+}
+
+fn quest_card(state: &mut GameState, player: PlayerId) -> &mut CardInstance {
+    state.players[player]
+        .backrow
+        .iter_mut()
+        .flatten()
+        .next()
+        .expect("the quest card")
+}
+
+fn two_boards() -> (Value, Value) {
+    (json!({ "field": [VANILLA] }), json!({ "field": [VANILLA] }))
+}
+
+fn cull_at(player: PlayerId, radiant: bool, kills: i32) -> GameState {
+    let (own, theirs) = two_boards();
+    let count = [("cullKills", json!(kills))];
+    quest_scene(player, (CULL, radiant), &[("cull", 0)], &count, own, theirs)
+}
+
+fn deep_at(player: PlayerId, radiant: bool, open: &[(&str, i32)]) -> GameState {
+    let (own, theirs) = two_boards();
+    quest_scene(player, (IN_TOO_DEEP, radiant), open, &[], own, theirs)
+}
+
+fn score(state: &GameState, prices: &Prices) -> f64 {
+    evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, prices)
+}
+
+/// `state`'s quest prices, and what they and the squared shares add to its score for the AI.
+fn quest_term(state: &GameState) -> (Vec<QuestPrice>, f64) {
+    let prices = decision_prices_at(state, AI);
+    let bare = Prices {
+        quests: Vec::new(),
+        ..prices.clone()
+    };
+    let added = score(state, &prices) - score(state, &bare);
+    (prices.quests, added)
+}
+
+/// The nodes the quest probe spends on `state`, and its prices.
+fn probed(state: &GameState) -> (Vec<QuestPrice>, usize) {
+    let counter = budget_counter();
+    let (prices, _) = quest_prices(state, AI, &[], &counter);
+    (prices, counter.used())
+}
+
+/// R9126000: Cull counts its kills by their squared share of the goal, on either face; its reward's price
+/// leaves out the Cull it tributes, which is worth more than the base face's Credits.
+#[test]
+fn r9126000_cull_scores_higher_the_closer_it_is() {
+    for radiant in [false, true] {
+        let prices = decision_prices_at(&cull_at(AI, radiant, 0), AI);
+        let [entry] = prices.quests.as_slice() else {
+            panic!("one quest: {:?}", prices.quests);
+        };
+        let credits = if radiant { 120.0 } else { 50.0 };
+        close(entry.price, AI_EVAL.market_credit * credits);
+        let at = |kills: i32| score(&cull_at(AI, radiant, kills), &prices);
+        assert!(at(0) < at(5) && at(5) < at(9), "radiant {radiant}");
+        close(at(9) - at(0), AI_EVAL.quest * entry.price * 0.81);
+    }
+}
+
+/// R9126000: Hit Job and Spaghettification take the same Unit for the same mana, and only the first counts
+/// for "Destroy 3 enemy permanents".
+#[test]
+fn r9126000_the_ai_takes_the_trade_that_advances_its_quest() {
+    let choice = |quest: (&str, i32), hand: [&str; 2]| {
+        let state = quest_scene(
+            AI,
+            (IN_TOO_DEEP, false),
+            &[quest],
+            &[],
+            json!({ "hand": hand, "mana": 3 }),
+            json!({ "field": [SEVEN_SEVEN] }),
+        );
+        played(&state, &decided(&state, "ai-quest-trade"))
+    };
+    let orders = [[HIT_JOB, SPAGHETTIFICATION], [SPAGHETTIFICATION, HIT_JOB]];
+    for hand in orders {
+        assert_eq!(choice(("2", 1), hand).as_deref(), Some(HIT_JOB), "{hand:?}");
+    }
+    // With "Float 4 or more mana" open instead, nothing tells them apart but their order.
+    let idle: Vec<Option<String>> = orders.map(|hand| choice(("4", 0), hand)).to_vec();
+    assert!(
+        idle.iter().any(|def| def.as_deref() == Some(SPAGHETTIFICATION)),
+        "{idle:?}"
+    );
+}
+
+/// R9126000: base Cull's reward is worth less than the Cull it spends; the AI still takes the last kill.
+#[test]
+fn r9126000_the_ai_still_takes_culls_last_kill() {
+    let state = quest_scene(
+        AI,
+        (CULL, false),
+        &[("cull", 0)],
+        &[("cullKills", json!(9))],
+        json!({ "hand": [HIT_JOB], "mana": 3 }),
+        json!({ "field": [SEVEN_SEVEN] }),
+    );
+    let decision = decided(&state, "ai-quest-last-kill");
+    assert_eq!(played(&state, &decision).as_deref(), Some(HIT_JOB));
+}
+
+#[test]
+fn r9126000_an_enemy_quest_is_a_threat_that_grows() {
+    let prices = decision_prices_at(&deep_at(HUMAN, false, &[("2", 0)]), AI);
+    assert_eq!(prices.quests.len(), 1, "{:?}", prices.quests);
+    assert!(prices.quests[0].price > 0.0, "{:?}", prices.quests);
+    let at = |kills: i32| score(&deep_at(HUMAN, false, &[("2", kills)]), &prices);
+    let (first, second) = (at(0) - at(1), at(1) - at(2));
+    assert!(first > 0.0 && second > first, "{first} then {second}");
+}
+
+/// R9126000: a goal met in one go, and different costs in one turn, have no partway: no price and no node.
+#[test]
+fn r9126000_goals_with_no_partway_add_nothing() {
+    let costs = json!({ "behavioral": { "turn": 7, "costs": [1] } });
+    for (card, quest) in [
+        (FROZEN_THROUGH_TIME, "first-winter"),
+        (HEROS_JOURNEY, "first-trial"),
+        (IN_TOO_DEEP, "4"),
+        (JOB_APPLICATION, "behavioral"),
+    ] {
+        let (own, theirs) = two_boards();
+        let mut state = quest_scene(AI, (card, false), &[(quest, 0)], &[], own, theirs);
+        if card == JOB_APPLICATION {
+            let line = quest_card(&mut state, AI)
+                .memory
+                .get_mut(subsystems::QUEST_MEMORY_KEY)
+                .expect("the line");
+            line["costs"] = costs.clone();
+        }
+        assert_eq!(probed(&state), (Vec::new(), 0), "{card}");
+        assert_eq!(quest_term(&state), (Vec::new(), 0.0), "{card}");
+    }
+}
+
+#[test]
+fn r9126000_face_down_and_vanilla_quests_count_nothing() {
+    let standing = deep_at(AI, false, &[("2", 2)]);
+    let prices = decision_prices_at(&standing, AI);
+    let bare = Prices {
+        quests: Vec::new(),
+        ..prices.clone()
+    };
+    assert!(score(&standing, &prices) > score(&standing, &bare));
+
+    let mut vanilla = standing.clone();
+    quest_card(&mut vanilla, AI).vanilla = true;
+    // R1046: set face-down as a Trap, as Cloaked sets a card.
+    let mut set = standing.clone();
+    let card = quest_card(&mut set, AI);
+    card.set_as = Some(json_as(json!({ "reveal": "cloaked", "setTurn": 7 })));
+    card.face_up = Some(false);
+    assert!(is_face_down(&set, quest_card(&mut set.clone(), AI)));
+    for (what, state) in [("vanilla", vanilla), ("face-down", set)] {
+        assert_eq!(probed(&state), (Vec::new(), 0), "{what}");
+        assert_eq!(
+            score(&state, &prices).to_bits(),
+            score(&state, &bare).to_bits(),
+            "{what}"
+        );
+    }
+}
+
+/// R9126000: Radiant In Too Deep's open quests each count at their own price; one a line opens has none.
+#[test]
+fn r9126000_each_open_quest_counts_and_a_new_one_waits() {
+    let state = deep_at(AI, true, &[("2", 2), ("5", 9)]);
+    let (quests, added) = quest_term(&state);
+    let price = |id: &str| {
+        let entry = quests.iter().find(|entry| entry.quest == id);
+        entry.unwrap_or_else(|| panic!("{id}: {quests:?}")).price
+    };
+    assert_eq!(quests.len(), 2, "{quests:?}");
+    assert!(price("2") > 0.0 && price("5") > 0.0, "{quests:?}");
+    close(added, AI_EVAL.quest * (price("2") * 4.0 / 9.0 + price("5") / 4.0));
+
+    let prices = decision_prices_at(&state, AI);
+    let next = deep_at(AI, true, &[("6", 0)]);
+    let bare = Prices {
+        quests: Vec::new(),
+        ..prices.clone()
+    };
+    assert_eq!(score(&next, &prices).to_bits(), score(&next, &bare).to_bits());
+}
+
+/// R9126000: Arcane Dust's reward is an Activate, so one use of it is its price, and the finished card, whose
+/// Activate the root priced too, is worth no less than one a Disenchant short.
+#[test]
+fn r9126000_arcane_dust_counts_the_activate_it_earns() {
+    for player in PLAYER_IDS {
+        let dust = |open: &[(&str, i32)], memory: &[(&str, Value)]| {
+            let hand = json!({ "hand": [SEVEN_SEVEN, SEVEN_SEVEN], "field": [VANILLA] });
+            quest_scene(player, (ARCANE_DUST, false), open, memory, hand.clone(), hand)
+        };
+        let state = dust(&[("dust", 11)], &[]);
+        let prices = decision_prices_at(&state, AI);
+        assert_eq!(prices.quests.len(), 1, "{player:?}: {:?}", prices.quests);
+        assert!(prices.quests[0].price > 0.0, "{player:?}: {:?}", prices.quests);
+        let sign = if player == AI { 1.0 } else { -1.0 };
+        let at = |state: &GameState| sign * score(state, &prices);
+        let fresh = at(&dust(&[("dust", 0)], &[]));
+        let done = at(&dust(&[], &[("rewarded", json!(true))]));
+        assert!(fresh < at(&state) && at(&state) <= done, "{player:?}");
+    }
+}
+
+#[test]
+fn r9126000_no_quest_card_costs_nothing() {
+    let mut state = deep_at(AI, false, &[("2", 1)]);
+    let (quests, used) = probed(&state);
+    assert_eq!(quests.len(), 1);
+    assert!((1..=AI_QUEST_PROBE_NODES).contains(&used), "{used} nodes");
+    let prices = Prices {
+        quests,
+        ..Prices::default()
+    };
+    for zone in &mut state.players[AI].backrow {
+        *zone = None;
+    }
+    assert_eq!(probed(&state), (Vec::new(), 0));
+    assert_eq!(
+        score(&state, &prices).to_bits(),
+        score(&state, Prices::NONE).to_bits()
+    );
+}
+
+#[test]
+fn r9126000_greedy_reads_no_quest() {
+    let state = cull_at(AI, true, 9);
+    let prices = Prices {
+        quests: decision_prices_at(&state, AI).quests,
+        ..Prices::default()
+    };
+    let greedy = |prices: &Prices| evaluate_priced(&state, AI, NextSwing::Enemy, &GREEDY_EVAL, prices);
+    assert_eq!(greedy(&prices).to_bits(), greedy(Prices::NONE).to_bits());
 }

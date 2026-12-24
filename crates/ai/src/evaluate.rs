@@ -62,11 +62,11 @@ use crate::config::{
     AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HELD_EFFECT_FLAT_FIRINGS,
     AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
     AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
-    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES,
-    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRAP_PROBE_ANSWERS,
-    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
+    AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS,
+    AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE,
+    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::HIDDEN_DEF_ID;
@@ -535,6 +535,8 @@ pub struct Prices {
     pub play_triggers: Vec<TriggerPrice>,
     /// R7322000: what one reveal of each face-down Trap of the seat's gives it, its hand's set first.
     pub traps: Vec<TrapPrice>,
+    /// R9126000: what each open quest's reward gives its card's controller.
+    pub quests: Vec<QuestPrice>,
     /// R4188000: in a Duos duel, the deciding seat and what its teammate's enemy board will take off the pool
     /// next round (`duos_pool_loss`); None in 1v1.
     pub pool_loss: Option<(PlayerId, i32)>,
@@ -557,6 +559,7 @@ impl Prices {
         triggers: Vec::new(),
         play_triggers: Vec::new(),
         traps: Vec::new(),
+        quests: Vec::new(),
         pool_loss: None,
         infinite_freed: Vec::new(),
         stay_turns: None,
@@ -969,6 +972,105 @@ impl EvolvePrice {
     fn is_for(&self, card: &CardInstance) -> bool {
         self.def_id == card.def_id && self.radiant == card.radiant && self.controller == card.controller
     }
+}
+
+/// R9126000: what the reward of a card's open quest `quest` gives its controller, as the root priced it
+/// (`quest_prices`): keyed by quest too, since one card's quests follow each other.
+#[derive(Clone, Debug, PartialEq)]
+pub struct QuestPrice {
+    pub def_id: String,
+    pub radiant: bool,
+    pub controller: PlayerId,
+    pub quest: String,
+    pub price: f64,
+}
+
+impl QuestPrice {
+    fn is_on(&self, card: &CardInstance) -> bool {
+        self.def_id == card.def_id && self.radiant == card.radiant && self.controller == card.controller
+    }
+}
+
+/// R9126000: each open quest of `card`'s that can stand partway and its progress over its goal as the card
+/// shows them (R9022000), in [0, 1]. Not a goal met in one go, nor different costs in one turn, whose count
+/// ends with the turn.
+fn quest_shares(state: &GameState, card: &CardInstance) -> Vec<(String, f64)> {
+    let Some(memory) = subsystems::quest_memory_of(card) else {
+        return Vec::new();
+    };
+    let Some(book) = subsystems::quest_book_of(state, card) else {
+        return Vec::new();
+    };
+    memory
+        .active
+        .into_iter()
+        .filter_map(|id| {
+            let quest = subsystems::quest_def_of(&book, &id)?;
+            if matches!(quest.goal, subsystems::QuestGoal::DifferentCostsInTurn { .. }) {
+                return None;
+            }
+            let (progress, goal) = subsystems::shown_progress_of(state, card, quest);
+            (goal > 1).then(|| (id, (f64::from(progress) / f64::from(goal)).clamp(0.0, 1.0)))
+        })
+        .collect()
+}
+
+/// R9126000: `player`'s cards on the field whose quests `seat` can see: its acting units, one standing in the
+/// backrow among them (R1081000), then its other face-up backrow cards.
+fn quest_holders(state: &GameState, player: PlayerId, seat: PlayerId) -> Vec<&CardInstance> {
+    let mut cards = active_units_of(state, player);
+    cards.extend(
+        state.players[player]
+            .backrow
+            .iter()
+            .flatten()
+            .filter(|card| !is_standing_unit(state, card)),
+    );
+    cards.retain(|card| {
+        subsystems::is_acting_on_field(state, card)
+            && match card.zone {
+                Zone::Field {
+                    row: Row::Backrow, ..
+                } => readable_by(state, card, seat),
+                _ => true,
+            }
+    });
+    cards
+}
+
+/// R9126000: `player`'s open quests by `prices`: each reward's price times the square of its quest's share, so
+/// the last steps count most, inside the card's Brittle and Plague share.
+fn quests_worth(
+    state: &GameState,
+    player: PlayerId,
+    seat: PlayerId,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    if !prices.quests.iter().any(|entry| entry.controller == player) {
+        return 0.0;
+    }
+    let mut worth = 0.0;
+    for card in quest_holders(state, player, seat) {
+        // The entries first: reading a quest line clones it.
+        if !prices.quests.iter().any(|entry| entry.is_on(card)) {
+            continue;
+        }
+        let earned: f64 = quest_shares(state, card)
+            .iter()
+            .filter_map(|(id, share)| {
+                let entry = prices
+                    .quests
+                    .iter()
+                    .find(|entry| entry.is_on(card) && entry.quest == *id)?;
+                Some(entry.price * share * share)
+            })
+            .sum();
+        if earned != 0.0 {
+            worth += brittle_share(card, w).min(plague_share(state, card, w)) * earned;
+        }
+    }
+    worth
 }
 
 /// R3551000: what a free card costs, the cost C+ #49 Jay Fungus counts.
@@ -2468,6 +2570,10 @@ fn material(
             // turn of the seat's it has stood (R8571000).
             _ => value += w.enemy_face_down + standing_face_down(state, card, seat, w),
         }
+    }
+    // R9126000: how far its open quests have come, by what their rewards give.
+    if w.quest != 0.0 {
+        value += w.quest * quests_worth(state, player, seat, w, prices);
     }
     // R5413000: the infinite mana a card on the side's field will give it.
     if w.infinite_mana != 0.0 {
@@ -5923,9 +6029,13 @@ fn armed(state: &GameState, trap_id: &str) -> bool {
         .is_some_and(|card| card.zone.z() == ZoneName::Field && card.face_up != Some(true))
 }
 
-/// R7322000: `state` with its open prompts answered by their first answer, at most `AI_TRAP_PROBE_ANSWERS`.
+/// R7322000: `state` with its open prompts answered as `tried` says, at most `AI_TRAP_PROBE_ANSWERS`.
 /// `None`: counter spent; `Some(None)`: a prompt left or refused, or the game over.
-fn answered_out(mut state: GameState, counter: &dyn NodeCounter) -> Option<Option<GameState>> {
+fn answered_out(
+    mut state: GameState,
+    tried: AnswersTried,
+    counter: &dyn NodeCounter,
+) -> Option<Option<GameState>> {
     for _ in 0..AI_TRAP_PROBE_ANSWERS {
         if state.result.is_some() {
             return Some(None);
@@ -5933,14 +6043,7 @@ fn answered_out(mut state: GameState, counter: &dyn NodeCounter) -> Option<Optio
         let Some(answerer) = state.pending.as_ref().map(|pending| pending.player_id) else {
             return Some(Some(state));
         };
-        match best_auto_answer(
-            &state,
-            answerer,
-            AnswersTried::First,
-            counter,
-            "trap",
-            Prices::NONE,
-        )? {
+        match best_auto_answer(&state, answerer, tried, counter, "trap", Prices::NONE)? {
             Ok(next) => state = next,
             Err(_) => return Some(None),
         }
@@ -6007,7 +6110,7 @@ fn stage_trap_event(
         }
     };
     match staged {
-        Some(after) => answered_out(after, counter),
+        Some(after) => answered_out(after, AnswersTried::First, counter),
         None => Some(None),
     }
 }
@@ -6530,6 +6633,152 @@ pub fn evolve_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounte
         }
     }
     priced
+}
+
+/// R9126000: `state` with its field card `card_id` taken off, for `quest_probe`'s baseline.
+fn without_card(state: &GameState, card_id: &str) -> GameState {
+    let mut bare = state.clone();
+    for player in PLAYER_IDS {
+        let side = &mut bare.players[player];
+        for zone in &mut side.backrow {
+            if zone.as_ref().is_some_and(|card| card.id == card_id) {
+                *zone = None;
+            }
+        }
+        for zone in &mut side.units {
+            if let Some(pile) = zone {
+                pile.retain(|card| card.id != card_id);
+                if pile.is_empty() {
+                    *zone = None;
+                }
+            }
+        }
+    }
+    bare
+}
+
+/// R9126000: the best use of `card`'s Activate on `after`, its controller's turn, where its quest's reward left
+/// it. `None`: counter spent; `Some(None)`: no use, or none that gives anything.
+fn earned_use_price(
+    after: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let owner = card.controller;
+    if !in_own_main(after, owner) {
+        return Some(None);
+    }
+    let mut tried: Vec<ActivationPrice> = activate_sources(after, owner)
+        .into_iter()
+        .filter(|other| other.id != card.id)
+        .map(ActivationPrice::key)
+        .collect();
+    let mut fresh: Vec<ActivationPrice> = Vec::new();
+    let hidden = hidden_card_ids(after, seat);
+    if !price_uses(after, owner, &hidden, counter, &mut tried, &mut fresh) {
+        return None;
+    }
+    Some(fresh.into_iter().map(|entry| entry.price).reduce(f64::max))
+}
+
+/// R9126000: what the reward of `card`'s open quest `quest` gives its controller on sandbox `before`
+/// (R923000), its controller's turn, its prompts answered best (`answered_out`), never below 0; and one use of the Activate it earns,
+/// `AI_EVAL.activation` of which is in the price. A card its own reward spends (VG #121 Cull) is off the
+/// baseline too: its standing worth is not the reward's cost. `None`: counter spent; `Some(None)`: unpriced.
+fn quest_probe(
+    before: &GameState,
+    seat: PlayerId,
+    card: &CardInstance,
+    quest: &str,
+    counter: &dyn NodeCounter,
+) -> Option<Option<(f64, Option<f64>)>> {
+    let Some(after) = settled_raw(before, counter, true, |sink| {
+        subsystems::complete_quest(sink, &card.id, quest);
+    })?
+    else {
+        return Some(None);
+    };
+    let Some(after) = answered_out(after, AnswersTried::Drawn, counter)? else {
+        return Some(None);
+    };
+    let owner = card.controller;
+    let left = find_instance(&after, &card.id).filter(|left| left.zone.z() == ZoneName::Field);
+    let Some(left) = left else {
+        let gain = gain_over(&after, &without_card(before, &card.id), owner);
+        return Some(Some((gain.max(0.0), None)));
+    };
+    let gain = gain_over(&after, before, owner).max(0.0);
+    let earns = AI_EVAL.activation != 0.0
+        && subsystems::abilities_of(before, card).is_empty()
+        && !subsystems::abilities_of(&after, left).is_empty();
+    if !earns {
+        return Some(Some((gain, None)));
+    }
+    let used = earned_use_price(&after, seat, left, counter)?;
+    Some(Some((gain + AI_EVAL.activation * used.unwrap_or(0.0), used)))
+}
+
+/// R9126000: what the reward of each open quest that can stand partway (`quest_shares`) gives, on probe world
+/// `world` (R185), the seat's cards first, within `AI_QUEST_PROBE_NODES`; and one use of each Activate a reward
+/// earns that `known` does not price, so the finished card counts it (`activation_price`). Gated as
+/// `evolve_prices`; no node is spent with no such quest.
+pub fn quest_prices(
+    world: &GameState,
+    seat: PlayerId,
+    known: &[ActivationPrice],
+    counter: &dyn NodeCounter,
+) -> (Vec<QuestPrice>, Vec<ActivationPrice>) {
+    let (mut priced, mut earned): (Vec<QuestPrice>, Vec<ActivationPrice>) = (Vec::new(), Vec::new());
+    if AI_EVAL.quest == 0.0 || world.pending.is_some() || world.result.is_some() {
+        return (priced, earned);
+    }
+    let mut candidates: Vec<(QuestPrice, &CardInstance)> = Vec::new();
+    for player in [seat, seat.opponent()] {
+        for card in quest_holders(world, player, seat) {
+            for (quest, _) in quest_shares(world, card) {
+                if !candidates
+                    .iter()
+                    .any(|(key, _)| key.is_on(card) && key.quest == quest)
+                {
+                    let key = QuestPrice {
+                        def_id: card.def_id.clone(),
+                        radiant: card.radiant,
+                        controller: card.controller,
+                        quest,
+                        price: 0.0,
+                    };
+                    candidates.push((key, card));
+                }
+            }
+        }
+    }
+    if candidates.is_empty() {
+        return (priced, earned);
+    }
+    let mut sandbox = sandbox_copy(world);
+    let probes = create_sub_counter(counter, AI_QUEST_PROBE_NODES);
+    for (key, card) in candidates {
+        // As on its controller's own turn, when most quests are met and the reward is theirs to choose: off it
+        // the engine draws one (R5710000).
+        sandbox.active = key.controller;
+        match quest_probe(&sandbox, seat, card, &key.quest, &probes) {
+            None => break,
+            Some(None) => {}
+            Some(Some((price, used))) => {
+                if let Some(price) = used
+                    && !known.iter().chain(&earned).any(|entry| entry.is_for(card))
+                {
+                    earned.push(ActivationPrice {
+                        price,
+                        ..ActivationPrice::key(card)
+                    });
+                }
+                priced.push(QuestPrice { price, ..key });
+            }
+        }
+    }
+    (priced, earned)
 }
 
 /// Who swings next, for the threat and pressure terms: "enemy" (default) reads a state as the end of `seat`'s
