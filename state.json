@@ -63129,13 +63129,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -64527,15 +64520,17 @@
         "title": "Patch: three browser tests of the rules stop waiting for animations they never check",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T07:22:27Z",
+        "number": 9068,
+        "reason": "It replaces R7777001's Cry-and-Death Lock, which the owner ratified on 2026-12-20 (docs/vainglorious-set.md VG4 item 9, R8435000), and opens the row on a bounce or exile, where that ruling keeps it Locked; the suggestion never mentions the ratification",
+        "title": "Patch: Entrench keeps your front row Locked for as long as it stands, and never opens a zone another card Locked",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T19:20:55Z",
-        "number": 6251,
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
@@ -65729,6 +65724,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-24T07:22:27Z",
+        "number": 9068,
+        "reason": "It replaces R7777001's Cry-and-Death Lock, which the owner ratified on 2026-12-20 (docs/vainglorious-set.md VG4 item 9, R8435000), and opens the row on a bounce or exile, where that ruling keeps it Locked; the suggestion never mentions the ratification",
+        "salvage": "Keep R7777001's Cry, Death and bounce rules, but hold its line that plays are refused while Entrench stands: Showdown's expiry (c098_showdown.rs:71) and another Entrench's Death (c126_entrench.rs:60) must not open a unit zone a standing Entrench keeps Locked.",
+        "title": "Patch: Entrench keeps your front row Locked for as long as it stands, and never opens a zone another card Locked",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
