@@ -435,8 +435,11 @@ describe("#4222 the scene tables load beside the engine module", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const support = readFileSync(join(here, "../../../../../e2e/support/component.tsx"), "utf8");
     const tables = readFileSync(join(here, "../../test/lazyTables.ts"), "utf8");
+    const installer = readFileSync(join(here, "../../test/tables/scene.ts"), "utf8");
     expect(support).toContain("installLazyTablesForTests()");
     expect(support).toContain("loadWasm()");
-    expect(tables).toContain("installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES })");
+    // #9033: the tables are handed to `installSceneData` by the scene installer, which `lazyTables.ts` calls.
+    expect(tables).toContain("installScene(installSceneData);");
+    expect(installer).toContain("installScene({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES })");
   });
 });
