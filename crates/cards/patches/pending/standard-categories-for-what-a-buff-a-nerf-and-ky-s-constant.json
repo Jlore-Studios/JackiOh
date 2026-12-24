@@ -7,7 +7,7 @@
     "new": [],
     "balance": [],
     "changes": [
-      "A Buff and a Nerf can now move about 230 numbers they could not touch before, on 220 cards: how many cards a card draws or adds, the Cost of what it makes, its limits, cooldowns and repeats.",
+      "A Buff and a Nerf can now move 155 more numbers, on 142 cards: how many cards a card draws or adds, the Cost of what it makes, its limits, cooldowns and repeats.",
       "Every kind of number moves by the same step on every card: by 1 up to 5, by 2 up to 12 and by a quarter above that. A chance moves by 10 at most and stops at 100%.",
       "A Cost a card sets can be Buffed down to (0), and never below.",
       "KY's Constant only picks a number that still does something where the card is and that a 3 changes. It no longer spends itself on a number that would stay as it was."
