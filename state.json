@@ -61370,24 +61370,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9024": {
-        "at": "2026-12-24T01:29:48Z",
-        "why": "Confirmed: proves() (crates/tools/src/spec.rs:1369) re-parses the whole file for every note at spec.rs:1566, 9,112 calls over 2,814 files, 588 MB parsed for 55 MB. Build the kept set from running tests only; leave the later citation walk alone unless reuse is trivial."
-      },
-      "9025": {
-        "at": "2026-12-24T01:29:51Z",
-        "why": "Confirmed: 308 of 456 deltas are empty, yet check_carried (crates/tools/src/patches.rs:2139) and r646 (:6498) rewrite the whole catalog per version. Split patches check's 25 s first, and still read every carried definition in full, as R767000 asks."
-      },
-      "9026": {
-        "at": "2026-12-24T01:29:55Z",
-        "why": "Confirmed: duos_fuzz.rs:3007 and :3064 play seed 7 with the same assertion, five checkpoint tests replay seed 1, and fuzz.rs:6828 plays a wave only to fill fields. Build it file by file, keep every assertion, walk to a short seed, and drop parts that save little."
-      },
-      "9027": {
-        "at": "2026-12-24T01:29:58Z",
-        "why": "Confirmed: pictures upload only on failure (super.yml, ci.yml:1707) and only pixels.ts:35 reads one; card-diorama takes 1,584. Measure card-diorama and stinkyscape-1 first, check waits a picture may hide, and fix R3389001's line that the specs capture each signature."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-23T04:23:18Z",
       "2026-12-23T04:23:18Z",
@@ -61443,7 +61426,11 @@
       "2026-12-24T01:22:55Z",
       "2026-12-24T01:22:55Z",
       "2026-12-24T01:24:17Z",
-      "2026-12-24T01:24:17Z"
+      "2026-12-24T01:24:17Z",
+      "2026-12-24T01:30:01Z",
+      "2026-12-24T01:30:01Z",
+      "2026-12-24T01:30:01Z",
+      "2026-12-24T01:30:01Z"
     ],
     "decided": [
       {
