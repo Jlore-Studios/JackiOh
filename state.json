@@ -37265,24 +37265,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "51542271588",
-            "tier": "strong"
-          }
-        ],
-        "sha": "223333258a059ffb20f7b228491f72ff21fc097a",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "2247786c0ab7377039f08d0d3305bd15355d49c4",
+        "tiers": {}
       },
       "waiting_comment": 8028778810
     },
