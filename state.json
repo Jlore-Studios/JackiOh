@@ -35261,6 +35261,7 @@
       "review_notes": "",
       "run_id": "51496766555",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1470,
       "started_at": "2026-12-24T03:02:23Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -61844,9 +61845,33 @@
         "title": "Patch: Flame Tongue Totem, Felinor Feelings, Jungle Loser, Manifestor and Certified Throwcon count a GIGA in both its lanes",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "54ad048aeda221450a26831f51570470eddf2068",
+        "issue": 9024,
+        "merged_at": "2026-12-24T03:31:01Z",
+        "n": 1470,
+        "pr": 9034,
+        "queued_at": "2026-12-24T03:31:01Z",
+        "sha": "66e0a9c7368424d21dde7d85f0421958309114bc",
+        "status": "queued",
+        "title": "Patch: the rulings check reads each test file once, instead of once for every ruling it proves",
+        "tries": 0
       }
     ],
-    "count": 1469
+    "count": 1470
   },
   "statistics": {
     "at": "2026-12-24T03:24:45Z"
