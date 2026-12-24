@@ -40644,6 +40644,13 @@
     "9145": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T16:20:32Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: client only, three source files and two test files in apps/web, with no engine, AI, cross-crate or migration work; the plan adds clearing a finished battle from the social read so the id check cannot flash a stale notice"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
