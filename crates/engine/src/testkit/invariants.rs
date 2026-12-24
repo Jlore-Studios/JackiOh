@@ -5,7 +5,7 @@
 //! `cargo jackioh fuzz` runs one monitor per game (SURFACE §8, §12), `fuzz --duos` one per duel through
 //! `DuosInvariantMonitor` (§13.4, §13.6); the edge-case hunters reuse it.
 //!
-//! THE MONITOR IS AN ORACLE, NOT THE FIX RESTATED: it reads `summonedTurn` only to settle what its shadow can
+//! An oracle, not the fix restated: it reads `summonedTurn` only to settle what its shadow can
 //! bound. The shadow is built from events and Stack piles alone: `turn`; `entered` and `stint` (latest entry
 //! turn and count: plays, summons, control changes, `animated` (R383, R1062), a `transformed` to a new
 //! instance, a Stack pile uncovering (R1829000, R212); `fused` keeps the entry, R77); `lastAttack` (declared,
@@ -44,8 +44,7 @@
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
 //!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the I29
-//!      and I32 listing halves) on every `I14_LISTING_STRIDE`-th sampled branch, not on all of them (a cost
-//!      decision, see that constant). At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      and I32 listing halves) on every `I14_LISTING_STRIDE`-th sampled branch. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
@@ -89,11 +88,10 @@
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
 //!      met once: only a pile holding a Dormant card, under a hole that does not swallow them, stands there
-//!      (R3554000, R4524000, R7905000, `hole_standing_findings`), the settled-state complement of I25.
+//!      (R3554000, R4524000, R7905000, `hole_standing_findings`).
 //!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
-//!   I28 a settled board holds no card at all in the slashed void lane, a Dormant one included (the slash
-//!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
-//!      settled-state complement of I27.
+//!   I28 a settled board holds no card in the slashed void lane, a Dormant one included (R3554002,
+//!      `void_standing_findings`).
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`); I14's branches and each
 //!      Duos duel run the step.

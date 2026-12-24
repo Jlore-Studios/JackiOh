@@ -3,8 +3,7 @@
 //!
 //! A Death hook (§4.5 step 3) can open a prompt (§9.3), so the pass resumes through `state.work` alone
 //! (R113): the hook parks its tail and the pass's rest (R68's order, reserved zones, report) rides in the
-//! same item as plain JSON, so a paused board replays exactly. It carries whole instances (R78, R89): the
-//! pre-move snapshot stays `ctx.self` after the reset. R117: the pass is owed the moment it pauses, never in
+//! same item as plain JSON. It carries whole instances (R78, R89): the pre-move snapshot stays `ctx.self`. R117: the pass is owed the moment it pauses, never in
 //! advance, so a loop in its hooks cannot re-run its step.
 
 use indexmap::IndexMap;
@@ -524,10 +523,9 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     }
 }
 
-/// R4798000: the card `unit` (Reborn unspent) as it would return if destroyed now, built as `reborn_step`
-/// does: reset in its keeper's graveyard (R2618000, R78) or a token's snapshot alike (R175), then
-/// `prepare_body`, the X/X face read first. Placement is not modelled (zone, position, sickness, 1 health, a
-/// doubled Reborn's keep R4589003, a Reborn Brittle R3996100). The AI prices kills by it.
+/// R4798000: the card `unit` (Reborn unspent) as `reborn_step` would return it if destroyed now (R78, R175,
+/// R2618000), for the AI's kill prices. Placement is not modelled (zone, position, sickness, 1 health, a
+/// doubled Reborn's keep R4589003, a Reborn Brittle R3996100).
 pub fn reborn_body_of(state: &GameState, unit: &CardInstance) -> CardInstance {
     let face = reborn_face_of(state, unit);
     let kept = crate::recursion_log::kept(state);
