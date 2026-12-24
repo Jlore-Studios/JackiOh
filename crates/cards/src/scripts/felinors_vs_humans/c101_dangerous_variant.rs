@@ -1,10 +1,11 @@
-//! SPEC §8.14 FvH #101 Dangerous Variant (R5235000, R62, R60, R65, R659, R1, R23, R129).
-//! At the start of its controller's turn, on the field (R62): `transform_random` of itself (§6.3, C+ #73.1's
-//! verb) into a random non-token Unit of the shipped sets printed at (4) (R60, R65), Radiant face for the
+//! SPEC §8.14 FvH #101 Dangerous Variant (R5235000, R62, R60, R65, R659, R1, R23, R129, R9131013,
+//! R767000).
+//! At the start of its controller's turn, on the field (R62): a Discover (§6.3, R9131013) and a `transform` of
+//! itself into the Unit picked, `script_before_9131`'s `transform_random` into a random one; a non-token Unit of the shipped sets printed at (4) (R60, R65), Radiant face for the
 //! Radiant Variant. The new body is a new arrival, summoning sick (R659), no Cry (R1). Immutable refuses it
 //! (R23), and an empty pool changes nothing (R129). The (4) is the pool's price, no tuned number.
 
-use jackioh_engine::effects::transform_random;
+use jackioh_engine::effects::{chosen_options, discover_from_catalog, transform, transform_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-101";
@@ -12,7 +13,45 @@ pub const ID: &str = "felinorsvshumans-101";
 /// The printed cost of the Unit it becomes: the pool's filter.
 const NEW_COST: i32 = 4;
 
+/// The resume step the Discover's answer re-enters (§10.6).
+const CHOSEN: &str = "chosen";
+
 fn variant(radiant: bool) -> Script {
+    let prompt = if radiant {
+        "Discover a Radiant (4) Cost Unit to Transform this into"
+    } else {
+        "Discover a (4) Cost Unit to Transform this into"
+    };
+    Script {
+        start_of_turn: Some(hook(move |_ctx| {
+            vec![discover_from_catalog(json_as(json!({
+                "step": CHOSEN,
+                "query": { "type": "Unit", "cost": NEW_COST },
+                "prompt": prompt,
+            })))]
+        })),
+        resume: IndexMap::from([(
+            CHOSEN,
+            hook(move |ctx| {
+                chosen_options(ctx)
+                    .into_iter()
+                    .next()
+                    .map(|def_id| {
+                        transform(json_as(json!({
+                            "target": { "of": "self" },
+                            "defId": def_id,
+                            "radiant": radiant,
+                        })))
+                    })
+                    .into_iter()
+                    .collect()
+            }),
+        )]),
+        ..Script::default()
+    }
+}
+
+fn random_variant(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |_ctx| {
             vec![transform_random(json_as(json!({
@@ -29,6 +68,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: variant(false),
         radiant: variant(true),
+    }
+}
+
+/// R767000: before #9131, a random Unit.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: random_variant(false),
+        radiant: random_variant(true),
     }
 }
 

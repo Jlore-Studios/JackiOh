@@ -1,7 +1,8 @@
 //! SPEC §8.16 VG #54.1 Harmony Note (R5865100, R5865450; §6.3, R757, R5237001).
-//! A Spell token Viola (#54) deals. Its caster's hero and Units are healed {heal}; each Unit gains Armor
-//! {armor} until its caster's next turn starts, the hero as a modifier through the opponent's next turn. Spell
-//! Damage raises both. Radiant's Echo 2 resolves it three times, the Armor stacking.
+//! A Spell token Viola (#54) deals. Its caster's hero and Units are healed {heal}; each Unit
+//! and the hero gain Armor {armor} for good (R9131010). Spell Damage raises both. Radiant's Echo 2 resolves it
+//! three times, the Armor stacking. `script_before_9131` keeps the Armor that lasted until its caster's next
+//! turn, the hero's a modifier through the opponent's next turn (R767000).
 
 use jackioh_engine::damage::spell_damage_of;
 use jackioh_engine::prelude::*;
@@ -12,7 +13,7 @@ const RADIANT_ECHO: i32 = 2;
 /// "Until the start of your next turn": one of the caster's turns starting.
 const ARMOR_TURNS: i32 = 1;
 
-fn harmony(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn harmony(ctx: &mut EffectContext<'_>, lasts: bool) -> Vec<Effect> {
     let raised = spell_damage_of(ctx.state, ctx.controller).max(0);
     let heal_amount = param(ctx, "heal") + raised;
     let armor = param(ctx, "armor") + raised;
@@ -26,6 +27,16 @@ fn harmony(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
             "target": { "of": "instance", "instanceId": id },
             "amount": heal_amount,
         }))));
+    }
+    if lasts {
+        effects.extend(units.iter().map(|id| {
+            grant_keyword(json_as(json!({
+                "target": { "of": "instance", "instanceId": id },
+                "keyword": { "kind": "Armor", "n": armor },
+            })))
+        }));
+        effects.push(gain_hero_armor(json_as(json!({ "amount": armor }))));
+        return effects;
     }
     for id in &units {
         effects.push(grant_for_turns(GrantForTurnsArgs {
@@ -46,21 +57,29 @@ fn harmony(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, lasts: bool) -> Script {
     Script {
         static_flags: radiant.then(|| StaticFlags {
             echo: Some(RADIANT_ECHO),
             ..StaticFlags::default()
         }),
-        cry: Some(hook(harmony)),
+        cry: Some(hook(move |ctx| harmony(ctx, lasts))),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000: before #9131, Armor until the caster's next turn.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 

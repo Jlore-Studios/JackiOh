@@ -1,12 +1,61 @@
-//! Stinkyscape #125 Jlockeed's Spacerace Propaganda (SPEC §8.10 row 125; §2.4, ST8, R384, R482, R1857001, R1878000).
-//! A Field Spell: its Activate runs face-up in its backrow zone, once a turn, adding one card from S
-//! #124's pool (`query::starship_pieces()`); a full hand burns it. It declares no numbers.
+//! Stinkyscape #125 Jlockeed's Spacerace Propaganda (SPEC §8.10 row 125; §2.4, §6.2, ST8, R384, R482, R1857001,
+//! R1878000, R9131008, R767000).
+//! Start of turn (R9131008): one random Starship Piece of its controller's hand that can cost less does, by
+//! `discount`; with no Piece in hand, a card of S #124's pool (`query::starship_pieces()`) is added, a full
+//! hand burning it. `script_before_9131` keeps the Activate that added one.
 
+use jackioh_engine::mana::is_x_cost;
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "stinkyscape-125";
 
+fn add_piece(radiant: bool) -> Effect {
+    add_random_from_catalog(AddRandomFromCatalogArgs {
+        query: Some(crate::query::starship_pieces()),
+        radiant: radiant.then_some(true),
+        ..AddRandomFromCatalogArgs::default()
+    })
+}
+
+/// R9131008: a Piece at (0), or priced X, can cost no less (R65), so it is never the one picked.
+fn start_of_turn(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let state = &*ctx.state;
+    let hand = zone_cards(state, ctx.controller, OffFieldZone::Hand);
+    let pieces: Vec<&CardInstance> = hand
+        .iter()
+        .filter(|card| is_starship_piece(state, card))
+        .collect();
+    if pieces.is_empty() {
+        return vec![add_piece(radiant)];
+    }
+    let cheaper: Vec<String> = pieces
+        .into_iter()
+        .filter(|card| !is_x_cost(state, card) && effective_cost(state, card, CostOptions::default()) > 0)
+        .map(|card| card.id.clone())
+        .collect();
+    let discount = param(&*ctx, "discount");
+    ctx.rng
+        .pick(&cheaper)
+        .map(|id| {
+            set_cost_mod(json_as(json!({
+                "target": { "of": "instance", "instanceId": id },
+                "amount": -discount,
+            })))
+        })
+        .into_iter()
+        .collect()
+}
+
 fn propaganda(radiant: bool) -> Script {
+    Script {
+        start_of_turn: Some(hook(move |ctx| start_of_turn(ctx, radiant))),
+        ..Script::default()
+    }
+}
+
+fn campaigning(radiant: bool) -> Script {
     let label = if radiant {
         "Add a random Radiant Starship Piece to your hand"
     } else {
@@ -21,13 +70,7 @@ fn propaganda(radiant: bool) -> Script {
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(move |_ctx| {
-            vec![add_random_from_catalog(AddRandomFromCatalogArgs {
-                query: Some(crate::query::starship_pieces()),
-                radiant: radiant.then_some(true),
-                ..AddRandomFromCatalogArgs::default()
-            })]
-        }),
+        run: hook(move |_ctx| vec![add_piece(radiant)]),
     };
     Script {
         activations: vec![campaign],
@@ -39,6 +82,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: propaganda(false),
         radiant: propaganda(true),
+    }
+}
+
+/// R767000: before #9131, an Activate that added a Piece.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: campaigning(false),
+        radiant: campaigning(true),
     }
 }
 

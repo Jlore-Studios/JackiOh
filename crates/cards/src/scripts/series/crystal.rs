@@ -5,13 +5,14 @@ use jackioh_engine::prelude::*;
 
 const USES: i32 = 1;
 
-fn face() -> Script {
+/// `reaches`: the kinds its target may be; `uses`: its uses a turn.
+pub fn face(reaches: &[&str], uses: i32) -> Script {
     let zap = ActivationDecl {
         id: "zap".to_string(),
         label: "Deal damage".to_string(),
-        uses: ActivationUses::Count(USES),
+        uses: ActivationUses::Count(uses),
         cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit", "hero"] }))],
+        targets: vec![TargetDecl::target(1, 1, json!({ "of": reaches }))],
         modes: Vec::new(),
         can_activate: None,
         has: None,
@@ -27,7 +28,7 @@ fn face() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    let base = face();
+    let base = face(&["unit", "hero"], USES);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

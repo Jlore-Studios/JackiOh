@@ -1,15 +1,17 @@
 //! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005, R8566012).
-//! Also R767000.
+//! Also R767000, R9131000, R9131003.
 //! Its standing shape (`market_shape`, R7769003): one Item offer first, 25% cheaper, the other offers Vainglorious
 //! cards at equal odds with the table's Stinkyscape ones, both players' (Radiant: its controller's); its Cry
 //! rerolls the open offers under it (R7775005). Either player's turn start gives that player Credits
 //! (R7769001), and since #8566 each Unit's death, for any reason, gives the player it was an enemy of Credits
-//! (R8566012; before, a kill gave its killer's controller them, R7769002); the Radiant face's controller gains
-//! 40% more (R7769000).
+//! (R8566012; before, a kill gave its killer's controller them, R7769002); its controller
+//! gains `creditBonus` percent more of these (R9131003); before #9131 the Radiant one gained 40% more of every
+//! Credit (R7769000, `script_before_9131`).
 
 use jackioh_engine::effects::{RerollMarketArgs, reroll_market};
 use jackioh_engine::market_auras::{
-    CreditsTo, MarketShape, credits_at_turn_start, credits_per_enemy_death, credits_per_kill,
+    CreditsTo, MarketShape, credits_at_turn_start, credits_at_turn_start_with_bonus, credits_per_enemy_death,
+    credits_per_enemy_death_with_bonus, credits_per_kill,
 };
 use jackioh_engine::prelude::*;
 
@@ -18,8 +20,30 @@ pub const ID: &str = "vainglorious-120";
 const ITEM_OFFERS: i32 = 1;
 const ITEM_PRICE_PERCENT: i32 = 75;
 const CREDIT_BONUS_PERCENT: i32 = 40;
+/// R9131003, the printed `creditBonus` of each face.
+const OWN_BONUS_PERCENT: i32 = 20;
+const RADIANT_OWN_BONUS_PERCENT: i32 = 100;
 const TURN_CREDITS: i32 = 10;
 const KILL_CREDITS: i32 = 7;
+
+/// R9131003 on `rivershop`'s shape: its own Credits raised for its controller, no other's.
+fn own_bonus(radiant: bool) -> Script {
+    let bonus = if radiant { RADIANT_OWN_BONUS_PERCENT } else { OWN_BONUS_PERCENT };
+    let before = rivershop(radiant, true);
+    Script {
+        static_flags: before.static_flags.map(|flags| StaticFlags {
+            credit_bonus_percent: None,
+            // R9131000: it prints Indestructible alone.
+            indestructible_is_immutable: Some(true),
+            ..flags
+        }),
+        triggers: vec![
+            credits_at_turn_start_with_bonus(TURN_CREDITS, "credits", CreditsTo::EachPlayer, bonus),
+            credits_per_enemy_death_with_bonus(KILL_CREDITS, "killCredits", CreditsTo::EachPlayer, bonus),
+        ],
+        ..before
+    }
+}
 
 /// `deaths`: #8566's Credits for every enemy Unit's death (R8566012); without, a kill's (R7769002).
 fn rivershop(radiant: bool, deaths: bool) -> Script {
@@ -54,6 +78,14 @@ fn rivershop(radiant: bool, deaths: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: own_bonus(false),
+        radiant: own_bonus(true),
+    }
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: rivershop(false, true),
         radiant: rivershop(true, true),

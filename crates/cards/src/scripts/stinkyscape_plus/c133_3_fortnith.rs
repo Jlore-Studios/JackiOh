@@ -8,7 +8,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::automa::{automa, before_5382};
+use crate::automa::{automa, before_5382, burning};
 
 pub const ID: &str = "stinkyscapeplus-133-3";
 
@@ -21,7 +21,13 @@ const ZENITH_BURNS: [i32; 2] = [2, 4];
 /// Through issue #7368, kept as they were before Fortress burned too (R5382004).
 const BURNS_BEFORE_7368: [i32; 2] = [3, 6];
 
+/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
+    burning(None, true)
+}
+
+/// R767000: before #9131, "Damage also Burns N" (R3540002).
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: automa(None, Some(FORTRESS_BURNS[0] + ZENITH_BURNS[0]), true),
         radiant: automa(None, Some(FORTRESS_BURNS[1] + ZENITH_BURNS[1]), true),

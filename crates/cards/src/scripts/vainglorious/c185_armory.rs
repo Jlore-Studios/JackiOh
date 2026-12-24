@@ -1,6 +1,8 @@
-//! SPEC §8.16 VG #185 Armory (R7776006, R7772001, R7776000, R5865100).
+//! SPEC §8.16 VG #185 Armory (R7776006, R7772001, R7776000, R5865100, R9131017, R767000).
 //! Aura: its controller's Units, itself included, have Armor `armor` (§10.4 layer 5, summed with every other
-//! Armor). Its lane ward is E30's `laneWard` (R7772001); its hero's immunity a hero guard capping each hit at 0
+//! Armor). It has Indestructible while another friendly Unit shares its lane (`shares_lane_with_ally`,
+//! R9131017); before #9131 (`script_before_9131`) that was E30's `laneWard` (R7772001), its controller's other
+//! Units Immune instead. Its hero's immunity a hero guard capping each hit at 0
 //! while `standing_named` counts `HERO_IMMUNE_AT` Armories. Death: one random Minion (`summon_random_minions`),
 //! Radiant on the Radiant face.
 
@@ -26,6 +28,17 @@ fn hero_immune() -> HeroGuardHook {
     })
 }
 
+/// R9131017: Indestructible while a friendly Unit shares its lane.
+fn guarded() -> ConditionalKeywordsHook {
+    read_hook(|args: HookArgs<'_>| {
+        if shares_lane_with_ally(args.state, args.self_) {
+            vec![Keyword::Indestructible]
+        } else {
+            vec![]
+        }
+    })
+}
+
 /// R7776006: Armor `armor` on its controller's Units in their units row or standing in a backrow.
 fn armor_aura() -> AuraHook {
     aura_hook(|args| {
@@ -42,13 +55,14 @@ fn armor_aura() -> AuraHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, wards: bool) -> Script {
     Script {
         aura: Some(armor_aura()),
-        static_flags: Some(StaticFlags {
+        static_flags: wards.then(|| StaticFlags {
             lane_ward: Some(true),
             ..StaticFlags::default()
         }),
+        conditional_keywords: (!wards).then(guarded),
         hero_guard: Some(hero_immune()),
         death: Some(hook(move |ctx| summon_random_minions(ctx, 1, radiant, 0))),
         ..Script::default()
@@ -57,8 +71,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, false),
+        radiant: face(true, false),
+    }
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, true),
+        radiant: face(true, true),
     }
 }
 

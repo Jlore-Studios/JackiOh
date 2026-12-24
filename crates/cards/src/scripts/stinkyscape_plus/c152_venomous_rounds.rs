@@ -21,7 +21,23 @@ fn rounds(toxic: i32) -> Script {
     }
 }
 
+/// R9131007: "Damage applies Toxic."
 pub fn script() -> CardScripts {
+    let face = || Script {
+        static_flags: Some(StaticFlags {
+            damage_also_toxic: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(),
+        radiant: face(),
+    }
+}
+
+/// R767000: before #9131, "Damage also applies Toxic N" (R3540002).
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: rounds(TOXIC),
         radiant: rounds(RADIANT_TOXIC),

@@ -1914,6 +1914,9 @@ pub struct HeroicView {
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub discards_hand: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub discards_deck: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub unlucky: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

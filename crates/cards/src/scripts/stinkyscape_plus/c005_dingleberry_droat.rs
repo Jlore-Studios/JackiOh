@@ -4,8 +4,8 @@
 //! `FUSED_CARDS_CAP`) and fused into one card (R77) that goes to hand costing 2 (`costOverride`, as
 //! NA Tech's, R1183001); a full hand burns it (§2.4). The Radiant face fuses Radiant faces (R469).
 //! The Fruits come from the pool's simplest level, narrowed once (`simplest`, R5560000);
-//! `script_before_5560` drew every Fruit (R767000); `script_before_5691` reaches 5 (R5691001). R6510003: an
-//! Overload of `mana` (§6.3) ends the Cry.
+//! `script_before_5560` drew every Fruit (R767000); `script_before_5691` reaches 5 (R5691001). From #6510
+//! to #9131 an Overload of `mana` (§6.3) ended the Cry (R6510003, `script_before_9131`).
 
 use jackioh_engine::prelude::*;
 
@@ -41,6 +41,11 @@ fn droat(simplest: bool, until_cost: i32, overload: bool) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
+    droat(true, UNTIL_COST, false)
+}
+
+/// R767000: from #6510 to #9131, with its Overload (R6510003).
+pub fn script_before_9131() -> CardScripts {
     droat(true, UNTIL_COST, true)
 }
 

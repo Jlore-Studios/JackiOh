@@ -19,6 +19,9 @@ pub struct MightyTerms {
     pub tribute: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discard_hand: Option<bool>,
+    /// R9131002 (VG #54 Viola): the play discards its player's deck.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discard_deck: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlucky: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -288,7 +291,7 @@ pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
 
 /// R8513000: whether the Mighty play is its only one: its terms a condition now met (R5865401,
 /// R7760030) or a forced Mighty mark in hand (R7782008), and the Mighty play asking nothing the
-/// normal one does not (no Tribute, no discarded hand, no more mana). A Garden's Radiant price is no Mighty.
+/// normal one does not (no Tribute, no discarded hand or deck, no more mana). A Garden's Radiant price is no Mighty.
 pub fn mighty_forced(state: &GameState, card: &CardInstance) -> bool {
     let terms = mighty_terms(state, card);
     if terms.is_none() && !crate::play_choices::has_embiggen_price(state, card) {
@@ -313,6 +316,7 @@ pub fn mighty_forced(state: &GameState, card: &CardInstance) -> bool {
     let (normal, mighty) = (stamped(false), stamped(true));
     mighty_tribute(state, &mighty) == 0
         && !mighty_discards_hand(state, &mighty)
+        && !mighty_discards_deck(state, &mighty)
         && crate::mana::play_cost(state, &mighty) <= crate::mana::play_cost(state, &normal)
 }
 
@@ -368,6 +372,12 @@ pub fn mighty_tribute(state: &GameState, card: &CardInstance) -> i32 {
 pub fn mighty_discards_hand(state: &GameState, card: &CardInstance) -> bool {
     card.embiggened == Some(true)
         && mighty_terms(state, card).and_then(|terms| terms.discard_hand) == Some(true)
+}
+
+/// R9131002: whether a Mighty-stamped card's play discards its player's deck.
+pub fn mighty_discards_deck(state: &GameState, card: &CardInstance) -> bool {
+    card.embiggened == Some(true)
+        && mighty_terms(state, card).and_then(|terms| terms.discard_deck) == Some(true)
 }
 
 /// R5865400: §10.5 step 2's discard, every hand card but those the play keeps, in hand order (R31).
@@ -503,6 +513,7 @@ pub fn heroic_view(state: &GameState, card: &CardInstance, viewer: PlayerId) -> 
         let tribute = crate::play_choices::tribute_cost_of(state, &probe);
         view.tribute = (tribute > 0).then_some(tribute);
         view.discards_hand = terms.discard_hand.filter(|discards| *discards);
+        view.discards_deck = terms.discard_deck.filter(|discards| *discards);
         view.unlucky = terms.unlucky.map(|_| memory.unlucky.unwrap_or(0));
         view.unlucky_needed = mighty_unlucky_needed(state, card);
         view.letters = terms.letters.clone();

@@ -31,6 +31,22 @@ pub(crate) fn automa(tribute: Option<i32>, burns: Option<i32>, overload: bool) -
     }
 }
 
+/// R9131007: both faces since #9131: "Damage Burns." for as much as it dealt.
+pub(crate) fn burning(tribute: Option<i32>, overload: bool) -> CardScripts {
+    let face = || Script {
+        static_flags: Some(StaticFlags {
+            tribute,
+            damage_also_burns: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..automa(None, None, overload)
+    };
+    CardScripts {
+        base: face(),
+        radiant: face(),
+    }
+}
+
 /// R767000: the faces before #5382, both alike but for the Burns.
 pub(crate) fn before_5382(tribute: Option<i32>, burns: Option<[i32; 2]>) -> CardScripts {
     CardScripts {

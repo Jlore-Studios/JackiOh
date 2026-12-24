@@ -1,4 +1,6 @@
-//! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177, R8148000).
+//! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177, R8148000, R4353021).
+//! Its Cry is an Overload of `overload` since #9131 (`next_turn_mana`, waived on a card added with no Overload,
+//! R5382004); `script_before_9131` has none (R767000).
 //! The damage is Pierce (R346: Armor is skipped at §4.4 step 2); `script_v0_5_2` keeps the unpierced face
 //! for replays (R767000). Activate (R384): once per turn, not a play; the mode and its targets travel in
 //! the `activate` action (R81), each target bound to its mode (`forModes`, R90). The discard is random
@@ -9,6 +11,7 @@
 //! Unit (R46). Units wear the red mark while it waits (R437, R750).
 
 use jackioh_engine::effects::{BoardScope, cards_in_scope_aimed, damage, destroy_at_next_turn_start, discard_random};
+use jackioh_engine::play_choices::overload_waived_on;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-020";
@@ -94,6 +97,16 @@ fn punish(ctx: &EffectContext<'_>, radiant: bool, pierce: bool, doom: Doom) -> V
     }
 }
 
+/// §6.3 Overload.
+fn overload_cry() -> Hook {
+    hook(|ctx| {
+        if ctx.self_.as_ref().is_some_and(overload_waived_on) {
+            return vec![];
+        }
+        vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "overload") })))]
+    })
+}
+
 fn face(radiant: bool, pierce: bool, doom: Doom) -> Script {
     let ability = ActivationDecl {
         id: "punish".to_string(),
@@ -124,6 +137,15 @@ fn face(radiant: bool, pierce: bool, doom: Doom) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    let CardScripts { base, radiant } = script_before_9131();
+    CardScripts {
+        base: Script { cry: Some(overload_cry()), ..base },
+        radiant: Script { cry: Some(overload_cry()), ..radiant },
+    }
+}
+
+/// R767000: before #9131, no Overload.
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(false, true, Doom::ThoseThere),
         radiant: face(true, true, Doom::ThoseThere),

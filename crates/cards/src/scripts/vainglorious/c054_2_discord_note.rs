@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #54.2 Discord Note (R5865100; §4.4, §6.1, §6.3, R51, R59, R346).
-//! A Spell token Viola (#54) deals: Pierce (R346); {damage} to all enemies, the hero included, in one sweep
-//! before one state check (R51, R59), raised by Spell Damage. Radiant's Echo 2 resolves it three times.
+//! A Spell token Viola (#54) deals: {damage} to all enemies, the hero included, in one sweep
+//! before one state check (R51, R59), raised by Spell Damage. Radiant's Echo 2 resolves it three times. `script_before_9131` keeps
+//! its Pierce (R346, R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -8,18 +9,18 @@ pub const ID: &str = "vainglorious-054-2";
 
 const RADIANT_ECHO: i32 = 2;
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, pierce: bool) -> Script {
     Script {
         static_flags: radiant.then(|| StaticFlags {
             echo: Some(RADIANT_ECHO),
             ..StaticFlags::default()
         }),
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             vec![damage_all(json_as(json!({
                 "amount": param(&*ctx, "damage"),
                 "side": "enemy",
                 "heroes": true,
-                "ignoreArmor": true,
+                "ignoreArmor": pierce,
             })))]
         })),
         ..Script::default()
@@ -28,8 +29,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, false),
+        radiant: face(true, false),
+    }
+}
+
+/// R767000: before #9131, with Pierce.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, true),
+        radiant: face(true, true),
     }
 }
 

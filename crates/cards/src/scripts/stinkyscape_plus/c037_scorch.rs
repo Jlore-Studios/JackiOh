@@ -24,7 +24,24 @@ fn scorch(burns: i32) -> Script {
     }
 }
 
+/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
+    let face = || Script {
+        static_flags: Some(StaticFlags {
+            attacks_only_across: Some(true),
+            damage_also_burns: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(),
+        radiant: face(),
+    }
+}
+
+/// R767000: before #9131, "Damage also Burns N" (R3540002).
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: scorch(BASE_BURNS),
         radiant: scorch(RADIANT_BURNS),

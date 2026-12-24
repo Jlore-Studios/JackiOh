@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #192 Call to Chaos (Vain Edition) (R28, R64, R87, R423, R436, R1080, R1143, R7784002, R7784003,
-//! R7784004, R7784005, R7784007, R7784008, R7783003, R4453000). Core #95's
+//! R7784004, R7784005, R7784007, R7784008, R7783003, R4453000, R9131011). Core #95's
 //! subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_VAIN_EFFECTS`,
 //! `subsystems/call_to_chaos_vain.rs`): the roll, the announcement both players read (R436), the chain cap
 //! counting casts of every edition (R28) and the Radiant's three in list order (R423) are shared by every
@@ -20,7 +20,7 @@ fn disenchant_step() -> Hook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, table: &'static [subsystems::ChaosEffectDef]) -> Script {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(subsystems::CHAOS_VAIN_DISENCHANT_STEP, disenchant_step());
     Script {
@@ -28,18 +28,26 @@ fn face(radiant: bool) -> Script {
         cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
                 radiant: Some(radiant),
-                table: Some(subsystems::CHAOS_VAIN_EFFECTS),
+                table: Some(table),
             })]
         })),
-        chaos_table: Some(subsystems::CHAOS_VAIN_EFFECTS),
+        chaos_table: Some(table),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, subsystems::CHAOS_VAIN_EFFECTS),
+        radiant: face(true, subsystems::CHAOS_VAIN_EFFECTS),
+    }
+}
+
+/// R767000: before #9131 (R9131011).
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, subsystems::CHAOS_VAIN_EFFECTS_BEFORE_9131),
+        radiant: face(true, subsystems::CHAOS_VAIN_EFFECTS_BEFORE_9131),
     }
 }
 
@@ -184,7 +192,7 @@ mod tests {
     #[test]
     fn r7784008_a_vain_crystal_at_its_40_percent_level_and_no_health_lost() {
         assert_eq!(CHAOS_VAIN_INFUSION_KEY, crate::infusion::INFUSION, "VG #191's key");
-        assert_eq!(usize::try_from(CHAOS_VAIN_INFUSION_LEVEL).ok(), Some(crate::infusion::FORTY));
+        assert_eq!(usize::try_from(CHAOS_VAIN_INFUSION_LEVEL).ok(), Some(crate::infusion::HALF));
         let health = scenario(json!({})).state().players[P1].hero.health;
         let s = chaos("crystal", json!({}));
         let crystal = must(units(&s).into_iter().find(|card| card.def_id == "vainglorious-191"), "the Crystal");

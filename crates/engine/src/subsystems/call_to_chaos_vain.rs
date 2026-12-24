@@ -236,11 +236,20 @@ fn build_disenchant() -> Effect {
 }
 
 /// R436: each `label` printed.
-pub const CHAOS_VAIN_EFFECTS: &[ChaosEffectDef] = &[
+pub const CHAOS_VAIN_EFFECTS: &[ChaosEffectDef] = &VAIN_ENTRIES;
+
+/// R767000: before #9131 its Crystal was infused with 40%.
+pub const CHAOS_VAIN_EFFECTS_BEFORE_9131: &[ChaosEffectDef] = &{
+    let mut entries = VAIN_ENTRIES;
+    entries[0].label = "Summon a Vain Crystal infused with 40% of your life, without its Cry";
+    entries
+};
+
+const VAIN_ENTRIES: [ChaosEffectDef; 10] = [
     ChaosEffectDef {
         name: "crystal",
         group: ChaosGroup::Unique,
-        label: "Summon a Vain Crystal infused with 40% of your life, without its Cry",
+        label: "Summon a Vain Crystal infused with 50% of your life, without its Cry",
         build: build_crystal,
     },
     ChaosEffectDef {

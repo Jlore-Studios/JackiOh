@@ -192,7 +192,7 @@ use jackioh_engine::{
     AI_DIFFICULTY, AI_PLAYOUT_STEP_CAP, Action, ActionBody, BACKROW_ZONES, CardDef, CardInstance, CardType,
     CreateGameOptions, DECK_SIZE, DeckMark, Difficulty, DuosActionBody, DuosDecks, DuosEvent, DuosSeat,
     DuosState, EARLIER_DECK_SIZE, FoldArgs, Format, GameEvent, GameState, HUMAN_HANDICAP, Handicap,
-    KeywordKind, LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayerOpt, Phase, PlayerId, ReduceResult,
+    LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayerOpt, Phase, PlayerId, ReduceResult,
     Rng, SetName, SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game, create_game,
     create_recorded_game, find_instance, fold, has_standing_draw_offer, hash_state, legal_actions,
     made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems, validate_setup,
@@ -1239,15 +1239,11 @@ pub(crate) fn core_board_pools() -> (Vec<String>, Vec<String>) {
     (core(&BOARD_POOL), core(&FUSABLE_UNITS))
 }
 
-/// R23: an Immutable card, on either face, is never fused; R4353000: nor an Indestructible Unit card.
+/// R23, R4353000, R9131000: a card the engine holds Immutable on either face is never fused.
 pub(crate) fn is_immutable(def: &CardDef) -> bool {
-    let unit = def.type_ == CardType::Unit;
-    [&def.base, &def.radiant].iter().any(|face| {
-        face.keywords.iter().any(|keyword| {
-            keyword.kind() == KeywordKind::Immutable
-                || (unit && keyword.kind() == KeywordKind::Indestructible)
-        })
-    })
+    [false, true]
+        .into_iter()
+        .any(|radiant| jackioh_engine::layers::immutable_face(def, radiant))
 }
 
 /// The Units a manufactured board's fused card can be made of: no token, and no Immutable card (R23).

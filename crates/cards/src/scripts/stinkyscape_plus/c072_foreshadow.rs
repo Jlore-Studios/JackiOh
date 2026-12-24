@@ -1,21 +1,23 @@
 //! SPEC §8.12 S+ #72 Foreshadow (R1420, R3535000, R5382015, R53, R3543002, R5888009, R783005).
-//! Tribute 5 is `tribute` (R101); each of its owner's Floats lowers it 1 in hand, never below 0
+//! Tribute 3 is `tribute` (R101); each of its owner's Floats lowers it 1 in hand, never below 0
 //! (`float_lowers_tribute`, R1841003, R5382006). An enemy summon is answered at once (R3550000) by one
 //! trigger's two effects: a forced attack on the arrival (spending its exertion, R7167000), then the declared
 //! `mana` less next turn, each doing what it can, so an unattackable summon still costs the mana (R3555003).
-//! Both faces share the script. Replays through v0.7.0 use `script_before_5382` (R767000).
+//! Both faces share the script. Replays through v0.7.0 use `script_before_5382`,
+//! and those before #9131 `script_before_9131`, both Tribute 5 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-072";
 
-const TRIBUTE: i32 = 5;
+const TRIBUTE: i32 = 3;
+const TRIBUTE_BEFORE_9131: i32 = 5;
 
 /// One face; `floats` adds the Float trigger (R1841003).
-fn foreshadow(floats: bool) -> Script {
+fn foreshadow(floats: bool, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         // R1841003, R5382006: each of its owner's Floats lowers its Tribute 1 while it waits in hand.
@@ -50,16 +52,24 @@ fn foreshadow(floats: bool) -> Script {
 pub fn script() -> CardScripts {
     // The Radiant face may declare attacks; both faces answer summons alike.
     CardScripts {
-        base: foreshadow(true),
-        radiant: foreshadow(true),
+        base: foreshadow(true, TRIBUTE),
+        radiant: foreshadow(true, TRIBUTE),
+    }
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: foreshadow(true, TRIBUTE_BEFORE_9131),
+        radiant: foreshadow(true, TRIBUTE_BEFORE_9131),
     }
 }
 
 /// R767000: replays through v0.7.0, whose Tribute no Float lowered.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
-        base: foreshadow(false),
-        radiant: foreshadow(false),
+        base: foreshadow(false, TRIBUTE_BEFORE_9131),
+        radiant: foreshadow(false, TRIBUTE_BEFORE_9131),
     }
 }
 

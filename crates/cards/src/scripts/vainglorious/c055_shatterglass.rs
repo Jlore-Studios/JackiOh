@@ -1,13 +1,25 @@
-//! SPEC §8.16 VG #55 Shatterglass (R5865900). A Field Spell Crystal-Item; Spell Damage +3 (Radiant +6), no
-//! Durability. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Improved by
-//! Spell Damage (R5865219).
+//! SPEC §8.16 VG #55 Shatterglass (R5865900, R9131018, R767000). A Field Spell Crystal-Item; Spell Damage +3
+//! (Radiant +6), no Durability. Activate, once a turn and Radiant twice (R384): `damage` to a declared Unit,
+//! either side, Improved by Spell Damage (R5865219). `script_before_9131` could hit a hero, once on both faces.
+
+use jackioh_engine::prelude::*;
 
 use crate::scripts::series::crystal;
-use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-055";
 
+const USES: i32 = 1;
+const RADIANT_USES: i32 = 2;
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: crystal::face(&["unit"], USES),
+        radiant: crystal::face(&["unit"], RADIANT_USES),
+    }
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
     crystal::script()
 }
 

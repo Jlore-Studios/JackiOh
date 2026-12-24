@@ -1,10 +1,10 @@
 //! SPEC §8.10 Stinkyscape 151 Call to Chaos (Scape Edition) (R28, R87, R423, R436, R1882005–R1882009,
 //! R3135001, R5700058, R5700059, R1023, R1855000, R1855001, R64, R3539002, R1842000, R60, R70, R1882006,
 //! R1878000, R688, R1882007, R447, R1852000, R1852003, R1852006, R1882008, R1857000, R1853005, R458, R452,
-//! R1748003). Subsystem call_to_chaos (Core #95) with CHAOS_SCAPE_EFFECTS: announcement (R436), chain cap
+//! R1748003, R9131006). Subsystem call_to_chaos (Core #95) with CHAOS_SCAPE_EFFECTS: announcement (R436), chain cap
 //! across editions (R28) and resolution order (R423). First entry lays an Anomaly board (ALL_BOARDS, S20),
 //! naming its code (R3337000); nine builders in subsystems/call_to_chaos_scape.rs (C+ #73). Its table before
-//! #5700 is `history.rs`'s (R767000).
+//! #5700 is `history.rs`'s, and before #9131 `CHAOS_SCAPE_EFFECTS_BEFORE_9131` (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -21,7 +21,22 @@ pub(crate) fn build_anomaly() -> Effect {
 
 /// The ten entries in the order the card prints them; each `label` is the clause, which `chaosRolled`
 /// names to both players (R436).
-pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
+pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &SCAPE_ENTRIES;
+
+/// R767000: before #9131 (R9131006): 2 Interceptors beside the Corvette, the Systems cast, and an Interceptor
+/// for every zone.
+pub const CHAOS_SCAPE_EFFECTS_BEFORE_9131: &[subsystems::ChaosEffectDef] = &{
+    let mut entries = SCAPE_ENTRIES;
+    entries[1].label = "Summon a Drone Corvette and 2 Drone Interceptors";
+    entries[1].build = subsystems::scape_corvettes_before_9131;
+    entries[3].label = "Cast 2 different Radiant cards of Core System, Secure System, Unsecure System and Wild System, picked at random";
+    entries[3].build = subsystems::scape_systems_before_9131;
+    entries[5].label = "Summon a Drone Interceptor into each of your zones, unit and backrow, on top of any card there";
+    entries[5].build = subsystems::scape_interceptors_before_9131;
+    entries
+};
+
+const SCAPE_ENTRIES: [subsystems::ChaosEffectDef; 10] = [
     subsystems::ChaosEffectDef {
         name: "anomaly",
         group: subsystems::ChaosGroup::Unique,
@@ -31,7 +46,7 @@ pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     subsystems::ChaosEffectDef {
         name: "corvettes",
         group: subsystems::ChaosGroup::Unique,
-        label: "Summon a Drone Corvette and 2 Drone Interceptors",
+        label: "Summon a Drone Corvette and a Drone Interceptor",
         build: subsystems::scape_corvettes,
     },
     subsystems::ChaosEffectDef {
@@ -43,7 +58,7 @@ pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     subsystems::ChaosEffectDef {
         name: "systems",
         group: subsystems::ChaosGroup::Unique,
-        label: "Cast 2 different Radiant cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
+        label: "Add 2 different random Radiant cards of Core System, Secure System, Unsecure System and Wild System to your hand, which cost (0)",
         build: subsystems::scape_systems,
     },
     subsystems::ChaosEffectDef {
@@ -55,7 +70,7 @@ pub const CHAOS_SCAPE_EFFECTS: &[subsystems::ChaosEffectDef] = &[
     subsystems::ChaosEffectDef {
         name: "interceptors",
         group: subsystems::ChaosGroup::Unique,
-        label: "Summon a Drone Interceptor into each of your zones, unit and backrow, on top of any card there",
+        label: "Summon 8 Drone Interceptors across your zones, on top of any card there",
         build: subsystems::scape_interceptors,
     },
     subsystems::ChaosEffectDef {
@@ -105,6 +120,11 @@ pub(crate) fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScrip
 
 pub fn script() -> CardScripts {
     rolling(CHAOS_SCAPE_EFFECTS)
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
+    rolling(CHAOS_SCAPE_EFFECTS_BEFORE_9131)
 }
 
 #[cfg(test)]

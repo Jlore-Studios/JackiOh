@@ -111,7 +111,7 @@ fn acts_as_trap(state: &GameState, instance: &CardInstance) -> bool {
 
 /// Every trap on the field in R68 order (active side first; unit lanes 1–5, then backrow). An animated Field
 /// Trap fires from its unit zone (R383, B3.1 rule 3). Only the card acting in a zone is one (§3.2): a trap
-/// under a backrow pile never fires (R447).
+/// under a backrow pile never fires (R447), nor a Frozen one until it thaws (R9131001).
 pub fn traps_in_order(state: &GameState) -> Vec<CardInstance> {
     let sides = active_first(state);
     let mut out: Vec<CardInstance> = Vec::new();
@@ -132,6 +132,7 @@ pub fn traps_in_order(state: &GameState) -> Vec<CardInstance> {
             }
         }
     }
+    out.retain(|trap| trap.frozen.is_none() || !crate::freeze::acts_in_backrow(state, trap));
     out
 }
 

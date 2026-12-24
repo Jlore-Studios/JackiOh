@@ -1,5 +1,6 @@
 //! M #80 Aluneth (SPEC §8.8 row 80, §10.4, §2.4, R23, R386, R1220, R21, R384, R204, R640, R101, R767000,
-//! R4353001). Indestructible, Untributable (R1220) and Immutable (R23) are catalog keywords; Untributable is
+//! R4353001). Indestructible and Untributable (R1220) are catalog keywords, and its Indestructible makes it
+//! Immutable (R23, `indestructible_is_immutable`, R9131000); Untributable is
 //! not in R21's pool and a Nerf never removes it. The draws are three `drawPriced` draws, C+ #65.2's: each
 //! burns past the cap and takes fatigue past the deck (§2.4), and each prices only the card it put in the
 //! hand, `costMod` −`discount`; a card cast on draw, burned, or a fatigue draw gets nothing. The Radiant face
@@ -27,8 +28,9 @@ fn draws_v0_3_7b(_ctx: &mut EffectContext<'_>) -> Vec<Effect> {
 
 fn aluneth(radiant: bool, quickdraw: bool, draws: fn(&mut EffectContext<'_>) -> Vec<Effect>) -> Script {
     let mut script = Script {
-        static_flags: quickdraw.then(|| StaticFlags {
-            quickdraw: Some(true),
+        static_flags: Some(StaticFlags {
+            quickdraw: quickdraw.then_some(true),
+            indestructible_is_immutable: Some(true),
             ..StaticFlags::default()
         }),
         end_of_turn: Some(hook(draws)),

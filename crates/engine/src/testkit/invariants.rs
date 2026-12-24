@@ -2273,12 +2273,13 @@ struct ImmutableStep {
 }
 
 /// I23 (R4353000): whether `keywords` make `card` Immutable: the keyword, or Indestructible on a Unit running
-/// face. Never via `layers::is_immutable`, `layers::immutable_by` or `restrictions`.
+/// face or a text that says so (R9131000). Never via `layers::is_immutable`, `layers::immutable_by` or `restrictions`.
 fn immutable_by_keywords(state: &GameState, card: &CardInstance, keywords: &[Keyword]) -> bool {
     has_keyword(keywords, KeywordKind::Immutable)
         || (has_keyword(keywords, KeywordKind::Indestructible)
             && crate::catalog::find_def(Some(state), &card.def_id).is_some()
-            && crate::faces::card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit)
+            && (crate::faces::card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit
+                || crate::scripts::flags_of(state, card).indestructible_is_immutable == Some(true)))
 }
 
 /// I23 (R4609000): the keywords I23 reads `card` by in `zone`, or `None` if unjudged (Dormant, R1839000;

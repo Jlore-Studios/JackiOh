@@ -1,6 +1,7 @@
-//! SPEC §8.16 VG #126 Entrench (R5865100, R380, R384, R688, R7777001).
+//! SPEC §8.16 VG #126 Entrench (R5865100, R380, R384, R688, R7777001, R9131016).
 //! The Cry Locks its controller's unlocked unit zones and remembers them; its Death Unlocks them (R7777001).
-//! The base Activate `delay`s a self-Tribute to its next turn; the Radiant one's cost Tributes it (R384).
+//! The Activate's cost is `price` mana and Tributing it (R384, R9131016). Before #9131 (`script_before_9131`,
+//! R767000) the base one `delay`ed the Tribute to its next turn and neither cost mana.
 
 use jackioh_engine::effects::{LockArgs, UnlockArgs, ZoneSpec, lock, summon_random, unlock};
 use jackioh_engine::prelude::*;
@@ -14,6 +15,9 @@ const LOCKED_KEY: &str = "entrenchLocked";
 const TRIBUTE_STEP: &str = "entrenchTribute";
 const CARD_KEY: &str = "card";
 const ACTIVATE: &str = "tribute";
+const PRICE_KEY: &str = "price";
+const PRICE: i32 = 2;
+const RADIANT_PRICE: i32 = 1;
 
 fn own_lane(row: Row, lane: i64) -> ZoneSpec {
     ZoneSpec::Lane {
@@ -103,12 +107,15 @@ fn tribute_later() -> ActivationDecl {
     }
 }
 
-fn tribute_now() -> ActivationDecl {
+/// `price`: what the Activate costs, R9131016's `price` as a tune moves it.
+fn tribute_now(price: Option<i32>) -> ActivationDecl {
     ActivationDecl {
         id: ACTIVATE.to_string(),
         label: "Tribute this".to_string(),
         uses: ActivationUses::Count(1),
         cost: Some(ActivationCost {
+            mana: price,
+            mana_param: price.map(|_| PRICE_KEY),
             tribute_self: Some(true),
             ..ActivationCost::default()
         }),
@@ -129,11 +136,11 @@ fn tribute_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     ))]
 }
 
-fn entrench(radiant: bool) -> Script {
+fn entrench(radiant: bool, activation: ActivationDecl) -> Script {
     Script {
         cry: Some(hook(move |ctx| cry(ctx, radiant))),
         death: Some(death()),
-        activations: vec![if radiant { tribute_now() } else { tribute_later() }],
+        activations: vec![activation],
         resume: IndexMap::from([(TRIBUTE_STEP, hook(tribute_step))]),
         ..Script::default()
     }
@@ -141,8 +148,16 @@ fn entrench(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: entrench(false),
-        radiant: entrench(true),
+        base: entrench(false, tribute_now(Some(PRICE))),
+        radiant: entrench(true, tribute_now(Some(RADIANT_PRICE))),
+    }
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: entrench(false, tribute_later()),
+        radiant: entrench(true, tribute_now(None)),
     }
 }
 

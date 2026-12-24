@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #12 Atlas Pauldron (R5865653, R384, R3557002).
 //! Its hero (`hero_armor`, R124) and Units (an aura) have Armor {armor}. Activate: Freeze a declared Unit,
-//! either side; once a turn, Radiant twice, its "permanent" a Unit (R3557002).
+//! either side; once a turn, Radiant twice, its "permanent" a Unit (R3557002), then an extra turn cooldown
+//! (R1841000); `script_before_9131` has none (R767000).
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;
@@ -27,12 +28,15 @@ fn armor_aura() -> AuraHook {
     })
 }
 
-fn face(uses: i32) -> Script {
+fn face(uses: i32, cools: bool) -> Script {
     let chill = ActivationDecl {
         id: "freeze".to_string(),
         label: "Freeze a Unit".to_string(),
         uses: ActivationUses::Count(uses),
-        cost: None,
+        cost: cools.then(|| ActivationCost {
+            extra_turn_cooldown: Some(true),
+            ..ActivationCost::default()
+        }),
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))],
         modes: Vec::new(),
         can_activate: None,
@@ -52,8 +56,16 @@ fn face(uses: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(1),
-        radiant: face(2),
+        base: face(1, true),
+        radiant: face(2, true),
+    }
+}
+
+/// R767000: before #9131, no extra turn cooldown.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(1, false),
+        radiant: face(2, false),
     }
 }
 

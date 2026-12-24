@@ -29,7 +29,23 @@ fn rounds(burns: i32) -> Script {
     }
 }
 
+/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
+    let face = || Script {
+        static_flags: Some(StaticFlags {
+            damage_also_burns: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(),
+        radiant: face(),
+    }
+}
+
+/// R767000: before #9131, "Damage also Burns N" (R3540002).
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: rounds(BURNS),
         radiant: rounds(RADIANT_BURNS),

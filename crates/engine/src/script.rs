@@ -912,6 +912,9 @@ pub struct StaticFlags {
     /// R7772001.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane_ward: Option<bool>,
+    /// R9131000: a Field Spell's Indestructible makes it Immutable too, as a Unit's does (R4353000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub indestructible_is_immutable: Option<bool>,
     /// R7772002 (declared `nearArmor`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_attack_armor: Option<i32>,

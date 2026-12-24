@@ -99,6 +99,9 @@ pub struct FreezeArgs {
     /// R1848000 (Stinkyscape #2 Absolute Zero): never thaws. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forever: Option<bool>,
+    /// R9131001 (VG #115 Scout Mine): reaches a backrow card that is no Unit too. Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backrow: Option<bool>,
 }
 
 /// R1174000: a Unit in a unit zone, standing in the backrow (R1081000) or carried (R446).
@@ -113,7 +116,8 @@ pub fn freeze(args: FreezeArgs) -> Effect {
         let Some(unit) = instance_of(ctx, &args.target) else {
             return;
         };
-        if !freezable(ctx.state, &unit) {
+        let in_backrow = args.backrow == Some(true) && crate::freeze::acts_in_backrow(ctx.state, &unit);
+        if !in_backrow && !freezable(ctx.state, &unit) {
             return;
         }
         if args.forever == Some(true) {

@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754,
 //! R7759001, R7759003; §6.3, R2396000).
-//! Heroic; Mighty's premium is Tribute 3 (Radiant 1, the tuned `tribute`, R5865754). When it attacks, it
+//! Heroic; Mighty's premium is Tribute 5 (3 before #9131, `script_before_9131`; Radiant 1, the tuned `tribute`,
+//! R5865754, R767000). When it attacks, it
 //! Vanillas then Freezes a Unit target (R1174000). Options: Captain of the Guard's Armor is her controller's
 //! count of Freezes and Vanillas of enemy cards this game (R5865451, R7759003); Merciless Pursuit: Rush,
 //! Windfury, First Strike; Stormguard: Immune to Spells, and an attacker's hit on her is dealt back to it
@@ -19,7 +20,8 @@ const STORMGUARD: &str = "stormguard";
 const TREMOR: &str = "blastTremor";
 const OPTIONS: [&str; 4] = [CAPTAIN, PURSUIT, STORMGUARD, TREMOR];
 
-const TRIBUTE: i32 = 3;
+const TRIBUTE: i32 = 5;
+const TRIBUTE_BEFORE_9131: i32 = 3;
 const RADIANT_TRIBUTE: i32 = 1;
 const TREMOR_DAMAGE: i32 = 2;
 const CAPTAIN_ARMOR: i32 = 1;
@@ -127,6 +129,14 @@ fn face(tribute: i32) -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE),
+        radiant: face(RADIANT_TRIBUTE),
+    }
+}
+
+/// R767000.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(TRIBUTE_BEFORE_9131),
         radiant: face(RADIANT_TRIBUTE),
     }
 }

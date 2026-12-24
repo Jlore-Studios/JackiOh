@@ -68,6 +68,11 @@ fn echo(free: bool) -> ActivationDecl {
 
 fn hollow(free: bool) -> Script {
     Script {
+        // R9131000: it prints Indestructible alone.
+        static_flags: Some(StaticFlags {
+            indestructible_is_immutable: Some(true),
+            ..StaticFlags::default()
+        }),
         cry: Some(hook(|_ctx| vec![make_hero_immune(MakeHeroImmuneArgs::default())])),
         activations: vec![echo(free)],
         ..Script::default()

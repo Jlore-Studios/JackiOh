@@ -1,13 +1,13 @@
 //! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010,
-//! R8389003, R767000).
-//! Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
+//! R8389003, R767000, R9131012).
+//! Before #9131 (`script_before_9131`) Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
 //! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
 //! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
 //! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
 //! Since #8566 (R8566015, R8566016): Payday Loan stops crystal growth, and Midas's Touch lasts;
-//! `script_before_balance_vg_ii` keeps the deals before.
+//! `script_before_balance_vg_ii` keeps the deals before. Since #9131 Midas's Touch gives Brittle `brittle` too.
 
-use jackioh_engine::effects::chosen_options;
+use jackioh_engine::effects::{chosen_options, give_brittle};
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::zone_cards;
 use jackioh_engine::zones::OffFieldZone;
@@ -33,6 +33,8 @@ const OFF_ACTS: &str = "offActs";
 const PAYDAY_UPKEEP: i32 = 1;
 /// R8566016: Midas's Touch's watch step.
 const MIDAS_STEP: &str = "midas";
+/// R9131012: Midas's Touch's Brittle: its declared number, and the watch's data key.
+const BRITTLE: &str = "brittle";
 
 fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![
@@ -44,19 +46,25 @@ fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
 }
 
 /// R8566016: what Midas's Touch does to each card its controller summons or plays later.
-fn midas_touch(instance_id: &str, unit: bool) -> Vec<Effect> {
+fn midas_touch(instance_id: &str, unit: bool, brittle: Option<i32>) -> Vec<Effect> {
     let mut effects = vec![set_radiant(json_as(json!({ "instanceId": instance_id })))];
     if unit {
         effects.push(grant_keyword(json_as(json!({
             "target": { "of": "instance", "instanceId": instance_id },
             "keyword": { "kind": "Fragile" }
         }))));
+        effects.extend(brittle.map(|n| make_brittle(instance_id, n)));
     }
     effects
 }
 
-/// `lasts`: #8566's watch over every later summon and play (R8566016).
-fn midas(ctx: &EffectContext<'_>, radiant: bool, lasts: bool) -> Vec<Effect> {
+/// R9131012: Midas's Brittle, set as every "Brittle N" given is (R385).
+fn make_brittle(instance_id: &str, n: i32) -> Effect {
+    give_brittle(json_as(json!({ "instanceId": instance_id, "n": n })))
+}
+
+/// `lasts`: #8566's watch over every later summon and play (R8566016); `brittle`: #9131's (R9131012).
+fn midas(ctx: &EffectContext<'_>, radiant: bool, lasts: bool, brittle: Option<i32>) -> Vec<Effect> {
     let player = ctx.controller;
     let units: Vec<String> = jackioh_engine::zones::active_units_of(&*ctx.state, player)
         .into_iter()
@@ -78,16 +86,20 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool, lasts: bool) -> Vec<Effect> {
             "keyword": { "kind": "Fragile" }
         })))
     }));
+    if let Some(n) = brittle {
+        effects.extend(units.iter().map(|id| make_brittle(id, n)));
+    }
     if lasts {
+        let and_brittle = brittle.map(|n| format!(" and Brittle {n}")).unwrap_or_default();
         effects.push(watch_summons(WatchSummonsArgs {
             step: MIDAS_STEP.to_string(),
             label: if radiant {
-                "Whenever you summon or play a card, it becomes Radiant; a Unit gains Fragile".to_string()
+                format!("Whenever you summon or play a card, it becomes Radiant; a Unit gains Fragile{and_brittle}")
             } else {
-                "Whenever you summon or play a Unit, it becomes Radiant and gains Fragile".to_string()
+                format!("Whenever you summon or play a Unit, it becomes Radiant and gains Fragile{and_brittle}")
             },
             hook: None,
-            data: None,
+            data: brittle.map(|n| IndexMap::from([(BRITTLE.to_string(), json!(n))])),
             units_only: (!radiant).then_some(true),
         }));
     }
@@ -160,17 +172,27 @@ fn payday_loan(ctx: &EffectContext<'_>, no_growth: bool) -> Vec<Effect> {
     ]
 }
 
-/// `balance_vg_ii`: #8566's deals (R8566015, R8566016).
-fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, balance_vg_ii: bool) -> Vec<Effect> {
+/// Which patch's text a face runs: #8389's declared modes, #8566's deals (R8566015, R8566016), #9131's (R9131012).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Since {
+    Start,
+    BalanceVgI,
+    BalanceVgIi,
+    BalanceVgIv,
+}
+
+fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, since: Since) -> Vec<Effect> {
+    let balance_vg_ii = since >= Since::BalanceVgIi;
+    let brittle = (since >= Since::BalanceVgIv).then(|| param(&*ctx, BRITTLE));
     match deal {
         METAL_FLESH => metal_flesh(ctx),
-        MIDAS => midas(ctx, radiant, balance_vg_ii),
+        MIDAS => midas(ctx, radiant, balance_vg_ii, brittle),
         CROWDSOURCED => crowdsourced(radiant),
         _ => payday_loan(ctx, balance_vg_ii),
     }
 }
 
-fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, balance_vg_ii: bool) -> Vec<Effect> {
+fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, since: Since) -> Vec<Effect> {
     let chosen = chosen_options(ctx)
         .into_iter()
         .next()
@@ -180,19 +202,20 @@ fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, balance_vg_ii: bool) 
         None => (ctx.sink.rng.int(DEALS), true),
     };
     let mut effects = vec![option_taken_cue(DEAL_NAMES[deal as usize], random)];
-    effects.extend(deal_effects(ctx, deal, radiant, balance_vg_ii));
+    effects.extend(deal_effects(ctx, deal, radiant, since));
     effects
 }
 
-/// `choose`: #8389's declared modes; `balance_vg_ii`: #8566's deals.
-fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
+fn face(radiant: bool, since: Since) -> Script {
+    let choose = since >= Since::BalanceVgI;
+    let discards = since < Since::BalanceVgIv;
     Script {
-        static_flags: Some(StaticFlags {
+        static_flags: discards.then(|| StaticFlags {
             cast_on_discard: Some(true),
             discard_cast_rolls_modes: choose.then_some(true),
             ..StaticFlags::default()
         }),
-        hand_triggers: vec![discard_this_trigger()],
+        hand_triggers: if discards { vec![discard_this_trigger()] } else { Vec::new() },
         modes: if choose {
             vec![ModeDecl {
                 kind: PromptKind::Mode,
@@ -203,10 +226,10 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
         },
         cry: Some(hook(move |ctx| {
             if choose {
-                return take_a_deal(ctx, radiant, balance_vg_ii);
+                return take_a_deal(ctx, radiant, since);
             }
             let deal = ctx.sink.rng.int(DEALS);
-            deal_effects(ctx, deal, radiant, balance_vg_ii)
+            deal_effects(ctx, deal, radiant, since)
         })),
         resume: IndexMap::from([(
             MIDAS_STEP,
@@ -222,7 +245,8 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
                 if unit && !standing {
                     return Vec::new();
                 }
-                midas_touch(&id, unit)
+                let brittle = ctx.data.get(BRITTLE).and_then(Value::as_i64).and_then(|n| i32::try_from(n).ok());
+                midas_touch(&id, unit, brittle)
             }),
         )]),
         ..Script::default()
@@ -231,23 +255,31 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true, true),
-        radiant: face(true, true, true),
+        base: face(false, Since::BalanceVgIv),
+        radiant: face(true, Since::BalanceVgIv),
+    }
+}
+
+/// Before #9131, kept for replays (R767000).
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, Since::BalanceVgIi),
+        radiant: face(true, Since::BalanceVgIi),
     }
 }
 
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
-        base: face(false, false, false),
-        radiant: face(true, false, false),
+        base: face(false, Since::Start),
+        radiant: face(true, Since::Start),
     }
 }
 
 /// Before #8566, kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
-        base: face(false, true, false),
-        radiant: face(true, true, false),
+        base: face(false, Since::BalanceVgI),
+        radiant: face(true, Since::BalanceVgI),
     }
 }
 

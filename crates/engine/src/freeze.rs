@@ -7,7 +7,7 @@ use crate::combat::{ExertionKind, exertion_unspent};
 use crate::config::{FROZEN_FOREVER, FROZEN_MARK, TURNS_PER_ROUND};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
-use crate::wire::{GameEvent, Phase, PlayerId};
+use crate::wire::{GameEvent, Phase, PlayerId, Row};
 
 /// R1174000: an exertion left this turn, frozen or not (R49, R636, §4.1): the opportunity, not legality.
 fn exertion_left(state: &GameState, unit: &CardInstance) -> bool {
@@ -17,12 +17,23 @@ fn exertion_left(state: &GameState, unit: &CardInstance) -> bool {
 /// R1174000: the turn whose (controller's) cleanup thaws a freeze landing now: this one in the controller's
 /// Start or Main with an exertion left, else their next.
 pub fn thaw_turn(state: &GameState, unit: &CardInstance) -> i32 {
+    // R9131001: a backrow card has no exertion to lose; it stays Frozen through its controller's next turn.
+    if acts_in_backrow(state, unit) {
+        return state.turn + 1;
+    }
     let own_turn = state.active == unit.controller && matches!(state.phase, Phase::Start | Phase::Main);
     if own_turn && exertion_left(state, unit) {
         state.turn
     } else {
         state.turn + 1
     }
+}
+
+/// R9131001: a card acting in its backrow zone that is no Unit standing there (R1081000).
+pub fn acts_in_backrow(state: &GameState, card: &CardInstance) -> bool {
+    crate::zones::slot_of(state, card).is_some_and(|slot| slot.row == Row::Backrow)
+        && crate::zones::acts_on_field(state, card)
+        && !crate::zones::in_units_row_or_standing(state, card)
 }
 
 fn frozen_event(instance_id: &str, added: bool) -> GameEvent {
@@ -143,7 +154,7 @@ pub fn restamp(state: &mut GameState, instance_id: &str) {
 }
 
 /// §2.2 cleanup: thaw `player`'s due field Units in lane order, one under a Stack included; R6202000: never a
-/// Dormant card, whose freeze waits.
+/// Dormant card, whose freeze waits; then the backrow's Frozen cards (R9131001).
 pub fn thaw_at_cleanup(sink: &mut EngineSink<'_>, player: PlayerId) {
     let turn = sink.state.turn;
     let thawing: Vec<String> = crate::zones::active_units_of(sink.state, player)
@@ -152,6 +163,15 @@ pub fn thaw_at_cleanup(sink: &mut EngineSink<'_>, player: PlayerId) {
         .filter(|unit| unit.controller == player && unit.frozen.is_some_and(|thaw| thaw <= turn))
         .filter(|unit| !crate::slumber::is_slumbering(unit))
         .map(|unit| unit.id.clone())
+        .chain(
+            // R9131001: then the backrow's own.
+            crate::zones::slots_of(player, Row::Backrow)
+                .into_iter()
+                .filter_map(|slot| crate::zones::card_at(sink.state, slot))
+                .filter(|card| card.frozen.is_some_and(|thaw| thaw <= turn))
+                .filter(|card| acts_in_backrow(sink.state, card))
+                .map(|card| card.id.clone()),
+        )
         .collect();
     for id in thawing {
         unfreeze(sink, &id);

@@ -5,7 +5,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::automa::{automa, before_5382};
+use crate::automa::{automa, before_5382, burning};
 
 pub const ID: &str = "stinkyscapeplus-117";
 
@@ -16,7 +16,13 @@ const RADIANT_BURNS: i32 = 4;
 const BURNS_BEFORE_7203: [i32; 2] = [3, 6];
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
+/// R9131007: "Damage Burns."
 pub fn script() -> CardScripts {
+    burning(None, true)
+}
+
+/// R767000: before #9131, "Damage also Burns N" (R3540002).
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: automa(None, Some(BASE_BURNS), true),
         radiant: automa(None, Some(RADIANT_BURNS), true),

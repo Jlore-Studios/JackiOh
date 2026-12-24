@@ -6,12 +6,13 @@
 //! Since issue #8389 the Health is lost on its Death, not with its Cry (R8389006): the Cry remembers the level
 //! and marks the Crystal owing it (`SACRIFICE`), and its Death loses that share of its hero's Health as it
 //! stands then, All its controller's game; a Crystal summoned at a level owes nothing.
-//! `script_before_balance_vg_i` keeps the Cry's loss for replays (R767000).
+//! `script_before_balance_vg_i` keeps the Cry's loss for replays (R767000). Since #9131 the levels are None, 50%
+//! and All (R9131011); `script_before_9131` keeps the 40% and 80% and the Armor of then.
 
 use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
 use jackioh_engine::prelude::*;
 
-use crate::infusion::{ALL, INFUSION};
+use crate::infusion::INFUSION;
 
 pub const ID: &str = "vainglorious-191";
 
@@ -32,7 +33,44 @@ struct Infusion {
     uses: i32,
 }
 
-const INFUSIONS: [Infusion; 4] = [
+/// A face's levels, by the index `INFUSION` holds.
+type Infusions = &'static [Infusion];
+
+const INFUSIONS: Infusions = &[
+    Infusion {
+        mode: "None",
+        percent: 0,
+        attack: 4,
+        health: 8,
+        armor: 2,
+        immune_to_spells: false,
+        both: false,
+        uses: 1,
+    },
+    Infusion {
+        mode: "50%",
+        percent: 50,
+        attack: 6,
+        health: 14,
+        armor: 5,
+        immune_to_spells: true,
+        both: true,
+        uses: 1,
+    },
+    Infusion {
+        mode: "All",
+        percent: 100,
+        attack: 8,
+        health: 20,
+        armor: 7,
+        immune_to_spells: true,
+        both: true,
+        uses: 2,
+    },
+];
+
+/// R767000: the four before #9131.
+const INFUSIONS_BEFORE_9131: Infusions = &[
     Infusion {
         mode: "None",
         percent: 0,
@@ -82,12 +120,12 @@ const PERCENT: i32 = 100;
 const SACRIFICE: &str = "sacrifice";
 
 /// The level `card` remembers, None (0) when it remembers none.
-fn level_of(card: &CardInstance) -> usize {
+fn level_of(card: &CardInstance, infusions: Infusions) -> usize {
     card.memory
         .get(INFUSION)
         .and_then(Value::as_u64)
         .and_then(|level| usize::try_from(level).ok())
-        .filter(|level| *level < INFUSIONS.len())
+        .filter(|level| *level < infusions.len())
         .unwrap_or(0)
 }
 
@@ -95,11 +133,11 @@ fn multiple(radiant: bool) -> i32 {
     if radiant { RADIANT_MULTIPLE } else { 1 }
 }
 
-fn infuse(ctx: &mut EffectContext<'_>, now: bool) -> Vec<Effect> {
+fn infuse(ctx: &mut EffectContext<'_>, infusions: Infusions, now: bool) -> Vec<Effect> {
     let Some(level) = ctx
         .modes
         .first()
-        .and_then(|chosen| INFUSIONS.iter().position(|level| level.mode == chosen))
+        .and_then(|chosen| infusions.iter().position(|level| level.mode == chosen))
     else {
         return vec![];
     };
@@ -108,7 +146,7 @@ fn infuse(ctx: &mut EffectContext<'_>, now: bool) -> Vec<Effect> {
         value: json!(level),
     })];
     if now {
-        effects.extend(sacrifice(ctx, level));
+        effects.extend(sacrifice(ctx, infusions[level].percent));
     } else {
         effects.push(remember(RememberArgs {
             key: SACRIFICE.to_string(),
@@ -118,12 +156,12 @@ fn infuse(ctx: &mut EffectContext<'_>, now: bool) -> Vec<Effect> {
     effects
 }
 
-fn sacrifice(ctx: &EffectContext<'_>, level: usize) -> Vec<Effect> {
-    if level == ALL {
+fn sacrifice(ctx: &EffectContext<'_>, percent: i32) -> Vec<Effect> {
+    if percent == PERCENT {
         return vec![win_game(json_as(json!({ "player": "enemy" })))];
     }
     let health = hero_of(&*ctx.state, ctx.controller).health.max(0);
-    let lost = health * INFUSIONS[level].percent / PERCENT;
+    let lost = health * percent / PERCENT;
     if lost <= 0 {
         return vec![];
     }
@@ -133,15 +171,15 @@ fn sacrifice(ctx: &EffectContext<'_>, level: usize) -> Vec<Effect> {
     })]
 }
 
-fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn death(ctx: &mut EffectContext<'_>, infusions: Infusions) -> Vec<Effect> {
     let Some(me) = ctx.self_.as_ref() else {
         return vec![];
     };
     if me.memory.get(SACRIFICE) != Some(&json!(true)) {
         return vec![];
     }
-    let level = level_of(me);
-    sacrifice(ctx, level)
+    let level = level_of(me, infusions);
+    sacrifice(ctx, infusions[level].percent)
 }
 
 fn cast_spell(def_id: &str, radiant: bool) -> Effect {
@@ -153,8 +191,8 @@ fn cast_spell(def_id: &str, radiant: bool) -> Effect {
 }
 
 /// R7776003: the Activate at `level`, offered only while the Crystal is at it.
-fn activate(level: usize, radiant: bool) -> ActivationDecl {
-    let infusion = &INFUSIONS[level];
+fn activate(infusions: Infusions, level: usize, radiant: bool) -> ActivationDecl {
+    let infusion = &infusions[level];
     let spells = [RUPTURE_CASCADE, HALCYON_MISSILES];
     let (id, label, modes) = if infusion.both {
         ("both", "Cast Rupture Cascade and Halcyon Missiles", Vec::new())
@@ -178,7 +216,7 @@ fn activate(level: usize, radiant: bool) -> ActivationDecl {
         targets: Vec::new(),
         modes,
         can_activate: None,
-        has: Some(read_hook(move |args: HookArgs<'_>| level_of(args.self_) == level)),
+        has: Some(read_hook(move |args: HookArgs<'_>| level_of(args.self_, infusions) == level)),
         run: hook(move |ctx| {
             if both {
                 return spells.iter().map(|spell| cast_spell(spell, radiant)).collect();
@@ -194,24 +232,24 @@ fn activate(level: usize, radiant: bool) -> ActivationDecl {
     }
 }
 
-fn face(radiant: bool, on_death: bool) -> Script {
+fn face(radiant: bool, infusions: Infusions, on_death: bool) -> Script {
     let times = multiple(radiant);
     Script {
         modes: vec![ModeDecl {
             kind: PromptKind::Mode,
-            options: INFUSIONS.iter().map(|level| level.mode.to_string()).collect(),
+            options: infusions.iter().map(|level| level.mode.to_string()).collect(),
         }],
-        cry: Some(hook(move |ctx| infuse(ctx, !on_death))),
-        death: on_death.then(|| hook(death)),
+        cry: Some(hook(move |ctx| infuse(ctx, infusions, !on_death))),
+        death: on_death.then(|| hook(move |ctx| death(ctx, infusions))),
         set_stat: Some(read_hook(move |args: HookArgs<'_>| {
-            let level = &INFUSIONS[level_of(args.self_)];
+            let level = &infusions[level_of(args.self_, infusions)];
             SetStat {
-                attack: Some((level.attack - INFUSIONS[0].attack) * times),
-                max_health: Some((level.health - INFUSIONS[0].health) * times),
+                attack: Some((level.attack - infusions[0].attack) * times),
+                max_health: Some((level.health - infusions[0].health) * times),
             }
         })),
         conditional_keywords: Some(read_hook(move |args: HookArgs<'_>| {
-            let level = &INFUSIONS[level_of(args.self_)];
+            let level = &infusions[level_of(args.self_, infusions)];
             let mut keywords = vec![Keyword::Armor {
                 n: level.armor * times,
             }];
@@ -220,8 +258,8 @@ fn face(radiant: bool, on_death: bool) -> Script {
             }
             keywords
         })),
-        activations: (0..INFUSIONS.len())
-            .map(|level| activate(level, radiant))
+        activations: (0..infusions.len())
+            .map(|level| activate(infusions, level, radiant))
             .collect(),
         ..Script::default()
     }
@@ -229,15 +267,23 @@ fn face(radiant: bool, on_death: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
+        base: face(false, INFUSIONS, true),
+        radiant: face(true, INFUSIONS, true),
+    }
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, INFUSIONS_BEFORE_9131, true),
+        radiant: face(true, INFUSIONS_BEFORE_9131, true),
     }
 }
 
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false, INFUSIONS_BEFORE_9131, false),
+        radiant: face(true, INFUSIONS_BEFORE_9131, false),
     }
 }
 

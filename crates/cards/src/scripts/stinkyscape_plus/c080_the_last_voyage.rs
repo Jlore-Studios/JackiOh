@@ -2,8 +2,8 @@
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
 //! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6)
 //! (R6510000, R7368001), `script_before_7203` the five each of (4) to (7) before #7203 gave eight hulls
-//! Stinkyscape+ pieces (R7203020). The three weakest come on their `LIGHTER_LOADOUTS`
-//! (R8846001).
+//! Stinkyscape+ pieces (R7203020). The three weakest, the first three to launch, come on
+//! loadouts (3), (2) and (1) lighter (R9131005); `script_before_9131` keeps (1) for each (R8846001).
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
 //! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
 //! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
@@ -269,6 +269,55 @@ pub const LIGHTER_LOADOUTS: [(&str, &[&str]); 20] = [
     ),
 ];
 
+/// R9131005: each hull's loadout with (2) less mana, in the same order: pieces left out or a mark lower, rounds for
+/// the last of a weapon with no lower mark.
+pub const LOADOUTS_2_LIGHTER: [(&str, &[&str]); 20] = [
+    (ARK_ID, &["stinkyscape-093", "stinkyscape-098"]),
+    (DRIFT_ID, &["stinkyscape-050", "stinkyscape-106"]),
+    (EXODUS_ID, &["stinkyscape-175", "stinkyscape-054"]),
+    (EMBER_ID, &["stinkyscape-090", "stinkyscape-049"]),
+    (PILGRIM_ID, &["stinkyscape-108", "stinkyscape-122"]),
+    (SHORE_ID, &["stinkyscape-055", "stinkyscape-133"]),
+    (PSALM_ID, &["stinkyscape-052", "stinkyscape-050"]),
+    (ENTROPY_ID, &["stinkyscape-057", "stinkyscapeplus-149"]),
+    (REQUIEM_ID, &["stinkyscape-060", "stinkyscape-133"]),
+    (COVENANT_ID, &["stinkyscape-061", "stinkyscape-122"]),
+    (LIGHT_ID, &["stinkyscapeplusplus-033", "stinkyscapeplus-146"]),
+    (HORIZON_ID, &["stinkyscape-057", "stinkyscape-049"]),
+    (GOODBYE_ID, &["stinkyscapeplusplus-035", "stinkyscape-100"]),
+    (SUN_ID, &["stinkyscapeplusplus-038", "stinkyscape-050"]),
+    (HARVEST_ID, &["stinkyscapeplusplus-017", "stinkyscape-052"]),
+    (HYMN_ID, &["stinkyscape-108", "stinkyscape-051"]),
+    (SKIFF_ID, &["stinkyscapeplusplus-005", "stinkyscapeplus-148"]),
+    (FERRY_ID, &["stinkyscapeplusplus-001", "stinkyscapeplus-011", "stinkyscapeplus-012"]),
+    (TENDER_ID, &["stinkyscapeplusplus-032", "stinkyscape-100", "stinkyscapeplus-153"]),
+    (BARGE_ID, &["stinkyscape-050", "stinkyscapeplus-151", "stinkyscapeplus-014"]),
+];
+
+/// R9131005: and with (3) less.
+pub const LOADOUTS_3_LIGHTER: [(&str, &[&str]); 20] = [
+    (ARK_ID, &["stinkyscape-098", "stinkyscape-133"]),
+    (DRIFT_ID, &["stinkyscape-106", "stinkyscape-100"]),
+    (EXODUS_ID, &["stinkyscape-175", "stinkyscape-104"]),
+    (EMBER_ID, &["stinkyscape-090", "stinkyscape-048"]),
+    (PILGRIM_ID, &["stinkyscape-107", "stinkyscape-122"]),
+    (SHORE_ID, &["stinkyscape-051", "stinkyscape-133"]),
+    (PSALM_ID, &["stinkyscape-052", "stinkyscape-100"]),
+    (ENTROPY_ID, &["stinkyscape-105", "stinkyscapeplus-149"]),
+    (REQUIEM_ID, &["stinkyscape-056", "stinkyscape-133"]),
+    (COVENANT_ID, &["stinkyscape-057", "stinkyscape-122"]),
+    (LIGHT_ID, &["stinkyscapeplusplus-033", "stinkyscape-098"]),
+    (HORIZON_ID, &["stinkyscape-053", "stinkyscape-049"]),
+    (GOODBYE_ID, &["stinkyscape-056", "stinkyscape-100"]),
+    (SUN_ID, &["stinkyscapeplusplus-038", "stinkyscape-100"]),
+    (HARVEST_ID, &["stinkyscapeplusplus-017", "stinkyscape-100"]),
+    (HYMN_ID, &["stinkyscape-108", "stinkyscape-100"]),
+    (SKIFF_ID, &["stinkyscapeplusplus-005", "stinkyscapeplus-147"]),
+    (FERRY_ID, &["stinkyscapeplusplus-001", "stinkyscapeplus-011"]),
+    (TENDER_ID, &["stinkyscapeplusplus-032", "stinkyscapeplus-153"]),
+    (BARGE_ID, &["stinkyscape-050", "stinkyscapeplus-151"]),
+];
+
 /// The twenty on their full loadouts.
 pub fn blueprints() -> Vec<StarshipBlueprint> {
     blueprints_of(&TERMINUS_STARSHIPS)
@@ -281,6 +330,20 @@ fn blueprints_with_lighter() -> Vec<StarshipBlueprint> {
         .zip(blueprints_of(&LIGHTER_LOADOUTS))
         .map(|(full, light)| StarshipBlueprint {
             lighter: Some(light.pieces),
+            weakened: None,
+            ..full
+        })
+        .collect()
+}
+
+/// R9131005: the first of them to launch holds (3) less mana of Pieces, the second (2), the third (1).
+fn blueprints_weakened() -> Vec<StarshipBlueprint> {
+    let lighter = [&LOADOUTS_3_LIGHTER, &LOADOUTS_2_LIGHTER, &LIGHTER_LOADOUTS].map(|table| blueprints_of(table));
+    blueprints()
+        .into_iter()
+        .enumerate()
+        .map(|(at, full)| StarshipBlueprint {
+            weakened: Some(lighter.iter().map(|table| table[at].pieces.clone()).collect()),
             ..full
         })
         .collect()
@@ -314,6 +377,7 @@ pub fn blueprints_of(table: &[(&str, &[&str])]) -> Vec<StarshipBlueprint> {
             def_id: (*id).to_string(),
             pieces: pieces.iter().map(|piece| (*piece).to_string()).collect(),
             lighter: None,
+            weakened: None,
         })
         .collect()
 }
@@ -400,7 +464,7 @@ fn voyage(
             let blueprints = blueprints();
             let lighter = blueprints
                 .iter()
-                .any(|blueprint| blueprint.lighter.is_some())
+                .any(|blueprint| blueprint.lighter.is_some() || blueprint.weakened.is_some())
                 .then_some(LIGHTER_STARSHIPS);
             effects.push(summon_starships(SummonStarshipsArgs {
                 blueprints,
@@ -441,6 +505,30 @@ fn voyage(
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        // R5482002: the base face launches one now and one at the start of each of its caster's turns;
+        // R6216004: of the twenty, the weakest each time.
+        base: voyage(
+            false,
+            true,
+            true,
+            Launches::StartOfTurn,
+            blueprints_weakened,
+            true,
+        ),
+        radiant: voyage(
+            true,
+            true,
+            true,
+            Launches::EndOfTurn,
+            blueprints_weakened,
+            true,
+        ),
+    }
+}
+
+/// R767000: before #9131, each (1) lighter (R8846001).
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         // R5482002: the base face launches one now and one at the start of each of its caster's turns;
         // R6216004: of the twenty, the weakest each time.

@@ -1,6 +1,8 @@
-//! SPEC §8.16 VG #212 Boosting Session (R7771000, R7771001, R7771005).
-//! A ranked Field Spell (#209's helpers) holding the played rank's memory: a card its controller plays
-//! ranked lower than their last played card (Radiant: lower or equal) is made Radiant (`ranks.rs`).
+//! SPEC §8.16 VG #212 Boosting Session (R7771000, R7771001, R7771005, R9131004, R767000).
+//! A ranked Field Spell (#209's helpers) holding the played rank's memory: a card either player
+//! plays ranked lower than their own last played card (Radiant: lower or equal) is made Radiant (`ranks.rs`,
+//! R9131004), and its last line shows both last ranks (`preview`, as M #40 Feng Shui's elements).
+//! `script_before_9131` judges its controller's plays alone and shows none.
 
 use jackioh_engine::prelude::*;
 
@@ -8,17 +10,66 @@ use crate::scripts::vainglorious::c209_skill_based_match_making::{boosted, ranke
 
 pub const ID: &str = "vainglorious-212";
 
+/// The two "last rank" preview labels, exact substrings of its last line (R280).
+const YOUR_LAST: &str = "Your last rank";
+const THEIR_LAST: &str = "your opponent's last rank";
+/// Before any play.
+const NO_RANK_SHOWN: &str = "—";
+
+/// R9131004: both players' plays remembered.
 pub fn remembers(text: RankText, radiant: bool) -> RankText {
+    RankText {
+        memory_for_both: true,
+        ..remembers_before_9131(text, radiant)
+    }
+}
+
+/// R767000: its controller's plays alone.
+pub fn remembers_before_9131(text: RankText, radiant: bool) -> RankText {
     RankText {
         memory: Some(if radiant { RankMemory::LowerOrEqual } else { RankMemory::Lower }),
         ..text
     }
 }
 
+fn rank_preview(label: &str, rank: Option<i32>) -> PreviewValue {
+    PreviewValue {
+        label: label.to_string(),
+        value: rank.unwrap_or(0),
+        display: rank.is_none().then(|| NO_RANK_SHOWN.to_string()),
+        ids: None,
+    }
+}
+
+/// R9131004: each player's last rank as its next play is judged against, wherever the card is read.
+fn preview() -> PreviewHook {
+    condition_hook(|ctx| {
+        vec![
+            rank_preview(YOUR_LAST, last_played_rank(ctx.state, ctx.controller)),
+            rank_preview(THEIR_LAST, last_played_rank(ctx.state, opponent_of(ctx.controller))),
+        ]
+    })
+}
+
+fn face(radiant: bool) -> Script {
+    Script {
+        preview: Some(preview()),
+        ..ranked(remembers(boosted(radiant), radiant))
+    }
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: ranked(remembers(boosted(false), false)),
-        radiant: ranked(remembers(boosted(true), true)),
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
+/// R767000: before #9131.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: ranked(remembers_before_9131(boosted(false), false)),
+        radiant: ranked(remembers_before_9131(boosted(true), true)),
     }
 }
 

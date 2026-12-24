@@ -1216,6 +1216,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R7772000 to R7772002.
                 holds_at_half: sum_defined(defined.iter().map(|f| f.holds_at_half)),
                 lane_ward: flags(|f| f.lane_ward),
+                indestructible_is_immutable: flags(|f| f.indestructible_is_immutable),
                 near_attack_armor: sum_defined(defined.iter().map(|f| f.near_attack_armor)),
                 // R7772005.
                 replaces_plays: defined.iter().find_map(|f| f.replaces_plays.clone()),

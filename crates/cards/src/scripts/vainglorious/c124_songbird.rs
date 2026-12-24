@@ -1,8 +1,8 @@
-//! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004, R8688001; §6.3,
-//! R70, R1863000).
+//! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004, R8688001, R9131009, R767000;
+//! §6.3, R70, R1863000).
 //! Disciple of #54 Viola. Cry: while its controller has a Mighty Viola (`heroic_mighty`), the Notes added at
-//! (0). Else Viola through `addWherever` (Radiant: Radiant), then a Choose one of the two Notes, cast (Radiant:
-//! Radiant), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that
+//! (0). Else Viola through `addWherever` (Radiant: Radiant), then a Choose one of the two Notes, added to hand at its
+//! own cost (Radiant: Radiant; cast before #9131, `script_before_9131`), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that
 //! Note first among her last three (`track_play` onto her, R5865314).
 
 use indexmap::IndexMap;
@@ -55,18 +55,22 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     ]
 }
 
-/// The Note chosen, cast, and the watch on the next Viola.
-fn cast_note(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+/// The Note chosen, added to hand or (`casts`) cast, and the watch on the next Viola.
+fn take_note(ctx: &mut EffectContext<'_>, radiant: bool, casts: bool) -> Vec<Effect> {
     let Some(option) = chosen_options(ctx).into_iter().next() else {
         return vec![];
     };
     let note = note_of(&option);
     vec![
-        cast_new(CastNewArgs {
-            def: CastNewDef::Def(CastDef { def_id: note.to_string(), radiant: Some(radiant) }),
-            radiant: None,
-            how: CastHow::default(),
-        }),
+        if casts {
+            cast_new(CastNewArgs {
+                def: CastNewDef::Def(CastDef { def_id: note.to_string(), radiant: Some(radiant) }),
+                radiant: None,
+                how: CastHow::default(),
+            })
+        } else {
+            add_to_hand(json_as(json!({ "defId": note, "radiant": radiant })))
+        },
         watch_first_plays(WatchFirstPlaysArgs {
             def_ids: vec![VIOLA.to_string()],
             step: VIOLA_STEP.to_string(),
@@ -96,11 +100,11 @@ fn remembered(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, casts: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| cry(ctx, radiant))),
         resume: IndexMap::from([
-            (NOTE_STEP, hook(move |ctx| cast_note(ctx, radiant))),
+            (NOTE_STEP, hook(move |ctx| take_note(ctx, radiant, casts))),
             (VIOLA_STEP, hook(remembered)),
         ]),
         // R8688001: the Choose one draws the two Notes as cards.
@@ -111,8 +115,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, false),
+        radiant: face(true, false),
+    }
+}
+
+/// R767000: before #9131 the Note was cast.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, true),
+        radiant: face(true, true),
     }
 }
 

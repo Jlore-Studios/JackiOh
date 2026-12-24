@@ -7,11 +7,11 @@ use serde_json::{Value, json};
 
 use crate::catalog::{def_id_by_index, query};
 use crate::config::{
-    BACKROW_ZONES, CHAOS_SCAPE_CORVETTE_INTERCEPTORS, CHAOS_SCAPE_CORVETTES,
-    CHAOS_SCAPE_CORVETTES_BEFORE_5700, CHAOS_SCAPE_CREDITS, CHAOS_SCAPE_FUSED_PIECES,
+    BACKROW_ZONES, CHAOS_SCAPE_CORVETTE_INTERCEPTORS, CHAOS_SCAPE_CORVETTE_INTERCEPTORS_BEFORE_9131,
+    CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_CORVETTES_BEFORE_5700, CHAOS_SCAPE_CREDITS, CHAOS_SCAPE_FUSED_PIECES,
     CHAOS_SCAPE_FUSED_PIECES_BEFORE_5700, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_LOT_PRICE,
-    CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS, CHAOS_SCAPE_WEAPONS_BEFORE_5700, CHAOS_STINKYSCAPE_COST,
-    UNIT_ZONES,
+    CHAOS_SCAPE_STACKED_INTERCEPTORS, CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS,
+    CHAOS_SCAPE_WEAPONS_BEFORE_5700, CHAOS_STINKYSCAPE_COST, UNIT_ZONES,
 };
 use crate::effects::cast::{CastHow, CastNewArgs, CastNewDef};
 use crate::effects::delay::ForRestOfGameArgs;
@@ -99,6 +99,13 @@ pub fn scape_corvettes() -> Effect {
     corvettes(CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_CORVETTE_INTERCEPTORS)
 }
 
+pub fn scape_corvettes_before_9131() -> Effect {
+    corvettes(
+        CHAOS_SCAPE_CORVETTES,
+        CHAOS_SCAPE_CORVETTE_INTERCEPTORS_BEFORE_9131,
+    )
+}
+
 pub fn scape_corvettes_before_5700() -> Effect {
     corvettes(CHAOS_SCAPE_CORVETTES_BEFORE_5700, 0)
 }
@@ -129,9 +136,16 @@ pub fn scape_battleship_before_5700() -> Effect {
     battleship(false)
 }
 
-/// 4. R1882006: different Systems (R60), cast in draw order as the caster's new cards (R453), choices theirs
-///    (R70); Radiant (R5700058).
-fn systems(radiant: bool) -> Effect {
+/// What entry 4 does with its Systems: R9131006's fresh (0) hand cards, or a cast.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SystemsGo {
+    ToHand,
+    Cast,
+}
+
+/// 4. R1882006: different Systems (R60), Radiant (R5700058), added to hand at (0) in draw order (R9131006);
+///    before #9131 cast as the caster's new cards (R453), choices theirs (R70).
+fn systems(radiant: bool, go: SystemsGo) -> Effect {
     crate::resolve::lazy_part(entry_kind("systems"), move |ctx, memo| {
         let kept: Option<Vec<String>> = memo.as_ref().and_then(Value::as_array).map(|list| {
             list.iter()
@@ -161,6 +175,13 @@ fn systems(radiant: bool) -> Effect {
         let effects = picked
             .iter()
             .map(|def_id| {
+                if go == SystemsGo::ToHand {
+                    return crate::effects::add_to_hand(json_as(json!({
+                        "defId": def_id,
+                        "radiant": radiant,
+                        "costOverride": CHAOS_STINKYSCAPE_COST
+                    })));
+                }
                 crate::effects::cast::cast_new(CastNewArgs {
                     def: CastNewDef::Id(def_id.clone()),
                     radiant: radiant.then_some(true),
@@ -176,11 +197,15 @@ fn systems(radiant: bool) -> Effect {
 }
 
 pub fn scape_systems() -> Effect {
-    systems(true)
+    systems(true, SystemsGo::ToHand)
+}
+
+pub fn scape_systems_before_9131() -> Effect {
+    systems(true, SystemsGo::Cast)
 }
 
 pub fn scape_systems_before_5700() -> Effect {
-    systems(false)
+    systems(false, SystemsGo::Cast)
 }
 
 /// 5. R3135001: picks (R60), fresh (0) hand cards (§2.4).
@@ -195,7 +220,7 @@ pub fn scape_pieces() -> Effect {
 }
 
 /// 6. R1882007: one per caster's unit zone in lane order, atop a pile (§3.2), Locked included (R688); none in
-///    a zone held for a Reborn return (R64). R5700059: then the backrow's, atop any card (R447).
+///    a zone held for a Reborn return (R64). R5700059: then `backrow` of the backrow's, atop any card (R447).
 fn interceptors(backrow: i32) -> Effect {
     scape_entry("interceptors", move |_ctx| {
         let mut effects = summon_at(
@@ -212,7 +237,12 @@ fn interceptors(backrow: i32) -> Effect {
     })
 }
 
+/// R9131006: `CHAOS_SCAPE_STACKED_INTERCEPTORS` in all, the unit zones first.
 pub fn scape_interceptors() -> Effect {
+    interceptors(CHAOS_SCAPE_STACKED_INTERCEPTORS - UNIT_ZONES)
+}
+
+pub fn scape_interceptors_before_9131() -> Effect {
     interceptors(BACKROW_ZONES)
 }
 

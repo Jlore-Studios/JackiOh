@@ -1,16 +1,18 @@
 //! SPEC §8.10 Stinkyscape 96 Ocean Tsunami (R1, R2250000, R2250001, R767000; §6.3, R1840004).
 //! Tribute is paid with the play, before the Cry. Cry (R1): `discard_hand` (no rng draw), each Resource
 //! paying its Credits as it goes (R2250001), then `gain_resources { fill }`: random Resources up to the
-//! hand's cap (R2250000). Summoned, no Cry. Radiant: Radiant Resources. `script_v0_6_2c` (no Tribute) and
-//! `script_v0_6_6h` (Tribute 1) are kept for replays (R767000).
+//! hand's cap (R2250000). Summoned, no Cry. Radiant: Radiant Resources. `script_v0_6_2c` (no Tribute),
+//! `script_v0_6_6h` (Tribute 1) and `script_before_9131` (Tribute 2) are kept for replays (R767000).
 
 use jackioh_engine::effects::{discard_hand, gain_resources};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-096";
 
-/// "Tribute 2" (§6.3).
-const TRIBUTE_COST: i32 = 2;
+/// "Tribute 3" (§6.3).
+const TRIBUTE_COST: i32 = 3;
+/// "Tribute 2", before #9131.
+const TRIBUTE_BEFORE_9131: i32 = 2;
 /// "Tribute 1", through v0.6.6h.
 const TRIBUTE_V0_6_6H: i32 = 1;
 
@@ -34,6 +36,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: face(false, Some(TRIBUTE_COST)),
         radiant: face(true, Some(TRIBUTE_COST)),
+    }
+}
+
+/// R767000: Tribute 2 before #9131; kept for those replays.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, Some(TRIBUTE_BEFORE_9131)),
+        radiant: face(true, Some(TRIBUTE_BEFORE_9131)),
     }
 }
 

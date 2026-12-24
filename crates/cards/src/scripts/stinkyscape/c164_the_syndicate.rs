@@ -1,9 +1,10 @@
 //! S #164 The Syndicate (SPEC §8.10 row 164; R1838000, R1838001, R1864002, R1864003, R129, R97, R987, R1040,
-//! R1194000, R4821001). Tradable is catalog data read in hand (R1838000); the aura is `tradable_hand_aura`
+//! R1194000, R4821001, R767000, R9131014). Tradable is catalog data read in hand (R1838000); the aura is `tradable_hand_aura`
 //! (R1864002). The `traded` trigger (R1864003) gets the card the Trade put in the deck and rolls once out of
-//! `PERCENT`: below `exileChance` exile, below the sum make it Radiant in place, else nothing (Radiant 30/70
-//! always changes it). A card no longer in the deck rolls nothing (R129); the draw stands. A Radiant card in
-//! a deck stays hidden (R97, R1838001). Luck does not touch the roll (R987).
+//! `PERCENT`: below `exileChance` exile, below the sum make it Radiant in place, else nothing (50/50 since
+//! #9131, so one or the other). Its net Lucky (Radiant prints 2) and its controller's Luck keep the best of
+//! the rolls, Radiant over nothing over exile (R9131014, R987); `script_before_9131` rolls once. A card no longer in the deck rolls nothing (R129); the draw stands. A Radiant card in
+//! a deck stays hidden (R97, R1838001).
 
 use jackioh_engine::prelude::*;
 
@@ -11,8 +12,16 @@ pub const ID: &str = "stinkyscape-164";
 
 const ROLL: &str = "syndicateRoll";
 
+/// What the roll does, worst to best for the player who Traded (R9131014).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Outcome {
+    Exile,
+    Nothing,
+    Radiant,
+}
+
 /// R1864003: one roll on the card the Trade put into the deck, none if it left (R129).
-fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn roll(ctx: &mut EffectContext<'_>, lucky: bool) -> Vec<Effect> {
     let Some(traded) = traded_card_of(ctx) else {
         return vec![];
     };
@@ -24,32 +33,58 @@ fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
     let exile_chance = param(&*ctx, "exileChance");
     let radiant_chance = param(&*ctx, "radiantChance");
-    let roll = ctx.rng.int(PERCENT);
-    if roll < exile_chance {
-        vec![exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))]
-    } else if roll < exile_chance + radiant_chance {
-        vec![set_radiant(json_as(json!({ "instanceId": traded })))]
+    let luck = if lucky {
+        ctx.live_self().map_or(0, |me| lucky_on(ctx.state, me)) + luck_of(ctx.state, controller)
     } else {
-        vec![]
+        0
+    };
+    // Worst to best, so the better of two rolls is the greater.
+    let outcome = ctx.rng.lucky(
+        luck,
+        |rng| {
+            let roll = rng.int(PERCENT);
+            if roll < exile_chance {
+                Outcome::Exile
+            } else if roll < exile_chance + radiant_chance {
+                Outcome::Radiant
+            } else {
+                Outcome::Nothing
+            }
+        },
+        Ord::max,
+    );
+    match outcome {
+        Outcome::Exile => vec![exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))],
+        Outcome::Radiant => vec![set_radiant(json_as(json!({ "instanceId": traded })))],
+        Outcome::Nothing => vec![],
     }
 }
 
-fn syndicate() -> Script {
+fn syndicate(lucky: bool) -> Script {
     Script {
         aura: Some(tradable_hand_aura()),
         triggers: vec![
-            TriggerDef::new(ROLL, &[GameEventType::Traded], |ctx, _event| roll(ctx))
+            TriggerDef::new(ROLL, &[GameEventType::Traded], move |ctx, _event| roll(ctx, lucky))
                 .with_when(|ctx, event| matches!(event, GameEvent::Traded { player } if *player == ctx.controller)),
         ],
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
-    let base = syndicate();
+fn faces(lucky: bool) -> CardScripts {
+    let base = syndicate(lucky);
     // Same script: the faces differ only in declared numbers `param()` reads.
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    faces(true)
+}
+
+/// R767000: before #9131 no luck touched the roll.
+pub fn script_before_9131() -> CardScripts {
+    faces(false)
 }
 
 #[cfg(test)]

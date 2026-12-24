@@ -1,11 +1,12 @@
 //! SPEC §8.16 VG #115 Scout Mine (R5865100, R7774010, R1125, R427, R385, R61, R227).
-//! Also R8566011.
+//! Also R8566011, R9131001, R767000.
 //! `scoutsPlays` as VG #114 Scout Trap (R7774010). It answers §10.5 step 7's `cardResolved` (R427) of an
 //! opponent's backrow card (a Field Spell, Trap or Field Trap) the Pareto judge called optimal, still on
-//! the field: it is given Brittle 1 (R385); the Radiant face gives every backrow card of theirs Brittle 1.
+//! the field: it is Frozen where it lies (R9131001) and given Brittle 1 (R385); the Radiant face does both to
+//! every backrow card of theirs. `script_before_9131` Freezes none.
 //! Every other play leaves it armed (R61).
 
-use jackioh_engine::effects::give_brittle;
+use jackioh_engine::effects::{FreezeArgs, freeze, give_brittle};
 use jackioh_engine::prelude::*;
 use jackioh_engine::zones::{card_at, slots_of};
 
@@ -20,21 +21,33 @@ fn brittle(id: &str, n: i32) -> Effect {
     give_brittle(json_as(json!({ "instanceId": id, "n": n })))
 }
 
-fn scout_mine(every: bool) -> Script {
+/// R9131001: the Freeze that reaches a backrow card.
+fn chill(id: &str) -> Effect {
+    freeze(FreezeArgs {
+        target: TargetSpec::Instance { instance_id: id.to_string() },
+        forever: None,
+        backrow: Some(true),
+    })
+}
+
+fn scout_mine(every: bool, freezes: bool) -> Script {
     let trigger = TriggerDef::new("scout-mine", &[GameEventType::CardResolved], move |ctx, event| {
         let GameEvent::CardResolved { instance_id, player, .. } = event else {
             return Vec::new();
         };
         let n = param_or(&*ctx, "brittle", BRITTLE);
-        if every {
+        let hit: Vec<String> = if every {
             slots_of(*player, Row::Backrow)
                 .into_iter()
                 .filter_map(|slot| card_at(ctx.state, slot))
-                .map(|card| brittle(&card.id, n))
+                .map(|card| card.id.clone())
                 .collect()
         } else {
-            vec![brittle(instance_id, n)]
-        }
+            vec![instance_id.clone()]
+        };
+        hit.iter()
+            .flat_map(|id| freezes.then(|| chill(id)).into_iter().chain([brittle(id, n)]))
+            .collect()
     })
     .with_when(|ctx, event| scouted_play(ctx, event, BACKROW_TYPES));
     Script {
@@ -49,8 +62,16 @@ fn scout_mine(every: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: scout_mine(false),
-        radiant: scout_mine(true),
+        base: scout_mine(false, true),
+        radiant: scout_mine(true, true),
+    }
+}
+
+/// R767000: before #9131 it Froze nothing.
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: scout_mine(false, false),
+        radiant: scout_mine(true, false),
     }
 }
 

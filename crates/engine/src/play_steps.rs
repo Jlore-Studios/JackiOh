@@ -938,6 +938,11 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if crate::heroic::mighty_discards_hand(sink.state, &card) {
         crate::heroic::pay_mighty_discard(sink, run.player, &play_uses(&card, &run.targets));
     }
+    // R9131002: a Mighty premium of the whole deck.
+    if crate::heroic::mighty_discards_deck(sink.state, &card) {
+        let pile = sink.state.players[run.player].library.clone();
+        crate::effects::library::discard_from_library(sink, pile);
+    }
     // R210: held to step 4 like a Reborn zone (R64): a tributed Death (#22, #86) lands cards by R64 and R15.
     if let Some(zone) = run.zone
         && !run.tributes.is_empty()

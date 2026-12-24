@@ -1298,8 +1298,12 @@ pub const CHAOS_STINKY_SIVAS: i32 = 2;
 /// §8.10 row 151 entry 2: Drone Corvettes summoned (R3135001; 2 before R5700058).
 pub const CHAOS_SCAPE_CORVETTES: i32 = 1;
 /// §8.10 row 151 entry 2, R5700058: Drone Interceptors summoned after the Corvette.
-pub const CHAOS_SCAPE_CORVETTE_INTERCEPTORS: i32 = 2;
-/// §8.10 row 151 entry 4: different Systems cast (R1882006).
+pub const CHAOS_SCAPE_CORVETTE_INTERCEPTORS: i32 = 1;
+/// R9131006, R767000: that count before #9131.
+pub const CHAOS_SCAPE_CORVETTE_INTERCEPTORS_BEFORE_9131: i32 = 2;
+/// §8.10 row 151 entry 6, R9131006: Drone Interceptors summoned over its caster's zones.
+pub const CHAOS_SCAPE_STACKED_INTERCEPTORS: i32 = 8;
+/// §8.10 row 151 entry 4: different Systems added to hand (R1882006, R9131006).
 pub const CHAOS_SCAPE_SYSTEMS: i32 = 2;
 /// §8.10 row 151 entry 5: random Starship Pieces added to hand (R3135001).
 pub const CHAOS_SCAPE_HAND_PIECES: i32 = 3;
@@ -2821,7 +2825,7 @@ pub const CHAOS_VAIN_CRIT: i32 = 25;
 pub const CHAOS_VAIN_LUCKY: i32 = 2;
 /// R7784008 (VG #192, entry 1): the memory key VG #191 Vain Crystal keeps its Infusion level under.
 pub const CHAOS_VAIN_INFUSION_KEY: &str = "infusion";
-/// R7784008: "40% infused", VG #191's second level (None, 40%, 80%, All).
+/// R7784008, R9131011: "50% infused", VG #191's second level (None, 50%, All; before #9131 its 40%).
 pub const CHAOS_VAIN_INFUSION_LEVEL: i32 = 1;
 /// R7784007 (VG #192, entry 7): "their cards always cost (0)".
 pub const CHAOS_VAIN_TRACE_COST: i32 = 0;
