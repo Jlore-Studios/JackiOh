@@ -70123,24 +70123,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-24T17:16:51Z,claude-4,ping,before,51632305088,7,2026-12-24T21:50:00Z,,,allowed,70,,",
-      "2026-12-24T17:47:18Z,claude-4,stream,call,51632305088,13,2026-12-24T21:50:00Z,,,allowed,70,,",
-      "2026-12-24T17:48:03Z,claude-4,stream,call,51632305088,14,2026-12-24T21:50:00Z,,,allowed,70,,",
-      "2026-12-24T17:30:44Z,claude-1,ping,before,51634535524,18,2026-12-24T21:30:00Z,,,allowed,40,,",
-      "2026-12-24T17:31:15Z,claude-1,stream,call,51634535524,19,2026-12-24T21:30:00Z,,,allowed,40,,",
-      "2026-12-24T17:32:00Z,claude-1,stream,call,51634535524,20,2026-12-24T21:30:00Z,,,allowed,40,,",
-      "2026-12-24T17:37:30Z,claude-1,stream,call,51634535524,21,2026-12-24T21:30:00Z,,,allowed,40,,",
-      "2026-12-24T17:37:45Z,claude-1,stream,call,51634535524,22,2026-12-24T21:30:00Z,,,allowed,40,,",
-      "2026-12-24T17:44:45Z,claude-1,stream,call,51634535524,25,2026-12-24T21:30:00Z,,,allowed,40,,"
-    ],
-    "runs": [
-      "2026-12-24T17:43:44Z,51621123722,claude-8,opus,build,9117,hard,infra,infra,,,,,,,,,,159.8,claude-3,none,other,,,,",
-      "2026-12-24T17:50:53Z,51628039707,claude-8,opus,build,9067,hard,infra,infra,,,,,,,,,,25.3,claude-4,none,other,,,,",
-      "2026-12-24T17:50:28Z,51632305088,claude-4,sonnet+opus,revise,9121,medium,approved,,3.4,8,3824,267855,0.7053,7,14,,,4.5,claude-3,none,other,1,,,",
-      "2026-12-24T18:03:21Z,51634535524,claude-1,sonnet+opus,build,9144,medium,built,,22,44,32164,2705117,1.1759,18,25,,,89.4,claude-3,fresh,other,1,,,"
-    ]
-  },
   "version": 1
 }
