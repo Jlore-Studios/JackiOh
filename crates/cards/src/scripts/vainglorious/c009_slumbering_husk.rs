@@ -6,7 +6,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-009";
 
-/// The Radiant cap through #8853.
 const RADIANT_HIT_CAP_BEFORE_8853: i32 = 40;
 
 fn printed(radiant: bool) -> i32 {
@@ -35,7 +34,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant cap before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: husk(printed(false)),
@@ -81,7 +80,8 @@ mod tests {
         let wall = s.unit_at(P1, 1);
         let (first, second) = (s.unit_at(P2, 1), s.unit_at(P2, 2));
         s.attack(&first, &wall);
-        s.expect_stats(&wall, json!({ "health": 7 }));
+        // 25% of 10 is 2.5, rounded down (§4.4 step 3).
+        s.expect_stats(&wall, json!({ "health": 8 }));
         s.attack(&second, "hero");
         s.expect_health(P1, HERO_HEALTH - HERO_HEALTH * 25 / 100);
     }

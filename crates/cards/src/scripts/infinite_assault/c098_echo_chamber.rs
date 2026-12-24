@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #98 Echo Chamber (R4577000).
+//! SPEC §8.13 IA #98 Echo Chamber (R4577000, R767000, R8853000).
 //! S T-axnit's shape on enemy Units alone, no Lifesteal: one hit of `damage` (R386) per resolution
 //! (`StaticFlags.echo`, §6.2; the repeat asks its target afresh). Echo counts are the keyword's
 //! own, not params (R482's `KEYWORD` row).
@@ -10,7 +10,6 @@ pub const ID: &str = "infiniteassault-098";
 
 const ECHO: i32 = 1;
 const RADIANT_ECHO: i32 = 3;
-/// The Radiant Echo through #8853.
 const RADIANT_ECHO_BEFORE_8853: i32 = 2;
 
 fn face(echo: i32) -> Script {
@@ -37,7 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant Echo before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: face(ECHO),

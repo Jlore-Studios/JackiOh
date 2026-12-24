@@ -8,7 +8,7 @@ use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 
 pub const ID: &str = "infiniteassault-030";
 
-/// R767000: the numbers a face had before the catalog declared them (R7239000).
+/// R767000: the numbers before the catalog declared them (R7239000).
 fn mirrors(figments: i32, cards: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {

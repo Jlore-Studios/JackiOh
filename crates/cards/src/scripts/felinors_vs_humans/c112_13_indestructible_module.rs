@@ -1,4 +1,4 @@
-//! FvH #112.13 Indestructible Module (SPEC §8.14 row 112.13; R69, §6.1).
+//! FvH #112.13 Indestructible Module (SPEC §8.14 row 112.13; R69, §6.1, R8853000).
 
 use jackioh_engine::prelude::*;
 

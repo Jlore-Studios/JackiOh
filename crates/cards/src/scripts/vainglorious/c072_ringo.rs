@@ -11,7 +11,6 @@ pub const ID: &str = "vainglorious-072";
 
 const ATTACKS: i32 = 6;
 const RADIANT_ATTACKS: i32 = 8;
-/// The Radiant attacks through #8853.
 const RADIANT_ATTACKS_BEFORE_8853: i32 = 12;
 const DURABILITY: i32 = 1;
 /// The target check: an enemy at or below the Burn.
@@ -85,7 +84,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant attacks before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: ringo(ATTACKS, durability),

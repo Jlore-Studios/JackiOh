@@ -1,9 +1,9 @@
-//! SPEC §8.10 Stinkyscape 134 Felinor Containment Chamber (§6.2, §7, R64, R89, R463, R767000, R1852000, R1860007, R4396000).
+//! SPEC §8.10 Stinkyscape 134 Felinor Containment Chamber (§6.2, §7, R64, R89, R463, R767000, R1852000, R1860007, R4396000, R8853001).
 //! Death, on the snapshot it died with (R89): `summon` the Felinor Token with a `statsOverride` of its
 //! Attack and maximum Health then (its current Health is 0 or less as it died), buffs and auras included
 //! (R4396000), into the leftmost open unit zone, before its own copy fuses into the Dormant Starship,
-//! which may then stack on lane 3 if the token took the last zone. Radiant grants Divine Shield, its
-//! own stats already double, through `summon`'s `keywords`.
+//! which may then stack on lane 3 if the token took the last zone. Radiant grants Divine Shield
+//! through `summon`'s `keywords`.
 
 use jackioh_engine::prelude::*;
 

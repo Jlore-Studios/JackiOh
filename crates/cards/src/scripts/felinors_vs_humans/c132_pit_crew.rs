@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #132 Plagiarized: Pit Crew (R2195003, R4577000, §2.2, R5235001).
+//! SPEC §8.14 FvH #132 Plagiarized: Pit Crew (R2195003, R4577000, §2.2, R5235001, R8853000).
 //! A copy of IA #60 as of the set's founding (FV4), not a re-export; no change. Core #35 Lunar Eclipse's
 //! `costDiscount` narrowed to Units (`onlyType`): the next Unit played this turn costs `discount` less, spent on
 //! that play (`oncePerTurn`, `thisTurn`, §2.2); a Spell neither uses nor spends it.
@@ -23,7 +23,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // Same script: the Radiant face's 4 is its declared `discount`.
+    // Same script: `discount` is declared.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

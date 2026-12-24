@@ -1,5 +1,5 @@
 //! Stinkyscape #128 Jlockeed's Yamato Cannon (SPEC §8.10 row 128; §6.1, R63, R783000, R1852000, R1878001,
-//! R3935000, R5700007, R1175000, R767000). Rush, Ranged, Cleave and the Radiant Pierce are printed keywords
+//! R3935000, R5700007, R1175000, R767000, R8853000). Rush, Ranged, Cleave and the Radiant Pierce are printed keywords
 //! the engine plays: no strike back from a defender without Ranged, and the attack splashes the Units beside
 //! its target, which never strike back. The Embiggened Starship Piece is lent by its text to the card stamped
 //! embiggened, as S #127's, and its Attack added at layer 2, none once a Set stats replaced its stat line, as
@@ -10,7 +10,6 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "stinkyscape-128";
 
 const EMBIGGENED_ATTACK: [i32; 2] = [1, 3];
-/// Both faces' through #8853.
 const EMBIGGENED_ATTACK_BEFORE_8853: [i32; 2] = [1, 4];
 
 /// R1878001: the keyword and the Attack hold only on a card stamped embiggened.
@@ -33,7 +32,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the Radiant Embiggened Attack before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     let [base, radiant] = EMBIGGENED_ATTACK_BEFORE_8853.map(cannon);
     CardScripts { base, radiant }

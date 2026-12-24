@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 (R2195003, R4577000, FV4; §8.13,
-//! R5235001, R5237013, R7239000).
+//! R5235001, R5237013, R7239000, R8853000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id (R4589002), is
 //! shuffled into the deck with `shuffleInto`'s `costMod` of the declared `discount`, a fresh copy on the
@@ -14,7 +14,7 @@ pub const ID: &str = "felinorsvshumans-188";
 
 /// Base face's draw.
 const DRAW: i32 = 3;
-/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32, every_own: bool) -> Script {

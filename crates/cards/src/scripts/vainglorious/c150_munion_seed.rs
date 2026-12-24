@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006, R8906000, R767000). Its silent growth in hand is its
+//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006, R8906000, R767000, R8853000). Its silent growth in hand is its
 //! own run's to the fuzz's I23 (R7767009).
 //! Engine C's hand growth (E12): `handGrowth` grows it at its holder's turn start while in hand, for good; on
 //! the field its own start-of-turn hook gives the same. The flag holds the printed `growth`, which the engine

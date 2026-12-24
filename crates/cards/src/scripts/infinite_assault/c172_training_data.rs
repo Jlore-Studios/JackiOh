@@ -6,7 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-172";
 
 const LAST: i32 = 2;
-/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_LAST: i32 = 3;
 
 fn training_data(radiant: bool) -> Script {

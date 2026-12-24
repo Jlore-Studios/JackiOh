@@ -492,24 +492,23 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
     }
 }
 
-/// R8853000: the most a Radiant number may be, as a multiple of its base (its inverse for one better lower).
+/// R8853000: the most a Radiant number may be of its base, and its inverse for one better lower.
 const CAP: i64 = 3;
 
-/// R8853000: the flavor numbers the cap leaves alone, `(card, what, why)`; `docs/radiant-audit.md` lists the same.
+/// `(card, what, why)`; `docs/radiant-audit.md` lists the same.
 const CAP_EXEMPTIONS: &[(&str, &str, &str)] = &[(
     "classic-023",
     "discards",
     "Devil's Pact discards 666, a joke for \"everything\": a hand and deck hold about 12 cards, so its Radiant 6 halves the drawback",
 )];
 
-/// Whether `radiant`, landing `repeats.1` times to the base's `repeats.0`, is past the cap. A 0 is no ratio
-/// (R8853000): a base of 0 has none, and a Radiant 0 is a price or a drawback taken away.
+/// Whether `radiant`, landing `repeats.1` times to the base's `repeats.0`, is past the cap; a 0 is no ratio.
 fn past_cap(base: i64, radiant: i64, repeats: (i64, i64)) -> bool {
     let (base, radiant) = (base.abs() * repeats.0, radiant.abs() * repeats.1);
     base != 0 && radiant != 0 && (radiant > CAP * base || base > CAP * radiant)
 }
 
-/// How many uses a turn a line's printed `Activate N:` gives, 1 for any other line, and the rest of the line.
+/// The uses a turn a line's `Activate N:` gives, else 1, and the rest of the line.
 fn repeats_of(line: &str) -> (i64, String) {
     let number = |text: &str| -> Option<(i64, usize)> {
         let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
@@ -529,7 +528,7 @@ fn repeats_of(line: &str) -> (i64, String) {
     (1, line.to_string())
 }
 
-/// `Echo N` among the keywords a face opens with: its resolutions, N + 1, and the text without the word.
+/// The resolutions, N + 1, of an opening `Echo N`, and the text without it.
 fn echoes_of(text: &str) -> (i64, String) {
     let first = text.lines().next().unwrap_or_default();
     let printed =
@@ -540,7 +539,7 @@ fn echoes_of(text: &str) -> (i64, String) {
     }
 }
 
-/// A line as its words and numbers, less what a Radiant face adds to a card's name or a count's grammar.
+/// A line's words and numbers, less what a Radiant face adds to a name or a count's grammar.
 fn tokens(line: &str) -> Vec<String> {
     line.split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty() && !["Radiant", "a", "an", "random"].contains(word))
@@ -627,7 +626,6 @@ mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
         assert_eq!(past, Vec::<String>::new());
     }
 
-    /// An exempt card is exempt for the one number its reason names, and only while that number needs it.
     #[test]
     fn r8853000_each_exemption_is_a_number_really_past_the_cap_and_the_audit_names_it() {
         for (id, what, reason) in CAP_EXEMPTIONS {
@@ -652,7 +650,6 @@ mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
         }
     }
 
-    /// The owner's case: Radiant Thwomp's 100 on a base 10 fails, and 30 would not.
     #[test]
     fn r8853000_thwomp_at_100_is_past_the_cap_and_at_30_is_not() {
         let thwomp = CATALOG.get("traininggrounds-011").expect("Thwomp");
@@ -679,7 +676,6 @@ mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
         assert!(!past_cap(0, 4, (1, 1)));
     }
 
-    /// R8853001: Arc at 2 damage is twice its base, and five uses to two make it five times.
     #[test]
     fn r8853001_an_activate_s_uses_and_an_echo_multiply_the_amount_on_their_line() {
         let raised = |id: &str, key: &str, amount: i32| {
@@ -703,7 +699,6 @@ mod r8853000_no_radiant_number_is_over_three_times_its_base_spec_5_2 {
         );
     }
 
-    /// R8853001: Shrinking Felinor's chain, read by its bodies: 18 Attack on the base face, 48 on the Radiant.
     #[test]
     fn r8853001_shrinking_felinor_s_radiant_chain_is_within_three_times_the_base_chain() {
         let card = CATALOG.get("meditative-094").expect("Shrinking Felinor");

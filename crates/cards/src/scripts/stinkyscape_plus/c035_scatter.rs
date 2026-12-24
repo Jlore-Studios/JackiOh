@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #35 Scatter (R1420; R3559000, R59, R63, R384, R482, R987, R1857003, R2521001, R3543000,
-//! R5382015, R767000). Flexible (R3543000) lets it take its Activate from the backrow; 1 use a turn base, 2
+//! R5382015, R767000, R8853001). Flexible (R3543000) lets it take its Activate from the backrow; 1 use a turn base, 2
 //! Radiant (R384, R1857003; labels, no param, R482). "All enemies" is every enemy Unit, then the hero
 //! (`damage_all`, R59); each target rolls its own uniform amount just before its hit, as Flak does
 //! (R2521001), Lucky and Luck applying (R987); a Unit Flying at its hit takes `damage2` instead and
@@ -17,7 +17,6 @@ const RADIANT_USES: i32 = 2;
 
 const LEAST: i32 = 0;
 const MOST: i32 = 2;
-/// The Radiant roll through #8853.
 const RADIANT_LEAST_BEFORE_8853: i32 = 1;
 const RADIANT_MOST_BEFORE_8853: i32 = 3;
 
@@ -69,7 +68,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant roll before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: scatter(USES, LEAST, MOST),

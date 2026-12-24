@@ -142,20 +142,23 @@ mod tests {
 
             #[test]
             fn r1144_paid_rolls_per_copy_25_percent_and_60_radiant() {
-                // Each copy rolls once before it goes in, in hand order then this card's; over these seeds both outcomes occur.
-                let (mut saw_radiant, mut saw_plain) = (false, false);
-                for (n, (radiant, chance)) in (0..32).zip([(false, 25), (true, 60)].into_iter().cycle()) {
-                    let seed = format!("deadman-{n}");
-                    let mut s = holding(&seed, radiant, json!([VANILLA, FILLER, VANILLA]), 9);
-                    let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-                    let rolls: Vec<bool> = (0..if radiant { 3 } else { 4 }).map(|_| rng.chance(f64::from(chance) / f64::from(PERCENT))).collect();
-                    s.play(ID, paid(true));
-                    let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
-                    assert_eq!(faces, rolls, "{seed}");
-                    saw_radiant |= faces.iter().any(|radiant| *radiant);
-                    saw_plain |= faces.iter().any(|radiant| !radiant);
+                // Each copy rolls once before it goes in, in hand order then this card's, whose own copy is
+                // Radiant with no roll on that face; over these seeds both outcomes occur on each.
+                for (radiant, chance) in [(false, 25), (true, 60)] {
+                    let mut rolled = Vec::new();
+                    for n in 0..16 {
+                        let seed = format!("deadman-{n}");
+                        let mut s = holding(&seed, radiant, json!([VANILLA, FILLER, VANILLA]), 9);
+                        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+                        let mut roll = || rng.chance(f64::from(chance) / f64::from(PERCENT));
+                        let rolls = [roll(), roll(), roll(), radiant || roll()];
+                        s.play(ID, paid(true));
+                        let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
+                        assert_eq!(faces, rolls, "{seed}, Radiant {radiant}");
+                        rolled.extend_from_slice(&rolls[..3]);
+                    }
+                    assert!(rolled.contains(&true) && rolled.contains(&false), "Radiant {radiant}");
                 }
-                assert!(saw_radiant && saw_plain);
             }
 
             #[test]

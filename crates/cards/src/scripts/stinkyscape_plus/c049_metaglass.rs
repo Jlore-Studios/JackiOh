@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #49 Metaglass (§4.3, §6.1, §6.3; R81, R783000, R1420, R3535000, R3547000, R4783024, R386, R656, R767000, R2261001).
+//! SPEC §8.12 S+ #49 Metaglass (§4.3, §6.1, §6.3; R81, R783000, R1420, R3535000, R3547000, R4783024, R386, R656, R767000, R2261001, R8853000).
 //! A declared target, any Unit (R81, R3547000), then `grant_keyword` Ranged (R783000) and a `buff` of
 //! attack alone, the face's declared `attack` (R386, R4783024). Kept for replays (R767000):
 //! `script_v0_6_13h` (base face gave Ranged alone, `attack` declared for Radiant only, `tunedOn`,

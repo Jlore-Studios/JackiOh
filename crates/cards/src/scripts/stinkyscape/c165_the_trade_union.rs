@@ -1,5 +1,5 @@
 //! S #165 The Trade Union (SPEC §8.10 row 165; R1838000, R1864002, R1864004, R4154208, R767000, R824000,
-//! R1040, R1194000, R386). Tradable is catalog data (R1838000); the aura is `tradable_hand_aura` (R1864002),
+//! R1040, R1194000, R386, R8853000). Tradable is catalog data (R1838000); the aura is `tradable_hand_aura` (R1864002),
 //! read through the layers as Cloaked is. `trades_per_turn` (R1864004) is a pure read of `param()`, the most
 //! of several, never a sum. Through v0.6.6h the base face gave none, kept as `script_v0_6_6h` (R767000,
 //! R4154208).
@@ -154,7 +154,8 @@ mod tests {
         let trades = param_value(s.state(), Some(&union_of(&s)), "trades", ParamValueOptions::default());
         assert_eq!(trades, 5, "the printed number");
         assert_eq!(trades_per_turn_of(s.state(), P1), trades);
-        for card in held(&s, P1, FILLER) {
+        for _ in 0..5 {
+            let card = held(&s, P1, FILLER)[0].clone();
             s.trade(&card);
         }
         assert_eq!(trades_left(s.state(), P1), 0);

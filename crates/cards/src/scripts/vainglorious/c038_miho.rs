@@ -18,7 +18,6 @@ const OPTIONS: [&str; 4] = [REIZAN, SHINGETSU, TSUKUYOMI, UNGUARDED];
 
 const UNLUCKY: i32 = 5;
 const RADIANT_UNLUCKY: i32 = 2;
-/// The Radiant count through #8853.
 const RADIANT_UNLUCKY_BEFORE_8853: i32 = 1;
 const STEAL: i32 = 4;
 const STEAL_STEP: &str = "shingetsu";
@@ -121,7 +120,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: her Radiant terms before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: face(UNLUCKY),

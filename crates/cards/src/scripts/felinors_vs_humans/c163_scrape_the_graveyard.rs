@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #163 Plagiarized: Scrape the Graveyard, a frozen copy of IA #174 (R2195003, R4577000, FV4;
-//! §8.13, R5235001, R7239000).
+//! §8.13, R5235001, R7239000, R8853000).
 //! A copy, not a re-export, so later IA patches do not move it. Rulings R4592000, R4592002.
 
 use jackioh_engine::effects::add_to_hand;
@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "felinorsvshumans-163";
 
 const CARDS: i32 = 2;
-/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_CARDS: i32 = 3;
 
 fn scrape(radiant: bool) -> Script {

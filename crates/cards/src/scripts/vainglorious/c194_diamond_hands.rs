@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #194 Diamond Hands (R5865100, R7772000, R1840005).
+//! SPEC §8.16 VG #194 Diamond Hands (R5865100, R7772000, R1840005, R767000).
 //! `StaticFlags.holds_at_half` (R7772000): the first hit that would take each of its controller's Units below
 //! half its max Health leaves it at half, once a Unit, and gains its declared `credits`. The Radiant face's
 //! Cry draws a card.
@@ -10,7 +10,6 @@ pub const ID: &str = "vainglorious-194";
 /// The declared `credits` each face prints (R386).
 const CREDITS: i32 = 1;
 const RADIANT_CREDITS: i32 = 3;
-/// The Radiant Credits through #8853.
 const RADIANT_CREDITS_BEFORE_8853: i32 = 10;
 
 fn hands(credits: i32, draws: bool) -> Script {
@@ -31,7 +30,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant Credits before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: hands(CREDITS, false),

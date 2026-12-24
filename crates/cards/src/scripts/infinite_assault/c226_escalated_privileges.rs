@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-226";
 
 const COUNT: i32 = 2;
-/// R767000: the Radiant number before the catalog declared it (R7239000); a declared one is read instead.
+/// R767000: before the catalog declared it (R7239000).
 const RADIANT_COUNT: i32 = 3;
 
 fn privileges(count: i32) -> Script {

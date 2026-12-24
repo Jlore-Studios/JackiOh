@@ -1,14 +1,14 @@
 //! Stinkyscape #129 Jlockeed's Missile Pod (SPEC §8.10 row 129; §4.4, §10.4, R59, R60, R62, R63, R102,
-//! R767000, R831013, R1086, R1852001, R1869000, R1878001, R1878002, R4285001, R4285002, R1175000, R5700001).
-//! End of turn: its layered Attack then (§10.4), the Radiant face's doubled by its stats alone,
+//! R767000, R831013, R1086, R1852001, R1869000, R1878001, R1878002, R4285001, R4285002, R1175000, R5700001,
+//! R8853001).
+//! End of turn: its layered Attack then (§10.4),
 //! dealt by `damage_split` (R59, R60): one point at a time, each to a random enemy still standing, hero or
 //! Unit, by the match rng; 0 or less deals nothing. The Embiggened Starship Piece, with no Equip, is lent by
 //! its text to the card stamped embiggened. Equipped by a lent Equip (S #16, R1869000), its text runs on its
 //! host and reads the host's Attack. Kept for replays: through v0.6.7k (`script_v0_6_7k`) one hit of Attack /
 //! `divisor` rounded up (`damage_all`) to the hero and every enemy Unit, and Embiggened (2) a piece with
 //! Equip, as Core #56's, leaving no piece when equipped; through v0.5.11r (`script_v0_5_11o`) the quotient
-//! rounded down. Since #8341 the Embiggened card has
-//! +`embiggenedAttack` Attack at layer 2 (§10.4, R8341010); R767000 keeps the piece alone.
+//! rounded down. Since #8341 the Embiggened card has +`embiggenedAttack` Attack at layer 2 (§10.4, R8341010); R767000 keeps the piece alone.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
@@ -17,7 +17,6 @@ pub const ID: &str = "stinkyscape-129";
 
 /// R4285002, R8853001: either face's hits are its Attack.
 const ATTACK_MULTIPLE: i32 = 1;
-/// Through #8853 the Radiant face's were twice its Attack.
 const RADIANT_ATTACK_MULTIPLE_BEFORE_8853: i32 = 2;
 
 /// R4285001: the keyword holds only on a card stamped embiggened (R1878001).
@@ -70,7 +69,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant barrage before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: split_pod(ATTACK_MULTIPLE, true),

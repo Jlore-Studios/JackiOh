@@ -329,7 +329,7 @@ mod tests {
         }
 
         #[test]
-        fn r386_a_degrade_of_its_draw_draws_2() {
+        fn r386_a_degrade_of_its_draw_draws_3() {
             let mut s = scenario(json!({
                 "active": "p2",
                 "p1": { "hand": [FILLER], "field": [card_spec(SHEEOPLE, true)], "library": lib(4) },
@@ -340,7 +340,7 @@ mod tests {
             let sheeople = s.card(SHEEOPLE).clone();
             s.play(HIT_JOB, json!({ "targets": pick::instance(&sheeople) }));
 
-            assert_eq!(draws_by(s.events(), P1), 2);
+            assert_eq!(draws_by(s.events(), P1), 3);
         }
     }
 }

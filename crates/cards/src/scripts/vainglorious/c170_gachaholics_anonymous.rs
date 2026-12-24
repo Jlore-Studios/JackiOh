@@ -11,7 +11,6 @@ pub const ID: &str = "vainglorious-170";
 const LUCKY: i32 = 1;
 /// The Radiant face's "Lucky +1 to +4": its most.
 const RADIANT_LUCKY_MOST: i32 = 4;
-/// Its most through #8853.
 pub(crate) const RADIANT_LUCKY_MOST_BEFORE_8853: i32 = 5;
 
 /// Lucky +1, or +1 to `most` on the Radiant face.
@@ -66,7 +65,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant face's Lucky before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: face(None, luck_pool),

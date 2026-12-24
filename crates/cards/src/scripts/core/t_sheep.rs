@@ -1,11 +1,11 @@
-//! T-sheep Sheep Token (SPEC §7). §7's row names the cards that make it.
-//! Static flag tributeValue (§6.3, R101, R360; CLAUDE.md rule 9, R102, #55, #66, #85). Printed stats (§10.4 layer 1; R115); Token tag keeps out of random pools (§5.1, R11).
+//! T-sheep Sheep Token (SPEC §7, R74, R386, R767000, R8853000).
+//! Static flag tributeValue (§6.3, R101, R360, R102, #55, #66, #85). Printed stats (§10.4 layer 1; R115); Token tag keeps out of random pools (§5.1, R11).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-t-sheep";
 
-/// The Radiant worth through #8853, for the versions whose Sheep declares no `worth`.
+/// For the versions whose Sheep declares no `worth`.
 const RADIANT_WORTH_BEFORE_8853: i32 = 3;
 
 fn sheep(worth: i32) -> Script {
@@ -25,7 +25,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Radiant worth before the Radiant pass (#8853).
+/// R767000: before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: sheep(SHEEP_TRIBUTE_VALUE),
