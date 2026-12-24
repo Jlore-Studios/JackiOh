@@ -520,22 +520,6 @@ pub fn run_of(resume: &Resume) -> Option<PlayRun> {
     serde_json::from_value(raw.clone()).ok()
 }
 
-/// R226: whether a paused play still holds this card in the pile it is played from, its choices stamped on it
-/// (§10.5 steps 1 to 3).
-pub(crate) fn waits_to_be_placed(state: &GameState, card: &CardInstance) -> bool {
-    let owed = state.work.iter().map(|item| &item.resume);
-    owed.chain(state.pending.iter().map(|pending| &pending.resume))
-        .filter_map(run_of)
-        .any(|run| {
-            run.instance_id == card.id
-                && run.at <= step_index(PlayStepName::Place)
-                && match run.source {
-                    Some(PlaySource::Graveyard) => in_own_graveyard(state, run.player, card),
-                    None => card.zone == (Zone::Hand { player: run.player }),
-                }
-        })
-}
-
 // Step 1 — validate (§10.5 step 1)
 
 fn hand_card<'a>(state: &'a GameState, player: PlayerId, instance_id: &str) -> Option<&'a CardInstance> {
