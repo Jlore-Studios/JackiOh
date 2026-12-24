@@ -1,7 +1,7 @@
 // Tutorial e2e driver (SPEC §9.10; specs 22 and 23): it never dispatches, but performs the coach's
 // legal actions through the UI, reading the practice view only to await snapshots and find cards (BUILD M8).
 
-import { timeouts, TUTORIAL_PROGRESS_KEY } from "./config.ts";
+import { preferReducedMotion, timeouts, TUTORIAL_PROGRESS_KEY } from "./config.ts";
 import {
   ACTION_ERROR,
   ANIMATING,
@@ -163,24 +163,6 @@ export function writeProgress(win: Window, progress: unknown): void {
   } catch (error) {
     Cypress.log({ name: "tutorial", message: `localStorage unavailable: ${String(error)}` });
   }
-}
-
-/** `prefers-reduced-motion: reduce`: the board draws every view as it arrives (BUILD M5-T4). */
-export function preferReducedMotion(win: Cypress.AUTWindow): void {
-  const real = win.matchMedia.bind(win);
-  win.matchMedia = (query: string): MediaQueryList => {
-    if (query.replace(/\s+/g, "") !== "(prefers-reduced-motion:reduce)") return real(query);
-    return {
-      matches: true,
-      media: query,
-      onchange: null,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-      dispatchEvent: () => false,
-    } as unknown as MediaQueryList;
-  };
 }
 
 export function visitTutorial(path: string, options: TutorialVisit = {}): void {
