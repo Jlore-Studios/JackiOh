@@ -51,6 +51,7 @@ pub mod practice;
 pub mod proficiency;
 pub mod puzzles;
 pub mod puzzles_battles;
+pub mod puzzles_boards;
 pub mod puzzles_daily;
 pub mod puzzles_rush;
 pub mod quests;

@@ -1152,13 +1152,14 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          Audio tab's Mute spectator emotes mutes every match's from its start
   /dev/duos              duos/DevDuosRoute.tsx: a four-seat hotseat Duos game over the WASM Duos
                          bindings, with a seat switcher (development only, as /dev/hotseat)
-  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle
+  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle, /puzzles/leaderboards
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
                          DailyScreen.tsx. PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
-                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. net/puzzles.ts has the calls and their types
+                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards. net/puzzles.ts has
+                         the calls and their types
   /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine
                          (R8355000, development only, as /dev/hotseat)
 net/social.ts            fetch wrappers for every Friends route, typed (Friend, FriendRequest,

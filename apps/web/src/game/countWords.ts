@@ -193,6 +193,17 @@ export function daysWord(days: number): string {
   return days === 1 ? t("{count} day", n) : t("{count} days", n);
 }
 
+/** #8362: the rated games a leaderboard still waits for. */
+export function moreRatedPuzzlesWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("Play {count} more rated puzzle to be listed.", n) : t("Play {count} more rated puzzles to be listed.", n);
+}
+
+export function moreRatedBattlesWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("Play {count} more rated battle to be listed.", n) : t("Play {count} more rated battles to be listed.", n);
+}
+
 export function daysPerMoveWord(days: number): string {
   const n = { count: formatNumber(days) };
   return days === 1 ? t("{count} day per move", n) : t("{count} days per move", n);

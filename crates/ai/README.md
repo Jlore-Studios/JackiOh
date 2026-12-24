@@ -151,9 +151,10 @@ before anything is weighed, and while a known card would be discarded by the opp
 part of a position's signature (its owner, choice and revealed flag, never its minted id), so the
 three choices of one Mind Games are three lines the beam weighs (R3772000). A line
 leaving a countdown waiting (an effect "in N turns" with its public badge, R1181000) is replied to again
-on a copy whose countdowns come due at the seat's next turn start, and the scores are blended at
-`AI_REPLY.countdown_share` per turn the farthest still waits past its owner's next turn start (#1995);
-with none waiting, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
+on copies whose countdowns come due at the seat's next turn start, the soonest first (#1995, R8980000):
+each group of one wait adds what its firing changes, at `AI_REPLY.countdown_share` per turn it still waits
+past its owner's next turn start, and past `AI_REPLY.countdown_groups` groups the later ones count with the
+last, at the farthest wait. With none waiting, or the game over in the reply, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
 it wakes, but the evaluation counts it as the unit it wakes as, `slumber_turn_share` of it per turn left
 on its countdown, or `slumber_waiting_share` with none (R2380000), and a hand card's face uplift (#1143)
 counts at the share of the countdown it would enter with (`landing_share`, R5224003). A Unit standing in the backrow

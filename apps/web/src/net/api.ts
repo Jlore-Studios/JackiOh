@@ -277,6 +277,7 @@ export const keptPaths = {
   cosmeticPacks: "/api/cosmetic-packs",
   decks: "/api/decks",
   leaderboard: "/api/leaderboard",
+  puzzleBoards: "/api/puzzles/leaderboards",
 } as const;
 
 /**
@@ -284,7 +285,7 @@ export const keptPaths = {
  * there. R3206000: an answer younger than `READ_CACHE_FRESH_MS` is the answer, and no read is sent; and
  * one that finished after a write landed is not kept, since it may show what the write has changed.
  */
-async function keptGet<T>(path: string, token: string | null, signal?: AbortSignal): Promise<T> {
+export async function keptGet<T>(path: string, token: string | null, signal?: AbortSignal): Promise<T> {
   const fresh = freshRead<T>(token, path);
   if (fresh !== undefined) return fresh;
   const epoch = writeEpoch();

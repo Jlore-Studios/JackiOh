@@ -4,10 +4,23 @@
 // the account holds); any other time the account's copy is read. Either answer replaces the device's
 // copy, but for a write made here meanwhile, and lists the profile under CARD_PICKS_UPLOADED_KEY: an
 // account's copy is never sent up again, so a pick cleared on another device never comes back from this
-// one's cache. A failed request throws nothing into React, changes nothing here and lists no profile,
-// so the next sign-in tries again.
+// one's cache. A failed request throws nothing into React; a failed load or upload changes nothing here
+// and lists no profile, so the next sign-in tries again.
+//
+// R8985000: a pick made while a sync listens is owed, per profile and in page memory, until the server
+// takes it. It is sent again when the tab wakes and when a sync starts, and lies over every account copy
+// meanwhile. A pick the server refuses (400) is dropped and the account's copy read again.
 
-import { getCardPicks, putCardPick, uploadCardPicks, type CardPicksEntry, type CardPicksResponse, type CardPickPut } from "../net/api.ts";
+import { pageWake } from "../game/net.ts";
+import {
+  ApiRequestError,
+  getCardPicks,
+  putCardPick,
+  uploadCardPicks,
+  type CardPicksEntry,
+  type CardPicksResponse,
+  type CardPickPut,
+} from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
 import { requestQueue, SETTINGS_SYNC_GRACE_MS, useAccountSync } from "../settings/accountSync.ts";
 import { isRecord, isSafeKey } from "../wire/json.ts";
@@ -83,6 +96,38 @@ function withChange(picks: Record<string, unknown>, defId: string, change: CardP
   picks[defId] = next;
 }
 
+type Field = keyof CardPickChange;
+
+/** A card's owed fields, each held as the write that last set it: its identity tells a send whether a newer pick replaced it. */
+type OwedCard = Map<Field, CardPickChange>;
+
+/** R8985000: the picks the account has not taken, by profile and card. Never stored: a reload forgets them. */
+const owedPicks = new Map<string, Map<string, OwedCard>>();
+
+function writesOf(write: CardPickChange): [Field, CardPickChange][] {
+  return (Object.keys(write) as Field[]).map((field) => [field, write]);
+}
+
+/** The writes' fields as one change; a null stays, since it clears the pick. */
+function changeOf(writes: Iterable<[Field, CardPickChange]>): CardPickChange {
+  return Object.fromEntries(Array.from(writes, ([field, write]) => [field, write[field]]));
+}
+
+function owe(profileId: string, defId: string, write: CardPickChange): void {
+  const cards = owedPicks.get(profileId) ?? new Map<string, OwedCard>();
+  owedPicks.set(profileId, cards);
+  cards.set(defId, new Map([...(cards.get(defId) ?? []), ...writesOf(write)]));
+}
+
+/** The server has answered for `sent`: each field stops being owed unless a newer pick has replaced it. */
+function settle(profileId: string, defId: string, sent: [Field, CardPickChange][]): void {
+  const cards = owedPicks.get(profileId);
+  const card = cards?.get(defId);
+  if (card === undefined) return;
+  for (const [field, write] of sent) if (card.get(field) === write) card.delete(field);
+  if (card.size === 0) cards?.delete(defId);
+}
+
 /** R1834000: keeps `profileId`'s per-card picks level between this device and the account of `token()`. */
 export function startCardPicksAccountSync(options: {
   profileId: string;
@@ -91,27 +136,78 @@ export function startCardPicksAccountSync(options: {
 }): CardPicksAccountSync {
   const { profileId, token, api } = options;
   let stopped = false;
-  /** The writes made while the account's copy was on its way, which it must not undo; null once it came. */
-  let early: [string, CardPickChange][] | null = [];
+  /** Whether the first load has ended; until it has, a pick waits for it. */
+  let loaded = false;
+  /** The writes whose own request has yet to run, which a resend leaves to it, lest an older one land after. */
+  const queued = new Set<CardPickChange>();
+  /** One resend at most waits its turn, however many wakes arrive together. */
+  let resending = false;
   /** One request after those before it; a failure is swallowed, so the next still runs. */
   const { enqueue, settled } = requestQueue();
 
-  const send = (defId: string, change: CardPickChange): void => {
-    enqueue(() => api.put(token(), { cardId: defId, ...change }));
+  /** Puts the account's copy in place of the device's, the picks still owed laid over it. */
+  const adopt = (copy: Record<string, unknown>): void => {
+    for (const [defId, card] of owedPicks.get(profileId) ?? []) withChange(copy, defId, changeOf(card));
+    replaceAllCardPicks(copy);
+  };
+
+  /** After a refusal: the account's copy, read again. */
+  const reload = async (): Promise<void> => {
+    if (stopped || token() === "") return;
+    const copy = accountCopy(await api.load(token()));
+    if (!stopped) adopt(copy);
+  };
+
+  /** One `PUT` of `defId`'s `writes`; false when they stay owed. */
+  const put = async (defId: string, writes: [Field, CardPickChange][]): Promise<boolean> => {
+    // A stopped sync sends nothing more, and a signed-out screen's token is empty (R634).
+    if (stopped || token() === "") return false;
+    try {
+      accountCopy(await api.put(token(), { cardId: defId, ...changeOf(writes) }));
+    } catch (cause) {
+      if (!(cause instanceof ApiRequestError) || cause.status !== 400) return false;
+      settle(profileId, defId, writes);
+      await reload();
+      return true;
+    }
+    settle(profileId, defId, writes);
+    return true;
+  };
+
+  const send = (defId: string, write: CardPickChange): void => {
+    queued.add(write);
+    enqueue(async () => {
+      queued.delete(write);
+      await put(defId, writesOf(write));
+    });
+  };
+
+  /** Sends what is owed, one `PUT` a card, stopping at the first that stays owed: the rest would fail alike. */
+  const resend = (): void => {
+    if (resending) return;
+    resending = true;
+    enqueue(async () => {
+      resending = false;
+      for (const [defId, card] of owedPicks.get(profileId) ?? []) {
+        const writes = [...card].filter(([, write]) => !queued.has(write));
+        if (writes.length > 0 && !(await put(defId, writes))) return;
+      }
+    });
   };
 
   const unsubscribe = subscribeCardPickWrites((defId, change) => {
     if (stopped) return;
-    if (early === null) send(defId, change);
-    else early.push([defId, change]);
+    owe(profileId, defId, change);
+    if (loaded) send(defId, change);
   });
+  const unwake = pageWake(resend);
 
   enqueue(async () => {
-    let copy: Record<string, unknown> | null = null;
     try {
       const device = readAllCardPicks();
       // Once any profile's copy has replaced the store, what it holds is an account's, not the device's own.
       const upload = Object.keys(device).length > 0 && uploadedProfiles().length === 0;
+      let copy: Record<string, unknown>;
       if (upload) {
         const cards = Object.entries(device).map(([cardId, picks]: [string, StoredCardPicks]): CardPicksEntry => ({ cardId, ...picks }));
         copy = accountCopy(await api.upload(token(), cards));
@@ -119,16 +215,10 @@ export function startCardPicksAccountSync(options: {
         copy = accountCopy(await api.load(token()));
       }
       if (!uploadedProfiles().includes(profileId)) markUploaded(profileId);
+      if (!stopped) adopt(copy);
     } finally {
-      const owed = early ?? [];
-      early = null;
-      if (!stopped) {
-        if (copy !== null) {
-          for (const [defId, change] of owed) withChange(copy, defId, change);
-          replaceAllCardPicks(copy);
-        }
-        for (const [defId, change] of owed) send(defId, change);
-      }
+      loaded = true;
+      resend();
     }
   });
 
@@ -136,6 +226,7 @@ export function startCardPicksAccountSync(options: {
     stop: () => {
       stopped = true;
       unsubscribe();
+      unwake();
     },
     settled,
   };
@@ -200,4 +291,5 @@ export function resetCardPicksSyncForTests(): void {
   if (shared?.stopTimer !== null && shared?.stopTimer !== undefined) clearTimeout(shared.stopTimer);
   shared?.sync.stop();
   shared = null;
+  owedPicks.clear();
 }
