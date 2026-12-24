@@ -38357,6 +38357,13 @@
     "9099": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T12:05:42Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "none of the five lines hold: one client component (SharedTab), its tests and a ruling note, with no engine, AI, cross-crate or migration change and 5 files in all"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
