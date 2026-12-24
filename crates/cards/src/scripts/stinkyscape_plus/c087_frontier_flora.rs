@@ -10,7 +10,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-087";
 
@@ -44,6 +44,7 @@ fn flora() -> Script {
                 },
             }]
         })),
+        preview: Some(first_time_preview("The first time a Starship is launched")),
         ..Script::default()
     }
 }

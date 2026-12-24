@@ -126,6 +126,85 @@ const REMEMBERED: [&str; 65] = [
     "stinkyscapeplusplus-040",
     "vainglorious-198",
 ];
+/// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
+const LIVE_COUNTS: [&str; 72] = [
+    "classic-049",
+    "classicplus-026",
+    "core-064",
+    "core-076",
+    "felinorsvshumans-035",
+    "felinorsvshumans-054",
+    "felinorsvshumans-068",
+    "felinorsvshumans-076",
+    "felinorsvshumans-104",
+    "felinorsvshumans-118",
+    "felinorsvshumans-134",
+    "felinorsvshumans-145",
+    "felinorsvshumans-158",
+    "felinorsvshumans-160",
+    "felinorsvshumans-167",
+    "felinorsvshumans-192",
+    "infiniteassault-011",
+    "infiniteassault-015",
+    "infiniteassault-016",
+    "infiniteassault-039",
+    "infiniteassault-061",
+    "infiniteassault-062",
+    "infiniteassault-071",
+    "infiniteassault-079",
+    "infiniteassault-081",
+    "infiniteassault-088",
+    "infiniteassault-095",
+    "infiniteassault-108",
+    "infiniteassault-112",
+    "infiniteassault-140",
+    "infiniteassault-152",
+    "infiniteassault-176",
+    "infiniteassault-207",
+    "infiniteassault-208",
+    "infiniteassault-223",
+    "meditative-005",
+    "meditative-011",
+    "meditative-073",
+    "puzzlebox-015",
+    "stinkyscape-016",
+    "stinkyscape-026",
+    "stinkyscape-046",
+    "stinkyscape-133",
+    "stinkyscape-137-2",
+    "stinkyscape-137-3",
+    "stinkyscapeplus-027",
+    "stinkyscapeplus-030",
+    "stinkyscapeplus-043",
+    "stinkyscapeplus-075",
+    "stinkyscapeplus-086",
+    "stinkyscapeplus-087",
+    "stinkyscapeplus-088",
+    "stinkyscapeplus-092",
+    "stinkyscapeplus-101",
+    "stinkyscapeplus-161",
+    "stinkyscapeplus-t-ai-05",
+    "stinkyscapeplusplus-010",
+    "vainglorious-028",
+    "vainglorious-042",
+    "vainglorious-045",
+    "vainglorious-046",
+    "vainglorious-047",
+    "vainglorious-048",
+    "vainglorious-051",
+    "vainglorious-113",
+    "vainglorious-117",
+    "vainglorious-123",
+    "vainglorious-177",
+    "vainglorious-178",
+    "vainglorious-185",
+    "vainglorious-191",
+    "vainglorious-195",
+];
+/// R8855000: of `LIVE_COUNTS`, those whose Radiant face has nothing to count.
+const LIVE_ON_BASE_ONLY: [&str; 4] =
+    ["felinorsvshumans-054", "felinorsvshumans-068", "stinkyscape-016", "stinkyscapeplus-043"];
+
 /// R2476000: of `REMEMBERED`, the card whose base face alone previews and the one whose Radiant alone does.
 const BASE_FACE_ONLY: &str = "classicplus-034";
 const RADIANT_FACE_ONLY: &str = "classic-004";
@@ -298,6 +377,7 @@ mod r280_the_core_cards_that_declare_preview {
             .chain(MEDITATIVE_PREVIEWED.iter())
             .chain(AUDITS.iter())
             .chain(REMEMBERED.iter())
+            .chain(LIVE_COUNTS.iter())
             .chain(STINKYSCAPE_PLUS_R280.iter())
             .chain(FELINORS_VS_HUMANS_R280.iter())
             .map(|id| (*id).to_string())
@@ -313,7 +393,8 @@ mod r280_the_core_cards_that_declare_preview {
                 assert!(card.base.preview.is_some(), "{id} base");
             }
             // R2476000: Memory Leak's Radiant face chose no mode.
-            assert_eq!(card.radiant.preview.is_some(), id != BASE_FACE_ONLY, "{id} radiant");
+            let base_only = id == BASE_FACE_ONLY || LIVE_ON_BASE_ONLY.contains(&id.as_str());
+            assert_eq!(card.radiant.preview.is_some(), !base_only, "{id} radiant");
         }
     }
 

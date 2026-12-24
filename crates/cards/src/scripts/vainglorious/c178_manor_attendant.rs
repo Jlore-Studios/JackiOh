@@ -5,6 +5,7 @@
 //! price lasts, R766).
 
 use jackioh_engine::prelude::*;
+
 use jackioh_engine::query::zone_cards;
 use jackioh_engine::zones::OffFieldZone;
 
@@ -38,8 +39,7 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
 
 /// R7782002: each Malene its controller holds in hand or deck costs less, for good.
 fn death(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    let gained = ctx.self_.as_ref().is_some_and(|me| me.memory.get(DEATH_KEY) == Some(&Value::Bool(true)));
-    if !gained {
+    if !ctx.self_.as_ref().is_some_and(|me| crate::live_counts::remembers_true(me, DEATH_KEY)) {
         return vec![];
     }
     let (hand, library) = (
@@ -65,6 +65,7 @@ fn face(radiant: bool) -> Script {
         death: Some(hook(move |ctx| death(ctx, radiant))),
         // R8394000: the Death only on the Disciple branch.
         death_when: Some(read_hook(|args| args.self_.memory.get(DEATH_KEY) == Some(&Value::Bool(true)))),
+        preview: Some(crate::live_counts::gained("gain", DEATH_KEY)),
         ..Script::default()
     }
 }

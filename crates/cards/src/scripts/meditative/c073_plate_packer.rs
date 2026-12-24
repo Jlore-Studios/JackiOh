@@ -3,6 +3,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::in_hand;
+
 pub const ID: &str = "meditative-073";
 
 pub fn script() -> CardScripts {
@@ -13,9 +15,10 @@ pub fn script() -> CardScripts {
         }
         vec![buff(json_as(json!({ "target": { "of": "self" }, "attack": gain, "health": gain })))]
     });
+    let preview = Some(in_hand(|ctx| [count_preview("for each Armor on the field", armor_on_field(ctx.state))]));
     CardScripts {
-        base: Script { cry: Some(cry.clone()), ..Script::default() },
-        radiant: Script { cry: Some(cry), ..Script::default() },
+        base: Script { cry: Some(cry.clone()), preview: preview.clone(), ..Script::default() },
+        radiant: Script { cry: Some(cry), preview, ..Script::default() },
     }
 }
 

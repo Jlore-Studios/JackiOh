@@ -9,7 +9,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-086";
 
@@ -90,6 +90,7 @@ fn first_time_the_opponent_plays_a_unit() -> TriggerDef {
 pub fn script() -> CardScripts {
     let base = Script {
         triggers: vec![first_time_the_opponent_plays_a_unit()],
+        preview: Some(first_time_preview("The first time your opponent plays a Unit")),
         ..Script::default()
     };
     // One script: the face's points are `BASE_POINTS` or its declared `unit`.

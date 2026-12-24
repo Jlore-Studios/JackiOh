@@ -10,7 +10,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-101";
 
@@ -43,10 +43,12 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
             triggers: vec![first_time_it_destroys_a_unit("buff")],
+            preview: Some(first_time_preview("The first time this destroys a Unit")),
             ..Script::default()
         },
         radiant: Script {
             triggers: vec![first_time_it_destroys_a_unit("buff2")],
+            preview: Some(first_time_preview("The first time this destroys a Unit")),
             ..Script::default()
         },
     }

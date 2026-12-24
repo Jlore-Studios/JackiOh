@@ -53,6 +53,7 @@ Before this issue none of these said its state anywhere. Both faces show it unle
 | IA #208 Emergence | Your Units, of the number it asks | Holder, face-down | After "or more Units" |
 | S #16 Rod of Ages | Its keywords, of the number that makes it Radiant (base) | Both | After "make this Radiant" |
 | VG #185 Armory | Your Armories, of the number it asks | Both | After "or more" |
+| VG #177 Malene | Which effect her Death runs, once Wicked Escapade's pick gave her one | Both | After "to gain as a Death" |
 | VG #113 Pound Packer | The Shawarmas it has eaten, of 3 | Both | After "eats its next Shawarma" |
 | VG #123 Commander of the Guard | Whether it gained its line | Both | After "this attacks her attacker too" |
 | VG #178 Manor Attendant | Whether it gained its Death | Both | After "gain" |
@@ -283,12 +284,16 @@ Each keeps something for a moment, or something its holder reads elsewhere.
 | IA #86 Replica Hatchery, FvH #161 Plagiarized: Replica Hatchery, IA #94 Batch Monarch, IA #194 Compute Shard, FvH #121 Plagiarized: Compute Shard | The card or number it would pick | Already printed on a card the holder can see. |
 | S #37 Kwzka, S #87 Siva 1, S #18.3 CASPER | The Units it Allured | Each wears Allure. |
 | IA #198 Growth Spurt | The growth waiting on its Unit | It belongs to no card on the field; the Unit's stats show each step as it comes. A line of its own would need new state on the Unit, which would change the hash of games in progress. |
+| VG #54 Viola | The Spell Damage its Melodious Tune has gained, its last Notes and how long it is Immune | The Spell Damage is a keyword on it, the Notes are listed in its details, and it wears Immune. |
+| VG #190 Deal with the Devil, S #147.2 Wardrum Blob | How far off the Blob is | "Something is off with it" is a surprise its text keeps from both players. |
+| S+ #55 Thorium Reactor | The card it asked you to discard | It holds it for one resolution. |
+| VG #81.3 Mimicked Shadowreaper | That its Activate is ready again | The Activate button shows it. |
 | VG #126 Entrench | The zones it Locked, and its Tribute to come | The zones show their Locks, and its Activate shows as used. |
 | VG #124 Songbird | The Note your next Viola starts with | The badge says a Note waits; its words are stored in the game, so naming the Note would change the hash of games in progress. The log names the Note. |
 | VG #69 Yates | The attacks its Flail has used | The attack glow says whether it can attack, and each hit shows its number. |
 | VG #10 Lifespring, VG #11 Fountain of Renewal | Which of your Units took no damage since your last turn | The damage is each Unit's own and shows on it; a badge on every Unit still untouched would crowd the board to say nothing happened. |
 | S+ #6.2 Stinky Cheese | What it gains as Temporary ends | The keywords and stats themselves show it. |
-| S+ #120 Crawler | Nothing | What it remembered belongs to an earlier version of the card. |
+| S+ #120 Crawler, S+ #121 Toxopid | Nothing | What it remembered belongs to an earlier version of the card. |
 | S+ #104 Tireless Cultivation | That it returns to hand this turn | It always does, as its text says. |
 | S+ #89 Animosity, M+ #17 Dogpile | Something kept only in a deck | Nobody may read a deck. |
 | VG #155 Common Trace, VG #156 Rare Trace, VG #157 Epic Trace, VG #158 Legendary Trace, VG #159 Mythic Trace | The text a transformed card keeps | The card prints it. |

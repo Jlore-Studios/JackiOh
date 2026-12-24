@@ -12,6 +12,7 @@ fn sunrise() -> Script {
             let count = (hand_cap_of(&*ctx.state, ctx.controller) - zone_count(&*ctx.state, ctx.controller, OffFieldZone::Hand)).max(0);
             vec![buff(json_as(json!({ "target": { "of": "self" }, "health": count * param(&*ctx, "gain") })))]
         })),
+        preview: Some(crate::live_counts::hand_spaces("for each empty space in your hand")),
         ..Script::default()
     }
 }

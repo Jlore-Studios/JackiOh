@@ -6,7 +6,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-075";
 
@@ -31,6 +31,7 @@ fn explorer(radiant: bool) -> Script {
                 _ => vec![],
             },
         )],
+        preview: Some(first_time_preview("The first time you launch a Starship")),
         ..Script::default()
     }
 }

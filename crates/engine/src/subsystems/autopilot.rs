@@ -87,6 +87,16 @@ pub fn engage_aura(sink: &mut EngineSink<'_>, player: PlayerId) {
     sink.events.push(GameEvent::AutopilotEngaged { player, turn });
 }
 
+/// R1844000: the actions an aura of `limit` has taken this turn; one that takes no more has taken them all.
+pub fn aura_actions_taken(state: &GameState, player: PlayerId, limit: i32) -> i32 {
+    if state.active != player {
+        return 0;
+    }
+    let status = state.players[player].autopilot;
+    let taken = status.and_then(|status| status.aura_actions);
+    taken.map_or(limit, |taken| taken.min(limit))
+}
+
 /// R1844000: drops a spent or aura-less status, nothing open; Cognitive Offloading's stays.
 pub fn release_spent_aura(state: &mut GameState) {
     let player = state.active;

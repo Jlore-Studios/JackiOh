@@ -7,6 +7,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{of_goal, on_field};
+
 pub const ID: &str = "classic-049";
 
 const PLAYERS_LIMIT: i32 = 1;
@@ -25,14 +27,25 @@ fn radiant_limit(args: HookArgs<'_>) -> Vec<DrawLimit> {
     }]
 }
 
+/// R8855000: the draws of the player it limits: whoever's turn it is, on the base face.
+fn drawn(radiant: bool) -> PreviewHook {
+    on_field(move |ctx| {
+        let player = if radiant { ctx.controller.opponent() } else { ctx.state.active };
+        let limit = if radiant { param(ctx, "limit") } else { PLAYERS_LIMIT };
+        [of_goal("each turn", draws_this_turn(ctx.state, player), limit)]
+    })
+}
+
 pub fn script() -> CardScripts {
     let base = Script {
         draw_limit: Some(read_hook(base_limit)),
+        preview: Some(drawn(false)),
         ..Script::default()
     };
 
     let radiant = Script {
         draw_limit: Some(read_hook(radiant_limit)),
+        preview: Some(drawn(true)),
         ..Script::default()
     };
 

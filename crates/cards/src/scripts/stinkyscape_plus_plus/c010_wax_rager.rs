@@ -3,6 +3,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{on_field, once, remembers_this_turn};
+
 pub const ID: &str = "stinkyscapeplusplus-010";
 
 /// The memory key a Wax Rager's Death sets on the one it summons, holding the turn.
@@ -10,6 +12,12 @@ const CHAIN_MARK: &str = "waxRagerChain";
 
 fn chained(state: &GameState, this: &CardInstance) -> bool {
     this.memory.get(CHAIN_MARK).and_then(Value::as_i64) == Some(i64::from(state.turn))
+}
+
+/// R8855000: spent on a Wax Rager a Death made this turn, whose own Death makes none.
+fn chain(radiant: bool) -> PreviewHook {
+    let label = if radiant { "Summon a Radiant Wax Rager" } else { "Summon a Wax Rager" };
+    on_field(move |ctx| [once(label, remembers_this_turn(ctx, CHAIN_MARK))])
 }
 
 fn wax_rager(radiant: bool) -> Script {
@@ -29,6 +37,7 @@ fn wax_rager(radiant: bool) -> Script {
                 "memory": { CHAIN_MARK: turn },
             })))]
         })),
+        preview: Some(chain(radiant)),
         ..Script::default()
     }
 }

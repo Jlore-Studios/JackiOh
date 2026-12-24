@@ -26,6 +26,7 @@ fn draft(extra: i32) -> Script {
                 draw(json_as(json!({ "count": held + param_or(view, "extra", extra) }))),
             ]
         })),
+        preview: Some(crate::live_counts::hand_discarded("Draw that many cards")),
         ..Script::default()
     }
 }

@@ -1373,6 +1373,7 @@ fn combine_objects(records: &[Script]) -> Script {
         },
         // R1487000, R767000: when any ingredient's did.
         live_face_down: records.iter().any(|s| s.live_face_down),
+        preview_private: records.iter().any(|s| s.preview_private),
         // R1850002, R1850005: every exile aura; the first keyword count.
         exile_auras: concat(records.iter().map(|s| s.exile_auras.clone())),
         radiant_at_keywords: records.iter().find_map(|s| s.radiant_at_keywords),

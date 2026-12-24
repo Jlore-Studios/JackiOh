@@ -16,6 +16,7 @@ fn gifted(threshold: i32) -> Script {
             gifted_program: Some(threshold),
             ..StaticFlags::default()
         }),
+        preview: Some(crate::live_counts::cheap_play(threshold)),
         ..Script::default()
     }
 }

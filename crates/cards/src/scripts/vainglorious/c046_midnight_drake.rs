@@ -12,6 +12,7 @@ fn midnight() -> Script {
             let count = zone_count(&*ctx.state, ctx.controller, OffFieldZone::Hand);
             vec![buff(json_as(json!({ "target": { "of": "self" }, "attack": count * param(&*ctx, "gain") })))]
         })),
+        preview: Some(crate::live_counts::hand_count("for each card in your hand")),
         ..Script::default()
     }
 }

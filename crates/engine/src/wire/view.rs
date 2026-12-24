@@ -906,6 +906,10 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub copies: Option<CopiedTextView>,
+    /// R8855001: what its controller's Spell Damage adds to its marked numbers, absent at 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spell_damage: Option<i32>,
     // ---- the public backrow card ----
     /// Always `false` here (the discriminant).
     #[cfg_attr(feature = "ts", ts(type = "false"))]

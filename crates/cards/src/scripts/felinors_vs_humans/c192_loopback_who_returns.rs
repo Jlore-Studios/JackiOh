@@ -20,6 +20,11 @@ fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::Summoned { instance_id, .. } if *instance_id == me.id)
 }
 
+/// R7760000's key for the `n`th return of one Loopback.
+fn return_key(id: &str, n: i32) -> String {
+    format!("{ID}:{id}:{n}")
+}
+
 fn loopback() -> Script {
     Script {
         triggers: vec![TriggerDef::new(
@@ -36,16 +41,10 @@ fn loopback() -> Script {
                 if !returned_by_reborn(&me) {
                     return vec![];
                 }
-                let Some(n) = (1..=RETURNS).find(|n| {
-                    !once_a_game_used(
-                        &*ctx.state,
-                        ctx.controller,
-                        &format!("{ID}:{}:{n}", me.id),
-                    )
-                }) else {
+                let mut keys = (1..=RETURNS).map(|n| return_key(&me.id, n));
+                let Some(key) = keys.find(|key| !once_a_game_used(ctx.state, ctx.controller, key)) else {
                     return vec![];
                 };
-                let key = format!("{ID}:{}:{n}", me.id);
                 let gain = param(&*ctx, "buff");
                 vec![
                     mark_once_a_game(json_as(json!({ "key": key }))),
@@ -62,6 +61,7 @@ fn loopback() -> Script {
             },
         )
         .with_when(|ctx, event| arrived(ctx, event))],
+        preview: Some(crate::live_counts::returns_used(RETURNS, return_key)),
         ..Script::default()
     }
 }

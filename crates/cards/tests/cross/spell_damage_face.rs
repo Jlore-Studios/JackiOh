@@ -133,3 +133,59 @@ fn r8393000_shown_equals_dealt_split_hit() {
     assert_eq!(hits.len(), 3, "its three missiles each land");
     assert!(hits.iter().all(|hit| *hit == 1 + raise), "each hit is the shown {}: {hits:?}", 1 + raise);
 }
+
+/// R8855001: what each seat's view raises on p1's backrow card in `lane`.
+fn raised_on_field(s: &Scenario, lane: i32) -> [Option<i32>; 2] {
+    let id = s.backrow(P1, lane).expect("it stands").id;
+    let find = |side: &[jackioh_engine::wire::BackrowView]| {
+        side.iter().find_map(|card| match card {
+            jackioh_engine::wire::BackrowView::Public(card) if card.instance_id == id => card.spell_damage,
+            _ => None,
+        })
+    };
+    [find(&s.view(P1).you.backrow), find(&s.view(P2).opponent.backrow)]
+}
+
+#[test]
+fn r8855001_a_card_improved_by_spell_damage_is_raised_on_the_field_as_it_acts() {
+    jackioh_cards::register_all();
+    const CRYSTAL_BIT: &str = "vainglorious-053";
+    const FROSTBURN: &str = "vainglorious-059";
+    for radiant in [false, true] {
+        let mut s = scenario(json!({
+            "p1": {
+                "backrow": [{ "def": CRYSTAL_BIT, "radiant": radiant }, FROSTBURN, INTROSPECTION],
+                "field": [FELINOR],
+                "hand": [CRYSTAL_BIT, FILLER],
+                "library": [FILLER, FILLER, FILLER],
+            },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
+        }));
+        let raise = jackioh_engine::damage::spell_damage_of(s.state(), P1);
+        assert!(raise >= 3, "both crystals' and the Felinor's");
+        assert_eq!(raised_on_field(&s, 1), [Some(raise); 2], "both seats read it");
+        assert_eq!(raised_on_field(&s, 2), [Some(raise); 2]);
+        assert_eq!(raised_on_field(&s, 3), [None; 2], "it is not improved by Spell Damage");
+        assert_eq!(shown(&s, CRYSTAL_BIT), [None], "it stays as printed in hand");
+
+        const PRINTED: i32 = 1;
+        let before = s.state().players[P2].hero.health;
+        let crystal = s.backrow(P1, 1).expect("it stands");
+        s.activate(&crystal, json!({ "targets": [{ "pick": "hero", "player": P2 }] }));
+        assert_eq!(before - s.state().players[P2].hero.health, PRINTED + raise, "it deals what it shows");
+    }
+}
+
+#[test]
+fn r8855001_a_face_down_one_tells_its_controller_alone() {
+    jackioh_cards::register_all();
+    let s = scenario(json!({
+        "p1": {
+            "backrow": [{ "def": "vainglorious-053", "faceUp": false }],
+            "field": [FELINOR],
+            "library": [FILLER, FILLER],
+        },
+        "p2": { "library": [FILLER, FILLER] },
+    }));
+    assert!(raised_on_field(&s, 1)[1].is_none(), "a card back says nothing");
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Patch: cards keep and show their state, with live numbers and counts in their text",
+  "sources": "#8855",
+  "notes": "Display only (R8855000, R8855001): 72 cards that count the board, a hand or a turn, or spend a once-a-stay or once-a-turn offer, get R280's preview; Shawarma Law and Diamond Hands keep their counts as badges on Units (R2321000); and the seven crystals Improved by Spell Damage show their numbers raised. No card's own effects change and no state is added; classify reads the new views as playing differently, so the changed cards are claimed under plays. docs/card-state-audit.md lists every card that keeps something and where it shows.",
+  "player": {
+    "title": "Cards show what they are counting",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Cards with a first-time or once-a-turn effect, like Gargantuar, Gifted Program and Tension Bow, now show whether it's spent: 0/1 or 1/1.",
+      "Cards that count toward a goal, like Armory, Rod of Ages and Pound Packer, now show the count and the goal, such as 2/3.",
+      "Cards whose number comes from your hand, your mana or the board, like the Drakes, Tommy Tempo and Aftershock, now show that number in braces.",
+      "Plagiarized: Rate Limiter, Anti-Greed Machine and Black Hands now show how much of this turn's count is used.",
+      "Shawarma Law and Diamond Hands now put a badge on each Unit: the Shawarmas it has eaten, or its one save once spent.",
+      "Crystal Bit, Shatterglass, Eclipse Prism, Heavy Prism, Frostburn, Broken Myth and Clockwork now show their numbers with your Spell Damage added."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": []
+}

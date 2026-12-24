@@ -7,7 +7,7 @@
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-t-ai-05";
 
@@ -27,6 +27,7 @@ fn face(gain: i32) -> Script {
                 })))],
             )
         })),
+        preview: Some(first_time_preview("The first time your turn starts")),
         ..Script::default()
     }
 }

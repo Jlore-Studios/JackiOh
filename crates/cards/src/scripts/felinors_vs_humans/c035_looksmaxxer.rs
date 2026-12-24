@@ -6,6 +6,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{highest, in_hand};
+
 pub const ID: &str = "felinorsvshumans-035";
 
 const RADIANT_BUFFS: i32 = 2;
@@ -35,6 +37,7 @@ fn looksmaxxer(buffs: i32) -> Script {
             }
             effects
         })),
+        preview: Some(in_hand(|ctx| highest(ctx, &PLAYER_IDS, true))),
         ..Script::default()
     }
 }

@@ -216,11 +216,6 @@ fn permanents_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
 /// player's plays (`costsPaid`), not the Field Spell's history, own side only (§8 Conventions), never its own
 /// (step 3 precedes step 4, R119).
 pub fn gifted_makes_radiant(state: &GameState, player: PlayerId, cost_paid: i32) -> bool {
-    let earlier: &[i32] = state.players[player]
-        .turn_log
-        .costs_paid
-        .as_deref()
-        .unwrap_or(&[]);
     permanents_of(state, player).into_iter().any(|held| {
         let Some(printed) = crate::scripts::script_of(state, held).flags().gifted_program else {
             return false;
@@ -230,8 +225,14 @@ pub fn gifted_makes_radiant(state: &GameState, player: PlayerId, cost_paid: i32)
         if cost_paid > threshold {
             return false;
         }
-        !earlier.iter().any(|paid| *paid <= threshold)
+        !paid_at_most(state, player, threshold)
     })
+}
+
+/// #64: whether `player` has paid `limit` or less for a play this turn.
+pub fn paid_at_most(state: &GameState, player: PlayerId, limit: i32) -> bool {
+    let earlier = state.players[player].turn_log.costs_paid.as_deref();
+    earlier.unwrap_or(&[]).iter().any(|paid| *paid <= limit)
 }
 
 /// R214: the face the choices answer: §10.5 step 3 may make it Radiant (#64) after step 1 reads them, and

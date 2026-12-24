@@ -6,6 +6,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::in_hand;
+
 pub const ID: &str = "stinkyscape-137-3";
 
 fn air_doctrine() -> Script {
@@ -20,6 +22,10 @@ fn air_doctrine() -> Script {
                 effects.push(damage_split(json_as(json!({ "amount": amount }))));
             }
             effects
+        })),
+        preview: Some(in_hand(|ctx| {
+            let ship = launched_starship_of(ctx.state, ctx.controller);
+            [count_preview("your Starship's Attack", ship.map_or(0, |ship| unit_view(ctx.state, ship).attack))]
         })),
         ..Script::default()
     }

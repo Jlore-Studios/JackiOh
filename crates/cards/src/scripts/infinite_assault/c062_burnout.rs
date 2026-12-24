@@ -35,6 +35,7 @@ fn burnout(multiplier: i32) -> Script {
             })
             .with_when(|ctx, event| opponents_float(ctx, event) > 0),
         ],
+        preview: Some(crate::live_counts::opponents_mana()),
         ..Script::default()
     }
 }

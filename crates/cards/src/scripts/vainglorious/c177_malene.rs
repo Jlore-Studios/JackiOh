@@ -9,6 +9,8 @@
 use indexmap::IndexMap;
 use jackioh_engine::effects::{HitHandUnitArgs, chosen_options, choose_mode, hit_hand_unit, remember};
 use jackioh_engine::prelude::*;
+
+use crate::live_counts::{on_field, worded};
 use jackioh_engine::query::zone_cards;
 use jackioh_engine::zones::OffFieldZone;
 
@@ -26,6 +28,9 @@ const AMNESTY_STATS: i32 = 4;
 const ESCAPADE_STEP: &str = "escapade";
 /// Memory: the option her Death runs.
 const ESCAPADE_KEY: &str = "escapadeDeath";
+/// What Wicked Escapade Discovers, by id and name.
+const ESCAPADE_PICKS: [(&str, &str); 3] =
+    [(RIBBONS, "Light Ribbons"), (TENDRILS, "Shadow Tendrils"), (AMNESTY, "Royal Amnesty")];
 
 fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
@@ -78,13 +83,9 @@ fn option_effects(ctx: &mut EffectContext<'_>, option: &str) -> Vec<Effect> {
         ESCAPADE => vec![
             grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Reborn" } }))),
             choose_mode(ChooseModeArgs {
-                options: [RIBBONS, TENDRILS, AMNESTY].map(str::to_string).to_vec(),
+                options: ESCAPADE_PICKS.map(|(option, _)| option.to_string()).to_vec(),
                 step: ESCAPADE_STEP.to_string(),
-                labels: Some(IndexMap::from([
-                    (RIBBONS.to_string(), "Light Ribbons".to_string()),
-                    (TENDRILS.to_string(), "Shadow Tendrils".to_string()),
-                    (AMNESTY.to_string(), "Royal Amnesty".to_string()),
-                ])),
+                labels: Some(ESCAPADE_PICKS.map(|(option, name)| (option.to_string(), name.to_string())).into()),
                 ..ChooseModeArgs::default()
             }),
         ],
@@ -117,6 +118,15 @@ fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
+/// R8855000: the option her Death runs, by name; Royal Amnesty runs nothing there.
+fn promised() -> PreviewHook {
+    on_field(|ctx| {
+        let kept = ctx.self_.memory.get(ESCAPADE_KEY).and_then(Value::as_str);
+        let named = kept.and_then(|kept| ESCAPADE_PICKS.iter().find(|(option, _)| *option == kept));
+        named.map(|(_, name)| worded("to gain as a Death", 1, name.to_string()))
+    })
+}
+
 fn face() -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
@@ -132,6 +142,7 @@ fn face() -> Script {
                 None => vec![],
             }),
         )]),
+        preview: Some(promised()),
         ..Script::default()
     }
 }

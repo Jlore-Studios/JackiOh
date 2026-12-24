@@ -5,6 +5,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::in_hand;
+
 pub const ID: &str = "stinkyscape-137-2";
 
 fn sea_doctrine() -> Script {
@@ -22,6 +24,10 @@ fn sea_doctrine() -> Script {
                 }))));
             }
             effects
+        })),
+        preview: Some(in_hand(|ctx| {
+            let ship = launched_starship_of(ctx.state, ctx.controller);
+            [count_preview("your Starship's Health", ship.map_or(0, |ship| unit_view(ctx.state, ship).health))]
         })),
         ..Script::default()
     }

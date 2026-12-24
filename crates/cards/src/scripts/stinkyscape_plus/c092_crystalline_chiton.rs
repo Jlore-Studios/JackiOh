@@ -6,7 +6,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-092";
 
@@ -37,6 +37,7 @@ fn first_time_it_survives_damage() -> TriggerDef {
 pub fn script() -> CardScripts {
     let base = Script {
         triggers: vec![first_time_it_survives_damage()],
+        preview: Some(first_time_preview("The first time this survives damage")),
         ..Script::default()
     };
     // One script: the face's Jade is its declared `jade`.

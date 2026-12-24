@@ -7,6 +7,8 @@
 use jackioh_engine::effects::{discard_random, end_turn};
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{of_goal, on_field};
+
 pub const ID: &str = "infiniteassault-140";
 
 const NTH_PLAY: i32 = 3;
@@ -34,6 +36,10 @@ fn kill_switch(radiant: bool) -> Script {
                 _ => false,
             }),
         ],
+        preview: Some(on_field(|ctx| {
+            let plays = cards_played_this_turn(ctx.state, ctx.controller.opponent());
+            [of_goal("in a turn", plays, NTH_PLAY)]
+        })),
         ..Script::default()
     }
 }

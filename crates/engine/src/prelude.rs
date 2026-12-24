@@ -54,6 +54,11 @@ pub use crate::plague::*;
 pub use crate::play_rules::{PlayReplacement, pit_first_two_units, second_unit_play, units_played_this_turn};
 pub use crate::preview::{NOTHING_REMEMBERED, card_preview, count_preview};
 pub use crate::prompts::*;
+// R8855000: the counts a card's text goes by, for its `preview`.
+pub use crate::card_on_card::keyword_kinds;
+pub use crate::countering::countered_this_turn;
+pub use crate::draw::draws_this_turn;
+pub use crate::play_choices::paid_at_most;
 pub use crate::query::*;
 pub use crate::recursion_log::{
     DeathRecord, FaceUpPlay, RecursionLog, deaths_since_last_turn, deaths_this_game, deaths_this_turn,

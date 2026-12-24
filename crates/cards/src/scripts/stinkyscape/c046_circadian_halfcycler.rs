@@ -40,6 +40,7 @@ fn face(radiant: bool, rolls: bool) -> Script {
                 .map(|_| summon(json_as(json!({ "defId": INTERCEPTOR, "radiant": radiant }))))
                 .collect()
         })),
+        preview: Some(crate::live_counts::ai_actions(PILOTED_ACTIONS)),
         ..Script::default()
     }
 }

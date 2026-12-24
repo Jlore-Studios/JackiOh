@@ -8,6 +8,8 @@ use jackioh_engine::damage::spell_damage_of;
 use jackioh_engine::effects::{DamageSplitArgs, damage_split};
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::anywhere;
+
 pub const ID: &str = "vainglorious-117";
 
 const USES: i32 = 1;
@@ -47,6 +49,10 @@ fn aftershock() -> Script {
     Script {
         ally_attack: Some(surge()),
         activations: vec![quake],
+        preview: Some(anywhere(|ctx| {
+            let raise = spell_damage_of(ctx.state, ctx.controller).max(0);
+            [count_preview("per Spell Damage you have", raise)]
+        })),
         ..Script::default()
     }
 }

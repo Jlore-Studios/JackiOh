@@ -36,6 +36,7 @@ fn field_of_dreams(radiant: bool, extra: i32) -> Script {
             effects.push(exile(json_as(json!({ "target": { "of": "self" } }))));
             effects
         })),
+        preview: Some(crate::live_counts::hand_count("as it holds")),
         ..Script::default()
     }
 }

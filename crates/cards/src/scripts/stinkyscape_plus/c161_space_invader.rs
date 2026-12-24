@@ -7,7 +7,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-161";
 
@@ -19,6 +19,7 @@ pub fn script() -> CardScripts {
                 vec![summon_copy(json_as(json!({ "of": { "of": "self" } })))],
             )
         })),
+        preview: Some(first_time_preview("The first time your turn starts")),
         ..Script::default()
     };
     // Same script: Starship Piece on the Radiant face is catalog data.

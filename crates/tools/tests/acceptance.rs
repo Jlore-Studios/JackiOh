@@ -95,6 +95,8 @@
 //!  - Chrome pin (#8652, follow-up to #8639): each `e2e/cypress.config.ts` pin comment names every
 //!    `BROKEN_CHROME_MAJORS` major as `Chrome <major>`, and no other major, so the reasons move with
 //!    the list instead of going stale again (CLAUDE.md rule 15).
+//!  - Kept state (#8855, R8855000): every card script that writes its own memory declares a `preview` or
+//!    `tallies`, or is in `MEMORY_WITH_NO_PREVIEW` with its reason.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11304,4 +11306,136 @@ fn e2e_chrome_pin_comment_scan_finds_a_stale_wording_and_passes_a_true_one() {
         chrome_pin_comment_problems("config.browsers = browsers;\n", &broken).len(),
         1
     );
+}
+
+/// R8855000: how a card script writes its own memory.
+const MEMORY_WRITES: [&str; 4] = ["remember", "remember_onto", "remember_random", "first_time"];
+
+/// R8855000: how one shows it.
+const STATE_SHOWN: [&str; 4] = ["preview:", "preview,", "tallies:", "tallies,"];
+
+/// R8855000: the scripts whose memory no preview shows, with the reason (`docs/card-state-audit.md`).
+const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
+    ("classic/c005_tesla.rs", "its fused text and copies show it"),
+    ("classic/c028_second_wind.rs", "one resolution holds it"),
+    (
+        "classic/c065_ace_in_the_hole.rs",
+        "it lasts to the end of the turn that wrote it",
+    ),
+    ("classic/c074_corpse_plantation.rs", "the cards it names light up"),
+    ("classic/c079_risky_die.rs", "one resolution holds it"),
+    ("classic_plus/c032_2_brawl.rs", "one resolution holds it"),
+    (
+        "felinors_vs_humans/c108_rush_token_boss.rs",
+        "one resolution holds it",
+    ),
+    (
+        "meditative/c004_juicy_kumquat_melon.rs",
+        "one resolution holds it",
+    ),
+    ("meditative_plus/c003_wondrous_wand.rs", "one resolution holds it"),
+    ("stinkyscape/c023_warp_disruptor.rs", "it answers no summon twice"),
+    ("stinkyscape/c131_spacerace_stimulus.rs", "its copies show it"),
+    ("stinkyscape/t_anomaly_found.rs", "one resolution holds it"),
+    (
+        "stinkyscape_plus/c006_2_stinky_cheese.rs",
+        "its stats and keywords show it",
+    ),
+    (
+        "stinkyscape_plus/c055_thorium_reactor.rs",
+        "one resolution holds it",
+    ),
+    ("stinkyscape_plus/c120_crawler.rs", "a kept script's"),
+    (
+        "vainglorious/c054_viola.rs",
+        "its keywords and its list of Notes show it",
+    ),
+    (
+        "vainglorious/c080_3_mechanic_break_v1.rs",
+        "its face prints the one effect",
+    ),
+    (
+        "vainglorious/c081_3_mimicked_shadowreaper.rs",
+        "its Activate button shows it",
+    ),
+    ("vainglorious/c096_heros_journey.rs", "its quest shows it"),
+    ("vainglorious/c121_cull.rs", "its quest shows it"),
+    (
+        "vainglorious/c126_entrench.rs",
+        "the Locked zones and its button show it",
+    ),
+    ("vainglorious/c153_rona.rs", "one resolution holds it"),
+    (
+        "vainglorious/c190_deal_with_the_devil.rs",
+        "its text keeps the odds secret",
+    ),
+    (
+        "vainglorious/c200_in_pursuit_of_arcane_dust.rs",
+        "its quest shows it",
+    ),
+];
+
+/// The write of its own memory a card script makes while it declares nothing to show it.
+fn unshown_memory(source: &str) -> Option<&'static str> {
+    let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
+    let writes = |word: &str| code.iter().any(|line| names_word(line, word));
+    if STATE_SHOWN.iter().any(|shown| writes(shown)) {
+        return None;
+    }
+    MEMORY_WRITES.into_iter().find(|write| writes(write))
+}
+
+#[test]
+fn r8855000_every_script_that_keeps_something_shows_it_or_says_why() {
+    let scripts = repo().join(CARD_SCRIPTS);
+    let mut files = Vec::new();
+    rust_sources(&scripts, &mut files);
+    assert!(files.len() > CARD_SCRIPT_FILES, "only {} files", files.len());
+    let silent: BTreeMap<String, &str> = files
+        .iter()
+        .filter_map(|file| {
+            let write = unshown_memory(&fs::read_to_string(file).unwrap_or_default())?;
+            let path = file.strip_prefix(&scripts).unwrap_or(file);
+            Some((path.display().to_string(), write))
+        })
+        .collect();
+    let excepted: BTreeSet<&str> = MEMORY_WITH_NO_PREVIEW.iter().map(|(path, _)| *path).collect();
+    let missing: Vec<_> = silent
+        .iter()
+        .filter(|(path, _)| !excepted.contains(path.as_str()))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "a card script keeps something in its memory and shows it nowhere (R8855000): give it a `preview` \
+         (crates/cards/src/live_counts.rs) or `tallies`, or list it in MEMORY_WITH_NO_PREVIEW with the \
+         reason: {missing:?}"
+    );
+    let stale: Vec<_> = excepted
+        .iter()
+        .filter(|path| !silent.contains_key(**path))
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "MEMORY_WITH_NO_PREVIEW names a script that needs no exception: {stale:?}"
+    );
+}
+
+#[test]
+fn r8855000_the_scan_finds_a_keeper_that_shows_nothing() {
+    for write in MEMORY_WRITES {
+        let bare =
+            format!("fn face() -> Script {{\n    let kept = {write}(key);\n    Script::default()\n}}\n");
+        assert_eq!(unshown_memory(&bare), Some(write));
+        for shown in [
+            "Script { preview: Some(p()) }",
+            "Script { preview, ..s }",
+            "Script { tallies: Some(t()) }",
+        ] {
+            assert_eq!(unshown_memory(&format!("{bare}fn shown() {{ {shown} }}\n")), None);
+        }
+        let other = format!("{bare}fn boards() {{ Script {{ mode_preview: None }} }}\n");
+        assert_eq!(unshown_memory(&other), Some(write), "another hook is no preview");
+        let aside = format!("// {write}\n#[cfg(test)]\nmod tests {{\n    fn t() {{ {write}(key); }}\n}}\n");
+        assert_eq!(unshown_memory(&aside), None, "a comment and a test keep nothing");
+    }
 }

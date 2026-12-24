@@ -166,6 +166,17 @@ fn exile_by_auras(sink: &mut EngineSink<'_>, sources: &[String]) -> bool {
     changed
 }
 
+/// R1850005: how many keywords `card` has, each kind once.
+pub fn keyword_kinds(state: &GameState, card: &CardInstance) -> i32 {
+    let mut kinds: Vec<KeywordKind> = Vec::new();
+    for keyword in crate::layers::keywords_of(state, card) {
+        if !kinds.contains(&keyword.kind()) {
+            kinds.push(keyword.kind());
+        }
+    }
+    crate::capped_i32(kinds.len())
+}
+
 /// R1850005: each of `rising` whose distinct keyword kinds (§10.4) reach its N is made Radiant.
 fn radiant_by_keywords(sink: &mut EngineSink<'_>, rising: &[(String, i32)]) -> bool {
     let mut changed = false;
@@ -173,13 +184,7 @@ fn radiant_by_keywords(sink: &mut EngineSink<'_>, rising: &[(String, i32)]) -> b
         let Some(card) = find_instance(sink.state, id).cloned() else {
             continue;
         };
-        let mut kinds: Vec<KeywordKind> = Vec::new();
-        for keyword in crate::layers::keywords_of(sink.state, &card) {
-            if !kinds.contains(&keyword.kind()) {
-                kinds.push(keyword.kind());
-            }
-        }
-        if crate::capped_i32(kinds.len()) < *needed {
+        if keyword_kinds(sink.state, &card) < *needed {
             continue;
         }
         let mut ctx = make_context(sink, Some(&card), HookOptions::default());

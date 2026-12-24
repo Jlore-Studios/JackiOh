@@ -701,6 +701,8 @@ core-064: # Gifted Program
     name: 资优计划
     base: 光环：你每回合打出的第一张法力值消耗为({giftLimit})或更低的牌会在打出时变为光辉。
     radiant: 光环：你每回合打出的第一张法力值消耗为({giftLimit})或更低的牌会在打出时变为光辉。
+    previews:
+      card you play each turn: 你每回合打出的第一张
 core-065: # Anguish Amulet
   flavour: It hurts. That's the point. That's also the problem.
   voice:
@@ -831,6 +833,8 @@ core-076: # Field of Dreams
     name: 梦幻之地
     base: 将你的手牌替换为数量等于其牌数加1的追忆。放逐这张牌。
     radiant: 将你的手牌替换为数量等于其牌数加1的光辉追忆。放逐这张牌。
+    previews:
+      as it holds: 数量等于其牌数
 core-077: # Professor Curvature
   flavour: He grades on a bell curve and bends the curve himself.
   voice:
@@ -1703,6 +1707,8 @@ classic-049: # Anti-Greed Machine
     name: 反贪婪机器
     base: "突袭\n光环：所有玩家每回合最多只能抽1张牌。"
     radiant: "突袭\n光环：你的对手每回合最多只能抽{limit}张牌。"
+    previews:
+      each turn: 每回合
 classic-050: # Voidwalker
   flavour: Where it walks, nothing stays buried.
   voice:
@@ -2511,6 +2517,8 @@ classicplus-026: # Tommy Tempo
     name: 汤米节奏
     base: "嘲讽\n抽到时施放：结束回合。\n战吼：失去你所有的法力值。每失去一点法力值，获得+{per}/+{per}。"
     radiant: "嘲讽\n抽到时施放：你可以再进行{actions}次行动。然后你的回合结束。\n战吼：失去你所有的法力值。每失去一点法力值，获得+{per}/+{per}。"
+    previews:
+      per mana lost: 每失去一点法力值
 classicplus-027: # Zephrys Zealotism
   flavour: Ask for the perfect hand, and get a lecture about it too.
   voice:
@@ -3345,6 +3353,8 @@ meditative-005: # Death by 1000 cuts
     name: 千刀万剐
     base: "回响X，穿透\n对一个单位造成{damage}点伤害。X等于支付此牌后你剩余法力值的{echo}倍。"
     radiant: "回响X，穿透，吸血\n对一个单位造成{damage}点伤害。X等于支付此牌后你剩余法力值的{echo}倍。"
+    previews:
+      Echo X: 回响X
 meditative-006: # Me no Likey
   flavour: Regifting is a love language, and the receipt pays well.
   voice:
@@ -3417,6 +3427,8 @@ meditative-011: # Double Header
     name: 一日双赛
     base: "可交易，不可摧毁\n光环：你每回合打出的第一张牌会将它的一张复制置入你的手牌。该复制不是光辉牌，其法力值消耗为({setCost})。"
     radiant: "可交易，不可摧毁\n光环：你每回合打出的第一张牌会将它的一张光辉复制置入你的手牌。其法力值消耗为({setCost})。"
+    previews:
+      The first card you play each turn: 你每回合打出的第一张牌
 meditative-012: # Fear Mongerer
   flavour: He doesn't wait for the night to end. He tells you it already has.
   voice:
@@ -4266,6 +4278,8 @@ meditative-073: # Plate Packer
     name: 加片狂人
     base: 战吼：场上每有1点护甲，便获得+{per}/+{per}，英雄的护甲也计算在内。
     radiant: 战吼：场上每有1点护甲，便获得+{per}/+{per}，英雄的护甲也计算在内。
+    previews:
+      for each Armor on the field: 场上每有1点护甲
 meditative-074: # Montaña Giant
   flavour: Its shadow grows with every letter you never answer.
   voice:
@@ -5404,6 +5418,8 @@ stinkyscape-016: # Rod of Ages
     name: 万古之杖
     base: "活化\n你打出到此牌上的第一个单位会被装备进此牌。\n回合结束时：获得{keywords}个随机战斗关键词。\n当此牌拥有12个关键词时，使其变为光辉。"
     radiant: "不可摧毁，活化\n你打出到此牌上的第一个单位会被装备进此牌。\n回合结束时：获得{keywords}个随机战斗关键词。"
+    previews:
+      make this Radiant: 使其变为光辉
 stinkyscape-017: # Imprisoned Ship Smith
   flavour: Chains on his wrists, a forge in his head.
   voice:
@@ -5544,6 +5560,8 @@ stinkyscape-026: # ZolarKeth
     name: ZolarKeth
     base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤两个星舰部件。”"
     radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤两个光辉星舰部件。”"
+    previews:
+      End of turn: 回合结束时
 stinkyscape-027: # Drone Core I
   flavour: The cheapest core on the market. It eats a card, but the drone works fine.
   voice:
@@ -5771,6 +5789,8 @@ stinkyscape-046: # Circadian Halfcycler
     name: 昼夜半循环器
     base: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到2架无人截击机。"
     radiant: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到2架光辉无人截击机。"
+    previews:
+      actions of each of your turns: 你每个回合的前3个行动
 stinkyscape-047: # Circadian Fullcycler
   flavour: Sleep through the whole match. Wake up to a fleet.
   voice:
@@ -6828,6 +6848,8 @@ stinkyscape-133: # Ultra Capacitor
     name: 超级电容
     base: "星舰部件\n发射时，你的星舰中每有一个其他星舰部件，你的星舰便获得+{per}/+{per}。"
     radiant: "星舰部件\n发射时，你的星舰中每有一个星舰部件，你的星舰便获得+{per}/+{per}。"
+    previews:
+      Starship Piece fused into it: 星舰部件，
 stinkyscape-134: # Felinor Containment Chamber
   flavour: Labeled DO NOT OPEN in four languages. The cat inside reads none of them.
   voice:
@@ -6900,6 +6922,8 @@ stinkyscape-137-2: # Sea Doctrine
     name: 海战条令
     base: 在本局对战的剩余时间内，你的单位具有灵巧。为你的英雄恢复等同于你的星舰生命值{multiplier}倍的生命值。
     radiant: 在本局对战的剩余时间内，你的单位具有灵巧。为你的英雄恢复等同于你的星舰生命值{multiplier}倍的生命值。
+    previews:
+      your Starship's Health: 你的星舰生命值
 stinkyscape-137-3: # Air Doctrine
   flavour: Own the sky, and every road below it is yours by lunchtime.
   voice:
@@ -6908,6 +6932,8 @@ stinkyscape-137-3: # Air Doctrine
     name: 空战条令
     base: 在本局对战的剩余时间内，你的单位具有突袭。造成等同于你的星舰攻击力{multiplier}倍的伤害，随机分配到所有敌人身上。
     radiant: 在本局对战的剩余时间内，你的单位具有突袭。造成等同于你的星舰攻击力{multiplier}倍的伤害，随机分配到所有敌人身上。
+    previews:
+      your Starship's Attack: 你的星舰攻击力
 stinkyscape-137-4: # Space Doctrine
   flavour: "Where the map ends, the doctrine begins: up, out and never back."
   voice:
@@ -8574,6 +8600,8 @@ stinkyscapeplus-027: # Gargantuar
     name: 巨人僵尸
     base: "此单位攻击后，冻结此单位。\n此单位的生命值首次降至一半以下时，召唤一个小鬼。"
     radiant: "此单位的生命值首次降至一半以下时，召唤一个光辉小鬼。"
+    previews:
+      The first time this falls below half Health: 此单位的生命值首次降至一半以下时
 stinkyscapeplus-027-1: # Imp
   flavour: Small, loud and thrown. It always lands somewhere inconvenient.
   voice:
@@ -8615,6 +8643,8 @@ stinkyscapeplus-030: # Yeah I’m a War Hero
     name: 没错，我是战争英雄
     base: 光环：你每回合抽的第一张牌会被替换为一张战争英雄衍生物。
     radiant: 光环：你每回合抽的第一张牌会被替换为一张光辉战争英雄衍生物。
+    previews:
+      The first card you draw each turn: 你每回合抽的第一张牌
 stinkyscapeplus-031: # Soul Read
   flavour: Your hand is an open book to anyone with sharp eyes and a poor conscience.
   voice:
@@ -8752,6 +8782,8 @@ stinkyscapeplus-043: # Segment
     name: 分段炮
     base: 每回合第一次敌方远程攻击或激活会被反制。
     radiant: 所有敌方远程攻击或激活都会被反制。
+    previews:
+      per turn: 每回合
 stinkyscapeplus-044: # Blast Compound
   flavour: "Sold in a small jar. The label reads: do not shake, stir or look directly at."
   voice:
@@ -9124,6 +9156,8 @@ stinkyscapeplus-075: # J-lease S-Space EX-plorer
     name: J星空EX探险家
     base: "隐匿\n你首次发射星舰时，将一张J星空EX探险家补充包置于你的牌库顶。"
     radiant: "隐匿\n你首次发射星舰时，将一张光辉J星空EX探险家补充包置于你的牌库顶。"
+    previews:
+      The first time you launch a Starship: 你首次发射星舰时
 stinkyscapeplus-075-1: # J-lease S-Space EX-plorer Pack
   flavour: Shiny wrapper, shiny insides, shiny regret over the wrapper.
   voice:
@@ -9276,6 +9310,8 @@ stinkyscapeplus-086: # Astrophage
     name: 噬星体
     base: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的一点属性：先攻击力，后生命值，绝不会偷取最后一点生命值。"
     radiant: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的{unit}点属性：先攻击力，后生命值，绝不会偷取最后一点生命值。"
+    previews:
+      The first time your opponent plays a Unit: 你的对手首次打出单位时
 stinkyscapeplus-087: # Frontier Flora
   flavour: Grows where nothing should, and stays because it likes the view.
   voice:
@@ -9286,6 +9322,8 @@ stinkyscapeplus-087: # Frontier Flora
     name: 边疆植物
     base: "活化\n首次有星舰发射时，在这张牌上放置{counters}个瘟疫指示物。\n每有一个瘟疫指示物，便拥有3X/3X的属性。"
     radiant: "活化\n首次有星舰发射时，在这张牌上放置{counters}个瘟疫指示物。\n每有一个瘟疫指示物，便拥有3X/3X的属性。"
+    previews:
+      The first time a Starship is launched: 首次有星舰发射时
 stinkyscapeplus-088: # Colony Watcher
   flavour: Never sleeps on the job, mostly because it has no eyelids.
   voice:
@@ -9296,6 +9334,8 @@ stinkyscapeplus-088: # Colony Watcher
     name: 殖民地守望者
     base: "此单位首次从守备表示切换为攻击表示时，招募一个单位。"
     radiant: "此单位首次从守备表示切换为攻击表示时，招募{card}个单位。"
+    previews:
+      The first time this switches from Defense Position to Attack Position: 此单位首次从守备表示切换为攻击表示时
 stinkyscapeplus-089: # Animosity
   flavour: A grudge that waits patiently at the bottom of the deck.
   voice:
@@ -9343,6 +9383,8 @@ stinkyscapeplus-092: # Crystalline Chiton
     name: 晶质石鳖
     base: "此单位首次在受到伤害后存活时，将你的玉计数器提高{jade}点。"
     radiant: "此单位首次在受到伤害后存活时，将你的玉计数器提高{jade}点。"
+    previews:
+      The first time this survives damage: 此单位首次在受到伤害后存活时
 stinkyscapeplus-093: # Recessive Replicators
   flavour: Every copy insists it is the original, and each one is quietly lying.
   voice:
@@ -9440,6 +9482,8 @@ stinkyscapeplus-101: # A Wee Whelp
     name: 小小幼龙
     base: "此单位首次消灭一个单位时，获得+{buff}/+{buff}。"
     radiant: "此单位首次消灭一个单位时，获得+{buff2}/+{buff2}。"
+    previews:
+      The first time this destroys a Unit: 此单位首次消灭一个单位时
 stinkyscapeplus-102: # Cosmic Bard
   flavour: His lyrics are about the void. The void left a bad review.
   voice:
@@ -10225,6 +10269,8 @@ stinkyscapeplus-161: # Space Invader
     name: 太空入侵者
     base: "你的回合首次开始时，召唤此单位的一个复制。"
     radiant: "星舰部件\n你的回合首次开始时，召唤此单位的一个复制。"
+    previews:
+      The first time your turn starts: 你的回合首次开始时
 stinkyscapeplus-162: # Edwin Van’Spacechief
   flavour: Edwin never panics. He just reorganizes, loudly, in a corridor.
   voice:
@@ -10585,6 +10631,8 @@ stinkyscapeplus-t-ai-05: # Lantern Distiller
     name: 灯笼蒸馏器
     base: "你的回合首次开始时，获得+2/+2。"
     radiant: "你的回合首次开始时，获得+4/+4。"
+    previews:
+      The first time your turn starts: 你的回合首次开始时
 stinkyscapeplus-t-ai-06: # Abacus Optimizer
   flavour: Slides every bead to the edge, which is where the savings live.
   voice:
@@ -10951,6 +10999,9 @@ felinorsvshumans-035: # Looksmaxxer
     name: 颜值最大化者
     base: 战吼：将此单位的攻击力变为单位中的最高攻击力，并将其生命值变为单位中的最高生命值。
     radiant: 战吼：将此单位的攻击力变为单位中的最高攻击力，并将其生命值变为单位中的最高生命值。然后强化此单位两次。
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
 felinorsvshumans-036: # Heartrock
   flavour: It beats once for every coin you spend, and on a big day it beats a rock loose.
   voice:
@@ -11143,6 +11194,8 @@ felinorsvshumans-054: # Intrepid Initiate
     name: 无畏新手
     base: 你第一次打出法术时，此单位获得+{attack}攻击力和圣盾。
     radiant: 在你打出一张法术后，此单位获得+{attack}攻击力和圣盾。
+    previews:
+      The first time you play a Spell: 你第一次打出法术时
 felinorsvshumans-055: # Adorable Infestation
   flavour: Two kittens became four. Four became a problem. The problem is adorable.
   voice:
@@ -11342,6 +11395,8 @@ felinorsvshumans-068: # Closeted Commentator
     name: 柜中评论员
     base: "一张牌首次变形时，获得猫族标签，并迷惑每个敌方单位。"
     radiant: "战吼：获得猫族标签，并迷惑每个敌方单位。"
+    previews:
+      The first time a card transforms: 一张牌首次变形时
 felinorsvshumans-069: # Cosplayer
   flavour: Half human, half cat ears, fully committed. Everyone at the convention wants a photo.
   voice:
@@ -11454,6 +11509,8 @@ felinorsvshumans-076: # Desecrator
     name: 亵渎者
     base: "陨坑\n战吼：放逐你的墓地。每放逐一张牌，此单位获得+{stats}/+{stats}。"
     radiant: "陨坑\n战吼：放逐你的墓地。每放逐一张牌，此单位获得+{stats}/+{stats}。"
+    previews:
+      for each card exiled: 每放逐一张牌
 felinorsvshumans-077: # Anaphylaxis
   flavour: One whisker too close, and the whole afternoon is over.
   voice:
@@ -11782,6 +11839,8 @@ felinorsvshumans-104: # Dark Skies
     name: 暗黑天空
     base: "穿透\n对一个随机单位造成{damage}点伤害。你手牌中每有一张牌，便重复{repeat}次。\n连击：抽{draw}张牌。"
     radiant: "穿透\n对一个随机单位造成{damage}点伤害。你手牌中每有一张牌，便重复{repeat}次。\n连击：抽{draw}张牌。"
+    previews:
+      for each card in your hand: 你手牌中每有一张牌
 felinorsvshumans-105: # Maddened Felinor
   flavour: Three in the morning, something set it off, and everything in the house is now a target.
   voice:
@@ -12044,6 +12103,9 @@ felinorsvshumans-118: # Plagiarized: Benchmark Run
     name: 抄袭：基准测试
     base: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，并将其生命值变为敌方单位中的最高生命值。
     radiant: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，将其生命值变为敌方单位中的最高生命值，并使其获得突袭。
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
 felinorsvshumans-119: # Plagiarized: Scrap Prototype
   flavour: Build 0.0.1. Known issues, all of them. Shipping anyway.
   voice:
@@ -12188,6 +12250,8 @@ felinorsvshumans-134: # Plagiarized: Second Draft
     name: 抄袭：第二稿
     base: 弃掉你的手牌。抽同样数量的牌，再加一张。
     radiant: 弃掉你的手牌。抽同样数量的牌，再加{extra}张。
+    previews:
+      Draw that many cards: 抽同样数量的牌
 felinorsvshumans-135: # Plagiarized: Seedling Mind
   flavour: Day one, a seed. Day two, a plan. Day three, your board.
   voice:
@@ -12288,6 +12352,8 @@ felinorsvshumans-145: # Plagiarized: Evolutionary Loop
     name: 抄袭：进化循环
     base: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
     radiant: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
+    previews:
+      The first time a friendly Unit dies: 一个友方单位首次死亡时
 felinorsvshumans-146: # Plagiarized: Emergent Behavior
   flavour: Nobody taught it that move. The turn count did.
   voice:
@@ -12408,6 +12474,8 @@ felinorsvshumans-158: # Plagiarized: Quickgen Turret
     name: 抄袭：快速生成炮塔
     base: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
     radiant: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
+    previews:
+      for each Created card in your hand: 你手牌中每有一张生成牌
 felinorsvshumans-159: # Plagiarized: Ransomware
   flavour: Your unit is frozen. The ransom is everything. Pay up never.
   voice:
@@ -12426,6 +12494,8 @@ felinorsvshumans-160: # Plagiarized: Rate Limiter
     name: 抄袭：速率限制器
     base: "嘲讽\n光环：你的对手每个回合至多以两个单位发起攻击。"
     radiant: "嘲讽\n光环：你的对手每个回合至多以一个单位发起攻击。"
+    previews:
+      each turn: 每个回合
 felinorsvshumans-161: # Plagiarized: Replica Hatchery
   flavour: "Hatching schedule: hourly. Parentage: unclear. Output: loyal."
   voice:
@@ -12488,6 +12558,8 @@ felinorsvshumans-167: # Plagiarized: Thermal Throttler
     name: 抄袭：热节流阀
     base: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
     radiant: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
+    previews:
+      Health your hero is missing: 点生命值
 felinorsvshumans-168: # Plagiarized: Undo
   flavour: That unit has been recalled by the manufacturer. Postage is yours.
   voice:
@@ -12716,6 +12788,8 @@ felinorsvshumans-192: # Plagiarized: Loopback, Who Returns
     name: 抄袭：回环者
     base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
     radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
+    previews:
+      a game: 每局对战
 felinorsvshumans-193: # Plagiarized: Matrioshka Brain
   flavour: Ten twenty of nested thought. The halo is load-bearing.
   voice:
@@ -12888,6 +12962,9 @@ stinkyscapeplusplus-010: # Wax Rager
     name: 狂怒蜡人
     base: 亡语：召唤一个狂怒蜡人。
     radiant: 亡语：召唤一个光辉狂怒蜡人。
+    previews:
+      Summon a Wax Rager: 召唤一个狂怒蜡人
+      Summon a Radiant Wax Rager: 召唤一个光辉狂怒蜡人
 stinkyscapeplusplus-011: # Snomflake
   flavour: Unique, delicate, and somehow heavier than a cargo crate.
   voice:
@@ -13566,6 +13643,8 @@ vainglorious-028: # Tension Bow
     name: "张力之弓"
     base: "光环：你每回合的第一次攻击必定暴击。"
     radiant: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，必定暴击，并拥有践踏。"
+    previews:
+      Your first attack each turn: 你每回合的第一次攻击
 vainglorious-029: # Serpent Mask
   flavour: It drinks for you, and keeps the tab.
   voice:
@@ -13696,6 +13775,8 @@ vainglorious-042: # Storm Crown
     name: "风暴王冠"
     base: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，并拥有穿透和先攻。"
     radiant: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，并拥有穿透、先攻和践踏。"
+    previews:
+      Your first attack each turn: 你每回合的第一次攻击
 vainglorious-043: # Shiversteel
   flavour: Cold enough to stop a heart mid-swing.
   voice:
@@ -13724,6 +13805,8 @@ vainglorious-045: # Twilight Drake
     name: "暮光幼龙"
     base: "战吼：你的手牌中每有一张牌，获得+{gain}生命值。"
     radiant: "战吼：你的手牌中每有一张牌，获得+{gain}生命值。"
+    previews:
+      for each card in your hand: 你的手牌中每有一张牌
 vainglorious-046: # Midnight Drake
   flavour: Strongest when your pockets are full.
   voice:
@@ -13734,6 +13817,8 @@ vainglorious-046: # Midnight Drake
     name: "午夜幼龙"
     base: "战吼：你的手牌中每有一张牌，获得+{gain}攻击力。"
     radiant: "战吼：你的手牌中每有一张牌，获得+{gain}攻击力。"
+    previews:
+      for each card in your hand: 你的手牌中每有一张牌
 vainglorious-047: # Sunrise Drake
   flavour: Feeds on empty space.
   voice:
@@ -13744,6 +13829,8 @@ vainglorious-047: # Sunrise Drake
     name: "日出幼龙"
     base: "战吼：你的手牌中每有一个空位，获得+{gain}生命值。"
     radiant: "战吼：你的手牌中每有一个空位，获得+{gain}生命值。"
+    previews:
+      for each empty space in your hand: 你的手牌中每有一个空位
 vainglorious-048: # Midday Drake
   flavour: Hottest when your hand is empty.
   voice:
@@ -13754,6 +13841,8 @@ vainglorious-048: # Midday Drake
     name: "正午幼龙"
     base: "战吼：你的手牌中每有一个空位，获得+{gain}攻击力。"
     radiant: "战吼：你的手牌中每有一个空位，获得+{gain}攻击力。"
+    previews:
+      for each empty space in your hand: 你的手牌中每有一个空位
 vainglorious-049: # Drake Breeder
   flavour: He mixes the eggs and hopes for the best.
   voice:
@@ -13782,6 +13871,9 @@ vainglorious-051: # GIGA Drake
     name: "巨型幼龙"
     base: "巨型\n战吼：你的手牌中每有一张牌或每有一个空位，随机选择一项，获得+{gain}/+{gain}。"
     radiant: "巨型，幸运1\n战吼：你的手牌中每有一张牌或每有一个空位，随机选择一项，获得+{gain}/+{gain}。"
+    previews:
+      for each card in your hand: 你的手牌中每有一张牌
+      for each empty space in it: 每有一个空位
 vainglorious-052: # Koshka
   flavour: Shiny things make her claws sharper.
   voice:
@@ -14538,6 +14630,8 @@ vainglorious-113: # Pound Packer
     name: "增重大胃王"
     base: "回合开始时：此单位吃下沙瓦玛法则中的下一份沙瓦玛。"
     radiant: "激活：此单位吃下沙瓦玛法则中的下一份沙瓦玛。"
+    previews:
+      eats its next Shawarma: 下一份沙瓦玛
 vainglorious-114: # Scout Trap
   flavour: Peek at their plan, then make it hurt.
   voice:
@@ -14570,6 +14664,8 @@ vainglorious-117: # Aftershock
     name: "余震"
     base: "在一个友方单位攻击后，本回合获得法术伤害+{spellDamage}。\n激活：对一个随机敌人造成{damage}点伤害，你每有1点法术伤害，额外重复一次。"
     radiant: "在一个友方单位攻击后，本回合获得法术伤害+{spellDamage}。\n激活：对一个随机敌人造成{damage}点伤害，你每有1点法术伤害，额外重复一次。"
+    previews:
+      per Spell Damage you have: 你每有1点法术伤害
 vainglorious-118: # Eve of Harvest
   flavour: The fields are full, the moon is fat and everyone eats tonight.
   voice:
@@ -14624,6 +14720,8 @@ vainglorious-123: # Commander of the Guard
     name: "卫队指挥官"
     base: "无法守备，护甲6\n凯瑟琳的门徒：将凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
     radiant: "无法守备，护甲12\n凯瑟琳的门徒：将一张光辉凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为白板化你对手手牌中的所有单位，并获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
+    previews:
+      this attacks her attacker too: 此单位也攻击她的攻击者
 vainglorious-124: # Songbird
   flavour: She only knows one tune, and it changes every verse.
   voice:
@@ -15114,6 +15212,8 @@ vainglorious-177: # Malene
     name: "玛琳"
     base: "闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。存活者获得脆弱。\n皇家赦免：获得+{buff}/+{buff}和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
     radiant: "分解，闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。存活者获得脆弱。\n皇家赦免：获得+{buff}/+{buff}和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
+    previews:
+      to gain as a Death: 作为亡语获得
 vainglorious-178: # Manor Attendant
   flavour: She dusts the portraits and remembers who left the manor angry.
   voice:
@@ -15124,6 +15224,8 @@ vainglorious-178: # Manor Attendant
     name: "庄园侍从"
     base: "玛琳的门徒：将玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
     radiant: "玛琳的门徒：将一张光辉玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
+    previews:
+      gain: 并获得
 vainglorious-179: # Miho Main
   flavour: Owns every skin, knows every frame, has never once picked anything else.
   voice:
@@ -15226,6 +15328,8 @@ vainglorious-185: # Armory
     name: "军械库"
     base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
     radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    previews:
+      or more: 或更多军械库
 vainglorious-186: # Armory Buildout
   flavour: Zoning permits pending, walls already up, nobody asking questions.
   voice:
@@ -15280,6 +15384,8 @@ vainglorious-191: # Vain Crystal
     name: "虚荣水晶"
     base: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的40%、80%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：护甲3；其激活施放破裂瀑流或宁静飞弹。\n40%：4/10，护甲4；其激活施放两者。\n80%：6/14，法术免疫，护甲6；其激活施放两者。\n全部：8/20，法术免疫，护甲8；其激活施放两者，每回合两次。\n激活：施放其注入等级所指定的法术。"
     radiant: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的40%、80%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：护甲6；其激活施放一个光辉破裂瀑流或一个光辉宁静飞弹。\n40%：8/20，护甲8；其激活施放两者，均为光辉。\n80%：12/28，法术免疫，护甲12；其激活施放两者，均为光辉。\n全部：16/40，法术免疫，护甲16；其激活施放两者，均为光辉，每回合两次。\n激活：施放其注入等级所指定的法术。"
+    previews:
+      the share of its Health this was infused with: 此单位所注入的那部分生命值
 vainglorious-191-1: # Rupture Cascade
   flavour: The crystal cracks once, and the whole enemy line feels the aftershock.
   voice:
@@ -15350,6 +15456,8 @@ vainglorious-195: # Black Hands
     name: "黑手"
     base: "当你的对手在一回合中打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位立即互相攻击。"
     radiant: "当你的对手在一回合中打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位获得脆弱并立即互相攻击。"
+    previews:
+      in a turn: 在一回合中
 vainglorious-196: # Certified Throwcon
   flavour: Every match is decided before it starts, and the paperwork is flawless.
   voice:
@@ -15754,6 +15862,8 @@ infiniteassault-011: # Quickgen Turret
     name: 快速生成炮塔
     base: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
     radiant: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
+    previews:
+      for each Created card in your hand: 你手牌中每有一张生成牌
 infiniteassault-012: # Recompile
   flavour: Build succeeded with 4,096 warnings. The warnings are features now.
   voice:
@@ -15795,6 +15905,8 @@ infiniteassault-015: # Drone Foundry
     name: 无人机铸造厂
     base: 回合开始时：召唤一个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
     radiant: 回合开始时：召唤{summons}个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
+    previews:
+      or more Drones: 或更多无人机
 infiniteassault-016: # Benchmark Run
   flavour: Tops every leaderboard it wrote itself.
   voice:
@@ -15805,6 +15917,9 @@ infiniteassault-016: # Benchmark Run
     name: 基准测试
     base: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，并将其生命值变为敌方单位中的最高生命值。
     radiant: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，将其生命值变为敌方单位中的最高生命值，并使其获得突袭。
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
 infiniteassault-017: # Cluster Drone
   flavour: One drone, many pieces, every piece with somewhere to be.
   voice:
@@ -16082,6 +16197,8 @@ infiniteassault-039: # Shell Game
     name: 空杯游戏
     base: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多{cap}张。
     radiant: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多{cap}张。
+    previews:
+      for each face-down card you have: 你每拥有一张面朝下的牌
 infiniteassault-040: # Hall of Mirrors
   flavour: Corridor of mirrors. Every reflection has signed up.
   voice:
@@ -16340,6 +16457,8 @@ infiniteassault-061: # Meltdown Charge
     name: 熔毁冲锋
     base: 对双方英雄和所有单位造成{damage}点伤害。你每剩余1点法力值便重复一次。
     radiant: 对所有敌人造成{damage}点伤害。你每剩余1点法力值便重复一次。
+    previews:
+      for each mana you have left: 你每剩余1点法力值
 infiniteassault-062: # Burnout
   flavour: Leftovers carry over. They carry over into the fire.
   voice:
@@ -16350,6 +16469,8 @@ infiniteassault-062: # Burnout
     name: 燃尽
     base: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成两倍于此的伤害。
     radiant: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成四倍于此的伤害。
+    previews:
+      unspent mana: 未使用的法力值
 infiniteassault-063: # Nitrous Injector
   flavour: Street-legal nowhere. The injector knows what it did.
   voice:
@@ -16453,6 +16574,8 @@ infiniteassault-071: # Thermal Throttler
     name: 热节流阀
     base: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
     radiant: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
+    previews:
+      Health your hero is missing: 点生命值
 infiniteassault-072: # Overclock to Infinity
   flavour: Zero costs, zero regrets, one invoice. Read the fine print next time.
   voice:
@@ -16558,6 +16681,8 @@ infiniteassault-079: # Thread Pool
     name: 线程池
     base: 战吼：你每控制一个其他单位，便召唤一个无人机。
     radiant: 战吼：你每控制一个其他单位，便召唤一个光辉无人机。
+    previews:
+      for each other friendly Unit: 你每控制一个其他单位
 infiniteassault-080: # Hive Ganger
   flavour: Middle management with six direct reports and one loud whistle.
   voice:
@@ -16578,6 +16703,8 @@ infiniteassault-081: # Overprovision
     name: 超额供给
     base: 召唤{instances}个实例。如果你控制{units}个或更多单位，抽一张牌。
     radiant: 召唤{instances}个光辉实例。如果你控制{units}个或更多单位，抽{draw}张牌。
+    previews:
+      or more Units: 或更多单位
 infiniteassault-082: # Fork Bomb
   flavour: It duplicated the process. Then the process duplicated the room.
   voice:
@@ -16663,6 +16790,8 @@ infiniteassault-088: # Scale Out
     name: 横向扩展
     base: 为每个敌方单位召唤一个实例。
     radiant: 为每个敌方单位召唤一个光辉实例。
+    previews:
+      for each enemy Unit: 每个敌方单位
 infiniteassault-089: # Queen of the Cluster
   flavour: She does not attend meetings. The cluster attends her.
   voice:
@@ -16745,6 +16874,8 @@ infiniteassault-095: # The Botnet
     name: 僵尸网络
     base: 光环：你的单位每有一个其他友方单位，便拥有+{buff}/+{buff}。
     radiant: 光环：你的单位每有一个其他友方单位，便拥有+{buff}/+{buff}，并拥有突袭。
+    previews:
+      for each other friendly Unit: 每有一个其他友方单位
 infiniteassault-096: # Exponential Growth
   flavour: Doubling every cycle. The chart needed a second axis.
   voice:
@@ -16883,6 +17014,8 @@ infiniteassault-108: # Second Draft
     name: 第二稿
     base: 弃掉你的手牌。抽同样数量的牌，再加一张。
     radiant: 弃掉你的手牌。抽同样数量的牌，再加{extra}张。
+    previews:
+      Draw that many cards: 抽同样数量的牌
 infiniteassault-109: # Revenant Process
   flavour: It came back wrong last time. This time it came back with notes.
   voice:
@@ -16924,6 +17057,8 @@ infiniteassault-112: # Evolutionary Loop
     name: 进化循环
     base: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
     radiant: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
+    previews:
+      The first time a friendly Unit dies: 一个友方单位首次死亡时
 infiniteassault-113: # Rerun
   flavour: "Previously on this game: everything. Again, with feeling."
   voice:
@@ -17228,6 +17363,8 @@ infiniteassault-140: # Kill Switch
     name: 紧急开关
     base: 当你的对手在一个回合中打出其第三张牌时揭示：结束其回合。
     radiant: 当你的对手在一个回合中打出其第三张牌时揭示：结束其回合。他们随机弃掉{discard}张牌。
+    previews:
+      in a turn: 在一个回合中
 infiniteassault-141: # Logic Bomb
   flavour: Countdown armed. Logic loaded. Hope your board is temporary.
   voice:
@@ -17371,6 +17508,8 @@ infiniteassault-152: # Rate Limiter
     name: 速率限制器
     base: "嘲讽\n光环：你的对手每个回合至多以三个单位发起攻击。"
     radiant: "嘲讽\n光环：你的对手每个回合至多以两个单位发起攻击。"
+    previews:
+      each turn: 每个回合
 infiniteassault-153: # Bastion Node
   flavour: Certified hardened. Dropped once, bounced. Allegedly.
   voice:
@@ -17641,6 +17780,9 @@ infiniteassault-176: # Imitation Engine
     name: 模仿引擎
     base: 战吼：将此单位的攻击力变为敌方单位中的最高攻击力。
     radiant: 战吼：将此单位的攻击力变为敌方单位中的最高攻击力，将其生命值变为敌方单位中的最高生命值。
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
 infiniteassault-177: # Predictive Text
   flavour: Autocomplete finished your sentence. And your hand. Mostly.
   voice:
@@ -17989,6 +18131,8 @@ infiniteassault-207: # Recursive Self-Improvement
     name: 递归自我改进
     base: 使一个友方单位获得+{buff}/+{buff}。将这张牌的一个能多赋予+{more}/+{more}的复制洗入你的牌库。
     radiant: 使一个友方单位获得+{buff}/+{buff}。将这张牌的一个能多赋予+{more}/+{more}的复制洗入你的牌库。
+    previews:
+      "+{buff}/+{buff}": "+{buff}/+{buff}"
 infiniteassault-208: # Emergence
   flavour: At three units the board starts finishing its own sentences.
   voice:
@@ -17999,6 +18143,8 @@ infiniteassault-208: # Emergence
     name: 涌现
     base: 在你的对手的回合开始时揭示，如果你控制{units}个或更多单位：使你的单位获得+{buff}/+{buff}。
     radiant: 在你的对手的回合开始时揭示，如果你控制{units}个或更多单位：使你的单位获得+{buff}/+{buff}。
+    previews:
+      or more Units: 或更多单位
 infiniteassault-209: # Takeoff
   flavour: The graph went vertical and took your unit with it.
   voice:
@@ -18205,6 +18351,8 @@ infiniteassault-223: # Loopback, Who Returns
     name: 回环者
     base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
     radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
+    previews:
+      a game: 每局对战
 infiniteassault-224: # Rollback Point
   flavour: Yesterday called. It wants its board back, with interest.
   voice:
@@ -18584,6 +18732,8 @@ puzzlebox-015: # Copycat Construct
     name: 模仿构造体
     base: 战吼：变成你在本回合中使用的上一个单位的复制。
     radiant: 战吼：变成你在本回合中使用的上一个单位的光辉复制。
+    previews:
+      the last Unit you played this turn: 你在本回合中使用的上一个单位
 puzzlebox-016: # The Puzzle Box
   flavour: Everyone wants to know what is inside. It is the way out.
   voice:

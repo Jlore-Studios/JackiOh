@@ -59,10 +59,12 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
             triggers: vec![first_card_copied(false)],
+            preview: Some(crate::live_counts::first_play()),
             ..Script::default()
         },
         radiant: Script {
             triggers: vec![first_card_copied(true)],
+            preview: Some(crate::live_counts::first_play()),
             ..Script::default()
         },
     }

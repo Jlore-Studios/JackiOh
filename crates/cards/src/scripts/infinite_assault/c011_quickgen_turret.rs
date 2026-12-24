@@ -29,6 +29,7 @@ pub fn script() -> CardScripts {
                 "among": "enemies",
             })))]
         })),
+        preview: Some(crate::live_counts::created_in_hand()),
         ..Script::default()
     };
     // The same script: the Radiant face's 2 is its declared `damage`.

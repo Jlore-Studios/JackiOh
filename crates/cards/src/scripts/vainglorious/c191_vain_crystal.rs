@@ -11,6 +11,7 @@
 use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{on_field, worded};
 use crate::infusion::{ALL, INFUSION};
 
 pub const ID: &str = "vainglorious-191";
@@ -223,6 +224,10 @@ fn face(radiant: bool, on_death: bool) -> Script {
         activations: (0..INFUSIONS.len())
             .map(|level| activate(level, radiant))
             .collect(),
+        preview: Some(on_field(|ctx| {
+            let share = INFUSIONS[level_of(ctx.self_)].percent;
+            [worded("the share of its Health this was infused with", share, format!("{share}%"))]
+        })),
         ..Script::default()
     }
 }

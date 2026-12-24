@@ -4,6 +4,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::anywhere;
+
 pub const ID: &str = "stinkyscape-133";
 
 fn ultra_capacitor(radiant: bool) -> Script {
@@ -24,6 +26,11 @@ fn ultra_capacitor(radiant: bool) -> Script {
                 "health": gain,
             })))]
         })],
+        preview: Some(anywhere(move |ctx| {
+            let ship = dormant_starship_of(ctx.state, ctx.controller);
+            let fused = ship.map_or(0, |ship| starship_pieces_of(ship).len()) as i32;
+            [count_preview("Starship Piece fused into it", fused + i32::from(radiant))]
+        })),
         ..Script::default()
     }
 }
