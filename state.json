@@ -35013,6 +35013,13 @@
     "9027": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:29:06Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 5 (big): about 51 files change, 44 Cypress specs plus the helper, spec map, lint and its test, README and two ruling notes"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
