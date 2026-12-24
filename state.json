@@ -39198,22 +39198,21 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9141,
           9065,
           9012,
           9011,
-          9067,
-          9070
+          9067
         ],
         "building": [
-          9067,
-          9070
+          9067
         ],
         "ends": "2026-12-24T16:20:14Z",
         "paths": [
-          "crates/cards/catalog.json",
           "crates/cards/src/history.rs",
-          "crates/cards/patches/pending/<slug>.json",
-          "spec/08-catalog/8.11-training-grounds.md"
+          "crates/cards/catalog.json",
+          "spec/08-catalog/8.11-training-grounds.md",
+          "crates/cards/patches/pending/<slug>.json"
         ],
         "since": "2026-12-24T14:20:14Z"
       },
