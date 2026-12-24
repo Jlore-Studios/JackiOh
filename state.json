@@ -38015,6 +38015,13 @@
         "sha": "079d605ef59b783a59c1f56990bfbab30b7cd5b7",
         "tiers": {}
       }
+    },
+    "9085": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T08:14:15Z",
+      "issue": 9025,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
