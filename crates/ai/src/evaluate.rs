@@ -30,8 +30,8 @@ use jackioh_engine::{
     CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
     GameEventType, GameState, Grant, HasHook, HeroHitSteps, HookArgs, HookName, Keyword, KeywordKind,
     ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase,
-    PlayerId, PlayerState, Position, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone,
-    Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
+    PlayerId, PlayerState, Position, Resume, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber,
+    SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
     active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
     attack_restriction_in, attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals,
     brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card,
@@ -55,10 +55,11 @@ use serde::{Deserialize, Serialize};
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_view};
 use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
-    AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK,
-    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
+    AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
+    AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE,
+    AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS, AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL,
+    AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS, AI_FRAGILE_KEPT_HEALTH,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_HELD_EFFECT_FLAT_FIRINGS, AI_INFINITE_MANA_MIN_FREED,
     AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
     AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS,
@@ -686,7 +687,11 @@ fn stay_firings(
     let Some(turns) = stay_turns_of(state, card, uses, w, prices) else {
         return 1.0;
     };
-    let share = w.stay_turn_share;
+    discounted_turns(turns, w.stay_turn_share)
+}
+
+/// R7319000: `turns` firings, one a turn, each worth `share` of the one before.
+fn discounted_turns(turns: i32, share: f64) -> f64 {
     if share >= 1.0 {
         return f64::from(turns);
     }
@@ -1852,12 +1857,42 @@ fn discards_hand(state: &GameState, player: PlayerId) -> bool {
         .any(|entry| entry.owner == player && entry.resume.hook == DELAYED_DISCARD_HAND_HOOK)
 }
 
-/// R458: how many rest-of-game start-of-turn effects `side` holds.
-fn start_of_turn_effects(side: &PlayerState) -> i32 {
+/// R458, R9020000: what the rest-of-game effects `side` holds are worth: each `start_of_turn_effect` outside a
+/// decision and for `AI_FLAT_HELD_EFFECTS`; else one firing (that over `AI_HELD_EFFECT_FLAT_FIRINGS`) for each
+/// of the root's `stay_turns` still to come.
+fn held_effects_worth(side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f64 {
+    let turns = prices.stay_turns.filter(|_| w.stay_turn_share != 0.0);
     side.mods
         .iter()
-        .filter(|held| matches!(held.kind, ModifierKind::StartOfTurnEffect { .. }))
-        .count() as i32
+        .filter_map(|held| match &held.kind {
+            ModifierKind::StartOfTurnEffect { resume, ran_turn, .. } => Some((resume, ran_turn.is_some())),
+            _ => None,
+        })
+        .map(|(resume, ran)| match turns {
+            Some(turns) if !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str()) => {
+                w.start_of_turn_effect / AI_HELD_EFFECT_FLAT_FIRINGS
+                    * held_firings(side, resume, ran, turns, w.stay_turn_share)
+            }
+            _ => w.start_of_turn_effect,
+        })
+        .sum()
+}
+
+/// R9020000: the firings a held effect still has over the root's `turns`, each turn at `share` of the one
+/// before. One that `ran` has had the first turn's: the reply plays it, so its result is on the board. S+ #82
+/// fires at every other turn of its holder's (R5888000).
+fn held_firings(side: &PlayerState, resume: &Resume, ran: bool, turns: i32, share: f64) -> f64 {
+    let first = i32::from(ran);
+    let since = Some(resume)
+        .filter(|resume| resume.def_id == AI_ALTERNATE_EFFECT)
+        .and_then(|resume| resume.data.get(AI_ALTERNATE_EFFECT_START)?.as_i64())
+        .map(|started| i64::from(side.turns_started) - started);
+    let Some(since) = since else {
+        return discounted_turns(turns, share) - discounted_turns(first, share);
+    };
+    // The holder's next turn is `since + 1` turns after the cast; it fires at the odd ones.
+    let next = first + i32::from(since.rem_euclid(2) == 1);
+    (next..turns).step_by(2).map(|k| share.powi(k)).sum()
 }
 
 /// R7998002 to R7998004: `side`'s `never` player modifiers: Spell Damage and Lucky a point each, and an own
@@ -2272,8 +2307,8 @@ fn material(
     if w.marked_share != 0.0 {
         value += w.marked_share * marked_enemy_worth(auras, player, w, prices);
     }
-    // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
-    value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
+    // Its public player modifiers (R169): rest-of-game effects (R458) and closest alt win (R848).
+    value += held_effects_worth(side, w, prices);
     value += alt_win_worth(state, player, w);
     if w.lasting_player_mods_read {
         value += lasting_mods_worth(side, player == seat, w);

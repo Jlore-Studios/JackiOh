@@ -1606,7 +1606,8 @@ pub struct EvalWeights {
     pub market_credit: f64,
     /// R458: per rest-of-game start-of-turn effect a side holds (`ModifierKind::StartOfTurnEffect`:
     /// Classic+ #52's card each turn, Call to Chaos's eternal cast, R1241), an annuity paid at each of
-    /// its holder's turn starts. Every shipped one pays its holder.
+    /// its holder's turn starts. Each pays its holder but VG #97's hunt, a MOUSE a turn for the enemy. In a
+    /// decision its turns left count instead (R9020000, `evaluate::held_effects_worth`).
     pub start_of_turn_effect: f64,
     /// R848, R849: what a side's closest held alternative win (`ModifierKind::AltWin`) is worth at its
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
@@ -1660,7 +1661,7 @@ pub struct EvalWeights {
     /// can read, either side's, and `unit_worth` adds for each unit on the field.
     pub turn_hook: f64,
     /// R7319000: the share of a staying card's per-turn firing (`evaluate::stay_firings`) each turn past the
-    /// next keeps of the one before; at 0 it counts one firing.
+    /// next keeps of the one before; at 0 it counts one firing. A held effect's too (R9020000).
     pub stay_turn_share: f64,
     /// R5868000: the pieces a Dormant shipyard is expected to hold at its launch; `evaluate::yard_price`
     /// counts a fuse for each still to come, at least one. At 1 it counts one (R3575402).
@@ -1813,6 +1814,18 @@ pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 
 /// R7998004: the keys of a Disenchant watch's data that hold its Credits, one per rarity.
 pub const AI_DISENCHANT_WATCH_CREDIT_KEYS: [&str; 5] = ["common", "rare", "epic", "legendary", "mythic"];
+
+/// R9020000: the firings `start_of_turn_effect` stands for, its holder's next two turns'.
+pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
+
+/// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
+pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
+
+/// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
+pub const AI_ALTERNATE_EFFECT: &str = "stinkyscapeplus-082";
+
+/// R9020000: the key of its data that holds its caster's `turns_started` at the cast.
+pub const AI_ALTERNATE_EFFECT_START: &str = "startedAt";
 
 /// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
 pub const AI_CLEAVE_BASE_SHARE: f64 = 0.5;
