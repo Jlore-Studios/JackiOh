@@ -337,4 +337,4 @@ Every puzzle of the Hall of Fame ([[§17.14]]) is open from the start, to play i
 - **A solve** ([[R8366001]]), sent through `POST /api/puzzles/attempts` in mode `hall`, moves no rating. The first counts once toward the Hall of Fame and once toward puzzles solved ([[§17.8]]), in the tier whose band the puzzle's rating is in.
 - **The solution** ([[R8366002]]) is shown only to a player who has solved the puzzle.
 - **The card backs** ([[R8366003]]). `HALL_OF_FAME_REWARD_SOLVES` solves earn the earned-only card backs Proof by Construction and Q.E.D. ([[§14.2]]), each granted in the transaction that settles the solve, or on the player's next read if it was earned before it could be granted.
-- **The screen** has a tile per puzzle with its title, rating and solved mark, a bar to each card back beside the back itself, and a card back just earned shown when it is granted.
+- **The screen** has a tile per puzzle with its title, rating and solved mark, a bar to each card back beside the back itself, and a card back just earned shown when it is granted. An account's answered try reads the hall again behind the board ([[R9100000]]).

@@ -100,6 +100,7 @@ let loaded = false;
 let loading: Promise<void> | null = null;
 const onLoad: (() => void)[] = [];
 let compiled: WebAssembly.Module | null = null;
+let loadOnDemand: (() => void) | null = null;
 
 /** #6128: compiled as it arrives, so the page keeps the compiled module. */
 function compileFrom(response: Promise<Response>): Promise<WebAssembly.Module> {
@@ -115,10 +116,23 @@ function ready(): void {
 }
 
 /**
+ * Tests only (#9033, `test/setup.ts`): `load`, which must load the module before it returns, runs on the first
+ * call that needs it, so a test file that needs none loads none. The page and the worker register nothing.
+ */
+export function loadWasmOnDemandForTests(load: () => void): void {
+  loadOnDemand = load;
+}
+
+function loadIfRegistered(): void {
+  if (!loaded) loadOnDemand?.();
+}
+
+/**
  * Run `run` once the module is loaded: now, if it is. For a module that must not touch the engine while it is
  * being imported (the practice worker) but exports values the engine states (`wire/ai.ts`'s budgets).
  */
 export function whenWasmLoaded(run: () => void): void {
+  loadIfRegistered();
   if (loaded) run();
   else onLoad.push(run);
 }
@@ -139,6 +153,7 @@ export const ENGINE_DOWNLOAD_TIMEOUT_MS = 10_000;
  * call waits on that download and never fetches it twice (#4714).
  */
 export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
+  loadIfRegistered();
   if (loaded) return Promise.resolve();
   if (loading === null) {
     // Vite emits the literal `new URL(…, import.meta.url)` as an asset, in the page and the worker alike:
@@ -181,6 +196,7 @@ export function startWasmLoad(): void {
 
 /** #6128: the practice worker's load from the page's compiled module; with none, or one that fails, a download. */
 export function loadWasmFrom(module: WebAssembly.Module | null): Promise<void> {
+  loadIfRegistered();
   if (loaded) return Promise.resolve();
   if (module === null || loading !== null) return loadWasm();
   loading = initWasm({ module_or_path: module })
@@ -208,11 +224,13 @@ export function loadWasmSync(bytes: BufferSource): void {
 }
 
 export function wasmLoaded(): boolean {
+  loadIfRegistered();
   return loaded;
 }
 
 /** Every call goes through here: a clear error before loading, and a panic named as one. */
 function call<T>(name: string, run: () => T): T {
+  loadIfRegistered();
   if (!loaded) {
     throw new Error(`the engine is not loaded: await loadWasm() before calling ${name}`);
   }

@@ -1987,3 +1987,43 @@ async fn r8983000_the_token_tables_are_read_only_when_needed() {
         }
     }
 }
+
+// ---- R8984000: a token's games are not its owner's ----
+
+/// `who`'s all-time record and win rate, as the account screen reads them.
+async fn record_of(app: &Arc<App>, who: &Account) -> (Value, Value) {
+    let (status, body) = api(app, "GET", "/api/profile", &who.token, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    (body["record"].clone(), body["winRate"].clone())
+}
+
+#[tokio::test]
+async fn r8984000_a_tokens_ranked_game_moves_only_the_persons_record() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, match_id) = ranked_game(&app).await;
+    let owner_before = record_of(&app, &bot.owner).await;
+    finish(&app, &match_id, &rival.id, Some((&bot.token_id, &bot.owner.id))).await;
+
+    assert_eq!(record_of(&app, &bot.owner).await, owner_before, "the owner did not play it");
+    assert_eq!(record_of(&app, &rival).await, (json!({ "wins": 1, "losses": 0, "draws": 0 }), json!(1.0)));
+}
+
+#[tokio::test]
+async fn r8984000_a_tokens_conquest_series_moves_only_the_persons_record() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, series_id) = conquest(&app).await;
+    let owner_before = record_of(&app, &bot.owner).await;
+    let pick = json!({ "slot": 0 });
+    let (status, body) =
+        api(&app, "POST", &format!("/api/series/{series_id}/pick"), &rival.token, pick.clone()).await;
+    assert_eq!(status, 200, "{body}");
+    let path = format!("/api/bot/v1/series/{series_id}/pick");
+    let (status, _, body) = bot_call(&app, "POST", &path, &bot.token, pick, None).await;
+    assert_eq!(status, 200, "{body}");
+    let game = in_match(&app, &rival.id).await.expect("the first game");
+    finish(&app, &game, &rival.id, Some((&bot.token_id, &bot.owner.id))).await;
+    assert!(q!(app, results_get_by_match(&game)).is_some(), "the game ended");
+
+    assert_eq!(record_of(&app, &bot.owner).await, owner_before, "the owner did not play it");
+    assert_eq!(record_of(&app, &rival).await, (json!({ "wins": 1, "losses": 0, "draws": 0 }), json!(1.0)));
+}

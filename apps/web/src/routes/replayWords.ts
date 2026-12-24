@@ -1,6 +1,7 @@
 // How a listed online game is worded, shared by `/replays`, the account's match history (#3733) and the Daily
 // screen's list and board (R4621000). Kept in a module of its own so the account screen need not import `replays.tsx`.
 
+import { parseAutomated } from "../bots/automated.ts";
 import { t } from "../i18n/i18n.ts";
 import type { OnlineReplayListing, QueueMode } from "../net/api.ts";
 import type { PracticeReplayListing } from "../practice/protocol.ts";
@@ -26,6 +27,13 @@ export function playerName(username: string): string {
 /** #3698: the opponent as the row and its replay both name them: the username, "a deleted account" when it is gone. */
 export function opponentName(row: OnlineReplayListing): string {
   return playerName(row.opponent.username);
+}
+
+/** R8984000: the sides of a listed game a bot token drove, the caller's own and the opponent's. */
+export function automatedSides(row: OnlineReplayListing): { own: boolean; other: boolean } {
+  const marks = parseAutomated(row.automated);
+  if (marks === null) return { own: false, other: false };
+  return { own: marks[row.seat], other: marks[row.seat === "p1" ? "p2" : "p1"] };
 }
 
 /** The row's reason it cannot be shown, if any, worded as the player words it. */

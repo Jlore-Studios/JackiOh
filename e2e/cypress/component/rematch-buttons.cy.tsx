@@ -58,7 +58,7 @@ function mountPanel(ranked: boolean): void {
           <>
             <RematchButtons token="token-1" matchId="match-1" connection="open" ranked={ranked} />
             <button type="button" data-testid="result-back">
-              Back to lobby
+              Main menu
             </button>
           </>
         }
@@ -116,16 +116,16 @@ describe("#477 the rematch offers in the result panel", () => {
           for (const [name, box] of [
             ["Rematch", offer],
             ["Double or nothing", double],
-            ["Back to the lobby", back],
+            ["Main menu", back],
             ["View the board", view],
           ] as const) {
             expect(box.height, `${name} is a touch target`).to.be.at.least(TOUCH_PX - EPSILON);
-            expect(box.height, `${name} is as tall as Back to lobby`).to.be.closeTo(back.height, EPSILON);
+            expect(box.height, `${name} is as tall as Main menu`).to.be.closeTo(back.height, EPSILON);
             inside(box, panel, `${name} inside the panel`);
           }
 
           expect(double.top, "the two offers share a row").to.be.closeTo(offer.top, EPSILON);
-          expect(view.top, "Back to lobby and View the board share a row").to.be.closeTo(back.top, EPSILON);
+          expect(view.top, "Main menu and View the board share a row").to.be.closeTo(back.top, EPSILON);
           if (viewport.oneRow) {
             expect(back.top, "the four ways on share one row").to.be.closeTo(offer.top, EPSILON);
             const gap = Number.parseFloat(styleOf(doc, ".result-overlay__actions").columnGap) || 0;
@@ -142,7 +142,7 @@ describe("#477 the rematch offers in the result panel", () => {
           expect(rematchStyle.color, "Rematch's ink").to.eq(PRIMARY_INK);
           const doubleStyle = styleOf(doc, ts("rematch-double"));
           const backStyle = styleOf(doc, ts("result-back"));
-          expect(doubleStyle.color, "Double or nothing reads like Back to lobby").to.eq(backStyle.color);
+          expect(doubleStyle.color, "Double or nothing reads like Main menu").to.eq(backStyle.color);
           expect(doubleStyle.backgroundImage, "Double or nothing has no primary face").to.eq(backStyle.backgroundImage);
           expect(doubleStyle.backgroundColor, "Double or nothing's face").to.eq(backStyle.backgroundColor);
 
