@@ -230,10 +230,55 @@ pub struct PlayVariant {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub embiggened: Option<bool>,
+    /// R9123000: whether it was played onto the opponent's side; absent for a card played on its own side alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub other_side: Option<bool>,
     /// R4707000: its table, coin or die rolls in order (Recursion casts' too, R28); unchosen, so unlabelled.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<RolledOutcome>>", optional))]
     pub rolled: Vec<RolledOutcome>,
+    /// R9123000: each use of its Activate abilities while in play, in order; empty for a card with one never
+    /// used, absent for a card with none. No part of the label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub activated: Option<Vec<AbilityUse>>,
+}
+
+/// R9123000: one use of an Activate ability (`ActivationDecl.id`) and the options chosen for it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct AbilityUse {
+    pub ability: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub modes: Vec<String>,
+}
+
+/// R9123001: between an ability and its options in an activation's key; no ability id holds it.
+pub const ACTIVATED_OPTIONS_JOIN: &str = ":";
+
+/// R9123001: the key of the seats that played the card and used none of its abilities; no ability id is it.
+pub const ACTIVATED_NEVER_KEY: &str = "never";
+pub const ACTIVATED_NEVER_LABEL: &str = "Never activated";
+
+impl AbilityUse {
+    /// R9123001: the key a use is totalled under: the ability, then its options.
+    pub fn key(&self) -> String {
+        if self.modes.is_empty() {
+            return self.ability.clone();
+        }
+        format!(
+            "{}{ACTIVATED_OPTIONS_JOIN}{}",
+            self.ability,
+            self.modes.join(VARIANT_MODE_JOIN)
+        )
+    }
 }
 
 string_union! {
@@ -560,8 +605,12 @@ pub const VARIANT_X_PREFIX: &str = "X=";
 pub const VARIANT_EMBIGGENED: &str = "Embiggened";
 pub const VARIANT_NOT_EMBIGGENED: &str = "Not Embiggened";
 
+/// R9123000: a variant label's side part.
+pub const VARIANT_YOUR_SIDE: &str = "Your side";
+pub const VARIANT_OTHER_SIDE: &str = "Enemy side";
+
 impl PlayVariant {
-    /// R4672003: the key a variant is totalled and printed under: options, `X=<x>`, Embiggened.
+    /// R4672003: the key a variant is totalled and printed under: options, `X=<x>`, Embiggened, side (R9123000).
     pub fn label(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         if !self.modes.is_empty() {
@@ -576,6 +625,16 @@ impl PlayVariant {
                     VARIANT_EMBIGGENED
                 } else {
                     VARIANT_NOT_EMBIGGENED
+                }
+                .to_string(),
+            );
+        }
+        if let Some(other_side) = self.other_side {
+            parts.push(
+                if other_side {
+                    VARIANT_OTHER_SIDE
+                } else {
+                    VARIANT_YOUR_SIDE
                 }
                 .to_string(),
             );
@@ -1048,8 +1107,26 @@ impl RollTally {
     }
 }
 
+/// R9123001: one use of a card's Activate (`AbilityUse::key`): the seats that made it, once a game, and how
+/// often, by the face the card was played on.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ActivatedTally {
+    #[serde(default, skip_serializing_if = "FaceTally::is_empty")]
+    pub games: FaceTally,
+    #[serde(default, skip_serializing_if = "FaceCount::is_empty")]
+    pub uses: FaceCount,
+}
+
+impl ActivatedTally {
+    pub fn add(&mut self, other: &ActivatedTally) {
+        self.games.add(&other.games);
+        self.uses.add(&other.uses);
+    }
+}
+
 /// R4672003: one card's choices, a seat once a game: by variant (`PlayVariant::label`), and by card its
-/// copies made, offered and picked. R4707001: its rolls, by group.
+/// copies made, offered and picked. R4707001: its rolls, by group. R9123001: its Activates' uses, by key.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CardChoices {
@@ -1061,6 +1138,8 @@ pub struct CardChoices {
     pub offers: IndexMap<String, OfferTally>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub rolled: IndexMap<String, RollTally>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub activated: IndexMap<String, ActivatedTally>,
 }
 
 impl CardChoices {
@@ -1077,6 +1156,9 @@ impl CardChoices {
         for (group, tally) in &other.rolled {
             self.rolled.entry(group.clone()).or_default().add(tally);
         }
+        for (key, tally) in &other.activated {
+            self.activated.entry(key.clone()).or_default().add(tally);
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -1084,6 +1166,7 @@ impl CardChoices {
             && self.outputs.is_empty()
             && self.offers.is_empty()
             && self.rolled.is_empty()
+            && self.activated.is_empty()
     }
 
     /// Sorts each list by key, so totals read back alike however folded or stored (Postgres reorders jsonb).
@@ -1092,6 +1175,7 @@ impl CardChoices {
         self.outputs.sort_keys();
         self.offers.sort_keys();
         self.rolled.sort_keys();
+        self.activated.sort_keys();
         for group in self.rolled.values_mut() {
             group.outcomes.sort_keys();
         }
@@ -1633,7 +1717,8 @@ pub fn add_created(into: &mut CreatedStats, other: &CreatedStats) {
     into.swing.add(&other.swing);
 }
 
-/// R4672003, R4707001: a seat's game choices, once each by face: variants, outputs, offers, picks, rolls.
+/// R4672003, R4707001: a seat's game choices, once each by face: variants, outputs, offers, picks, rolls;
+/// R9123001: every Activate use, and the plays whose abilities went unused.
 #[derive(Default)]
 struct SeatChoices<'a> {
     variants: IndexSet<(&'a str, String, bool)>,
@@ -1642,10 +1727,12 @@ struct SeatChoices<'a> {
     picked: IndexSet<(&'a str, &'a str, bool)>,
     rolls: Vec<(&'a str, &'a RolledOutcome, bool)>,
     rolled: IndexSet<(&'a str, String, String, bool)>,
+    uses: Vec<(&'a str, String, bool)>,
+    unused: IndexSet<(&'a str, bool)>,
 }
 
 impl<'a> SeatChoices<'a> {
-    /// A play's variant label, unless it chose nothing (R4707000: rolls alone), and its rolls.
+    /// A play's variant label, unless it chose nothing (R4707000: rolls alone), its rolls and its Activates.
     fn note(&mut self, card: &'a str, variant: &'a PlayVariant, radiant: bool) {
         let label = variant.label();
         if !label.is_empty() {
@@ -1657,6 +1744,32 @@ impl<'a> SeatChoices<'a> {
                 self.rolled.insert((card, roll.group_key(), key, radiant));
             }
         }
+        if let Some(uses) = &variant.activated {
+            if uses.is_empty() {
+                self.unused.insert((card, radiant));
+            }
+            self.uses
+                .extend(uses.iter().map(|used| (card, used.key(), radiant)));
+        }
+    }
+
+    /// R9123001: the keys a seat counts in once a game: each it used, or that it used none on any play.
+    fn activated(&self) -> IndexSet<(&'a str, &str, bool)> {
+        let used = self
+            .uses
+            .iter()
+            .map(|(card, key, radiant)| (*card, key.as_str(), *radiant));
+        let on: IndexSet<(&str, bool)> = self
+            .uses
+            .iter()
+            .map(|(card, _, radiant)| (*card, *radiant))
+            .collect();
+        let never = self
+            .unused
+            .iter()
+            .filter(|play| !on.contains(*play))
+            .map(|(card, radiant)| (*card, ACTIVATED_NEVER_KEY, *radiant));
+        used.chain(never).collect()
     }
 
     fn of(summary: &'a SeatSummary) -> SeatChoices<'a> {
@@ -1720,6 +1833,8 @@ impl<'a> SeatChoices<'a> {
             && self.offered.is_empty()
             && self.picked.is_empty()
             && self.rolls.is_empty()
+            && self.uses.is_empty()
+            && self.unused.is_empty()
     }
 }
 
@@ -2069,6 +2184,18 @@ impl StatsTotals {
                     .entry(key.clone())
                     .or_default();
                 count(tally.games.face_mut(*radiant), outcome);
+            }
+            // R9123001: each Activate use, and the seats that made it, once a game by face.
+            for (card, key, radiant) in &choices.uses {
+                let tally = choices_of(cards, card).activated.entry(key.clone()).or_default();
+                *tally.uses.face_mut(*radiant) += 1;
+            }
+            for (card, key, radiant) in choices.activated() {
+                let tally = choices_of(cards, card)
+                    .activated
+                    .entry(key.to_string())
+                    .or_default();
+                count(tally.games.face_mut(radiant), outcome);
             }
 
             // R1454, R750000: the lists people took into live Best-of-1 games.
@@ -2705,11 +2832,14 @@ pub fn radiant_gap(normal: (f64, (f64, f64)), radiant: (f64, (f64, f64))) -> (f6
 
 string_union! {
     /// R4676000: Extended stats' variant kinds (R4672000), in display order: options (a row per set), X paid
-    /// (one row from `VARIANT_X_GROUP_FROM` up), Embiggened.
+    /// (one row from `VARIANT_X_GROUP_FROM` up), Embiggened, and (R9123001) the side played on and what its
+    /// Activates were used for.
     pub enum VariantKind {
         Mode = "mode",
         X = "x",
         Embiggen = "embiggen",
+        Side = "side",
+        Activate = "activate",
     }
 }
 
@@ -2720,6 +2850,10 @@ pub const VARIANT_X_GROUP_KEY: &str = "top";
 pub const VARIANT_EMBIGGENED_KEY: &str = "embiggened";
 pub const VARIANT_NOT_EMBIGGENED_KEY: &str = "notEmbiggened";
 
+/// R9123001: the keys of the side rows.
+pub const VARIANT_YOUR_SIDE_KEY: &str = "yourSide";
+pub const VARIANT_OTHER_SIDE_KEY: &str = "otherSide";
+
 /// R4676000: a row of a card's choices: kind, key, words, seats by face; a seat with two variants sharing
 /// a part counts in both (R4672003).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -2728,15 +2862,48 @@ pub struct VariantRow {
     pub key: String,
     pub label: String,
     pub games: FaceTally,
+    /// R9123001: how often an `activate` row's ability was used, for its uses a game.
+    pub uses: Option<FaceCount>,
 }
 
 impl VariantRow {
-    /// R4676000: a `mode` row's options (a "choose two"'s pair split at `VARIANT_MODE_JOIN`), else none.
+    /// R4676000: a `mode` row's options (a "choose two"'s pair split at `VARIANT_MODE_JOIN`), an `activate`
+    /// row's (R9123001), else none.
     pub fn options(&self) -> Vec<String> {
-        match self.kind {
-            VariantKind::Mode => self.key.split(VARIANT_MODE_JOIN).map(str::to_string).collect(),
-            VariantKind::X | VariantKind::Embiggen => Vec::new(),
-        }
+        let options = match self.kind {
+            VariantKind::Mode => Some(self.key.as_str()),
+            VariantKind::Activate => self
+                .key
+                .split_once(ACTIVATED_OPTIONS_JOIN)
+                .map(|(_, options)| options),
+            VariantKind::X | VariantKind::Embiggen | VariantKind::Side => None,
+        };
+        options.map_or_else(Vec::new, |options| {
+            options.split(VARIANT_MODE_JOIN).map(str::to_string).collect()
+        })
+    }
+
+    /// R9123001: an `activate` row's ability id; none for the seats that used none, and for other kinds.
+    pub fn ability(&self) -> Option<&str> {
+        (self.kind == VariantKind::Activate && !self.is_never_activated()).then(|| {
+            self.key
+                .split_once(ACTIVATED_OPTIONS_JOIN)
+                .map_or(self.key.as_str(), |(ability, _)| ability)
+        })
+    }
+
+    /// R9123001: the row of the seats that used none of the card's abilities: how the game went for the card,
+    /// not a choice, so no row is read against it.
+    pub fn is_never_activated(&self) -> bool {
+        self.kind == VariantKind::Activate && self.key == ACTIVATED_NEVER_KEY
+    }
+
+    /// R9123001: an `activate` row's uses in each game that used it, on `face`.
+    pub fn uses_per_game(&self, face: StatsFace) -> Option<f64> {
+        let games = self.games.on(face).games;
+        self.uses
+            .filter(|_| games > 0)
+            .map(|uses| round_share(uses.on(face) as f64 / f64::from(games)))
     }
 }
 
@@ -2751,7 +2918,8 @@ impl FaceTally {
     }
 }
 
-/// R4676000: a `PlayVariant::label`'s parts from the end, `(kind, key, label)`: Embiggen, `X=<x>`, options.
+/// R4676000: a `PlayVariant::label`'s parts from the end, `(kind, key, label)`: side (R9123001), Embiggen,
+/// `X=<x>`, options.
 fn variant_parts(label: &str) -> Vec<(VariantKind, String, String)> {
     let mut parts = Vec::new();
     let mut rest = label;
@@ -2766,6 +2934,15 @@ fn variant_parts(label: &str) -> Vec<(VariantKind, String, String)> {
             false
         }
     };
+    for (word, key) in [
+        (VARIANT_YOUR_SIDE, VARIANT_YOUR_SIDE_KEY),
+        (VARIANT_OTHER_SIDE, VARIANT_OTHER_SIDE_KEY),
+    ] {
+        if take(&mut rest, word) {
+            parts.push((VariantKind::Side, key.to_string(), word.to_string()));
+            break;
+        }
+    }
     if take(&mut rest, VARIANT_NOT_EMBIGGENED) {
         parts.push((
             VariantKind::Embiggen,
@@ -2804,7 +2981,8 @@ fn variant_parts(label: &str) -> Vec<(VariantKind, String, String)> {
     parts
 }
 
-/// R4676000: Extended stats' rows: `variant_parts` summed by kind and key, sorted by `VariantKind`, X, key.
+/// R4676000: Extended stats' rows: `variant_parts` summed by kind and key, sorted by `VariantKind`, X, key;
+/// R9123001: then the Activates' uses, an ability with no options labelled by its id.
 pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
     let mut rows: IndexMap<(VariantKind, String), VariantRow> = IndexMap::new();
     for (label, games) in &choices.variants {
@@ -2815,12 +2993,31 @@ pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
                     key,
                     label,
                     games: FaceTally::default(),
+                    uses: None,
                 })
                 .games
                 .add(games);
         }
     }
     let mut rows: Vec<VariantRow> = rows.into_values().collect();
+    rows.extend(choices.activated.iter().map(|(key, tally)| {
+        let mut row = VariantRow {
+            kind: VariantKind::Activate,
+            key: key.clone(),
+            label: String::new(),
+            games: tally.games,
+            uses: (key != ACTIVATED_NEVER_KEY).then_some(tally.uses),
+        };
+        let options = row.options();
+        row.label = if row.is_never_activated() {
+            ACTIVATED_NEVER_LABEL.to_string()
+        } else if options.is_empty() {
+            key.clone()
+        } else {
+            options.join(VARIANT_MODE_JOIN)
+        };
+        row
+    }));
     let x_order = |row: &VariantRow| row.key.parse::<i32>().unwrap_or(VARIANT_X_GROUP_FROM);
     rows.sort_by(|a, b| {
         a.kind
@@ -2833,15 +3030,21 @@ pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
 
 /// R4676000, R5695000: each of `rows` on `face` with its siblings, `(seen, siblings)`: the seats that played
 /// the card with another choice of the row's kind, every row of the kind added less its own, as `output_sides`
-/// reads an output.
+/// reads an output. R9123001: the seats that never activated the card are no row's siblings and have none.
 pub fn variant_sides(rows: &[VariantRow], face: StatsFace) -> Vec<(Tally, Tally)> {
     rows.iter()
         .map(|row| {
             let mut total = Tally::default();
-            for kin in rows.iter().filter(|kin| kin.kind == row.kind) {
+            let seen = row.games.on(face);
+            if row.is_never_activated() {
+                return (seen, Tally::default());
+            }
+            for kin in rows
+                .iter()
+                .filter(|kin| kin.kind == row.kind && !kin.is_never_activated())
+            {
                 add_tally(&mut total, &kin.games.on(face));
             }
-            let seen = row.games.on(face);
             let siblings = Tally {
                 games: total.games - seen.games,
                 wins: total.wins - seen.wins,
@@ -3801,6 +4004,35 @@ pub fn format_card_choices(
                     variant.clone(),
                     format_tally(&tally.radiant),
                     format_tally(&tally.normal),
+                ]
+            })
+            .collect();
+        lines.extend(table(&header, &rows));
+    }
+    if !choices.activated.is_empty() {
+        lines.push(String::new());
+        lines.push(format!("Activates of {}:", named(card)));
+        lines.push(
+            "Each cell is the win rate of the seats that used it at least once, by the face the card was played on, with those"
+                .to_string(),
+        );
+        lines.push(
+            "games in brackets, then how often they used it; `never` is the seats that used none."
+                .to_string(),
+        );
+        let header: Vec<String> = ["Activate", "Radiant", "Uses", "Normal", "Uses"]
+            .map(str::to_string)
+            .to_vec();
+        let rows: Vec<Vec<String>> = choices
+            .activated
+            .iter()
+            .map(|(key, tally)| {
+                vec![
+                    key.clone(),
+                    format_tally(&tally.games.radiant),
+                    tally.uses.radiant.to_string(),
+                    format_tally(&tally.games.normal),
+                    tally.uses.normal.to_string(),
                 ]
             })
             .collect();
@@ -8528,6 +8760,231 @@ mod tests {
             let before = total.clone();
             total.keep_co();
             assert_eq!(total, before);
+        }
+    }
+
+    mod r9123001_sides_and_activates {
+        use super::*;
+
+        fn used(ability: &str, modes: &[&str]) -> AbilityUse {
+            AbilityUse {
+                ability: ability.to_string(),
+                modes: modes.iter().map(|mode| mode.to_string()).collect(),
+            }
+        }
+
+        fn using(uses: Vec<AbilityUse>) -> Option<PlayVariant> {
+            Some(PlayVariant {
+                activated: Some(uses),
+                ..PlayVariant::default()
+            })
+        }
+
+        fn normal(games: Tally, uses: i64) -> ActivatedTally {
+            ActivatedTally {
+                games: FaceTally {
+                    radiant: Tally::default(),
+                    normal: games,
+                },
+                uses: FaceCount {
+                    radiant: 0,
+                    normal: uses,
+                },
+            }
+        }
+
+        fn won(games: i32, rate: f64) -> Tally {
+            tally(games, (f64::from(games) * rate).round() as i32, 0)
+        }
+
+        /// p1 (wins) plays `punish` twice, damaging twice with one and unused with the other; p2 (loses) plays it
+        /// once and never uses it.
+        fn punish_game() -> GameRecord {
+            let mut p1 = seat(&["punish"], &[], &[], &["punish", "punish"]);
+            p1.played_radiant = Some(vec![false, false]);
+            p1.played_variants = Some(vec![
+                using(vec![
+                    used("punish", &["damage"]),
+                    used("punish", &["damage"]),
+                    used("tribute", &[]),
+                ]),
+                using(vec![]),
+            ]);
+            let mut p2 = seat(&["punish"], &[], &[], &["punish"]);
+            p2.played_radiant = Some(vec![false]);
+            p2.played_variants = Some(vec![using(vec![])]);
+            GameRecord {
+                game: game(Winner::P1, GameOverReason::HeroDeath, 9, p1, p2),
+                ..record()
+            }
+        }
+
+        fn choices(card: &str, records: &[GameRecord]) -> CardChoices {
+            let report = card_stats(records, &live());
+            let row = report.choices.iter().find(|row| row.card == card).unwrap();
+            row.choices.clone()
+        }
+
+        #[test]
+        fn r9123001_a_use_counts_each_time_and_its_seat_once_a_game_and_a_seat_that_used_none_never() {
+            let choices = choices("punish", &[punish_game(), punish_game()]);
+            assert_eq!(
+                choices.activated,
+                IndexMap::from([
+                    // p2 alone: p1's unused second copy does not make a seat that used the first one a `never`.
+                    ("never".to_string(), normal(tally(2, 0, 0), 0)),
+                    ("punish:damage".to_string(), normal(tally(2, 2, 0), 4)),
+                    ("tribute".to_string(), normal(tally(2, 2, 0), 2)),
+                ])
+            );
+            // No play variant: uses are no part of a play's label.
+            assert!(choices.variants.is_empty(), "{:?}", choices.variants);
+
+            let rows = variant_rows(&choices);
+            let read: Vec<(VariantKind, &str, &str, Vec<String>, Option<f64>)> = rows
+                .iter()
+                .map(|row| {
+                    let uses = row.uses_per_game(StatsFace::Normal);
+                    (
+                        row.kind,
+                        row.key.as_str(),
+                        row.label.as_str(),
+                        row.options(),
+                        uses,
+                    )
+                })
+                .collect();
+            let kind = VariantKind::Activate;
+            assert_eq!(
+                read,
+                [
+                    (kind, "never", "Never activated", vec![], None),
+                    (
+                        kind,
+                        "punish:damage",
+                        "damage",
+                        vec!["damage".to_string()],
+                        Some(2.0)
+                    ),
+                    (kind, "tribute", "tribute", vec![], Some(1.0)),
+                ]
+            );
+            let abilities: Vec<Option<&str>> = rows.iter().map(VariantRow::ability).collect();
+            assert_eq!(abilities, [None, Some("punish"), Some("tribute")]);
+            // Nobody played it Radiant.
+            assert!(
+                rows.iter()
+                    .all(|row| row.uses_per_game(StatsFace::Radiant).is_none())
+            );
+
+            // The totals round-trip and add as they fold.
+            let mut totals = StatsTotals::default();
+            totals.fold(&punish_game(), true);
+            let mut twice = totals.clone();
+            twice.add(&totals);
+            let mut folded = totals;
+            folded.fold(&punish_game(), true);
+            assert_eq!(twice.cards, folded.cards);
+            let stored = serde_json::to_value(&choices).unwrap();
+            assert_eq!(serde_json::from_value::<CardChoices>(stored).unwrap(), choices);
+        }
+
+        #[test]
+        fn r9123001_the_seats_that_never_activated_it_are_no_baseline_and_a_lone_ability_reads_no_rate() {
+            let activated = |rows: &[(&str, Tally)]| CardChoices {
+                activated: rows
+                    .iter()
+                    .map(|(key, games)| (key.to_string(), normal(*games, i64::from(games.games))))
+                    .collect(),
+                ..CardChoices::default()
+            };
+            let two = activated(&[
+                ("a:damage", won(100, 0.6)),
+                ("a:discard", won(100, 0.5)),
+                ("never", won(100, 0.1)),
+            ]);
+            let one = activated(&[("tribute", won(100, 0.7)), ("never", won(100, 0.1))]);
+            let read = |choices: &CardChoices, field: &StatsField| -> Vec<(String, VariantFigures)> {
+                let rows = variant_rows(choices);
+                let sides = variant_sides(&rows, StatsFace::All);
+                rows.into_iter()
+                    .zip(sides)
+                    .map(|(row, (seen, siblings))| {
+                        (row.key, variant_figures(&seen, &siblings, StatsFace::All, field))
+                    })
+                    .collect()
+            };
+            // The field reads the two options alone, 10 points either way.
+            let field = variant_field([&two, &one], StatsFace::All, 20);
+            assert_eq!(
+                field,
+                variant_field(
+                    [&activated(&[
+                        ("a:damage", won(100, 0.6)),
+                        ("a:discard", won(100, 0.5)),
+                    ])],
+                    StatsFace::All,
+                    20
+                )
+            );
+            let rows = read(&two, &field);
+            let rate = |at: usize| rows[at].1.adjusted.map(|(rate, _)| rate);
+            assert!(rate(0).unwrap() > ADJUSTED_WIN_RATE_CENTER, "{rows:?}");
+            assert!(rate(1).unwrap() < ADJUSTED_WIN_RATE_CENTER, "{rows:?}");
+            assert_eq!(
+                (rate(2), rows[2].1.tier, rows[2].1.has_enough_games),
+                (None, None, true)
+            );
+            for (key, figures) in read(&one, &field) {
+                assert_eq!((figures.adjusted, figures.tier), (None, None), "{key}");
+            }
+        }
+
+        #[test]
+        fn r9123001_the_side_is_a_label_s_last_part_and_a_kind_of_its_own() {
+            let label = |modes: &[&str], embiggened: Option<bool>, other_side: Option<bool>| {
+                PlayVariant {
+                    modes: modes.iter().map(|mode| mode.to_string()).collect(),
+                    embiggened,
+                    other_side,
+                    ..PlayVariant::default()
+                }
+                .label()
+            };
+            assert_eq!(label(&[], None, Some(false)), "Your side");
+            assert_eq!(
+                label(&["deal"], Some(true), Some(true)),
+                "deal, Embiggened, Enemy side"
+            );
+            let kinds = |label: &str| -> Vec<(VariantKind, String)> {
+                variant_parts(label)
+                    .into_iter()
+                    .map(|(kind, key, _)| (kind, key))
+                    .collect()
+            };
+            assert_eq!(
+                kinds("deal, Embiggened, Enemy side"),
+                [
+                    (VariantKind::Side, "otherSide".to_string()),
+                    (VariantKind::Embiggen, "embiggened".to_string()),
+                    (VariantKind::Mode, "deal".to_string()),
+                ]
+            );
+            assert_eq!(kinds("Your side"), [(VariantKind::Side, "yourSide".to_string())]);
+        }
+
+        #[test]
+        fn r9123001_a_record_and_a_total_written_before_the_fields_read_as_none() {
+            let variant: PlayVariant = serde_json::from_value(json!({ "x": 2 })).unwrap();
+            assert_eq!((variant.other_side, variant.activated), (None, None));
+            let choices: CardChoices = serde_json::from_value(json!({ "variants": {} })).unwrap();
+            assert!(choices.is_empty());
+            assert_eq!(serde_json::to_value(&choices).unwrap(), json!({}));
+            // Written absent when there is nothing to say, and kept empty for a card with an unused Activate.
+            assert_eq!(
+                serde_json::to_value(using(vec![])).unwrap(),
+                json!({ "activated": [] })
+            );
         }
     }
 }
