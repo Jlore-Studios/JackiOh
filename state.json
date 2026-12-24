@@ -38669,12 +38669,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-24T12:13:26Z",
-      "run_id": "51582899275",
+      "run_id": "pending:0cd8d990-1798128365",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1495,
-      "started_at": "2026-12-24T12:15:06Z",
+      "started_at": "2026-12-24T16:06:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40572,9 +40573,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T16:05:46Z",
+    "at": "2026-12-24T16:06:53Z",
     "url": "",
-    "what": "build #9117 on claude-8"
+    "what": "spot-check #9106 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T15:57:05Z",
@@ -66973,7 +66974,15 @@
         "n": 1495,
         "pr": 9106,
         "queued_at": "2026-12-24T16:06:11Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:0cd8d990-1798128365",
         "sha": "f616ccfba73983785651e0a9b41cdd42985ffb9b",
+        "started_at": "2026-12-24T16:06:53Z",
         "status": "queued",
         "title": "Patch: the browser's Back shows a Hall of Fame puzzle you just solved as solved",
         "tries": 0
