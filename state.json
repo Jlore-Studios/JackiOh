@@ -63065,6 +63065,10 @@
       "9067": {
         "at": "2026-12-24T07:22:23Z",
         "why": "Confirmed: Radiant midas (c190_deal_with_the_devil.rs:67) reaches Units, hand and library but never the backrow, and its watch answers only permanents (triggers.rs:1141), so a later Spell stays normal, against R8566016's 'each card'. Keep the engine change to one modifier beside radiantNextPlay."
+      },
+      "9069": {
+        "at": "2026-12-24T07:22:30Z",
+        "why": "Confirmed: the shop spends Tickets and the campfire ends on any card (crates/run/src/lib.rs:1979, 2003), while menu_of gives an Immutable card no Buff (tune.rs:768). A saved run is refolded on load and lost if refused (dungeon/store.ts:298), so logs already holding such a Buff must still fold."
       }
     },
     "auto_approved": [
