@@ -37915,6 +37915,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9115,
           9109,
           9106,
           9101,
@@ -37925,6 +37926,7 @@
         ],
         "ends": "2026-12-24T13:35:52Z",
         "paths": [
+          "apps/web/src/puzzles/PuzzlesPage.test.tsx",
           "crates/server/src/config.rs",
           "crates/server/README.md",
           "spec/17-puzzles.md",
