@@ -41524,6 +41524,13 @@
     "9181": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T22:25:09Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: a small fix to one triage script, one CI scope map entry and Rust test cases, with no engine rules, AI, cross-crate design or migration, and 3 files in all"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
