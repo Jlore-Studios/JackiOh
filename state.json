@@ -34797,6 +34797,13 @@
     "9021": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T01:40:41Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2: the change is in the AI's evaluation, a new PlayWatch arm of lasting_mods_worth in crates/ai/src/evaluate.rs that alters what Hard plays"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
