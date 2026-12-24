@@ -58419,41 +58419,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T11:28:27Z",
-        "every": 5,
-        "findings": 0,
-        "head": "da9705f4f90b377c936242a83b067077b469b949",
-        "issue": 7332,
-        "merged_at": "2026-12-15T11:10:58Z",
-        "n": 970,
-        "pr": 7397,
-        "queued_at": "2026-12-15T11:10:58Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49527836349",
-        "sha": "758a9303895066664267f3c3bfd3d2f48ed426b4",
-        "started_at": "2026-12-15T11:18:27Z",
-        "status": "done",
-        "title": "Patch: golden record and check learn the gate's non-plain starts",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-1",
@@ -61937,7 +61902,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-24T03:40:02Z",
         "every": 5,
+        "findings": 0,
         "head": "54ad048aeda221450a26831f51570470eddf2068",
         "issue": 9024,
         "merged_at": "2026-12-24T03:31:01Z",
@@ -61950,12 +61917,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:60b92981-1798083384",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51501942444",
         "sha": "66e0a9c7368424d21dde7d85f0421958309114bc",
         "started_at": "2026-12-24T03:37:01Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the rulings check reads each test file once, instead of once for every ruling it proves",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1470
