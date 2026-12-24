@@ -2203,7 +2203,12 @@ mod r1367000_card_stats_by_window {
             let Some(x) = history[..micro].iter().rposition(|step| step.tier != PatchTier::Micro) else {
                 continue;
             };
-            for card in &history[micro].plays {
+            // The cards page lists no token, and a micro may play one alone (v0.9.4p's Axnit, #9107).
+            let listed = history[micro]
+                .plays
+                .iter()
+                .filter(|card| jackioh_cards::CATALOG.get(card.as_str()).is_some_and(|def| !def.is_token()));
+            for card in listed {
                 let previous = card_window(
                     history,
                     &history[micro - 1].version,
@@ -2303,6 +2308,10 @@ mod r1367000_card_stats_by_window {
         };
         history.push(micro("steady-test-a", &["core-001", "core-002"]));
         history.push(micro("steady-test-b", &[newer]));
+        // A newer micro that plays a token alone is passed over (#9107).
+        let token =
+            catalog.iter().find(|(_, def)| def.is_token()).map(|(id, _)| id.as_str()).expect("a token");
+        history.push(micro("steady-test-c", &[token]));
         let (got_x, got_micro, card, steady) = x_and_micro_in(&history);
         assert_eq!((got_x.as_str(), got_micro.as_str(), card), (x.as_str(), "steady-test-b", newer));
         assert!(!["core-001", "core-002"].contains(&card_family(steady)), "{steady} was played after X");
