@@ -211,7 +211,7 @@ describe("R2249000: a Starship's face", () => {
   it("R2249000 out of play, in the collection, the Dormant Starship prints its short text", () => {
     const face = faceModel({ defId: HULL, def: def(HULL), radiant: false });
     expect(face.text.full).toBe(
-      "Flying, Ranged\nDormant until it launches. Your Starship Pieces that die fuse into this.\nActivate: Pay (4) to launch this.",
+      "Flying, Ranged\nDormant until launched. Your Starship Pieces that die fuse into this.\nActivate: Pay (4) to launch this.",
     );
   });
 });

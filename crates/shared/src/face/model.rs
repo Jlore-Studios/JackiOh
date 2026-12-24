@@ -958,7 +958,9 @@ fn text_in_play(
 
 /// R8566010: the ways a face says its effect is one of several fixed as it was made (the catalog's text and
 /// its written words, `short.rs`).
-const FIXED_EFFECT_OPENINGS: [&str; 2] = [
+const FIXED_EFFECT_OPENINGS: [&str; 3] = [
+    "One of these, fixed at random when made: ",
+    // The same line on a shipped patch's face (R767000), before R8716000.
     "One of these, fixed at random when it is made: ",
     "One fixed at random: ",
 ];
@@ -1445,6 +1447,11 @@ mod tests {
                 .full
                 .starts_with("Choose one"),
             "a Radiant one chooses"
+        );
+        assert_eq!(
+            fixed_effect_text("One of these, fixed at random when it is made: a; b; or c.", 1).as_deref(),
+            Some("B."),
+            "an older patch's face"
         );
         assert_eq!(
             fixed_effect_text("One fixed at random: a; b; or c.", 2).as_deref(),

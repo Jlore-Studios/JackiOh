@@ -121,8 +121,10 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
         token_id: Some(token_id.clone()),
         ip_hash: Some(req.address.clone()),
     };
+    // R9028000: the join is the token's request. Heard before the insert, as a person's request is, so no
+    // sweep judges the new ticket by an older entry.
+    app.queue_presence.touch(&token_id, now_ms());
     crate::api::queue::enqueue_ticket(app, &profile, &choice, None, None, &terms).await?;
-    app.queue_presence.touch(&owner_id, now_ms());
     let sweep_app = Arc::clone(app);
     crate::app::spawn_start(app, async move { crate::api::queue::try_pair(&sweep_app).await })
         .await
@@ -131,12 +133,13 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
 }
 
 /// `GET /api/bot/v1/queue` (`account:read`): the token's newest human-facing ticket, `status` `none` for none.
-/// A read keeps an open ticket alive, as a person's account read does (R897000).
+/// A read keeps an open ticket alive, as a person's account read does (R897000), and only the token's own
+/// reads do (R9028000).
 pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
     let (owner_id, token_id) = super::token_of(&req)?;
     let view = ticket_view(app, &owner_id, &token_id).await?;
     if view.status == ArenaTicketStatus::Open {
-        app.queue_presence.touch(&owner_id, now_ms());
+        app.queue_presence.touch(&token_id, now_ms());
     }
     ok_of(&view)
 }
@@ -162,7 +165,7 @@ pub async fn delete_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiRe
     tx.commit().await?;
     if let Some(ticket) = mine {
         crate::api::queue::forget_e2e_holds(&ticket.id);
-        app.queue_presence.forget(&owner_id);
+        app.queue_presence.forget(&token_id);
         app.bot_tally.note_queue_churn(&token_id, now_ms());
     }
     ok_of(&ticket_view(app, &owner_id, &token_id).await?)
@@ -184,23 +187,21 @@ fn plays_people(token: &BotToken, now: i64) -> bool {
 }
 
 /// R7862001, R7862003: what pairing reads of each open ticket: its queue and token, the addresses that link
-/// its account to a token's, and its person's opt-in. Read only when a token's ticket is open; with none,
-/// every ticket is a person's ranked one and nothing more is read.
+/// its account to a token's, and its person's opt-in. `terms` are the sweep's read of the tickets' rows,
+/// which may hold some of tickets no longer in `open`. The addresses and opt-ins are read only when a
+/// token's ticket is open; with none, every ticket is a person's ranked one.
 ///
 /// R8774000: a token's ticket its token can no longer play has no entry, and the sweep cancels it. Every
 /// other ticket of `open` has one.
 pub async fn people_tickets(
     app: &App,
     open: &[Ticket],
+    terms: &[QueueTerms],
 ) -> Result<IndexMap<String, PeopleTicket>, StoreError> {
-    let ids: Vec<String> = open.iter().map(|ticket| ticket.id.clone()).collect();
     let mut tx = app.db.begin(None).await?;
-    let terms = if ids.is_empty() {
-        Vec::new()
-    } else {
-        tx.queue_terms_of(&ids).await?
-    };
-    let any_token = terms.iter().any(|terms| terms.token_id.is_some());
+    let any_token = terms
+        .iter()
+        .any(|terms| terms.token_id.is_some() && open.iter().any(|ticket| ticket.id == terms.ticket_id));
     // One read of every owner's tokens, not one per ticket.
     let mut owners: Vec<String> = Vec::new();
     if any_token {

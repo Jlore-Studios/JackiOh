@@ -6,19 +6,16 @@
       }
     },
     "core-065": {
-      "base": {
-        "en": "Start of turn: Choose one: exile your deck's bottom card, lose {loss} health or summon a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
-      },
       "radiant": {
-        "en": "Start of turn: Choose twice: nothing, exile your deck's bottom card, lose {loss} health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
+        "en": "Start of turn: Choose twice: Nothing, exile your deck's bottom card, lose {loss} Health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
       }
     },
     "core-091": {
       "base": {
-        "en": "Rush\nDamage dealt also applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
+        "en": "Rush\nDamage also applies that much Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
       },
       "radiant": {
-        "en": "Rush\nDamage dealt also applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
+        "en": "Rush\nDamage also applies that much Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
       }
     },
     "core-093": {
@@ -30,10 +27,6 @@
       "radiant": "colon"
     },
     "core-098": {
-      "base": 2,
-      "radiant": 2
-    },
-    "classic-005": {
       "base": 2,
       "radiant": 2
     },
@@ -61,11 +54,6 @@
     "classicplus-007": {
       "radiant": {
         "en": "Cry: Place {tokens|Plague Counter|Plague Counters} on this.\nActivate: Spend one to summon a Radiant Right-house defender or Wrong-House Attacker."
-      }
-    },
-    "classicplus-019": {
-      "radiant": {
-        "en": "Summon the five Radiant Losers in zones 1 to 5, skipping full or Locked ones. Trigger Mid Loser's Cry."
       }
     },
     "classicplus-019-2": {
@@ -168,14 +156,6 @@
         "en": "Lucky 1\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
       }
     },
-    "meditative-081": {
-      "base": {
-        "en": "Shuffle a copy of this and of each card in your hand into your deck. Draw {draw|card|cards}.\nEmbiggened (+1): Copies {chance}% Radiant."
-      },
-      "radiant": {
-        "en": "Shuffle a copy of this and of each card in your hand into your deck. Draw {draw|card|cards}.\nEmbiggened (+1): Copies {chance}% Radiant."
-      }
-    },
     "meditative-087": {
       "radiant": "clamp"
     },
@@ -199,23 +179,18 @@
     },
     "meditativeplus-004": {
       "base": {
-        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}).\nEmbiggened (+1): Bigger, later."
+        "en": "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later."
       },
       "radiant": {
-        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them 3 times.\nEmbiggened (+1): Bigger."
-      }
-    },
-    "meditativeplus-020": {
-      "radiant": {
-        "en": "Answer sums until you stop, miss or 60 seconds pass. Summon a Radiant Lil' Kenny, 2X/2X for X right answers."
+        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to all enemies; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them 3 times.\nEmbiggened (+1): Bigger."
       }
     },
     "meditativeplus-022": {
       "base": {
-        "en": "Cry: Add a random Embiggen card.\nAura: Embiggened versions cost their normal price. Any card may be played Radiant for ({premium}) more."
+        "en": "Cry: Add a random embiggen card.\nAura: Embiggened versions cost their normal price. Any card may be played Radiant for ({premium}) more."
       },
       "radiant": {
-        "en": "Cry: Add a random Embiggen card. It costs (0).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more."
+        "en": "Cry: Add a random embiggen card. It costs (0).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more."
       }
     },
     "meditativeplus-024": {
@@ -235,9 +210,8 @@
       }
     },
     "stinkyscape-004-5": {
-      "base": "colon",
       "radiant": {
-        "en": "Reveals when your opponent's turn ends: Lock all lanes but one. Heroes go to 1 health. Spells in hands are discarded. Fill your hand with free Book of Buffs."
+        "en": "Reveals when your opponent's turn ends: Lock all lanes but one. Heroes go to 1 Health. Spells in hands are discarded. Fill your hand with free Book of Buffs."
       }
     },
     "stinkyscape-007": {
@@ -258,10 +232,10 @@
     },
     "stinkyscape-018-2": {
       "base": {
-        "en": "Indestructible\nStart of turn: Vote you out below half health.\nActivate: Add a copy of the last card you played, at ({surcharge}) more."
+        "en": "Indestructible\nStart of turn: Vote you out below half Health.\nActivate: Add a copy of the last card you played, at ({surcharge}) more."
       },
       "radiant": {
-        "en": "Indestructible\nStart of turn: Vote you out below half health.\nActivate: Add a Radiant copy of the last card you played, at ({surcharge}) more."
+        "en": "Indestructible\nStart of turn: Vote you out below half Health.\nActivate: Add a Radiant copy of the last card you played, at ({surcharge}) more."
       }
     },
     "stinkyscape-018-3": {
@@ -271,18 +245,18 @@
     },
     "stinkyscape-023": {
       "base": {
-        "en": "Stack, Brittle 3\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nYour random Unit attacks each Unit they summon."
+        "en": "Stack, Brittle 3\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nA friendly Unit attacks each Unit they summon."
       },
       "radiant": {
-        "en": "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nWhen your opponent summons a Unit, a random Unit of yours attacks it."
+        "en": "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nAfter your opponent summons a Unit, a random friendly Unit attacks it."
       }
     },
     "stinkyscape-024": {
       "base": {
-        "en": "Stack, Brittle 5\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nEach Unit of yours attacks each Unit they summon."
+        "en": "Stack, Brittle 5\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nYour Units each attack each Unit they summon."
       },
       "radiant": {
-        "en": "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nWhen your opponent summons a Unit, each Unit of yours attacks it."
+        "en": "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nAfter your opponent summons a Unit, your Units each attack it."
       }
     },
     "stinkyscape-025": {
@@ -322,22 +296,6 @@
     "stinkyscape-121": {
       "radiant": "clamp"
     },
-    "stinkyscape-139": {
-      "base": {
-        "en": "Reveals when your opponent aims a Spell only at their own side: Counter it and cast it for yourself, at your side."
-      },
-      "radiant": {
-        "en": "Reveals when your opponent aims a Spell only at their own side: Counter it and cast it Radiant for yourself, at your side."
-      }
-    },
-    "stinkyscape-143": {
-      "base": {
-        "en": "Starship Piece\nActivate: Cast a random harmful Book on an enemy, or a random helpful Book on an ally."
-      },
-      "radiant": {
-        "en": "Starship Piece\nActivate: Cast a random Radiant harmful Book on an enemy, or a helpful one on an ally."
-      }
-    },
     "stinkyscape-147": {
       "radiant": {
         "en": "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal plays.\nDeath: Shuffle in a Radiant IN33DH3 Prime."
@@ -376,9 +334,6 @@
       }
     },
     "stinkyscape-157": {
-      "base": {
-        "en": "Brittle 3\nAura: Lanes 2–4 are a Gauntlet; Units there fight only each other."
-      },
       "radiant": {
         "en": "Brittle 3\nAura: Lanes 2–4 are a Gauntlet; Units there fight only each other.\nActivate: +{brittleGain} Brittle, or Tribute this."
       }
@@ -392,9 +347,6 @@
       }
     },
     "stinkyscape-166": {
-      "base": {
-        "en": "5% chance: a Radiant Anomaly Found!\n20% chance: an Anomaly Found!\nElse +1% and +4% next time."
-      },
       "radiant": {
         "en": "Lucky 1\n5% chance: a Radiant Anomaly Found!\n20% chance: an Anomaly Found!\nElse +1% and +4% next time."
       }
@@ -405,14 +357,6 @@
       },
       "radiant": {
         "en": "Lucky 3\n5% chance: a Radiant Anomaly Found!\n20% chance: an Anomaly Found!\nElse +1% and +4% next time."
-      }
-    },
-    "stinkyscape-t-anomaly-found": {
-      "base": {
-        "en": "Replace your side of the field with a random Anomaly's board. Every Cry on it fires, at random."
-      },
-      "radiant": {
-        "en": "Replace your side of the field with a random rich Anomaly's board. Every Cry on it fires, at random."
       }
     },
     "stinkyscape-137": {
@@ -455,10 +399,7 @@
     },
     "stinkyscapeplus-031": {
       "base": {
-        "en": "Set: Secretly pick a card in their hand.\nReveals if they play it before the other cards you saw: Take control of it. Otherwise, Tribute this."
-      },
-      "radiant": {
-        "en": "Set: Secretly pick a card in their hand.\nReveals if they play it: Take control of it."
+        "en": "Set: Secretly choose a card in their hand.\nReveals if they play it before the other cards you saw: Steal it. Otherwise, Tribute this."
       }
     },
     "stinkyscapeplus-046": {
@@ -485,16 +426,6 @@
       },
       "radiant": {
         "en": "Brittle 4\nEnd of turn: Shawarmas: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}; no more. Yours eat one.\nActivate: Tribute this."
-      }
-    },
-    "stinkyscapeplus-066": {
-      "base": {
-        "en": "Can't attack, Taunt\nEnd of turn: Gain Divine Shield.\nEmbiggened (+3): GIGA, 0/16; gains Divine Shield on surviving an attack.",
-        "zh": "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/16；在一次攻击中存活时获得圣盾。"
-      },
-      "radiant": {
-        "en": "Can't attack, Taunt, Armor 2\nEnd of turn: Gain Divine Shield.\nEmbiggened (+3): GIGA, 0/32; gains Divine Shield on surviving an attack.",
-        "zh": "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/32；在一次攻击中存活时获得圣盾。"
       }
     },
     "stinkyscapeplus-072": {
@@ -557,63 +488,17 @@
         "en": "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free."
       }
     },
-    "stinkyscapeplus-t-terminus-starship-ark-of-ashes": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Patcher Nanobots, Defensive Crystal and Hull Booster."
-      }
-    },
     "stinkyscapeplus-t-terminus-starship-dying-ember": {
       "radiant": {
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant After Burner, Ultralight Chassis, Spacemine, AP Rounds."
       }
     },
-    "stinkyscapeplus-t-terminus-starship-entropys-wake": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Disintegrex, Flak mk4 and Flaming Rounds."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-red-giant-requiem": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Cannon mk5, Ultra Capacitor and Scorching Rounds."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-cold-exodus": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Frost Module, Reflective Plating and Beam mk4."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-farthest-shore": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Repeater mk5, Ultra Capacitor and Healing Capsule."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-nightfall-covenant": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Flak mk5, Vamp Rounds and Venomous Rounds."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-last-light": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Navigation Unit, Hull Booster and Scourge Mortar mk4."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-ashen-skiff": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Mineral Launcher, Patcher Nanobots and Scourge Mortar mk5."
-      }
-    },
     "stinkyscapeplus-t-terminus-starship-final-ferry": {
-      "base": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
-      },
       "radiant": {
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
       }
     },
     "stinkyscapeplus-t-terminus-starship-dusk-tender": {
-      "base": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
-      },
       "radiant": {
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
       }
@@ -743,9 +628,6 @@
       }
     },
     "vainglorious-061": {
-      "base": {
-        "en": "Armor 2\nAura: Chain enemy Units: a hit is dealt again, split among them. Chain yours to split it, rounded down."
-      },
       "radiant": {
         "en": "Armor 4\nAura: Chain enemy Units: a hit is dealt twice again, split among them. Chain yours to split it, Armored first."
       }
@@ -760,10 +642,10 @@
     },
     "vainglorious-072": {
       "base": {
-        "en": "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
+        "en": "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
       },
       "radiant": {
-        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
+        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
       }
     },
     "vainglorious-080-3": {
@@ -841,10 +723,10 @@
     },
     "vainglorious-096-2": {
       "base": {
-        "en": "Indestructible, Immutable\nCan't be Exiled.\nDisciple of The Last Hero: Add it, exile your deck. If it's Mighty, instead you're Immune to fatigue damage."
+        "en": "Indestructible, Immutable\nCan't be exiled.\nDisciple of The Last Hero: Add it, exile your deck. If it's Mighty, instead you're immune to fatigue damage."
       },
       "radiant": {
-        "en": "Indestructible, Immutable\nCan't be Exiled.\nDisciple of The Last Hero: Add a Radiant one, exile deck. If Mighty, instead fatigue Immune, Armor {armor}."
+        "en": "Indestructible, Immutable\nCan't be exiled.\nDisciple of The Last Hero: Add a Radiant one, exile deck. If Mighty, instead fatigue immune, Armor {armor}."
       }
     },
     "vainglorious-097": {
@@ -893,10 +775,10 @@
     },
     "vainglorious-162": {
       "base": {
-        "en": "Stack\nAura: Armor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units."
+        "en": "Stack\nArmor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units."
       },
       "radiant": {
-        "en": "Stack\nAura: Armor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units."
+        "en": "Stack\nArmor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units."
       }
     },
     "vainglorious-163": {
@@ -942,18 +824,18 @@
     },
     "vainglorious-185": {
       "base": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; Immune with a friend in this lane.\nAura: 3+ Armories: hero Immune to damage.\nDeath: A random Minion."
+        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A random Minion."
       },
       "radiant": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; Immune with a friend in this lane.\nAura: 3+ Armories: hero Immune to damage.\nDeath: A Radiant Minion."
+        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
       }
     },
     "vainglorious-189": {
       "base": {
-        "en": "Tribute 3, Armor 4\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+        "en": "Tribute 3, Armor 4\nLane 3 only.\nDamage also Burns that much.\nEnd of each turn: Attack down this lane, ignoring Taunt."
       },
       "radiant": {
-        "en": "Tribute 3, Armor 8\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+        "en": "Tribute 3, Armor 8\nLane 3 only.\nDamage also Burns that much.\nEnd of each turn: Attack down this lane, ignoring Taunt."
       }
     },
     "vainglorious-190": {
@@ -1093,8 +975,6 @@
   "long": [
     "meditative-008 base",
     "meditative-008 radiant",
-    "meditative-022 base",
-    "meditative-022 radiant",
     "meditative-022-1 base",
     "meditative-022-1 radiant",
     "meditative-049-1 base",
@@ -1118,8 +998,6 @@
     "traininggrounds-039 base",
     "traininggrounds-039 radiant",
     "stinkyscapeplus-061-1 radiant",
-    "stinkyscapeplus-080 base",
-    "stinkyscapeplus-080 radiant",
     "stinkyscapeplus-142 base",
     "stinkyscapeplus-142 radiant",
     "felinorsvshumans-100 base",

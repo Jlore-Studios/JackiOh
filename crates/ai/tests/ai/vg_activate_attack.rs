@@ -8,7 +8,7 @@ use super::support::{AI, HUMAN, register_cards};
 
 /// VG #35 Grumpjaw: 3/10, "Activate Attack: Stack a Unit under this."
 const GRUMPJAW: &str = "vainglorious-035";
-/// VG #63 Kestrel: 5/2, "Activate Attack: Deal this one's Attack in damage to each enemy in its path."
+/// VG #63 Kestrel: 5/2, "Activate Attack: Deal damage equal to its Attack to all enemy Units in this lane and the enemy hero."
 const KESTREL: &str = "vainglorious-063";
 const BRUTE: &str = "stand-in (0) 9/9";
 const WALL: &str = "stand-in (0) 0/20 Taunt";

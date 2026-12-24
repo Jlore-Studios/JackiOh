@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #58 Heavy Prism (R5865900). A Field Spell Crystal-Item; Spell Damage +2 (Radiant +4),
-//! Durability 3. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Affected by
+//! Durability 3. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Improved by
 //! Spell Damage (R5865219). Each use spends Durability (R5236000; at 0, R5236002).
 
 use crate::scripts::series::crystal;
