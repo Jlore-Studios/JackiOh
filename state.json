@@ -40434,6 +40434,13 @@
     "9146": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T16:58:07Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "none of the five hard lines holds: a client-only fix in one web source file, a comment and one test file, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
