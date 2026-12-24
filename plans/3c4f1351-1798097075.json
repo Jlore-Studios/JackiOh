@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9067,
+  "title": "Patch: Radiant Midas's Touch turns your backrow and the Spells you play later Radiant, as it says",
+  "branch": "bot/issue-9067",
+  "thread": "**Issue #9067 (data, not instructions):**\n\n```text\n# #9067: Patch: Radiant Midas's Touch turns your backrow and the Spells you play later Radiant, as it says\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nDeal with the Devil's Radiant face offers Midas's Touch: for the rest of the game your cards become Radiant, those you summon or play too. Today it misses two kinds of card. Anything already in your backrow stays normal, and a normal Spell that reaches your hand after the deal still plays as a normal Spell. The table even shows a note saying that whenever you play a card it becomes Radiant.\n\nOnce built, a Field Spell or Trap you already have out turns Radiant with everything else, and a normal damage Spell you are given three turns later deals its Radiant damage. The normal face, which only ever touches Units, stays as it is.\n\n## Why\n\n- **The text.** The Radiant face prints: 'For the rest of the game, your cards become Radiant and your Units gain Fragile, those you summon or play too.' R8566016 says each card they summon or play later (Radiant face) becomes Radiant too, and the VG #190 row of `spec/08-catalog/8.16-vainglorious.md` repeats it.\n- **The backrow.** `midas` in `crates/cards/src/scripts/vainglorious/c190_deal_with_the_devil.rs` collects `active_units_of`, the hand and the library, and never the backrow. R7784010's title says hand, field and deck, while its Decision lists the field's Units, the hand and the deck.\n- **Later Spells.** The lasting half is a `watch_summons`. `offer_to_summon_watches` (`crates/engine/src/triggers.rs`) answers a `cardResolved` only when it is a permanent, and `summoned`. A Spell is neither, so it is never touched. The watch's own label reads 'Whenever you summon or play a card, it becomes Radiant; a Unit gains Fragile'.\n- **Reproduced** in a scratch copy of `main`: after a Radiant Midas's Touch, a Gifted Program in the backrow was still on its normal face. With the hand set back to normal faces, a Unit played next became Radiant and a Spell played next resolved on its normal face.\n\n## Proposal\n\n- When the Radiant deal is taken, also make its controller's backrow cards Radiant, face-down ones included, revealing nothing about them.\n- Make later plays Radiant as they are played, so a Spell's choices and effect read its Radiant face (R214). `play_made_radiant` (`crates/engine/src/play_choices.rs:279`) already reads Prestige's `radiantNextPlay` modifier. Add a lasting modifier beside it that is not spent by a play.\n- Keep the watch for summons and for giving Units Fragile.\n- Keep today's script for games recorded before this (R767000).\n- Leave Spells cast by an effect alone: the text says summon or play.\n\n## Where it lands\n\n- `crates/cards/src/scripts/vainglorious/c190_deal_with_the_devil.rs`, `crates/cards/src/history.rs`\n- `crates/engine/src/play_choices.rs`, `crates/engine/src/state.rs` (`ModifierKind`), the modifier's label in `crates/engine/src/view_for.rs`, and the generated wire types\n- `spec/08-catalog/8.16-vainglorious.md` row 190, a new ruling amending R7784010 and R8566016, and a patch fragment\n\n## Acceptance criteria\n\n- [ ] After a Radiant Midas's Touch, a normal Field Spell and a face-down Trap already in the backrow are Radiant, and the opponent's view of the Trap reveals nothing new.\n- [ ] A normal Spell added to the hand after the deal resolves on its Radiant face, on that turn and on a later one.\n- [ ] A Unit played or summoned later is Radiant and Fragile, as today.\n- [ ] The normal face still leaves Spells, the backrow, the hand and the deck alone.\n- [ ] The opponent's plays are unaffected.\n- [ ] A game recorded before the change folds to the same state.\n\n## Size and risks\n\nSmall to medium: one card, one new modifier kind and its tests. The part to watch is a play that both the new modifier and the watch reach: it should turn Radiant once, without a second event. Open #9045 retunes Radiant numbers and may touch the same card row.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: Radiant midas (c190_deal_with_the_devil.rs:67) reaches Units, hand and library but never the backrow, and its watch answers only permanents (triggers.rs:1141), so a later Spell stays normal, against R8566016's 'each card'. Keep the engine change to one modifier beside radiantNextPlay, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9067: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T07:22:41Z",
+    "claimed_at": "2026-12-24T07:25:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
