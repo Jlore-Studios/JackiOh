@@ -1199,7 +1199,8 @@ together/FriendsButton.tsx  the Friends button on every signed-in screen (the me
                          one primary button and a ⋯ menu, the rows of FriendRows.tsx, shared with
                          /together) and a link to /together; the friends list is read only while the
                          panel is open, ChatPanel (the drawer too, from the shell) and ChallengeDialog
-                         open from it without leaving the screen
+                         open from it without leaving the screen; a link inside any of the three closes
+                         it and then moves (R9097000)
 together/socialPoll.ts   the one SOCIAL_POLL_MS read per tab (challenges and unread counts, one
                          GET /api/social, R3210000) the toast,
                          the button and /together share, and the badge's count (paused while the tab is
@@ -1683,7 +1684,9 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
-  `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
+  `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
+  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`, and
+  `net/first-load.test.ts` keeps them out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
