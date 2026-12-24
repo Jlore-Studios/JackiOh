@@ -37359,6 +37359,7 @@
         "by": "`claude` (strong)",
         "sha": "3d85befa1485c4c96d619c0560ef4b0606c2853c"
       },
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
