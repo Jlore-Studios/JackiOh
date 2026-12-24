@@ -41920,6 +41920,8 @@
       }
     },
     "9188": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T20:59:26Z",
@@ -41933,8 +41935,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status; git diff 8d7afdf2876c467ca75d94bb445a9c7f651ec803...HEAD\"}\n- Bash: {\"command\": \"sed -n 760,850p apps/web/src/packs/PackOpening.test.tsx; cat bot/web-gate.mjs; nproc; git log --oneline -5 -- apps/web/src/packs/PackOpening.test.tsx\"}\n- said: The only red test is a 5 s timeout in `PackOpening.test.tsx`, which this branch doesn't touch. I'll check whether the change can reach it and how long it takes alone.\n- Bash: {\"command\": \"echo \\\"- Pass 2: gate red = PackOpening R5570000 100-pack 5s timeout; checking if change reaches it, and its duration alone.\\\" >> .bot-notes.md\\nls vitest.config.* apps/web/vite*.config.\u2026\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg | head; (pnpm exec vitest run --project web src/packs/PackOpening.test.tsx --reporter=verbose 2>&1 | grep -E \\\"R5570000|Tests |Duration|\\u2713 .*ms$|FAIL|\\u00d7\\\u2026\n- said: Alone, that test takes 1.4 s of its 5 s limit and all 140 tests in the file pass. Next I'll rerun the full gate exactly as the harness does, to see whether the timeout repeats.\n- Bash: {\"command\": \"echo \\\"- Alone PackOpening 140/140, that test 1396ms (limit 5000). Rerunning full web gate in background (~10 min), log /tmp/webgate-9174.log\\\" >> .bot-notes.md\\ngit rev-parse origin/mai\u2026\n- Bash: {\"command\": \"d=$(mktemp -d) && echo $d && node bot/web-gate.mjs origin/main > $d/webgate.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"Test Files| Tests |^web-gate|FAIL|Test timed out|R5570000\\\" $d/webgate.l\u2026\n- Bash: {\"command\": \"sleep 590; true\", \"description\": \"Wait for the web gate to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 90; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9174/e9baab80-ab61-4294-a981-4e542be9caf0/tasks/bqjo2v45y.output\", \"description\": \"Wait a little more and read the gate r\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9174/e9baab80-ab61-4294-a981-4e542be9caf0/tasks/bqjo2v45y.output; cd /home/runner/work/_temp/work/item-9174; git status --porcelain\u2026\n- Bash: {\"command\": \"echo \\\"- Gate rerun exit 0: 262 files, 7149 passed, 20 skipped. No code change in pass 2. Done; only the report left.\\\" >> .bot-notes.md && git status --porcelain && git log --oneline 8d\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a long player name no longer pushes the score or the time left off a phone's screen, on the puzzle leaderboards and the daily games list\"} --> On a phone, a long player name is now cut with dots, so the puzzle leaderboard score and the daily game's time\u2026"
       },
       "issue": 9174,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T22:05:52Z",
         "from_run": "51666001393",
         "gates": [
           {
@@ -42058,7 +42063,11 @@
         "source": "build",
         "until": "2026-12-24T22:33:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-24T22:03:28Z",
+      "run_id": "pending:3f091c6a-1798149908",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17804521923,
@@ -42076,6 +42085,9 @@
         "provider": "claude-3",
         "run": "51666001393"
       },
+      "started_at": "2026-12-24T22:05:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42089,9 +42101,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T21:57:09Z",
+    "at": "2026-12-24T22:05:52Z",
     "url": "",
-    "what": "review #9187 on claude-8"
+    "what": "review #9188 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T21:53:43Z",
