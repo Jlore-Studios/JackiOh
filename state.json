@@ -40185,16 +40185,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/cards/src/history.rs"
+          ],
+          "from": "ef9ce75bddbb14b9a3b076ba6cd09fc321c73c21",
+          "main": "ce880e46a9db2bc6f12d6fc86369d4ab9adc1131"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "51615620297",
+            "run": "51656349760",
             "tier": "strong"
           }
         ],
-        "sha": "ef9ce75bddbb14b9a3b076ba6cd09fc321c73c21",
+        "sha": "8d4e6f7749ef4c6b19810e5c976a1e7412443b2a",
         "tiers": {
           "claude": "strong"
         }
