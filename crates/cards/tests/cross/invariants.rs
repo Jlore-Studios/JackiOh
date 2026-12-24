@@ -2032,6 +2032,36 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         assert_eq!(mismatches.len(), 1, "{found:?}");
         assert!(mismatches[0].contains(&fiender.id), "{found:?}");
     }
+
+    /// R3554001 (fuzz seed 6316): the hole pulls the card a Stack's exile uncovered on to the next zone in the same
+    /// action, so it stands outside the zone the play named, and I4 reads the zone it was covered in.
+    #[test]
+    fn r3554001_r1829000_i4_takes_the_turn_of_a_unit_uncovered_and_pulled_on_inside_one_action() {
+        let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
+        let now = g.state().turn;
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
+        g.state_mut().players[PlayerId::P1].units.swap(0, 1);
+        for card in g.state_mut().players[PlayerId::P1].units[1].iter_mut() {
+            card.zone = jackioh_engine::wire::Zone::Field {
+                player: PlayerId::P1,
+                row: jackioh_engine::wire::Row::Units,
+                lane: 2,
+            };
+        }
+        let announced = |lane: i32| {
+            event(json!({
+                "type": "cardAnnounced", "player": "p1", "instanceId": "a-stack-card", "defId": FIENDER,
+                "cardType": "Unit", "costPaid": 2, "targets": [], "row": "units", "lane": lane,
+            }))
+        };
+
+        let found = monitor.clone().after(&[announced(1)], g.state());
+        assert!(entry_mismatches(&found).is_empty(), "{found:?}");
+        let found = monitor.clone().after(&[announced(4)], g.state());
+        let mismatches = entry_mismatches(&found);
+        assert_eq!(mismatches.len(), 1, "{found:?}");
+        assert!(mismatches[0].contains(&fiender.id), "{found:?}");
+    }
 }
 
 /// R1869002, B5 E35: Stinkyscape #94 attacks again after each Unit its attack destroys (`mayAttackAgain`), so I2

@@ -1466,7 +1466,7 @@ fn left_the_field(state: &mut GameState, instance_id: &str) {
 /// §2.3: X, the embiggen price and a face-down play (R783004) are chosen at play (else X is 0 and embiggen the
 /// base price, R65), so a card leaving the resolving zone, or its hand or graveyard before step 4 places it
 /// (R226), drops them, as R78's reset does.
-fn end_play_choices(instance: &mut CardInstance) {
+pub(crate) fn end_play_choices(instance: &mut CardInstance) {
     instance.x = None;
     instance.embiggened = None;
     // R3554003: and its cast's half, as R78's reset does.
@@ -1596,7 +1596,7 @@ pub fn move_to_zone(
     options: MoveToZoneOptions,
 ) -> MoveResult {
     *instance = live_or(state, instance);
-    let from = instance.zone.z();
+    let (from, held_by) = (instance.zone.z(), instance.zone.player());
     let was_on_field = from == ZoneName::Field;
     let token = is_unit_token(state, instance);
     let keeper = graveyard_keeper(instance, zone);
@@ -1605,8 +1605,9 @@ pub fn move_to_zone(
     if was_on_field {
         left_the_field(state, &instance.id);
     }
-    // R226, R454: a card a Tribute's Death or a hook moves out of the zone it is played from is not played.
-    if !was_on_field && from != zone.zone_name() {
+    // R226, R454: a card a Tribute's Death or a hook moves out of the pile it is played from, into the other
+    // player's hand too, is not played.
+    if !was_on_field && (from != zone.zone_name() || held_by != instance.owner) {
         end_play_choices(instance);
     }
 

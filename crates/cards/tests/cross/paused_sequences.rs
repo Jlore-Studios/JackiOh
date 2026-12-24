@@ -2342,6 +2342,100 @@ mod r226_10_1_a_card_being_played_is_never_left_in_two_zones_by_a_question_its_t
         assert_eq!((card.x, card.embiggened), (None, None));
         assert!(card.set_as.is_none());
     }
+
+    /// R226 (fuzz seed 8047 of the handicapped wave): while its Tribute's Death asks, the card being played waits
+    /// in the hand with the play's choices on it, and I16 takes them for no field state left behind.
+    #[test]
+    fn r226_i16_a_card_waiting_on_its_tribute_s_question_keeps_the_play_s_choices_in_hand() {
+        register_all();
+        let mut s = scenario(
+            json!({ "p1": { "hand": [RENO, RENO], "library": [RENO], "mana": 4 }, "p2": { "hand": [RENO] } }),
+        );
+        fixture_faces(
+            s.state_mut(),
+            "edge-9137-waiting-x",
+            "Unit",
+            same(Script { static_flags: flags(json!({ "tributeX": true })), ..Script::default() }),
+            json!({ "stats": { "attack": 3, "health": 3 } }),
+        );
+        fixture_faces(
+            s.state_mut(),
+            "edge-9137-asking-death",
+            "Unit",
+            same(Script {
+                death: Some(hook(|_ctx| {
+                    vec![effects::choose_from_hand(json_as(
+                        json!({ "step": "asked", "prompt": "pick a card" }),
+                    ))]
+                })),
+                resume: IndexMap::from([("asked", hook(|_ctx| vec![]))]),
+                ..Script::default()
+            }),
+            json!({ "stats": { "attack": 1, "health": 1 } }),
+        );
+        let played = in_hand(&mut s, "edge-9137-waiting-x", P1);
+        let other = in_hand(&mut s, "edge-9137-waiting-x", P1);
+        let fodder = place_fixture(&mut s, "edge-9137-asking-death", P1, Row::Units, 1);
+        let mut monitor = create_invariant_monitor(s.state());
+
+        s.play(&played.id, json!({ "zone": 2, "x": 1, "tributes": [fodder.id] }));
+        assert!(s.state().pending.is_some(), "the Death asks");
+        assert_eq!(piles_holding(s.state(), &played.id), ["p1.hand"]);
+        assert_eq!(s.card(&played.id).x, Some(1));
+        let left_behind = |found: Vec<String>| -> Vec<String> {
+            found.into_iter().filter(|found| found.starts_with("I16 field state off the field")).collect()
+        };
+        assert_eq!(left_behind(monitor.clone().after(s.last_events(), s.state())), Vec::<String>::new());
+
+        // The same X on a card no play holds is still one left behind.
+        find_instance_mut(s.state_mut(), &other.id).expect("the other card").x = Some(1);
+        let found = left_behind(monitor.after(s.last_events(), s.state()));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains(&other.id), "{found:?}");
+    }
+
+    /// R226: nor does one that Death gives to the opponent, whose hand is another zone, one card at a time or by
+    /// a swap of hands.
+    #[test]
+    fn r226_a_card_its_tribute_s_death_gives_the_opponent_keeps_no_choice_of_the_play_r78() {
+        register_all();
+        for swapped in [false, true] {
+            let mut s = scenario(
+                json!({ "p1": { "hand": [RENO], "library": [RENO], "mana": 4 }, "p2": { "hand": [RENO] } }),
+            );
+            fixture_faces(
+                s.state_mut(),
+                "edge-9137-tribute-x",
+                "Unit",
+                same(Script { static_flags: flags(json!({ "tributeX": true })), ..Script::default() }),
+                json!({ "stats": { "attack": 3, "health": 3 } }),
+            );
+            let played = in_hand(&mut s, "edge-9137-tribute-x", P1);
+            let given = played.id.clone();
+            fixture_faces(
+                s.state_mut(),
+                "edge-9137-giving-death",
+                "Unit",
+                same(Script {
+                    death: Some(hook(move |_ctx| {
+                        vec![if swapped {
+                            effects::swap_hands(json_as(json!({})))
+                        } else {
+                            effects::give_from_hand(json_as(json!({ "from": "self", "ids": [given] })))
+                        }]
+                    })),
+                    ..Script::default()
+                }),
+                json!({ "stats": { "attack": 1, "health": 1 } }),
+            );
+            let fodder = place_fixture(&mut s, "edge-9137-giving-death", P1, Row::Units, 1);
+
+            s.play(&played.id, json!({ "zone": 2, "x": 1, "tributes": [fodder.id] }));
+
+            assert_eq!(piles_holding(s.state(), &played.id), ["p2.hand"], "swapped: {swapped}");
+            assert_eq!(s.card(&played.id).x, None, "swapped: {swapped}");
+        }
+    }
 }
 
 // 6. The step-4 loop a trigger's question interrupted still checks before the Cry (R59, R118)
