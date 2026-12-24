@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #55 Thorium Reactor (R3556005; R62, R1420).
+//! SPEC §8.12 S+ #55 Thorium Reactor (R3556005, R8907000; R62, R1420).
 //! Start of its controller's turn (R62): temporary mana and a draw (as S T-red-narcor's). End of turn:
 //! a `chance`% roll from the game's Rng, Lucky and Luck rerolling toward a miss (R3556005); a hit
 //! deals `damage` to its controller's hero and destroys it. The Activate discards a chosen #48
@@ -47,6 +47,7 @@ fn reactor() -> Script {
                 return vec![];
             }
             vec![
+                note_failed_roll(),
                 damage(json_as(
                     json!({ "to": { "of": "selfHero" }, "amount": param(&*ctx, "damage") }),
                 )),

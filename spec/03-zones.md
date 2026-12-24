@@ -16,7 +16,7 @@ In Duos a player's teammate also sees their hand and face-down cards ([[§13.6]]
 
 ### 3.1 Lanes and adjacency
 
-Your lane N faces the opponent's lane N. "This lane" (Zoomerbin Oomen) means the backrow zone in the same column as the unit. Adjacent means index N-1 and N+1 on the same side and row: Cleave hits the units beside the target, radiant Hit Job destroys them, and radiant Collateral Damage exiles the permanents beside the target in its row. A GIGA permanent stands in two adjacent lanes of its row for every rule that reads a lane ([[R3546001]]).
+Your lane N faces the opponent's lane N. "This lane" (Zoomerbin Oomen) means the backrow zone in the same column as the unit. Adjacent means index N-1 and N+1 on the same side and row: Cleave hits the units beside the target, radiant Hit Job destroys them, and radiant Collateral Damage exiles the permanents beside the target in its row. A GIGA permanent stands in two adjacent lanes of its row for every rule that reads a lane ([[R3546001]]). So beside a GIGA (or a three-lane wide Unit) are the lane before its first and the lane after its last, and it is beside, across from or in the lane of anything that any one of its lanes is ([[R8975000]]).
 
 **Ruling:** attacks are not lane-restricted ([[R5]]; `LANE_RESTRICTED_ATTACKS` stays false). Any unit may attack any enemy unit or the enemy hero, subject to Taunt. Lanes matter only for adjacency, lane-targeted summons, Silly Silas's rotation, and the cards that restrict who may attack them (C+ #19.1 Top Loser: only Units in its lane, [[§4.2]]).
 

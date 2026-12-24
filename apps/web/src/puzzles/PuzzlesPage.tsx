@@ -10,10 +10,12 @@ import { paths, usePathname, useSearch } from "../net/navigate.ts";
 import type { Puzzler } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
+import { BattleScreen } from "./BattleScreen.tsx";
 import { DailyScreen } from "./DailyScreen.tsx";
 import { Hub } from "./Hub.tsx";
 import { Loading } from "../shell/Loading.tsx";
 import { InfiniteScreen } from "./InfiniteScreen.tsx";
+import { RushScreen } from "./RushScreen.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { tierOf } from "./TierPicker.tsx";
 import "./puzzles.css";
@@ -44,5 +46,7 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
     return <InfiniteScreen key={`${who} ${tier}`} who={who} tier={tier} hostFactory={hostFactory} />;
   }
   if (path === paths.puzzlesDaily) return <DailyScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
+  if (path === paths.puzzlesRush) return <RushScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
+  if (path === paths.puzzlesBattle) return <BattleScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   return <Hub who={who} />;
 }

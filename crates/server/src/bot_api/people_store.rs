@@ -178,14 +178,16 @@ impl Tx<'_> {
     }
 
     /// R7862004: every token's row of `season_id` on `ladder` with its name, rating and owner's ban, tokens
-    /// revoked or expired at `now` left out.
+    /// revoked or expired at `now` left out. With `minimum`, only the rows at that ladder position or higher,
+    /// none still placing among them (R8983000).
     pub async fn bot_people_standings(
         &mut self,
         season_id: &str,
         ladder: Ladder,
         now: i64,
+        minimum: Option<i32>,
     ) -> StoreResult<Vec<PeopleStanding>> {
-        people_dispatch!(self, standings(season_id, ladder, now))
+        people_dispatch!(self, standings(season_id, ladder, now, minimum))
     }
 
     pub async fn bot_people_rank_get(
@@ -471,7 +473,9 @@ mod pg {
         season_id: &str,
         ladder: Ladder,
         now: i64,
+        minimum: Option<i32>,
     ) -> Result<Vec<PeopleStanding>, StoreError> {
+        // A row still placing holds a null ladder, which no minimum admits.
         let rows = sqlx::query(
             "select r.rank, r.profile_id::text, bt.name, g.rating, (p.status = 'banned') as banned
                from public.bot_people_ranks r
@@ -479,11 +483,13 @@ mod pg {
                join public.profiles p on p.id = r.profile_id
                left join public.bot_people_ratings g on g.token_id = r.token_id and g.ladder = r.ladder
               where r.season_id = $1 and r.ladder = $2 and bt.revoked_at is null and bt.expires_at > $3
+                and ($4::integer is null or (r.rank ->> 'ladder')::integer >= $4)
               order by r.token_id",
         )
         .bind(season_id)
         .bind(ladder_text(ladder))
         .bind(now)
+        .bind(minimum)
         .fetch_all(&mut **t)
         .await?;
         rows.iter()
@@ -770,6 +776,7 @@ mod fake {
         season_id: &str,
         ladder: Ladder,
         now: i64,
+        minimum: Option<i32>,
     ) -> Result<Vec<PeopleStanding>, StoreError> {
         crate::db::fake::call(f, "botPeople.standings")?;
         let tables = f.tables();
@@ -777,6 +784,7 @@ mod fake {
             .bot_people_ranks
             .iter()
             .filter(|row| row.rank.season_id == season_id && row.rank.format == ladder)
+            .filter(|row| minimum.is_none_or(|floor| row.rank.ladder.is_some_and(|at| at >= floor)))
             .filter_map(|row| {
                 let token = tables
                     .bot_tokens

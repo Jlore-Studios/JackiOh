@@ -1,12 +1,14 @@
-//! SPEC §8.14 FvH #46 Manifestor (R5235000, R5382015, R767000).
-//! The Cry (R1): one `summon_random` of a (2) Cost Unit into each lane beside it in its row (R60); an edge or
-//! a filled zone summons nothing there (R129). With two summoned, a target prompt to its controller alone
-//! over exactly those two (`choose_target_where`), whose answer `grant_keyword_secretly`s Fragile on the pick
-//! with both as decoys (R5238001): the opponent's view and the AI's redacted copy show Fragile on both until
-//! the truth shows (R97), and the grant reports nothing. One summoned takes it at once, no prompt; none,
-//! nothing (R5259000). Fragile destroys it at any hit that lowers its Health (R5236010).
+//! SPEC §8.14 FvH #46 Manifestor (R5235000, R5382015, R767000, R8975000).
+//! The Cry (R1): one `summon_random` of a (2) Cost Unit into each lane beside it in its row (R60), outside
+//! every lane it fills when GIGA or wide (R8975000); an edge or a filled zone summons nothing there (R129).
+//! With two summoned, a target prompt to its controller alone over exactly those two (`choose_target_where`),
+//! whose answer `grant_keyword_secretly`s Fragile on the pick with both as decoys (R5238001): the opponent's
+//! view and the AI's redacted copy show Fragile on both until the truth shows (R97), and the grant reports
+//! nothing. One summoned takes it at once, no prompt; none, nothing (R5259000). Fragile destroys it at any
+//! hit that lowers its Health (R5236010).
 
 use jackioh_engine::effects::{choose_target_where, grant_keyword_secretly, summon_random};
+use jackioh_engine::giga::adjacent_slots;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-046";
@@ -16,23 +18,18 @@ const SECRET: &str = "secret";
 
 const SUMMONED_COST: i32 = 2;
 
-fn lanes_beside(me: Option<&CardInstance>) -> Vec<i32> {
-    let Some(me) = me else {
-        return vec![];
-    };
-    let Zone::Field { row: Row::Units, lane, .. } = me.zone else {
-        return vec![];
-    };
-    [lane - 1, lane + 1]
-        .into_iter()
-        .filter(|beside| (1..=UNIT_ZONES).contains(beside))
-        .collect()
+type Beside = fn(&GameState, &CardInstance) -> Vec<ZoneSlot>;
+
+fn lanes_beside(state: &GameState, me: Option<&CardInstance>, beside: Beside) -> Vec<i32> {
+    let in_units_row = |card: &&CardInstance| matches!(card.zone, Zone::Field { row: Row::Units, .. });
+    me.filter(in_units_row)
+        .map_or_else(Vec::new, |me| beside(state, me).into_iter().map(|zone| zone.lane).collect())
 }
 
 /// On its controller's side, in the order summoned.
-fn summoned_beside(ctx: &EffectContext<'_>) -> Vec<String> {
-    let lanes = lanes_beside(ctx.self_.as_ref());
+fn summoned_beside(ctx: &EffectContext<'_>, beside: Beside) -> Vec<String> {
     let state: &GameState = ctx.state;
+    let lanes = lanes_beside(state, ctx.self_.as_ref(), beside);
     summoned_so_far(ctx)
         .into_iter()
         .filter(|id| {
@@ -54,10 +51,10 @@ fn fragile_on(target: TargetSpec, decoys: Vec<String>) -> Effect {
     })
 }
 
-fn manifestor(radiant: bool) -> Script {
+fn manifestor(radiant: bool, beside: Beside) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let mut effects: Vec<Effect> = lanes_beside(ctx.self_.as_ref())
+            let mut effects: Vec<Effect> = lanes_beside(ctx.state, ctx.self_.as_ref(), beside)
                 .into_iter()
                 .map(|lane| {
                     let mut random: SummonRandomArgs = json_as(json!({
@@ -71,8 +68,8 @@ fn manifestor(radiant: bool) -> Script {
                 })
                 .collect();
             effects.push(for_each_card(ForEachCardArgs {
-                cards: Arc::new(|c: &mut EffectContext<'_>| {
-                    let summoned = summoned_beside(c);
+                cards: Arc::new(move |c: &mut EffectContext<'_>| {
+                    let summoned = summoned_beside(c, beside);
                     if summoned.len() == 1 {
                         summoned
                     } else {
@@ -91,11 +88,11 @@ fn manifestor(radiant: bool) -> Script {
                 "scope": { "side": "ally", "of": ["unit"] },
                 "prompt": "Secretly choose the one that gains Fragile",
             }));
-            choose.where_ = Some(Arc::new(|c: &EffectContext<'_>, card: Option<&CardInstance>| {
+            choose.where_ = Some(Arc::new(move |c: &EffectContext<'_>, card: Option<&CardInstance>| {
                 let Some(card) = card else {
                     return false;
                 };
-                let summoned = summoned_beside(c);
+                let summoned = summoned_beside(c, beside);
                 summoned.len() > 1 && summoned.contains(&card.id)
             }));
             effects.push(choose_target_where(choose));
@@ -103,17 +100,22 @@ fn manifestor(radiant: bool) -> Script {
         })),
         resume: IndexMap::from([(
             SECRET,
-            hook(|ctx| vec![fragile_on(json_as(json!({ "of": "chosen" })), summoned_beside(ctx))]),
+            hook(move |ctx| vec![fragile_on(json_as(json!({ "of": "chosen" })), summoned_beside(ctx, beside))]),
         )]),
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
+/// `history.rs` builds the script kept for replays from before #8975 over its own reader (R767000).
+pub(crate) fn manifestors(beside: Beside) -> CardScripts {
     CardScripts {
-        base: manifestor(false),
-        radiant: manifestor(true),
+        base: manifestor(false, beside),
+        radiant: manifestor(true, beside),
     }
+}
+
+pub fn script() -> CardScripts {
+    manifestors(adjacent_slots)
 }
 
 #[cfg(test)]
@@ -229,6 +231,98 @@ mod tests {
                 );
             }
         }
+    }
+
+    const MR_WIDE: &str = "vainglorious-071";
+
+    /// Makes the Manifestor in p1's hand wider: GIGA, or fused with VG #71 Mr. Wide (R5865215).
+    fn widen(s: &mut Scenario, wide: bool) -> String {
+        let id = s.card(ID).id.clone();
+        if !wide {
+            crate::give_giga(s, &id);
+            return id;
+        }
+        let into = s.card(&id).clone();
+        let mut events = Vec::new();
+        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+        {
+            let state = s.state_mut();
+            let other = new_instance(&mut *state, MR_WIDE, P1, Zone::Gone { player: P1 });
+            let mut sink = EngineSink::new(state, &mut events, &mut rng);
+            let args = json!({ "ingredients": [other], "into": into });
+            jackioh_engine::subsystems::fuse(&mut sink, json_as(args)).expect("the fused card");
+        }
+        s.state_mut().rng_cursor = rng.cursor();
+        id
+    }
+
+    fn widened(seed: &str, radiant: bool, wide: bool) -> (Scenario, String) {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": {
+                "hand": [card_spec(ID, radiant), FILLER],
+                "library": crate::filler(3),
+                "mana": 20,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        let id = widen(&mut s, wide);
+        s.play(id.as_str(), json!({ "zone": 2 }));
+        (s, id)
+    }
+
+    /// Played wider into lane 2 of an empty row, on the first seed whose summons both land in lanes `beside`,
+    /// each grantable, with the prompt open over exactly those two; then the pick.
+    fn summons_on_both_sides(prefix: &str, wide: bool, beside: [i32; 2]) {
+        for radiant in [false, true] {
+            let prefix = format!("{prefix}-{radiant}");
+            let asks = |s: &Scenario| {
+                beside.iter().all(|lane| grantable(s, *lane))
+                    && s.state().pending.as_ref().is_some_and(|pending| {
+                        pending.kind == PromptKind::Target && pending.options.len() == 2
+                    })
+            };
+            let seed = seed_where(&prefix, |seed| asks(&widened(seed, radiant, wide).0));
+            let (mut s, id) = widened(&seed, radiant, wide);
+            let width = if wide { 3 } else { 2 };
+            assert_eq!(lanes_of(s.card(&id)).len(), width, "it stands wider");
+            let [left, right] = beside.map(|lane| s.unit_at(P1, lane));
+            for unit in [&left, &right] {
+                assert_eq!(query_cost(&crate::card_def(&unit.def_id)), 2, "{}", unit.def_id);
+                assert_eq!(unit.radiant, radiant);
+            }
+            let pending = must(s.state().pending.clone(), "the secret pick");
+            let selections: Vec<Selection> =
+                pending.options.iter().map(|option| option.selection.clone()).collect();
+            assert_eq!(pick::instance_ids(&selections), vec![left.id.clone(), right.id.clone()]);
+            s.answer(pick::id(&right.id));
+            secretly_fragile(&s, &right.id, &left.id);
+        }
+    }
+
+    #[test]
+    fn r8975000_a_giga_manifestor_summons_on_both_sides_and_asks_over_both() {
+        summons_on_both_sides("manifestor-giga", false, [1, 4]);
+    }
+
+    #[test]
+    fn r8975000_a_manifestor_fused_three_lanes_wide_summons_past_its_last_lane() {
+        summons_on_both_sides("manifestor-wide", true, [1, 5]);
+    }
+
+    #[test]
+    fn r8975000_r767000_the_script_kept_from_before_it_summons_on_the_left_only() {
+        crate::register_all();
+        crate::under_kept(ID, crate::history::manifestor_before_8975(), || {
+            let seed = seed_where("manifestor-kept", |seed| {
+                let (s, _) = widened(seed, false, false);
+                grantable(&s, 1)
+            });
+            let (s, _) = widened(&seed, false, false);
+            assert!(s.state().pending.is_none(), "one summoned, so nothing is asked");
+            assert!(fragile(&s, &s.unit_at(P1, 1).id));
+            assert!(s.unit(P1, 4).is_none(), "nothing past its second lane");
+        });
     }
 
     mod base {

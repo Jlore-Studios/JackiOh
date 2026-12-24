@@ -9,6 +9,7 @@
 //! It plays whole Duos games, so it runs in `ai_slow.rs`, daily (`#[ignore]`).
 
 use std::collections::BTreeSet;
+use std::sync::OnceLock;
 
 use jackioh_ai::{
     AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DecisionReason,
@@ -417,16 +418,9 @@ fn b32_a_gate_game_line_without_thrown_fields_reads_back_as_none() {
 
 #[test]
 fn b32_a_starved_ai_team_counts_its_fallbacks_and_fails_the_duos_gate() {
-    register_cards();
-    // No node to search with: `decide`'s search scores nothing and falls back (decide.rs step 7).
-    let starved = SearchBudget {
-        nodes: 0,
-        lethal_nodes: 0,
-        ..DUOS_GATE_BUDGET
-    };
-    let game = duos_gate_game_with(1, "gate", DuosOpponent::Random, starved, duos_decision);
+    let game = starved_game();
     assert!(game.fallbacks > 0, "{game:?}");
-    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(game));
     assert_eq!(report.fallbacks, game.fallbacks);
     assert!(!report.passes(), "{report:?}");
 }
@@ -486,12 +480,22 @@ fn b32_each_opponent_deals_its_own_seeds() {
 
 // R6382000: each gate game keeps a row per AI-team decision, beside the counts and read by none of them
 
-/// The budget `b32_a_starved_ai_team_counts_its_fallbacks_and_fails_the_duos_gate` starves the AI team with.
+/// The budget `b32_a_starved_ai_team_counts_its_fallbacks_and_fails_the_duos_gate` starves the AI team
+/// with: no node to search with, so `decide`'s search scores nothing and falls back (decide.rs step 7).
 const STARVED: SearchBudget = SearchBudget {
     nodes: 0,
     lethal_nodes: 0,
     ..DUOS_GATE_BUDGET
 };
+
+/// The `STARVED` team's game, played once by the unmodified AI for the tests that read it.
+fn starved_game() -> &'static DuosGateGame {
+    static GAME: OnceLock<DuosGateGame> = OnceLock::new();
+    GAME.get_or_init(|| {
+        register_cards();
+        duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, duos_decision)
+    })
+}
 
 fn fallback_rows(game: &DuosGateGame) -> usize {
     game.decisions.iter().filter(|row| row.fallback).count()
@@ -503,12 +507,11 @@ fn panic_rows(game: &DuosGateGame) -> usize {
 
 #[test]
 fn r6382000_a_starved_gate_game_keeps_one_row_per_ai_decision_matching_its_counts() {
-    register_cards();
-    let game = duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, duos_decision);
+    let game = starved_game();
     assert!(game.fallbacks > 0, "{game:?}");
     assert!(!game.decisions.is_empty(), "{game:?}");
-    assert_eq!(fallback_rows(&game), game.fallbacks);
-    assert_eq!(panic_rows(&game), game.sim_panics);
+    assert_eq!(fallback_rows(game), game.fallbacks);
+    assert_eq!(panic_rows(game), game.sim_panics);
     for pair in game.decisions.windows(2) {
         assert!(pair[0].at < pair[1].at, "{pair:?}");
     }
@@ -583,7 +586,7 @@ fn pool_panics_every_decision(
 #[test]
 fn b32_a_gate_game_counts_each_pool_loss_panic_and_names_the_first_seat_and_message() {
     register_cards();
-    let calm = duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, duos_decision);
+    let calm = starved_game();
     assert_eq!((calm.pool_panics, &calm.first_pool_panic), (0, &None), "{calm:?}");
 
     let game = duos_gate_game_with(
@@ -637,7 +640,7 @@ fn pass_panics_every_decision(
 #[test]
 fn b32_a_gate_game_counts_each_pass_count_panic_and_names_the_first_seat_and_message() {
     register_cards();
-    let calm = duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, duos_decision);
+    let calm = starved_game();
     assert_eq!((calm.pass_panics, &calm.first_pass_panic), (0, &None), "{calm:?}");
 
     let game = duos_gate_game_with(

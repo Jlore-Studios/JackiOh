@@ -84,3 +84,72 @@ export function sendAttempt(who: Puzzler, attempt: { puzzleId: string; mode: Att
 export function getSolution(puzzleId: string): Promise<PuzzleSolution> {
   return sessionRequest<PuzzleSolution>(`/api/puzzles/${encodeURIComponent(puzzleId)}/solution`);
 }
+
+// Puzzle Rush (§17.11). An account's only.
+
+export type RushKind = PickedTier | "mixed";
+
+/** A run as the server holds it: `k` numbers the puzzle dealt, every time is on the server's clock `now` (R8361000). */
+export type RushRun = {
+  id: string;
+  rush: RushKind;
+  k: number;
+  score: number;
+  strikes: number;
+  now: number;
+  startedAt: number;
+  deadline: number;
+  finishedAt: number | null;
+  /** Null once the run is over, before a battle starts, or while none can be dealt. */
+  puzzle: Puzzle | null;
+};
+
+export type RushAnswer = RushRun & { verdict: PuzzleVerdict; tooFast: boolean };
+
+/** Ends the player's open run, if any. 503 with no puzzle to deal. */
+export function startRush(rush: RushKind): Promise<RushRun> {
+  return sessionRequest<RushRun>("/api/puzzles/rush", { method: "POST", body: { rush } });
+}
+
+export function getRush(id: string): Promise<RushRun> {
+  return sessionRequest<RushRun>(`/api/puzzles/rush/${encodeURIComponent(id)}`);
+}
+
+/** 409 when the run has moved on, ended, or lost that puzzle: read it again. */
+export function answerRush(id: string, k: number, log: readonly Action[]): Promise<RushAnswer> {
+  return sessionRequest<RushAnswer>(`/api/puzzles/rush/${encodeURIComponent(id)}/submit`, { method: "POST", body: { k, log } });
+}
+
+/** `name` null once the account is deleted. */
+export type BattleSide = { name: string | null; score: number; strikes: number; finished: boolean };
+
+export type RushBattle = {
+  id: string;
+  kind: "friend" | "rated";
+  state: "playing" | "over";
+  now: number;
+  startsAt: number;
+  deadline: number;
+  you: BattleSide & { runId: string };
+  opponent: BattleSide;
+  /** R8361001: a friend battle's other player. */
+  friendId: string | null;
+  result: "win" | "loss" | "draw" | null;
+  rating: RatingMove | null;
+};
+
+export function getRushBattle(id: string): Promise<RushBattle> {
+  return sessionRequest<RushBattle>(`/api/puzzles/battles/${encodeURIComponent(id)}`);
+}
+
+export type RushQueue = { state: "waiting" | "matched"; battleId: string | null };
+
+/** Enters the rated queue, or stays in it: asked again every `RUSH_BATTLE_POLL_MS` (R8359003). */
+export function askRushQueue(): Promise<RushQueue> {
+  return sessionRequest<RushQueue>("/api/puzzles/battles/queue", { method: "POST" });
+}
+
+/** 409 while the player's battle is being made. */
+export async function leaveRushQueue(): Promise<void> {
+  await sessionRequest<null>("/api/puzzles/battles/queue", { method: "DELETE" });
+}

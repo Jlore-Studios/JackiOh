@@ -106,6 +106,20 @@ describe("R2739000 the other seat's card picker, face down", () => {
     }
   });
 
+  it("R7962000 the other seat sees six backs for a six-option prompt, keyed as the chooser's row", () => {
+    const six = Array.from({ length: 6 }, (_, at) => ({ key: `mode:o${String(at)}`, label: `Option ${String(at)}` }));
+    renderPrompt(viewWith(pendingFor("mode", six)));
+    const chooser = screen.getByTestId("prompt-cards").getAttribute("data-per-row");
+    expect(chooser).toBe("3");
+    cleanup();
+    renderPrompt(viewWith(theirs(6)));
+    expect(backs()).toHaveLength(6);
+    expect(screen.getByTestId("opponent-choice")).toHaveAttribute("data-per-row", chooser);
+    cleanup();
+    renderPrompt(viewWith(theirs(4)));
+    expect(screen.getByTestId("opponent-choice")).not.toHaveAttribute("data-per-row");
+  });
+
   it("R2739000 the backs are the back the opponent's hand wears, their loadout's when they froze one", () => {
     const theirBack = cosmeticsOf("cardBack").find((cosmetic) => !cosmetic.default)?.id;
     if (theirBack === undefined) throw new Error("no card back but the default");
