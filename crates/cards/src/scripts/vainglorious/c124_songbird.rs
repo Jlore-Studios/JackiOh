@@ -166,7 +166,7 @@ mod tests {
             assert_eq!((cast.len(), held.len()), (0, 1), "the Discord Note was added to hand");
             assert_eq!(held[0].radiant, radiant);
             let cost = jackioh_engine::mana::effective_cost(s.state(), &held[0], Default::default());
-            assert_eq!(cost, crate::card_def(DISCORD_NOTE).cost, "at its own cost");
+            assert_eq!(CardCost::Fixed(cost), crate::card_def(DISCORD_NOTE).cost, "at its own cost");
         }
         // Viola costs 4; 10 mana covers both plays. Her mode prompt takes her first option.
         s.play(&viola.id, json!({ "modes": ["melodiousTune"] }));

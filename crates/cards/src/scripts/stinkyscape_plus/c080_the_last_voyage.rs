@@ -780,10 +780,10 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        BADGE, BADGE_V0_6_9G, BADGE_WEAKEST, BADGE_WEAKEST_START, ID, LIGHTER_LOADOUTS, TERMINUS_STARSHIPS,
-        TERMINUS_STARSHIPS_BEFORE_6216, TERMINUS_STARSHIPS_BEFORE_7203, blueprints, script_before_5482,
-        script_before_5691, script_before_6216, script_before_7203, script_before_8846, script_v0_6_6h, script_v0_6_9n,
-        script_v0_6_13h,
+        BADGE, BADGE_V0_6_9G, BADGE_WEAKEST, BADGE_WEAKEST_START, ID, LIGHTER_LOADOUTS, LOADOUTS_2_LIGHTER,
+        LOADOUTS_3_LIGHTER, TERMINUS_STARSHIPS, TERMINUS_STARSHIPS_BEFORE_6216, TERMINUS_STARSHIPS_BEFORE_7203,
+        blueprints, script_before_5482, script_before_5691, script_before_6216, script_before_7203, script_before_8846,
+        script_before_9131, script_v0_6_6h, script_v0_6_9n, script_v0_6_13h,
     };
     use crate::testing::*;
 
