@@ -1,5 +1,5 @@
-// Component specs load the production global CSS for real layout. The support installs the engine module and
-// what apps/web's test/setup.ts installs, through test/lazyTables.ts, so a new lazy table goes there once.
+// Component specs load the production global CSS for real layout. The support installs the engine module and,
+// through apps/web's test/lazyTables.ts, every lazy table the unit tests install on import (#9033).
 
 import { mount } from "cypress/react";
 

@@ -429,6 +429,16 @@ export function wantedDeck(search: string): string | null {
   return id === null || id.length === 0 ? null : id;
 }
 
+/** R9056000: `/replays` opening one online game once its list is read. */
+export function replayPath(matchId: string): string {
+  return `${paths.replays}?match=${encodeURIComponent(matchId)}`;
+}
+
+export function wantedReplay(search: string): string | null {
+  const id = queryValue(search, "match");
+  return id === null || id.length === 0 ? null : id;
+}
+
 /** R2118000: the workshop makes one, then drops this from the address. */
 export function newDeckPath(): string {
   return `${paths.decks}?new=deck`;

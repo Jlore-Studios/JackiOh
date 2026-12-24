@@ -5,12 +5,12 @@
   // checked here. support/tasks/lessons-runner.ts imports the client's tutorial source at run time,
   // under tsx from the repo root, and stays excluded from this project.
   //
-  // The `@jackioh/*` specifiers resolve as apps/web/vite.config.ts's `jackiohAliases` resolve them
+  // The `@jackioh/*` specifiers resolve as apps/web/aliases.ts's `jackiohAliases` resolve them
   // (SURFACE §10.4), for any spec or support file that names one.
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["cypress", "node"],
+    "types": ["cypress", "node", "vite/client"],
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "paths": {

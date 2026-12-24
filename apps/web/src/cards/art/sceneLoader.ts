@@ -1,18 +1,19 @@
 // Scene data loader (#4222).
 //
-// The scene kits (`sceneKit.ts`, `figureKit.ts`) and both recipe tables (`sceneRecipes.ts`) load
-// lazily beside the engine module, keeping ~150 KB gzipped of recipes and the kits out of the first
-// load: `main.tsx` starts this load next to `loadWasm()`, and `EngineGate` and `useEngineReady()` wait
-// for both before a face is drawn. `scene.ts` keeps its API and reads the tables from the slot this
-// fills; before it does, `sceneRecipeOf` throws, so a face drawn too early fails a test instead of
-// caching the painter's picture. A failed download is not cached; the next call tries again.
+// The scene kits (`sceneKit.ts`, `figureKit.ts`), both recipe tables (`sceneRecipes.ts`) and the painters of
+// three sets and the Starships (#9112, `ScenePainters`) load lazily beside the engine module, keeping ~150 KB
+// gzipped of recipes and kits and ~43 KB of painters out of the first load: `main.tsx` starts this load next to
+// `loadWasm()`, and `EngineGate` and `useEngineReady()` wait for both before a face is drawn. `scene.ts` keeps its
+// API and reads the tables from the slot this fills; before it does, `sceneRecipeOf` and `scenePainters` throw, so
+// a face drawn too early fails a test instead of caching the wrong picture. A failed download is not cached; the
+// next call tries again.
 //
 // #4714: the cosmetic offers a face's look reads (`offeredOn`, versions.ts) load in the same step, from a
 // chunk of their own (`loadCosmeticOffers`), and the scene tables are installed only once both are in, so
 // whatever waits for this, the gates, `main.tsx`'s boot and the component specs' support, waits for both.
 
 import { cosmeticOffersReady, loadCosmeticOffers } from "../versions.ts";
-import { clearSceneDataForTests, installSceneData, sceneDataReady, type SceneTables } from "./scene.ts";
+import { clearSceneDataForTests, installSceneData, sceneDataReady } from "./scene.ts";
 
 export { sceneDataReady };
 
@@ -24,13 +25,7 @@ export function loadSceneData(): Promise<void> {
   if (pendingLoad !== null) return pendingLoad;
   pendingLoad = Promise.all([import("./sceneData.ts"), loadCosmeticOffers()])
     .then(([mod]) => {
-      const tables: SceneTables = {
-        SCENE_KIT: mod.SCENE_KIT,
-        drawFigure: mod.drawFigure,
-        SCENE_RECIPES: mod.SCENE_RECIPES,
-        ALT_SCENE_RECIPES: mod.ALT_SCENE_RECIPES,
-      };
-      installSceneData(tables);
+      installSceneData(mod.SCENE_TABLES);
       pendingLoad = null;
     })
     .catch((cause: unknown) => {
@@ -66,12 +61,7 @@ export function deferSceneDataForTests(): DeferredSceneData {
   return {
     async resolve(): Promise<void> {
       const [mod] = await Promise.all([import("./sceneData.ts"), loadCosmeticOffers()]);
-      installSceneData({
-        SCENE_KIT: mod.SCENE_KIT,
-        drawFigure: mod.drawFigure,
-        SCENE_RECIPES: mod.SCENE_RECIPES,
-        ALT_SCENE_RECIPES: mod.ALT_SCENE_RECIPES,
-      });
+      installSceneData(mod.SCENE_TABLES);
       pendingLoad = null;
       res();
     },

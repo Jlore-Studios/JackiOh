@@ -695,11 +695,15 @@ that holds what only a development build carries: a Cypress handle on `window` (
 storage key (`jackioh.e2e.…`, the fixtures' session among them, R632).
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
-`scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
-`lazyTables.ts` holds `installLazyTablesForTests`, which installs every lazily loaded table (the Chinese
-card tables, the scene tables, the cosmetic offers and the sound-effect recipes): `setup.ts` awaits it before
-any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
-loads, so a table the client starts loading lazily is added there once (#5437);
+`scrollTo` and a `PointerEvent` that keeps `pointerType`) and has the engine load on a test file's first call
+to it (#9033), so a test cannot use `wasmLoaded()` to prove the module is absent (asking loads it), and a test
+close to its time limit calls it at the top of its file rather than raise the limit;
+`lazyTableList.ts` lists every lazily loaded table (the Chinese card tables, the scene tables, the cosmetic
+offers and the sound-effect recipes). In vitest, `lazyTablePlugin.ts` installs one when a test file imports
+its reader; `lazyTables.ts` holds `installLazyTablesForTests`, which installs them all for the component specs'
+support (`e2e/support/component.tsx`) to await before any spec loads. A table the client starts loading lazily
+gets an entry in the list, an installer in `tables/` and a line in `lazyTables.ts`, and `lazyTables.test.ts`
+fails when one path lacks it (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
 `fakeIndexedDb.ts` an IndexedDB whose transactions run one after another;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
@@ -746,7 +750,9 @@ for work on what a player sees, and nothing else.
 Replays (SPEC §9.3, §9.9, R768, R768000) open from three places: `/replays` (`routes/replays.tsx`) lists
 the practice games kept on the device and, signed in, the account's online games a page at a time, a tavern menu like the others with Open replay JSON a button in its page header and each game a card whose answers wrap under its words (R7362001; an account
 that owes the age check or the terms meets the consent screen there first, R970000; closing a replay returns
-to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000); the
+to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000;
+`?match=<id>`, which the account's Watch replay leads to, opens that online game once the list holds it,
+and closing it leaves plain `/replays`, R9056000); the
 practice result dialog and an online match's result panel offer "Watch the replay" (step 0) and "Share the
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
@@ -762,8 +768,8 @@ each later one as its change from the one before, gzipped by the browser's Compr
 `.json.gz`, about a fiftieth to a hundredth of the plain JSON; a browser without CompressionStream saves plain
 `.json`, and Open replay JSON opens either.
 Every mode's end-of-game result offers one **Main menu** button after its own ways on (R4742000, issue #4742):
-`game/MainMenuButton.tsx` draws it for the result panels and screens (the dungeon run-over screen and fights, the
-Infinite Assault fight, the daily game's result, the co-op result), and `mainMenuAction` is the same label as a
+`game/MainMenuButton.tsx` draws it for the result panels and screens (the online match's result, the dungeon run-over
+screen and fights, the Infinite Assault fight, the daily game's result, the co-op result), and `mainMenuAction` is the same label as a
 `DialogAction` for the two Dialog results (practice's and a lesson's). The button decides nothing: each result's
 `onClick` is where it leaves for (a fight's is its board Menu's handler, so Assault's still reports the fight
 first; Duos' comes from `DuosChrome.onMenu`, and `/dev/duos` hangs none). Practice's Menu, its leave
@@ -926,16 +932,19 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         Grape tiers, the Raisins — and the caller's own standing, on Constructed or All
                         Random by its switch (`?ladder=random`, R2778000); rank/rank.ts says
                         a visible rank in a player's words and rank/RankCrest.tsx draws it as a crest
-                        (#1650), for this screen, the account, Play and the board; rank/LadderRow.tsx is
-                        a ladder's row, this screen's and `/arena`'s (#8997); rank/StreakFlame.tsx
-                        draws a ranked win streak as a flame on the account and a ranked match's
+                        (#1650), for this screen, the account, Play, the board and a ranked match's
+                        result panel, where rank/RankMoves.tsx draws each seat's crest before and after
+                        under the reason, keeping its room until the record lands (R2388000, #8996);
+                        rank/LadderRow.tsx is a ladder's row, this screen's and `/arena`'s (#8997);
+                        rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
                         Member since, each ladder's rank, season record and flame) over a settings list of six
                         sections by `?section=` (routes/accountSections.ts: Overview, Match history, Sign-in &
                         security, Notifications, Privacy & data, Delete account; only the open one mounts); the
                         list beside the section over 600 px, the list and then one section on a phone; the history
-                        is GET /api/replays worded by routes/replayWords.ts, shared with /replays
+                        is GET /api/replays worded by routes/replayWords.ts, shared with /replays, each row's
+                        Watch replay opening that game there (R9056000)
 routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): four tabs over the whole window,
                         Cards, Decks, Cosmetics and Progress, by `?section=` (net/navigate.ts `useSearch`; Cards
                         when it names none), the route holding the Cards and Cosmetics tabs' search and filters so
@@ -1190,7 +1199,8 @@ together/FriendsButton.tsx  the Friends button on every signed-in screen (the me
                          one primary button and a ⋯ menu, the rows of FriendRows.tsx, shared with
                          /together) and a link to /together; the friends list is read only while the
                          panel is open, ChatPanel (the drawer too, from the shell) and ChallengeDialog
-                         open from it without leaving the screen
+                         open from it without leaving the screen; a link inside any of the three closes
+                         it and then moves (R9097000)
 together/socialPoll.ts   the one SOCIAL_POLL_MS read per tab (challenges and unread counts, one
                          GET /api/social, R3210000) the toast,
                          the button and /together share, and the badge's count (paused while the tab is
@@ -1667,25 +1677,27 @@ strings go in and out; the state is an opaque JSON object the client hands back 
 - `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot, and its
   `EngineGate` holds every screen that calls the engine until it resolves (#778; the deck builder
   calls the validator synchronously), the practice worker awaits it before its first message, and
-  `test/setup.ts` loads it synchronously for jsdom. A card's face is worked out by the module (#3106),
+  `test/setup.ts` loads it synchronously for jsdom, on a test file's first call (#9033). A card's face is worked out by the module (#3106),
   so a screen that does not wait for it (the landing, the shop, `/replays`) draws a face only through
   `useEngineReady` or `WhenEngineReady` (`src/wasm/`), the way the landing's fan, "Your table" showcase and
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
   A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
-  `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
-  and `test/setup.ts` installs the tables synchronously. The cosmetic offers (`COSMETIC_OFFERS`, each
+  `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
+  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`, and
+  `net/first-load.test.ts` keeps them out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
+  and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
-  shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and `test/setup.ts`
-  installs them. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
+  shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and a unit test that
+  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
   (`startWasmLoad`), so the route's own chunks come first; a screen that awaits the engine shares that one
   download and never fetches it again. The full-screen art view imports the music player when it opens, never
   with the faces that open it (`cards/FullScreenArt.tsx`). The sound-effect recipes load the same way
   (#4428: `src/audio/sfxLoader.ts`): `main.tsx` starts them off the first paint beside the page-wide
   sound, and the engine's `unlock()` is the backstop, never behind the module; a sound asked for
-  before they land is skipped silently, and `test/setup.ts` installs them synchronously. The
+  before they land is skipped silently, and a unit test that imports `sfxLoader.ts` has them installed. The
   flavour sidecar loads in a chunk beside the module too (#4435, `src/cards/flavour.ts`): no screen
   waits for it, and an inspect view opened before it arrives gains its line when it does.
 - `src/routes/chunks.tsx` is the one map `main.tsx` draws its screens from (#2116, R2116000):
