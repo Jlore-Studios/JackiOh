@@ -36278,8 +36278,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-6",
-      "owner_since": "2026-12-24T06:21:46Z",
-      "owner_why": "it took it up",
+      "owner_since": "2026-12-24T10:01:58Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9014, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T07:38:14Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
@@ -37059,12 +37059,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9056,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-24T07:38:35Z",
+      "queued_at": "2026-12-24T10:01:58Z",
       "run_id": "51538019220",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -37084,9 +37084,17 @@
         "provider": "claude-6",
         "run": "51525846936"
       },
+      "source": "conflict",
       "started_at": "2026-12-24T07:40:15Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-24T10:01:58Z",
+        "until": "2026-12-24T10:31:58Z",
+        "why": "it waited 120 minutes for #9014, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -37106,17 +37114,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9014
-        ],
-        "ends": "2026-12-24T10:00:12Z",
-        "from_run": "51538019220",
-        "head": "72b2c1cfdbffd289eff860f1be8a6ed62064caa5",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-24T08:00:12Z"
       }
     },
     "9074": {
