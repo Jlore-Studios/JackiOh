@@ -34319,18 +34319,18 @@
         "approvals": [
           "claude"
         ],
-        "builder": "claude",
-        "built_by": "claude-4",
+        "builder": "",
+        "built_by": "",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "51466235272",
+            "provider": "claude-3",
+            "run": "51681907465",
             "tier": "strong"
           }
         ],
-        "sha": "17f511c0187e9b65628c28cf23c725a61d488823",
+        "sha": "e74e6116335f71b538e1d2ed86ff3b13a882aea9",
         "tiers": {
           "claude": "strong"
         }
