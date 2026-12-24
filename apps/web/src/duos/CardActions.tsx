@@ -16,7 +16,8 @@ import { PING_KINDS, type PingKind, type PingTarget } from "../net/duos.ts";
 import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "../game/cardBar.ts";
 import "../game/cardBarButton.css";
 import { DisenchantButton, TradeButton, offersDisenchant, offersTrade, type DisenchantOffer, type TradeOffer } from "../game/TradeControl.tsx";
-import { PING_GLYPH, PING_LABEL } from "./pings.ts";
+import { PingArt } from "./PingArt.tsx";
+import { PING_LABEL } from "./pings.ts";
 import { seatLabel } from "./seats.ts";
 import { spotTestid, targetOfSpot, type BoardSpot } from "./spots.ts";
 import { duosTestid } from "./testids.ts";
@@ -118,7 +119,7 @@ export function CardActions({
             aria-label={t("{seat}: {ping}", { seat: seatLabel(marker.from), ping: t(PING_LABEL[marker.ping]) })}
           >
             <span className="duos-ping-marker__glyph" aria-hidden="true">
-              {PING_GLYPH[marker.ping]}
+              <PingArt kind={marker.ping} />
             </span>
           </span>
         );
@@ -147,7 +148,7 @@ export function CardActions({
                   close();
                 }}
               >
-                <span aria-hidden="true">{PING_GLYPH[kind]}</span>
+                <PingArt kind={kind} />
                 <span className="duos-ping-wheel__label" aria-hidden="true">
                   {t(PING_LABEL[kind])}
                 </span>
