@@ -6,14 +6,6 @@ import { LANES } from "../game/contract.ts";
 import { PING_KINDS, type PingKind, type PingTarget } from "../net/duos.ts";
 import { isRecord } from "../wire/json.ts";
 
-export const PING_GLYPH: Readonly<Record<PingKind, string>> = {
-  thumbsUp: "\u{1F44D}",
-  thumbsDown: "\u{1F44E}",
-  portal: "\u{1F300}",
-  careful: "⚠️",
-  killThis: "\u{1F3AF}",
-};
-
 /** What a ping says, in English for `t()` (never called at module scope). */
 export const PING_LABEL: Readonly<Record<PingKind, string>> = {
   thumbsUp: "Good idea",

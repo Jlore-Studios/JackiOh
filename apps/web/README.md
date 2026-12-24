@@ -1230,6 +1230,8 @@ duos/DuosBoard.tsx       Game.tsx for the own duel, the life strip (both teams' 
                          Both boards toggle (R2095000), the teammate strip and the ping wheel
 duos/DuosReplay.tsx      a finished co-op game's replay (#965): the server's steps read once, stepped on
                          DuosBoard's `replay` mode (nothing live) with the replay toolbar (`replay/ReplayToolbar.tsx`)
+duos/PingArt.tsx         the five pings' drawings (#8998), in the emoji emotes' style: the ping wheel's and
+                         the marker's
 duos/download.ts        a finished co-op replay's "Download JSON" (R1242000): the seat's views as one
                          file, and `parseDuosReplayJson` opening one again from `/replays`
 ```

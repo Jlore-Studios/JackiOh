@@ -14,6 +14,7 @@ import { useCardInfo, type CardInfo } from "./catalog.ts";
 import { NO_HIGHLIGHT, NOT_NOW, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
 import { formatNumber, isZhCn, t } from "../i18n/i18n.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { cooldownTurnsWord, usesLeftWord } from "./countWords.ts";
 
 import "./activate.css";
@@ -202,7 +203,15 @@ function ActivateButton(props: {
   // R3550003: a cooling-down ability wears its turns left, not its uses.
   const cooling = activation.cooldownTurnsLeft;
   const uses = cooling !== undefined ? cooldownWords(cooling) : usesWords(activation.usesLeft);
-  const badge = cooling !== undefined ? `⏳${formatNumber(cooling)}` : usesText(activation.usesLeft);
+  const badge =
+    cooling !== undefined ? (
+      <>
+        <Icon name="hourglass" />
+        {formatNumber(cooling)}
+      </>
+    ) : (
+      usesText(activation.usesLeft)
+    );
   return (
     <button
       type="button"
