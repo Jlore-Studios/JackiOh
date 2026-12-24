@@ -17,8 +17,8 @@ export const E2E_PUZZLES_PATH = "/api/e2e/puzzles";
 /** Each fixed puzzle's winning line, by the puzzle's id. */
 export type PuzzleLines = Record<string, Action[]>;
 
-/** The puzzles are generated on the first ask. */
-const STOCK_TIMEOUT = 60_000;
+/** The puzzles are generated on the first ask, by the solver: seconds each on a runner. */
+const STOCK_TIMEOUT = 180_000;
 
 /** Stocks the fixed puzzles for `account`; `rushMs` shortens the Rushes and battles that start after. */
 export function stockPuzzles(account: E2EAccount, rushMs?: number): Cypress.Chainable<PuzzleLines> {

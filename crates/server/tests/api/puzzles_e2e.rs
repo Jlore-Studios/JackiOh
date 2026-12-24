@@ -1,6 +1,8 @@
 //! `POST /api/e2e/puzzles` (#8367): what `e2e/cypress/e2e/65-puzzles.cy.ts` stands on.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use jackioh_run::puzzle::{HallPuzzle, Tier};
 use jackioh_server::api::e2e::{E2E_ACCOUNTS, seed_e2e_fixtures};
@@ -50,11 +52,76 @@ async fn the_fixed_puzzles_replace_the_pool_s_and_come_with_their_lines() {
         assert!(held.iter().all(|puzzle| lines.contains_key(&puzzle.id)));
     }
     let (_, _, daily) = call(&app, "GET", "/api/puzzles/daily", Some(&who.token), Value::Null).await;
-    assert_eq!(daily["puzzles"][0]["puzzle"]["id"], json!("puzzle-e2e-puzzle-9"), "{daily}");
+    let of_day = daily["puzzles"][0]["puzzle"]["id"].as_str().expect("the day's Easy");
+    assert!(of_day.starts_with("puzzle-e2e-puzzle-"), "{daily}");
 
     let player = q!(app, puzzle_profiles_get(&who.id)).expect("a puzzle profile");
     assert_eq!(player.puzzle_rated, PUZZLE_BOARD_MIN_RATED - 1);
     assert_eq!(player.battle_games, RUSH_BOARD_MIN_BATTLES - 1);
+}
+
+/// How long a seed held by a test waits to be let go.
+const HELD_FOR: Duration = Duration::from_secs(20);
+
+fn held_until(let_go: &AtomicBool) {
+    let started = Instant::now();
+    while !let_go.load(Ordering::SeqCst) && started.elapsed() < HELD_FOR {
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// A runner took longer over the puzzles than the spec waited, and each ask began them again.
+#[tokio::test]
+async fn an_ask_whose_caller_hangs_up_leaves_its_puzzles_to_the_next() {
+    let (app, who) = stocked().await;
+    let let_go = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&let_go);
+    let (generator, asked) = daily_stub(move |_, _| {
+        held_until(&gate);
+        true
+    });
+    app.puzzles.daily.set_generator(generator);
+    let body = json!({ "profileId": who.id });
+    let hung_up = tokio::spawn({
+        let (app, body) = (Arc::clone(&app), body.clone());
+        async move { ask(&app, body).await }
+    });
+    while asked.lock().expect("the seeds").is_empty() {
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    hung_up.abort();
+    assert!(hung_up.await.expect_err("the caller hung up").is_cancelled());
+    let_go.store(true, Ordering::SeqCst);
+    let (status, answer) = ask(&app, body).await;
+    assert_eq!(status, 200, "{answer}");
+    let mut seeds: Vec<String> =
+        asked.lock().expect("the seeds").iter().map(|(seed, ..)| seed.clone()).collect();
+    let made = seeds.len();
+    seeds.sort();
+    seeds.dedup();
+    assert_eq!(seeds.len(), made, "a seed was made again");
+}
+
+#[tokio::test]
+async fn a_slow_seed_holds_up_no_other() {
+    let (app, who) = stocked().await;
+    let let_go = Arc::new(AtomicBool::new(false));
+    let gate = Arc::clone(&let_go);
+    let slow = |seed: &str| seed == "e2e-puzzle-0";
+    app.puzzles.daily.set_generator(
+        daily_stub(move |seed, _| {
+            if slow(seed) {
+                held_until(&gate);
+            }
+            true
+        })
+        .0,
+    );
+    let (status, answer) = ask(&app, json!({ "profileId": who.id })).await;
+    let_go.store(true, Ordering::SeqCst);
+    assert_eq!(status, 200, "{answer}");
+    let lines = answer["lines"].as_object().expect("the lines");
+    assert!(!lines.contains_key("puzzle-e2e-puzzle-0"), "the answer waited for the slow seed");
 }
 
 /// The spec's player is a fixture account, whose id in the fixtures' store is no UUID.

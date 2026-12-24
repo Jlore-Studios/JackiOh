@@ -156,7 +156,7 @@ placeholders (`app::load_server_env`).
 | `PORT` | no | default 8787 |
 | `PUBLIC_ORIGINS` | no | allowed browser origins, for CORS and the WebSocket `Origin` check (R162) |
 | `NODE_ENV` | no | `development`, `test` or `production`; `E2E` with `production` is refused |
-| `E2E` | no | BUILD M8's test-server mode: fixture auth, accounts and codes, the in-memory store |
+| `E2E` | no | BUILD M8's test-server mode: fixture auth, accounts and codes, the in-memory store, and a puzzle pool nothing fills but `POST /api/e2e/puzzles` |
 | `TRUSTED_PROXY_HOPS` | no | R190's `X-Forwarded-For` entries the deployment's proxies append, 0 to 5, default 0; wrangler.jsonc sets 1, since the Worker replaces the header with `CF-Connecting-IP` (calibrate from the `api.forwarded_for` log line) |
 | `DEPLOYED_COMMIT` | no | the full sha `wrangler deploy --var DEPLOYED_COMMIT:<sha>` names, which the Worker hands the container; `GET /api/catalog`, `/healthz` and `/readyz` report it as `x-deployed-commit`, and the Worker restarts a container whose `/healthz` names another |
 | `LADDER_BOTS` | no | `on` seats a ladder bot against a ranked ticket of any mode left alone past its fallback time (a Conquest ticket's in a series, R641000), and keeps the bot pool (R1453, R1454, R1452); off unless `on` (unset or `off`), and any other value refuses the boot. The bots decide in this process, so turning it on wants a host with room for the AI's search (wrangler.jsonc's `instance_type`) |
@@ -447,7 +447,7 @@ token, no socket, no cookie and no engine in the client, so any client can play 
 | `POST /daily-sweep` | None | the Worker's hourly cron: `{expired, settled, purged, emailed, pushed}`. Outside `/api` and `/ws`, which the Worker never forwards from the public |
 | `GET /daily-next` | None | the Worker's ask on going to sleep: `{nextDueAt}`, when something is next due (R4691000). Outside `/api` and `/ws`, which the Worker never forwards from the public |
 | `POST /api/e2e/daily-clock` | None | `{offsetMs}`, end-to-end mode only (404 elsewhere): the daily clock reads that far ahead, for spec 53 |
-| `POST /api/e2e/puzzles` | None | `{profileId, rushMs?}` → `{lines, rushMs}`, end-to-end mode only (404 elsewhere), for spec 64: the pool holds a fixed set of Easy puzzles and makes no more, today's Easy Daily is a fixed one, the player is one game short of the two rating boards, the boards' kept pages are dropped, and a Rush or battle started after lasts `rushMs`. `lines` is each puzzle's winning line, the Hall of Fame's included |
+| `POST /api/e2e/puzzles` | None | `{profileId, rushMs?}` → `{lines, rushMs}`, end-to-end mode only (404 elsewhere), for spec 65: the pool, which that mode never fills, holds a fixed set of Easy puzzles, generated on the first ask and kept though its caller hangs up, today's Easy Daily is a fixed one, the player is one game short of the two rating boards, the boards' kept pages are dropped, and a Rush or battle started after lasts `rushMs`. `lines` is each puzzle's winning line, the Hall of Fame's included |
 
 `GET /api/social` and the `social` frame carry `dailyWaiting`, and a daily match's
 `POST /api/matches/:matchId/rematch` is 409 `daily` (its rematch is a new daily challenge).

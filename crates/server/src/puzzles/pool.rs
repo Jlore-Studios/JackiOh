@@ -1,8 +1,8 @@
 //! R8356003: the pool loop. Each pass, a tier of `POOL_TIERS` with a rating bucket under
 //! `PUZZLE_POOL_LOW_WATER`, and fewer than `PUZZLE_POOL_TIER_MAX` puzzles in all, generates
 //! `PUZZLE_GENERATE_PER_PASS` seeds off the runtime, `PUZZLE_GENERATE_CONCURRENCY` at once, under the
-//! server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, it
-//! generates nothing.
+//! server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, or in
+//! end-to-end mode, where the specs share its cores and stock their own (`e2e`), it generates nothing.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -36,7 +36,7 @@ pub async fn run_pool(app: Arc<App>) {
 pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
     let mut passes = FailingStreak::new("puzzles.pool");
     loop {
-        if app.puzzles.is_open() && !app.puzzles.pool_held() {
+        if app.puzzles.is_open() && !app.env.e2e {
             let _ = passes.track(pass(&app, generator).await);
         }
         tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS)).await;
@@ -91,8 +91,6 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
             });
             for (seed, family, made) in futures_util::future::join_all(jobs).await {
                 match made {
-                    // An e2e spec may have fixed the pool while this seed was made.
-                    Ok(Ok(_)) if app.puzzles.pool_held() => {}
                     Ok(Ok(generated)) => {
                         let row = PuzzleRow::generated(generated.puzzle, &seed, now_ms());
                         let mut tx = app.db.begin(None).await?;

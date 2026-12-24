@@ -22,6 +22,13 @@ use crate::support::store::{fake_lock, q};
 /// More passes than filling every bucket takes, so a pool that never fills fails rather than hangs.
 const MAX_PASSES: usize = 400;
 
+/// The test app outside its end-to-end mode, which fills no pool.
+async fn live_app() -> Arc<App> {
+    let mut app = Arc::try_unwrap(empty_test_app().await).unwrap_or_else(|_| panic!("the only reference"));
+    app.env.e2e = false;
+    Arc::new(app)
+}
+
 /// A puzzle of `tier` rated where its seed's hash lands in the band, as the generator's rating lands where
 /// the deal does.
 fn stub(seed: &str, tier: Tier, _family: GoalFamily, _version: &str) -> Result<Generated, Refused> {
@@ -71,7 +78,7 @@ async fn wait_until_stocked(app: &Arc<App>) {
 #[tokio::test]
 async fn r8356003_the_pool_keeps_a_bucket_at_its_low_water() {
     tokio::time::pause();
-    let app = empty_test_app().await;
+    let app = live_app().await;
     // One pass makes at most its seeds' worth for each short tier.
     let first = pass(&app, stub).await.expect("a pass");
     assert_eq!(first.made, PUZZLE_GENERATE_PER_PASS * POOL_TIERS.len(), "{first:?}");
@@ -133,7 +140,7 @@ async fn wait_until_stored(app: &App, count: usize) {
 #[tokio::test]
 async fn r8356003_a_bucket_never_reached_stops_at_the_tier_ceiling() {
     tokio::time::pause();
-    let app = empty_test_app().await;
+    let app = live_app().await;
     let ceiling = usize::try_from(PUZZLE_POOL_TIER_MAX).expect("a count") * POOL_TIERS.len();
     let looping = tokio::spawn(run_pool_with(Arc::clone(&app), never_lowest));
     wait_until_stored(&app, ceiling).await;
@@ -173,7 +180,7 @@ fn slow_past_easy(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> 
 #[tokio::test]
 async fn r8356003_a_slow_tier_never_holds_back_easy() {
     tokio::time::pause();
-    let app = empty_test_app().await;
+    let app = live_app().await;
     // Each pass gives Easy its seeds in full, whatever the other tiers' come to.
     for _ in 0..3 {
         let report = pass(&app, slow_past_easy).await.expect("a pass");
@@ -195,7 +202,7 @@ async fn r8356003_a_slow_tier_never_holds_back_easy() {
 #[tokio::test]
 async fn r8356003_the_pool_runs_nothing_while_closed() {
     tokio::time::pause();
-    let app = empty_test_app().await;
+    let app = live_app().await;
     app.puzzles.set_open(false);
     let looping = tokio::spawn(run_pool_with(Arc::clone(&app), stub));
     for _ in 0..3 {
@@ -217,6 +224,18 @@ static ENDED: AtomicBool = AtomicBool::new(false);
 const HELD_FOR: Duration = Duration::from_secs(20);
 
 /// A generation that runs past the shutdown, as a real Medium or Hard one does.
+/// The end-to-end specs share the server's cores, and stock their own puzzles (`POST /api/e2e/puzzles`).
+#[tokio::test(start_paused = true)]
+async fn end_to_end_mode_fills_no_pool() {
+    let app = empty_test_app().await;
+    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), stub));
+    for _ in 0..3 {
+        one_pass_later().await;
+    }
+    looping.abort();
+    assert_eq!(stored(&app).await, 0);
+}
+
 fn held(_seed: &str, _tier: Tier, _family: GoalFamily, _version: &str) -> Result<Generated, Refused> {
     HELD.store(true, Ordering::SeqCst);
     let started = std::time::Instant::now();
@@ -231,9 +250,9 @@ fn held(_seed: &str, _tier: Tier, _family: GoalFamily, _version: &str) -> Result
 #[test]
 fn r8356003_a_generation_still_running_never_holds_the_exit() {
     run_to_end(async {
-        let app = empty_test_app().await;
+        let app = live_app().await;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
-        let stocking = tokio::spawn(run_pool_with(empty_test_app().await, held));
+        let stocking = tokio::spawn(run_pool_with(live_app().await, held));
         let stop = async {
             while !HELD.load(Ordering::SeqCst) {
                 tokio::time::sleep(Duration::from_millis(5)).await;
@@ -258,7 +277,7 @@ fn r8356003_a_test_app_never_runs_the_real_generator() {
     let logs = record_logs();
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a runtime");
     let daily_status = runtime.block_on(async {
-        let app = empty_test_app().await;
+        let app = live_app().await;
         let (status, _, _) = call(&app, "GET", "/api/puzzles/daily", None, Value::Null).await;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let refused = async {

@@ -337,10 +337,9 @@ pub struct PuzzleState {
     pub hall: hall::Hall,
     /// R8359001: the runs with answers at the judge, by how many.
     judging: Mutex<IndexMap<String, usize>>,
-    /// BUILD M8's e2e mode only (`e2e`): the pool stands still, a Rush's length, and the fixed puzzles.
-    pool_held: AtomicBool,
+    /// BUILD M8's e2e mode only (`e2e`): a Rush's length, and the fixed puzzles.
     rush_ms: AtomicI64,
-    e2e_stock: Mutex<Option<Vec<PuzzleRow>>>,
+    e2e_stock: tokio::sync::OnceCell<Vec<PuzzleRow>>,
 }
 
 /// R8359001: an answer to a run is with the judge until this is dropped.
@@ -380,18 +379,9 @@ impl PuzzleState {
             boards: boards::KeptBoards::default(),
             hall: hall::Hall::new(),
             judging: Mutex::new(IndexMap::new()),
-            pool_held: AtomicBool::new(false),
             rush_ms: AtomicI64::new(RUSH_DURATION_MS),
-            e2e_stock: Mutex::new(None),
+            e2e_stock: tokio::sync::OnceCell::new(),
         }
-    }
-
-    fn hold_pool(&self) {
-        self.pool_held.store(true, Ordering::Relaxed);
-    }
-
-    fn pool_held(&self) -> bool {
-        self.pool_held.load(Ordering::Relaxed)
     }
 
     /// `RUSH_DURATION_MS`, unless an e2e spec shortened it.
