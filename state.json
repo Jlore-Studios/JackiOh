@@ -39813,9 +39813,12 @@
         "behind": [
           9153,
           9129,
-          9065
+          9065,
+          9124
         ],
-        "building": [],
+        "building": [
+          9124
+        ],
         "ends": "2026-12-24T17:33:43Z",
         "paths": [
           "crates/ai/src/evaluate.rs",
