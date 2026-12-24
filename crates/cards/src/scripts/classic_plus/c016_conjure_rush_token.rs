@@ -1,4 +1,4 @@
-//! C+ #16 Conjure Rush Token+ (R8853001; SPEC §8.7 row 16, R3140002, R1440, R21, R129, R2652001, R767000, R749, R386, R64, R1444).
+//! C+ #16 Conjure Rush Token+ (SPEC §8.7 row 16, R3140002, R1440, R21, R129, R2652001, R767000, R749, R386, R64, R1444).
 //! The base Cry flips one coin (R1440: a luck-based roll whose better side is heads, so the card's own
 //! Lucky and its controller's Luck flip more coins and keep heads) and summons a Rush Token with
 //! `keywords` different random keywords from R21's pool it lacks on heads, `tails` on tails; the coin is

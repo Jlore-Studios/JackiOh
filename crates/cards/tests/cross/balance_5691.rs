@@ -75,8 +75,7 @@ fn r5691005_the_new_numbers() {
     assert_eq!(number("stinkyscapeplus-122", "damage"), (2, 4), "Quad");
     assert_eq!(number("stinkyscapeplus-125", "damage"), (10, 20), "Omura");
     assert_eq!(number("stinkyscape-003", "damage"), (12, 12), "Meteor");
-    // Issue #8853 made Arc's Radiant 1 too, from 2.
-    assert_eq!(number("stinkyscapeplus-038", "damage2"), (1, 1), "Arc");
+    assert_eq!(number("stinkyscapeplus-038", "damage2"), (1, 2), "Arc");
     assert_eq!(number("meditative-065", "keywords"), (4, 8), "Keymaster Keenus");
     assert_eq!(number("felinorsvshumans-018", "mana"), (3, 3), "Villa-D Moneybags' Overload");
 }

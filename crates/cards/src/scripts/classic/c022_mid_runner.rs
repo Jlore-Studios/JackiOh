@@ -1,4 +1,4 @@
-//! C #22 Mid Runner (R8853000; SPEC §8.6 row 22; doubled Radiant stats are the designer's word, R275,
+//! C #22 Mid Runner (SPEC §8.6 row 22; doubled Radiant stats are the designer's word, R275,
 //! `docs/radiant-audit.md`, R467, R386, R1081000, R3546001).
 //! Two independent checks in the text's order. Midlane comes from the lane count (R685); the
 //! self-Tribute is §6.3's Sacrifice. "When you played this" is the mana before paying (§10.5 step 1),

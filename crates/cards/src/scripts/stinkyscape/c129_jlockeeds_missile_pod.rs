@@ -7,7 +7,8 @@
 //! host and reads the host's Attack. Kept for replays: through v0.6.7k (`script_v0_6_7k`) one hit of Attack /
 //! `divisor` rounded up (`damage_all`) to the hero and every enemy Unit, and Embiggened (2) a piece with
 //! Equip, as Core #56's, leaving no piece when equipped; through v0.5.11r (`script_v0_5_11o`) the quotient
-//! rounded down. Since #8341 the Embiggened card has +`embiggenedAttack` Attack at layer 2 (§10.4, R8341010); R767000 keeps the piece alone.
+//! rounded down. Since #8341 the Embiggened card has
+//! +`embiggenedAttack` Attack at layer 2 (§10.4, R8341010); R767000 keeps the piece alone.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;

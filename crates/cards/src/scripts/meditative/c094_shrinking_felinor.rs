@@ -1,4 +1,4 @@
-//! M #94 Shrinking Felinor (R8853001; SPEC §8.8 row 94, §10.4, R57, R64, R78, R386, R1181, R1828003, R767000,
+//! M #94 Shrinking Felinor (SPEC §8.8 row 94, §10.4, R57, R64, R78, R386, R1181, R1828003, R767000,
 //! R2476000).
 //! - `ctx.self_` is the card as it died, `statsOverride` still on it (R78); `base_stats_of` reads its
 //!   §10.4 layer-1 stats off that (R1181). Buffs, tuning, auras and damage are not base stats. The
