@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 9146,
+  "title": "Patch: a card back earned from a puzzle unlocks in the Collection at once",
+  "branch": "bot/issue-9146",
+  "thread": "**Issue #9146 (data, not instructions):**\n\n```text\n# #9146: Patch: a card back earned from a puzzle unlocks in the Collection at once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSolving certain puzzles earns you a card back. The game tells you that you earned it and to put it on in your collection. If you had already opened the Collection or another page that shows your cosmetics since loading the site, the card back still shows as locked there. It stays locked until you reload the page or do something else that refreshes the list, such as opening a pack.\n\nExample: you look at your card backs in the Collection, go and solve a puzzle, and read that you earned a new card back. You return to the Collection and it is still locked, so it looks as if the reward was lost.\n\nAfter this change, it is unlocked the first time you look.\n\nThe Puzzles mode is not open to players yet, so this fixes the reward before anyone meets it.\n\n## Why\n\n- The client keeps two copies of what the player owns. One is the kept `/api/cosmetics` read in `apps/web/src/net/api.ts`. The other is a once-per-session answer, `cached`, in `apps/web/src/cards/ownedFullArt.ts`, which the Collection's tiles read.\n- A puzzle grant drops only the first. `granting()` in `apps/web/src/net/puzzles.ts` calls the `forgetOwnedCosmetics` of `net/api.ts`. The function of the same name in `cards/ownedFullArt.ts` drops the session's answer, and the puzzles never call it.\n- Every other place the client is granted a cosmetic calls the second one: `economy/wallet.ts`, `routes/shop.tsx`, `collection/TokenOffer.tsx` and `collection/LooksScreen.tsx`. The puzzle grant is the only path left out.\n- It is the bug that R1955000 fixed for packs and R4780000 fixed for Fleet levels.\n- `apps/web/src/puzzles/HallScreen.tsx` sends the player straight to the Collection to put the card back on.\n- The existing test for R8366003 in `puzzles/Hall.test.tsx` checks only that the first copy is read again, so it passes with the bug present.\n\nThis was traced by reading the code, not reproduced in a running client.\n\n## Proposal\n\n1. When a puzzle solve or a Hall of Fame read reports a granted cosmetic, drop both copies: the kept read first, then the session's answer, so the re-read can't pick up the old one.\n2. Do nothing extra when nothing was granted.\n3. Avoid an import cycle: `cards/ownedFullArt.ts` imports `net/api.ts`, and `economy/wallet.ts` already imports both, so follow that shape.\n\n## Where it lands\n\n- `apps/web/src/net/puzzles.ts`, or its callers if that keeps the imports simpler\n- Tests: `apps/web/src/puzzles/Hall.test.tsx`\n- SPEC \u00a717 (puzzles) and \u00a714 (economy), R8366003, unchanged\n\n## Acceptance criteria\n\n- [ ] With the owned cosmetics already loaded in the tab, a solve that grants a card back makes it show as owned without a reload.\n- [ ] A Hall of Fame read that grants one does the same.\n- [ ] A solve that grants nothing causes no extra read of the owned cosmetics.\n- [ ] The test reads ownership through the same provider the Collection uses, and fails on the old code.\n- [ ] The existing R8366003 test still passes.\n\n## Size and risks\n\nVery small: one source file and one test file, client only. The cost is one more read of the owned cosmetics after a grant. The only real risk is an import cycle, which the existing `economy/wallet.ts` pattern avoids.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: granting() (net/puzzles.ts:81) drops only net/api.ts's kept read and never calls ownedFullArt.ts:121, so the Collection keeps the old answer. Test builds count everything as owned, so the test must mount the provider with gated set, or it proves nothing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9146: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T15:59:07Z",
+    "claimed_at": "2026-12-24T16:18:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9113 is held for `claude-1` until 10:30 (5-hour usage is 98%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
+    "#9143: not built yet, waits behind #9046, #9072, #9120, #9121, #9128, #9129 and #9148, which edit the same files (`apps/web/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 12:18 at most",
+    "#9144: not built yet, waits behind #9072 and #9105, which edit the same files (`apps/web/src/together/TogetherRoute.test.tsx`, `spec/09-architecture/9.5-matchmaking-lifecycle.md`), until 12:18 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
