@@ -531,7 +531,7 @@ describe("a puzzle's result", () => {
     await tryAgain();
     host.failNext("puzzleReport", "the judge stopped");
     fireEvent.click(screen.getByTestId(testid.endTurn));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The puzzle's result could not be read: the judge stopped");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The puzzle's result couldn't be read: the judge stopped");
     await pastTheResultTimer();
     expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
     expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);

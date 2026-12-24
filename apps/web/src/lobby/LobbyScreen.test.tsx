@@ -621,7 +621,7 @@ describe("the lobby screen", () => {
   });
 
   it("R9058000 a closed lobby offers Back to Play", async () => {
-    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby isn't open" } } }]);
     show();
     const closed = await screen.findByTestId(lobbyTestid.closed, undefined, SLOW);
     expect(within(closed).getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");

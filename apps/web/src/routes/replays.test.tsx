@@ -1335,7 +1335,7 @@ describe("R9056000 ?match= opens one online replay", () => {
     follow("m-2");
     renderRoute(memorySaveStore());
 
-    await screen.findByText("Reading your online games…");
+    await screen.findByText("Loading your online games…");
     expect(screen.queryByTestId(replayTestid.player)).toBeNull();
 
     first.resolve({ replays: [listing(), listing({ matchId: "m-2", opponent: { profileId: "profile-p3", username: "other" } })], nextBefore: null });
