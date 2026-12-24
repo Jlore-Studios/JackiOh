@@ -62868,24 +62868,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9062": {
-        "at": "2026-12-24T06:52:26Z",
-        "why": "Confirmed at CI's opt-level: replay_steps.rs:80 and :261 refold every prefix, and the five tests doing it use 85 of rules_2's 199 CPU seconds. fold (replay.rs:881) is the same reduce loop, so nothing is lost. Keep one whole-log fold per game, and measure before and after."
-      },
-      "9063": {
-        "at": "2026-12-24T06:52:29Z",
-        "why": "Confirmed: on `fuzz --seeds 40` jemalloc cut CPU 13% and tcmalloc 11%, but only tcmalloc cut wall time (15.2 to 13.6 s). tools/src/main.rs sets no allocator. The plan should judge the crate on wall time as well as CPU, build time included, and add its row to SURFACE.md \u00a72."
-      },
-      "9064": {
-        "at": "2026-12-24T06:52:32Z",
-        "why": "Confirmed: specs 02, 08 and 12 assert no animation, and reduced motion drains the queue with no timer (animations.ts:2177). The saving is unmeasured: keep only a spec that gains 10%. Spec 50 fits as the new heavy example: 134 s, with fixture decks (e2e-smoke-selection.test.ts:460)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-23T06:52:13Z",
-      "2026-12-23T06:52:13Z",
-      "2026-12-23T06:52:13Z",
       "2026-12-23T06:57:34Z",
       "2026-12-23T06:57:34Z",
       "2026-12-23T06:57:34Z",
@@ -62940,7 +62924,10 @@
       "2026-12-24T06:19:57Z",
       "2026-12-24T06:19:57Z",
       "2026-12-24T06:19:57Z",
-      "2026-12-24T06:19:57Z"
+      "2026-12-24T06:19:57Z",
+      "2026-12-24T06:52:35Z",
+      "2026-12-24T06:52:35Z",
+      "2026-12-24T06:52:35Z"
     ],
     "decided": [
       {
