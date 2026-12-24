@@ -35495,6 +35495,9 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-24T03:59:25Z",
+      "requeued": {
+        "bd4b1ac2d659c57b458dba0e8c51e9ef936443f2": "cc7dc698af995526b03b475459049dfeb505204b"
+      },
       "run_id": "51505306753",
       "runs_on": "ubuntu-latest",
       "session": {
