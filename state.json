@@ -58911,41 +58911,6 @@
           "family": "claude",
           "provider": "claude-1"
         },
-        "difficulty": "hard",
-        "done_at": "2026-12-15T13:12:16Z",
-        "every": 5,
-        "findings": 0,
-        "head": "5bbd5022095af90a517d9227bbef68fdf3fb921e",
-        "issue": 7453,
-        "merged_at": "2026-12-15T13:00:57Z",
-        "n": 975,
-        "pr": 7489,
-        "queued_at": "2026-12-15T13:00:57Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49546803355",
-        "sha": "b038c896be9c08b9b902fc93e6144eee830614b4",
-        "started_at": "2026-12-15T13:05:23Z",
-        "status": "done",
-        "title": "Patch: card audit wave 3 holds Felinors vs Humans, Infinite Assault and Stinkyscape++ to SPEC \u00a78",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
         "difficulty": "medium",
         "done_at": "2026-12-15T14:12:33Z",
         "every": 5,
@@ -62420,7 +62385,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-24T06:15:12Z",
         "every": 5,
+        "findings": 0,
         "head": "e170bd804a18d980f3d055269f14ecab287ca995",
         "issue": 9027,
         "merged_at": "2026-12-24T06:07:03Z",
@@ -62433,12 +62400,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:558735aa-1798092615",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51524212225",
         "sha": "1fe3fa2cdd152e5c2aec44c1d1fb6624f64bddaa",
         "started_at": "2026-12-24T06:10:57Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1475
