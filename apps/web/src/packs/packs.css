@@ -340,8 +340,9 @@
 
 /* ------------------------------------------------------------------------------- the haul --- */
 
-/* R5570000: the haul an Open all ends on. Its faces reuse the slots grid's look; the best pull
-   renders enlarged at the front, and each face deals in over `--pack-haul-stagger-ms` (packs.ts)
+/* R5570000: the haul an Open all ends on: the tally and the best pull's line, a row each, then the
+   faces, which reuse the slots grid's look. The best pull renders enlarged at the front, and the
+   faces deal in, `--pack-haul-stagger-ms` apart up to PACK_HAUL_STAGGER_FACES (packs.ts),
    under full motion only — the reduce kill-switch below stills it with everything else. */
 
 .pack-haul__face {
@@ -362,6 +363,10 @@
   margin: 0;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.pack-haul > .pack-slot__outcome {
+  flex-basis: 100%;
 }
 
 @keyframes pack-haul-deal {
@@ -520,10 +525,12 @@
     overflow-wrap: anywhere;
   }
 
-  /* R5570000: the haul centers like the grid, its faces sizing themselves in viewport terms. */
+  /* R5570000: the haul centers like the grid, its faces sizing themselves in viewport terms; its
+     tally starts below the foot of the ✕. */
   .pack-scene .pack-haul {
     width: 100%;
     max-width: 26rem;
+    padding-top: var(--space-2);
   }
 
   .pack-scene .pack-actions {
