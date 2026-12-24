@@ -38589,6 +38589,8 @@
       }
     },
     "9105": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T11:38:10Z",
@@ -38602,8 +38604,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md && git log --oneline -3 && git status --short && cat apps/web/src/together/TogetherPanels.tsx | sed -n 1,60p && sed -n 230,360p apps/web/src/together/TogetherPanels.tsx\u2026\n- Bash: {\"command\": \"cat apps/web/src/together/TogetherRoute.test.tsx; cat spec/rulings/R3729002.md spec/pending/9032.md; ls spec/pending; ls spec/rulings/R9099* 2>/dev/null; sed -n 320,400p apps/web/src/tog\u2026\n- Bash: {\"command\": \"sed -n 40,200p apps/web/src/together/TogetherRoute.test.tsx; grep -n \\\"describe(\\\\|R3729002\\\\|R2125000\\\\|R4619000\\\\|R768000\\\" apps/web/src/together/TogetherRoute.test.tsx\"}\n- Bash: {\"command\": \"cat spec/rulings/R3729002.md spec/pending/9032.md; ls spec/pending spec/rulings/R9099* ; sed -n 320,400p apps/web/src/together/socialPoll.ts; grep -n \\\"R3729002\\\" spec/09-architecture/9.\u2026\n- Bash: {\"command\": \"sed -n '/R3729002/,+90p' apps/web/src/together/TogetherRoute.test.tsx | head -150; grep -n \\\"fakeSockets\\\\|setSocialSocketFactory\\\" -r apps/web/src/inbox/InboxBell.test.tsx | head; grep \u2026\n- Bash: {\"command\": \"sed -n 845,940p apps/web/src/inbox/InboxBell.test.tsx; cat apps/web/src/test/fakeSocket.ts; grep -n \\\"setSocialSocketFactory\\\" -B3 -A20 apps/web/src/together/socialSocket.ts; grep -n \\\"o\u2026\n- Bash: {\"command\": \"sed -n 1,200p apps/web/src/together/TogetherRoute.tsx; cat spec/rulings/R9032000.md\"}\n- Bash: {\"command\": \"sed -n 60,200p apps/web/src/tabs/Tabs.tsx | grep -n \\\"render\\\\|value\\\\|hidden\\\\|content\\\" ; grep -n \\\"export function navigate\\\" -A30 apps/web/src/net/navigate.ts; grep -n \\\"kind\\\" apps/\u2026\n- Bash: {\"command\": \"sed -n 78,110p apps/web/src/tabs/Tabs.tsx\"}\n- said: The code matches the plan's reading: `SharedTab` reads the list once per mount and returns quietly when the match isn't in it. I'm making the edit now, then the tests and the ruling.\n- Bash: {\"command\": \"grep -n \\\"keepMounted\\\" apps/web/src/together/TogetherRoute.tsx; python3 - <<'EOF'\\np='apps/web/src/together/TogetherPanels.tsx'\\ns=open(p).read()\\nold=s[s.index('/**\\\\n * \\\"Shared with \u2026\n- said: All 89 tests in the file pass. Next I'm running the new tests against the old component, to check that they fail without the fix.\n- Bash: {\"command\": \"cp apps/web/src/together/TogetherPanels.tsx /tmp/panels.new && git show HEAD:apps/web/src/together/TogetherPanels.tsx > apps/web/src/together/TogetherPanels.tsx && (cd apps/web && pnpm e\u2026\n- said: As expected, the three tests for new behaviour fail on the old component. The other two only guard against extra reads, so I'm mutating the ref's starting value to check they can fail too.\n- Bash: {\"command\": \"sed -i 's/const reread = useRef(wanted);/const reread = useRef<string | null>(null);/' apps/web/src/together/TogetherPanels.tsx && (cd apps/web && pnpm exec vitest run src/together/Toget\u2026\n- said: Each of the five tests now fails under some wrong version of the code. Next come the ruling, its spec link and the pending paragraph.\n- Bash: {\"command\": \"cat > spec/rulings/R9099000.md <<'EOF'\\n---\\nid: R9099000\\ntitle: \\\"Watch opens a replay shared after Shared with me read its list (issue #9099; amends R3729002)\\\"\\ncards: \\\"\\u00a79.5, R\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nhead='''## State\\nDONE, nothing left. Built to the plan below, no departures: SharedTab re-read (TogetherPanels.tsx), five R9099000\\nte\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: opening a replay a friend just shared works from the Shared with me tab too\"} --> With \"Shared with me\" already open, Open on the notification and Watch in the bell now open a replay shared after the list was read. A new share also appears in the list w\u2026"
       },
       "issue": 9099,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T12:07:43Z",
         "from_run": "51577039001",
         "gates": [
           {
@@ -38728,7 +38733,11 @@
         "source": "build",
         "until": "2026-12-24T12:36:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-24T12:06:09Z",
+      "run_id": "pending:3511d774-1798114014",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17766715063,
@@ -38746,6 +38755,9 @@
         "provider": "claude-8",
         "run": "51577039001"
       },
+      "started_at": "2026-12-24T12:07:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38759,9 +38771,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T12:02:23Z",
+    "at": "2026-12-24T12:07:43Z",
     "url": "",
-    "what": "revise #9046 on claude-6"
+    "what": "review #9105 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T11:56:52Z",
