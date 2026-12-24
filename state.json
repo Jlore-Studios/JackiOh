@@ -36061,16 +36061,22 @@
         ],
         "builder": "claude",
         "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [],
+          "from": "3bb9fc575276d994980a72c6886e7008346ea427",
+          "main": "d0779a9eb6fca25a71e1020b6ce14e496c3a5bb2"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "51557198204",
+            "run": "51580852327",
             "tier": "strong"
           }
         ],
-        "sha": "3bb9fc575276d994980a72c6886e7008346ea427",
+        "sha": "f03014f1180290bdd4185ec70b33bd24bf3b1607",
         "tiers": {
           "claude": "strong"
         }
