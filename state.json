@@ -39784,6 +39784,13 @@
     "9126": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T16:38:50Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Rule line 2 (the AI): it adds a root probe and a weight to the evaluation in crates/ai/src, and line 1 is touched too by a new completion function in crates/engine/src"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
