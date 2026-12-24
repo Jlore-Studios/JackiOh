@@ -54,14 +54,20 @@ function sources(dir: string): string[] {
   });
 }
 
-function wordsIn(path: string): { at: string; text: string }[] {
+/** Each dictionary key's words before its first `{placeholder}`: how a template the client fills in begins. */
+const KEY_HEADS = new Set(Object.keys(zhCN).flatMap((key) => (key.indexOf("{") > 0 ? [key.slice(0, key.indexOf("{"))] : [])));
+
+type PlayerText = { at: string; text: string; /** The words before a template's first `${…}`, not a whole sentence. */ opening: boolean };
+
+function wordsIn(path: string): PlayerText[] {
   const text = readFileSync(path, "utf8");
   // No doc comments or parent pointers, and a literal's line is found only once it is kept (#5280 timed out at 10 s).
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  const out: { at: string; text: string }[] = [];
+  const out: PlayerText[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
+    const opening = ts.isTemplateHead(node) && KEY_HEADS.has(node.text) && !Object.hasOwn(zhCN, node.text) && !Object.hasOwn(zhCN, node.text.trim());
     if (
       (ts.isStringLiteral(node) ||
         ts.isNoSubstitutionTemplateLiteral(node) ||
@@ -69,10 +75,10 @@ function wordsIn(path: string): { at: string; text: string }[] {
         ts.isTemplateMiddle(node) ||
         ts.isTemplateTail(node) ||
         ts.isJsxText(node)) &&
-      (Object.hasOwn(zhCN, node.text) || Object.hasOwn(zhCN, node.text.trim()))
+      (Object.hasOwn(zhCN, node.text) || Object.hasOwn(zhCN, node.text.trim()) || opening)
     ) {
       const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-      out.push({ at: `${relative(SRC, path)}:${String(line)}`, text: node.text });
+      out.push({ at: `${relative(SRC, path)}:${String(line)}`, text: node.text, opening });
     }
     ts.forEachChild(node, visit);
   };
@@ -112,7 +118,8 @@ const BRITISH_FLAVOUR = new RegExp(
 
 /**
  * R8857000: WRITING.md's rules on how one thing is said, by the pattern that breaks each. Held over the
- * client's own sentences alone (`playerTexts`): the engine's, the server's and the cards' are not reworded here.
+ * client's own sentences alone (`saidTexts`, a template's opening words included): the engine's, the server's and
+ * the cards' are not reworded here.
  */
 const SAID_ONE_WAY: readonly { rule: string; pattern: RegExp }[] = [
   {
@@ -154,12 +161,16 @@ function oldNamesIn(text: string): string[] {
   return OLD_NAMES.filter(({ was }) => was.test(text)).map(({ now }) => now);
 }
 
-let cachedTexts: { at: string; text: string }[] | undefined;
+let cachedTexts: PlayerText[] | undefined;
 
 /** Parsing every source is the slow part, so the file's tests share one pass. */
-function playerTexts(): { at: string; text: string }[] {
+function saidTexts(): PlayerText[] {
   cachedTexts ??= sources(SRC).flatMap(wordsIn);
   return cachedTexts;
+}
+
+function playerTexts(): PlayerText[] {
+  return saidTexts().filter(({ opening }) => !opening);
 }
 
 function jargonIn(text: string): string[] {
@@ -251,7 +262,7 @@ describe("WRITING.md the client's words for players", () => {
   });
 
   it("R8857000 the client says one thing one way: contractions, the game's capitals, tap and press, times, counts and failed loads", () => {
-    const found = playerTexts()
+    const found = saidTexts()
       // The cards' own words, which `modeText.ts` holds, are the catalog's.
       .filter(({ at }) => !at.startsWith("game/modeText.ts:"))
       .flatMap(({ at, text }) => saidWrong(text).map((rule) => `${at}: ${rule}: ${JSON.stringify(text)}`))
@@ -260,10 +271,24 @@ describe("WRITING.md the client's words for players", () => {
   });
 
   it("R8857000 no sentence the client shows a player uses a name the site has retired", () => {
-    const found = playerTexts()
+    const found = saidTexts()
       .flatMap(({ at, text }) => oldNamesIn(text).map((now) => `${at}: say ${now}: ${JSON.stringify(text)}`))
       .sort();
     expect(found).toEqual([]);
+  });
+
+  it("R8857000 the page drawn before the client loads (index.html) says it the same way", () => {
+    const html = readFileSync(join(SRC, "..", "index.html"), "utf8");
+    const page = new DOMParser().parseFromString(html, "text/html");
+    for (const element of page.querySelectorAll("script, style")) element.remove();
+    const texts = [...page.querySelectorAll("*")]
+      .flatMap((element) => [...element.childNodes])
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .flatMap((node) => (node.textContent ?? "").trim() || []);
+    const described = [...page.querySelectorAll("meta[content]")].map((meta) => meta.getAttribute("content") ?? "").filter((text) => text.includes(". "));
+    expect(texts).toContain("Play against the AI");
+    expect(described.length).toBeGreaterThan(0);
+    expect([...texts, ...described].filter((text) => saidWrong(text).length + oldNamesIn(text).length > 0)).toEqual([]);
   });
 
   it("R8857000 the guards flag the old ways and names and pass the new ones", () => {
