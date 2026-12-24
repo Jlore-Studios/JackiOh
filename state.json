@@ -66121,6 +66121,10 @@
       "9126": {
         "at": "2026-12-24T14:36:51Z",
         "why": "Confirmed: the evaluation never reads quest progress; a quest card counts as backrow_base plus cost (evaluate.rs:2421) and its hooks. Cull and A Dance with Fate count in card memory, so read R9022000's shown count, not quest_progress_of. Keep the probe's nodes small and R7996001's scenes as they are."
+      },
+      "9127": {
+        "at": "2026-12-24T14:36:54Z",
+        "why": "Confirmed: held_effects_worth (evaluate.rs:1864) gives every card 1.5 a firing, and R9020000 left the size of a firing alone without rejecting it. Build after #9091, keep the flat 1.5 as fallback, bound the probe's nodes, and don't count again the first firing the reply plays."
       }
     },
     "auto_approved": [
