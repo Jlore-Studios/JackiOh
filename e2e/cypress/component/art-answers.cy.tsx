@@ -2,8 +2,8 @@
 // in which slots, the marks a unit's view draws and the rules artLive.css declares (cards/artLive.test.tsx); what only a style engine can say is measured here, on a procedural card (Gary the Gambler), a
 // Stinkyscape card (ZolarKeth) and a Training Grounds card (Celestial Caller): a pointer over it leans the subject toward it and
 // scatters the motes, a press flinches it and a lift springs it back, an attack swings it and fires the motes, and a
-// damaged unit's art wears no cracks, a buffed one's its glow and a frozen one's its frost. Each state is captured at a desktop
-// viewport and at 390x844.
+// damaged unit's art wears no cracks, a buffed one's its glow and a frozen one's its frost. Each state is checked
+// at a desktop viewport and at 390x844, and pictured with `--expose shots=1`.
 // R3350000: a Mythic whose normal picture has a diorama (Tylannt) draws its slices on the board in place of the live layers:
 // its window swells on a hover and presses in on a press, and on an attack its slices over the farthest swing toward the
 // target as a subject does (artLive.css), the farthest staying behind.
@@ -18,6 +18,7 @@ import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
 import { defOf } from "../../support/artPages.tsx";
+import { evidenceShot } from "../../support/evidence.ts";
 
 
 /** The three painters' cards: a procedural one, a Stinkyscape one and a Training Grounds one. */
@@ -103,7 +104,7 @@ function translation(value: string): { x: number; y: number } {
 
 /** The viewport as Chrome painted it, saved under `name`. */
 function capture(name: string): void {
-  cy.screenshot(name, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
+  evidenceShot(name, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
 }
 
 beforeEach(() => {

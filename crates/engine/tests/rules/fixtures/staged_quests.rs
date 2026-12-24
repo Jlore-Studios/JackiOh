@@ -322,6 +322,28 @@ pub static lasting: LazyLock<CardDef> =
 pub static unfinished: LazyLock<CardDef> =
     LazyLock::new(|| def(18571, "unfinished", "Field Spell", 1, json!(["Quest"]), None));
 
+/// R9022000: a `byEffect` goal counted under `COUNT_KEY` to its declared `COUNT_PARAM`, which nothing completes.
+pub static counter: LazyLock<CardDef> = LazyLock::new(|| CardDef {
+    params: Some(json_as(json!([
+        { "key": COUNT_PARAM, "base": 3, "radiant": 3, "better": "down", "step": 1, "min": 1 },
+    ]))),
+    ..def(18572, "counter", "Field Spell", 1, json!(["Quest"]), None)
+});
+pub const COUNT_KEY: &str = "counted";
+pub const COUNT_PARAM: &str = "times";
+
+fn counter_script() -> Script {
+    Script {
+        stages: json_as(json!([{
+            "name": "Counting",
+            "goals": [{ "id": ONLY_GOAL, "text": "Do it {times|time|times}",
+                        "goal": { "kind": "byEffect", "counted": { "remembered": COUNT_KEY, "param": COUNT_PARAM } } }],
+            "reward": { "id": "none", "text": "Nothing for {times}" },
+        }])),
+        ..Script::default()
+    }
+}
+
 /// The ending mana reward, and `lasting`'s aura.
 pub const SPENT_MANA: i32 = 1;
 pub const LASTING_AURA: &str = "lasting";
@@ -333,7 +355,7 @@ fn by_effect_stages(count: usize) -> Vec<QuestStage> {
             goals: vec![QuestStageGoal {
                 id: format!("goal-{n}"),
                 text: "Completed by an effect".to_string(),
-                goal: QuestGoal::ByEffect,
+                goal: QuestGoal::ByEffect { counted: None },
             }],
             reward: QuestStageReward {
                 id: format!("reward-{n}"),
@@ -580,6 +602,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
             ),
         ),
         (instant.id.clone(), both(instant_script())),
+        (counter.id.clone(), both(counter_script())),
     ])
     .into_iter()
     .chain(GOAL_CARDS.iter().map(|(kind, card)| {
@@ -600,6 +623,7 @@ pub static STAGED_QUEST_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         spent.clone(),
         lasting.clone(),
         unfinished.clone(),
+        counter.clone(),
         application.clone(),
         untagged_stages.clone(),
         quest_tree.clone(),

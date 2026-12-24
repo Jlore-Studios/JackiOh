@@ -2058,7 +2058,8 @@ pub type TargetedReplacement = ReplacementDef;
 ///   remembers under `remembered` (goal 1).
 /// - `differentCostsInTurn`: your cards played in one turn at `count` different costs paid.
 /// - `damageInstance`: one damage instance of at least `amount` your hero took or your side dealt (goal 1).
-/// - `byEffect`: only an effect completes it (R1854001), goal 1.
+/// - `byEffect`: only an effect completes it (R1854001), goal 1; `counted`: the count the card keeps towards
+///   it, for the view alone (R9022000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -2123,7 +2124,21 @@ pub enum QuestGoal {
     DamageInstance {
         amount: i32,
     },
-    ByEffect,
+    ByEffect {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        counted: Option<QuestCount>,
+    },
+}
+
+/// R9022000: where a `byEffect` goal's count is: the memory key holding it, and the declared number it counts
+/// to.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct QuestCount {
+    pub remembered: String,
+    pub param: String,
 }
 
 /// One quest: its text as the view shows it, what completes it, and its rewards in order.

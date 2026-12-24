@@ -1,12 +1,13 @@
 // R7053000: each game-winning card's win piece through the real board's effects layer. Every one plays at
 // desktop size and on a phone (390x844): the `gameOver` naming its card holds the board for its own piece,
 // its cue stands over the board in its own shape, the result overlay waits for it, and once it ends the
-// overlay shows and nothing of the piece is left. Its screenshots are the pull request's pictures.
+// overlay shows and nothing of the piece is left. `--expose shots=1` pictures each piece.
 // Run: E2E_COMPONENT_PORT=5282 pnpm --dir e2e test:component --spec cypress/component/fx-wins.cy.tsx
 
 
 import { WIN_CARDS, WIN_PIECES } from "../../../apps/web/src/fx/wins/index.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { mountShown } from "../../support/fxLayer.tsx";
 
 type GameEvent = Parameters<typeof withEvents>[1][number];
@@ -39,7 +40,7 @@ describe("R7053000 the win pieces play at desktop size and on a phone", () => {
         cy.get(GAME).should("have.attr", "data-set-piece-shape", shape);
         cy.get(`${FX_DOM} [data-fx="setPiece"][data-shape="${shape}"]`).should("exist");
         cy.get(RESULT).should("not.exist");
-        cy.screenshot(`win-${key}-${viewport.label}-mid`, { capture: "viewport", overwrite: true });
+        evidenceShot(`win-${key}-${viewport.label}-mid`, { capture: "viewport", overwrite: true });
         cy.get(RESULT, { timeout: 8_000 }).should("exist");
         cy.get(GAME).should("not.have.attr", "data-set-piece");
         cy.get(`${FX_DOM} [data-fx="setPiece"]`, { timeout: 4_000 }).should("not.exist");

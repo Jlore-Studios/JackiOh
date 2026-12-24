@@ -602,7 +602,6 @@ pub(crate) fn remembering(
 pub(crate) const JOLT: &str = "vainglorious-062-1";
 #[cfg(test)]
 pub(crate) const JOLT_NUMBERS: [(&str, i32); 3] = [("cost", 4), ("damage", 7), ("heal", 5)];
-
 /// R8973000: prints `JOLT_NUMBERS` on the Second Jolt `card` names, its X set at the cost, as VG #62 makes one;
 /// returns its instance id.
 #[cfg(test)]
@@ -618,7 +617,6 @@ pub(crate) fn numbered_jolt(s: &mut jackioh_engine::testkit::Scenario, card: &st
     live.fixed_x = Some(JOLT_NUMBERS[0].1);
     id
 }
-
 /// R8973000: `copy` is a Second Jolt with `JOLT_NUMBERS` on it, its X set at `x`.
 #[cfg(test)]
 #[track_caller]
@@ -632,6 +630,22 @@ pub(crate) fn expect_numbers(copy: &jackioh_engine::CardInstance, x: Option<i32>
         );
     }
     assert_eq!(copy.fixed_x, x, "its X");
+}
+/// R9022000: the quest line `viewer`'s view carries on backrow card `instance_id`.
+#[cfg(test)]
+pub(crate) fn quest_seen(
+    s: &jackioh_engine::testkit::Scenario,
+    viewer: jackioh_engine::PlayerId,
+    instance_id: &str,
+) -> jackioh_engine::wire::QuestView {
+    let view = serde_json::to_value(s.view(viewer)).expect("a view serializes");
+    let shown = ["you", "opponent"]
+        .iter()
+        .filter_map(|side| view[side]["backrow"].as_array())
+        .flatten()
+        .find(|entry| entry["instanceId"] == instance_id)
+        .expect("the card stands in a backrow");
+    serde_json::from_value(shown["quest"].clone()).expect("the card has a quest line")
 }
 
 /// R2476000: the preview `viewer`'s view carries on card `instance_id` wherever shown, as

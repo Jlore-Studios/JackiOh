@@ -2,8 +2,8 @@
 // slice holds and how far each turns (cards/diorama.test.tsx, cards/art/dioramas/dioramas.test.ts); what only a layout and
 // style engine can say is measured here, at a desktop size (1280x720) and a phone's (390x844): every diorama in inspect's
 // drag, base then Radiant, its slices stacked in the art window's box, turned by the pointer at the face's left edge, its
-// middle and its right edge to -DIORAMA_TURN_MAX_DEG, level and DIORAMA_TURN_MAX_DEG, a screenshot at each; and Reduce
-// motion, which draws the flat picture, still, with no diorama and no plane.
+// middle and its right edge to -DIORAMA_TURN_MAX_DEG, level and DIORAMA_TURN_MAX_DEG; and Reduce motion, which draws the
+// flat picture, still, with no diorama and no plane. `--expose shots=1` pictures each angle.
 // Run: E2E_COMPONENT_PORT=5282 pnpm --dir e2e test:component --spec cypress/component/card-diorama.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -14,6 +14,7 @@ import { DIORAMA_TURN_MAX_DEG } from "../../../apps/web/src/cards/constants.ts";
 import { pointerPose, tiltDegrees } from "../../../apps/web/src/cards/tilt.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { reset } from "../../support/artPages.tsx";
+import { evidenceShot } from "../../support/evidence.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -102,7 +103,7 @@ for (const viewport of VIEWPORTS) {
               expect(ry, `${face} ${stop.name}`).to.be.closeTo(expected, ANGLE_SLACK_DEG);
               expect(Math.abs(ry), `${face} ${stop.name} within the cap`).to.be.at.most(DIORAMA_TURN_MAX_DEG + ANGLE_SLACK_DEG);
             });
-            cy.get(HOST).screenshot(`card-diorama-${viewport.label}-${diorama.id}-${face}-${stop.name}`);
+            evidenceShot(`card-diorama-${viewport.label}-${diorama.id}-${face}-${stop.name}`, undefined, HOST);
           }
         });
       }
@@ -118,7 +119,7 @@ for (const viewport of VIEWPORTS) {
         cy.get(".cf-art-frame > .cf-art").should("not.have.attr", "data-art-slice");
         cy.get(HOST).trigger("pointermove", viewport.face, 10, { force: true });
         cy.get(".cf").should("not.have.attr", "data-tilt");
-        cy.get(HOST).screenshot(`card-diorama-${viewport.label}-${id}-reduced`);
+        evidenceShot(`card-diorama-${viewport.label}-${id}-reduced`, undefined, HOST);
       }
     });
   });
