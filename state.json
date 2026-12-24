@@ -61264,6 +61264,10 @@
       "9022": {
         "at": "2026-12-24T01:24:11Z",
         "why": "Confirmed: quest_goal_of returns 1 for byEffect (quests.rs:64), so Cull's cullKills never reach the view, and face/quest.rs:302 appends a second quest line. Keep the count in the view only: `complete` (quests.rs:988) reads the same goal. Build after PR #9011."
+      },
+      "9023": {
+        "at": "2026-12-24T01:24:14Z",
+        "why": "Confirmed: no listed script has a preview (e.g. c105_callback.rs:16), though R2476000's measure covers play records and #8686 asked for it. Add IA #190 Total Recall. Miho's count is already in heroic.unlucky (heroic.rs:507); reuse it. Hide a face-down play's rank on Boosting Session."
       }
     },
     "auto_approved": [
