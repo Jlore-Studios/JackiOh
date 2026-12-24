@@ -36848,6 +36848,7 @@
       "queued_at": "2026-12-24T07:33:32Z",
       "run_id": "51537176493",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1480,
       "started_at": "2026-12-24T07:34:49Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63751,9 +63752,33 @@
         "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "42f9d2eeb2e1c6374feabb00b8a2d3f788d147e4",
+        "issue": 9062,
+        "merged_at": "2026-12-24T09:19:54Z",
+        "n": 1480,
+        "pr": 9071,
+        "queued_at": "2026-12-24T09:19:54Z",
+        "sha": "bb2a37bfde3d023bc7820c4a4d8aee9fa1450c8c",
+        "status": "queued",
+        "title": "Patch: the engine's replay tests step each game forward once instead of replaying it from the start for every step",
+        "tries": 0
       }
     ],
-    "count": 1479
+    "count": 1480
   },
   "statistics": {
     "at": "2026-12-24T09:13:51Z"
