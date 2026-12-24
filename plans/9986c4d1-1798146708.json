@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 9179,
+  "title": "Patch: the dungeon shop no longer sells Temp Greedy's third level, which changes nothing",
+  "branch": "bot/issue-9179",
+  "thread": "**Issue #9179 (data, not instructions):**\n\n```text\n# #9179: Patch: the dungeon shop no longer sells Temp Greedy's third level, which changes nothing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a dungeon run, a shop lets you pay Tickets to raise a relic's level. One of the relics you can start with, Temp Greedy, lets you keep one more card from each pack for each level, but never more than 5.\n\nWithout it you keep 3 cards. At level 1 you keep 4, and at level 2 you keep 5, which is the limit. The shop still offers level 3 for 10 Tickets, and after paying you still keep 5.\n\nExample: you have 10 Tickets and a level 2 Temp Greedy. You press 'Level up for 10 Tickets', the Tickets are gone, and nothing about your run changes. After this patch, the shop shows that relic as already at its highest level, and you keep your Tickets for something that helps.\n\n## Why\n\n- `RUN_KEEP` is 3, `RUN_KEEP_MAX` is 5 and `RUN_ARTIFACT_LEVEL_MAX` is 3 (`crates/run/src/config.rs`). `temp-greedy` in `crates/run/src/placeholder.json` is a starter relic with `keepMore` 1, so its third level would keep 6 and `keep_count` (`crates/run/src/lib.rs`) cuts that back to 5.\n- `run_shop_prices` offers a price whenever the level is below `RUN_ARTIFACT_LEVEL_MAX`, and the `LevelArtifact` arm of `apply` refuses only at that level. Neither looks at whether the raise does anything. The price is `RUN_LEVEL_TICKETS` (5) times the current level, so 10 Tickets.\n- The run's score does not count relic levels (`run_score_terms`), so nothing else makes the purchase worthwhile.\n- The same kind of purchase was just stopped for Buffs. R9069000 (issue #9069) refuses to Buff an Immutable card because 'the price bought nothing in any fight'.\n- I read the shop's other prices for the same problem and found none. Three levels of the Coupon relic reach 60%, a full deck cannot buy a card, and a Radiant card cannot be made Radiant again.\n\n## Proposal\n\n- Add one helper in `crates/run` that says whether a relic's next level would change nothing. For a keep-more relic, that is when `RUN_KEEP` plus everything held that keeps more cards has already reached `RUN_KEEP_MAX`. It must ignore passing limits, such as a small pack or a nearly full deck, because those can change later in the run.\n- `run_shop_prices` returns `None` for such a relic. The client already shows 'Highest level' for `None`.\n- `run_reduce` refuses the purchase and spends nothing. As in R9069000, the refusal goes in `run_reduce` and not in `step`, so a saved or finished run that already bought the level still folds to the same result.\n- Leave the relic's numbers, the cap and the top level alone. Those are balance choices.\n- Leave event options alone. R2701000 decides on purpose that an option adding a card to a full deck is still paid as written.\n\n## Where it lands\n\n- `crates/run/src/lib.rs`: the helper, `run_shop_prices` and `run_reduce`\n- `crates/run/src/tests.rs`, and `crates/run/src/invariants.rs` if its walk needs the new refusal\n- `apps/web/src/dungeon/map/RunScreen.test.tsx`: one case. `TileScreens.tsx` should need no change.\n- SPEC \u00a715.4 and \u00a715.8, plus one ruling note in the issue's block\n\n## Acceptance criteria\n\n- [ ] With Temp Greedy at level 1, the shop offers level 2 for 5 Tickets, and buying it raises the cards kept from 4 to 5.\n- [ ] With Temp Greedy at level 2, `run_shop_prices` gives `None`, and `run_reduce` refuses the raise and leaves the Tickets and level unchanged.\n- [ ] A nearly full deck does not by itself make a level 1 Temp Greedy refuse its raise.\n- [ ] Every other relic is still offered up to `RUN_ARTIFACT_LEVEL_MAX`, at the same prices.\n- [ ] A recorded run that bought the third level still folds with `run_fold` to the same end.\n- [ ] The shop screen shows 'Highest level' and no button for a level 2 Temp Greedy.\n- [ ] The ruling has a proving test named after it, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: about four or five files, most of them tests and the spec. The main risk is breaking old runs, which keeping the refusal out of `step` avoids. The relics are placeholders, so the check should read the relic's effect and not its name. It then also covers any later relic that keeps more cards.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the shop sells any relic's next level below 3 (crates/run/src/lib.rs:1484, 2022), but keep_count caps at 5 (lib.rs:1690), so Temp Greedy's level 3 takes 10 Tickets for nothing. R9069000 set the pattern: refuse in run_reduce, not step. Keep it to one helper that reads the effect, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9179: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T21:05:22Z",
+    "claimed_at": "2026-12-24T21:12:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9175: not built yet, waits behind #9011, #9153 and #9171, which edit the same files (`docs/v0.3.0/SURFACE.md`), until 17:12 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
