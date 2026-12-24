@@ -65612,7 +65612,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-24T06:47:42Z",
     "last_area": "tests",
     "last_run": "2026-12-24T06:17:50Z",
     "provider": null,
