@@ -1,9 +1,10 @@
-//! #41 Sheepish (SPEC §8.2; R277, §8).
+//! #41 Sheepish (SPEC §8.2; R277, §8). Its tests also prove R74, R81, R113, R386 and R783005.
 //! TIMING (R427; rewrites R17's Sheepish half): it answers §10.5 step 7's `cardResolved`, after the Cry and
 //! every Echo repeat (a cast Unit too, R70), not `summoned`, which also covers Recruit, copies, tokens and
 //! Reborn (R1, R61). A `run` returning `[]` still consumes the trap, so every condition lives in `when`
 //! (R61). A Unit that left the field in its own resolution still fires it, with nothing to Transform (R83)
 //! and the Lava Golem still added (R120); one an earlier trap took off the field is no play (R174).
+//! A Unit cast on draw or on discard is no play and leaves it set (R2179002).
 //! Immutable (R17, R23): `transform` refuses it, the trap is consumed regardless. A face-down trap's
 //! identity is the view's (R33). No glow (R662): it would reveal a hidden Unit in the hand (§9.1).
 
@@ -52,8 +53,8 @@ fn sheepish(lava_golem: bool) -> TriggerDef {
         else {
             return false;
         };
-        // §8: "your opponent".
-        if *player == ctx.controller {
+        // §8: "your opponent". R2179002: a card cast on draw is no play.
+        if *player == ctx.controller || cast_on_draw_event(event) {
             return false;
         }
         // §5.1: a Unit only; a Spell, backrow card or Cloaked-set Unit leaves the trap armed (R783005).

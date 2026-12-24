@@ -2581,7 +2581,7 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
     use super::*;
 
     #[test]
-    fn r70_r427_a_cast_on_draw_unit_the_opponent_s_sheepish_answers_is_a_sheep_once_its_cry_has_resolved_r17_10_5_step_7()
+    fn r70_r427_a_unit_a_card_casts_the_opponent_s_sheepish_answers_is_a_sheep_once_its_cry_has_resolved_r17_10_5_step_7()
      {
         register_all();
         let mut g = scenario(json!({
@@ -2590,10 +2590,9 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
         }));
         fixture_card(
             &mut g,
-            "edge-r9-cod-unit",
+            "edge-r9-cast-unit",
             "Unit",
             Script {
-                static_flags: flags(json!({ "castOnDraw": true })),
                 cry: Some(hook(|_ctx| {
                     vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 })))]
                 })),
@@ -2601,14 +2600,32 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
             },
             1,
         );
-        let cod = into_library(&mut g, "edge-r9-cod-unit", 0);
+        // A cast by another card is a play; a cast on draw is none, and leaves Sheepish set (R2179002).
+        fixture_card(
+            &mut g,
+            "edge-r9-caster",
+            "Spell",
+            Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::cast_new(effects::CastNewArgs {
+                        def: effects::CastNewDef::Id("edge-r9-cast-unit".to_string()),
+                        radiant: None,
+                        how: effects::CastHow::default(),
+                    })]
+                })),
+                ..Script::default()
+            },
+            1,
+        );
+        let spell = in_hand(&mut g, "edge-r9-caster", P1);
 
-        g.start_turn();
+        g.play(&spell.id, json!({}));
         assert!(g.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
         assert_eq!(g.unit(P1, 1).map(|card| card.def_id.clone()), Some("core-t-sheep".to_string()));
-        assert!(g.events().iter().any(
-            |event| matches!(event, GameEvent::Transformed { instance_id, .. } if *instance_id == cod.id)
-        ));
+        assert!(g.events().iter().any(|event| matches!(
+            event,
+            GameEvent::Transformed { from_def_id, .. } if from_def_id == "edge-r9-cast-unit"
+        )));
         // R427: a cast is a play (R70); Sheepish answers its resolution after the Cry: the 5 landed.
         g.expect_health(P2, 25);
         let types = types_of(g.events());

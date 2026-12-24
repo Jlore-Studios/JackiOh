@@ -1,0 +1,16 @@
+{
+  "title": "Patch: Sheepish, Explosive Runes, Cognitive Dissonance and Overfitting stay set when a Unit casts itself on draw or on discard",
+  "sources": "#9116",
+  "notes": "A Unit cast on draw or on discard is no play (R2179002), but these four traps answered it. Each now passes it by, as Sacked and Bear Honeypot do. A Unit played from hand or cast by another card still springs them (R70). Games recorded before fold the kept scripts (R767000). Cognitive Dissonance and Overfitting are Infinite Assault cards, in no shipped snapshot, so only the kept scripts claim them.",
+  "player": {
+    "title": "Traps wait for a played Unit",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Sheepish, Explosive Runes, Cognitive Dissonance and Overfitting stay set when a Unit casts itself on draw or on discard. That is not a play."
+    ]
+  },
+  "cards": []
+}
