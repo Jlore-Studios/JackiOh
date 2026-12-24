@@ -339,7 +339,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-20/2026-12-20";
+pub const TERMS_VERSION: &str = "2026-12-24/2026-12-20";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -1600,8 +1600,8 @@ pub const BOT_API_DEPRECATION_DAYS: i64 = 90;
 // ---- Puzzles: the pool, verified attempts and the puzzle rating (SPEC §17.8, §17.9, #8356) ----
 
 /// R8356004: whether the puzzle routes answer and the pool fills; while false every puzzle route is 404 and
-/// the pool loop runs nothing, except under `E2E=1`. Part 16 of #8351 turns it on.
-pub const PUZZLES_OPEN: bool = false;
+/// the pool loop runs nothing, except under `E2E=1`.
+pub const PUZZLES_OPEN: bool = true;
 /// R8356003: the width of a rating bucket the pool keeps stocked, inside each tier's band.
 pub const PUZZLE_POOL_BUCKET_WIDTH: i32 = 100;
 /// R8356003: the fewest unretired generated puzzles each bucket of a pooled tier holds before the loop makes
@@ -1619,7 +1619,7 @@ pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
 pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
 /// R8356003: the loop's sleep between passes.
 pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
-/// R8356000: how far from the caller's clamped rating `/api/puzzles/next` looks. PUBLIC.
+/// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest. PUBLIC.
 pub const PUZZLE_PICK_SPREAD: i32 = 150;
 /// R8356000: the candidates one `/api/puzzles/next` puts through the serve check before it answers 503.
 pub const PUZZLE_SERVE_TRIES: usize = 5;

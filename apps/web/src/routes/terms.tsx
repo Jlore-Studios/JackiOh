@@ -23,7 +23,7 @@ export const termsTestid = {
   updated: "terms-updated",
 } as const;
 
-export const TERMS_LAST_UPDATED = "2026-12-20";
+export const TERMS_LAST_UPDATED = "2026-12-24";
 
 export default function TermsRoute(): ReactElement {
   const locale = useLocale();
@@ -81,8 +81,8 @@ export default function TermsRoute(): ReactElement {
         <section aria-labelledby="terms-ai">
           <h2 className="section-heading" id="terms-ai">AI opponents</h2>
           <p>
-            When no one near your rank is available, ranked may match you against an AI opponent. Nothing in the
-            game marks which opponents are AI.
+            When no one near your rank is available, ranked or a Rush battle may match you against an AI opponent.
+            Nothing in the game marks which opponents are AI.
           </p>
         </section>
         <section aria-labelledby="terms-guarantees">

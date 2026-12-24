@@ -16,6 +16,7 @@ import { messageOf } from "../net/errors.ts";
 import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED } from "../practice/config.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
+import { usePracticeDevHandle } from "../practice/devHandle.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import type { PracticeSnapshot } from "../practice/protocol.ts";
 import "../practice/practice.css";
@@ -103,6 +104,7 @@ export function PuzzleBoard({
   const state = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
   usePacedTable(boardRoot, controller);
+  usePracticeDevHandle(controller);
   const lookup = useMemo(() => (state.defs === null ? null : lookupFromDefs(state.defs)), [state.defs]);
 
   // R8360003: the solution starts from the opening; `played` counts its moves sent.

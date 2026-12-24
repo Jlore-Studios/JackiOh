@@ -12,6 +12,7 @@ import { yourMoveWord } from "../game/countWords.ts";
 import { playTestid } from "./playTestids.ts";
 import { dailyConstants } from "../wasm/index.ts";
 import { ASSAULT_OPEN } from "../assault/config.ts";
+import { PUZZLES_OPEN } from "../puzzles/config.ts";
 
 /** R3729000: the hub's groups, in the order they are drawn. */
 export type PlayGroup = "online" | "daily" | "friends" | "solo";
@@ -49,6 +50,7 @@ export type PlayCardId =
   | "practice"
   | "dungeon"
   | "assault"
+  | "puzzles"
   | "tutorial";
 
 export type PlayCard = {
@@ -79,6 +81,7 @@ export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonl
   practice: [10, 20],
   dungeon: [20, 40],
   assault: [20, 40],
+  puzzles: [2, 10],
   tutorial: [3, 5],
 };
 
@@ -93,6 +96,7 @@ export const PLAY_CARD_TESTID: Readonly<Record<PlayCardId, string>> = {
   practice: playTestid.practice,
   dungeon: playTestid.dungeon,
   assault: "play-assault",
+  puzzles: playTestid.puzzles,
   tutorial: playTestid.tutorial,
 };
 
@@ -155,6 +159,20 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
             needs: t("Nothing to bring"),
             testid: PLAY_CARD_TESTID.assault,
             action: { kind: "link" as const, href: paths.tower },
+          },
+        ]
+      : []),
+    ...(PUZZLES_OPEN
+      ? [
+          {
+            id: "puzzles" as const,
+            group: "solo" as const,
+            name: t("Puzzles"),
+            line: t("Find the winning turn, one puzzle at a time or against the clock."),
+            time: minutesText(GAME_MINUTES.puzzles),
+            needs: t("Nothing to bring"),
+            testid: PLAY_CARD_TESTID.puzzles,
+            action: { kind: "link" as const, href: paths.puzzles },
           },
         ]
       : []),

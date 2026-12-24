@@ -50,6 +50,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   // #7865: the Bot API goes live: "Play fair" allows automation only through it, the Terms gain "Bots", and the
   // policy names what it keeps for a bot token, who sees a bot, and how long.
   "2026-12-20/2026-12-20": "d6bdfa7add33c977bb0bb16b2dfdac67be9239e79cd6d8c70301f91c0372bf59",
+  // #8367: the Puzzles open: "AI opponents" names Rush battles beside ranked.
+  "2026-12-24/2026-12-20": "aaa9b16cef4c9d826f27bf60393bfee698401e6ad9d711b542d92d5e6feeb723",
 };
 
 /**
@@ -228,14 +230,14 @@ describe("the legal pages", () => {
     const updated = screen.getByTestId(termsTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(TERMS_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", TERMS_LAST_UPDATED);
-    expect(TERMS_LAST_UPDATED).toBe("2026-12-20");
+    expect(TERMS_LAST_UPDATED).toBe("2026-12-24");
   });
 
-  it("R640001 R2614000 R3110000 the terms say ranked may match an AI opponent, and that nothing marks it", () => {
+  it("R640001 R2614000 R3110000 R8367000 the terms say ranked or a Rush battle may match an AI opponent, and that nothing marks it", () => {
     render(<TermsRoute />);
     const ai = region("AI opponents");
     expect(ai).toHaveTextContent(
-      "When no one near your rank is available, ranked may match you against an AI opponent.",
+      "When no one near your rank is available, ranked or a Rush battle may match you against an AI opponent.",
     );
     expect(ai).toHaveTextContent("Nothing in the game marks which opponents are AI.");
     // The owner dropped what it looks like, how it plays and the friend challenge (R3110000).
