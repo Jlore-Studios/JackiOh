@@ -1,4 +1,4 @@
-//! #64 Gifted Program (SPEC §8.3, §10.1, §10.5 step 3, §5.2, R56, R70, R74, R213, R214; §8 Conventions).
+//! #64 Gifted Program (SPEC §8.3, §10.1, §10.5 step 3, §5.2, R56, R70, R74, R213, R214; R386, R662, R8855000; §8 Conventions).
 //! The trigger fires in §10.5 step 3, before resolution (R213, R214, R119); the cost paid is checked (R56,
 //! R70); it makes the instance Radiant (§5.2, R74, §10.1).
 
