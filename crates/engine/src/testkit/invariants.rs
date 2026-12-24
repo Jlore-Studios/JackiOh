@@ -795,6 +795,19 @@ fn price_held(card: &CardInstance) -> Vec<&'static str> {
     ])
 }
 
+/// I16: what a play's declaration stamps on its card (`validate_play`), lawful in its hand or pile while a
+/// prompt its costs opened holds the play open.
+const STAMPED_BY_A_PLAY: [&str; 3] = ["embiggened", "x", "setAs"];
+
+/// I16: whether the play of card `id` is still owed.
+fn play_is_open(state: &GameState, id: &str) -> bool {
+    state
+        .work
+        .iter()
+        .filter_map(|item| crate::play_steps::run_of(&item.resume))
+        .any(|run| run.instance_id == id)
+}
+
 /// I16 (§3.2): each card's `zone`, `owner` and `controller` agree with its pile or slot, and off the field it
 /// holds no R78 field-only state nor, in a graveyard or exile, R766's price; `find_instance` ignores `zone`.
 fn card_record_findings(state: &GameState) -> Vec<String> {
@@ -834,7 +847,10 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
                     ));
                 }
                 let gone = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. });
-                let state_held = field_state_held(card, zone);
+                let mut state_held = field_state_held(card, zone);
+                if !state_held.is_empty() && play_is_open(state, &card.id) {
+                    state_held.retain(|field| !STAMPED_BY_A_PLAY.contains(&field.as_str()));
+                }
                 if !state_held.is_empty() {
                     found.push(format!(
                         "I16 field state off the field: {named} in {slot} still holds {} on turn {turn} (R78)",
@@ -5274,6 +5290,14 @@ fn dormant_cards(state: &GameState) -> IndexSet<String> {
     out
 }
 
+/// R1829000: each top card's zone, by id.
+fn field_zones(state: &GameState) -> IndexMap<String, Zone> {
+    field_cards(state)
+        .into_iter()
+        .map(|card| (card.id.clone(), card.zone.clone()))
+        .collect()
+}
+
 /// A caught panic's message.
 fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(text) = payload.downcast_ref::<&str>() {
@@ -5521,6 +5545,8 @@ pub struct InvariantMonitor {
     unit_damage: IndexMap<String, i32>,
     /// R1829000: the cards dormant beneath a pile's top, either row, in the last state read.
     dormant: IndexSet<String>,
+    /// R1829000: each field card's zone in the last state read.
+    stood: IndexMap<String, Zone>,
     /// I18: whether attacks are held to their forecast; on for 1v1 and for each Duos duel monitor, which
     /// keeps the duel state's full forecast, not the seat's partial view.
     judge_forecast: bool,
@@ -5784,6 +5810,7 @@ impl InvariantMonitor {
             health: start.players.map(|_, side| side.hero.health),
             unit_damage: field_damage(start),
             dormant: dormant_cards(start),
+            stood: field_zones(start),
             judge_forecast: true,
             forecast_kept: None,
             forecast_judged: 0,
@@ -6093,6 +6120,10 @@ impl InvariantMonitor {
                 new_instance_id,
                 ..
             } => {
+                // Changed in place (§6.3 Vanilla): the card never left, so its stay stands.
+                if new_instance_id == instance_id {
+                    return None;
+                }
                 // A new instance: the stay restarts on it only when the old one was a hand stay.
                 if let Some(stay) = self.hand_stay.shift_remove(instance_id) {
                     self.hand_stay.insert(
@@ -6418,8 +6449,15 @@ impl InvariantMonitor {
                 && !restored.contains(&player)
                 && !kept.contains(&card.id.as_str())
                 && crate::zones::acts_on_field(state, card);
-            let may_have_been =
-                was_dormant || landed.contains(&(player, row, lane)) || arrived.contains(&card.id.as_str());
+            // R3554001: or in the zone it stood in before the hole's silent pull (fuzz seed 6316).
+            let pulled_from = match self.stood.get(&card.id) {
+                Some(Zone::Field { player, row, lane }) => landed.contains(&(*player, *row, *lane)),
+                _ => false,
+            };
+            let may_have_been = was_dormant
+                || pulled_from
+                || landed.contains(&(player, row, lane))
+                || arrived.contains(&card.id.as_str());
             let during = card.summoned_turn.filter(|turn| (began_on..=now).contains(turn));
             let at = match during {
                 Some(turn) if may_have_been => Some(turn),
@@ -7515,6 +7553,7 @@ impl InvariantMonitor {
             self.note_uncoverings(events, state, began_on);
         }
         self.dormant = dormant_cards(state);
+        self.stood = field_zones(state);
         self.attack_open = state.pending.is_some() || !state.work.is_empty();
 
         // I4: the engine's bookkeeping agrees with the shadow.
@@ -9701,6 +9740,40 @@ mod tests {
                 def_id: "i31-fused".to_string(),
             }];
             assert!(i32_only(monitor.after(&events, s.state())).is_empty());
+        }
+
+        /// R5865401: a Vanilla changes the card in its hand, so its stay and its count stand (fuzz seed 21212); a
+        /// Transform into a new card starts a new one.
+        #[test]
+        fn i32_a_vanilla_in_hand_keeps_its_stay() {
+            let (mut s, _guard) = board(
+                "i31-vanilla",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            let gambler = hand_id(&s, P1, GAMBLER);
+            s.card_mut(gambler.as_str()).vanilla = true;
+            assert!(heroic::mighty_terms(s.state(), s.card(gambler.as_str())).is_none());
+            let into = |new: &str| {
+                vec![GameEvent::Transformed {
+                    instance_id: gambler.clone(),
+                    from_def_id: GAMBLER.to_string(),
+                    to_def_id: GAMBLER.to_string(),
+                    new_instance_id: new.to_string(),
+                    hidden_from: None,
+                    creator: None,
+                }]
+            };
+            let kept = i32_only(monitor.clone().after(&into(&gambler), s.state()));
+            assert!(kept.is_empty(), "{kept:?}");
+            let fresh = i32_only(monitor.after(&into("i31-new"), s.state()));
+            assert_eq!(fresh.len(), 1, "{fresh:?}");
+            assert!(fresh[0].starts_with("I32 heroic stray unlucky"), "{}", fresh[0]);
         }
 
         /// A Mighty its outcomes open lists clean, as a shut one does.

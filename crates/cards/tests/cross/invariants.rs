@@ -2032,6 +2032,38 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         assert_eq!(mismatches.len(), 1, "{found:?}");
         assert!(mismatches[0].contains(&fiender.id), "{found:?}");
     }
+
+    /// R3554001: a card a play covered and uncovered, then the pull at the turn's start moved on, is named by the zone it
+    /// stood in before (fuzz seed 6316); a play into another zone tells nothing of it.
+    #[test]
+    fn r3554001_r1829000_i4_takes_the_turn_of_a_unit_uncovered_before_the_pull_moved_it() {
+        let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
+        let uncovered_on = g.state().turn;
+        g.end_turn();
+        let turn = g.last_events().to_vec();
+        let units = &mut g.state_mut().players[PlayerId::P1].units;
+        units.swap(0, 1);
+        for card in units[1].iter_mut().flatten() {
+            card.zone = Zone::Field { player: PlayerId::P1, row: jackioh_engine::wire::Row::Units, lane: 2 };
+        }
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn =
+            Some(uncovered_on);
+        let covering = |lane: i32| {
+            let announced = event(json!({
+                "type": "cardAnnounced", "player": "p1", "instanceId": "a-stack-card", "defId": FIENDER,
+                "cardType": "Unit", "costPaid": 2, "targets": [], "row": "units", "lane": lane,
+            }));
+            std::iter::once(announced).chain(turn.iter().cloned()).collect::<Vec<GameEvent>>()
+        };
+
+        let found = monitor.clone().after(&covering(1), g.state());
+        assert!(entry_mismatches(&found).is_empty(), "{found:?}");
+
+        let found = monitor.clone().after(&covering(3), g.state());
+        let mismatches = entry_mismatches(&found);
+        assert_eq!(mismatches.len(), 1, "{found:?}");
+        assert!(mismatches[0].contains(&fiender.id), "{found:?}");
+    }
 }
 
 /// R1869002, B5 E35: Stinkyscape #94 attacks again after each Unit its attack destroys (`mayAttackAgain`), so I2
