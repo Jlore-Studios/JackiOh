@@ -80,6 +80,7 @@ const SHAPE_BEATS: Readonly<Record<SetPieceShape, number>> = {
   coda: WIN_TUNING.notes,
   horizon: WIN_TUNING.horizonPullMax,
   infusion: WIN_TUNING.motes,
+  unboxing: WIN_TUNING.latches,
 };
 const SHAPES = Object.keys(SHAPE_BEATS) as SetPieceShape[];
 /** The figures a recipe lands on the whole board rather than a card (fx/cards: cnFleaMarket, chaosCalls, megabase, seance). */

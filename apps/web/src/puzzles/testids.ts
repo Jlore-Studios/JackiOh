@@ -61,6 +61,16 @@ export const puzzlesTestid = {
   battleResult: "rush-battle-result",
   battleReason: "rush-battle-reason",
   battleRematch: "rush-battle-rematch",
+  /** The leaderboards (#8362). */
+  boards: "puzzle-boards",
+  boardSwitch: "puzzle-boards-switch",
+  boardTabs: "puzzle-boards-tabs",
+  boardRows: "puzzle-boards-rows",
+  boardRow: "puzzle-boards-row",
+  boardOwn: "puzzle-boards-own",
+  boardEmpty: "puzzle-boards-empty",
+  boardFirst: "puzzle-boards-first",
+  boardNext: "puzzle-boards-next",
   /** The Daily puzzle's screen. */
   dailyScreen: "daily-puzzle",
   dailyTier: (tier: PickedTier): string => `daily-puzzle-${tier}`,

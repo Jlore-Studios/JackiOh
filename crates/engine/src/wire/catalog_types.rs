@@ -317,7 +317,7 @@ pub enum SetStage {
     SinglePlayer,
     /// A single-player set held while built card by card (R4577000, amending R1846001): only a pool naming
     /// the set (`set`) or its cards (`defId`), or the testkit's `preview_sets`, reaches it, not `everySet`.
-    /// Opening its mode makes it `SinglePlayer`.
+    /// Opening its mode makes it `SinglePlayer`; the Puzzle Box set has none to open (R8363000).
     HeldSinglePlayer,
 }
 
@@ -467,6 +467,7 @@ set_table![
     FelinorsVsHumans = "Felinors vs Humans" { stage: Shipped, segment: "felinorsvshumans", abbreviation: Some("FvH"), shadow_ban_share: Some((1, 5)) },
     StinkyscapePlusPlus = "Stinkyscape++" { stage: Shipped, segment: "stinkyscapeplusplus", abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) },
     Vainglorious = "Vainglorious" { stage: Shipped, segment: "vainglorious", abbreviation: Some("VG"), shadow_ban_share: Some((1, 5)) },
+    PuzzleBox = "Puzzle Box" { stage: HeldSinglePlayer, segment: "puzzlebox", abbreviation: Some("PB"), shadow_ban_share: None },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved
@@ -2224,7 +2225,7 @@ mod tests {
             SetName::InfiniteAssault as usize,
             SetName::StinkyscapePlus as usize + 1
         );
-        assert!(HELD_SINGLE_PLAYER_SETS.is_empty());
+        assert!(!HELD_SINGLE_PLAYER_SETS.contains(&SetName::InfiniteAssault));
         assert!(!CATALOG_SETS.contains(&SetName::InfiniteAssault));
         assert!(!SHIPPED_SETS.contains(&SetName::InfiniteAssault));
         assert!(SINGLE_PLAYER_SETS.contains(&SetName::InfiniteAssault));

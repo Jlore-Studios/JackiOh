@@ -18,6 +18,7 @@ pub mod notifications_plans;
 pub mod payout_race;
 pub mod player_stats_plans;
 pub mod postgres;
+pub mod puzzle_boards_plans;
 pub mod quest_plans;
 pub mod redeem_race;
 pub mod round_trips;

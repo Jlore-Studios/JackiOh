@@ -19,6 +19,7 @@ import { pointerPose, tiltDegrees } from "../../../apps/web/src/cards/tilt.ts";
 import { VERSION_ALT_ART_ID } from "../../../apps/web/src/cards/versions.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { VIEWPORTS } from "../../support/artPages.tsx";
+import { evidenceShot } from "../../support/evidence.ts";
 import { must } from "../../support/layout.ts";
 import { reset } from "../../support/artPages.tsx";
 
@@ -117,7 +118,7 @@ for (const viewport of VIEWPORTS) {
         });
         // The face's parent has the perspective.
         cy.get(HOST).should("have.css", "perspective", "900px");
-        cy.get(HOST).screenshot(`card-depth-${viewport.label}-${card.rarity.toLowerCase()}-rest`);
+        evidenceShot(`card-depth-${viewport.label}-${card.rarity.toLowerCase()}-rest`, undefined, HOST);
       });
 
       it(`R3344001 a ${card.rarity} tilts toward the pointer at three angles, never past ${String(CARD_TILT_MAX_DEG)} degrees, and springs back`, () => {
@@ -146,7 +147,7 @@ for (const viewport of VIEWPORTS) {
             expect(Math.abs(ry), `${stop.name} within the cap`).to.be.at.most(CARD_TILT_MAX_DEG + ANGLE_SLACK_DEG);
             expect(Math.abs(rx), `${stop.name} within the cap`).to.be.at.most(CARD_TILT_MAX_DEG + ANGLE_SLACK_DEG);
           });
-          cy.get(HOST).screenshot(`card-depth-${viewport.label}-${card.rarity.toLowerCase()}-${stop.name.replace(" ", "-")}`);
+          evidenceShot(`card-depth-${viewport.label}-${card.rarity.toLowerCase()}-${stop.name.replace(" ", "-")}`, undefined, HOST);
         }
         // Far past the box is the cap and no more.
         cy.get(HOST).trigger("pointermove", viewport.face * 4, height * 4, { force: true });
@@ -254,7 +255,7 @@ for (const viewport of VIEWPORTS) {
       cy.get(".cf-glare--frame").should(($glare) => {
         expect(getComputedStyle($glare[0] as HTMLElement).backgroundImage).to.contain("radial-gradient");
       });
-      cy.get(HOST).screenshot(`card-depth-${viewport.label}-radiant-tilted`);
+      evidenceShot(`card-depth-${viewport.label}-radiant-tilted`, undefined, HOST);
     });
 
     it("R3344000 R3344001 under Reduce motion a face draws the flat picture and tilts nothing", () => {
@@ -270,7 +271,7 @@ for (const viewport of VIEWPORTS) {
       cy.get(HOST).trigger("pointermove", viewport.face * 0.95, height * 0.9);
       cy.get(".cf").should("not.have.attr", "data-tilt");
       cy.get(".cf").should("have.css", "transform", "none");
-      cy.get(HOST).screenshot(`card-depth-${viewport.label}-reduced-motion`);
+      evidenceShot(`card-depth-${viewport.label}-reduced-motion`, undefined, HOST);
     });
   });
 }

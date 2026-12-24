@@ -1,10 +1,11 @@
-//! Migrations 0124's, 0126's and 0127's tables over Postgres (`pg`) or the fake (`FakeTables::puzzles`), each method a
+//! Migrations 0124's to 0129's tables over Postgres (`pg`) or the fake (`FakeTables::puzzles`), each method a
 //! `Tx` method `puzzles_*`, `puzzle_profiles_*`, `puzzle_attempts_*` or `rush_*`, as `runs.rs` is shaped. Times are epoch ms.
 
 use jackioh_run::puzzle::Tier;
 use jackioh_shared::ranked::glicko2::Glicko;
 
 use super::battles::{Battle, BattleChallenge};
+use super::boards::{BoardCursor, BoardKey, Listed, Standing};
 use super::rush::{RushCandidate, RushRun};
 use super::{AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleProfile, PuzzleRow, TierCounts};
 use crate::db::store::{StoreResult, Tx};
@@ -98,6 +99,28 @@ impl Tx<'_> {
 
     pub async fn puzzle_profiles_put(&mut self, row: &PuzzleProfile) -> StoreResult<()> {
         puzzles_dispatch!(self, profile_put(row))
+    }
+
+    /// R8362000, R8362001: up to `limit` players a board lists strictly after `after`, best first, ties by profile
+    /// id; never a banned account, nor one of `hidden`.
+    pub async fn puzzle_board_page(
+        &mut self,
+        key: BoardKey,
+        hidden: &[String],
+        after: Option<&BoardCursor>,
+        limit: i64,
+    ) -> StoreResult<Vec<Listed>> {
+        puzzles_dispatch!(self, board_page(key, hidden, after, limit))
+    }
+
+    /// R8362000: how many players a board lists above `at`'s value, and before `at` in its order.
+    pub async fn puzzle_board_standing(
+        &mut self,
+        key: BoardKey,
+        hidden: &[String],
+        at: &BoardCursor,
+    ) -> StoreResult<Standing> {
+        puzzles_dispatch!(self, board_standing(key, hidden, at))
     }
 
     pub async fn puzzle_attempts_insert(&mut self, row: &AttemptRow) -> StoreResult<()> {
@@ -244,11 +267,12 @@ mod pg {
     use jackioh_engine::wire::Action;
     use jackioh_run::puzzle::{PuzzleSolution, Tier};
     use jackioh_shared::ranked::glicko2::Glicko;
-    use sqlx::Row;
     use sqlx::postgres::PgRow;
     use sqlx::types::Json;
+    use sqlx::{AssertSqlSafe, Row};
 
     use super::super::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival, Winner};
+    use super::super::boards::{BoardCursor, BoardKey, Listed, Standing, board_page_sql, board_standing_sql};
     use super::super::rush::{RushCandidate, RushKind, RushRun};
     use super::super::{
         AttemptMode, AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
@@ -257,6 +281,7 @@ mod pg {
     use super::{bucket_count, bucket_of};
     use crate::db::pg::{PgTx, json, run_as, uuid_text};
     use crate::db::store::StoreError;
+    use crate::username::render_username;
 
     macro_rules! puzzle_columns {
         () => {
@@ -635,6 +660,54 @@ mod pg {
         .execute(&mut **t)
         .await?;
         Ok(())
+    }
+
+    pub async fn board_page(
+        t: &mut PgTx<'_>,
+        key: BoardKey,
+        hidden: &[String],
+        after: Option<&BoardCursor>,
+        limit: i64,
+    ) -> Result<Vec<Listed>, StoreError> {
+        run_as(t, None).await?;
+        let mut query = sqlx::query(AssertSqlSafe(board_page_sql(key, after.is_some())))
+            .bind(hidden)
+            .bind(limit);
+        if let Some(cursor) = after {
+            query = query.bind(cursor.value).bind(&cursor.profile_id);
+        }
+        let rows = query.fetch_all(&mut **t).await?;
+        rows.iter()
+            .map(|row| {
+                Ok(Listed {
+                    profile_id: row.try_get("profile_id")?,
+                    username: render_username(
+                        &row.try_get::<String, _>("username_base")?,
+                        row.try_get::<Option<i32>, _>("username_tag")?.map(i64::from),
+                    ),
+                    value: row.try_get("value")?,
+                })
+            })
+            .collect()
+    }
+
+    pub async fn board_standing(
+        t: &mut PgTx<'_>,
+        key: BoardKey,
+        hidden: &[String],
+        at: &BoardCursor,
+    ) -> Result<Standing, StoreError> {
+        run_as(t, None).await?;
+        let row = sqlx::query(AssertSqlSafe(board_standing_sql(key)))
+            .bind(hidden)
+            .bind(at.value)
+            .bind(&at.profile_id)
+            .fetch_one(&mut **t)
+            .await?;
+        Ok(Standing {
+            better: row.try_get("better")?,
+            ahead: row.try_get("ahead")?,
+        })
     }
 
     pub async fn attempt_insert(t: &mut PgTx<'_>, row: &AttemptRow) -> Result<(), StoreError> {
@@ -1166,13 +1239,14 @@ mod fake {
     use jackioh_shared::ranked::glicko2::Glicko;
 
     use super::super::battles::{Battle, BattleChallenge};
+    use super::super::boards::{BoardCursor, BoardKey, Listed, Standing};
     use super::super::rush::{RushCandidate, RushRun};
     use super::super::{
         AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
     };
     use super::{PuzzleTables, bucket_count, bucket_of};
     use crate::db::fake::FakeTx;
-    use crate::db::store::StoreError;
+    use crate::db::store::{ProfileStatus, StoreError};
 
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut PuzzleTables, StoreError> {
         crate::db::fake::call(f, method)?;
@@ -1344,6 +1418,73 @@ mod fake {
             *held = row.clone();
         }
         Ok(())
+    }
+
+    /// The players a board lists, in its order.
+    fn board_order(
+        f: &mut FakeTx<'_>,
+        method: &str,
+        key: BoardKey,
+        hidden: &[String],
+    ) -> Result<Vec<Listed>, StoreError> {
+        let names: Vec<(String, String)> = f
+            .tables()
+            .profiles
+            .iter()
+            .filter(|row| row.status != ProfileStatus::Banned && !hidden.contains(&row.id))
+            .map(|row| (row.id.clone(), row.username()))
+            .collect();
+        let tables = call(f, method)?;
+        let mut listed: Vec<Listed> = names
+            .into_iter()
+            .filter_map(|(id, username)| {
+                let row = tables.profiles.iter().find(|row| row.profile_id == id)?;
+                key.lists(row).then(|| Listed {
+                    value: key.value(row),
+                    profile_id: id,
+                    username,
+                })
+            })
+            .collect();
+        listed.sort_by(|a, b| board_cmp((a.value, &a.profile_id), (b.value, &b.profile_id)));
+        Ok(listed)
+    }
+
+    fn board_cmp(a: (f64, &str), b: (f64, &str)) -> std::cmp::Ordering {
+        b.0.total_cmp(&a.0).then_with(|| a.1.cmp(b.1))
+    }
+
+    pub fn board_page(
+        f: &mut FakeTx<'_>,
+        key: BoardKey,
+        hidden: &[String],
+        after: Option<&BoardCursor>,
+        limit: i64,
+    ) -> Result<Vec<Listed>, StoreError> {
+        let mut listed = board_order(f, "puzzleBoards.page", key, hidden)?;
+        if let Some(cursor) = after {
+            let edge = (cursor.value, cursor.profile_id.as_str());
+            listed.retain(|row| board_cmp(edge, (row.value, &row.profile_id)).is_lt());
+        }
+        listed.truncate(usize::try_from(limit).unwrap_or(0));
+        Ok(listed)
+    }
+
+    pub fn board_standing(
+        f: &mut FakeTx<'_>,
+        key: BoardKey,
+        hidden: &[String],
+        at: &BoardCursor,
+    ) -> Result<Standing, StoreError> {
+        let listed = board_order(f, "puzzleBoards.standing", key, hidden)?;
+        let edge = (at.value, at.profile_id.as_str());
+        Ok(Standing {
+            better: listed.iter().filter(|row| row.value > at.value).count() as i64,
+            ahead: listed
+                .iter()
+                .filter(|row| board_cmp((row.value, &row.profile_id), edge).is_lt())
+                .count() as i64,
+        })
     }
 
     pub fn attempt_insert(f: &mut FakeTx<'_>, row: &AttemptRow) -> Result<(), StoreError> {

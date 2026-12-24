@@ -205,6 +205,9 @@ pub fn events_text(events: &[GameEvent]) -> String {
                 event.remove("indices");
                 event.remove("tableSize");
                 event.remove("hit");
+                // R8850000, R8850002: the game record's too.
+                event.remove("odds");
+                event.remove("worstKept");
                 event.remove("via");
                 event.remove("diedAs");
                 event.remove("tokenFace");

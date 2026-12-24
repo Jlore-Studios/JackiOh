@@ -1686,3 +1686,17 @@ pub const RUSH_BATTLE_WAIT_MS: i64 = 15_000;
 pub const RUSH_BATTLE_START_GAP: f64 = 100.0;
 /// R8359003: the widest gap at all, reached at `RUSH_BATTLE_WAIT_MS`.
 pub const RUSH_BATTLE_MAX_GAP: f64 = 400.0;
+
+// ---- Puzzle leaderboards (SPEC §17.13, #8362) ----
+
+/// R8362001: the rows of one page of a puzzle leaderboard.
+pub const PUZZLE_BOARD_PAGE: usize = 50;
+/// R8362000: the rated attempts a player needs before the puzzle rating board lists them.
+pub const PUZZLE_BOARD_MIN_RATED: i64 = 20;
+/// R8362000: the rated Rush battles a player needs before the battle rating board lists them.
+pub const RUSH_BOARD_MIN_BATTLES: i64 = 10;
+/// R8362002: how long a read page is answered from memory.
+pub const PUZZLE_BOARD_CACHE_TTL_SECONDS: i64 = 60;
+/// R8362002: the most pages kept, the oldest dropped first: every board's first pages, and no more however many
+/// cursors are asked for.
+pub const PUZZLE_BOARD_CACHE_PAGES: usize = 256;

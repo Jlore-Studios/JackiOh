@@ -90,6 +90,8 @@ const SIGNATURE_PENDING: readonly string[] = [
   "infiniteassault-094", "infiniteassault-095", "infiniteassault-118", "infiniteassault-119", "infiniteassault-142", "infiniteassault-143",
   "infiniteassault-166", "infiniteassault-167", "infiniteassault-190", "infiniteassault-191", "infiniteassault-214", "infiniteassault-215",
   "infiniteassault-230", "infiniteassault-232", "infiniteassault-234", "infiniteassault-236", "infiniteassault-238", "infiniteassault-240",
+  // Puzzle Box (R8363000), held for good
+  "puzzlebox-016",
 ];
 
 /** Every Legendary and Mythic of the catalog, tokens by the rarity they print, in catalog order. */

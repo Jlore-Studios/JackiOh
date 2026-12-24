@@ -314,6 +314,8 @@ export const paths = {
   puzzlesRush: "/puzzles/rush",
   /** #8361: the rated queue, or the Rush battle named by `?id=`. */
   puzzlesBattle: "/puzzles/battle",
+  /** #8362: the puzzle leaderboards, by `?board=` and `?tab=`. */
+  puzzlesLeaderboards: "/puzzles/leaderboards",
   hotseat: "/dev/hotseat",
   match: (matchId: string): string => `/match/${matchId}`,
   /** R338 */
@@ -402,7 +404,7 @@ export function rushBattlePath(battleId: string): string {
 
 /** #8360: the puzzle paths, one chunk. */
 export function isPuzzlesPath(path: string): boolean {
-  return ([paths.puzzles, paths.puzzlesInfinite, paths.puzzlesDaily, paths.puzzlesRush, paths.puzzlesBattle] as string[]).includes(path);
+  return ([paths.puzzles, paths.puzzlesInfinite, paths.puzzlesDaily, paths.puzzlesRush, paths.puzzlesBattle, paths.puzzlesLeaderboards] as string[]).includes(path);
 }
 
 /** #4742, R4742000: where practice's Menu leaves for. Not a `paths` value: a fragment is no route. */

@@ -8,6 +8,8 @@ import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { HISTORY_TURNS, pressBack } from "../test/history.ts";
+import { settle } from "../test/settle.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
@@ -109,8 +111,8 @@ describe("the hub", () => {
     open("/puzzles");
     expect(await screen.findByTestId(puzzlesTestid.rating)).toHaveTextContent("1,040");
     expect(screen.getByTestId(puzzlesTestid.streak)).toHaveTextContent("2 days");
-    for (const card of [puzzlesTestid.infinite, puzzlesTestid.rush, puzzlesTestid.daily]) expect(screen.getByTestId(card)).toBeEnabled();
-    for (const card of [puzzlesTestid.hall, puzzlesTestid.leaderboards]) expect(screen.getByTestId(card)).toBeDisabled();
+    for (const card of [puzzlesTestid.infinite, puzzlesTestid.rush, puzzlesTestid.daily, puzzlesTestid.leaderboards]) expect(screen.getByTestId(card)).toBeEnabled();
+    expect(screen.getByTestId(puzzlesTestid.hall)).toBeDisabled();
     await waitFor(() => {
       expect(screen.getByTestId(puzzlesTestid.daily)).toHaveTextContent("Solved today: 1 of 3");
     });
@@ -281,6 +283,57 @@ describe("the Daily puzzle", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.next));
     expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
     expect(window.location.pathname + window.location.search).toBe("/puzzles/daily");
+  });
+
+  it("R9032000 after a Daily puzzle is answered, Back shows its new mark and the streak", async () => {
+    let solved = false;
+    serve({
+      "GET /api/puzzles/me": () => ({ status: 200, body: { ...OWN, streak: solved ? 3 : OWN.streak } }),
+      "GET /api/puzzles/daily": () => ({ status: 200, body: { day: DAY, puzzles: [slot("easy"), slot("medium"), slot("hard", solved ? "solved" : "unattempted")] } }),
+      "POST /api/puzzles/attempts": () => {
+        solved = true;
+        return { status: 200, body: answered() };
+      },
+    });
+    open("/puzzles/daily");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("hard")));
+    const result = await submit();
+    await waitFor(() => {
+      expect(result).toHaveAttribute("data-sent", "answered");
+    });
+    await pressBack();
+    expect(screen.queryByTestId(puzzlesTestid.result), "the first Back closes the result").toBeNull();
+    await pressBack();
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toHaveAttribute("data-state", "solved");
+    });
+    expect(screen.getByTestId(puzzlesTestid.dailyStreak)).toHaveTextContent("3 days");
+  });
+
+  it("R9032000 the puzzle on the board stays while the day is read again", async () => {
+    let rolled = false;
+    const nextDay = ["easy", "medium", "hard"].map((tier) => ({ tier, state: "unattempted", puzzle: puzzleFixture(`next-day-${tier}`) }));
+    const server = serve({
+      "GET /api/puzzles/daily": () => (rolled ? { status: 200, body: { day: "2026-12-24", puzzles: nextDay } } : undefined),
+      "POST /api/puzzles/attempts": () => {
+        rolled = true;
+        return { status: 200, body: answered() };
+      },
+    });
+    open("/puzzles/daily");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("hard")));
+    const result = await submit();
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/daily")).toHaveLength(2);
+    });
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "daily-hard");
+    expect(screen.getByTestId(puzzlesTestid.result)).toBe(result);
+    await pressBack();
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.dailyPast(DAY)), "the archive counts back from the new day").toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.dailyTier("hard")));
+    expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-day-hard");
   });
 
   it("R8360002 the archive lists the days before today, says a past day is unrated and an unopened one has none", async () => {

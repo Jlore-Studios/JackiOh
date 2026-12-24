@@ -8,6 +8,7 @@ import { HIDDEN_ID, type AnimationEntry, type SetPieceClaim } from "../../game/a
 import type { SetPiecePlan } from "../setPieces.ts";
 import type { FxPlanEnv, WinShape } from "../types.ts";
 import { alnilam } from "./alnilam.ts";
+import { boxOpening } from "./boxOpening.ts";
 import { WIN_HOLD_MS, WIN_LAND_MS, WIN_TRAUMA, winMomentOf, type WinPieceSpec, type WinPlanner } from "./build.ts";
 import { coda } from "./coda.ts";
 import { edge } from "./edge.ts";
@@ -38,6 +39,7 @@ export const WIN_KEYS = [
   "finalChord",
   "eventCollapse",
   "vainInfusion",
+  "boxOpening",
 ] as const;
 
 export type WinKey = (typeof WIN_KEYS)[number];
@@ -60,6 +62,7 @@ export const WIN_PIECES: { readonly [K in WinKey]: WinPieceSpec } = {
   finalChord: { shape: "coda", palette: "Hustle" },
   eventCollapse: { shape: "horizon", palette: "Dark" },
   vainInfusion: { shape: "infusion", palette: "Spirit" },
+  boxOpening: { shape: "unboxing", palette: "Nerd" },
 };
 
 /** R7053000: one planner per win piece; a missing one fails `typecheck`. */
@@ -76,6 +79,7 @@ export const WIN_PLANNERS: { readonly [K in WinKey]: WinPlanner } = {
   finalChord: coda,
   eventCollapse: singularity,
   vainInfusion,
+  boxOpening,
 };
 
 /** R7053000: the manifest, catalog id to win key (an entry of no known key is none). */

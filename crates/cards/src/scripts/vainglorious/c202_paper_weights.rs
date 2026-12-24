@@ -51,7 +51,7 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+pub(crate) fn face(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
     Script {
         triggers: vec![count()],
         preview: Some(preview()),
@@ -66,7 +66,7 @@ fn face(radiant: bool) -> Script {
             has: None,
             run: hook(move |_ctx| {
                 vec![add_random_from_catalog(AddRandomFromCatalogArgs {
-                    query: Some(crate::query::benefit_from_luck()),
+                    query: Some(pool()),
                     radiant: radiant.then_some(true),
                     ..AddRandomFromCatalogArgs::default()
                 })]
@@ -76,10 +76,15 @@ fn face(radiant: bool) -> Script {
     }
 }
 
+/// R7768001: a call, not a bare function path: `spec index` lists a pool's drawers by their calls.
+fn luck_pool() -> CatalogQueryArgs {
+    crate::query::benefit_from_luck()
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, luck_pool),
+        radiant: face(true, luck_pool),
     }
 }
 

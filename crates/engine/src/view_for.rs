@@ -3041,12 +3041,19 @@ fn redact_event(
         // R5865402, R5865403: cues public as their card is.
         | GameEventType::HeroicOption
         | GameEventType::OptionTaken
-        | GameEventType::Unlucky
-        | GameEventType::CritRolled => {
+        | GameEventType::Unlucky => {
             if !hidden(&instance) {
                 return event.clone();
             }
             hide(&mut shown, &["instanceId", "defId"]);
+            rebuild(shown)
+        }
+        // R7781009: public as its card is; R8850000: `odds` never travels.
+        GameEventType::CritRolled => {
+            shown.remove("odds");
+            if hidden(&instance) {
+                hide(&mut shown, &["instanceId", "defId"]);
+            }
             rebuild(shown)
         }
         GameEventType::QuestProgressed
@@ -3065,6 +3072,7 @@ fn redact_event(
         GameEventType::Rolled => {
             shown.remove("faceDown");
             shown.remove("hit");
+            shown.remove("worstKept");
             if !instance.is_empty() && hidden(&instance) {
                 hide(&mut shown, &["instanceId", "defId"]);
             }

@@ -901,7 +901,8 @@ net/spending.ts         R2378000: whether one of the tab's spends is out, from i
 net/liveGame.ts         R765: the player's online game, read off /api/auth/me: the queue this tab joined,
                         which main.tsx's useQueueFollow follows on every screen but /play ("Match found!", naming the
                         opponent, R3729001, then the game), and useLiveGame, the live match, series or co-op game the menus'
-                        banner offers (R1566000), read every LIVE_GAME_POLL_SECONDS (R3207001); an ended
+                        banner offers (R1566000), or the game the player's bot is in (R8982000), read every
+                        LIVE_GAME_POLL_SECONDS (R3207001); an ended
                         queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000)
 net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, its ticks from one shared worker
                         (steadyInterval.worker.ts), or the page's setInterval where there is none: the queue
@@ -909,7 +910,8 @@ net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, 
 routes/GameBanner.tsx   R765: the one banner atop a menu while there is a game to go back to: a saved
                         practice game (Resume, on /practice) and the live online or co-op game (Rejoin,
                         in the menus' shell's status row on every menu but the game's own, R3728002, and
-                        on /practice); game-banner.css draws it as the tavern's notice
+                        on /practice), or one line with no action while the player's bot is in a game
+                        (R8982000); game-banner.css draws it as the tavern's notice
 routes/series.tsx       /series/:id: a Conquest series (R330–R336): score, both sides' won (locked) decks,
                         the history, forfeit between games, the result
 routes/SeriesPicker.tsx the deck-selection phase before each game, laid out as the mulligan (R331–R333,
@@ -1150,13 +1152,14 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          Audio tab's Mute spectator emotes mutes every match's from its start
   /dev/duos              duos/DevDuosRoute.tsx: a four-seat hotseat Duos game over the WASM Duos
                          bindings, with a seat switcher (development only, as /dev/hotseat)
-  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle
+  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle, /puzzles/leaderboards
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
                          DailyScreen.tsx. PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
-                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. net/puzzles.ts has the calls and their types
+                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards. net/puzzles.ts has
+                         the calls and their types
   /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine
                          (R8355000, development only, as /dev/hotseat)
 net/social.ts            fetch wrappers for every Friends route, typed (Friend, FriendRequest,
@@ -1227,6 +1230,8 @@ duos/DuosBoard.tsx       Game.tsx for the own duel, the life strip (both teams' 
                          Both boards toggle (R2095000), the teammate strip and the ping wheel
 duos/DuosReplay.tsx      a finished co-op game's replay (#965): the server's steps read once, stepped on
                          DuosBoard's `replay` mode (nothing live) with the replay toolbar (`replay/ReplayToolbar.tsx`)
+duos/PingArt.tsx         the five pings' drawings (#8998), in the emoji emotes' style: the ping wheel's and
+                         the marker's
 duos/download.ts        a finished co-op replay's "Download JSON" (R1242000): the seat's views as one
                          file, and `parseDuosReplayJson` opening one again from `/replays`
 ```

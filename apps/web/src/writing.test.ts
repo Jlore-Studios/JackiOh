@@ -301,6 +301,8 @@ const PROPER_NAMES = [
   "Frontier Outpost",
   // A set name that prompt keys carry ("Discover an Infinite Assault card").
   "Infinite Assault",
+  // The puzzles' own set (R8363000), by the name its cards print.
+  "Puzzle Box",
   // The single-player mode's name (#8350, R8350000), as the Play hub's card and the command menu write it.
   "The Tower",
   // Stinkyscape's tribe, in "Discover an Automa Unit".
@@ -341,6 +343,11 @@ const PROPER_NAMES = [
   "Shadow Tendrils",
   "Royal Amnesty",
   "Wicked Escapade",
+  // The Vainglorious Quests' stages that no card is named after (VG #96, VG #200), as the inspect panel names them (R9022000).
+  "The First Trial",
+  "The Second Trial",
+  "The Last Trial",
+  "Arcane Dust",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),

@@ -9,7 +9,7 @@
 //    full art but art first, as every Legendary in play is, its art edge to edge with no oval (R3339000);
 //  - in the Collection: the large face wearing the default look, the Default's first rung named and pictured by it, and
 //    the ladder above it starting at its next level, next with nothing owned (R3343002).
-// A screenshot of each is kept.
+// `--expose shots=1` pictures each.
 
 import { CATALOG } from "@jackioh/cards";
 import "../../../apps/web/src/auth/tavern.css";
@@ -28,6 +28,7 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView, card, emptySide, resetIds, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { must } from "../../support/layout.ts";
 
 type CardDef = (typeof CATALOG)[string];
@@ -168,7 +169,7 @@ describe("R3343001 R3343002 the default looks in hand, on the board and in the C
         expect(prismatic.querySelector(".cf-art")?.getAttribute("data-art-picture"), "Prismatic's chrome").to.eq("prismatic");
         expectPartsInside(prismatic, PARTS, PRISMATIC);
       });
-      cy.get('[data-testid="hand-you"]').screenshot(`R3343001-default-looks-hand-${viewport.label}`, { overwrite: true });
+      evidenceShot(`R3343001-default-looks-hand-${viewport.label}`, { overwrite: true }, '[data-testid="hand-you"]');
     });
 
     it(`R3343001 on the board at ${viewport.label}: the Mythic and Prismatic full art, the Legendary art first and no full art`, () => {
@@ -196,7 +197,7 @@ describe("R3343001 R3343002 the default looks in hand, on the board and in the C
         expect(artFirst.querySelector(".cf-art--oval"), `${LEGENDARY}'s art has no oval`).to.eq(null);
         expectPartsInside(artFirst, [".cf-portrait", ".card-name", ".cost-gem"], LEGENDARY);
       });
-      cy.get(BOARD).screenshot(`R3343001-default-looks-board-${viewport.label}`, { overwrite: true });
+      evidenceShot(`R3343001-default-looks-board-${viewport.label}`, { overwrite: true }, BOARD);
     });
 
     it(`R3343002 in the Collection at ${viewport.label}: each card's Default rung named and pictured by its look, its ladder starting above it`, () => {
@@ -224,7 +225,7 @@ describe("R3343001 R3343002 the default looks in hand, on the board and in the C
           const nextRung = must(doc.querySelector<HTMLElement>(`[data-testid="${T.rung(next)}"]`), `${id}'s ${next}`);
           expect(nextRung.dataset.next, `${id}: ${next} is next`).to.eq("true");
         });
-        cy.get(`[data-testid="${T.cardViewFace}"]`).screenshot(`R3343002-default-looks-collection-${id}-${viewport.label}`, { overwrite: true });
+        evidenceShot(`R3343002-default-looks-collection-${id}-${viewport.label}`, { overwrite: true }, `[data-testid="${T.cardViewFace}"]`);
       }
     });
   }

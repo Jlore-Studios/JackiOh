@@ -15388,7 +15388,6 @@ vainglorious-199: # A Dance with Fate
     radiant: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}和幸运+{lucky}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
     previews:
       "take {damage} damage": "受到{damage}点伤害"
-      "in a row": "连续暴击{streak}次"
 vainglorious-200: # In Pursuit of Arcane Dust
   flavour: Grind the whole collection down to glitter and hope the glitter is worth it.
   voice:
@@ -18447,6 +18446,154 @@ infiniteassault-240: # Unpatched
     name: 未修复漏洞
     base: 当你的对手打出一张法术时揭示：反制它。由你施放它。
     radiant: 当你的对手打出一张法术时揭示：反制它。由你施放它，并将它的一个复制置入你的手牌。
+puzzlebox-001: # Practice Golem
+  flavour: Hit it as often as you like. It is keeping count.
+  voice:
+    play: Ready to be hit.
+    attack: I don't do that.
+    death: Good session.
+  zh:
+    name: 练习魔像
+    base: 无法攻击
+    radiant: 无法攻击，嘲讽
+puzzlebox-002: # Glass Pawn
+  flavour: The piece you were always going to lose.
+  voice:
+    play: Careful, I chip.
+    attack: Tink!
+    death: Shards everywhere.
+  zh:
+    name: 玻璃兵卒
+    base: 脆弱
+    radiant: 脆弱，突袭
+puzzlebox-003: # Mirror Shard
+  flavour: It shows you what they have. Then you have it too.
+  voice:
+    cast: Now there are two.
+  zh:
+    name: 镜之碎片
+    base: 在你与一个敌方单位正对面的单位区召唤该单位的一个复制。
+    radiant: 在你与一个敌方单位正对面的单位区召唤该单位的一个复制。该复制具有突袭。
+puzzlebox-004: # Mana Key
+  flavour: It opens one door, once. Choose the door first.
+  voice:
+    cast: Click. Open.
+  zh:
+    name: 法力钥匙
+    base: 在本回合中，获得{mana}点法力值。
+    radiant: 在本回合中，获得{mana}点法力值。
+puzzlebox-005: # Lever
+  flavour: Pull it yourself, or wait for someone to lean on it.
+  voice:
+    play: Do not pull.
+    attack: Clunk!
+    death: It was pulled.
+  zh:
+    name: 拉杆
+    base: 亡语：对敌方英雄造成{damage}点伤害。
+    radiant: 亡语：对敌方英雄造成{damage}点伤害。
+puzzlebox-006: # Domino
+  flavour: It is never about the first one.
+  voice:
+    play: Stand in line.
+    attack: Lean!
+    death: Your turn, neighbor.
+  zh:
+    name: 多米诺
+    base: 亡语：消灭此单位右边的单位。
+    radiant: 亡语：消灭此单位右边的两个单位。
+puzzlebox-007: # Tripwire Tile
+  flavour: Send someone you can spare across first.
+  voice:
+    cast: Watch your step.
+  zh:
+    name: 绊线地砖
+    base: 当一个敌方单位攻击时揭示：消灭它。
+    radiant: 当一个敌方单位攻击时揭示：消灭它及每个相邻单位。
+puzzlebox-008: # Counterweight
+  flavour: What goes up was only borrowing.
+  voice:
+    play: Balance, please.
+    attack: Tipping!
+    death: Scale's empty.
+  zh:
+    name: 配重块
+    base: 战吼：交换另一个单位的攻击力和生命值。
+    radiant: "突袭\n战吼：交换另一个单位的攻击力和生命值。"
+puzzlebox-009: # Fuse Box
+  flavour: Please do not lean on the wall.
+  voice:
+    play: Live wires.
+    attack: Bzzt!
+    death: Lights out.
+  zh:
+    name: 保险丝盒
+    base: 每当此单位受到伤害时，对每个其他单位造成{damage}点伤害。
+    radiant: 每当此单位受到伤害时，对每个其他单位造成{damage}点伤害。
+puzzlebox-010: # Sigil Stone
+  flavour: It says keep out in eleven languages, and means it in all of them.
+  voice:
+    cast: Sealed.
+  zh:
+    name: 符印石
+    base: 锁定一个区域。
+    radiant: 锁定两个区域。
+puzzlebox-011: # Double Take
+  flavour: Wait. Say that again.
+  voice:
+    cast: Once more.
+  zh:
+    name: 再看一眼
+    base: 你在本回合中使用的下一张法术获得回响 +{echo}。
+    radiant: 你在本回合中使用的下一张法术获得回响 +{echo}。
+puzzlebox-012: # Rotator
+  flavour: Everyone shuffle down, please.
+  voice:
+    play: Next stop.
+    attack: Turning!
+    death: Out of gear.
+  zh:
+    name: 轮转台
+    base: 战吼：将每个敌方单位向右移动一路。最后一路的单位移到第一路。
+    radiant: "突袭\n战吼：将每个敌方单位向右移动一路。最后一路的单位移到第一路。"
+puzzlebox-013: # Healing Fountain
+  flavour: Make a wish. Then live long enough to see it.
+  voice:
+    cast: Drink deep.
+  zh:
+    name: 治疗之泉
+    base: 回合结束：为你的英雄恢复{heal}点生命值。
+    radiant: 回合结束：为你的英雄恢复{heal}点生命值。
+puzzlebox-014: # Bulwark Totem
+  flavour: It never moves. Neither will they.
+  voice:
+    play: Hold here.
+    attack: Behind me!
+    death: The wall is down.
+  zh:
+    name: 壁垒图腾
+    base: "嘲讽\n光环：相邻的单位具有嘲讽。"
+    radiant: "嘲讽，护甲1\n光环：相邻的单位具有嘲讽。"
+puzzlebox-015: # Copycat Construct
+  flavour: It has been told it is one of a kind. So have the others.
+  voice:
+    play: Show me first.
+    attack: As you do.
+    death: Which was I?
+  zh:
+    name: 模仿构造体
+    base: 战吼：变成你在本回合中使用的上一个单位的复制。
+    radiant: 战吼：变成你在本回合中使用的上一个单位的光辉复制。
+puzzlebox-016: # The Puzzle Box
+  flavour: Everyone wants to know what is inside. It is the way out.
+  voice:
+    play: Open me.
+    attack: I don't do that.
+    death: Solved.
+  zh:
+    name: 谜题之盒
+    base: "无法攻击\n亡语：你赢得游戏。"
+    radiant: "无法攻击，嘲讽\n亡语：你赢得游戏。"
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

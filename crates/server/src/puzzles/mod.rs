@@ -1,6 +1,6 @@
-//! SPEC §17.8-§17.11 (#8356, #8357, #8358, #8359): the server's half of Infinite, the Daily puzzle, Puzzle Rush
+//! SPEC §17.8-§17.13 (#8356, #8357, #8358, #8359, #8362): the server's half of Infinite, the Daily puzzle, Puzzle Rush
 //! and Rush battles: the pool (`pool`), the Daily puzzle (`daily`), Puzzle Rush and its routes (`rush`), the
-//! battles and theirs (`battles`), the store (`store`), and the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
+//! battles and theirs (`battles`), the leaderboards (`boards`), the store (`store`), and the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
 //!
 //! ```text
 //!   GET  /api/puzzles/next?tier=easy|medium|hard          -> { puzzle, rating }             (active or guest)
@@ -10,10 +10,13 @@
 //!        -> { day, puzzles: [{ tier, puzzle, state }] }                                      (active or guest)
 //!   POST /api/puzzles/attempts <- { puzzleId, mode, log, clientMs }
 //!        -> { verdict, rated, counted, tooFast, rating, puzzleRating, solved }             (active or guest)
+//!   GET  /api/puzzles/leaderboards?board=&tab=&after=
+//!        -> { board, tab, rows: [{ profileId, username, rank, value, you }], nextAfter, you }  (active or guest)
 //!   GET  /api/puzzles/:id/solution                         -> { puzzleId, log, finalHash }  (active)
 //! ```
 
 pub mod battles;
+pub mod boards;
 pub mod daily;
 pub mod pool;
 pub mod rush;
@@ -325,6 +328,8 @@ pub struct PuzzleState {
     pub daily: daily::DailyMaker,
     /// R8359003: the players waiting for a rated Rush battle.
     pub battle_queue: battles::BattleQueue,
+    /// R8362002: the leaderboards' pages read lately.
+    pub boards: boards::KeptBoards,
     /// R8359001: the runs with answers at the judge, by how many.
     judging: Mutex<IndexMap<String, usize>>,
 }
@@ -363,6 +368,7 @@ impl PuzzleState {
             served: Mutex::new(IndexMap::new()),
             daily: daily::DailyMaker::new(),
             battle_queue: battles::BattleQueue::default(),
+            boards: boards::KeptBoards::default(),
             judging: Mutex::new(IndexMap::new()),
         }
     }

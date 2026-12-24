@@ -54,6 +54,7 @@
   min-width: 7px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .board .activate-control[data-legal="false"] {

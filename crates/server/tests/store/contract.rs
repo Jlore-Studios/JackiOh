@@ -16859,7 +16859,81 @@ mod r7862000_bot_people {
         assert!(q!(harness, bot_challenges_of(&["not-a-uuid".to_string()])).is_empty(), "{}", harness.name);
     }
 
+    async fn r8982000_me_reads_names_the_bot_of_the_current_game(harness: &StoreHarness) {
+        let [owner, rival, other] = active_profiles::<3>(harness).await;
+        let name = harness.name;
+        let now = harness.now();
+        // Revoked, as a token may be in the middle of its game.
+        let (token, idle) = (id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", Some(now))));
+        q!(harness, bot_tokens_insert(&token_row(&idle, &owner.id, "idle", None)));
+        let bind = |match_id: Option<&str>, series_id: Option<&str>| PeopleSeatRow {
+            match_id: match_id.map(str::to_string),
+            series_id: series_id.map(str::to_string),
+            profile_id: owner.id.clone(),
+            token_id: token.clone(),
+            kind: PeopleSeatKind::Ranked,
+            created_at: now,
+        };
+
+        // A bound match, for its owner alone; then one of the owner's own, the old binding still there.
+        let (botted, own) = (id(), id());
+        for game in [&botted, &own] {
+            q!(harness, matches_create(&match_row(game, &owner.id, &rival.id, harness, now)));
+        }
+        q!(harness, bot_people_seats_insert(&bind(Some(&botted), None)));
+        assert_eq!(q!(harness, me_reads(&owner.id)).bot, None, "{name}: not in the match yet");
+        for profile in [&owner, &rival] {
+            assert!(q!(harness, profiles_set_in_match(&profile.id, Some(&botted))), "{name}");
+        }
+        let read = q!(harness, me_reads(&owner.id));
+        assert_eq!((read.match_id.as_ref(), read.bot.as_deref()), (Some(&botted), Some("runner")), "{name}");
+        let read = q!(harness, me_reads(&rival.id));
+        assert_eq!((read.match_id.as_ref(), read.bot), (Some(&botted), None), "{name}: the other seat");
+        q!(harness, profiles_clear_in_match(&owner.id, &botted));
+        assert!(q!(harness, profiles_set_in_match(&owner.id, Some(&own))), "{name}");
+        let read = q!(harness, me_reads(&owner.id));
+        assert_eq!((read.match_id.as_ref(), read.bot), (Some(&own), None), "{name}: a finished game's");
+        q!(harness, profiles_clear_in_match(&owner.id, &own));
+
+        // A bound series, between games.
+        let series = super::series::series_row(harness, &other.id, &owner.id, json!({}));
+        q!(harness, series_create(&series));
+        assert_eq!(q!(harness, me_reads(&owner.id)).bot, None, "{name}: the owner's own series");
+        q!(harness, bot_people_seats_insert(&bind(None, Some(&series.id))));
+        let read = q!(harness, me_reads(&owner.id));
+        assert_eq!(read.series.map(|row| row.id), Some(series.id.clone()), "{name}");
+        assert_eq!((read.match_id, read.bot.as_deref()), (None, Some("runner")), "{name}");
+        assert_eq!(q!(harness, me_reads(&other.id)).bot, None, "{name}: the series' other side");
+
+        // An open ticket counts unless a token queued it: no terms, terms with no token, a token's.
+        for (terms, queued) in [(None, true), (Some(None), true), (Some(Some(token.clone())), false)] {
+            let ticket: Ticket = from(json!({
+                "id": id(),
+                "profileId": owner.id,
+                "rating": 1000,
+                "mode": "random",
+                "deck": [],
+                "portrait": null,
+                "trio": null,
+                "catalogVersion": harness.catalog_version,
+                "enqueuedAt": now,
+                "status": "open",
+                "matchId": null,
+            }));
+            q!(harness, tickets_insert(&ticket));
+            if let Some(token_id) = terms.clone() {
+                let row = QueueTerms { ticket_id: ticket.id.clone(), ranked: false, token_id, ip_hash: None };
+                q!(harness, queue_terms_insert(&row));
+            }
+            assert_eq!(q!(harness, me_reads(&owner.id)).queued, queued, "{name}: {terms:?}");
+            q!(harness, tickets_cancel(&ticket.id, now + 1));
+            assert!(!q!(harness, me_reads(&owner.id)).queued, "{name}: canceled");
+        }
+    }
+
     both_stores!(
+        r8982000_me_reads_names_the_bot_of_the_current_game,
         r7862009_seat_bindings_and_ticket_terms_round_trip,
         r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
@@ -16869,16 +16943,18 @@ mod r7862000_bot_people {
 }
 
 mod r8356000_puzzles {
-    //! SPEC §17.8-§17.11 (migrations 0124 to 0126): the puzzles, their attempts and each player's row, through
+    //! SPEC §17.8-§17.13 (migrations 0124 to 0129): the puzzles, their attempts and each player's row, through
     //! both stores: the pick, the buckets, one rated and one counted attempt, the cascade with a profile, and
     //! the Daily puzzle's slot and its account's day.
 
     use super::*;
     use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
     use jackioh_server::puzzles::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival, Winner};
+    use jackioh_server::puzzles::boards::{Board, BoardCursor, BoardKey, BoardTab, Standing};
     use jackioh_server::puzzles::rush::{RushKind, RushRun};
     use jackioh_server::puzzles::{
-        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
+        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, RushBests,
+        TierCounts,
     };
     use jackioh_shared::puzzle::ghost::GhostAnswer;
 
@@ -17404,7 +17480,48 @@ mod r8356000_puzzles {
         assert_eq!(q!(harness, puzzle_attempts_of(&stays.id)).len(), 1, "{}", harness.name);
     }
 
+    /// R8362000, R8362001: every board and tab reads the same players in the same order through both stores.
+    async fn r8362001_boards_page_and_place(harness: &StoreHarness) {
+        let mut players = active_profiles::<6>(harness).await;
+        players.sort_by(|a, b| a.id.cmp(&b.id));
+        for (at, profile) in players.iter().enumerate() {
+            let at = at as i64;
+            let mut row = q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&profile.id, 10)));
+            // Two by two tied, so an order needs the id; the last player has no count and too few games.
+            let n = if at == 5 { 0 } else { 3 - at / 2 };
+            row.solved = TierCounts { easy: n, medium: n, hard: n };
+            row.dailies = TierCounts { easy: n, medium: n, hard: n };
+            row.rush_best = RushBests { easy: n, medium: n, hard: n, mixed: n };
+            (row.puzzle.rating, row.battle.rating) = (1000.25 + n as f64, 900.5 + n as f64);
+            (row.puzzle_rated, row.battle_games) = if n > 0 { (20, 10) } else { (19, 9) };
+            q!(harness, puzzle_profiles_put(&row));
+        }
+        let [dev, a, b, c, banned, _] = &players;
+        q!(harness, profiles_set_status(&banned.id, ProfileStatus::Banned));
+        let hidden = vec![dev.id.clone()];
+        for key in BoardKey::every() {
+            let ids = |rows: Vec<jackioh_server::puzzles::boards::Listed>| {
+                rows.into_iter().map(|row| row.profile_id).collect::<Vec<_>>()
+            };
+            let page = q!(harness, puzzle_board_page(key, &hidden, None, 10));
+            let edge = BoardCursor { value: page[0].value, profile_id: page[0].profile_id.clone() };
+            let c_value = page[2].value;
+            assert_eq!(page[0].username, a.username(), "{}: {key:?}", harness.name);
+            assert_eq!(ids(page), [&a.id, &b.id, &c.id].map(String::clone), "{}: {key:?}", harness.name);
+            let rest = q!(harness, puzzle_board_page(key, &hidden, Some(&edge), 1));
+            assert_eq!(ids(rest), std::slice::from_ref(&b.id), "{}: {key:?}", harness.name);
+            let at_c = BoardCursor { value: c_value, profile_id: c.id.clone() };
+            let standing = q!(harness, puzzle_board_standing(key, &hidden, &at_c));
+            let unhidden = q!(harness, puzzle_board_standing(key, &[], &at_c));
+            assert_eq!(standing, Standing { better: 1, ahead: 2 }, "{}: {key:?}", harness.name);
+            assert_eq!(unhidden, Standing { better: 2, ahead: 3 }, "{}: {key:?}", harness.name);
+        }
+        let key = BoardKey::new(Board::Solved, BoardTab::All).expect("a board");
+        assert_eq!(q!(harness, puzzle_board_page(key, &[], None, 1))[0].value, 9.0, "{}", harness.name);
+    }
+
     both_stores!(
+        r8362001_boards_page_and_place,
         r8359001_a_battle_its_runs_and_its_one_settling,
         r8359001_a_deleted_player_leaves_the_others_battle,
         r8359002_one_open_challenge_a_pair_and_direction,

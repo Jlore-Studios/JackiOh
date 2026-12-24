@@ -1279,6 +1279,10 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         hit: Option<RollHit>,
+        /// R8850002: each roll kept its worst face; the game record's, never forwarded.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        worst_kept: Option<bool>,
     },
     // #2783: the event stream says why (R2783000, R2783001)
     /// R2783000: card `source_id` (of `def_id`; for a cardless hook, R127, its owner card, R3182000, `""`
@@ -1331,6 +1335,11 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         crit: bool,
+        /// R8850000: its chance to crit in `ROLL_EXPECTED_SCALE`ths, the game record's alone; absent when Crit X
+        /// can't miss.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        odds: Option<i32>,
     },
     /// R5865990: a field pile stepped whole to another lane of its own row.
     UnitMoved {
@@ -1764,6 +1773,19 @@ impl GameEvent {
                 from_hand: *from_hand,
                 // R7600000: the client's, as `modes` is the record's.
                 runs: None,
+            },
+            GameEvent::CritRolled {
+                player,
+                instance_id,
+                def_id,
+                crit,
+                odds: _,
+            } => GameEvent::CritRolled {
+                player: *player,
+                instance_id: instance_id.clone(),
+                def_id: def_id.clone(),
+                crit: *crit,
+                odds: None,
             },
             // R4707000: the table places are the game record's, as `modes` is.
             GameEvent::ChaosRolled {
@@ -2356,6 +2378,7 @@ mod tests {
             }],
             face_down: None,
             hit,
+            worst_kept: None,
         };
         assert!(!serde_json::to_string(&die(None)).unwrap().contains("hit"));
         let checked = die(Some(RollHit { from: 67, to: 67 }));
