@@ -41710,6 +41710,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9182": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68175,13 +68178,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:52Z",
-        "number": 4687,
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
@@ -69571,6 +69567,13 @@
         "at": "2026-12-24T21:17:02Z",
         "number": 9181,
         "title": "Patch: a fuzz seed that still fails is no longer reported as cleared when more than twelve seeds fail the same way",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T21:17:09Z",
+        "number": 9182,
+        "title": "Patch: the fuzz stops replaying and rebuilding what it has just worked out, so each wave takes about 7 to 9% less time",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
