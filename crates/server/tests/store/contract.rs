@@ -16869,16 +16869,18 @@ mod r7862000_bot_people {
 }
 
 mod r8356000_puzzles {
-    //! SPEC §17.8-§17.11 (migrations 0124 to 0126): the puzzles, their attempts and each player's row, through
+    //! SPEC §17.8-§17.13 (migrations 0124 to 0129): the puzzles, their attempts and each player's row, through
     //! both stores: the pick, the buckets, one rated and one counted attempt, the cascade with a profile, and
     //! the Daily puzzle's slot and its account's day.
 
     use super::*;
     use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
     use jackioh_server::puzzles::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival, Winner};
+    use jackioh_server::puzzles::boards::{Board, BoardCursor, BoardKey, BoardTab, Standing};
     use jackioh_server::puzzles::rush::{RushKind, RushRun};
     use jackioh_server::puzzles::{
-        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
+        AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, RushBests,
+        TierCounts,
     };
     use jackioh_shared::puzzle::ghost::GhostAnswer;
 
@@ -17404,7 +17406,48 @@ mod r8356000_puzzles {
         assert_eq!(q!(harness, puzzle_attempts_of(&stays.id)).len(), 1, "{}", harness.name);
     }
 
+    /// R8362000, R8362001: every board and tab reads the same players in the same order through both stores.
+    async fn r8362001_boards_page_and_place(harness: &StoreHarness) {
+        let mut players = active_profiles::<6>(harness).await;
+        players.sort_by(|a, b| a.id.cmp(&b.id));
+        for (at, profile) in players.iter().enumerate() {
+            let at = at as i64;
+            let mut row = q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&profile.id, 10)));
+            // Two by two tied, so an order needs the id; the last player has no count and too few games.
+            let n = if at == 5 { 0 } else { 3 - at / 2 };
+            row.solved = TierCounts { easy: n, medium: n, hard: n };
+            row.dailies = TierCounts { easy: n, medium: n, hard: n };
+            row.rush_best = RushBests { easy: n, medium: n, hard: n, mixed: n };
+            (row.puzzle.rating, row.battle.rating) = (1000.25 + n as f64, 900.5 + n as f64);
+            (row.puzzle_rated, row.battle_games) = if n > 0 { (20, 10) } else { (19, 9) };
+            q!(harness, puzzle_profiles_put(&row));
+        }
+        let [dev, a, b, c, banned, _] = &players;
+        q!(harness, profiles_set_status(&banned.id, ProfileStatus::Banned));
+        let hidden = vec![dev.id.clone()];
+        for key in BoardKey::every() {
+            let ids = |rows: Vec<jackioh_server::puzzles::boards::Listed>| {
+                rows.into_iter().map(|row| row.profile_id).collect::<Vec<_>>()
+            };
+            let page = q!(harness, puzzle_board_page(key, &hidden, None, 10));
+            let edge = BoardCursor { value: page[0].value, profile_id: page[0].profile_id.clone() };
+            let c_value = page[2].value;
+            assert_eq!(page[0].username, a.username(), "{}: {key:?}", harness.name);
+            assert_eq!(ids(page), [&a.id, &b.id, &c.id].map(String::clone), "{}: {key:?}", harness.name);
+            let rest = q!(harness, puzzle_board_page(key, &hidden, Some(&edge), 1));
+            assert_eq!(ids(rest), std::slice::from_ref(&b.id), "{}: {key:?}", harness.name);
+            let at_c = BoardCursor { value: c_value, profile_id: c.id.clone() };
+            let standing = q!(harness, puzzle_board_standing(key, &hidden, &at_c));
+            let unhidden = q!(harness, puzzle_board_standing(key, &[], &at_c));
+            assert_eq!(standing, Standing { better: 1, ahead: 2 }, "{}: {key:?}", harness.name);
+            assert_eq!(unhidden, Standing { better: 2, ahead: 3 }, "{}: {key:?}", harness.name);
+        }
+        let key = BoardKey::new(Board::Solved, BoardTab::All).expect("a board");
+        assert_eq!(q!(harness, puzzle_board_page(key, &[], None, 1))[0].value, 9.0, "{}", harness.name);
+    }
+
     both_stores!(
+        r8362001_boards_page_and_place,
         r8359001_a_battle_its_runs_and_its_one_settling,
         r8359001_a_deleted_player_leaves_the_others_battle,
         r8359002_one_open_challenge_a_pair_and_direction,

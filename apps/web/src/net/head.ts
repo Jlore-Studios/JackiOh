@@ -78,6 +78,8 @@ export function screenNameFor(path: string): string | null {
       return "Puzzle Rush";
     case paths.puzzlesBattle:
       return "Rush battle";
+    case paths.puzzlesLeaderboards:
+      return "Puzzle leaderboards";
     case paths.hotseat:
       // Read here, not at load: Vite's config loader runs this file with no `import.meta.env`.
       return import.meta.env.MODE !== "production" ? "Hotseat" : null;

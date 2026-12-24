@@ -5594,5 +5594,21 @@
   "Mixed": "混合",
   "You both play the same Mixed Rush at the same time. The most solved wins. It moves no rating.": "你们同时进行同一场混合冲刺。解开最多者获胜。不影响评分。",
   "Your Rush battle is on.": "你的冲刺对决已开始。",
-  "Go to the battle": "前往对决"
+  "Go to the battle": "前往对决",
+  "Play {count} more rated puzzle to be listed.": "再完成 {count} 道计分残局即可上榜。",
+  "Play {count} more rated puzzles to be listed.": "再完成 {count} 道计分残局即可上榜。",
+  "Play {count} more rated battle to be listed.": "再完成 {count} 场计分对决即可上榜。",
+  "Play {count} more rated battles to be listed.": "再完成 {count} 场计分对决即可上榜。",
+  "Puzzle rating": "残局评分",
+  "Puzzles solved": "已解残局",
+  "Dailies solved": "已解每日残局",
+  "Battle rating": "对决评分",
+  "You are {rank}, with {value}": "你排在{rank}，成绩为 {value}",
+  "You aren't on this list yet.": "你还没有上榜。",
+  "Place": "名次",
+  "Loading the leaderboard…": "正在加载排行榜…",
+  "The leaderboard didn't load.": "排行榜加载失败。",
+  "Sign in to see your own place.": "登录后即可查看你的名次。",
+  "Back to the top": "回到榜首",
+  "Puzzle leaderboards": "残局排行榜"
 }
