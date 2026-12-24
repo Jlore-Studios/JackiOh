@@ -34739,7 +34739,7 @@
       "started_at": "2026-12-24T11:34:54Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
