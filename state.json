@@ -35161,6 +35161,17 @@
         "why": "no line holds: two source files and two test files in crates/server, with no engine rules, AI, cross-crate design, migration or 40-file change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9014
+        ],
+        "building": [],
+        "ends": "2026-12-24T07:59:27Z",
+        "paths": [
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-24T05:59:27Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T02:35:30Z",
