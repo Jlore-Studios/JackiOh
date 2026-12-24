@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 9091,
+  "title": "Patch: the AI counts what its rest-of-game effects will do for the Units still in its hand, and infinite luck",
+  "branch": "bot/issue-9091",
+  "thread": "**Issue #9091 (data, not instructions):**\n\n```text\n# #9091: Patch: the AI counts what its rest-of-game effects will do for the Units still in its hand, and infinite luck\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA few cards change the rest of the game: every Unit you summon from now on becomes a 4/4, your Humans get +2/+2, your Units have Trample, or you have infinite luck. The practice AI counts what such a card does to the board right now and gives nothing for what it will do to the Units still in its hand. With an empty board and a hand full of small Units, the moment the card is best, the AI thinks it does almost nothing. After this it counts those Units too, so it plays these cards when they pay and takes them more seriously when you hold one.\n\n## Why\n\n- `lasting_mods_worth` (`crates/ai/src/evaluate.rs:1900`) prices three kinds of rest-of-game player modifier, Spell Damage, Lucky and the Disenchant watch, and its last arm gives every other kind 0.\n- Five kinds that keep paying are named nowhere in `crates/ai/src` (a search for each finds 0 lines):\n  - `SummonWatch`: FvH #4 KY's Unification Mandate, each later Unit set to 4/4 (Radiant 8/8)\n  - `UnitsStats`: FvH #73 Bloodforged Crusader, Humans +2/+2\n  - `UnitsHaveKeyword`: the four Doctrines, S #137.1 to #137.4\n  - `CardsHaveKeyword`: FvH #95 Platebreaker's Radiant face\n  - `InfiniteLuck`: VG #80.5 Mechanic Break mk3\n- Units on the board already show the change through their views, so only what comes later is missing.\n- In the 2026-12-22 sweep Hard played the Mandate on 30 of 300 playable turns and the Crusader on 57 of 390 (pass 2, base face).\n- The same gap has been fixed one kind at a time, each found by reading code: Spell Damage, Lucky and the Disenchant watch (#7998), max mana (#9019) and start-of-turn effects (#9020). R7998003 names infinite luck as left alone. This covers every kind left, once.\n- It is not #6139, which asked for the auras of Units standing on the board. These are effects a player holds after the card has gone.\n\n## Proposal\n\n- For the seat, each such modifier adds, for every Unit in its own hand that qualifies (its tags, not Vanilla, and Immune to Spells where a Spell made the effect), a share of what it would gain on landing: `face_worth` with the lent stats or keyword less `face_worth` without. For the Mandate that is the set stats against the card's own, and it may be negative, so a hand of big Units argues against playing it.\n- For the enemy, count a small fixed number of expected Units of average stats, from public information only, never its hand's cards.\n- Price infinite luck as a named number of Lucky points through `keyword.lucky`.\n- Replace the catch-all arm with one named arm for each remaining kind, giving its price or a one-line reason for 0 (for example: used up this turn, counted by the reply, or read elsewhere). A new kind then fails to compile until someone judges it, as the search's signature list already works. The cost to later changes is one line for each new modifier kind, which few cards add.\n- Leave `PlayWatch` to #9066, which is in flight for the Paperclip cards. Keep `GREEDY_EVAL` unchanged.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`lasting_mods_worth`), `crates/ai/src/config.rs`\n- A new test file beside `crates/ai/tests/ai/held_effects.rs`, and `crates/ai/README.md`\n- SPEC \u00a79.9, a ruling that amends R7998003, and its pending paragraph\n\n## Acceptance criteria\n\n- [ ] A side that holds none of these modifiers scores the same to the last bit.\n- [ ] With small Units in hand and an empty board, Hard plays the Mandate over a plain Unit of the same cost on every seed of a scene; with only large Units in hand it does not.\n- [ ] The Crusader counts the Humans in hand and no other Unit.\n- [ ] Changing the enemy's hidden hand changes no score.\n- [ ] Every modifier kind has a named arm with a price or a reason, and no catch-all is left.\n- [ ] One forced-pair screen on FvH #4, chosen beforehand and recorded in the ruling (R4319000).\n\n## Size and risks\n\nMedium: about 100 lines plus scenes. These cards are rare, so a general screen will not see the change; the scenes and one forced-pair screen settle it. The part to keep small is the enemy's side, which rests on an assumed number of Units; if its scenes show the AI overreacting, ship only the seat's own side. #9066 may touch nearby lines, so build on whichever lands first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: lasting_mods_worth's last arm gives 0 (crates/ai/src/evaluate.rs:1919), and none of the five kinds is named in crates/ai/src. Build the seat's own hand, infinite luck and the named arms; leave out the enemy's assumed Units unless a scene needs them, and leave PlayWatch to #9066, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9091: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T10:50:15Z",
+    "claimed_at": "2026-12-24T10:53:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9014 is held for `claude-1` until 05:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
