@@ -39401,14 +39401,17 @@
           9141,
           9012,
           9011,
-          9067
+          9067,
+          9117
         ],
         "building": [
-          9067
+          9067,
+          9117
         ],
         "ends": "2026-12-24T16:20:25Z",
         "paths": [
-          "crates/cards/src/history.rs"
+          "crates/cards/src/history.rs",
+          "crates/cards/patches/pending/<stem>.json"
         ],
         "since": "2026-12-24T14:20:25Z"
       },
