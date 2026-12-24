@@ -50701,10 +50701,6 @@
       "refused_until": "2026-12-20T02:00:00Z",
       "spent": [
         {
-          "at": "2026-12-18T01:21:18Z",
-          "minutes": 6.2
-        },
-        {
           "at": "2026-12-18T01:36:36Z",
           "minutes": 4.8
         },
@@ -51499,16 +51495,13 @@
         {
           "at": "2026-12-24T00:22:04Z",
           "minutes": 37.3
+        },
+        {
+          "at": "2026-12-24T00:39:40Z",
+          "minutes": 12.3
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-18T01:21:18Z",
-          "cache": 466677,
-          "cost": 0.2309,
-          "input": 24,
-          "output": 3957
-        },
         {
           "at": "2026-12-18T01:36:36Z",
           "cache": 300098,
@@ -52901,14 +52894,21 @@
           "cost": 0.3212,
           "input": 38,
           "output": 6374
+        },
+        {
+          "at": "2026-12-24T00:39:40Z",
+          "cache": 198822,
+          "cost": 0.4847,
+          "input": 8,
+          "output": 3406
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-24T02:10:00Z",
-          "utilization": 0.12
+          "utilization": 0.14
         },
-        "observed_at": "2026-12-24T00:22:04Z",
+        "observed_at": "2026-12-24T00:39:40Z",
         "status": "allowed"
       }
     },
@@ -64051,7 +64051,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-24T00:33:09Z,claude-1,ping,before,51473718110,47,2026-12-24T01:30:00Z,,,allowed,40,,",
-      "2026-12-24T00:34:37Z,claude-1,ping,before,51473825506,47,2026-12-24T01:30:00Z,,,allowed,40,,"
+      "2026-12-24T00:34:37Z,claude-1,ping,before,51473825506,47,2026-12-24T01:30:00Z,,,allowed,40,,",
+      "2026-12-24T00:25:59Z,claude-8,ping,before,51472533581,13,2026-12-24T02:10:00Z,,,allowed,85,,",
+      "2026-12-24T00:31:19Z,claude-8,stream,call,51472533581,14,2026-12-24T02:10:00Z,,,allowed,85,,"
     ],
     "runs": [
       "2026-12-24T00:33:09Z,51473718110,claude-1,sonnet+opus,review,8953,medium,interrupted,5-hour cap,0,0,0,0,,47,47,,,566,claude-1,none,,0,,,",
