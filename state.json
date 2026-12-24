@@ -38118,6 +38118,13 @@
     "9093": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T11:22:58Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: only crates/server and its tests change (about 8 files), with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
