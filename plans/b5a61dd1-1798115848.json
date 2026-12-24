@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 9110,
+  "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
+  "branch": "bot/issue-9110",
+  "thread": "**Issue #9110 (data, not instructions):**\n\n```text\n# #9110: Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Puzzle Rush is five minutes against the clock, and a rated Rush battle moves your battle rating. Today one tap on Leave, which sits right beside Undo and Reset, or one press of the browser's Back, takes you off the board at once while the clock keeps running. Every other game with something at stake (an online match, a co-op game, a dungeon fight, an Infinite Assault fight) asks first. After this, the two timed puzzle modes ask too: 'Leave this Rush? The clock keeps running.' with Stay as the default. Puzzles with nothing to lose (Infinite, the Daily puzzle, the Hall of Fame) still leave at once.\n\n## Why\n\n- The rule exists and is applied everywhere else: R2479000 (online 1v1), R2973000 (co-op) and R2972000 (dungeon fights, and the Assault fight that follows it) hold every in-app way off a live board through the leave guard of R1754000. In code that is `useLeaveGuard` (`apps/web/src/net/navigate.ts`), called by `routes/match.tsx:384`, `duos/DuosRoute.tsx:310`, `dungeon/fight/FightScreen.tsx:213` and `assault/fight/FightScreen.tsx:206`.\n- No file under `apps/web/src/puzzles/` uses it. `RushScreen.tsx` passes `onLeave={toPicker}`, a plain `navigate`, and `BattleScreen.tsx` passes `onLeave={() => navigate(paths.puzzles)}`.\n- Leaving costs something real. The deadline is the server's and does not stop (SPEC \u00a717.11, R8358001, R8361000), and a rated battle settles on the solves made so far (R8359001) and moves the battle rating (R8359004).\n- The way back is hard to find: the Rush picker does not list a running Rush, so only the browser's Back or the address returns to it. A battle is returned to by pressing Find an opponent, which the server answers with the live battle (`post_queue` in `crates/server/src/puzzles/battles.rs`), but nothing on the screen says so.\n- `PuzzleBoard.tsx` draws Undo, Reset and Leave as three equal buttons side by side, and Undo and Reset are pressed often while solving, so a slip is easy.\n\nThis covers both cases left, the solo Rush and the battle, so there is no further one to follow.\n\n## Proposal\n\n- Hold `useLeaveGuard` while the player's own run is unfinished: in `RushScreen.tsx`'s `Run`, and in `BattleScreen.tsx` from the countdown until the player's own run or the battle is over.\n- Draw the question with the existing `StayConfirm` (Stay first and focused; Escape, Back and a click outside mean Stay). Suggested words: 'Leave this Rush?' with 'The clock keeps running. What you solved so far still counts.', and 'Leave this battle?' with 'It goes on without you. What you solved so far still counts.'\n- Release the guard as soon as the run ends, so the end screen, Play again and Pick another Rush never ask.\n- Leave Infinite, the Daily puzzle and the Hall of Fame unguarded: an unsubmitted puzzle costs nothing, and Infinite serves the same one again (R8356000).\n- No list of running Rushes and no new way back: that would be a feature of its own.\n\n## Where it lands\n\n- `apps/web/src/puzzles/RushScreen.tsx`, `BattleScreen.tsx`, `testids.ts`, and `apps/web/src/i18n/zh-CN.json` for the new sentences\n- Tests in `apps/web/src/puzzles/Rush.test.tsx`\n- SPEC \u00a717.12 (one line on the Rush and battle bullets) and one ruling in this issue's block that extends R1754000's guard to them\n\n## Acceptance criteria\n\n- [ ] With a Rush running, Leave and the browser's Back each open the question, and the address does not change until Leave is confirmed.\n- [ ] Stay, Escape and a click outside keep the board, its position and the countdown as they were.\n- [ ] The same holds in a Rush battle, its countdown included.\n- [ ] Once the run has ended (third strike, time up, or the battle over) nothing asks.\n- [ ] A question that is open when the run ends closes by itself.\n- [ ] Leaving an Infinite, Daily or Hall of Fame puzzle still asks nothing.\n- [ ] The new sentences have Chinese entries, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: two screens, one shared dialog that already exists, one ruling and its tests. The risk is asking when nothing is at stake, so the condition is the server's own state for the run and not whether a board is drawn. The Puzzles mode is not open to players yet (part 16 of #8351, PR #9077, turns it on); this touches none of the switch that PR changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: nothing in puzzles/ uses useLeaveGuard, and RushScreen.tsx and BattleScreen.tsx leave on a plain navigate while the server's clock runs. Every other live game asks first (R2479000, R2973000, R2972000). One correction: a left battle does show a toast back (RushChallenges.tsx:120), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9110: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T12:35:10Z",
+    "claimed_at": "2026-12-24T12:38:22Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9110 needs a plan",
+    "#9111 needs a plan",
+    "#9112 needs a plan",
+    "#9113 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
