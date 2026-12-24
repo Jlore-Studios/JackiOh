@@ -39651,6 +39651,13 @@
     "9125": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T14:56:22Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 2 (The AI): it adds a pricing term to the evaluation in crates/ai/src/, which changes the AI's decisions at every scored position, and it also splits an engine price read"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
