@@ -1092,7 +1092,7 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         let kept = pricey();
         assert_eq!(fused.name, kept.name);
         assert_eq!((fused.set, fused.rarity), (kept.set, kept.rarity));
-        assert_eq!(json_of(&fused.cost), json_of(&kept.cost));
+        assert_eq!(json_of(fused.cost), json_of(kept.cost));
         assert!(fused.tags.is_empty());
         assert!(!fused.token);
         assert_eq!(stats(&state, &live(&state, &first.id)), (3, 4));
@@ -1108,7 +1108,7 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         );
         let fused = def_of(Some(&state), &second.def_id).clone();
         assert_eq!(fused.name, kept.name);
-        assert_eq!(json_of(&fused.cost), json_of(&kept.cost));
+        assert_eq!(json_of(fused.cost), json_of(kept.cost));
         assert_eq!(stats(&state, &live(&state, &second.id)), (4, 5));
         assert_eq!(identity_of(&second.def_id), kept.id);
         assert_eq!(
@@ -1129,7 +1129,7 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         for kept in [embiggen_unit(), pricey()] {
             let mut state = game("fuse-kept-cost");
             let (_, fused) = fused_into(&mut state, &kept, &ingredient_a());
-            assert_eq!(json_of(&fused.cost), json_of(&kept.cost), "{}", kept.name);
+            assert_eq!(json_of(fused.cost), json_of(kept.cost), "{}", kept.name);
         }
         // An X card on the field costs the X it paid (R65); in hand it is an X card still.
         for (paid, printed) in [(Some(3), json!(3)), (None, json!("X"))] {
@@ -1253,7 +1253,7 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         assert_eq!(result.zone, target.zone);
         assert_eq!(fused.name, "Fused Unit");
         assert_eq!(signals(&fused), (true, true, true));
-        assert_eq!(json_of(&fused.cost), json!(FUSE_COST_CAP)); // 4 + 2, capped
+        assert_eq!(json_of(fused.cost), json!(FUSE_COST_CAP)); // 4 + 2, capped
         assert_eq!(stats(&state, &live(&state, &result.id)), (3, 4));
     }
 }
