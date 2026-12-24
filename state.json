@@ -35836,7 +35836,7 @@
     "9046": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "a2598c566820872448b3c2309eed1bc112e2ba48",
       "ci_fixes": 1,
@@ -35859,19 +35859,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-24T08:04:10Z",
+      "feedback_since": "2026-12-24T09:02:55Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8996,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The last commit (0756c36c9, fix pass 2) made rematch-buttons.cy.tsx import ../../support/evidence.ts without adding \"e2e/support/evidence.ts\" to that spec's list, so the test '#6013 each spec's list holds the folders and support files its imports name' fails and the required `web` check goes red. Fix: add \"e2e/support/evidence.ts\" to the \"rematch-buttons.cy.tsx\" list, before \"e2e/support/testids.ts\".",
-          "evidence": "e2e/cypress/component/rematch-buttons.cy.tsx:13 imports evidenceShot from ../../support/evidence.ts. The spec's list holds only e2e/support/testids.ts and e2e/support/types.ts under support/. apps/web/src/net/e2e-smoke-selection.test.ts:162 expects the imported paths missing from the list to equal []. I followed the spec's imports with a small read-only script modelled on that test's importedPaths, and it printed: missing [ 'e2e/support/evidence.ts' ]. A scan of every e2e and component spec that imports evidence.ts found this is the only one whose list lacks it. The builder's green web run and spec-map check are described for the first build, before this commit added the import.",
-          "severity": "blocking",
-          "where": "e2e/scripts/spec-map.json:1405"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "claude-8",
       "pending_request": false,
@@ -35881,7 +35874,7 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "strong",
       "run_id": "51551350141",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -35901,11 +35894,11 @@
         "provider": "claude-6",
         "run": "51541732117"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-24T09:02:55Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
