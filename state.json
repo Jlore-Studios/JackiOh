@@ -34349,24 +34349,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "51445006673",
-            "tier": "strong"
-          }
-        ],
-        "sha": "9680acdc020964dc03ec5aeba3ebec9ec96489ad",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "0f0918fbf2d51121248caaa0974d822ef979e4e5",
+        "tiers": {}
       }
     },
     "9008": {
