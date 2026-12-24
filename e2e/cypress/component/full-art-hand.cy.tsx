@@ -4,7 +4,7 @@
 // full-art Unit, a full-art Spell and a normal card draws the full-art faces with their cost gem and
 // the Unit's attack and health on the art and no visible name, signature, rarity gem, set mark or
 // crest, the name staying in the face's words at a rect no bigger than a pixel, and the normal card
-// keeping its banner, drawn and inside its face. A screenshot of the hand is kept.
+// keeping its banner, drawn and inside its face. `--expose shots=1` pictures the hand.
 
 import { CATALOG } from "@jackioh/cards";
 import { resetCosmeticsForTests } from "../../../apps/web/src/cards/cosmetics.ts";
@@ -12,6 +12,7 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView, card, emptySide, resetIds } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { must } from "../../support/layout.ts";
 
 /** Felinor Flagbearer, a Legendary Unit that prints full art. */
@@ -126,6 +127,6 @@ describe("R2723000 a full-art card in the viewer's own hand", () => {
       expect(box.height, "the banner is taller than a pixel").to.be.greaterThan(1);
     });
 
-    cy.get('[data-testid="hand-you"]').screenshot("R2723000-full-art-hand", { overwrite: true });
+    evidenceShot("R2723000-full-art-hand", { overwrite: true }, '[data-testid="hand-you"]');
   });
 });

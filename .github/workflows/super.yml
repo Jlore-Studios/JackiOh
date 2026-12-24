@@ -11,9 +11,9 @@
 #   `engine golden` test group (in `rust (test cards, ai)`, #6040) already folds with the 240 golden games, and production's promotion
 #   branch runs ci.yml's tests too; #6032)
 #   daily tests     every Rust test `#[ignore = "daily: …"]` leaves out of a pull request's cargo test:
-#                   the many-game sweeps, whose rule a cheaper test holds per pull request, in six
-#                   legs: every crate but the tools, the tools, and the tools' pool probe, one leg for
-#                   each of its four suites (#4375, #4984)
+#                   the many-game sweeps, whose rule a cheaper test holds per pull request, in eight
+#                   legs: the AI, every other crate but the tools (#8286), the tools, and the tools' pool
+#                   probe, one leg for each of its five suites (#4375, #4984)
 #   coverage        cargo llvm-cov over engine, cards and ai, failing under .github/coverage-floor.txt
 #                   (90% at the start, raised by hand as it climbs toward #306's 99%)
 #   e2e             every e2e spec on Chrome, in shards, and the component specs in theirs (V21)
@@ -455,14 +455,17 @@ jobs:
   # The Rust tests too slow or too statistical for every pull request: each `#[ignore = "daily: …"]`
   # in the workspace, its reason naming what holds the same rule per pull request (acceptance.rs
   # holds every ignore to that form), and nothing else. `--tests` leaves out the doc-tests, whose
-  # `ignore` blocks are not tests at all. Three legs that together run each ignored test once
-  # (#4375): as one job they ran past its 60 minutes once the pool probe took the AI's, the server's
-  # and the tools' suites too (#4249). The tools leg leaves the probe's four tests to their own legs,
-  # one each: sharing one runner, the four ran 37 minutes on 2026-11-23 and past 60
-  # on 2026-11-26, the tools' still running (#4984). A probe leg builds only jackioh-tools, which does
-  # not depend on the server, so it fetches every crate first for the probe's nested `cargo test
-  # --offline` builds. `args` follows `--ignored`: a leg's `--skip`, or the one probe test it runs.
-  # Each leg's time limit is scripts/super-limits.toml's [daily-tests-minutes], by its `key`.
+  # `ignore` blocks are not tests at all. The legs together run each ignored test once
+  # (crates/tools/tests/pool_probe.rs holds them to it): as one job they ran past its 60 minutes once the
+  # pool probe took the AI's, the server's and the tools' suites too (#4249, #4375). The AI's have a leg of
+  # their own since #8286: with every other crate's they built for 28 minutes and played the AI's games for
+  # 17 to 24, and three runs of five reached the limit before the last crate's sweep was done. The tools leg
+  # leaves the probe's tests to their own legs, one each: sharing one runner, the four there were ran 37
+  # minutes on 2026-11-23 and past 60 on 2026-11-26, the tools' still running (#4984). A probe leg builds
+  # only jackioh-tools, which does not depend on the server, so it fetches every crate first for the
+  # probe's nested `cargo test --offline` builds. `args` follows `--ignored`: a leg's `--skip`, or the one
+  # probe test it runs. Each leg's time limit is scripts/super-limits.toml's [daily-tests-minutes], by its
+  # `key`.
   daily-tests:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
@@ -476,9 +479,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - leg: every crate but the tools
+          - leg: AI
+            key: ai
+            targets: "-p jackioh-ai --tests"
+            args: ""
+          - leg: every crate but the AI and the tools
             key: crates
-            targets: "--workspace --exclude jackioh-tools --tests"
+            targets: "--workspace --exclude jackioh-ai --exclude jackioh-tools --tests"
             args: ""
           - leg: tools
             key: tools
@@ -551,6 +558,13 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - name: line coverage, held to the floor in .github/coverage-floor.txt
+        # Run 51361291716 lost its runner 14 minutes into this build, with nothing in its log (#8286). A lost
+        # runner is what running out of memory looks like, and with the counters, full debug info and four jobs
+        # the engine's, cards' and AI's test binaries compile at once. The report reads no debug info.
+        env:
+          CARGO_PROFILE_DEV_DEBUG: 0
+          CARGO_PROFILE_TEST_DEBUG: 0
+          CARGO_BUILD_JOBS: 2
         run: |
           floor=$(tr -d '[:space:]' < .github/coverage-floor.txt)
           echo "floor: $floor% of lines"

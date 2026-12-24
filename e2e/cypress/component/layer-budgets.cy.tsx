@@ -1,6 +1,6 @@
 // R5391000 (issue #5391): a looping effect costs a small fixed number of animations. apps/web's vitest suite
 // (perf/layerBudgets.test.tsx) counts them from the sheets, jsdom having no `getAnimations`; this counts the real
-// ones in Chromium, per effect, against the same constants. Behind the `shots` env it also takes the before and
+// ones in Chromium, per effect, against the same constants. With `--expose shots=1` it also takes the before and
 // after screenshots of each effect at 1280x720 and 390x844.
 
 import { CATALOG } from "@jackioh/cards";
@@ -22,8 +22,8 @@ import {
   PORTRAIT_ANIMATIONS_MAX,
 } from "../../../apps/web/src/perf/layerBudgets.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { SHOTS, evidenceShot } from "../../support/evidence.ts";
 
-const SHOTS = ["1", "true"].includes(String(Cypress.expose("shots") ?? ""));
 
 /** The two viewports the screenshots are taken at. */
 const VIEWPORTS = [
@@ -160,7 +160,7 @@ describe("R5391000 a looping effect's animation budget, in a browser", () => {
             </div>
           </div>,
         );
-        cy.screenshot(`layer-budgets-${viewport.label}`, { capture: "viewport" });
+        evidenceShot(`layer-budgets-${viewport.label}`, { capture: "viewport" });
       });
     }
   }

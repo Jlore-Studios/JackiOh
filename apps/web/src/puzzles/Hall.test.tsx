@@ -1,0 +1,209 @@
+// #8366: the Puzzle Hall of Fame's screen, with a stubbed server and a scripted host. R8366000: the tiles; R8366002: the
+// solution only once solved; R8366003: the bars to each card back and a grant shown.
+
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { testid } from "../game/contract.ts";
+import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { getOwnedCosmetics } from "../net/api.ts";
+import { announceAccountChange } from "../net/gate.ts";
+import type { AttemptAnswer, PuzzleHall } from "../net/puzzles.ts";
+import { clearReadCache } from "../net/readCache.ts";
+import { at, meBody, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
+import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
+import { puzzlesTestid } from "./testids.ts";
+
+vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
+
+const { default: PuzzlesPage } = await import("./PuzzlesPage.tsx");
+
+const PROOF = "card-back-proof-by-construction";
+const QED = "card-back-qed";
+const COUNT = 20;
+
+function idOf(number: number): string {
+  return `hof-${String(number).padStart(2, "0")}`;
+}
+
+/** The first `solved` puzzles solved. */
+function hallOf(solved: number, granted: string[] = []): PuzzleHall {
+  return {
+    puzzles: Array.from({ length: COUNT }, (_, index) => ({
+      title: `Stand-in ${String(index + 1)}`,
+      puzzle: puzzleFixture(idOf(index + 1), { tier: "hallOfFame", rating: 1200 + 80 * index }),
+      solved: index < solved,
+    })),
+    solved,
+    rewards: [
+      { cosmeticId: PROOF, at: 10 },
+      { cosmeticId: QED, at: 20 },
+    ],
+    granted,
+  };
+}
+
+function solve(over: Partial<AttemptAnswer> = {}): AttemptAnswer {
+  return {
+    verdict: { solved: true, reason: "judged" },
+    rated: false,
+    counted: true,
+    tooFast: false,
+    rating: null,
+    puzzleRating: null,
+    solved: { easy: 0, medium: 1, hard: 0 },
+    granted: [],
+    ...over,
+  };
+}
+
+/** The Hall of Fame as each read in turn finds it, the last one staying. */
+function serve(reads: PuzzleHall[], answer: AttemptAnswer = solve()): StubServer {
+  let read = 0;
+  return stubServer((call) => {
+    switch (`${call.method} ${call.path}`) {
+      case "GET /api/auth/me":
+        return { status: 200, body: meBody() };
+      case "GET /api/cosmetics":
+        return { status: 200, body: { cards: [], account: [] } };
+      case "GET /api/puzzles/hall":
+        read += 1;
+        return { status: 200, body: reads[Math.min(read, reads.length) - 1] };
+      case "POST /api/puzzles/attempts":
+        return { status: 200, body: answer };
+      default:
+        return undefined;
+    }
+  });
+}
+
+function open(path = "/puzzles/hall-of-fame", host: PuzzleHost = puzzleHost()): PuzzleHost {
+  at(path);
+  render(<PuzzlesPage hostFactory={host.factory} />);
+  return host;
+}
+
+async function submit(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByTestId(testid.endTurn));
+  const result = await screen.findByTestId(puzzlesTestid.result);
+  await waitFor(() => {
+    expect(result).toHaveAttribute("data-sent", "answered");
+  });
+  return result;
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  clearReadCache();
+  resetLocaleForTests();
+  signIn();
+  announceAccountChange();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  at("/");
+});
+
+describe("the Puzzle Hall of Fame", () => {
+  it("R8366000 has a tile per puzzle in order, with its title, rating and mark, every one open", async () => {
+    serve([hallOf(2)]);
+    open();
+    expect(await screen.findByRole("heading", { name: "Puzzle hall of fame" })).toBeInTheDocument();
+    const tiles = within(await screen.findByRole("list", { name: "Puzzles" })).getAllByRole("button");
+    expect(tiles).toHaveLength(COUNT);
+    expect(tiles.map((tile) => tile.dataset.state)).toEqual(Array.from({ length: COUNT }, (_, index) => (index < 2 ? "solved" : "unsolved")));
+    expect(tiles[0]).toHaveTextContent("1. Stand-in 1");
+    expect(tiles[0]).toHaveTextContent("Solved · Rating 1,200");
+    expect(tiles[19]).toHaveTextContent("20. Stand-in 20");
+    expect(tiles[19]).not.toHaveTextContent("Solved");
+    for (const tile of tiles) expect(tile).toBeEnabled();
+    expect(screen.getByTestId(puzzlesTestid.hallSolved)).toHaveTextContent("Solved: 2 of 20");
+  });
+
+  it.each([
+    [7, [7, 7], ["false", "false"]],
+    [10, [10, 10], ["true", "false"]],
+    [20, [10, 20], ["true", "true"]],
+  ])("R8366003 with %i solved, a bar runs to each card back, drawn beside it", async (solved, values, earned) => {
+    serve([hallOf(solved)]);
+    open();
+    const rows = [await screen.findByTestId(puzzlesTestid.hallReward(PROOF)), screen.getByTestId(puzzlesTestid.hallReward(QED))];
+    expect(rows.map((row) => within(row).getByRole("progressbar")).map((bar) => [Number(bar.getAttribute("value")), Number(bar.getAttribute("max"))])).toEqual([
+      [values[0], 10],
+      [values[1], 20],
+    ]);
+    expect(rows.map((row) => row.dataset.earned)).toEqual(earned);
+    expect(rows[0]).toHaveTextContent("Proof by Construction");
+    expect(rows[1]).toHaveTextContent("Q.E.D.");
+    expect(rows[0]?.querySelector(".cf-back")).toHaveAttribute("data-card-back", PROOF);
+    expect(rows[1]?.querySelector(".cf-back")).toHaveAttribute("data-card-back", QED);
+    expect(screen.queryByTestId(puzzlesTestid.hallEarned)).toBeNull();
+  });
+
+  it("R8366003 a solve that earns a card back shows it, and the owned cosmetics are read afresh", async () => {
+    const server = serve([hallOf(9), hallOf(10)], solve({ granted: [PROOF] }));
+    await getOwnedCosmetics("e2e-token");
+    open();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.hallPuzzle("hof-10")));
+    expect(window.location.search).toBe("?puzzle=hof-10");
+    const result = await submit();
+    expect(server.to("POST", "/api/puzzles/attempts")[0]?.body).toEqual({ puzzleId: "hof-10", mode: "hall", log: SUBMITTED_LOG, clientMs: expect.any(Number) as number });
+    expect(within(result).getByTestId(puzzlesTestid.hallEarned)).toHaveTextContent("You earned the Proof by Construction card back.");
+    expect(result.querySelector(`.cf-back[data-card-back="${PROOF}"]`)).not.toBeNull();
+    expect(within(result).queryByTestId(puzzlesTestid.resultNote)).toBeNull();
+    await getOwnedCosmetics("e2e-token");
+    expect(server.to("GET", "/api/cosmetics")).toHaveLength(2);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-10"))).toHaveAttribute("data-state", "solved");
+    });
+  });
+
+  it("R8366003 a card back the read itself granted is shown, and stays through the next read", async () => {
+    serve([hallOf(12, [PROOF]), hallOf(12)]);
+    open();
+    expect(await screen.findByTestId(puzzlesTestid.hallEarned)).toHaveTextContent("Proof by Construction");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-13")));
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.hallEarned)).toHaveTextContent("Proof by Construction");
+  });
+
+  it("R8366002 the solution is offered once the puzzle is solved, before or now", async () => {
+    serve([hallOf(1)], solve({ verdict: { solved: false, reason: "judged" }, counted: false }));
+    open("/puzzles/hall-of-fame?puzzle=hof-02", puzzleHost([false]));
+    await submit();
+    expect(screen.queryByTestId(puzzlesTestid.solution)).toBeNull();
+    cleanup();
+    open("/puzzles/hall-of-fame?puzzle=hof-01", puzzleHost([false]));
+    await submit();
+    expect(screen.getByTestId(puzzlesTestid.solution)).toBeInTheDocument();
+    cleanup();
+    serve([hallOf(1)]);
+    open("/puzzles/hall-of-fame?puzzle=hof-02");
+    await submit();
+    expect(screen.getByTestId(puzzlesTestid.solution)).toBeInTheDocument();
+  });
+
+  it("R8366001 a solve too fast to count says so", async () => {
+    serve([hallOf(1)], solve({ counted: false, tooFast: true }));
+    open("/puzzles/hall-of-fame?puzzle=hof-02");
+    await submit();
+    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Solve it again to keep it");
+  });
+
+  it("R8366001 a guest plays with no credential, and is told what an account keeps", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = serve([hallOf(0)], solve({ counted: false, solved: null }));
+    open();
+    expect(await screen.findByTestId(puzzlesTestid.signIn)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.hallSolved)).toBeNull();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-01")));
+    await submit();
+    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep your solves");
+    expect(screen.queryByTestId(puzzlesTestid.solution)).toBeNull();
+    expect(server.calls.every((call) => call.headers.authorization === undefined)).toBe(true);
+  });
+});

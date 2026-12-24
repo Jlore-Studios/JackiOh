@@ -435,6 +435,36 @@ mod r1854001_complete_quests {
         s.activate(quest.as_str(), json!({ "ability": SEND }));
         assert_eq!(completed(s.last_events(), &quest), strings(&["resume"]));
     }
+
+    #[test]
+    fn r9022000_a_counted_by_effect_goal_shows_its_count_and_still_waits_for_its_effect() {
+        let mut s = mine("r9022000", json!([counter.id]), json!([]));
+        let quest = play_quest(&mut s, &counter.id);
+        for (count, progress) in [(0, 0), (2, 2), (3, 3), (9, 3)] {
+            s.card_mut(&quest)
+                .memory
+                .insert(COUNT_KEY.to_string(), json!(count));
+            for viewer in [P1, P2] {
+                let view = shown(&s, viewer, &quest).expect("the line");
+                let open = &view.open[0];
+                assert_eq!(
+                    (open.progress, open.goal, open.text.as_str()),
+                    (progress, 3, "Do it 3 times")
+                );
+                let stage = &view.stages.expect("its stage")[0];
+                assert_eq!(
+                    (stage.goals.clone(), stage.reward.as_str()),
+                    (strings(&["Do it 3 times"]), "Nothing for 3")
+                );
+            }
+        }
+        s.end_turn().end_turn();
+        assert_eq!(
+            line(&s, &quest).active,
+            strings(&[ONLY_GOAL]),
+            "a count completes nothing"
+        );
+    }
 }
 
 mod r1854002_goals {

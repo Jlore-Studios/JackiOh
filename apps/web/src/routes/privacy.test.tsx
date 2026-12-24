@@ -15,6 +15,7 @@ import { MIN_ACCOUNT_AGE_YEARS, TERMS_VERSION } from "@jackioh/server-config";
 
 import { PUBLIC_PAGES, sitemapXml } from "../../static-pages.ts";
 import { consentTestid } from "../auth/testids.ts";
+import { formatDay } from "../i18n/i18n.ts";
 import { SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { at } from "../test/stubServer.ts";
 import CopyrightRoute, { COPYRIGHT_LAST_UPDATED, copyrightTestid } from "./copyright.tsx";
@@ -51,11 +52,16 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-20/2026-12-20": "d6bdfa7add33c977bb0bb16b2dfdac67be9239e79cd6d8c70301f91c0372bf59",
 };
 
-/** Both pages' English text, the Terms then the Privacy Policy, as rendered. */
+/**
+ * Both pages' English text, the Terms then the Privacy Policy, as rendered, but each date by its `dateTime` value: how
+ * a date is written follows the reader's region, and writing it another way changes no word anyone agreed to (R970001).
+ */
 function agreedText(): string {
   const text = (Page: () => ReactElement): string => {
     const { container, unmount } = render(<Page />);
-    const words = container.textContent ?? "";
+    const page = container.cloneNode(true) as HTMLElement;
+    for (const time of page.querySelectorAll("time")) time.textContent = time.getAttribute("datetime");
+    const words = page.textContent ?? "";
     unmount();
     return words;
   };
@@ -96,7 +102,9 @@ describe("the privacy policy", () => {
 
   it("shows the date it was last updated", () => {
     render(<PrivacyRoute />);
-    expect(screen.getByTestId(privacyTestid.updated)).toHaveTextContent(`Last updated ${PRIVACY_LAST_UPDATED}`);
+    const updated = screen.getByTestId(privacyTestid.updated);
+    expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
+    expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
     expect(PRIVACY_LAST_UPDATED).toBe("2026-12-20");
   });
 
@@ -217,7 +225,9 @@ describe("the privacy policy", () => {
 describe("the legal pages", () => {
   it("serves terms with its updated date", () => {
     render(<TermsRoute />);
-    expect(screen.getByTestId(termsTestid.updated)).toHaveTextContent(`Last updated ${TERMS_LAST_UPDATED}`);
+    const updated = screen.getByTestId(termsTestid.updated);
+    expect(updated).toHaveTextContent(`Last updated ${formatDay(TERMS_LAST_UPDATED)}`);
+    expect(updated.querySelector("time")).toHaveAttribute("datetime", TERMS_LAST_UPDATED);
     expect(TERMS_LAST_UPDATED).toBe("2026-12-20");
   });
 
@@ -286,7 +296,9 @@ describe("the legal pages", () => {
   it("the copyright page says how to send a notice, leaves the agent to the owner, and shows its date", () => {
     render(<CopyrightRoute />);
     const page = screen.getByTestId(copyrightTestid.screen);
-    expect(screen.getByTestId(copyrightTestid.updated)).toHaveTextContent(`Last updated ${COPYRIGHT_LAST_UPDATED}`);
+    const updated = screen.getByTestId(copyrightTestid.updated);
+    expect(updated).toHaveTextContent(`Last updated ${formatDay(COPYRIGHT_LAST_UPDATED)}`);
+    expect(updated.querySelector("time")).toHaveAttribute("datetime", COPYRIGHT_LAST_UPDATED);
     const report = screen.getByRole("region", { name: /reporting content that infringes your copyright/i });
     // 17 U.S.C. § 512(c)(3)'s six elements.
     expect(within(report).getAllByRole("listitem")).toHaveLength(6);

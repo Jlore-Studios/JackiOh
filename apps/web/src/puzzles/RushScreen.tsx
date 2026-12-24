@@ -1,7 +1,7 @@
 // `/puzzles/rush[?run=]` (#8361, §17.11): the four Rushes with the player's bests, then the run the address names, so a
 // reload goes on with it, and its end.
 
-import { useState, type ReactElement } from "react";
+import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { RUSH_DURATION_MS, RUSH_STRIKES } from "@jackioh/server-config";
 
@@ -148,8 +148,27 @@ function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => vo
   );
 }
 
-function Run({ id, first, onStarted, hostFactory }: { id: string; first: RushRun | null; onStarted: (run: RushRun) => void; hostFactory?: () => PracticeHost }): ReactElement {
+function Run({
+  id,
+  first,
+  onStarted,
+  onLeft,
+  hostFactory,
+}: {
+  id: string;
+  first: RushRun | null;
+  onStarted: (run: RushRun) => void;
+  /** This run's showing ended. */
+  onLeft: (id: string) => void;
+  hostFactory?: () => PracticeHost;
+}): ReactElement {
   const play = useRushRun(id, first);
+  useEffect(
+    () => () => {
+      onLeft(id);
+    },
+    [id, onLeft],
+  );
   const { run } = play;
   if (run !== null && run.finishedAt === null && run.puzzle !== null) {
     return <RushPlay play={play} heading={t("Puzzle Rush: {rush}", { rush: rushName(run.rush) })} onLeave={toPicker} hostFactory={hostFactory} />;
@@ -185,8 +204,12 @@ function Page({ children }: { children: ReactElement }): ReactElement {
 export function RushScreen({ who, search, hostFactory }: { who: Puzzler; search: string; hostFactory?: () => PracticeHost }): ReactElement {
   useLocale();
   const [first, setFirst] = useState<RushRun | null>(null);
+  // R9032000: the start's answer serves its run's first showing only; a later visit reads the run.
+  const spend = useCallback((left: string): void => {
+    setFirst((kept) => (kept?.id === left ? null : kept));
+  }, []);
   const id = new URLSearchParams(search).get("run");
-  if (who === "account" && id !== null) return <Run key={id} id={id} first={first} onStarted={setFirst} hostFactory={hostFactory} />;
+  if (who === "account" && id !== null) return <Run key={id} id={id} first={first} onStarted={setFirst} onLeft={spend} hostFactory={hostFactory} />;
   return (
     <Page>
       <section className="panel puzzles-panel">

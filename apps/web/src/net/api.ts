@@ -1036,6 +1036,11 @@ export function forgetPaidReads(token: string): void {
   ]);
 }
 
+/** R3206000: the owned cosmetics, after a grant outside the shop and the games (R8366003). */
+export function forgetOwnedCosmetics(token: string): void {
+  forgetReads(token, [keptPaths.cosmetics]);
+}
+
 /** `POST /api/news/:id/claim` (R2875000): a spend, so it sends an `Idempotency-Key` (R2124000). */
 export async function claimNews(token: string, id: string): Promise<NewsResponse> {
   const answer = await spendRequest<NewsResponse>(`/api/news/${encodeURIComponent(id)}/claim`, token, {});

@@ -328,7 +328,7 @@ export function equippedRung(defId: string, picks: CardPicks, owns: (defId: stri
 
 export type AccountTile = { cosmetic: Cosmetic; owned: boolean };
 
-/** R3335002: how an earned-only cosmetic is earned: the Fleet track level that pays it (R3335001), or reaching Jlorious (R3335003); null for any other. */
+/** R3335002: how an earned-only cosmetic is earned: the Fleet track level that pays it (R3335001), the Puzzle Hall of Fame puzzles solved (R8366003), or reaching Jlorious (R3335003); null for any other. */
 export function earnWords(cosmetic: {
   readonly kind: string;
   readonly jlorious?: boolean | undefined;
@@ -338,6 +338,9 @@ export function earnWords(cosmetic: {
   if (cosmetic.jlorious === true) return t("Jlorious on the ladder");
   if (cosmetic.track === "fleet" && typeof cosmetic.trackLevel === "number") {
     return t("Fleet track level {level}", { level: formatNumber(cosmetic.trackLevel) });
+  }
+  if (cosmetic.track === "hallOfFame" && typeof cosmetic.trackLevel === "number") {
+    return t("Solve {count} in the Puzzle hall of fame", { count: formatNumber(cosmetic.trackLevel) });
   }
   return null;
 }
