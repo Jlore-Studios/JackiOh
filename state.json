@@ -34976,6 +34976,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9027": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61436,13 +61439,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:59Z",
-        "number": 4685,
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -62832,6 +62828,13 @@
         "at": "2026-12-24T01:30:22Z",
         "number": 9026,
         "title": "Patch: the tools' remaining slow tests play each game once, and short ones where any game will do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:30:30Z",
+        "number": 9027,
+        "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
