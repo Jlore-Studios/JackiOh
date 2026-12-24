@@ -61330,6 +61330,10 @@
       "9024": {
         "at": "2026-12-24T01:29:48Z",
         "why": "Confirmed: proves() (crates/tools/src/spec.rs:1369) re-parses the whole file for every note at spec.rs:1566, 9,112 calls over 2,814 files, 588 MB parsed for 55 MB. Build the kept set from running tests only; leave the later citation walk alone unless reuse is trivial."
+      },
+      "9025": {
+        "at": "2026-12-24T01:29:51Z",
+        "why": "Confirmed: 308 of 456 deltas are empty, yet check_carried (crates/tools/src/patches.rs:2139) and r646 (:6498) rewrite the whole catalog per version. Split patches check's 25 s first, and still read every carried definition in full, as R767000 asks."
       }
     },
     "auto_approved": [
