@@ -70549,11 +70549,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [],
-    "runs": [
-      "2026-12-24T20:53:16Z,51647138632,claude-3,sonnet+opus,review,9166,medium,approved,,88.2,48,15351,1394014,1.6213,3,10,,,1.2,,fresh,,3,,,"
-    ]
-  },
   "version": 1
 }
