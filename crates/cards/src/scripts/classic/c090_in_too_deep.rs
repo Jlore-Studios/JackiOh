@@ -383,9 +383,8 @@ fn in_too_deep(radiant: bool, defer_g: bool, numbers: QuestNumbers, spends: bool
         ]),
         aura: Some(aura_hook(|a| {
             if subsystems::held_quest_auras(a.self_).iter().any(|id| id == INDESTRUCTIBLE_AURA) {
-                let controller = a.self_.controller;
                 vec![AuraEntry {
-                    applies: Box::new(move |unit: &CardInstance| unit.controller == controller),
+                    applies: your_units(&a),
                     mod_: StatMod {
                         keywords: Some(vec![Keyword::Indestructible]),
                         ..StatMod::default()
@@ -416,34 +415,34 @@ pub fn script() -> CardScripts {
 
 /// R767000: v0.6.9c and later versions after v0.5.11r: a line ending on J or K left the card on the field.
 pub fn script_v0_6_9c() -> CardScripts {
-    CardScripts {
+    crate::history::aura_by_controller(CardScripts {
         base: in_too_deep(false, true, QUESTS, false),
         radiant: in_too_deep(true, true, QUESTS, false),
-    }
+    })
 }
 
 /// R767000: v0.5.11r back to v0.4.0f: the goals of #1704, before #3042.
 pub fn script_v0_5_11o() -> CardScripts {
-    CardScripts {
+    crate::history::aura_by_controller(CardScripts {
         base: in_too_deep(false, true, QUESTS_V0_5_11O, false),
         radiant: in_too_deep(true, true, QUESTS_V0_5_11O, false),
-    }
+    })
 }
 
 /// R767000: v0.4.0f back to `script_v0_3_16`: quest 3 at 3 permanents, 5 at 12 damage, 6 at totals of 10.
 pub fn script_v0_4_0f() -> CardScripts {
-    CardScripts {
+    crate::history::aura_by_controller(CardScripts {
         base: in_too_deep(false, true, QUESTS_V0_4_0F, false),
         radiant: in_too_deep(true, true, QUESTS_V0_4_0F, false),
-    }
+    })
 }
 
 /// R767000: v0.3.16 and before: reward G asked at once, its quest opened beside the prompt.
 pub fn script_v0_3_16() -> CardScripts {
-    CardScripts {
+    crate::history::aura_by_controller(CardScripts {
         base: in_too_deep(false, false, QUESTS_V0_4_0F, false),
         radiant: in_too_deep(true, false, QUESTS_V0_4_0F, false),
-    }
+    })
 }
 
 // R404, R540, R543: the tree, each quest and reward, both faces; `line` sets up deep quest states.
