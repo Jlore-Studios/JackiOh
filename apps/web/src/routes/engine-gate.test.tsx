@@ -62,6 +62,7 @@ const { routeChunks } = await import("./chunks.tsx");
 // After the mock, like `main.tsx`: a static import would load the real module before `doMock`.
 const { commandEntryTestid, commandMenuTestid } = await import("./CommandMenu.tsx");
 const { CosmeticLook } = await import("../collection/CosmeticLook.tsx");
+const { deferSceneDataForTests } = await import("../cards/art/sceneLoader.ts");
 const { WhenEngineReady } = await import("../wasm/WhenEngineReady.tsx");
 const { notFoundTestid } = await import("../notfound/NotFoundPlay.tsx");
 
@@ -231,6 +232,23 @@ describe("#778 the screens that never call the engine", () => {
     });
   });
 
+  it("#9112 a Starship cosmetic's look stands aside until the scene tables are in", async () => {
+    // Its painter loads with them, and the shop draws the look behind no gate (#1577).
+    const scene = deferSceneDataForTests();
+    const { container } = render(<CosmeticLook id="starship-hull-stinkyscape" cardId={null} />);
+    expect(container.querySelector(".collection-starship")).toBeNull();
+
+    await arrive();
+    expect(container.querySelector(".collection-starship")).toBeNull();
+
+    await act(async () => {
+      await scene.resolve();
+    });
+    await waitFor(() => {
+      expect(container.querySelector(".collection-starship")?.getAttribute("src")).toMatch(/^data:image\/svg\+xml,/u);
+    });
+  });
+
   it("#778 /invite shows a pending account the code screen while the module is still loading", async () => {
     signIn();
     serveAs("pending");
@@ -305,6 +323,15 @@ describe("#7429 an engine-free screen whose module did not load", () => {
       expect(container.querySelector(".cf")).not.toBeNull();
     });
     expect(screen.queryByTestId(shellTestid.engineNotice)).toBeNull();
+  });
+
+  it("#9112 a Starship cosmetic's look shows the notice when the download fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { container } = render(<CosmeticLook id="starship-hull-stinkyscape" cardId={null} />);
+    await asked();
+    await fail();
+    expect(await screen.findByTestId(shellTestid.engineNotice)).toBeTruthy();
+    expect(container.querySelector(".collection-starship")).toBeNull();
   });
 
   it("#7429 a Try again that fails again keeps the notice", async () => {
