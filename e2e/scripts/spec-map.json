@@ -1410,6 +1410,7 @@
       "apps/web/src/routes/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
