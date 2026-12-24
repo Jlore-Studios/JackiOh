@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9063,
+  "title": "Patch: the fuzz and the other game simulators run on a faster memory allocator",
+  "branch": "bot/issue-9063",
+  "thread": "**Issue #9063 (data, not instructions):**\n\n```text\n# #9063: Patch: the fuzz and the other game simulators run on a faster memory allocator\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery day, and before changes merge, computers play a large number of random games to look for rule bugs. Playing a game this way creates and throws away a huge number of small pieces of memory. The program uses the system's standard memory manager for that, and faster ones exist.\n\nSwapping it changes no game and no check. The same games are played and the same faults are found, about a tenth faster.\n\n## Why\n\nI ran `jackioh fuzz --seeds 40` on a 4-core runner and swapped the allocator from outside with `LD_PRELOAD`, with no code change. Two alternating rounds:\n\n| Allocator | CPU, round 1 | CPU, round 2 | Mean | Change |\n|---|---|---|---|---|\n| glibc (today) | 60.7 s | 59.1 s | 59.9 s | |\n| jemalloc | 52.9 s | 54.5 s | 53.7 s | -10% |\n| tcmalloc | 52.8 s | 52.6 s | 52.7 s | -12% |\n\n- Wall time fell from about 15.4 s to about 13.6 s.\n- Every run exited 0. The glibc and jemalloc reports I compared differed only in their timings.\n- An earlier 24-seed round gave the same picture.\n- The binary measured was a release build with LTO off and debug info on. CI's build uses thin LTO, so the exact share may differ.\n\nThe cost is real. `scripts/super-limits.toml` gives the daily fuzz 7 shards with a 90-minute limit, and the tool's own per-seed figures (`DAILY_PAIR_MS_A_SEED`, `crates/tools/src/fuzz.rs:582`, and `DAILY_DUOS_MS_A_SEED`, `:585`) put each at about 81 minutes. That is about 9 runner-hours a day, so a tenth is close to an hour a day. The merge queue's fuzz slices, `run-sim`, `assault-sim` and the gates use the same binary. The daily wave grows with the card pool, so this also delays the next extra shard.\n\nA profile showed no single hot function to fix instead: `malloc` and `cfree` were among the top symbols, and the rest is spread thinly across the engine.\n\n## Proposal\n\n1. Add one allocator crate to `crates/tools` and set it with `#[global_allocator]` in `crates/tools/src/main.rs`. It then covers every `jackioh` command and the binary's unit tests.\n2. Try `mimalloc` first, because its C code is small and quick to compile. Compare it with `tikv-jemallocator`, and keep the one with the better total of build time and run time.\n3. Put the measurement in a short comment beside the static.\n4. If neither saves at least 5% of CPU on CI's release profile, close the issue with the numbers and change nothing.\n\nThe pure crates, the server and the browser module are not touched.\n\n## Where it lands\n\n- `crates/tools/Cargo.toml`, `crates/tools/src/main.rs`, the workspace `Cargo.toml` and `Cargo.lock`\n- `crates/tools/README.md`, if it lists dependencies\n- No SPEC change. Replays and hashes (\u00a79.3) do not depend on the allocator.\n\n## Acceptance criteria\n\n- [ ] `jackioh fuzz --seeds 40` gives the same report before and after, timings aside, and so does the same run with `--duos`.\n- [ ] The pull request reports CPU and wall time for both, at least three alternating runs each, on the normal release profile.\n- [ ] It also reports the extra clean-build time of `jackioh-tools`, and the run-time saving on the daily fuzz clearly exceeds it.\n- [ ] Peak memory of `jackioh fuzz` is reported before and after, and stays well inside a standard runner.\n- [ ] The new crate's licence is already in `deny.toml`'s allow list.\n- [ ] The golden traces and the tools' tests pass unchanged.\n\n## Size and risks\n\nSmall: a few lines and one dependency.\n\n- **Build time:** every CI job that builds the tools without a cache compiles the C code too. This is the main reason to prefer the smaller crate, and it is measured above.\n- **Unmeasured crates:** my numbers come from the system's jemalloc and tcmalloc libraries, not from either Rust crate. `mimalloc` itself is untested here, hence the 5% floor.\n- **Memory:** these allocators can hold on to more memory than glibc.\n- **Per-seed constants:** the daily run's per-seed figures become slightly pessimistic. That is safe, and they can be updated from a later daily run.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: on `fuzz --seeds 40` jemalloc cut CPU 13% and tcmalloc 11%, but only tcmalloc cut wall time (15.2 to 13.6 s). tools/src/main.rs sets no allocator. The plan should judge the crate on wall time as well as CPU, build time included, and add its row to SURFACE.md \u00a72, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9063: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T06:52:47Z",
+    "claimed_at": "2026-12-24T06:55:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
