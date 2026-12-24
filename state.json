@@ -36250,6 +36250,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9060": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T05:59:50Z",
+      "issue": 9032,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
