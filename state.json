@@ -63069,6 +63069,10 @@
       "9069": {
         "at": "2026-12-24T07:22:30Z",
         "why": "Confirmed: the shop spends Tickets and the campfire ends on any card (crates/run/src/lib.rs:1979, 2003), while menu_of gives an Immutable card no Buff (tune.rs:768). A saved run is refolded on load and lost if refused (dungeon/store.ts:298), so logs already holding such a Buff must still fold."
+      },
+      "9070": {
+        "at": "2026-12-24T07:22:33Z",
+        "why": "Confirmed: Personal Trainer's target lacks excludeSelf (c002_personal_trainer.rs:15) and a triggered Cry asks again on the field, against R2196000; Bulwark Totem compares a GIGA's first lane only (c014_bulwark_totem.rs:18), which R8975000 fixed on Flame Tongue Totem. Share that helper."
       }
     },
     "auto_approved": [
