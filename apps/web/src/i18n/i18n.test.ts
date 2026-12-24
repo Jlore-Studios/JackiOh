@@ -30,6 +30,7 @@ import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckb
 import { assaultContent } from "../wasm/index.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
+import hallOfFame from "../../../../crates/run/src/puzzle/hall_of_fame.json";
 import chaosNames from "../../../../crates/shared/data/chaos-names.json";
 import {
   SEEN_TRANSLATIONS_MAX,
@@ -753,6 +754,8 @@ describe("R711000 internationalisation and reader language", () => {
       for (const value of [doctrine.name, doctrine.line, ...doctrine.enemies]) fed.push({ table: "assaultContent", value });
     }
     for (const commander of assault.commanders) fed.push({ table: "assaultContent", value: commander.name });
+    // R8366000: the Hall of Fame's titles, which the server sends (`HallScreen.tsx`).
+    for (const { title } of hallOfFame as { title: string }[]) fed.push({ table: "hall_of_fame.json", value: title });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);

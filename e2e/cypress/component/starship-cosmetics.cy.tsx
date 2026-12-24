@@ -13,6 +13,7 @@ import type { SeatLoadouts } from "../../../apps/web/src/cards/loadouts.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, emptySide, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 
 const VIEWPORTS = [
   { label: "desktop", width: 1280, height: 720 },
@@ -121,7 +122,7 @@ describe("R3335000 an opponent's launched Starship wears its seat's Starship cos
           expect(box.left >= frame.left - 1 && box.right <= frame.right + 1, `${label}: the art sits on its card`).to.equal(true);
           pictures.push(art.style.backgroundImage);
         });
-        cy.screenshot(`starship-cosmetics-${label}-${viewport.label}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`starship-cosmetics-${label}-${viewport.label}`, { capture: "viewport", overwrite: true });
       }
       // Four looks, four pictures, every one its own.
       cy.then(() => {

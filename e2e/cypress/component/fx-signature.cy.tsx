@@ -1,5 +1,6 @@
 // Signatures through the board's effects layer as the /dev/fx gallery plays them, at desktop size and on a phone;
-// vitest proves their cues and budgets (fx/cards/tiers.test.ts), this that the scenes draw:
+// vitest proves their cues and budgets (fx/cards/tiers.test.ts), this that the scenes draw (`--expose shots=1`
+// pictures each):
 //   R3332001  Felinor Fiender (fx/cards/core/felinorFiender.ts) over the gallery's three Felinors.
 //   R3400001  Meditative+'s and Training Grounds' eight.
 //   R3402001  Core's ten others, each Mythic's takeover drawing its own art (R3402000).
@@ -14,6 +15,7 @@ import { FX_SETTINGS_KEY, FX_SPEED_MIN } from "../../../apps/web/src/fx/constant
 import { galleryBoardOf, galleryCardEvents, galleryFieldView, galleryHandOf, galleryPlayOf } from "../../../apps/web/src/fx/motifs/gallery.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { canvasLit, mountShown, waitLitByFrame } from "../../support/fxLayer.tsx";
 
 
@@ -140,7 +142,7 @@ describe("R3332001 Felinor Fiender's signature in a real browser", () => {
       waitLitByFrame().then((lit) => {
         expect(lit, "the assembly draws on the canvas").to.eq(true);
       });
-      cy.screenshot(`fx-signature-felinor-fiender-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+      evidenceShot(`fx-signature-felinor-fiender-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
     });
   }
 });
@@ -179,7 +181,7 @@ describe("R3400001 Meditative+'s and Training Grounds' signatures in a real brow
           // Its own figure: a snowplow, candles, a chalkboard, the dice, the Golem's plank.
           cy.get(`${FX_DOM} [data-fx="figure"]`).should("exist");
         }
-        cy.screenshot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
       });
     }
   }
@@ -219,7 +221,7 @@ describe("R3405001 Meditative's signatures in a real browser", () => {
           // Its own figure: a still pool, floodlights, a compass, a porcelain mask, a key ring, a jade die.
           cy.get(`${FX_DOM} [data-fx="figure"]`).should("exist");
         }
-        cy.screenshot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
       });
     }
   }
@@ -263,7 +265,7 @@ describe("R3402001 R3402000 Core's signatures in a real browser, each Mythic's t
           // R3402000: a Mythic's takeover draws its own scene over the dark.
           expect(result.art, `${defId}'s takeover draws its own art`).to.eq(true);
         });
-        cy.screenshot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
         // The scene plays out before the next mounts, so nothing of it runs on into the next test.
         cy.get("[data-animating]", { timeout: SCENE_WATCH_MS * 2 }).should("not.exist");
       });
@@ -331,7 +333,7 @@ describe("R3399000 Classic+'s signatures in a real browser", () => {
         drawsSomething().then((drawn) => {
           expect(drawn, `${defId}'s signature draws`).to.eq(true);
         });
-        cy.screenshot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
       });
     }
   }

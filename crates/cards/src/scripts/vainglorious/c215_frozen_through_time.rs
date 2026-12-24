@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R7781005).
+//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R9022000, R7781005).
 //! `stages`, each a `byEffect` goal met by its Winter's `cardResolved`, so The First Winter's transform lands first.
 
 use jackioh_engine::effects::{complete_this_quest, next_stage};
@@ -21,22 +21,22 @@ const FIRST_STAGE: u32 = 1;
 const SECOND_STAGE: u32 = 2;
 const LAST_STAGE: u32 = 3;
 
-fn stages() -> Vec<QuestStage> {
+fn stages(radiant: bool) -> Vec<QuestStage> {
     json_as(json!([
         {
             "name": "The First Winter",
             "goals": [{ "id": WINTERS[0].0, "text": "Survive The First Winter by casting it", "goal": { "kind": "byEffect" } }],
-            "reward": { "id": "second", "text": "Add The Second Winter to your hand" },
+            "reward": { "id": "second", "text": if radiant { "Add The Second Winter, Radiant, to your hand" } else { "Add The Second Winter to your hand" } },
         },
         {
             "name": "The Second Winter",
             "goals": [{ "id": WINTERS[1].0, "text": "Survive The Second Winter by casting it", "goal": { "kind": "byEffect" } }],
-            "reward": { "id": "third", "text": "Add The Third Winter to your hand" },
+            "reward": { "id": "third", "text": if radiant { "Add The Third Winter, Radiant, to your hand" } else { "Add The Third Winter to your hand" } },
         },
         {
             "name": "The Third Winter",
             "goals": [{ "id": WINTERS[2].0, "text": "Survive The Third Winter by casting it", "goal": { "kind": "byEffect" } }],
-            "reward": { "id": "fimbulwinter", "text": "Tribute this and summon Fimbulwinter in its place" },
+            "reward": { "id": "fimbulwinter", "text": if radiant { "Tribute this and summon a Radiant Fimbulwinter in its place" } else { "Tribute this and summon Fimbulwinter in its place" } },
         },
     ]))
 }
@@ -92,7 +92,7 @@ fn reward(ctx: &mut EffectContext<'_>, event: &GameEvent, radiant: bool) -> Vec<
 
 fn face(radiant: bool) -> Script {
     Script {
-        stages: stages(),
+        stages: stages(radiant),
         cry: Some(hook(move |_ctx| vec![add(FIRST_WINTER, radiant)])),
         triggers: vec![
             TriggerDef::new("survived", &[GameEventType::CardResolved], |_ctx, _event| vec![complete_this_quest()])
@@ -131,6 +131,15 @@ mod tests {
 
     fn holds(s: &Scenario, def_id: &str) -> Option<CardInstance> {
         s.hand(P1).into_iter().find(|card| card.def_id == def_id)
+    }
+
+    #[test]
+    fn r9022000_the_radiant_stages_name_radiant_rewards() {
+        for (radiant, named) in [(false, 0), (true, 3)] {
+            let s = quest(radiant);
+            let stages = crate::quest_seen(&s, P2, &s.card(ID).id).stages.expect("its stages");
+            assert_eq!(stages.iter().filter(|stage| stage.reward.contains("Radiant")).count(), named, "{stages:?}");
+        }
     }
 
     #[test]
