@@ -39151,6 +39151,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9111": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65619,13 +65622,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -67015,6 +67011,13 @@
         "at": "2026-12-24T12:35:06Z",
         "number": 9110,
         "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T12:35:16Z",
+        "number": 9111,
+        "title": "Patch: a puzzle's result says when its solution did not load, and never opens on the try before",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
