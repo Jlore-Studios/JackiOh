@@ -35716,6 +35716,15 @@
       "failures": 0,
       "feedback_since": "2026-12-24T05:13:16Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-24T05:42:29Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- #9046 (CI revision). Feature built + reviewed by earlier runs; do not redo.\n- CI failure: tools acceptance `helpers_each_test_takes_its_shared_helpers_from_their_home`: local `boxes` in\n  e2e/cypress/component/rematch-buttons.cy.tsx clashed with e2e/support/layout.ts. Renamed to `buttonBoxes`.\n- `web` job red only because UNIT was cancelled by the harness.\n## Log\n- reproduced the failure locally; renamed; running full acceptance suite + e2e typecheck + eslint + cypress spec.\n- result: acceptance 172/172, e2e typecheck:component clean, eslint clean, cypress rematch-buttons 9/9, fmt ok. Done; harness commits.\n",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; tail -60 .bot-journal.md\"}\n- Bash: {\"command\": \"git log --oneline cc7dc698af995526b03b475459049dfeb505204b..HEAD; git diff cc7dc698af995526b03b475459049dfeb505204b...HEAD -- e2e apps/web/src/rank; \"}\n- Bash: {\"command\": \"sed -n 3050,3230p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"mkdir -p /tmp/ci9046 && cargo test -p jackioh-tools --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact helpers_each_test_takes_its_shared_helpers_from_their\u2026\n- Bash: {\"command\": \"grep -n \\\"SHARED_TEST_HELPERS\\\" -A0 crates/tools/tests/acceptance.rs | head; grep -n -E '\\\"boxes\\\"|\\\"fits\\\"|\\\"rectOf\\\"|\\\"seats\\\"|\\\"panel\\\"|\\\"mountPanel\\\"|home: \\\"e2e/support|names: &\\\\['\u2026\n- Bash: {\"command\": \"sed -i 's/\\\\bboxes(doc)/buttonBoxes(doc)/g; s/^function boxes(doc: Document)/function buttonBoxes(doc: Document)/' e2e/cypress/component/rematch-buttons.cy.tsx && git diff && grep -n 'bo\u2026\n- Bash: {\"command\": \"sh scripts/build-wasm.sh 2>&1 | tail -3; pnpm --dir e2e typecheck:component 2>&1 | tail -4; pnpm --dir e2e exec cypress run --component --browser chrome --spec cypress/component/rematch-\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- result: acceptance 172/172, e2e typecheck:component clean, eslint clean, cypress rematch-buttons 9/9, fmt ok. Done; harness commits.\\nEOF\", \"description\":\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a ranked game's result shows the rank it moved you to as crests and pips, not as a line of small gray text\"} --> The CI failure was this branch's doing and is fixed with a one-function rename in the Cypress spec. **Cause.** `rust (test tools, wasm 2/3)`\u2026"
+      },
       "interruptions": 0,
       "issue": 8996,
       "kind": "revise",
