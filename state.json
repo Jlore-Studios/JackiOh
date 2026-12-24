@@ -37046,6 +37046,7 @@
       "run_id": "51589803244",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1500,
       "started_at": "2026-12-24T12:57:52Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67186,9 +67187,33 @@
         "title": "Patch: the browser's Back shows a Hall of Fame puzzle you just solved as solved",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "ed24837d13c4b4d1e4101c91bcfe26580981df33",
+        "issue": 9056,
+        "merged_at": "2026-12-24T16:51:50Z",
+        "n": 1500,
+        "pr": 9072,
+        "queued_at": "2026-12-24T16:51:50Z",
+        "sha": "7cf329ef35e7be96784a9ec5619f7a3803c3619e",
+        "status": "queued",
+        "title": "Patch: Watch replay in your match history opens that game's replay, not the list of all replays",
+        "tries": 0
       }
     ],
-    "count": 1499
+    "count": 1500
   },
   "statistics": {
     "at": "2026-12-24T16:51:04Z"
