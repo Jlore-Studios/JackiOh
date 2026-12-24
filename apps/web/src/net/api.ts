@@ -348,6 +348,11 @@ export type MeResponse = {
   currentSeriesId?: string | null;
   /** R1566000: the live co-op match this profile is seated in, or null (it sets no `currentMatchId`). Optional. */
   currentDuosMatchId?: string | null;
+  /**
+   * R8982000: the player's bot is in an online game, by its token's name; `currentMatchId` and `currentSeriesId`
+   * are then null, since the player cannot join it. Missing when no bot of theirs plays.
+   */
+  botGame?: { name: string };
   /** So a player can see who they are signed in as. */
   email: string | null;
   /** R1435: the caller's username. Optional: an older server or a test stub omits it. */
@@ -1830,6 +1835,8 @@ export type CardDrillDownResponse = {
    * effects, coin flips, dice) in that order; `[]` for a card with none, absent from an older server.
    */
   rolled?: PublicRolledGroup[];
+  /** R8850003: whether the card's definition says it rolls outcomes; absent from an older server. */
+  rollsOutcomes?: boolean;
 };
 
 /** R4676000: one choice of a card, read against the field of every card's choices. */
@@ -1897,8 +1904,8 @@ export type PublicRolledRow = {
   tier: CardTier | null;
   hasEnoughGames: boolean;
   /**
-   * R5698000: whether Relevant only shows it: the card's own table's, coins' or dice's, not an edition's its
-   * Recursion cast; absent from an older server.
+   * R5698000: whether Relevant only shows it: the card's own table's, coins', dice's or crits', not an edition's
+   * its Recursion cast nor a rare number of coins' (R8850001); absent from an older server.
    */
   relevant?: boolean;
   /** R5698000: a Call to Chaos entry's group in its edition's table; absent for any other outcome. */

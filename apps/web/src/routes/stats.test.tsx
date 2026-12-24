@@ -6423,6 +6423,29 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
     { ...GOLEM[0]!, key: "felinorsvshumans-021", label: "Scandalous Top Hat", games: 6, tier: null, hasEnoughGames: false, relevant: false },
   ];
 
+  /** R8850000: Angry Alex's crits, none with enough games yet. */
+  const CRITS = [
+    {
+      kind: "crit",
+      rows: [
+        rolledRow("vainglorious-068:crit", "Crit", 0.61, 0.58, 12, 0.5, null),
+        rolledRow("vainglorious-068:miss", "No crit", 0.39, 0.42, 9, 0.5, null),
+      ],
+    },
+  ];
+  /** R8850001: Money Machine's flips, one a rare number of coins the server calls not relevant. */
+  const RARE_COINS = [
+    {
+      kind: "coin",
+      rows: [
+        { ...rolledRow("meditative-054:1/1", "Heads", 0.5, 0.5, 40, 0.52, "B"), relevant: true },
+        { ...rolledRow("meditative-054:0/2", "0 of 2 heads", 0.01, 0, 0, 0.5, null), relevant: false },
+      ],
+    },
+  ];
+  /** R8850003: a card whose definition flips a coin and whose games recorded none. */
+  const UNROLLED = "stinkyscapeplus-020";
+
   /** Stubs the reads; an older server sends no `rolled`. */
   function serve(older = false): void {
     vi.stubGlobal(
@@ -6443,9 +6466,13 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
                   ? DOOM
                   : id === "classicplus-073"
                     ? CLASSIC
-                    : [];
+                    : id === "vainglorious-068"
+                      ? CRITS
+                      : id === "meditative-054"
+                        ? RARE_COINS
+                        : [];
           const body = { ...MOCK_DRILL_DOWN, face: "all", faces: FACES, variants: [], outputs };
-          return json(older ? body : { ...body, rolled });
+          return json(older ? body : { ...body, rolled, rollsOutcomes: rolled.length > 0 || id === UNROLLED });
         }
         return json({});
       }),
@@ -6600,6 +6627,42 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
     expect(rowNames(all!)).toEqual(CLASSIC[0]!.rows.map((row) => row.label));
     expect(within(panel).queryByTestId(statsTestid.extendedHiddenRows)).toBeNull();
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("show")).toBe("all"), SLOW);
+  });
+
+  it("R8850000 a card's crits show under Crits, and R8850003 a line says none has enough games", async () => {
+    serve();
+    at("/stats?card=vainglorious-068&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const [crits] = await rolledTables(panel);
+    expect(crits).toHaveAttribute("data-kind", "crit");
+    expect(crits!.querySelector("caption")).toHaveTextContent("Crits");
+    expect(rowNames(crits!)).toEqual(["Crit", "No crit"]);
+    expect(within(panel).getByTestId(statsTestid.extendedOutcomesFew)).toHaveTextContent("No outcome has enough games yet.");
+  });
+
+  it("R8850001 the outcomes of a rare number of coins are hidden under Relevant only and counted", async () => {
+    serve();
+    at("/stats?card=meditative-054&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const [coins] = await rolledTables(panel);
+    expect(rowNames(coins!)).toEqual(["Heads"]);
+    expect(within(panel).queryByTestId(statsTestid.extendedOutcomesFew)).toBeNull();
+    expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("1 outcome of a rare number of coins hidden");
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));
+    expect(rowNames((await rolledTables(panel))[0]!)).toEqual(["Heads", "0 of 2 heads"]);
+  });
+
+  it("R8850003 a card that rolls has Outcomes before any came up, with a line that says so and no switch", async () => {
+    serve();
+    at(`/stats?card=${UNROLLED}&extended=outcomes`);
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    expect(await within(panel).findByTestId(statsTestid.extendedOutcomesFew, undefined, SLOW)).toHaveTextContent("No outcomes recorded yet.");
+    expect(within(panel).getByTestId(statsTestid.extendedOutcomesTab)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByTestId(statsTestid.extendedRolled)).toBeNull();
+    expect(within(panel).queryByTestId(statsTestid.extendedRelevantOnly)).toBeNull();
   });
 
   it("R5698000 one choice covers Outputs and Outcomes, and coins and dice show the same rows under both", async () => {

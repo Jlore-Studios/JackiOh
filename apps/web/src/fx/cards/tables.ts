@@ -49,6 +49,7 @@ import rawStinkyscape1 from "./stinkyscape-1.json5?raw";
 import rawStinkyscape2 from "./stinkyscape-2.json5?raw";
 import rawStinkyscapePlus from "./stinkyscapeplus.json5?raw";
 import rawStinkyscapePlusPlus from "./stinkyscapeplusplus.json5?raw";
+import rawPuzzleBox from "./puzzlebox.json5?raw";
 import rawTrainingGrounds from "./traininggrounds.json5?raw";
 import rawVainglorious from "./vainglorious.json5?raw";
 
@@ -73,6 +74,8 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   // R5865100: the held Vainglorious set's.
   { file: "vainglorious.json5", set: "Vainglorious", source: rawVainglorious },
   { file: "infiniteassault.json5", set: "Infinite Assault", source: rawInfiniteAssault },
+  // R8363000: the held Puzzle Box set's, last in the catalog.
+  { file: "puzzlebox.json5", set: "Puzzle Box", source: rawPuzzleBox },
 ];
 
 /** The first card of Stinkyscape's second file. */

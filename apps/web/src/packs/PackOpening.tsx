@@ -77,6 +77,7 @@ import {
   PACK_CHARGE_SHAKE_PX,
   PACK_CHARGE_TICK_MS,
   PACK_FLIP_MS,
+  PACK_HAUL_STAGGER_FACES,
   PACK_HAUL_STAGGER_MS,
   PACK_MYTHIC_SWEEP_MS,
   PACK_SLOT_LIFT_MS,
@@ -903,25 +904,12 @@ export function PackScene({
         </ul>
       ) : null}
 
-      {/* R5570000: the haul an Open all ends on: every slot of every opening in the batch, rarest
-          first and in pack order within a rarity, the best pull enlarged at the front, with the tally
-          counted from the openings in hand. It makes no request; a haul card opens its detail as a
-          revealed slot does. */}
+      {/* R5570000: the haul an Open all ends on: the tally counted from the openings in hand, then
+          every slot of the batch, rarest first and in pack order within a rarity, the best pull
+          enlarged at the front. It makes no request; a haul card opens its detail as a revealed
+          slot does. */}
       {haul && opened !== null && tally !== null ? (
         <div className="pack-haul" data-testid={packTestid.haul}>
-          {entries.map((entry, position) => (
-            <div
-              key={`${String(entry.openingIndex)}-${String(entry.slotIndex)}`}
-              className="pack-haul__face"
-              data-testid={packTestid.haulSlot(position)}
-              data-rarity={entry.slot.rarity}
-              data-grant={entry.slot.grant.kind}
-              data-best-pull={position === 0 ? "true" : undefined}
-              style={{ "--haul-index": position } as CSSProperties}
-            >
-              <PackSlotFace slot={entry.slot} look={lookOf(entry.slot)} />
-            </div>
-          ))}
           <p className="pack-haul__tally" data-testid={packTestid.haulTally}>
             {RARITY_ORDER.map((rarity, index) => (
               <span key={rarity}>
@@ -943,6 +931,19 @@ export function PackScene({
               {slotOutcome(entries[0].slot, batch[entries[0].openingIndex]?.bars.slotPoints[entries[0].slotIndex] ?? 0)}
             </p>
           )}
+          {entries.map((entry, position) => (
+            <div
+              key={`${String(entry.openingIndex)}-${String(entry.slotIndex)}`}
+              className="pack-haul__face"
+              data-testid={packTestid.haulSlot(position)}
+              data-rarity={entry.slot.rarity}
+              data-grant={entry.slot.grant.kind}
+              data-best-pull={position === 0 ? "true" : undefined}
+              style={{ "--haul-index": Math.min(position, PACK_HAUL_STAGGER_FACES - 1) } as CSSProperties}
+            >
+              <PackSlotFace slot={entry.slot} look={lookOf(entry.slot)} />
+            </div>
+          ))}
         </div>
       ) : null}
 
