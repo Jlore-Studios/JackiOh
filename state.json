@@ -39057,6 +39057,8 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-24T13:12:58Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "51593744975",
       "runs_on": "ubuntu-latest",
       "session": {
