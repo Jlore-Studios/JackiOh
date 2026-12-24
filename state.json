@@ -39727,6 +39727,9 @@
         "sha": "47c49adb0e25c45182ef35cfd49cb4e6d94a40cc",
         "tiers": {}
       }
+    },
+    "9124": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -66199,13 +66202,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -67597,6 +67593,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-24T14:36:59Z",
+        "number": 9124,
+        "title": "Patch: the AI stops counting a card it can't afford as its best card, so turning its own hand into Permafrost no longer looks like a gain",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
