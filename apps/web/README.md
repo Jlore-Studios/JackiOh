@@ -901,7 +901,8 @@ net/spending.ts         R2378000: whether one of the tab's spends is out, from i
 net/liveGame.ts         R765: the player's online game, read off /api/auth/me: the queue this tab joined,
                         which main.tsx's useQueueFollow follows on every screen but /play ("Match found!", naming the
                         opponent, R3729001, then the game), and useLiveGame, the live match, series or co-op game the menus'
-                        banner offers (R1566000), read every LIVE_GAME_POLL_SECONDS (R3207001); an ended
+                        banner offers (R1566000), or the game the player's bot is in (R8982000), read every
+                        LIVE_GAME_POLL_SECONDS (R3207001); an ended
                         queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000)
 net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, its ticks from one shared worker
                         (steadyInterval.worker.ts), or the page's setInterval where there is none: the queue
@@ -909,7 +910,8 @@ net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, 
 routes/GameBanner.tsx   R765: the one banner atop a menu while there is a game to go back to: a saved
                         practice game (Resume, on /practice) and the live online or co-op game (Rejoin,
                         in the menus' shell's status row on every menu but the game's own, R3728002, and
-                        on /practice); game-banner.css draws it as the tavern's notice
+                        on /practice), or one line with no action while the player's bot is in a game
+                        (R8982000); game-banner.css draws it as the tavern's notice
 routes/series.tsx       /series/:id: a Conquest series (R330–R336): score, both sides' won (locked) decks,
                         the history, forfeit between games, the result
 routes/SeriesPicker.tsx the deck-selection phase before each game, laid out as the mulligan (R331–R333,
