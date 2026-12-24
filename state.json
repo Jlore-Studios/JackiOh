@@ -34814,6 +34814,13 @@
     "9019": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T03:05:19Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "line 2 (the AI): it adds a term to the evaluation and signs a field in the search's position signature, both in crates/ai/src/"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
