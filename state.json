@@ -61220,6 +61220,10 @@
       "9018": {
         "at": "2026-12-24T01:22:43Z",
         "why": "Confirmed: shadow_ban.rs:108-160 still holds the seven `error:` bans, all from the `ai:hidden` panic R7985001 fixed. R8927000 lists them as not reached, and no report after 2026-12-19 sweeps one. Split the run if time is short; report each card not reached."
+      },
+      "9019": {
+        "at": "2026-12-24T01:22:46Z",
+        "why": "Confirmed: upkeep_crystals (evaluate.rs:1900) returns 0 with no upkeep held, so stolen, raised or lost max mana is unpriced. R7999000 only scopes that out. Keep the weight low and measure it. Read no handicap (R180); a victim at its cap regrows by its next refresh, so it loses almost nothing."
       }
     },
     "auto_approved": [
