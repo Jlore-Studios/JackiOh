@@ -174,6 +174,17 @@ A networked spec reaches the server through `support/config.ts`'s `apiUrl(path)`
 origin plus `path`) and `bearerHeaders(token)`, and opens a screen signed in with
 `cy.visitAs(account, path, options)`, so no spec spells the origin, the auth header or the session key.
 
+A spec's pictures for a person to look at are taken only with `--expose shots=1` (#9027), e2e and component
+alike, since nothing keeps a passing run's; a failing test takes its own `(failed)` picture either way:
+
+```
+pnpm exec cypress run --component --browser chrome --spec cypress/component/card-diorama.cy.tsx --expose shots=1
+```
+
+A spec takes one with `evidenceShot(name, options?, selector?)` (`support/evidence.ts`), and puts a test that
+only takes pictures behind `SHOTS`. A picture the test itself reads is `screenshot` (`support/pixels.ts`),
+always taken. ESLint fails on a direct `cy.screenshot` or `.screenshot(` in a spec.
+
 Two runs on one machine (parallel agents, a component run beside an e2e run) must not share the
 artifacts folder: Cypress empties its screenshots folder at the start of every run, so one run
 deletes the other's evidence. Give each its own, and keep what is already there:
@@ -188,19 +199,19 @@ screenshotsFolder` does not reach the component block). It also moves the e2e do
 everyone else's. Headless Chrome's default window crops a capture taller than about 633 px; pass
 `--config viewportHeight=…` (or `cy.viewport`) with a browser launched at a larger `--window-size`
 when a shot must show a full 1280x720, 768x1024 or 390x844 screen, or spec 51's shots of the menus'
-shell at each of `MENU_SIZES`, which spec 51 takes only with `--expose shots=1`. `E2E_WINDOW_SIZE=W,H` does the launch (`cypress.config.ts`, Chrome and
+shell at each of `MENU_SIZES`. `E2E_WINDOW_SIZE=W,H` does the launch (`cypress.config.ts`, Chrome and
 Electron; unset, nothing changes):
 
 ```
 E2E_WINDOW_SIZE=1600,1200 pnpm exec cypress run --browser chrome --spec cypress/e2e/25-overflow-animations.cy.ts --expose shots=1
 E2E_WINDOW_SIZE=1600,1200 pnpm exec cypress run --browser chrome --spec cypress/e2e/51-menu-shell.cy.ts --expose shots=1
-E2E_WINDOW_SIZE=1600,1300 pnpm exec cypress run --component --browser chrome --spec cypress/component/lobby-screen.cy.tsx
+E2E_WINDOW_SIZE=1600,1300 pnpm exec cypress run --component --browser chrome --spec cypress/component/lobby-screen.cy.tsx --expose shots=1
 ```
 
 The component block takes the same variable, so the lobby's shots (#3730) come out whole at every one of
 `MENU_SIZES`, into `artifacts/component/screenshots`.
 
-A shot of something in motion also wants `cy.screenshot(name, { disableTimersAndAnimations: false })`:
+A shot of something in motion also wants `evidenceShot(name, { disableTimersAndAnimations: false })`:
 by default Cypress jumps every CSS animation to its end for the capture, and a card that burns or
 fizzles away ends invisible.
 
@@ -283,6 +294,7 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | `freeAccount(account)` / `concedeAs(account, matchId)` | The E2E server keeps its state for its whole life, so a networked spec starts by taking both accounts out of any queue ticket, live match or unfinished series (a concede, or a forfeit between games, R261). `concedeAs` connects, concedes and closes in one `wsPlayer` task, because the account's own browser would reclaim the seat between two. |
 | `stayQueued(account, everyMs)` | R897000: the queue cancels a ticket nobody has heard from for `QUEUE_TICKET_STALE_MS`, and a queued client polls `GET /api/auth/me` every `SERIES_POLL_SECONDS`. A seat a spec enqueues over HTTP and leaves waiting (specs 19 and 37; two accounts 320 apart, as one rated game between new players leaves them, pair only after the newer ticket has waited 50 s) polls through the `stayQueued` task, which ends itself once `queued` is no longer `true`; `before:spec` and `after:spec` clear any left. |
 | `support/daily.ts` (functions, not commands) | #3727: a daily game over HTTP for specs 52, 53 and 58: `makeFriends`, `clearDaily` (no running game, challenge or seek left from an earlier run, since a running game counts against the account's cap), `dailyOf`, `dailyGameOf`, `dailyActAs` (after the read's `seq`, a fresh nonce), `dailyKeepHandAs`, `dailyEndTurnAs`, `dailyConcedeAs`, `setDailyClock` and `sweepDaily`. |
+| `support/evidence.ts` (functions, not commands) | #9027: `evidenceShot(name, options?, selector?)`, a picture for a person to look at, of the page or of `selector`'s element, taken only with `--expose shots=1`; `SHOTS`, whether it was asked for. |
 | `support/pixels.ts`, `support/artPages.tsx`, `support/fxLayer.tsx`, `support/layout.ts` (functions, not commands) | #8493: what the component specs share, each kept once and imported, never pasted into the next spec: `pixels.ts` reads a screenshot (`screenshot`, `pixelAt`, the sampling grid and `differingShare`) and a scene picture (`pixelsOf`, `changedShare`); `artPages.tsx` mounts and finds the faces of the art passes (`Faces`, `Page`, `pagesOf`, `windowOf`, `heightFor`, `Hand`, `settle`, `pickFor`); `fxLayer.tsx` mounts a board and plays a scene through the effects layer and waits for the canvas to light (`mountShown`, `mountScene`, `canvasLit`, `waitLit`); `layout.ts` measures boxes (`must`, `boxes`, `overlaps`, `expectNoPageScroll`). A helper two component specs would otherwise copy goes in one of these (or a new module, if none fits), and the spec keeps its own `describe` and `it`s, with their R-ids. |
 | `support/online.ts`, `support/showcase.ts`, `support/hotseat.ts` (functions, not commands) | #8493: what the networked specs (`online.ts`: `PAIRING_TIMEOUT_MS`, `SEAT_TWO`, `enqueue`, `read`, `browserHand`, `seriesPicking`) and the hotseat specs (`hotseat.ts`: `ensureSeat`, which fails when the handle names no seat, `passTurn`, `advanceUntil`; `showcase.ts`: specs 01, 15 and 17's `firstLegal`, `handOf` and `ensureSeatWhenNamed`, which tolerates an unset seat) share. `commands.ts` exports `peek`, `handOf` and the `SidePeek` shape they read, and `cards.ts` `nameOf(index)`, SPEC §8's name for a card. |
 | `support/pool.ts` (functions, not commands) | #2334, #7190: the Almanac's and the deck editor's pool mounts only the rows near the view, so a pool card far down has no `card-pool-<id>` until the pool scrolls to it. `revealPoolCard(cardId, { timeout? })` yields that card scrolled into view, seeking it from the pool's top when it is not mounted (never through the search box, which the editor keeps on the device); `eachPoolCard(check, { settle? })` scrolls the pool through a view at a time and checks each card once, `settle` retried at each stop first (spec 33's checks, and `deckbuilder-layout.cy.tsx`'s fit and keyword checks, which wait for the faces in view to be drawn); `poolSettled()` waits for the rows in view to be mounted. Each finds the box that scrolls the pool (the pool, `.ws-layout` on a phone, or the page) and leaves out the focused card, which the pool keeps mounted wherever the view is. Spec 09 reveals a card before `dragCardToDeck`. |
@@ -308,7 +320,7 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | 23 | SPEC §9.10 on `/practice`, against `build:e2e` with no server: the lesson path and its progress in `localStorage["jackioh.tutorial.v1"]` (R294), no Skip step (R314) and Exit, a lesson's seed, decks and handicap (R290, R291) compared with `apps/web/src/tutorial/lessons.ts` through `cy.task("tutorialLessons")`, and a 390x844 smoke. Rebuild the client after a lesson changes, or the task and the bundle disagree. |
 | 48 | SPEC §9.10's last lesson on `/practice`, against `build:e2e` with no server: lesson 5 opens once the four before it are won, its human deck and its handicap (no pool hold, R2205003) compared with `lessons.ts` through `cy.task("tutorialLessons")`, the coach's line through the UI to a win that ends the tutorial, a discovery shown and kept in the Field Guide (R2205000, R2205002), and the log folded in Node to the page's hash. Rebuild the client after a lesson changes. |
 | 56-board-notices-overlay | The hotseat route (`cy.seedGame`), no server: issue #3868 — showing, stacking or clearing board notices (the attack-reason, the action error, the draw offer) draws them in an overlay over the board and alters no board dimension, so the field, seats, hands and End turn keep their positions and sizes at 1280x800, 390x844 (phone portrait) and 844x390 (phone landscape). |
-| 63-board-chrome-overlay | The hotseat route (`cy.seedGame`) and `/practice` (lesson `basics`), no server: issue #7906 — the result chip, the opponent's revealed hand (R434), a card mid-resolution, "AI is thinking…", the board's status line, the board rail and a hero's aside come and go (the first two by a real concede), and the lesson coach moves between steps and opens More / Less, with the field, seats, hands and End turn keeping their positions and sizes to within a pixel at 1280x720, 768x1024, 390x844 and 844x390 (the coach at 390x844, 844x390 and 390x664). |
+| 63-board-chrome-overlay | The hotseat route (`cy.seedGame`) and `/practice` (lesson `basics`), no server: issue #7906 — the result chip, the opponent's revealed hand (R434), a card mid-resolution, "The AI is thinking…", the board's status line, the board rail and a hero's aside come and go (the first two by a real concede), and the lesson coach moves between steps and opens More / Less, with the field, seats, hands and End turn keeping their positions and sizes to within a pixel at 1280x720, 768x1024, 390x844 and 844x390 (the coach at 390x844, 844x390 and 390x664). |
 | 59 (`59-assault.cy.ts`) | The Infinite Assault (issue #4585; `docs/infinite-assault.md` IA7 and IA10; SPEC §16) on `/assault`, against `build:e2e` with no server: the day's Assault deck, Start, level 1's briefing and fight, a win (the held `fightOver` applied once on the next load, R4733000), level 2's briefing, a reload that keeps the day's record and the open attempt on the device, then Abandon, which ends the attempt and leaves the record. And the layout (#8948): at 360 and 390 px the height line above a tower as wide as its block, each floor's name readable; at 1440 px a panel wider than the sign-in board; no sideways overflow on the picker, day, briefing and lost screens; Start and Try again open at the next screen's top. Daily only: it is not in `scripts/shard-specs.mjs`'s `SMOKE`. |
 | 62 (`62-keyboard-and-landmarks.cy.ts`) | Issue #7363, no server: one `main` and one `h1` on the landing, sign-in, the Almanac, the patch notes, practice's setup and the hotseat board, with axe's landmark and heading rules (`AXE_STRUCTURE_RULES`, `support/a11y.ts`, which spec 38's serious-or-critical check passes) and, where no exception names the screen, its serious and critical ones (R7363000, R7363001); the mulligan's and a keyboard play's focus on open (R7363003); the focus back in the hand after a keyboard play and on End turn's housing after End turn (R7363002). |
 

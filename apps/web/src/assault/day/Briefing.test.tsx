@@ -62,7 +62,7 @@ it("R711000 the level, the deck and the strength print in the reader's digits", 
     const briefing = screen.getByTestId(assaultTestid.briefing);
     expect(briefing).toHaveTextContent(`Level ${arabicDigits(2)}`);
     expect(briefing).toHaveTextContent(`Deck: ${arabicDigits(2)} cards`);
-    expect(briefing).toHaveTextContent(`× ${arabicDigits(1)}`);
+    expect(briefing).toHaveTextContent(`${arabicDigits(1)} ×`);
   } finally {
     restore();
   }

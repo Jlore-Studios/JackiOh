@@ -310,7 +310,7 @@ function routeHost(options: HostOptions = {}): RouteHost {
           return Promise.resolve({ id: mine, type: "failed", message: "the saved game does not fold", refused: true });
         }
         if (options.resume === "unopened") {
-          return Promise.resolve({ id: mine, type: "failed", message: "the practice worker could not start" });
+          return Promise.resolve({ id: mine, type: "failed", message: "the practice worker couldn't start" });
         }
         return Promise.resolve({
           id: mine,

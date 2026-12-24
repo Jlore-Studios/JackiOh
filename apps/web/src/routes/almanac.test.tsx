@@ -550,7 +550,7 @@ describe("R8851002 a link to a hidden card", SLOW_GRID, () => {
 describe("R654 the almanac's card statistics block", SLOW_GRID, () => {
   onAFreshPage();
 
-  it("R654 R661 the almanac's detail view renders the compact statistics block, names no source, and links the full stats page, in place on a plain click and left to the browser on a ctrl or meta click", async () => {
+  it("R654 R661 the almanac's detail view renders the compact statistics block, names no source, and links the full statistics page, in place on a plain click and left to the browser on a ctrl or meta click", async () => {
     const unit = CARDS.find((def) => !def.token && def.set === "Core");
     if (unit === undefined) throw new Error("the catalog has no Core card");
     vi.mocked(fetch).mockImplementation((input: RequestInfo | URL) => {
@@ -603,7 +603,7 @@ describe("R654 the almanac's card statistics block", SLOW_GRID, () => {
     // R661: the response still names its source, but the block never shows it.
     expect(stats.textContent).not.toContain("AI games + live games (provisional)");
     expect(stats.querySelector(".inspect-stats-badge")).toBeNull();
-    const link = within(screen.getByTestId(INSPECT_DETAIL)).getByRole("link", { name: /view full stats/i });
+    const link = within(screen.getByTestId(INSPECT_DETAIL)).getByRole("link", { name: /view full statistics/i });
     const fullStats = `/stats?tab=cards&card=${encodeURIComponent(unit.id)}`;
     expect(link).toHaveAttribute("href", fullStats);
     expect(paths.statsCard(unit.id)).toBe(fullStats);
@@ -650,7 +650,7 @@ describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
       ),
     );
 
-  it("R6124000 the Almanac's Win % sort with the rates in prints each card's rate, or not enough games", async () => {
+  it("R6124000 the Almanac's Win rate sort with the rates in prints each card's rate, or not enough games", async () => {
     stubCards(ratesResponse);
     render(<AlmanacRoute />);
     keepCoreCommons();
@@ -669,7 +669,7 @@ describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
     expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
   });
 
-  it("R6124000 the Almanac's Win % sort while the rates load prints no badge, under the loading notice", () => {
+  it("R6124000 the Almanac's Win rate sort while the rates load prints no badge, under the loading notice", () => {
     stubCards(() => new Promise<Response>(() => {}));
     render(<AlmanacRoute />);
     sortByWinRate();
@@ -677,7 +677,7 @@ describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
     expect(badges()).toHaveLength(0);
   });
 
-  it("R6124000 the Almanac's Win % sort after a failed read prints no badge, with the notice and Retry", async () => {
+  it("R6124000 the Almanac's Win rate sort after a failed read prints no badge, with the notice and Retry", async () => {
     stubCards(() => Promise.reject(new TypeError("Failed to fetch")));
     render(<AlmanacRoute />);
     sortByWinRate();
@@ -686,7 +686,7 @@ describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
     expect(badges()).toHaveLength(0);
   });
 
-  it("R6124000 the Almanac's leaving the Win % sort takes the badges off", async () => {
+  it("R6124000 the Almanac's leaving the Win rate sort takes the badges off", async () => {
     stubCards(ratesResponse);
     render(<AlmanacRoute />);
     sortByWinRate();

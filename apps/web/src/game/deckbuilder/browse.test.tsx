@@ -940,7 +940,7 @@ describe("sorting by win rate (B34)", () => {
     expect(poolOrder()).toEqual(DEFAULT_ORDER);
   });
 
-  it("R6124000 B34 leaving the Win % sort takes the badges off", async () => {
+  it("R6124000 B34 leaving the Win rate sort takes the badges off", async () => {
     stubStats(() => Promise.resolve(mixedResponse()));
     mount();
     sortBy("winRate", "desc");

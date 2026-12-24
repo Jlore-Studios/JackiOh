@@ -316,7 +316,7 @@ describe("#5013 few capitals", () => {
     expect(Object.values(UPPERCASE).reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(UPPERCASE_MAX);
   });
 
-  it("#5013 the small-caps labels share index.css's one rule at one letter-spacing, and the rest are card faces", () => {
+  it("#5013 R8857001 the small-caps labels share index.css's one rule at one letter-spacing, and the rest are card faces", () => {
     const labels = sheet("index.css").rules.filter(isUppercase);
     expect(labels).toHaveLength(1);
     expect(labels[0]?.decls.get("letter-spacing")).toBe(CAPS_TRACKING);

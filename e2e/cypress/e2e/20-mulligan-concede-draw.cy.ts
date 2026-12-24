@@ -266,7 +266,7 @@ describe("20 — both seats mulligan at once, Concede asks first, and a draw off
     cy.waitForPrompt("mulligan");
     cy.get(ts(gameTestid.mulliganOpponentStatus))
       .should("have.attr", "data-ready", "false")
-      .and("contain.text", "Opponent is choosing");
+      .and("contain.text", "Your opponent is choosing");
     cy.get(ts(PROMPT_SUBMIT)).should("have.text", "Ready");
     browserShowsMulliganClock();
 

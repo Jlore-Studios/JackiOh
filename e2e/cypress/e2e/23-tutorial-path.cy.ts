@@ -2,6 +2,7 @@
 
 import { TUTORIAL_HUMAN } from "../../../apps/web/src/wire/engineConfig.ts";
 import { TUTORIAL_HANDICAP, TUTORIAL_PROGRESS_VERSION, constants, timeouts } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import {
   handCardId,
   handRegionId,
@@ -386,15 +387,15 @@ describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a 
         expect(win.document.body.scrollWidth, "no horizontal scroll in the body").to.be.at.most(root.clientWidth);
       });
       cy.get(ts(tutorialLessonId((data.lessons[0] as TutorialLessonData).id))).scrollIntoView();
-      cy.screenshot("23-tutorial-path/phone-path", { capture: "viewport" });
+      evidenceShot("23-tutorial-path/phone-path", { capture: "viewport" });
 
       const first = data.lessons[0] as TutorialLessonData;
       visitTutorial(lessonUrl(first.id), { progress: null });
       cy.get(ts(tutorialTestid.hud), { timeout: TUTORIAL_BOOT_TIMEOUT }).should("have.attr", "data-lesson", first.id);
       cy.get(ts(tutorialTestid.coach), { timeout: TUTORIAL_BOOT_TIMEOUT }).should("be.visible");
-      cy.screenshot("23-tutorial-path/phone-lesson-first-bubble", { capture: "viewport" });
+      evidenceShot("23-tutorial-path/phone-lesson-first-bubble", { capture: "viewport" });
       phoneMoments(PHONE_MOMENTS);
-      cy.screenshot("23-tutorial-path/phone-lesson-first-turn", { capture: "viewport" });
+      evidenceShot("23-tutorial-path/phone-lesson-first-turn", { capture: "viewport" });
       cy.window().then((win) => {
         const root = win.document.documentElement;
         expect(root.scrollWidth, "no horizontal scroll in a lesson").to.be.at.most(root.clientWidth);

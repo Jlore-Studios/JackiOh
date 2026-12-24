@@ -1902,10 +1902,10 @@ describe("the card drill-down dialog", () => {
     const retry = await within(dialog).findByRole("button", { name: "Try again" }, SLOW);
     const close = screen.getByTestId(statsTestid.drillDownClose);
     const radiant = screen.getByTestId(statsTestid.drillDownRadiantToggle);
-    // R4676001: Extended stats stands beside Show Radiant.
+    // R4676001: Extended statistics stands beside Show Radiant.
     const extended = screen.getByTestId(statsTestid.extendedToggle);
     const almanac = screen.getByTestId(statsTestid.drillDownAlmanac);
-    // R3939000: Show card text stands below View in Almanac.
+    // R3939000: Show card text stands below View in the Almanac.
     const cardText = within(dialog).getByTestId(cardTextTestid.dialog);
     // R3011000: no art buttons come before Show Radiant: the drill-down offers no art choice.
     expect(screen.queryByTestId("stats-drill-down-art")).toBeNull();
@@ -3215,7 +3215,7 @@ describe("R3887000 the Chinese reader", () => {
 });
 
 describe("R3939000 Show card text in the card breakdown", () => {
-  it("R3939000 the breakdown holds it below View in Almanac; pressing it prints the faces with their words, and the header's follows", async () => {
+  it("R3939000 the breakdown holds it below View in the Almanac; pressing it prints the faces with their words, and the header's follows", async () => {
     holdFetch((url) => url.pathname.startsWith("/api/stats/cards/"));
     at("/stats?card=core-004");
     render(<StatsRoute />);
@@ -4430,7 +4430,7 @@ describe("R4673000 R4673001 the Face control", () => {
     await waitFor(() => expect(rushCells()).toEqual(["1", "Rush Token", "55", "B", "52.1%", "—", "—", ai, "—"]), SLOW);
   });
 
-  it("R4673001 R4676001 a row opens the drill-down on the page's face and patch, with the Normal, Radiant and gap table in Extended stats on every face, not enough games below the floor", async () => {
+  it("R4673001 R4676001 a row opens the drill-down on the page's face and patch, with the Normal, Radiant and gap table in Extended statistics on every face, not enough games below the floor", async () => {
     serveFaces();
     at("/stats?patch=0.1.0");
     const { unmount } = render(<StatsRoute />);
@@ -4446,7 +4446,7 @@ describe("R4673000 R4673001 the Face control", () => {
     const close = (): void => {
       fireEvent.click(screen.getByTestId(statsTestid.drillDownClose));
     };
-    // R4676001: the faces' figures are Extended stats' Radiant vs normal, each face's Adjusted, then the gap.
+    // R4676001: the faces' figures are Extended statistics' Radiant vs normal, each face's Adjusted, then the gap.
     const line = (modal: HTMLElement): string[] => {
       if (within(modal).getByTestId(statsTestid.extendedToggle).getAttribute("aria-pressed") !== "true") {
         fireEvent.click(within(modal).getByTestId(statsTestid.extendedToggle));
@@ -4460,7 +4460,7 @@ describe("R4673000 R4673001 the Face control", () => {
     };
     const seen = ["51.2%", "58.0%", "Radiant gap +6.8% (+1.2% to +12.4%)"];
 
-    // All: asked for the page's patch and no face; no line under the faces, the figures inside Extended stats.
+    // All: asked for the page's patch and no face; no line under the faces, the figures inside Extended statistics.
     let modal = await open("core-001");
     expect(asked("core-001")).toEqual({ mode: "all", patch: "0.1.0" });
     expect(within(modal).getByText("Turn 1:")).toBeInTheDocument();
@@ -5881,7 +5881,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
   });
 });
 
-describe("R4676000 R4676001 Extended stats", () => {
+describe("R4676000 R4676001 Extended statistics", () => {
   // A card statistics read kept by an earlier test would answer for these filters without asking (R3206000).
   beforeEach(() => {
     clearReadCache();
@@ -5944,7 +5944,7 @@ describe("R4676000 R4676001 Extended stats", () => {
   };
   const toggle = (modal: HTMLElement): HTMLElement => within(modal).getByTestId(statsTestid.extendedToggle);
 
-  it("R4676001 the Extended stats toggle sits beside Show Radiant and swaps the details for the panel and back", async () => {
+  it("R4676001 the Extended statistics toggle sits beside Show Radiant and swaps the details for the panel and back", async () => {
     serve();
     at("/stats?card=core-001");
     render(<StatsRoute />);
@@ -6049,7 +6049,7 @@ describe("R4676000 R4676001 Extended stats", () => {
   });
 });
 
-describe("R4679000 R4679001 Extended stats' Outputs", () => {
+describe("R4679000 R4679001 Extended statistics' Outputs", () => {
   // A card statistics read kept by an earlier test would answer for these filters without asking (R3206000).
   beforeEach(() => {
     clearReadCache();
@@ -6315,7 +6315,7 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
   });
 });
 
-describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
+describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
   // A card statistics read kept by an earlier test would answer for these filters without asking (R3206000).
   beforeEach(() => {
     clearReadCache();

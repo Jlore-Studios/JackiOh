@@ -239,7 +239,7 @@ fn no_card_format(body: &Value) -> Result<(), ApiError> {
     match body.get("cardFormat") {
         None | Some(Value::Null) => Ok(()),
         Some(_) => Err(bad_request(
-            r#""cardFormat" is an All Random 1v1 lobby's; this lobby plays the decks its players bring"#,
+            r#""cardFormat" is an All random 1v1 lobby's; this lobby plays the decks its players bring"#,
         )),
     }
 }

@@ -111,7 +111,7 @@ describe("a pile that holds cards can be looked through", () => {
     hover(screen.getByTestId("graveyard-you"));
     const preview = screen.getByTestId(INSPECT_LIST_HOVER);
     expect(within(preview).getAllByTestId(INSPECT_LIST_CARD)).toHaveLength(LIST_PREVIEW_MAX);
-    expect(within(preview).getByTestId(INSPECT_LIST_MORE)).toHaveTextContent("+3 more");
+    expect(within(preview).getByTestId(INSPECT_LIST_MORE)).toHaveTextContent("3 more · tap to see them all");
     expect(names(preview)[0]).toBe(nameOf(`core-0${String(10 + LIST_PREVIEW_MAX + 2)}`));
   });
 
@@ -359,7 +359,7 @@ describe("#6937 the pile lists' digits", () => {
       const preview = screen.getByTestId(INSPECT_LIST_HOVER);
       expect(within(preview).getByTestId(INSPECT_LIST_COUNT)).toHaveTextContent(`${arabicDigits(LIST_PREVIEW_MAX + 3)} cards`);
       expect(within(preview).getByTestId(INSPECT_LIST_COUNT)).toHaveAttribute("data-count", String(LIST_PREVIEW_MAX + 3));
-      expect(within(preview).getByTestId(INSPECT_LIST_MORE)).toHaveTextContent(`+${arabicDigits(3)} more`);
+      expect(within(preview).getByTestId(INSPECT_LIST_MORE)).toHaveTextContent(`${arabicDigits(3)} more · tap to see them all`);
       fireEvent.pointerLeave(pile, { pointerType: "mouse" });
       cleanup();
       closeInspect();

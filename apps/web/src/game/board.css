@@ -3051,7 +3051,7 @@ button.modifier-badge[data-open="true"] {
   }
 
   /* R7329000: the turn's own note, under whose turn it is, in the plate rather than a second box. */
-  /* #7906: a route whose note comes and goes (practice's "AI is thinking…") keeps its line, empty: a line as tall
+  /* #7906: a route whose note comes and goes (practice's "The AI is thinking…") keeps its line, empty: a line as tall
      as the note is (its 20px orb, practice.css), so the note's arrival and going leave the plate, the bar and the
      board as they were. */
   .turn-plate-note {
@@ -3980,7 +3980,7 @@ button.modifier-badge[data-open="true"] {
     flex-wrap: wrap;
   }
 
-  /* #7906: the status line ("Reconnecting…", practice's modifier chip) and the turn note ("AI is thinking…") come and
+  /* #7906: the status line ("Reconnecting…", practice's modifier chip) and the turn note ("The AI is thinking…") come and
      go, and in the bar's one row they took End turn's width each time. `.board-float` draws them out of flow over the
      opponent's hand, the board's top right: its card backs are no target, while the hero plate beside it is, and the
      bar's top edge is your hand's bottom. It stays in the hand's own `34%` track, clear of the plate, and blind to the

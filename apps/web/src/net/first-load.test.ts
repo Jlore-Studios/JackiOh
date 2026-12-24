@@ -569,7 +569,7 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     // Runtime strings found in `src` only in the practice host and its worker (#6217: the setup
     // boots the worker from the page's handed engine module, so the first load fetches no more);
     // each must be in some built script, or it would pass vacuously.
-    const workerProbes = ["the practice worker could not start", "the practice engine could not be loaded"];
+    const workerProbes = ["the practice worker couldn't start", "the practice engine didn't load"];
     const scripts = [...builtScripts().values()];
     for (const probe of workerProbes) {
       expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
@@ -583,7 +583,7 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     expect(scripts.length).toBeGreaterThan(0);
     const workers = scripts.filter((name) => {
       const text = readFileSync(join(assets, name), "utf8");
-      return text.includes("the practice engine could not be loaded");
+      return text.includes("the practice engine didn't load");
     });
     expect(workers.length).toBeGreaterThan(0);
     const sceneProbes = ["bone-scarecrow", "pose-genuflect", "item-trunk-club"];

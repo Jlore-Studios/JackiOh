@@ -15388,7 +15388,6 @@ vainglorious-199: # A Dance with Fate
     radiant: "光环：每当你未暴击时，受到{damage}点伤害，之后每次多受到{ramp}点。\n光环：你的单位拥有暴击+{crit}和幸运+{lucky}。\n激活：献祭这张牌。\n任务：连续暴击{streak}次。\n奖励：你的单位从此牌获得的暴击变为100。"
     previews:
       "take {damage} damage": "受到{damage}点伤害"
-      "in a row": "连续暴击{streak}次"
 vainglorious-200: # In Pursuit of Arcane Dust
   flavour: Grind the whole collection down to glitter and hope the glitter is worth it.
   voice:

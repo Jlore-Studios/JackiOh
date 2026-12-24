@@ -1036,6 +1036,11 @@ export function forgetPaidReads(token: string): void {
   ]);
 }
 
+/** R3206000: the owned cosmetics, after a grant outside the shop and the games (R8366003). */
+export function forgetOwnedCosmetics(token: string): void {
+  forgetReads(token, [keptPaths.cosmetics]);
+}
+
 /** `POST /api/news/:id/claim` (R2875000): a spend, so it sends an `Idempotency-Key` (R2124000). */
 export async function claimNews(token: string, id: string): Promise<NewsResponse> {
   const answer = await spendRequest<NewsResponse>(`/api/news/${encodeURIComponent(id)}/claim`, token, {});
@@ -1687,7 +1692,7 @@ export type PublicCardStat = {
   hasEnoughGames: boolean;
   window?: PublicCardWindow;
   /**
-   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended statistics' (the
    * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
    */
   traits?: CardTrait[];
@@ -1727,7 +1732,7 @@ export type PublicCreatedStat = {
   hasEnoughGames: boolean;
   window: PublicCardWindow;
   /**
-   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended statistics' (the
    * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
    */
   traits?: CardTrait[];

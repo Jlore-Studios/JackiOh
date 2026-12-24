@@ -1,4 +1,4 @@
-// The bar above a lesson's board (§9.10): Exit tutorial (nothing the coach draws covers it) and the Field
+// The bar above a lesson's board (§9.10): Leave tutorial (nothing the coach draws covers it) and the Field
 // guide (R2205002); no Skip step (R314). It wears `practice-hud`'s look, so the board lays out as in practice.
 
 import { useSyncExternalStore, type CSSProperties, type ReactElement } from "react";

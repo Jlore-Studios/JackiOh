@@ -84,7 +84,7 @@ function createWorkerHost(): PracticeHost {
           worker.postMessage(withId(body, id));
         } catch (cause) {
           waiting.delete(id);
-          resolve(failed(id, `the practice worker could not be reached: ${messageOf(cause)}`));
+          resolve(failed(id, `the practice worker couldn't be reached: ${messageOf(cause)}`));
         }
       });
     },
@@ -150,7 +150,7 @@ function createInThreadHost(env: Partial<PracticeDriverEnv>): PracticeHost {
       if (disposed) return failed(request.id, CLOSED_MESSAGE);
       return loaded.handle(request);
     } catch (cause) {
-      return failed(request.id, `the practice engine could not be loaded: ${messageOf(cause)}`);
+      return failed(request.id, `the practice engine didn't load: ${messageOf(cause)}`);
     }
   }
 

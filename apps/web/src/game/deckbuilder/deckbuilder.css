@@ -542,7 +542,7 @@
   pointer-events: none;
 }
 
-/* R6124000: the Win % sort's rate, centered low on the card, clear of the "In deck" badge at the top,
+/* R6124000: the Win rate sort's rate, centered low on the card, clear of the "In deck" badge at the top,
    the "New" tab at the left edge and the "+" at the top-right corner. */
 .db-rate {
   position: absolute;

@@ -340,7 +340,7 @@ mod r149_the_bounded_room_code_mint {
         assert_eq!(status, 503);
         assert_eq!(body["error"]["code"], "unavailable");
         assert!(
-            body["error"]["message"].as_str().unwrap_or_default().contains("could not allocate a room code"),
+            body["error"]["message"].as_str().unwrap_or_default().contains("we couldn't make a lobby code"),
             "{body}"
         );
         // Loud: an exhausted code space is an operator's problem, not a retry loop.

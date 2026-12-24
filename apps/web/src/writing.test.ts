@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 import { assaultContent } from "./wasm/index.ts";
 import flavourTable from "../../../crates/cards/flavour.json";
+import hallOfFame from "../../../crates/run/src/puzzle/hall_of_fame.json";
 import glossary from "../../../crates/shared/data/glossary.json";
 import zhCN from "./i18n/zh-CN.json";
 
@@ -430,12 +431,22 @@ const PROPER_NAMES = [
   "Shadow Tendrils",
   "Royal Amnesty",
   "Wicked Escapade",
+  // The Puzzle Hall of Fame's first card back (R8366003).
+  "Proof by Construction",
+  // The Vainglorious Quests' stages that no card is named after (VG #96, VG #200), as the inspect panel names them (R9022000).
+  "The First Trial",
+  "The Second Trial",
+  "The Last Trial",
+  "Arcane Dust",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
   ...content.commanders.map((commander) => commander.name),
 ])(assaultContent());
-const PHRASES_TO_REMOVE = [...cardNames, "Friends", "Shop", ...PROPER_NAMES, ...ASSAULT_NAMES].sort((a, b) => b.length - a.length);
+/** The Hall of Fame puzzles' titles (R8365002), names like a card's. */
+const PUZZLE_TITLES = (hallOfFame as { title: string }[]).map(({ title }) => title);
+
+const PHRASES_TO_REMOVE = [...cardNames, "Friends", "Shop", ...PROPER_NAMES, ...ASSAULT_NAMES, ...PUZZLE_TITLES].sort((a, b) => b.length - a.length);
 
 const cardTypes = Object.values(CATALOG).flatMap((c) => (c.type ? c.type.split(/\s+/) : []));
 const cardTags = Object.values(CATALOG).flatMap((c) => (c.tags ?? []).flatMap((t) => t.split(/\s+/)));
@@ -761,7 +772,6 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "the disconnect grace is 60 seconds",
   },
   { key: "seen {n} of {m} cards", reason: "the noun agrees with {m}, the pool's card count" },
-  { key: "{count}/{size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
   { key: "{count} packs", reason: "the pity thresholds are 10, 20 and 30 packs" },
   { key: "{count}/{size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
   { key: "{count}/{size} decks", reason: "the noun agrees with {size}, the trio's 3 slots" },

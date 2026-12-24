@@ -421,8 +421,8 @@ present for exactly that window.
 
 - The picker (`Prompt.tsx`) keeps its testids (`prompt-modal` with `data-prompt-kind="mulligan"`,
   `prompt-option-<id>`, `prompt-submit`); its confirm reads "Ready". Under the cards,
-  `mulligan-opponent-status` (`data-ready="true|false"`) says "Opponent is choosing…" or holds
-  `mulligan-opponent-ready`, "Opponent is ready".
+  `mulligan-opponent-status` (`data-ready="true|false"`) says "Your opponent is choosing…" or holds
+  `mulligan-opponent-ready`, "Your opponent is ready".
 - After Ready, until the game starts: `mulligan-waiting`, "Waiting for your opponent…", with the
   hand and each card stamped Keep or Redraw from `kept` (`mulligan-waiting-card-<id>`,
   `data-verdict`; `data-returning` counts the cards going back). It has no `data-prompt-kind`, so no
@@ -583,7 +583,7 @@ A press on a row, ⋯, Escape and Back close the menu, and the menu and the shop
 On a phone (`game/phoneBar.ts`, board.css's two phone layouts) the control bar keeps to one row: End
 turn, the Marketplace toggle while the view carries a marketplace, the log toggle, ⋯ and the gear, with
 Friends a row of the menu. Where the controls have a column (a desktop's sidebar, a tablet's rail) they
-read: the turn plate (Turn N, whose turn and the route's `turnNote`, practice's "AI is thinking…"), the
+read: the turn plate (Turn N, whose turn and the route's `turnNote`, practice's "The AI is thinking…"), the
 route's `matchStatus`, End turn, then one row of icon buttons of one size, ⋯, the mute, Friends and the
 gear; ⋯'s menu opens down over the log on a desktop. Wherever the plate shows (`TURN_PLATE_QUERY`,
 `useTurnPlate`), End turn reads its action in every state, sunk and disabled until it can be pressed
@@ -1152,13 +1152,15 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          Audio tab's Mute spectator emotes mutes every match's from its start
   /dev/duos              duos/DevDuosRoute.tsx: a four-seat hotseat Duos game over the WASM Duos
                          bindings, with a seat switcher (development only, as /dev/hotseat)
-  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle, /puzzles/leaderboards
+  /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle, /puzzles/leaderboards,
+  /puzzles/hall-of-fame
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
                          DailyScreen.tsx. PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
-                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards. net/puzzles.ts has
+                         run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
+                         HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types
   /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine
                          (R8355000, development only, as /dev/hotseat)
@@ -1230,6 +1232,8 @@ duos/DuosBoard.tsx       Game.tsx for the own duel, the life strip (both teams' 
                          Both boards toggle (R2095000), the teammate strip and the ping wheel
 duos/DuosReplay.tsx      a finished co-op game's replay (#965): the server's steps read once, stepped on
                          DuosBoard's `replay` mode (nothing live) with the replay toolbar (`replay/ReplayToolbar.tsx`)
+duos/PingArt.tsx         the five pings' drawings (#8998), in the emoji emotes' style: the ping wheel's and
+                         the marker's
 duos/download.ts        a finished co-op replay's "Download JSON" (R1242000): the seat's views as one
                          file, and `parseDuosReplayJson` opening one again from `/replays`
 ```
@@ -1502,7 +1506,7 @@ src/tutorial/
                             board (R2434003; a panel above the board on phones)
   TutorialPath.tsx          the lesson path at the top of the lobby (locked / open / done), with Hide / Show
                             tutorial (R322; its look in path-visibility.css)
-  TutorialHud.tsx TutorialResult.tsx   the lesson's HUD (step counter, Field Guide, Exit tutorial) and its result
+  TutorialHud.tsx TutorialResult.tsx   the lesson's HUD (step counter, Field Guide, Leave tutorial) and its result
                             dialog, which names what the game did not show found (R314)
   FieldGuide.tsx            the Field Guide's button and dialog, from the HUD and the path's header (R2205002)
   progress.ts               completed lessons, the Hide/Show choice, and the Field Guide's found entries and the
@@ -1522,7 +1526,7 @@ src/tutorial/
   completes when the view shows it done. There is no Skip step, and nothing needs one (R314): only
   a tip or an `info` step holds the AI, and each shows "Got it"; an action step never holds it; a
   step expires after `TUTORIAL_STEP_TURNS_MAX` of the player's own turns (the lesson's `final` step
-  ends with the game); and Exit tutorial is in the HUD throughout. Nothing strands a lesson.
+  ends with the game); and Leave tutorial is in the HUD throughout. Nothing strands a lesson.
 - A `moment` step (R2205000) asks a question with nothing pointed at, and is done once the view
   shows the player found what it sets up (`discoveries.ts`, read from the fresh events, the view
   and the public catalog). Its hint escalates a level per own turn it stays unfound, or per Hint

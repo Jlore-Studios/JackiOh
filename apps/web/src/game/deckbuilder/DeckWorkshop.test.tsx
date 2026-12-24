@@ -1695,7 +1695,7 @@ describe("issue #6601 deck-switch polish", () => {
     return Array.from(pool.querySelectorAll<HTMLElement>(".db-item")).map((item) => item.getAttribute("data-card") ?? "");
   }
 
-  it("issue #6601 the Win % sort keeps its rates across deck switches with one card-statistics read", async () => {
+  it("issue #6601 the Win rate sort keeps its rates across deck switches with one card-statistics read", async () => {
     const RATES: Readonly<Record<string, number>> = {
       [fixtureCardId(3)]: 0.9,
       [fixtureCardId(1)]: 0.7,

@@ -93,5 +93,5 @@ fn r8354002_rating_is_clamped_to_its_band() {
     assert_eq!(band(Tier::Easy), crate::config::PUZZLE_BAND_EASY);
     assert_eq!(band(Tier::Medium), crate::config::PUZZLE_BAND_MEDIUM);
     assert_eq!(band(Tier::Hard), crate::config::PUZZLE_BAND_HARD);
-    assert_eq!(band(Tier::HallOfFame), crate::config::PUZZLE_BAND_HARD);
+    assert_eq!(band(Tier::HallOfFame), crate::config::PUZZLE_BAND_EXTREME);
 }

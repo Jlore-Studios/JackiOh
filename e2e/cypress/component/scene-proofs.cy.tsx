@@ -1,15 +1,17 @@
 // R3331000: the five proof cards drawn from scene recipes (apps/web/src/cards/art/sceneRecipes.ts), at hand
 // size and at board size, base and Radiant, in a real browser. apps/web's vitest suite proves each scene's
 // shapes, floors and colours (cards/art/scene.test.ts, artRichness.test.ts); here every proof's picture paints,
-// each Radiant face's differs from its base face's pixel by pixel, and the two screenshots are the bar each
-// set's picture pass is tuned against by eye. R3392000: the faces draw flat (Reduce motion), since an Epic or rarer
-// face draws its picture as depth planes too (R3344000), which would multiply the windows counted here.
+// each Radiant face's differs from its base face's pixel by pixel, and the two pictures `--expose shots=1` takes
+// are the bar each set's picture pass is tuned against by eye. R3392000: the faces draw flat (Reduce motion), since
+// an Epic or rarer face draws its picture as depth planes too (R3344000), which would multiply the windows counted
+// here.
 
 import { CATALOG } from "@jackioh/cards";
 import { CardFace, MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { MIN_CHANGED_SHARE, changedShare, pixelsOf } from "../../support/pixels.ts";
 import { faceArtOf } from "../../support/artPages.tsx";
 
@@ -93,13 +95,13 @@ describe("R3331000 the proof cards' scenes", () => {
 
   it("R3331000 the five proof cards' scenes at hand and board size, base and Radiant", () => {
     settle("hand");
-    cy.screenshot("scene-proofs-hand", { capture: "viewport", overwrite: true });
+    evidenceShot("scene-proofs-hand", { capture: "viewport", overwrite: true });
     cy.document().then((doc) =>
       Promise.all(PROOFS.map((id) => Promise.all([pixelsOf(faceArtOf(doc, `${id}-base`)), pixelsOf(faceArtOf(doc, `${id}-radiant`))]).then(([a, b]) => ({ id, share: changedShare(a, b) })))),
     ).then((shares) => {
       for (const { id, share } of shares) expect(share, `${id}'s Radiant picture differs from its base one`).to.be.at.least(MIN_CHANGED_SHARE);
     });
     settle("board");
-    cy.screenshot("scene-proofs-board", { capture: "viewport", overwrite: true });
+    evidenceShot("scene-proofs-board", { capture: "viewport", overwrite: true });
   });
 });

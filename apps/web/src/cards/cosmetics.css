@@ -664,6 +664,37 @@
     radial-gradient(circle at 50% 50%, #2a1260, #0a0620 75%);
 }
 
+/* R8366003: the Puzzle Hall of Fame's two. Proof by Construction: a compass figure on graph paper, two
+   arcs over one line. Q.E.D.: a slate of faint working round the filled square that ends a proof. */
+.cf-back[data-card-back="card-back-proof-by-construction"],
+.pile[data-card-back="card-back-proof-by-construction"] {
+  --back-ink: #2f5d8a;
+  --back-line: #b4432f;
+  --card-back-look:
+    linear-gradient(var(--back-line), var(--back-line)) 50% 50% / 76% 1.5px no-repeat,
+    linear-gradient(var(--back-line), var(--back-line)) 50% 50% / 1.5px 62% no-repeat,
+    radial-gradient(circle closest-side at 50% 50%, transparent 0 92%, var(--back-ink) 93% 97%, transparent 99%) 12% 50% / 66% 66% no-repeat,
+    radial-gradient(circle closest-side at 50% 50%, transparent 0 92%, var(--back-ink) 93% 97%, transparent 99%) 88% 50% / 66% 66% no-repeat,
+    linear-gradient(color-mix(in srgb, var(--back-ink) 25%, transparent) 1px, transparent 1px) 0 0 / 9px 9px,
+    linear-gradient(90deg, color-mix(in srgb, var(--back-ink) 25%, transparent) 1px, transparent 1px) 0 0 / 9px 9px,
+    linear-gradient(160deg, #f6efdc, #e4d8b8);
+}
+
+.cf-back[data-card-back="card-back-qed"],
+.pile[data-card-back="card-back-qed"] {
+  --back-gold: #e2c27a;
+  --back-chalk: #e8f0ea;
+  --card-back-look:
+    linear-gradient(var(--back-gold), var(--back-gold)) 50% 6% / 78% 1px no-repeat,
+    linear-gradient(var(--back-gold), var(--back-gold)) 50% 94% / 78% 1px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--back-chalk) 25%, transparent) 0 62%, transparent 62%) 14% 16% / 46% 2px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--back-chalk) 20%, transparent) 0 38%, transparent 38% 46%, color-mix(in srgb, var(--back-chalk) 20%, transparent) 46%) 14% 23% / 60% 2px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--back-chalk) 20%, transparent) 0 70%, transparent 70%) 14% 77% / 64% 2px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--back-chalk) 25%, transparent) 0 30%, transparent 30% 38%, color-mix(in srgb, var(--back-chalk) 25%, transparent) 38%) 14% 84% / 44% 2px no-repeat,
+    radial-gradient(70% 40% at 30% 24%, color-mix(in srgb, var(--pal-white) 9%, transparent), transparent 75%),
+    radial-gradient(circle at 50% 50%, #1f4a3d, #0c211b 80%);
+}
+
 /* R2755000: the Jlorious card back is the J★ card itself, the logo's front card: its violet field,
    and its gold J and star (public/brand/jackioh-card-back.svg, a card's shape) drawn by the emblem in
    place of its rings and star, so it breathes as the chase backs' emblems move. The deck pile has no
@@ -700,6 +731,8 @@
     [data-card-back="card-back-dragon-scale"],
     [data-card-back="card-back-clockwork"],
     [data-card-back="card-back-nebula"],
+    [data-card-back="card-back-proof-by-construction"],
+    [data-card-back="card-back-qed"],
     [data-card-back="card-back-jlorious"]
   ) {
   background: var(--card-back-look);
@@ -716,6 +749,8 @@
     [data-card-back="card-back-dragon-scale"],
     [data-card-back="card-back-clockwork"],
     [data-card-back="card-back-nebula"],
+    [data-card-back="card-back-proof-by-construction"],
+    [data-card-back="card-back-qed"],
     [data-card-back="card-back-jlorious"]
   ) {
   background:
@@ -741,6 +776,29 @@
 
 .cf-back[data-card-back="card-back-dragon-scale"] .cf-back-emblem circle:not(:last-of-type) {
   stroke: #c99a4a;
+}
+
+/* The construction is the whole look, so the emblem keeps its center alone: where the arcs' line is cut. */
+.cf-back[data-card-back="card-back-proof-by-construction"] .cf-back-emblem :is(path, circle:not(:last-of-type)) {
+  display: none;
+}
+
+.cf-back[data-card-back="card-back-proof-by-construction"] .cf-back-emblem circle:last-of-type {
+  fill: var(--back-line);
+}
+
+/* Q.E.D.'s emblem is the proof's square: the star squared off by its own frame, its heart and rings gone. */
+.cf-back[data-card-back="card-back-qed"] .cf-back-emblem {
+  width: 30%;
+  height: auto;
+  aspect-ratio: 1;
+  background: var(--back-gold);
+  border-radius: var(--radius-xs);
+}
+
+.cf-back[data-card-back="card-back-qed"] .cf-back-emblem > *,
+.cf-back:is([data-card-back="card-back-proof-by-construction"], [data-card-back="card-back-qed"]) .card-back-mark {
+  display: none;
 }
 
 /* A dash as long as its gap and as wide as the ring cuts the outer ring into 35 teeth. */
@@ -1007,7 +1065,8 @@
     animation: cosmetic-border-twinkle 4.8s ease-in-out infinite;
   }
 
-  :root:not([data-reduce-motion="true"]) .cf-back[data-card-back="card-back-dragon-scale"] .cf-back-emblem {
+  :root:not([data-reduce-motion="true"]) .cf-back[data-card-back="card-back-dragon-scale"] .cf-back-emblem,
+  :root:not([data-reduce-motion="true"]) .cf-back[data-card-back="card-back-qed"] .cf-back-emblem {
     will-change: transform, opacity;
     animation: cosmetic-back-breathe 4s ease-in-out infinite;
   }

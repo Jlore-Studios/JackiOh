@@ -71,6 +71,12 @@ export const puzzlesTestid = {
   boardEmpty: "puzzle-boards-empty",
   boardFirst: "puzzle-boards-first",
   boardNext: "puzzle-boards-next",
+  /** The Puzzle Hall of Fame (#8366). */
+  hallScreen: "puzzle-hall",
+  hallSolved: "puzzle-hall-solved",
+  hallReward: (cosmeticId: string): string => `puzzle-hall-reward-${cosmeticId}`,
+  hallPuzzle: (id: string): string => `puzzle-hall-${id}`,
+  hallEarned: "puzzle-hall-earned",
   /** The Daily puzzle's screen. */
   dailyScreen: "daily-puzzle",
   dailyTier: (tier: PickedTier): string => `daily-puzzle-${tier}`,

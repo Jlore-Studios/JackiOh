@@ -37,6 +37,12 @@ impl Tx<'_> {
         puzzles_dispatch!(self, insert(row))
     }
 
+    /// R8366000: stores a Hall of Fame puzzle, or brings the stored one up to `row` and unretired, keeping
+    /// its attempts.
+    pub async fn puzzles_put_hall(&mut self, row: &PuzzleRow) -> StoreResult<()> {
+        puzzles_dispatch!(self, put_hall(row))
+    }
+
     pub async fn puzzles_get(&mut self, id: &str) -> StoreResult<Option<PuzzleRow>> {
         puzzles_dispatch!(self, get(id, false))
     }
@@ -145,6 +151,11 @@ impl Tx<'_> {
     /// R8357000, R8357001: the account's attempts on any puzzle of `day`, oldest first, ties by puzzle.
     pub async fn puzzle_dailies_of(&mut self, profile_id: &str, day: &str) -> StoreResult<Vec<DailyAttempt>> {
         puzzles_dispatch!(self, dailies_of(profile_id, day))
+    }
+
+    /// R8366000: the Hall of Fame puzzles the account has a counted solve of, by id.
+    pub async fn puzzle_hall_solves(&mut self, profile_id: &str) -> StoreResult<Vec<String>> {
+        puzzles_dispatch!(self, hall_solves(profile_id))
     }
 
     /// The account's attempts, oldest first.
@@ -379,6 +390,45 @@ mod pg {
         .execute(&mut **t)
         .await?;
         Ok(done.rows_affected() == 1)
+    }
+
+    pub async fn put_hall(t: &mut PgTx<'_>, row: &PuzzleRow) -> Result<(), StoreError> {
+        if insert(t, row).await? {
+            return Ok(());
+        }
+        let puzzle = &row.puzzle;
+        let policy = serde_json::to_value(puzzle.policy_version)
+            .map_err(|error| StoreError::from(error.to_string()))?;
+        sqlx::query(
+            "update public.puzzles
+                set goal = $2::jsonb, rating = $3, catalog_version = $4, generator_version = $5,
+                    policy_version = $6, position = $7::jsonb, solution = $8::jsonb, final_hash = $9,
+                    retired_at = null, retired_reason = null
+              where id = $1 and kind = 'hall'",
+        )
+        .bind(&puzzle.id)
+        .bind(json(&puzzle.goal)?)
+        .bind(row.glicko.rating)
+        .bind(&puzzle.catalog_version)
+        .bind(i32::try_from(puzzle.generator_version).unwrap_or(i32::MAX))
+        .bind(policy.as_str().unwrap_or_default().to_string())
+        .bind(json(&puzzle.position)?)
+        .bind(
+            puzzle
+                .solution
+                .as_ref()
+                .map(|solution| json(&solution.log))
+                .transpose()?,
+        )
+        .bind(
+            puzzle
+                .solution
+                .as_ref()
+                .map(|solution| solution.final_hash.clone()),
+        )
+        .execute(&mut **t)
+        .await?;
+        Ok(())
     }
 
     pub async fn get(t: &mut PgTx<'_>, id: &str, lock: bool) -> Result<Option<PuzzleRow>, StoreError> {
@@ -783,6 +833,19 @@ mod pg {
         .fetch_all(&mut **t)
         .await?;
         rows.iter().map(puzzle_of).collect()
+    }
+
+    pub async fn hall_solves(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<String>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select puzzle_id from public.puzzle_attempts
+              where profile_id = $1::uuid and mode = 'hall' and counted
+              order by puzzle_id collate \"C\"",
+        )
+        .bind(profile_id)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(|row| Ok(row.try_get("puzzle_id")?)).collect()
     }
 
     pub async fn dailies_of(
@@ -1242,7 +1305,8 @@ mod fake {
     use super::super::boards::{BoardCursor, BoardKey, Listed, Standing};
     use super::super::rush::{RushCandidate, RushRun};
     use super::super::{
-        AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts,
+        AttemptMode, AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
+        TierCounts,
     };
     use super::{PuzzleTables, bucket_count, bucket_of};
     use crate::db::fake::FakeTx;
@@ -1269,6 +1333,24 @@ mod fake {
         }
         tables.puzzles.push(row.clone());
         Ok(true)
+    }
+
+    pub fn put_hall(f: &mut FakeTx<'_>, row: &PuzzleRow) -> Result<(), StoreError> {
+        if insert(f, row)? {
+            return Ok(());
+        }
+        let tables = call(f, "puzzles.putHall")?;
+        if let Some(held) = tables
+            .puzzles
+            .iter_mut()
+            .find(|held| held.puzzle.id == row.puzzle.id && held.kind == PuzzleKind::Hall)
+        {
+            held.puzzle = row.puzzle.clone();
+            held.glicko.rating = row.glicko.rating;
+            held.retired_at = None;
+            held.retired_reason = None;
+        }
+        Ok(())
     }
 
     pub fn get(f: &mut FakeTx<'_>, id: &str, _lock: bool) -> Result<Option<PuzzleRow>, StoreError> {
@@ -1558,6 +1640,18 @@ mod fake {
             .collect();
         rows.sort_by(|a, b| a.puzzle.id.cmp(&b.puzzle.id));
         Ok(rows)
+    }
+
+    pub fn hall_solves(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<String>, StoreError> {
+        let tables = call(f, "puzzleAttempts.hallSolves")?;
+        let mut solves: Vec<String> = tables
+            .attempts
+            .iter()
+            .filter(|held| held.profile_id == profile_id && held.mode == AttemptMode::Hall && held.counted)
+            .map(|held| held.puzzle_id.clone())
+            .collect();
+        solves.sort();
+        Ok(solves)
     }
 
     pub fn dailies_of(

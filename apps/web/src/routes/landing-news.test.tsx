@@ -374,19 +374,19 @@ describe("R2875003 a news reward in words", () => {
     expect(rewardWords({ kind: "jlore", amount: 100 })).toBe("100 Jlore");
     expect(rewardWords({ kind: "jlore", amount: 1500 })).toBe("1,500 Jlore");
     expect(rewardWords({ kind: "cardPack", amount: 1, pack: GLOBAL_PACK_NAME })).toBe("Card pack");
-    expect(rewardWords({ kind: "cardPack", amount: 2, pack: GLOBAL_PACK_NAME })).toBe("Card pack × 2");
+    expect(rewardWords({ kind: "cardPack", amount: 2, pack: GLOBAL_PACK_NAME })).toBe("2 × Card pack");
     expect(rewardWords({ kind: "cardPack", amount: 1, pack: "Stinkyscape" })).toBe("Stinkyscape pack");
-    expect(rewardWords({ kind: "cardPack", amount: 3, pack: "Stinkyscape" })).toBe("Stinkyscape pack × 3");
+    expect(rewardWords({ kind: "cardPack", amount: 3, pack: "Stinkyscape" })).toBe("3 × Stinkyscape pack");
     expect(rewardWords({ kind: "cardToken", amount: 1 })).toBe("Card token");
-    expect(rewardWords({ kind: "cardToken", amount: 2 })).toBe("Card token × 2");
+    expect(rewardWords({ kind: "cardToken", amount: 2 })).toBe("2 × Card token");
     expect(rewardWords({ kind: "cosmeticToken", amount: 1, tier: "Rare" })).toBe("Rare cosmetic token");
     expect(rewardWords({ kind: "cosmeticToken", amount: 1, tier: "Epic" })).toBe("Epic cosmetic token");
-    expect(rewardWords({ kind: "cosmeticToken", amount: 2, tier: "Legendary" })).toBe("Legendary cosmetic token × 2");
+    expect(rewardWords({ kind: "cosmeticToken", amount: 2, tier: "Legendary" })).toBe("2 × Legendary cosmetic token");
     expect(rewardWords({ kind: "cosmeticPack", amount: 1 })).toBe("Cosmetic pack");
 
     // In Chinese a set's pack names the set as the rest of the client does (`packs.ts`'s `packName`).
     await setLocale("zh-CN");
-    expect(rewardWords({ kind: "cardPack", amount: 3, pack: "Core" })).toBe("核心卡包 × 3");
+    expect(rewardWords({ kind: "cardPack", amount: 3, pack: "Core" })).toBe("3 × 核心卡包");
     expect(rewardWords({ kind: "cosmeticToken", amount: 1, tier: "Rare" })).toBe("稀有外观代币");
   });
 });

@@ -344,7 +344,8 @@
   box-shadow: 0 3px 10px color-mix(in srgb, var(--pal-black) 50%, transparent);
 }
 
-.duos-ping-wheel__ping {
+/* Two classes, to outrank index.css's `.app-shell button` padding, which left a drawing no room. */
+.duos-ping-wheel .duos-ping-wheel__ping {
   display: grid;
   place-items: center;
   width: 24px;
@@ -354,13 +355,21 @@
   border: 0;
   border-radius: var(--radius-round);
   background: transparent;
-  font-size: var(--type-md);
+  font-size: var(--type-2xl);
   line-height: 1;
   pointer-events: auto;
 }
 
 .duos-ping-wheel__label {
   display: none;
+}
+
+/* A ping's drawing is one em, so the wheel's and the marker's font sizes set it. */
+.duos-ping-wheel__ping .emote-emoji-svg,
+.duos-ping-marker__glyph .emote-emoji-svg {
+  display: block;
+  width: 1em;
+  height: 1em;
 }
 
 .duos-ping-wheel__ping:hover,
@@ -744,7 +753,7 @@
     justify-content: center;
   }
 
-  .duos-ping-wheel__ping {
+  .duos-ping-wheel .duos-ping-wheel__ping {
     width: auto;
     min-width: 40px;
     height: auto;

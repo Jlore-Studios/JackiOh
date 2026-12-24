@@ -16948,7 +16948,7 @@ mod r8356000_puzzles {
     //! the Daily puzzle's slot and its account's day.
 
     use super::*;
-    use jackioh_run::puzzle::{Puzzle, PuzzleSolution, Tier};
+    use jackioh_run::puzzle::{Goal, Puzzle, PuzzleSolution, Tier};
     use jackioh_server::puzzles::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival, Winner};
     use jackioh_server::puzzles::boards::{Board, BoardCursor, BoardKey, BoardTab, Standing};
     use jackioh_server::puzzles::rush::{RushKind, RushRun};
@@ -16965,7 +16965,7 @@ mod r8356000_puzzles {
             generator_version: 1,
             policy_version: jackioh_engine::puzzle::PuzzlePolicy::V1,
             tier,
-            goal: jackioh_run::puzzle::Goal::ReachHealth { n: 7 },
+            goal: Goal::ReachHealth { n: 7 },
             position: from(json!({ "seed": "r8356000", "turn": 9, "active": "p1", "p2": { "health": 4 } })),
             rating: rating.round() as i32,
             solution: Some(PuzzleSolution { log: Vec::new(), final_hash: "hash".to_string() }),
@@ -17127,6 +17127,57 @@ mod r8356000_puzzles {
             harness.name
         );
         assert!(q!(harness, puzzle_dailies_of(&p2.id, "2026-12-21")).is_empty(), "{}", harness.name);
+    }
+
+    async fn r8366000_hall_puzzles_are_put_again_and_solves_listed(harness: &StoreHarness) {
+        let name = harness.name;
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let hall = |id: &str, rating: f64| {
+            let mut row = puzzle(id, Tier::HallOfFame, rating);
+            row.kind = PuzzleKind::Hall;
+            row
+        };
+        for row in [hall("h-2", 1300.0), hall("h-1", 1200.0), hall("h-3", 1400.0)] {
+            q!(harness, puzzles_put_hall(&row));
+        }
+        assert!(q!(harness, puzzles_insert(&puzzle("h-pool", Tier::Easy, 900.0))), "{name}");
+        q!(harness, puzzles_count_attempt("h-1", true, &hall("h-1", 1200.0).glicko));
+        q!(harness, puzzles_retire("h-1", 30, "rules_changed"));
+        let mut changed = hall("h-1", 1250.0);
+        changed.puzzle.goal = Goal::ClearBoard;
+        changed.created_at = 99;
+        q!(harness, puzzles_put_hall(&changed));
+        let held = q!(harness, puzzles_get("h-1")).expect("stored");
+        assert_eq!(held.puzzle.goal, Goal::ClearBoard, "{name}");
+        assert_eq!(
+            (held.glicko.rating, held.retired_at, held.retired_reason),
+            (1250.0, None, None),
+            "{name}"
+        );
+        assert_eq!((held.attempts, held.solves), (1, 1), "{name}: its attempts are kept");
+        assert_ne!(held.created_at, 99, "{name}");
+        // An id of another kind is left as it is.
+        q!(harness, puzzles_put_hall(&hall("h-pool", 2000.0)));
+        let pool = q!(harness, puzzles_get("h-pool")).expect("stored");
+        assert_eq!((pool.kind, pool.glicko.rating), (PuzzleKind::Generated, 900.0), "{name}");
+
+        for profile in [&p1, &p2] {
+            q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&profile.id, 10)));
+        }
+        let at = |profile: &str, puzzle_id: &str, mode: AttemptMode, counted: bool| AttemptRow {
+            mode,
+            ..attempt(profile, puzzle_id, false, counted)
+        };
+        for row in [
+            at(&p1.id, "h-3", AttemptMode::Hall, true),
+            at(&p1.id, "h-1", AttemptMode::Hall, true),
+            at(&p1.id, "h-2", AttemptMode::Hall, false),
+            at(&p1.id, "h-pool", AttemptMode::Infinite, true),
+            at(&p2.id, "h-2", AttemptMode::Hall, true),
+        ] {
+            q!(harness, puzzle_attempts_insert(&row));
+        }
+        assert_eq!(q!(harness, puzzle_hall_solves(&p1.id)), ["h-1", "h-3"], "{name}");
     }
 
     async fn r8356003_bucket_counts(harness: &StoreHarness) {
@@ -17535,5 +17586,6 @@ mod r8356000_puzzles {
         r8356001_account_deletion_drops_puzzle_rows,
         r8357000_a_slot_holds_one_unretired_daily,
         r8357000_the_accounts_day_by_tier,
+        r8366000_hall_puzzles_are_put_again_and_solves_listed,
     );
 }

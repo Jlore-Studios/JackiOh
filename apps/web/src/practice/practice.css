@@ -1224,7 +1224,7 @@
     padding: 6px 10px;
   }
 
-  /* The status slot is what is left between the tier and the buttons, and "AI is thinking…" does
+  /* The status slot is what is left between the tier and the buttons, and "The AI is thinking…" does
      not fit it: the pill ran over "Medium" and New game. Here it is the orb alone, and the words
      stay for a screen reader (the pill is the live region). The slot clips, so nothing in it can
      ever cover the tier label or a button. */
@@ -1232,7 +1232,7 @@
     overflow: hidden;
   }
 
-  /* In the control bar's status row room is short: "AI is thinking…" is the orb alone, and the
+  /* In the control bar's status row room is short: "The AI is thinking…" is the orb alone, and the
      words stay for a screen reader (the pill is the live region). */
   .practice-thinking {
     padding: 4px;
@@ -1358,7 +1358,7 @@
   gap: 8px;
 }
 
-/* R7329000: wherever the turn plate shows (board.css), "AI is thinking…" is its last line, under whose
+/* R7329000: wherever the turn plate shows (board.css), "The AI is thinking…" is its last line, under whose
    turn it is, not a pill of its own: the orb and the words, quieter than the turn's. On a phone held
    upright it stays the pill, alone in the bar's row. */
 @media (min-width: 761px) and (min-height: 501px), (orientation: landscape) and (max-height: 500px) {
