@@ -39877,6 +39877,24 @@
         "why": "rule line 2: it changes the AI's evaluation and its root decision prices in crates/ai/src/ (evaluate.rs, decide.rs, config.rs)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9129,
+          9120,
+          9065
+        ],
+        "building": [],
+        "ends": "2026-12-24T17:33:43Z",
+        "paths": [
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/ai/src/decide.rs",
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-24T15:33:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T15:07:05Z",
