@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #37 Old Grum (R5235000, R5382015, R2657000, R767000, R5691021, R5888009, R5888008, R1220,
-//! R7867003).
+//! R7867003, R7403000).
 //! GIGA (four zones, two lanes wide, taken as it enters, R3546000, R3546002), Untributable, Brittle 4 (both
 //! faces since Stinkyscape++ Balance Changes V, R7867003), Tradable (off from then until #9131) and Reborn are catalog data.
 //! The Aura is `Script.stays_sick` (R5237004) with the read `returned_by_reborn`: OR-ed into

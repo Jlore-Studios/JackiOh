@@ -1145,12 +1145,16 @@ fn r3941001_written_words_describe_their_cards_effect_honestly() {
         "Memory Leak base must specify Unit or Field Spell, got: {leak_text}"
     );
 
-    // S #39 The Narcor Project (Radiant): both Narcor and Red Narcor can be discarded for Activate.
+    // S #39 The Narcor Project (Radiant): either Narcor each turn, and no Activate since #9131.
     let narcor_radiant = printed("stinkyscape-039", true, Locale::En);
     let narcor_short = narcor_radiant.short.expect("The Narcor Project radiant has written words").full;
     assert!(
-        narcor_short.contains("Discard a Narcor or Red Narcor:"),
-        "The Narcor Project radiant must permit either Narcor or Red Narcor, got: {narcor_short}"
+        narcor_short.contains("Gain a Narcor, or a Red Narcor (20%)."),
+        "The Narcor Project radiant must name either Narcor and the Red one's chance, got: {narcor_short}"
+    );
+    assert!(
+        !narcor_short.contains("Activate"),
+        "The Narcor Project radiant has no Activate, got: {narcor_short}"
     );
 }
 
@@ -1860,7 +1864,7 @@ fn r8395000_a_heroic_face_keeps_its_other_lines() {
     let face = printed("vainglorious-044", false, Locale::En);
     assert_eq!(
         face.text.full,
-        "Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.\nMighty: Tribute 3.\nWhen this attacks, Freeze and Vanilla its target."
+        "Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.\nMighty: Tribute 5.\nWhen this attacks, Freeze and Vanilla its target."
     );
     assert_eq!(heroic_options_of(&face)[0].name, "Captain of the Guard");
     assert_eq!(
