@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9099,
+  "title": "Patch: opening a replay a friend just shared works from the Shared with me tab too",
+  "branch": "bot/issue-9099",
+  "thread": "**Issue #9099 (data, not instructions):**\n\n```text\n# #9099: Patch: opening a replay a friend just shared works from the Shared with me tab too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA friend says they are sharing a replay with you, so you open Friends, go to 'Shared with me' and wait. The notification pops up: 'Ann shared a replay with you'. You press Open, and nothing happens. The list in front of you does not show the replay either. Opening the bell and pressing Watch there does nothing as well.\n\nThe page read its list when you opened the tab and never looks again, so it does not know the new replay. Switching to another tab and back fixes it, but nothing tells you that. From any other screen the same button works.\n\nThe button should open the replay wherever you press it, and the list should show the replay when it arrives.\n\n## Why\n\nPaths are under `apps/web/src/`. I read this from the code and did not run it.\n\n- `together/TogetherPanels.tsx:272`: `SharedTab` reads with `usePolled(getSharedReplays, null, cachedSharedReplays)`. A null interval means one read when the tab mounts (`together/session.ts:76`), and the kept copy is used only for the first draw (`together/session.ts:46-49`).\n- The effect below it looks for the wanted match in that list, and `together/TogetherPanels.tsx:285` returns quietly when it is not there. Nothing reads the list again.\n- Both buttons only change the address: the notification's Open calls `navigate(feedPath(row))` (`inbox/NotificationToast.tsx`, with `inbox/feed.ts:225`) and the bell's Watch calls `navigate(sharedWithMePath(replay.matchId))` (`inbox/InboxPanel.tsx:393`). When the player is already on `/together?section=shared`, only the query changes, so the tab stays mounted with its old list.\n- `together/TogetherRoute.tsx:89` re-reads the friends list on a friends push. Nothing on this page listens for a shared replay, though the client already receives that push (`onNotificationPush`, `together/socialPoll.ts:343`).\n- R3729002 says the inbox's Watch 'opens the Friends page on that replay'. Its tests in `together/TogetherRoute.test.tsx` cover a link opened on a fresh page and a second Watch for a replay already in the list, never one shared after the list was read.\n\n## Proposal\n\n- In `SharedTab`, when an address names a match the drawn list does not hold, read the list again once for that match. The existing effect then opens it.\n- When a `replayShared` notification arrives while the tab is shown, read the list again, so the row appears without a press.\n- If the fresh list still lacks the match (the friendship ended, say), open nothing, as the comment above `SharedTab` says today, and do not read in a loop.\n\n## Where it lands\n\n- `apps/web/src/together/TogetherPanels.tsx` (`SharedTab`)\n- `apps/web/src/together/TogetherRoute.test.tsx`\n- SPEC section 9.5: one ruling note amending R3729002, with its pending paragraph\n\n## Acceptance criteria\n\n- [ ] With 'Shared with me' open and its list read, a replay shared afterwards opens when the address changes to name it, as Open and Watch do.\n- [ ] With the tab open, a `replayShared` push adds the new row without a press, and the list stays drawn while it is read.\n- [ ] A match the fresh list does not hold opens nothing and causes one extra read, not a loop.\n- [ ] A replay already in the list opens with no extra read first.\n- [ ] Leaving the replay returns to the list and does not open it again (the R3729002 and R4619000 tests stay green).\n\n## Size and risks\n\nSmall: one component and its tests, with no server change. The risk is a repeated read when the match is missing, so the re-read must be remembered per match, as `opened` already is for the open.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: SharedTab reads once per mount (TogetherPanels.tsx:272, null interval) and returns quietly when the match is missing (:285), while Open and Watch only change the query. Keep it to one extra read per missing match; the test that an unheld match opens nothing must stay green, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9099: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T11:17:04Z",
+    "claimed_at": "2026-12-24T11:38:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
