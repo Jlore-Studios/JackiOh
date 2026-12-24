@@ -39390,7 +39390,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-24T16:23:59Z",
+      "feedback_since": "2026-12-24T17:14:17Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9110,
@@ -39422,11 +39422,11 @@
         "provider": "claude-3",
         "run": "51624168970"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-24T17:14:17Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
