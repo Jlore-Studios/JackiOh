@@ -210,7 +210,7 @@ function seats(landed: boolean): MatchRanksResponse["seats"] {
   };
 }
 
-function boxes(doc: Document): string[] {
+function buttonBoxes(doc: Document): string[] {
   return [...doc.querySelectorAll(`${ts("result-overlay")} button`)].map((button) => {
     const box = button.getBoundingClientRect();
     return [button.textContent, box.left, box.top, box.width, box.height].join(" ");
@@ -247,7 +247,7 @@ describe("R2388000 the rank moves in the result panel", () => {
         cy.get(ts("rematch-offer")).should("be.visible");
         cy.get(ts("match-rank-moves-waiting")).should("not.be.visible");
         cy.document({ log: false }).then((doc) => {
-          waiting = boxes(doc);
+          waiting = buttonBoxes(doc);
           expect(waiting.length, "the panel's buttons").to.be.at.least(4);
           fits(doc, viewport.width);
         });
@@ -256,7 +256,7 @@ describe("R2388000 the rank moves in the result panel", () => {
 
       cy.get(ts("match-rank-move")).should("have.length", 2).first().should("contain.text", "Golden Grape III");
       cy.document({ log: false }).should((doc) => {
-        expect(boxes(doc), "no button moved").to.deep.eq(waiting);
+        expect(buttonBoxes(doc), "no button moved").to.deep.eq(waiting);
         fits(doc, viewport.width);
       });
       cy.screenshot(`rank-moves-${viewport.width}x${viewport.height}`, { capture: "viewport" });
