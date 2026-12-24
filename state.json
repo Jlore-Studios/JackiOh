@@ -39268,6 +39268,13 @@
     "9119": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T13:46:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one card script and its shared helper in crates/cards, a kept replay script, an amended ruling and a patch fragment (5 files), with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
