@@ -36048,20 +36048,22 @@
         "built_by": "claude-6",
         "carried": {
           "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "3bb9fc575276d994980a72c6886e7008346ea427",
-          "main": "d0779a9eb6fca25a71e1020b6ce14e496c3a5bb2"
+          "conflicts": [
+            "apps/web/README.md"
+          ],
+          "from": "f03014f1180290bdd4185ec70b33bd24bf3b1607",
+          "main": "584fddc73abc75acd70926edb06a6a5b187a0a18"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "51580852327",
+            "run": "51588197434",
             "tier": "strong"
           }
         ],
-        "sha": "f03014f1180290bdd4185ec70b33bd24bf3b1607",
+        "sha": "b8af5956b25fdbeef5c0354439b6086d01ad5818",
         "tiers": {
           "claude": "strong"
         }
