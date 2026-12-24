@@ -381,12 +381,15 @@ pub fn register_past_versions(versions: PastVersions) {
 
 /// R3538002: split a past id into card and version; `None` otherwise.
 pub fn split_past_id(def_id: &str) -> Option<(&str, &str)> {
-    // Every lookup asks this, and nearly every id has no mark, so the mark is looked for first.
-    let at = def_id.bytes().position(|byte| byte == PAST_ID_MARK as u8)?;
-    if fused_head_len(def_id).is_some() || def_id.starts_with(CRAFT_ID_PREFIX) {
+    // Every lookup asks this and nearly no id has the mark, so all its bytes are read at once, with no early
+    // exit, which the compiler turns into a few vector steps.
+    let marked = def_id
+        .bytes()
+        .fold(false, |marked, byte| marked | (byte == PAST_ID_MARK as u8));
+    if !marked || fused_head_len(def_id).is_some() || def_id.starts_with(CRAFT_ID_PREFIX) {
         return None;
     }
-    Some((&def_id[..at], &def_id[at + PAST_ID_MARK.len_utf8()..]))
+    def_id.split_once(PAST_ID_MARK)
 }
 
 /// R3538002: the card an id belongs to: the part before `@`, or the id.
