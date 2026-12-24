@@ -1,0 +1,173 @@
+{
+  "seed": 21212,
+  "catalogVersion": "v0.9.4o",
+  "decks": [
+    [
+      "vainglorious-187",
+      "infiniteassault-172",
+      "vainglorious-219",
+      "infiniteassault-035",
+      "infiniteassault-204",
+      "classic-043",
+      "traininggrounds-050",
+      "infiniteassault-096",
+      "meditative-094",
+      "core-014",
+      "felinorsvshumans-058",
+      "felinorsvshumans-173",
+      "felinorsvshumans-043",
+      "felinorsvshumans-006",
+      "felinorsvshumans-151",
+      "stinkyscape-103",
+      "core-056",
+      "felinorsvshumans-053",
+      "vainglorious-091",
+      "meditative-057",
+      "stinkyscapeplus-131",
+      "felinorsvshumans-188",
+      "traininggrounds-043",
+      "core-023",
+      "classic-027"
+    ],
+    [
+      "vainglorious-142",
+      "stinkyscape-130",
+      "felinorsvshumans-131",
+      "meditative-005",
+      "vainglorious-105",
+      "stinkyscapeplus-091",
+      "stinkyscape-045",
+      "infiniteassault-078",
+      "stinkyscape-105",
+      "core-084",
+      "stinkyscape-087",
+      "stinkyscapeplus-025",
+      "traininggrounds-035",
+      "stinkyscape-083",
+      "stinkyscapeplus-010",
+      "stinkyscapeplus-006",
+      "stinkyscapeplusplus-012",
+      "felinorsvshumans-169",
+      "vainglorious-155",
+      "core-080",
+      "core-090",
+      "infiniteassault-111",
+      "core-073",
+      "vainglorious-096",
+      "classic-064"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "stinkyscapeplus-027-1",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-032",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-052",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-011",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-040",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-022",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-t-terminus-starship-dying-ember",
+        "radiant": true
+      },
+      {
+        "defId": "classicplus-003",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-112-13",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-030",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-009",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-115",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:core-050+stinkyscapeplus-037",
+        "radiant": true
+      }
+    ],
+    [
+      {
+        "defId": "meditative-040",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-007",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-141",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-095",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-014",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-105",
+        "radiant": true
+      },
+      {
+        "defId": "traininggrounds-033",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-007",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-140",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-074",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-162",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-196",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:stinkyscapeplusplus-016+vainglorious-132",
+        "radiant": true
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "CI's daily-size fuzz on pull request #9011 (shard 7/7, 2026-12-24): I32 \"heroic stray unlucky\" on turn 19. VG #123 Commander of the Guard made a Miho with an Unlucky count Vanilla in its hand, and the invariant took the in-place change for a new card's stay. Fixed in the invariant (issue #8974)"
+}

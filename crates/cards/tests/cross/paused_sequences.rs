@@ -3290,3 +3290,50 @@ mod paused_action_states_3678 {
         refuses_everything_after(&s);
     }
 }
+
+/// §10.5 step 2, I16: a Tribute's Death that asks holds the play open, its card still in hand and stamped Mighty (fuzz
+/// seed 8047); the same stamp with no play open is a finding.
+#[test]
+fn i16_admits_a_mighty_stamp_while_a_question_its_tribute_asked_holds_the_play_open() {
+    const CATHERINE: &str = "vainglorious-044";
+    const ASKER: &str = "i16-asker";
+    register_all();
+    let mut s = scenario(json!({
+        "p1": { "hand": [{ "def": CATHERINE, "radiant": true }], "library": [RENO, RENO], "mana": 10 },
+        "p2": { "hand": [RENO], "library": [RENO, RENO] },
+    }));
+    fixture(
+        &mut s,
+        ASKER,
+        CardType::Unit,
+        Script {
+            death: Some(hook(|_ctx| {
+                vec![effects::choose_mode(json_as(
+                    json!({ "options": ["ok", "no"], "step": "answered", "prompt": "i16: a question" }),
+                ))]
+            })),
+            resume: IndexMap::from([("answered", hook(|_ctx| vec![]))]),
+            ..Script::default()
+        },
+        Some(AttackHealth { attack: 1, health: 1 }),
+    );
+    let asker = place_fixture(&mut s, ASKER, P1, Row::Units, 1);
+    s.play(CATHERINE, json!({ "embiggen": true, "modes": ["mighty"], "tributes": [asker.id] }));
+    let i16 = |s: &Scenario| -> Vec<String> {
+        create_invariant_monitor(s.state())
+            .after(&[], s.state())
+            .into_iter()
+            .filter(|finding| finding.starts_with("I16"))
+            .collect()
+    };
+
+    assert!(s.state().pending.is_some(), "setup: the Death asked");
+    let catherine = s.hand(P1).into_iter().find(|card| card.def_id == CATHERINE);
+    assert_eq!(catherine.expect("setup: still in hand").embiggened, Some(true));
+    assert_eq!(i16(&s), Vec::<String>::new());
+
+    s.state_mut().work.clear();
+    let found = i16(&s);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("still holds embiggened"), "{found:?}");
+}
