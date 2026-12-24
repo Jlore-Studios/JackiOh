@@ -13,9 +13,9 @@ use std::borrow::Borrow;
 use std::cell::Cell;
 
 use jackioh_ai::{
-    AI_BUDGET, AI_GATE_BUDGET, AiOptions, AiTurnResult, CountingNodeCounter, DeterminizeOptions, Prices,
-    SearchBudget, action_key, create_node_counter, decision_prices, det_ground, determinize, play_ai_turn,
-    probe_world, redact,
+    AI_BUDGET, AI_GATE_BUDGET, AiOptions, AiTurnResult, CountingNodeCounter, DeterminizeOptions, MatchConfig,
+    MatchRecord, Prices, SearchBudget, SeatController, action_key, create_node_counter, decision_prices,
+    det_ground, determinize, play_ai_turn, probe_world, redact,
 };
 use jackioh_engine::testkit::{
     Action, ActionBody, ActionType, ActivationDecl, ActivationUses, CardDef, CardInstance, CardScripts,
@@ -304,6 +304,27 @@ pub fn act_with_nonce(
 
 pub fn clone(state: &GameState) -> GameState {
     state.clone()
+}
+
+/// R188 (B21): the AI's seat in gate game `n`'s log never concedes, offers a draw or accepts one.
+pub fn assert_no_draw_play(config: &MatchConfig, record: &MatchRecord, n: i32) {
+    let subject = [PlayerId::P1, PlayerId::P2]
+        .into_iter()
+        .find(|&seat| matches!(config.controllers[seat], SeatController::Ai { .. }))
+        .expect("gameConfig seated no AI");
+    let ai_actions: Vec<&Action> = record
+        .log
+        .iter()
+        .filter(|action| action.player_id == subject)
+        .collect();
+    assert!(!ai_actions.is_empty(), "game {n}");
+    for action in ai_actions {
+        assert_ne!(action.action_type(), ActionType::Concede, "game {n}");
+        assert_ne!(action.action_type(), ActionType::OfferDraw, "game {n}");
+        if let ActionBody::AnswerDraw { accept } = action.body {
+            assert!(!accept, "game {n}");
+        }
+    }
 }
 
 // Puzzles (P1–P14)

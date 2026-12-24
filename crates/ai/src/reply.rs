@@ -8,7 +8,8 @@
 //!
 //! Plays and activations take at most AI_REPLY.play_steps of AI_REPLY.max_steps; a turn out of steps ends
 //! in up to AI_REPLY.close_steps more (R4810000). Steps are real `reduce` calls (catching unwinds, SURFACE
-//! §4.4.9); countdowns left waiting blend in by `AI_REPLY.countdown_share` (R1181000).
+//! §4.4.9); countdowns left waiting blend in by `AI_REPLY.countdown_share` (R1181000), each at its own wait,
+//! the soonest first (R8980000).
 
 use std::cmp::Ordering;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -1163,15 +1164,25 @@ pub fn reply_score(
         0
     };
     let after = simulate_reply(end, seat, counter, hidden, prices)?;
-    let first = replied_score(end, &after, seat, unspent, prices);
-    // A countdown still waiting at the next decision is scored again, fired.
-    let Some((fired, wait)) = countdowns_due(end, &after, seat) else {
-        return Some(first);
-    };
-    let refired = simulate_reply(&fired, seat, counter, hidden, prices)?;
-    let second = replied_score(end, &refired, seat, unspent, prices);
-    let share = (0..wait).fold(1.0, |share, _| share * AI_REPLY.countdown_share);
-    Some(first + share * (second - first))
+    let mut last = replied_score(end, &after, seat, unspent, prices);
+    let mut score = last;
+    // R8980000: the countdowns still waiting at the next decision are scored again, fired, the soonest
+    // first, each group's gain at its own wait's share. A game that has ended leaves the later ones nothing.
+    let waiting = waiting_countdowns(end, &after, seat);
+    let mut over = after.result.is_some();
+    for (count, wait) in countdown_groups(&waiting) {
+        if over {
+            break;
+        }
+        let fired = with_countdowns_due(end, seat, &waiting[..count]);
+        let refired = simulate_reply(&fired, seat, counter, hidden, prices)?;
+        let next = replied_score(end, &refired, seat, unspent, prices);
+        let share = (0..wait).fold(1.0, |share, _| share * AI_REPLY.countdown_share);
+        score += share * (next - last);
+        last = next;
+        over = refired.result.is_some();
+    }
+    Some(score)
 }
 
 /// A passed line's score at `after`: the hand eval with whoever swings next, less the crystals left
@@ -1193,33 +1204,72 @@ fn replied_score(end: &GameState, after: &GameState, seat: PlayerId, unspent: i3
         + float_credit(end, seat, unspent, &AI_EVAL)
 }
 
-/// Advances countdowns waiting at `after` (public badges, R1181000, R169, R185) to seat's
-/// next turn start; calculates wait turns for `AI_REPLY.countdown_share`. `None` when none waits.
-fn countdowns_due(end: &GameState, after: &GameState, seat: PlayerId) -> Option<(GameState, i32)> {
-    if !after.delayed.iter().any(has_countdown) {
-        return None;
+/// A countdown still waiting once the opponent has replied (a public badge, R1181000, R169, R185).
+struct WaitingCountdown {
+    /// Its index in the line's end's `delayed`.
+    index: usize,
+    seq: u32,
+    /// The turns it waits past its owner's next turn start.
+    wait: i32,
+}
+
+/// R8980000: `end`'s countdowns still waiting at `after`, in the order they come due: the soonest first; on
+/// equal waits the opponent's before `seat`'s, whose turn `after` stands in; then in creation order (R68).
+fn waiting_countdowns(end: &GameState, after: &GameState, seat: PlayerId) -> Vec<WaitingCountdown> {
+    let mut waiting: Vec<WaitingCountdown> = end
+        .delayed
+        .iter()
+        .enumerate()
+        .filter(|(_, entry)| has_countdown(entry))
+        .filter_map(|(index, entry)| {
+            let due = after
+                .delayed
+                .iter()
+                .find(|left| left.id == entry.id)?
+                .due_own_turn?;
+            Some(WaitingCountdown {
+                index,
+                seq: entry.seq,
+                wait: (due - after.players[entry.at.player].turns_started - 1).max(0),
+            })
+        })
+        .collect();
+    waiting.sort_by_key(|held| (held.wait, end.delayed[held.index].at.player == seat, held.seq));
+    waiting
+}
+
+/// R8980000: `waiting` (soonest first) in groups of one wait, each as how many countdowns have fired once it
+/// has and its wait. The last of `AI_REPLY.countdown_groups` takes every later one, at the farthest wait.
+fn countdown_groups(waiting: &[WaitingCountdown]) -> Vec<(usize, i32)> {
+    let mut groups: Vec<(usize, i32)> = Vec::new();
+    for (index, held) in waiting.iter().enumerate() {
+        let full = groups.len() >= AI_REPLY.countdown_groups;
+        match groups.last_mut() {
+            Some(group) if full || group.1 == held.wait => *group = (index + 1, held.wait),
+            _ => groups.push((index + 1, held.wait)),
+        }
     }
+    groups
+}
+
+/// `end` with the countdowns `firing` (soonest first) due at `seat`'s next turn start, in that order: they
+/// trade the `seq`s they hold, so no other effect due then moves among them (R8980000).
+fn with_countdowns_due(end: &GameState, seat: PlayerId, firing: &[WaitingCountdown]) -> GameState {
     let mut fired = end.clone();
-    let mut wait: Option<i32> = None;
-    for entry in fired.delayed.iter_mut().filter(|entry| has_countdown(entry)) {
-        let Some(due) = after
-            .delayed
-            .iter()
-            .find(|waiting| waiting.id == entry.id)
-            .and_then(|waiting| waiting.due_own_turn)
-        else {
-            continue;
-        };
-        let past_next = (due - after.players[entry.at.player].turns_started - 1).max(0);
-        wait = Some(wait.map_or(past_next, |farthest| farthest.max(past_next)));
+    let next_start = end.players[seat].turns_started + 1;
+    let mut seqs: Vec<u32> = firing.iter().map(|held| held.seq).collect();
+    seqs.sort_unstable();
+    for (held, seq) in firing.iter().zip(seqs) {
+        let entry = &mut fired.delayed[held.index];
+        entry.seq = seq;
         entry.at = DelayedAt {
             phase: Phase::Start,
             player: seat,
         };
-        entry.due_own_turn = Some(end.players[seat].turns_started + 1);
+        entry.due_own_turn = Some(next_start);
         entry.not_before = None;
     }
-    wait.map(|wait| (fired, wait))
+    fired
 }
 
 #[cfg(test)]

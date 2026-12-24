@@ -555,24 +555,134 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
-  it("#6254 the full-lobby, unknown-username and server-takeover refusals read in Chinese, and unchanged in English", async () => {
-    // The server's exact words: crates/server/src/lobby/mod.rs (667, 937), social/friends.rs (219), api/http.rs (230).
-    const REFUSALS = ["This lobby is full.", "no player has that username", "a new server is taking over; try again"] as const;
-    for (const refusal of REFUSALS) expect(t(refusal)).toBe(refusal);
+  it("R711000 #8941 every server refusal a player can meet reads in Chinese, and unchanged in English", async () => {
+    // The server's exact words, by the file under crates/server/src that writes them. A filled-in sentence
+    // stands here as the server sends it, with its value in it. A reworded one falls back to English.
+    const REFUSALS: Record<string, readonly string[]> = {
+      "api/http.rs": ["a new server is taking over; try again"],
+      "social/friends.rs": [
+        "too many friend requests; try again later",
+        "no player has that username",
+        "That's you.",
+        "You're already friends.",
+        "You've already sent them a request.",
+        "Your friend list is full.",
+        "Their friend list is full.",
+        "no such friend request",
+        "no such player",
+      ],
+      "social/challenges.rs": [
+        "too many challenges; try again later",
+        "that player is not your friend",
+        "You've already challenged them.",
+        "They're playing a game right now.",
+        "They're not online.",
+        "no such challenge",
+      ],
+      "social/chat.rs": ["Write a message first.", "A message holds at most 500 characters.", "too many messages; slow down", "no such message"],
+      "social/shares.rs": ["no such replay or friend", "too many replay shares; try again later"],
+      "lobby/mod.rs": [
+        "that lobby is not open",
+        "This lobby's game has started.",
+        "Only the host can do that.",
+        "This lobby plays Best of 1: pick one of your decks.",
+        "This lobby plays Conquest: pick one of your trios.",
+        "This lobby plays All Random: take a random deck.",
+        "The lobby changed; try again.",
+        "you have too many lobbies open; close one or let one expire",
+        "could not allocate a lobby code; try again",
+        "This is your lobby.",
+        "This lobby is full.",
+        "update required",
+        "that player is not in this lobby",
+        "Pick a deck first.",
+        "The host stays on their own team.",
+        "The other team is full.",
+        "too many invites; try again later",
+        "They're already in this lobby.",
+        "Every seat must be filled and ready.",
+        "Your opponent is playing another game right now.",
+        "Your teammate is playing another game right now.",
+        "A player is playing another game right now.",
+      ],
+      "actor/rooms.rs": [
+        "This room plays Best of 1: pick one of your decks.",
+        "This room plays Conquest: pick one of your trios.",
+        "This room plays All Random: join it without a deck.",
+        "that room code is not open",
+        "someone already joined that room",
+        "you have too many rooms open; wait for someone to join or let one expire",
+        "could not allocate a room code; try again",
+        "you created that room; wait for someone to join",
+        "could not start the game; try again",
+      ],
+      "daily/games.rs": [
+        "no such daily game",
+        "Time ran out on this game.",
+        "This game is over.",
+        "The game moved on. Here it is now.",
+        "Your opponent has the move.",
+      ],
+      "daily/invites.rs": [
+        "You have as many daily games going as you can. Finish one first.",
+        "You've already challenged them to a daily game.",
+        "no such daily challenge",
+        "That challenge is for another mode. Pick a deck for its mode.",
+        "You're already looking for a daily game like that one.",
+      ],
+      "api/quests.rs": [
+        "Quests can't be replaced yet.",
+        "That quest is not held.",
+        "You've already replaced a quest today. You can replace another tomorrow.",
+        "There's no other quest to swap in.",
+      ],
+      "api/rematch.rs": [
+        "no such match",
+        "series games continue from the series screen",
+        "A game with a player's bot has no rematch.",
+        "The cards changed since this game. Start a new one.",
+        "double-or-nothing needs a ranked match",
+        "offer a rematch once the match is over",
+        "A daily game's rematch is a new daily challenge.",
+      ],
+      "duos/again.rs": ["no such co-op match", "this co-op match has not finished", "that co-op game cannot be played again"],
+      "duos/rooms.rs": ["that co-op room is not open", "you made that room; wait for your teammate to join"],
+      "api/decks.rs": ["The host of that room is playing another game right now."],
+      "api/practice.rs": [
+        "Practice games earn nothing yet.",
+        "This game's cards are from a version the server cannot check; reload the page.",
+        "Claim one of your open practice games before starting another.",
+      ],
+      "economy/tokens.rs": [
+        "a card token unlocks only a new card of a set that ships",
+        "that card is already owned",
+        "no card token is held",
+        "that cosmetic is retired",
+        "that cosmetic is not offered on that card",
+        "that cosmetic is earned only, never bought",
+        "that level needs every level below it owned first",
+        "no cosmetic token of that tier is held",
+        "that cosmetic sits above the token's tier",
+        "that cosmetic fits no card held for it",
+        "that cosmetic is already owned",
+      ],
+      "economy/cosmetic_packs.rs": [
+        "no unopened cosmetic pack",
+        "the Chase Shard bar is not full",
+        "the Chase Shard bar buys only a chase: a Legendary or Mythic cosmetic, but the Jlorious one",
+      ],
+      "economy/packs.rs": ["no unopened pack of that kind", "not enough Jlore for a card pack", "Packs can't be opened all at once yet."],
+      "economy/news.rs": ["That reward is already claimed.", "That news isn't posted.", "That news has expired."],
+      "api/news.rs": ["News rewards can't be claimed yet."],
+    };
+    const rows = Object.entries(REFUSALS).flatMap(([file, sentences]) => sentences.map((sentence) => ({ file, sentence })));
+    expect(rows.filter(({ sentence }) => t(sentence) !== sentence)).toEqual([]);
     await setLocale("zh-CN");
-    for (const refusal of REFUSALS) {
-      expect(t(refusal)).not.toBe(refusal);
-      expect(HAN.test(t(refusal))).toBe(true);
-    }
-  });
-
-  it("#7098 the cards-changed rematch refusal reads in Chinese, and unchanged in English", async () => {
-    // The server's exact words: crates/server/src/api/rematch.rs (R1638000), shown by Rematch.tsx and DuosBoard.tsx.
-    const refusal = "The cards changed since this game. Start a new one.";
-    expect(t(refusal)).toBe(refusal);
-    await setLocale("zh-CN");
-    expect(t(refusal)).not.toBe(refusal);
-    expect(HAN.test(t(refusal))).toBe(true);
+    const unread = rows.flatMap(({ file, sentence }) => {
+      const shown = t(sentence);
+      return !HAN.test(shown) || ENGLISH_RUN.test(shown) ? [`${file}: ${JSON.stringify(sentence)} -> ${JSON.stringify(shown)}`] : [];
+    });
+    expect(unread).toEqual([]);
   });
 
   it("#7012 the match client's own error sentences the board shows read in Chinese", async () => {

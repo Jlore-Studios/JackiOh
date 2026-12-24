@@ -13,6 +13,7 @@ import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { expectLoadFailed } from "../test/failed.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
+import { fakeWorkers } from "../test/fakeWorker.ts";
 import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
@@ -544,6 +545,67 @@ describe("the lobby screen", () => {
       Reflect.deleteProperty(document, "visibilityState");
     }
   }, LOBBY_POLL_MS * 4);
+
+  it("R8986000 the lobby reads on the worker's ticks while the page's timers are held", async () => {
+    // The page's interval is faked and never advanced: a long-hidden tab's, as good as stopped.
+    vi.useFakeTimers();
+    const made = fakeWorkers();
+    setVisibility("hidden");
+    try {
+      const server = serve([lobby()]);
+      show();
+      await settle({ advance: 0 });
+      expect(screen.getByTestId(lobbyTestid.leave)).toBeInTheDocument();
+      const worker = must(made[0], "the lobby's worker");
+      expect([...worker.waits().values()]).toEqual([LOBBY_POLL_MS]);
+
+      const reads = (): number => server.to("GET", `/api/lobbies/${CODE}`).length;
+      const before = reads();
+      for (let tick = 1; tick <= 3; tick += 1) {
+        act(() => {
+          worker.tick();
+        });
+        await settle({ advance: 0 });
+        expect(reads()).toBe(before + tick);
+      }
+      // An answered read does not restart the wait, so its pace does not move.
+      expect(worker.posted).toHaveLength(1);
+
+      cleanup();
+      expect(worker.terminated, "no wait, no worker").toBe(true);
+      expect(made).toHaveLength(1);
+    } finally {
+      cleanup();
+      resetVisibility();
+    }
+  });
+
+  it("R8986000 a lobby that reads closed stops its ticks, and one that failed to load keeps them", async () => {
+    vi.useFakeTimers();
+    const made = fakeWorkers();
+    try {
+      serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+      show();
+      await settle({ advance: 0 });
+      expect(screen.getByTestId(lobbyTestid.closed)).toBeInTheDocument();
+      // The wait began with the screen, and the closed read ended it and its worker.
+      const ended = must(made[0], "the worker of the wait while loading");
+      expect(ended.terminated).toBe(true);
+      expect(ended.waits().size).toBe(0);
+      expect(made).toHaveLength(1);
+      cleanup();
+
+      serve([{ status: 500, body: { error: { code: "internal", message: "broke" } } }]);
+      show();
+      await settle({ advance: 0 });
+      expect(screen.getByTestId(lobbyTestid.error)).toBeInTheDocument();
+      const kept = must(made[1], "the failed lobby's worker");
+      expect(kept.terminated).toBe(false);
+      expect([...kept.waits().values()]).toEqual([LOBBY_POLL_MS]);
+    } finally {
+      cleanup();
+    }
+  });
 
   it("R3730004 a closed lobby says so, and a member who reads it as a visitor was removed", async () => {
     serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);

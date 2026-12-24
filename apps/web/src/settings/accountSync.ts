@@ -467,18 +467,20 @@ export function useAccountSync<Api>(
   const active = account.kind === "ready" && account.me.profile.status === "active";
   const profileId = active ? account.me.profile.id : null;
   const live = active ? account.token : "";
-  const token = useRef<string>(live);
+  const session = useRef({ profileId, token: live });
   const requests = useRef(api);
   useLayoutEffect(() => {
-    token.current = live;
+    session.current = { profileId, token: live };
     requests.current = api;
-  }, [live, api]);
+  }, [profileId, live, api]);
 
   useEffect(() => {
     if (profileId === null) return;
     return attach(
       profileId,
-      () => token.current,
+      // R8985000: a screen that has moved to another profile has no token for this one's sync, even before
+      // that sync is stopped.
+      () => (session.current.profileId === profileId ? session.current.token : ""),
       () => requests.current,
     );
   }, [profileId, attach]);

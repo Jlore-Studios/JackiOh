@@ -1,6 +1,6 @@
 // tutorial/progress.ts: R294 and R321. It sends nothing (the account's copy is accountSync.ts's, tested there).
 
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TUTORIAL_PROGRESS_KEY, TUTORIAL_PROGRESS_VERSION } from "./config.ts";
@@ -21,6 +21,7 @@ import {
   parseTutorialProgress,
   readTutorialProgress,
   setTutorialHidden,
+  subscribeTutorialProgress,
   useTutorialProgress,
 } from "./progress.ts";
 import { lesson } from "../test/lookups.ts";
@@ -30,12 +31,19 @@ function stored(): unknown {
   return raw === null ? null : (JSON.parse(raw) as unknown);
 }
 
+/** Another tab writes the record; no `storage` event reaches this one. */
+function otherTabStores(record: Record<string, unknown>): void {
+  window.localStorage.setItem(TUTORIAL_PROGRESS_KEY, JSON.stringify({ v: TUTORIAL_PROGRESS_VERSION, completed: [], ...record }));
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   __resetTutorialProgressForTests();
 });
 
 afterEach(() => {
+  // No vitest globals, so nothing else unmounts a hook, and a listener left on would hide a stale copy.
+  cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.localStorage.clear();
@@ -217,6 +225,118 @@ describe("R294 tutorial progress is kept on this device", () => {
       markLessonComplete(lesson(1).id);
     });
     expect(result.current.completed).toEqual([lesson(1).id]);
+  });
+});
+
+describe("R294 a write or a reopened list starts from what another tab stored, with no storage event", () => {
+  it("R294 with nothing listening, a lesson won in another tab after this tab's first read survives a win here", () => {
+    const [one, two, three] = [lesson(1).id, lesson(2).id, lesson(3).id];
+    expect(readTutorialProgress().completed).toEqual([]);
+    otherTabStores({ completed: [one, two] });
+
+    expect(markLessonComplete(three).completed).toEqual([one, two, three]);
+    expect(stored()).toEqual({ v: 1, completed: [one, two, three] });
+  });
+
+  it("R294 R2205002 R2434002 found entries and conceded lessons another tab stored survive a write here", () => {
+    const [one, two, three] = [lesson(1).id, lesson(2).id, lesson(3).id];
+    readTutorialProgress();
+
+    otherTabStores({ completed: [one], found: ["mana"], lost: [two] });
+    markFound(["cry"]);
+    expect(stored()).toEqual({ v: 1, completed: [one], found: ["mana", "cry"], lost: [two] });
+
+    otherTabStores({ completed: [one], found: ["mana", "cry", "trade"], lost: [two] });
+    markLessonLost(three);
+    expect(stored()).toMatchObject({ completed: [one], lost: [two, three] });
+    expect(readTutorialProgress().found).toContain("trade");
+  });
+
+  it("R294 R321 a Hide/Show choice and the account's copy join what another tab stored", () => {
+    const [one, two, three] = [lesson(1).id, lesson(2).id, lesson(3).id];
+    readTutorialProgress();
+
+    otherTabStores({ completed: [one], hiddenChoice: { hidden: true, at: 50_000 } });
+    setTutorialHidden(false, 1_000);
+    expect(stored()).toEqual({ v: 1, completed: [one], hiddenChoice: { hidden: false, at: 50_001 } });
+
+    otherTabStores({ completed: [one, two] });
+    adoptTutorialProgress({ completed: [three], hiddenChoice: null });
+    expect(stored()).toEqual({ v: 1, completed: [one, two, three] });
+  });
+
+  it("R294 a lesson list opened again shows what another tab stored meanwhile", () => {
+    const [one, two] = [lesson(1).id, lesson(2).id];
+    renderHook(() => useTutorialProgress()).unmount();
+    // A read or a win with no list open keeps a copy that no event updates.
+    markLessonComplete(one);
+    otherTabStores({ completed: [one, two] });
+
+    const again = renderHook(() => useTutorialProgress());
+    expect(again.result.current.completed).toEqual([one, two]);
+  });
+
+  it("R294 a write made between the first render and the subscription is seen once subscribed", () => {
+    expect(readTutorialProgress().completed).toEqual([]);
+    otherTabStores({ completed: [lesson(1).id] });
+
+    const unsubscribe = subscribeTutorialProgress(() => {});
+    expect(readTutorialProgress().completed).toEqual([lesson(1).id]);
+    unsubscribe();
+  });
+
+  it("R294 a write that finds another tab's lesson already stored re-renders the hook", () => {
+    const { result } = renderHook(() => useTutorialProgress());
+    otherTabStores({ completed: [lesson(1).id] });
+    act(() => {
+      markLessonComplete(lesson(1).id);
+    });
+    expect(result.current.completed).toEqual([lesson(1).id]);
+  });
+
+  it("R294 progress cleared in another tab is not brought back by the next win", () => {
+    markLessonComplete(lesson(1).id);
+    window.localStorage.clear();
+
+    markLessonComplete(lesson(2).id);
+    expect(stored()).toEqual({ v: 1, completed: [lesson(2).id] });
+  });
+
+  it("R294 a win kept in memory by a refused save joins what another tab stored once saving works", () => {
+    const [one, two, three] = [lesson(1).id, lesson(2).id, lesson(3).id];
+    const refused = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("the quota is full");
+    });
+    markLessonComplete(one);
+    refused.mockRestore();
+    otherTabStores({ completed: [two] });
+
+    expect(readTutorialProgress().completed).toEqual([one, two]);
+    markLessonComplete(three);
+    expect(stored()).toEqual({ v: 1, completed: [one, two, three] });
+  });
+
+  it("R294 once another tab's write holds a refused win, a later clear is not undone", () => {
+    const [one, two, three] = [lesson(1).id, lesson(2).id, lesson(3).id];
+    renderHook(() => useTutorialProgress());
+    const refused = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("the quota is full");
+    });
+    act(() => {
+      markLessonComplete(one);
+    });
+    refused.mockRestore();
+    act(() => {
+      otherTabStores({ completed: [one, two] });
+      const newValue = window.localStorage.getItem(TUTORIAL_PROGRESS_KEY);
+      window.dispatchEvent(new StorageEvent("storage", { key: TUTORIAL_PROGRESS_KEY, newValue }));
+    });
+
+    window.localStorage.clear();
+    act(() => {
+      markLessonComplete(three);
+    });
+    expect(stored()).toEqual({ v: 1, completed: [three] });
   });
 });
 

@@ -1,12 +1,14 @@
-//! SPEC §8.16 VG #196 Certified Throwcon (R5865100, R5236000, R5359004, R7772005, R384).
-//! Brittle 3 is catalog data. Cry: a #116 Contraption into each backrow zone beside it that is open, each
+//! SPEC §8.16 VG #196 Certified Throwcon (R5865100, R5236000, R5359004, R7772005, R384, R8975000, R767000).
+//! Brittle 3 is catalog data. Cry: a #116 Contraption into each backrow zone beside it that is open (outside
+//! both its lanes when GIGA, and in the backrow wherever a fused Throwcon stands, R8975000), each
 //! granted Durability 1 more (granted Durability sums, R5359004), Radiant on the Radiant face. Aura (engine
 //! I's `replacesPlays`, E32): each Unit or Field Spell its controller plays is replaced as it is played by a
 //! #114 Scout Trap with Stack and Flexible (Radiant: a Radiant one). The Radiant face adds "Activate: Tribute
 //! this", the cost Tributing it past Indestructible (R384).
 
+use jackioh_engine::giga::adjacent_slots;
 use jackioh_engine::prelude::*;
-use jackioh_engine::zones::{is_open, row_size};
+use jackioh_engine::zones::is_open;
 
 pub const ID: &str = "vainglorious-196";
 pub const CONTRAPTION: &str = "vainglorious-116";
@@ -15,27 +17,21 @@ pub const SCOUT_TRAP: &str = "vainglorious-114";
 /// The Durability each Contraption is granted.
 const EXTRA_DURABILITY: i32 = 1;
 
-fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    let Some(at) = ctx.live_self().and_then(|me| slot_of(ctx.state, me)) else {
-        return vec![];
-    };
-    [at.lane - 1, at.lane + 1]
+type Beside = fn(&GameState, &CardInstance) -> Vec<ZoneSlot>;
+
+fn cry(ctx: &mut EffectContext<'_>, radiant: bool, beside: Beside) -> Vec<Effect> {
+    let zones = ctx.live_self().map_or_else(Vec::new, |me| beside(ctx.state, me));
+    zones
         .into_iter()
-        .filter(|lane| (1..=row_size(Row::Backrow)).contains(lane))
-        .filter(|lane| {
-            is_open(
-                ctx.state,
-                ZoneSlot {
-                    player: at.player,
-                    row: Row::Backrow,
-                    lane: *lane,
-                },
-            )
+        .map(|zone| ZoneSlot {
+            row: Row::Backrow,
+            ..zone
         })
-        .map(|lane| {
+        .filter(|zone| is_open(ctx.state, *zone))
+        .map(|zone| {
             summon(json_as(json!({
                 "defId": CONTRAPTION,
-                "lane": lane,
+                "lane": zone.lane,
                 "radiant": radiant,
                 "keywords": [{ "kind": "Durability", "n": EXTRA_DURABILITY }],
             })))
@@ -60,7 +56,7 @@ fn tribute() -> ActivationDecl {
     }
 }
 
-fn throwcon(radiant: bool) -> Script {
+fn throwcon(radiant: bool, beside: Beside) -> Script {
     let mut replacement = json!({
         "defId": SCOUT_TRAP,
         "types": ["Unit", "Field Spell"],
@@ -71,17 +67,22 @@ fn throwcon(radiant: bool) -> Script {
     }
     Script {
         static_flags: Some(json_as(json!({ "replacesPlays": replacement }))),
-        cry: Some(hook(move |ctx| cry(ctx, radiant))),
+        cry: Some(hook(move |ctx| cry(ctx, radiant, beside))),
         activations: if radiant { vec![tribute()] } else { vec![] },
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
+/// `history.rs` builds the script kept for replays from before #8975 over its own reader (R767000).
+pub(crate) fn throwcons(beside: Beside) -> CardScripts {
     CardScripts {
-        base: throwcon(false),
-        radiant: throwcon(true),
+        base: throwcon(false, beside),
+        radiant: throwcon(true, beside),
     }
+}
+
+pub fn script() -> CardScripts {
+    throwcons(adjacent_slots)
 }
 
 #[cfg(test)]
@@ -138,6 +139,35 @@ mod tests {
             s.backrow(P1, 2).map(|card| card.def_id),
             Some(CONTRAPTION.to_string())
         );
+    }
+
+    /// Made GIGA in hand and played into lanes 2 and 3; the lanes of the backrow holding a Contraption.
+    fn contraptions_of_a_giga_throwcon(radiant: bool) -> Vec<i32> {
+        let mut s = board(radiant);
+        let id = s.card(ID).id.clone();
+        crate::give_giga(&mut s, &id);
+        s.play(ID, json!({ "zone": 2 }));
+        assert_eq!(s.card(&id).giga, Some(true));
+        (1..=UNIT_ZONES)
+            .filter(|lane| {
+                s.backrow(P1, *lane).is_some_and(|card| card.def_id == CONTRAPTION && card.radiant == radiant)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r8975000_a_giga_throwcon_summons_a_contraption_on_both_sides() {
+        for radiant in [false, true] {
+            assert_eq!(contraptions_of_a_giga_throwcon(radiant), vec![1, 4], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r8975000_r767000_the_script_kept_from_before_it_summons_on_the_left_only() {
+        crate::register_all();
+        crate::under_kept(ID, crate::history::certified_throwcon_before_8975(), || {
+            assert_eq!(contraptions_of_a_giga_throwcon(false), vec![1]);
+        });
     }
 
     fn a_unit_it_plays_becomes_a_scout_trap(radiant: bool) {

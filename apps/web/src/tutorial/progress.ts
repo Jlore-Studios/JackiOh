@@ -38,6 +38,9 @@ const EMPTY: TutorialProgress = Object.freeze({
 
 let snapshot: TutorialProgress | null = null;
 
+/** Whether the last save reached storage: while it did not, memory holds what storage does not. */
+let lastPersistOk = true;
+
 const listeners = new Set<() => void>();
 let storageListening = false;
 
@@ -96,9 +99,9 @@ function loadStored(): TutorialProgress {
   return readStoredJson(TUTORIAL_PROGRESS_KEY, progressFrom, () => EMPTY);
 }
 
-function persist(progress: TutorialProgress): void {
+function persist(progress: TutorialProgress): boolean {
   // A storage failure must not interrupt the current lesson.
-  setStored(
+  return setStored(
     TUTORIAL_PROGRESS_KEY,
     JSON.stringify({
       v: TUTORIAL_PROGRESS_VERSION,
@@ -132,32 +135,45 @@ function notify(): void {
   for (const listener of [...listeners]) listener();
 }
 
+/**
+ * What storage holds now, joined with memory while the last save was refused. The kept object when
+ * that says nothing new, which `useSyncExternalStore` needs.
+ */
+function freshProgress(): TutorialProgress {
+  const stored = loadStored();
+  const fresh = lastPersistOk || snapshot === null ? stored : mergeTutorialProgress(snapshot, stored);
+  return snapshot !== null && sameProgress(snapshot, fresh) ? snapshot : fresh;
+}
+
 export function readTutorialProgress(): TutorialProgress {
-  if (snapshot === null) snapshot = loadStored();
+  // With nothing listening, no `storage` event tells of another tab's write.
+  if (snapshot === null || listeners.size === 0) snapshot = freshProgress();
   return snapshot;
 }
 
+/** `next` is built on `freshProgress()`: another tab's `storage` event may still be on its way. */
 function commit(next: TutorialProgress): TutorialProgress {
-  const current = readTutorialProgress();
-  const settled = sameProgress(current, next) ? current : next;
+  // Compared with what listeners last saw, so a write another tab already made still re-renders them.
+  const seen = snapshot;
+  const settled = seen !== null && sameProgress(seen, next) ? seen : next;
   snapshot = settled;
-  persist(settled);
-  if (settled !== current) notify();
+  lastPersistOk = persist(settled);
+  if (settled !== seen) notify();
   return settled;
 }
 
 export function markLessonComplete(id: string): TutorialProgress {
-  const current = readTutorialProgress();
+  const current = freshProgress();
   return commit(normalize([...current.completed, id], current.hiddenChoice, current.found, current.lost));
 }
 
 export function markLessonLost(id: string): TutorialProgress {
-  const current = readTutorialProgress();
+  const current = freshProgress();
   return commit(normalize(current.completed, current.hiddenChoice, current.found, [...current.lost, id]));
 }
 
 export function markFound(ids: readonly string[]): TutorialProgress {
-  const current = readTutorialProgress();
+  const current = freshProgress();
   return commit(normalize(current.completed, current.hiddenChoice, [...current.found, ...ids], current.lost));
 }
 
@@ -172,7 +188,7 @@ export function fieldGuideOf(progress: TutorialProgressLike, lessons: readonly T
 
 /** R321, R322: stamp new choices after the old one even if this device clock steps back. */
 export function setTutorialHidden(hidden: boolean, now: number = Date.now()): TutorialProgress {
-  const current = readTutorialProgress();
+  const current = freshProgress();
   const at = Math.max(Math.floor(now), (current.hiddenChoice?.at ?? -1) + 1);
   return commit(normalize(current.completed, Object.freeze({ hidden, at }), current.found, current.lost));
 }
@@ -215,7 +231,7 @@ export function accountLacks(account: TutorialProgressLike, device: TutorialProg
 }
 
 export function adoptTutorialProgress(other: TutorialProgressLike): TutorialProgress {
-  return commit(mergeTutorialProgress(readTutorialProgress(), other));
+  return commit(mergeTutorialProgress(freshProgress(), other));
 }
 
 function onStorage(event: StorageEvent): void {
@@ -224,7 +240,7 @@ function onStorage(event: StorageEvent): void {
   const written = typeof event.newValue === "string" ? parseTutorialProgress(event.newValue) : null;
   // R294: a won lesson stays won, so another tab's write joins this tab's; a cleared storage is read again.
   const next = written === null ? loadStored() : current === null ? written : mergeTutorialProgress(current, written);
-  if (written !== null && !sameProgress(next, written)) persist(next);
+  lastPersistOk = written === null || sameProgress(next, written) || persist(next);
   if (current !== null && sameProgress(current, next)) return;
   snapshot = next;
   notify();
@@ -234,6 +250,8 @@ export function subscribeTutorialProgress(listener: () => void): () => void {
   const subscription = (): void => {
     listener();
   };
+  // Read before this listener counts: a write between the first render and now sent it no event.
+  readTutorialProgress();
   listeners.add(subscription);
   if (!storageListening) {
     window.addEventListener("storage", onStorage);
@@ -265,4 +283,5 @@ export function nextLessonToPlay(progress: TutorialProgress): TutorialLesson | u
 
 export function __resetTutorialProgressForTests(): void {
   snapshot = null;
+  lastPersistOk = true;
 }

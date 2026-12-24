@@ -74,6 +74,7 @@ import {
   PACK_BURSTS,
   PACK_CHARGE_SETTLE_MS,
   PACK_CHARGE_TICK_MS,
+  PACK_HAUL_STAGGER_FACES,
   PACK_HAUL_STAGGER_MS,
   PACK_HOLD_LEGENDARY_MS,
   PACK_HOLD_MS,
@@ -393,6 +394,7 @@ describe("#1308 the pack model", () => {
 
   it("R5570000 the haul's stagger is one named constant", () => {
     expect(PACK_HAUL_STAGGER_MS).toBe(60);
+    expect(PACK_HAUL_STAGGER_FACES).toBe(15);
   });
 
   it("R5570000 the tally counts rarities and grant kinds", () => {
@@ -783,6 +785,40 @@ describe("#1308 the pack-opening scene", () => {
       Reflect.deleteProperty(navigator, "vibrate");
       resetSharedHapticsForTests();
     }
+  });
+
+  /** The scene on the haul of `packs` openings of the fixture, with each face's `--haul-index` in order. */
+  function haulOf(packs: number): { haul: HTMLElement; delays: number[] } {
+    const batch = Array.from({ length: packs }, () => openedPack());
+    render(<PackScene {...props({ opened: batch[0]!, batch })} />);
+    fireEvent.click(screen.getByTestId(T.skipHaul));
+    const haul = screen.getByTestId(T.haul);
+    const delays = Array.from(haul.querySelectorAll<HTMLElement>(".pack-haul__face"), (face) =>
+      Number(face.style.getPropertyValue("--haul-index")),
+    );
+    return { haul, delays };
+  }
+
+  const oneAtATime = Array.from({ length: PACK_HAUL_STAGGER_FACES }, (_, index) => index);
+
+  it("R5570000 a haul of 100 packs deals in within the ceiling", () => {
+    const { delays } = haulOf(100);
+    expect(delays).toHaveLength(100 * PACK_SLOTS);
+    expect(Math.max(...delays)).toBe(PACK_HAUL_STAGGER_FACES - 1);
+    expect(delays.slice(0, PACK_HAUL_STAGGER_FACES)).toEqual(oneAtATime);
+  });
+
+  it("R5570000 a haul of three packs deals in one face at a time", () => {
+    expect(haulOf(3).delays).toEqual(oneAtATime);
+  });
+
+  it("R5570000 the tally and the best pull's line come before the first face", () => {
+    const { haul } = haulOf(2);
+    const [tally, line, first] = Array.from(haul.children);
+    expect(tally).toBe(screen.getByTestId(T.haulTally));
+    expect(tally?.textContent).toBe("Common 4 · Rare 2 · Epic 2 · Legendary 0 · Mythic 2 · New cards: 6 · New cosmetics: 2");
+    expect(line?.textContent).toBe("New card");
+    expect(first).toBe(screen.getByTestId(T.haulSlot(0)));
   });
 
   function flipSlot(opened: OpenedPackResponse, index: number): void {

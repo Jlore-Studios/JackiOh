@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #29 Serpent Mask (R5865100, R5865803, R2476000, R8686001).
+//! SPEC §8.16 VG #29 Serpent Mask (R5865100, R5865803, R2476000, R8686001, R8972000).
 //! A Field Spell. Its controller's Units have Lifesteal; it counts what that heals their hero. At 20 (Radiant
 //! 10), the declared `heal` (R386), it is Tributed and a random non-Radiant card in its controller's hand is
 //! made Radiant (R60).
@@ -13,9 +13,8 @@ const CARDS: i32 = 1;
 
 fn lifesteal_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
-        let controller = args.self_.controller;
         vec![AuraEntry {
-            applies: Box::new(move |unit: &CardInstance| unit.controller == controller),
+            applies: your_units(&args),
             mod_: StatMod {
                 keywords: Some(vec![Keyword::Lifesteal]),
                 ..StatMod::default()
@@ -179,5 +178,23 @@ mod tests {
             s.attack(&striker, &wall);
             assert_eq!(healed(&s), vec![6]);
         }
+    }
+
+    #[test]
+    fn r8972000_a_fireball_heals_nothing_by_serpent_mask() {
+        const FIREBALL: &str = "vainglorious-204";
+        let mut s = crate::scenario(json!({
+            "p1": {
+                "hand": [FIREBALL, FILLER],
+                "health": 10,
+                "mana": 10,
+                "backrow": [{ "def": ID, "faceUp": true }],
+                "library": filler(4),
+            },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        let before = s.state().players[P2].hero.health;
+        s.play(FIREBALL, pick::targets(pick::hero(P2)));
+        s.expect_health(P2, before - 6).expect_health(P1, 10);
     }
 }

@@ -2182,6 +2182,203 @@ mod r4707000_rolled_outcomes {
     }
 }
 
+/// R8850000 to R8850002: a play's crits, the rolls of a card an effect summoned, and the rolls no play keeps.
+mod r8850000_whose_rolls {
+    use super::*;
+    use jackioh_engine::config::ROLL_EXPECTED_SCALE;
+
+    const P1: PlayerId = PlayerId::P1;
+    const P2: PlayerId = PlayerId::P2;
+    const FILLER: &str = "core-005"; // Stockpile: the rest of a hand or library.
+    const ALEX: &str = "vainglorious-068"; // Angry Alex: Rush, Crit 50 (Radiant: Crit 100).
+    const LEAGUE: &str = "classicplus-019"; // League of Losers: summons Mid Loser, triggers its Cry's coin.
+    const MID_LOSER: &str = "classicplus-019-3";
+    const ECHO: &str = "classic-057"; // Echo: the last Spell's text.
+    const PLAGUE: &str = "classic-070"; // Book of Plague: Choose one.
+    const GARY: &str = "core-004"; // Gary the Gambler: Cry, flip 6 coins.
+
+    fn step(reader: &mut SummaryReader, s: &mut Scenario, verb: impl FnOnce(&mut Scenario)) {
+        let before = s.state().clone();
+        let from = s.events().len();
+        verb(s);
+        reader.step(&before, s.last_action(), &s.events()[from..], s.state());
+    }
+
+    fn holding(hand: Value) -> (Scenario, SummaryReader) {
+        register_all();
+        let s = scenario(json!({
+            "p1": { "mana": 10, "hand": hand, "library": [FILLER, FILLER, FILLER, FILLER] },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },
+        }));
+        let reader = SummaryReader::new(s.state());
+        (s, reader)
+    }
+
+    /// Both seats end a turn: a Unit with Rush reaches the hero from the next one.
+    fn round(reader: &mut SummaryReader, s: &mut Scenario) {
+        for _ in 0..2 {
+            step(reader, s, |s| {
+                s.end_turn();
+            });
+        }
+    }
+
+    fn rolled(variants: impl IntoIterator<Item = Option<PlayVariant>>) -> Vec<RolledOutcome> {
+        variants.into_iter().flatten().flat_map(|variant| variant.rolled).collect()
+    }
+
+    fn played_rolls(reader: &SummaryReader, player: PlayerId) -> Vec<RolledOutcome> {
+        rolled(reader.seat(player, Vec::new()).played_variants.unwrap_or_default())
+    }
+
+    #[test]
+    fn r8850000_a_unit_s_crit_rolls_join_its_play_at_their_odds() {
+        let (mut s, mut reader) = holding(json!([ALEX, FILLER]));
+        step(&mut reader, &mut s, |s| {
+            s.play(ALEX, json!({ "zone": 1 }));
+        });
+        assert_eq!(played_rolls(&reader, P1), []);
+        round(&mut reader, &mut s);
+        step(&mut reader, &mut s, |s| {
+            s.attack(ALEX, "hero");
+        });
+        let crit = s
+            .events()
+            .iter()
+            .find_map(|event| match event {
+                GameEvent::CritRolled { crit, odds, .. } => Some((*crit, *odds)),
+                _ => None,
+            })
+            .expect("a crit roll");
+        assert_eq!(crit.1, Some(500_000), "Crit 50 is one in two");
+        let roll =
+            |rolls, crits, expected| RolledOutcome::Crit { card: ALEX.to_string(), rolls, crits, expected };
+        assert_eq!(played_rolls(&reader, P1), [roll(1, i32::from(crit.0), ROLL_EXPECTED_SCALE / 2)]);
+        for seat in [P1, P2] {
+            let events = serde_json::to_string(&s.view(seat).events).expect("a view serializes");
+            assert!(events.contains("critRolled") && !events.contains("\"odds\""), "{events}");
+        }
+        // Its next hit joins the same entry; a miss made it sure (R5865001).
+        round(&mut reader, &mut s);
+        step(&mut reader, &mut s, |s| {
+            s.attack(ALEX, "hero");
+        });
+        let [RolledOutcome::Crit { rolls, crits, expected, .. }] = &played_rolls(&reader, P1)[..] else {
+            panic!("one entry: {:?}", played_rolls(&reader, P1));
+        };
+        let second = if crit.0 { ROLL_EXPECTED_SCALE / 2 } else { ROLL_EXPECTED_SCALE };
+        assert_eq!((*rolls, *expected), (2, ROLL_EXPECTED_SCALE / 2 + second));
+        assert!(crit.0 || *crits == 1);
+    }
+
+    #[test]
+    fn r8850000_a_crit_x_that_cannot_miss_is_no_outcome() {
+        let (mut s, mut reader) = holding(json!([{ "def": ALEX, "radiant": true }, FILLER]));
+        step(&mut reader, &mut s, |s| {
+            s.play(ALEX, json!({ "zone": 1 }));
+        });
+        round(&mut reader, &mut s);
+        step(&mut reader, &mut s, |s| {
+            s.attack(ALEX, "hero");
+        });
+        assert_eq!(s.count("critRolled"), 1);
+        assert_eq!(played_rolls(&reader, P1), []);
+    }
+
+    #[test]
+    fn r8850001_a_card_an_effect_summons_keeps_what_it_rolled() {
+        let (mut s, mut reader) = holding(json!([LEAGUE, FILLER]));
+        step(&mut reader, &mut s, |s| {
+            s.play(LEAGUE, json!({}));
+        });
+        let used = reader.seat(P1, Vec::new()).created_used.expect("the Losers");
+        let mid = used.iter().find(|one| one.card == MID_LOSER).expect("Mid Loser");
+        let coins = rolled([mid.variant.clone()]);
+        assert!(
+            matches!(&coins[..], [RolledOutcome::Coin { card, coins: 1, .. }] if card == MID_LOSER),
+            "{coins:?}"
+        );
+        assert_eq!(played_rolls(&reader, P1), []);
+    }
+
+    #[test]
+    fn r8850001_echo_keeps_no_choice_or_roll_of_the_spell_it_copies() {
+        let (mut s, mut reader) = holding(json!([PLAGUE, ECHO, FILLER]));
+        let option = legal_actions(s.state(), P1)
+            .iter()
+            .map(|action| serde_json::to_value(action).expect("an action serializes"))
+            .find_map(|action| action["modes"].as_array().and_then(|modes| modes.first().cloned()))
+            .expect("Book of Plague's first option");
+        step(&mut reader, &mut s, |s| {
+            s.play(PLAGUE, json!({ "modes": [option] }));
+        });
+        step(&mut reader, &mut s, |s| {
+            s.play(ECHO, json!({ "modes": [option] }));
+        });
+        let seat = reader.seat(P1, Vec::new());
+        assert_eq!(seat.played, [PLAGUE, ECHO]);
+        let variants = seat.played_variants.expect("the Book's choice");
+        assert_eq!(variants[0].as_ref().map(|variant| variant.modes.len()), Some(1));
+        assert_eq!(variants[1], None);
+    }
+
+    #[test]
+    fn r8850001_a_roll_joins_only_its_own_seat_s_play_of_its_own_card() {
+        let (mut s, mut reader) = holding(json!([GARY, FILLER]));
+        step(&mut reader, &mut s, |s| {
+            s.play(GARY, json!({ "zone": 1 }));
+        });
+        let own = played_rolls(&reader, P1);
+        assert_eq!(own.len(), 1);
+        let gary = s.card(GARY).id.clone();
+        let roll = |player: PlayerId, def_id: &str| GameEvent::Rolled {
+            player,
+            instance_id: gary.clone(),
+            def_id: def_id.to_string(),
+            kind: RollKind::Coin,
+            sides: 2,
+            rolls: vec![RollResult { faces: vec![1], kept: 0 }],
+            face_down: None,
+            hit: None,
+            worst_kept: None,
+        };
+        let state = s.state().clone();
+        // The other seat's, as after a steal, and a card fused into it.
+        for event in [roll(P2, GARY), roll(P1, "t-9:core-004+core-095")] {
+            reader.step(&state, None, &[event], &state);
+        }
+        assert_eq!(played_rolls(&reader, P1), own);
+        reader.step(&state, None, &[roll(P1, GARY)], &state);
+        assert_eq!(played_rolls(&reader, P1).len(), 2);
+    }
+
+    #[test]
+    fn r8850002_a_roll_that_kept_its_worst_is_recorded_below_zero() {
+        let (mut s, mut reader) = holding(json!([GARY, FILLER]));
+        step(&mut reader, &mut s, |s| {
+            s.play(GARY, json!({ "zone": 1 }));
+        });
+        let event = GameEvent::Rolled {
+            player: P1,
+            instance_id: s.card(GARY).id.clone(),
+            def_id: GARY.to_string(),
+            kind: RollKind::Coin,
+            sides: 2,
+            rolls: vec![RollResult { faces: vec![1, 0], kept: 1 }],
+            face_down: None,
+            hit: None,
+            worst_kept: Some(true),
+        };
+        let state = s.state().clone();
+        reader.step(&state, None, &[event], &state);
+        assert!(
+            matches!(played_rolls(&reader, P1).last(), Some(RolledOutcome::Coin { lucky: -1, .. })),
+            "{:?}",
+            played_rolls(&reader, P1)
+        );
+    }
+}
+
 // R5696000: a card a granted ability makes is credited to the card that granted it, on the grant's face, never
 // to the Unit wearing it; the wearer's own Death keeps its own credit.
 mod r5696000_granted_makers {

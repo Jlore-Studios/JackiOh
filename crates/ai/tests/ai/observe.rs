@@ -129,7 +129,6 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
             let shown = effective_cost(&out, &card, Default::default());
             let original = card.def_id.clone();
             let seen = view_without_events(&out, seat);
-            let mut unseen: Vec<String> = Vec::new();
             let mut candidates = if traps.contains(&original) {
                 traps.clone()
             } else {
@@ -138,11 +137,13 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
             if !candidates.contains(&original) {
                 candidates.push(original.clone());
             }
-            for id in &candidates {
+            // The first of a random order the seat cannot tell apart is a uniform pick of those it cannot,
+            // without a view for every candidate.
+            let picked = rng.shuffle(&candidates).into_iter().find(|id| {
                 let mut probe = card.clone();
                 probe.def_id = id.clone();
                 if effective_cost(&out, &probe, Default::default()) != shown {
-                    continue;
+                    return false;
                 }
                 if let Some(slot) = out.players[player].backrow[lane].as_mut() {
                     slot.def_id = id.clone();
@@ -151,11 +152,9 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
                 if let Some(slot) = out.players[player].backrow[lane].as_mut() {
                     slot.def_id = original.clone();
                 }
-                if same {
-                    unseen.push(id.clone());
-                }
-            }
-            let picked = rng.pick(&unseen).cloned().unwrap_or_default();
+                same
+            });
+            let picked = picked.unwrap_or_default();
             if player == opp
                 && card.owner == opp
                 && !picked.is_empty()

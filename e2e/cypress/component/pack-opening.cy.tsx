@@ -84,6 +84,33 @@ function onScreen(rect: DOMRect, win: Window): boolean {
   return rect.left >= -EDGE_EPSILON && rect.top >= -EDGE_EPSILON && rect.right <= win.innerWidth + EDGE_EPSILON && rect.bottom <= win.innerHeight + EDGE_EPSILON;
 }
 
+/** The scene on the haul of three openings of the fixture, reached by Skip to haul. */
+function mountHaul(): void {
+  const batch = [openedPack(), openedPack(), openedPack()];
+  cy.mount(
+    <PackScene
+      pack="Core"
+      opened={batch[0]!}
+      busy={false}
+      error={null}
+      left={1}
+      batch={batch}
+      onTear={() => undefined}
+      onNext={() => undefined}
+      onClose={() => undefined}
+    />,
+  );
+  cy.get(ts(packTestid.skipHaul)).click({ scrollBehavior: false });
+  cy.get(".pack-haul__face").should("have.length", 3 * PACK_SLOTS);
+}
+
+/** The boxes of an element's text: a full-row paragraph's own box is wider than what it says. */
+function textRects(element: Element): DOMRect[] {
+  const range = element.ownerDocument.createRange();
+  range.selectNodeContents(element);
+  return Array.from(range.getClientRects());
+}
+
 /** #1999: neither the scene nor the page scrolls sideways. */
 function expectNoSidewaysScroll(): void {
   cy.get(ts(packTestid.scene)).should(($scene) => {
@@ -319,6 +346,47 @@ describe("#1308 the pack-opening scene", () => {
     cy.get(ts(packTestid.haulSlot(0))).should("have.attr", "data-rarity", "Mythic");
     cy.get(ts(packTestid.haulSlot(0))).should("have.attr", "data-best-pull", "true");
     cy.get(ts(packTestid.haulTally)).should("exist");
+  });
+
+  for (const { width, height } of VIEWPORTS) {
+    it(`R5570000 the haul's tally sits under the title, clear of the HUD and the ✕, at ${String(width)}x${String(height)}`, () => {
+      cy.viewport(width, height);
+      mountHaul();
+      cy.get(ts(packTestid.haul)).should(($haul) => {
+        const doc = $haul[0]!.ownerDocument;
+        const tally = doc.querySelector(ts(packTestid.haulTally))!;
+        const line = doc.querySelector(".pack-haul > .pack-slot__outcome")!;
+        const title = doc.querySelector(".pack-scene__title")!.getBoundingClientRect();
+        const face = doc.querySelector(ts(packTestid.haulSlot(0)))!.getBoundingClientRect();
+        expect(tally.getBoundingClientRect().top, "the tally starts under the title").to.be.at.least(title.bottom - EDGE_EPSILON);
+        const covers = [ts(packTestid.bars), ts(packTestid.close)].map((selector) => ({
+          selector,
+          rect: doc.querySelector(selector)!.getBoundingClientRect(),
+        }));
+        for (const said of [tally, line]) {
+          for (const { selector, rect } of covers) {
+            for (const words of textRects(said)) {
+              expect(edgeOverlaps(rect, words), `${selector} covers "${said.textContent ?? ""}"`).to.equal(false);
+            }
+          }
+        }
+        expect(line.getBoundingClientRect().bottom, "the line ends above the faces").to.be.at.most(face.top + EDGE_EPSILON);
+      });
+      expectNoSidewaysScroll();
+    });
+  }
+
+  it("R5570000 under Reduce motion the haul shows every face with no animation", () => {
+    writeSettings({ reduceMotion: true });
+    mountHaul();
+    cy.get(".pack-haul__face").should(($faces) => {
+      const win = $faces[0]!.ownerDocument.defaultView!;
+      for (const [index, face] of $faces.toArray().entries()) {
+        const style = win.getComputedStyle(face);
+        expect(style.animationName, `face ${String(index)}'s animation`).to.equal("none");
+        expect(style.opacity, `face ${String(index)}'s opacity`).to.equal("1");
+      }
+    });
   });
 
   it("R5568000 dragging the top strip past commit opens the pack", () => {

@@ -54,7 +54,7 @@ use self::patches_io::{
 use self::versions::name_by_tier;
 use crate::card_lists;
 use crate::classify::{self, Tier};
-use jackioh_engine::wire::{SetName, set_ships};
+use jackioh_engine::wire::{HELD_SINGLE_PLAYER_SETS, SetName, set_ships};
 
 /// The repository root, from this crate's own manifest directory (`crates/tools`), resolved at compile time.
 pub(crate) fn repo_root() -> PathBuf {
@@ -2167,12 +2167,19 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
 }
 
 /// R5575000: the entries a carried version holds beside `snapshot`: every entry one of its cards' `refs`
-/// names that it lacks, and those their own `refs` name in turn, each at the build's definition. Read
-/// off the snapshot itself, so `check_carried` holds the build to it.
+/// names that it lacks, and those their own `refs` name in turn, and R8363004: every card of a held
+/// single-player set, each at the build's definition. Read off the snapshot itself, so `check_carried`
+/// holds the build to it.
 fn carried_beside(snapshot: &jackioh_engine::CardDefs) -> jackioh_engine::CardDefs {
     let mut todo: Vec<String> = snapshot
         .values()
         .flat_map(|def| def.refs.iter().flatten().cloned())
+        .chain(
+            jackioh_cards::CATALOG
+                .values()
+                .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+                .map(|def| def.id.clone()),
+        )
         .collect();
     let mut beside = jackioh_engine::CardDefs::new();
     while let Some(id) = todo.pop() {
@@ -7567,7 +7574,11 @@ mod tests {
         fn r5575000_a_card_carried_beside_its_snapshot_passes_only_when_its_cards_refs_name_it() {
             // FvH #178 makes a token of Infinite Assault, a single-player set no snapshot holds (R1420).
             let snapshot = pick(&["felinorsvshumans-178"]);
-            let beside = carried_beside(&snapshot);
+            let mut beside = carried_beside(&snapshot);
+            // R8363004: the Puzzle Box's cards are carried whatever the snapshot's cards name.
+            let held = beside.len();
+            beside.retain(|_, def| def.set != jackioh_engine::wire::SetName::PuzzleBox);
+            assert!(beside.len() < held, "the Puzzle Box is carried");
             assert_eq!(
                 beside.keys().collect::<Vec<_>>(),
                 ["infiniteassault-041-1"],

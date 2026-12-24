@@ -19,7 +19,8 @@
 //!
 //! R4707000: a play's variant keeps its public rolls (`chaosRolled` places, `rolled` coins, dice by checked
 //! face or by face up to `ROLL_SPLIT_MAX_SIDES`) whenever they come; a Recursion's Call to Chaos joins its
-//! chain's first play (R28).
+//! chain's first play (R28). R8850001: an effect's summon keeps its rolls too; a copied, fused or stolen
+//! card's join none.
 
 use indexmap::{IndexMap, IndexSet};
 
@@ -280,7 +281,11 @@ fn variant_mut(reading: &mut Reading, slot: Slot) -> Option<&mut Option<PlayVari
 
 /// R4672000: opens a play that listed entries; R4707000: its card's rolls join its last entry while it keeps
 /// its id.
-fn open(reading: &mut Reading, instance_id: &str, player: PlayerId, def_id: &str, slots: Vec<Slot>) {
+/// R8850001: a copier's (Classic #57 Echo) choices and rolls are another card's, so extend none.
+fn open(reading: &mut Reading, instance_id: &str, player: PlayerId, def_id: &str, mut slots: Vec<Slot>) {
+    if crate::subsystems::copies_text_by_id(def_id) {
+        slots.clear();
+    }
     match slots.last() {
         Some(slot) => {
             reading.rollers.insert(instance_id.to_string(), *slot);
@@ -324,18 +329,69 @@ fn chain_root(reading: &Reading, state: &GameState, def_id: &str, maker: Option<
     Some(reading.chains.get(parent).unwrap_or(parent).clone())
 }
 
-/// R4707000: a card's roll joins its play's entry or its chain's first play's; an unlisted card records none.
-fn credit_roll(reading: &mut Reading, instance_id: &str, roll: RolledOutcome) {
-    let roller = reading
-        .chains
-        .get(instance_id)
-        .map_or(instance_id, String::as_str);
+fn slot_card(reading: &Reading, slot: Slot) -> Option<(PlayerId, &str)> {
+    let (player, card) = match slot {
+        Slot::Played(player, at) => (player, reading.played[player].get(at)),
+        Slot::Cast(player, at) => (
+            player,
+            reading.cast_or_summoned[player].get(at).map(|cast| &cast.card),
+        ),
+        Slot::CreatedUsed(player, at) => (
+            player,
+            reading.created_used[player].get(at).map(|used| &used.card),
+        ),
+        Slot::CreatedPlayed(player, at) => (
+            player,
+            reading.created_played[player].get(at).map(|played| &played.card),
+        ),
+    };
+    card.map(|card| (player, card.as_str()))
+}
+
+/// R4707000: a card's roll joins its play's entry or its chain's first play's, if (R8850001) that entry is
+/// `player`'s and, outside a chain, the card's own.
+fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll: RolledOutcome) {
+    let chained = reading.chains.get(instance_id);
+    let roller = chained.map_or(instance_id, String::as_str);
     let Some(slot) = reading.rollers.get(roller).copied() else {
         return;
     };
-    if let Some(variant) = variant_mut(reading, slot) {
-        variant.get_or_insert_with(PlayVariant::default).rolled.push(roll);
+    let its_own = slot_card(reading, slot)
+        .is_some_and(|(seat, card)| seat == player && (chained.is_some() || card == roll.card()));
+    if !its_own {
+        return;
     }
+    let Some(variant) = variant_mut(reading, slot) else {
+        return;
+    };
+    let rolled = &mut variant.get_or_insert_with(PlayVariant::default).rolled;
+    // R8850000: a play's crit rolls are one entry.
+    if let RolledOutcome::Crit {
+        rolls,
+        crits,
+        expected,
+        ..
+    } = &roll
+        && let Some(RolledOutcome::Crit {
+            rolls: kept_rolls,
+            crits: kept_crits,
+            expected: kept_expected,
+            ..
+        }) = rolled
+            .iter_mut()
+            .find(|kept| matches!(kept, RolledOutcome::Crit { .. }))
+    {
+        *kept_rolls += rolls;
+        *kept_crits += crits;
+        *kept_expected += expected;
+        return;
+    }
+    rolled.push(roll);
+}
+
+/// R8850001: a card an effect summoned or set rolls for its entry.
+fn rolls_for(reading: &mut Reading, instance_id: &str, slot: Slot) {
+    reading.rollers.insert(instance_id.to_string(), slot);
 }
 
 /// R4707000: a `rolled` batch's outcome: coins' heads, dice by checked face, else by face up to
@@ -346,12 +402,15 @@ fn rolled_outcome(
     sides: i32,
     rolls: &[crate::wire::RollResult],
     hit: Option<crate::wire::RollHit>,
+    worst_kept: bool,
 ) -> Option<RolledOutcome> {
     let count = |n: usize| crate::capped_i32(n);
     // One Lucky per batch, 1 + X draws each (R1440).
-    let lucky = rolls
+    let extra = rolls
         .first()
         .map_or(0, |roll| count(roll.faces.len()).saturating_sub(1));
+    // R8850002: below 0 the worst is kept (R5236020).
+    let lucky = if worst_kept { -extra } else { extra };
     match kind {
         RollKind::Coin => Some(RolledOutcome::Coin {
             card: def_id.to_string(),
@@ -664,14 +723,20 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     });
                     let radiant = is_radiant(before, after, &ids);
                     let source = maker_of(before, after, &ids);
-                    use_created(reading, &ids, maker, def_id, radiant, source, None);
+                    if let Some((creator, at)) =
+                        use_created(reading, &ids, maker, def_id, radiant, source, None)
+                        && creator == *player
+                    {
+                        rolls_for(reading, instance_id, Slot::CreatedUsed(creator, at));
+                    }
                 } else if !ids.iter().any(|id| announced.contains(*id)) {
                     // R4279000: from its deck or hand by its own trigger (M #87) or another's effect (a
                     // Recruit); a play's step-4 summon is that play.
                     let id = former_id.as_deref().unwrap_or(instance_id.as_str());
                     if reading.decks[*player].contains(id) || reading.hands[*player].contains_key(id) {
                         let radiant = is_radiant(before, after, &ids);
-                        cast_or_summon(reading, *player, def_id, radiant, None);
+                        let at = cast_or_summon(reading, *player, def_id, radiant, None);
+                        rolls_for(reading, instance_id, Slot::Cast(*player, at));
                     }
                 }
             }
@@ -727,8 +792,10 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 let on_draw = *on_draw == Some(true);
                 announced.insert(instance_id.clone());
                 announced.insert(id.clone());
+                // R8850001: as in `open`.
+                let copier = crate::subsystems::copies_text_by_id(def_id);
                 // R4672000: its own prompts extend it.
-                let variant = play_variant(modes.as_deref(), *x, *embiggened);
+                let variant = play_variant(modes.as_deref(), *x, *embiggened).filter(|_| !copier);
                 let mut slots: Vec<Slot> = Vec::new();
                 if created {
                     // R2089000: any play or cast uses it; one no event named was made this step.
@@ -809,7 +876,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 effects,
                 indices: Some(picked),
                 table_size: Some(of),
-                ..
+                player,
             } => {
                 let roll = RolledOutcome::Effect {
                     card: def_id.clone(),
@@ -817,19 +884,37 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     labels: effects.clone(),
                     of: *of,
                 };
-                credit_roll(reading, instance_id, roll);
+                credit_roll(reading, *player, instance_id, roll);
+            }
+            GameEvent::CritRolled {
+                player,
+                instance_id,
+                def_id,
+                crit,
+                odds: Some(odds),
+            } => {
+                let roll = RolledOutcome::Crit {
+                    card: def_id.clone(),
+                    rolls: 1,
+                    crits: i32::from(*crit),
+                    expected: i64::from(*odds),
+                };
+                credit_roll(reading, *player, instance_id, roll);
             }
             GameEvent::Rolled {
+                player,
                 instance_id,
                 def_id,
                 kind,
                 sides,
                 rolls,
                 hit,
+                worst_kept,
                 ..
             } => {
-                if let Some(roll) = rolled_outcome(def_id, *kind, *sides, rolls, *hit) {
-                    credit_roll(reading, instance_id, roll);
+                let worst_kept = *worst_kept == Some(true);
+                if let Some(roll) = rolled_outcome(def_id, *kind, *sides, rolls, *hit, worst_kept) {
+                    credit_roll(reading, *player, instance_id, roll);
                 }
             }
             GameEvent::Transformed {
@@ -859,7 +944,13 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     let source = maker_of(before, after, &new);
                     if matches!(card.zone, Zone::Field { .. }) {
                         let radiant = card.radiant;
-                        use_created(reading, &new, maker, to_def_id, radiant, source, None);
+                        let controller = card.controller;
+                        if let Some((creator, at)) =
+                            use_created(reading, &new, maker, to_def_id, radiant, source, None)
+                            && creator == controller
+                        {
+                            rolls_for(reading, new_instance_id, Slot::CreatedUsed(creator, at));
+                        }
                     } else {
                         make(reading, new_instance_id, maker, to_def_id, source);
                     }
