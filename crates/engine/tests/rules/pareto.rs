@@ -6,12 +6,21 @@
 //! plays are judged, with a judge, of a card theirs to play. The verdict is stored on the play, follows a
 //! face-down Trap to its fresh id (R227), never reaches a view (§10.8), and the same play twice folds
 //! identically.
+//!
+//! R7774010, R8566011: a set Scout's reveals equal a full judging's, unjudged with no playable card unseen.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+
+use jackioh_engine::revealed_hand::{is_marked, remark};
+use jackioh_engine::subsystems::pareto::{scouted_ids, scouting};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::combat_judge::{cheap, combat_judge_game, dear, judge, snare};
-use crate::rules::fixtures::harness::{in_hand, put_at, slot};
+use crate::rules::fixtures::combat_judge::{cheap, combat_judge_game, dear, judge, scout, snare};
+use crate::rules::fixtures::harness::{
+    act, act_ok, back_slot, both, hand_ids, in_hand, put_at, set_library, sink_for, slot, unit_slot,
+};
 
 /// P2 to play at turn 4 with 10 mana and the judge watching from P1's backrow.
 fn watched(seed: &str) -> GameState {
@@ -182,4 +191,226 @@ fn r1125_replay_fold_matches_hash() {
         serde_json::to_value(&first.events).expect("serializes"),
         serde_json::to_value(&second.events).expect("serializes")
     );
+}
+
+/// `active` to play, a Scout set for P1, P2 at `mana` of 6, two attackers a side.
+fn scouted(seed: &str, active: PlayerId, mana: i32) -> GameState {
+    let mut state = combat_judge_game(seed, None);
+    state.turn = 4;
+    state.active = active;
+    state.phase = Phase::Main;
+    for player in [P1, P2] {
+        state.players[player].auto_end_turn = Some(false);
+        for lane in [1, 2] {
+            put_at(&mut state, &cheap.id, unit_slot(player, lane));
+        }
+    }
+    state.players[P2].mana.current = mana;
+    state.players[P2].mana.max = 6;
+    put_at(&mut state, &scout.id, back_slot(P1, 1));
+    assert!(scouting(&state, P1), "the Scout stands face-down");
+    state
+}
+
+fn from(player_id: PlayerId, body: ActionBody) -> ActionInput {
+    ActionInput { body, player_id }
+}
+
+fn one(state: &mut GameState, def_id: &str) -> String {
+    in_hand(state, def_id, P2, 1).remove(0).id
+}
+
+/// An attack on the enemy hero: no play, so nothing is judged up front.
+fn swing(state: &GameState, lane: i32) -> GameState {
+    let player = state.active;
+    let attacker = card_at(state, unit_slot(player, lane)).expect("an attacker");
+    let body = ActionBody::Attack {
+        attacker_id: attacker.id.clone(),
+        target_id: format!("hero-{}", opponent_of(player)),
+    };
+    act(state, from(player, body))
+}
+
+/// P2's marked hand cards, in hand order.
+fn marked(state: &GameState) -> Vec<String> {
+    let mut ids = hand_ids(state, P2);
+    ids.retain(|id| is_marked(state, P2, id));
+    ids
+}
+
+/// P2's playable hand cards, off turn as R8566011 has it.
+fn playable(state: &GameState) -> Vec<String> {
+    let mut theirs = state.clone();
+    if theirs.active != P2 {
+        theirs.active = P2;
+        theirs.players[P2].mana.current = theirs.players[P2].mana.max;
+    }
+    let mut ids = hand_ids(state, P2);
+    ids.retain(|id| !plays_in(&theirs, P2, id).is_empty());
+    ids
+}
+
+#[test]
+fn r7774010_r8566011_reveals_match_a_full_judging_after_every_action() {
+    let mut state = scouted("r7774010-parity", P2, 6);
+    for (player, defs) in [
+        (
+            P1,
+            [&cheap.id, &dear.id, &cheap.id, &snare.id, &cheap.id, &dear.id],
+        ),
+        (
+            P2,
+            [&dear.id, &cheap.id, &snare.id, &dear.id, &cheap.id, &cheap.id],
+        ),
+    ] {
+        set_library(&mut state, player, &defs);
+    }
+    for def_id in [&dear.id, &snare.id, &cheap.id, &dear.id] {
+        one(&mut state, def_id);
+    }
+    in_hand(&mut state, &cheap.id, P1, 2);
+
+    // Actions that left nothing to reveal, and ones that revealed, on P1's and P2's turns.
+    let mut nothing_left = [0, 0];
+    let mut newly_marked = [0, 0];
+    for _ in 0..8 {
+        let player = state.active;
+        for kind in [
+            ActionType::Attack,
+            ActionType::Play,
+            ActionType::SwitchPosition,
+            ActionType::EndTurn,
+        ] {
+            let Some(body) = jackioh_engine::reduce::legal_actions(&state, player)
+                .into_iter()
+                .find(|body| body.action_type() == kind)
+            else {
+                continue;
+            };
+            let before = marked(&state);
+            state = act_ok(&state, from(player, body)).state;
+            assert!(
+                state.pending.is_none() && state.result.is_none(),
+                "the game goes on"
+            );
+
+            let judged = scouted_ids(&state, P1);
+            let mut expected = hand_ids(&state, P2);
+            expected.retain(|id| before.contains(id) || judged.contains(id));
+            assert_eq!(marked(&state), expected, "turn {}, after {kind}", state.turn);
+
+            let seat = usize::from(state.active == P2);
+            let playable = playable(&state);
+            if !playable.is_empty() && playable.iter().all(|id| before.contains(id)) {
+                nothing_left[seat] += 1;
+            }
+            if expected.iter().any(|id| !before.contains(id)) {
+                newly_marked[seat] += 1;
+            }
+        }
+        assert_ne!(state.active, player, "the turn ended");
+    }
+    assert!(scouting(&state, P1), "the Scout stayed set");
+    assert!(nothing_left.iter().all(|&count| count > 0), "{nothing_left:?}");
+    assert!(newly_marked.iter().all(|&count| count > 0), "{newly_marked:?}");
+}
+
+#[test]
+fn r7774010_an_unseen_playable_card_is_judged_and_revealed_when_best() {
+    // The 1/1 for 1 outrates the 5/5 for 6.
+    for active in [P2, P1] {
+        let mut state = scouted("r7774010-unseen-best", active, 6);
+        let worse = one(&mut state, &dear.id);
+        let best = one(&mut state, &cheap.id);
+        remark(&mut state, P2, &worse);
+        assert_eq!(marked(&state), vec![worse.clone()]);
+        assert_eq!(marked(&swing(&state, 1)), vec![worse, best], "{active}'s turn");
+
+        // The unseen one worse: it stays hidden.
+        let mut state = scouted("r7774010-unseen-worse", active, 6);
+        one(&mut state, &dear.id);
+        let best = one(&mut state, &cheap.id);
+        remark(&mut state, P2, &best);
+        assert_eq!(marked(&swing(&state, 1)), vec![best], "{active}'s turn");
+    }
+}
+
+#[test]
+fn r8566011_an_unseen_card_is_judged_at_full_mana_on_the_scouts_turn() {
+    let mut state = scouted("r8566011-full-mana", P1, 0);
+    let big = one(&mut state, &dear.id);
+    let mut theirs = state.clone();
+    theirs.active = P2;
+    assert!(
+        marked(&swing(&theirs, 1)).is_empty(),
+        "spent out on their own turn"
+    );
+    assert_eq!(marked(&swing(&state, 1)), vec![big]);
+}
+
+#[test]
+fn r7774010_a_drawn_card_and_a_returned_card_are_revealed_again() {
+    let mut state = scouted("r7774010-again", P1, 6);
+    let held = one(&mut state, &dear.id);
+    remark(&mut state, P2, &held);
+    let drawn = set_library(&mut state, P2, &[&cheap.id, &dear.id]).remove(0).id;
+    let mut state = act(&state, from(P1, ActionBody::EndTurn));
+    assert_eq!(state.active, P2);
+    assert_eq!(
+        marked(&state),
+        vec![held.clone(), drawn.clone()],
+        "the draw is revealed"
+    );
+
+    let mut card = find_instance(&state, &drawn).cloned().expect("in hand");
+    jackioh_engine::zones::remove_from_any_zone(&mut state, &mut card);
+    assert_eq!(marked(&state), vec![held.clone()]);
+    jackioh_engine::draw::add_to_hand(&mut sink_for(&mut state), &mut card);
+    assert_eq!(hand_ids(&state, P2), vec![held.clone(), drawn.clone()]);
+    assert_eq!(marked(&state), vec![held.clone()], "back unseen");
+    assert_eq!(marked(&swing(&state, 1)), vec![held, drawn], "revealed again");
+}
+
+#[test]
+fn r7774010_a_hand_with_nothing_left_to_reveal_is_not_judged() {
+    for active in [P2, P1] {
+        let mut state = scouted("r7774010-unjudged", active, 6);
+        // `cheap` with a Cry that counts its trial plays.
+        let trials = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&trials);
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            cheap.id.clone(),
+            both(Script {
+                cry: Some(hook(move |ctx| {
+                    if ctx.sink.dry_running {
+                        counter.fetch_add(1, SeqCst);
+                    }
+                    Vec::new()
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let counted = one(&mut state, &cheap.id);
+        // `dear` is out of reach at full mana.
+        let mana = &mut state.players[P2].mana;
+        (mana.current, mana.max) = (3, 3);
+        one(&mut state, &dear.id);
+
+        let state = swing(&state, 1);
+        assert_eq!(marked(&state), vec![counted.clone()]);
+        assert!(
+            trials.swap(0, SeqCst) > 0,
+            "unseen, it is tried on {active}'s turn"
+        );
+
+        let state = swing(&state, 2);
+        assert_eq!(marked(&state), vec![counted]);
+        assert_eq!(
+            trials.load(SeqCst),
+            0,
+            "seen, nothing is tried on {active}'s turn"
+        );
+    }
 }
