@@ -38331,6 +38331,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9098": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64800,13 +64803,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:52Z",
-        "number": 4687,
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
@@ -66196,6 +66192,13 @@
         "at": "2026-12-24T11:16:43Z",
         "number": 9097,
         "title": "Patch: the Friends drawer closes when a link inside it takes you to another screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T11:16:53Z",
+        "number": 9098,
+        "title": "Patch: music comes back after a track fails to download, instead of staying silent",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
