@@ -35142,6 +35142,13 @@
     "9030": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:38:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line holds: two source files and two test files in crates/server, with no engine rules, AI, cross-crate design, migration or 40-file change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
