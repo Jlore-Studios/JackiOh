@@ -153,10 +153,11 @@ pub fn launched_starship_of(state: &GameState, player: PlayerId) -> Option<&Card
 
 // A piece dies (R1852000–R1852002)
 
-/// R2521000: the definition a dead piece's copy is of: a fusion's last ingredient, walked down (the Fuse's
-/// kept card, R1852001's host); else its own, so a piece by grant or lend (R1878001, R1878003) fuses as
-/// itself.
+/// R2521000: the definition a dead piece's copy is of: the card it still is (R9157000), or a card fused
+/// together's last ingredient (the one whose instance it kept, R1852001's host), walked down; else its own,
+/// so a piece by grant or lend (R1878001, R1878003) fuses as itself.
 fn base_piece_def(state: &GameState, def_id: &str) -> String {
+    let def_id = crate::catalog::identity_of(def_id);
     let kept = crate::catalog::find_def(Some(state), def_id)
         .and_then(|def| def.ingredients.as_ref())
         .and_then(|specs| specs.last());
@@ -365,9 +366,10 @@ pub fn fuse_fresh_piece_into(
     fuse_copy_into(sink, ship_id, &fresh, ship_made, true);
 }
 
-/// `base_piece_def`'s mirror: a fusion's first ingredient, else its own definition (R3539001: Terminus
-/// Starships pick by hull).
+/// `base_piece_def`'s mirror: the card a fusion still is (R9157000), or a card fused together's first
+/// ingredient, else its own definition (R3539001: Terminus Starships pick by hull).
 pub fn hull_def_of(state: &GameState, def_id: &str) -> String {
+    let def_id = crate::catalog::identity_of(def_id);
     let kept = crate::catalog::find_def(Some(state), def_id)
         .and_then(|def| def.ingredients.as_ref())
         .and_then(|specs| specs.first());
@@ -498,7 +500,7 @@ pub fn pay_launch(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str
     crate::slumber::awaken_card(sink, instance_id);
 }
 
-/// R1852004: a Starship's possible names: those of its tags if any, else the untagged ones.
+/// R1852004: a Starship's possible names: those of the tags it and its pieces hold if any, else the untagged ones.
 pub fn launch_names(tags: &[Tag]) -> Vec<&'static str> {
     let tagged: Vec<&'static str> = STARSHIP_NAMES
         .iter()
@@ -525,7 +527,12 @@ pub fn launch(sink: &mut EngineSink<'_>, instance_id: &str) {
     if card.starship.is_none() || card.zone.z() != ZoneName::Field {
         return;
     }
-    let tags = crate::query::tags_of(sink.state, &card);
+    // R9157000: a fused piece's tags are not the hull's, so the name reads the pieces too.
+    let mut tags = crate::query::tags_of(sink.state, &card);
+    for piece in card.starship.iter().flat_map(|memory| &memory.pieces) {
+        let def = crate::catalog::find_def(Some(&*sink.state), &piece.def_id);
+        tags.extend(def.iter().flat_map(|def| def.tags.iter().copied()));
+    }
     let names = launch_names(&tags);
     let name = sink
         .rng

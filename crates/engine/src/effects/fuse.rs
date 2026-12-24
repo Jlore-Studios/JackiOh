@@ -76,9 +76,10 @@ pub struct FuseCardsArgs {
     /// R469: every ingredient but the kept card goes in Radiant (Classic+ #74 Radiant, #43 Radiant).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant_ingredients: Option<bool>,
-    /// R470: the kept card keeps its cost ("its cost doesn't change").
+    /// R9157001: the kept `targetInstanceId` is fused together with the rest, so it becomes a Fused token in
+    /// its zone rather than staying itself (Classic+ #30, FvH #150, IA #85).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub keep_cost: Option<bool>,
+    pub together: Option<bool>,
     /// ME-FUSE-RANDOM (Meditative #47, MD-C20): fuse one uniform pick of this scope instead: an enemy field
     /// permanent (never Immutable) or an opponent's library card, which goes in as a phantom and ceases to
     /// exist unseen.
@@ -179,14 +180,9 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
         } else {
             (None, None)
         };
-        // R469, R470: Radiant ingredients, and whether the kept card keeps its cost.
+        // R469: Radiant ingredients.
         let radiant_ingredients: Option<Vec<String>> = if args.radiant_ingredients == Some(true) {
             Some(ingredients.iter().map(|card| card.id.clone()).collect())
-        } else {
-            None
-        };
-        let keep_cost = if args.keep_cost == Some(true) {
-            Some(true)
         } else {
             None
         };
@@ -202,7 +198,6 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
                     ingredients,
                     into: Some(into),
                     radiant_ingredients,
-                    keep_cost,
                     ..FuseArgs::default()
                 },
             );
@@ -219,7 +214,6 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
                     hand_price,
                     radiant,
                     radiant_ingredients,
-                    keep_cost,
                     ..FuseArgs::default()
                 },
             );
@@ -249,7 +243,7 @@ pub fn fuse_cards(args: FuseCardsArgs) -> Effect {
                     hand_price,
                     radiant,
                     radiant_ingredients: radiant_ingredients.clone(),
-                    keep_cost,
+                    together: args.together,
                     ..FuseArgs::default()
                 },
             );
@@ -427,8 +421,6 @@ pub struct FuseRandomIntoArgs {
     pub query: Option<CatalogQueryArgs>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub keep_cost: Option<bool>,
     /// R3558003: fuse this many picks at once, as one fusion (two Fruits in a Smoothie). Default 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<i32>,
@@ -522,11 +514,6 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
                     target,
                     into,
                     radiant_ingredients,
-                    keep_cost: if args.keep_cost == Some(false) {
-                        None
-                    } else {
-                        Some(true)
-                    },
                     ..FuseArgs::default()
                 },
             );
@@ -629,8 +616,6 @@ pub fn equip_picks(args: EquipPicksArgs) -> Effect {
                         },
                         query: Some(query),
                         radiant: args.radiant,
-                        // R77: the fused cost, as an Equip play's is.
-                        keep_cost: Some(false),
                         count: None,
                         unfused_only: None,
                         as_text: None,

@@ -1145,6 +1145,6 @@ mod tests {
         .expect("the fused card");
         s.state_mut().rng_cursor = rng.cursor();
         s.play(&fused.id, json!({ "zone": 1 }));
-        s.expect_in_zone(&fused, "graveyard");
+        s.expect_in_zone(&fused, "gone"); // a Fused token's end (R11, R9157001)
     }
 }

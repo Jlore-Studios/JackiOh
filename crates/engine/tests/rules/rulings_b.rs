@@ -2213,11 +2213,11 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(def.base.attack, Some(3));
         assert_eq!(def.base.health, Some(4));
         assert_eq!(def.radiant.attack, Some(6));
-        assert_eq!(def.cost, CardCost::Fixed(FUSE_COST_CAP)); // min(2 + 3, 4)
+        assert_eq!(def.cost, CardCost::Fixed(2)); // the kept card's own (R9157000)
         assert_eq!(def.type_, CardType::Unit);
         let mut tags: Vec<&str> = def.tags.iter().map(|tag| tag.as_str()).collect();
         tags.sort();
-        assert_eq!(tags, vec!["Felinor", "Human"]);
+        assert_eq!(tags, vec!["Human"], "the kept card's own (R9157000)");
         let mut kinds: Vec<&str> = def
             .base
             .keywords
@@ -2256,6 +2256,12 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(crafted.as_ref().map(|card| card.radiant), Some(false));
         assert_eq!(crafted.as_ref().and_then(|card| card.cost_override), Some(0));
         assert_eq!(crafted.as_ref().map_or(-1, |card| price_now(sink.state, card)), 0);
+        // Its definition is a Fused token's, capped (R9157001).
+        let crafted = crafted.map(|card| def_of(Some(&*sink.state), &card.def_id).clone());
+        assert_eq!(
+            crafted.map(|def| (def.cost, def.token)),
+            Some((CardCost::Fixed(FUSE_COST_CAP), true)) // min(2 + 3, 4)
+        );
     }
 
     #[test]

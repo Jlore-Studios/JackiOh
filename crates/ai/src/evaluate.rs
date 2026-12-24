@@ -38,8 +38,8 @@ use jackioh_engine::{
     converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or,
     effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
     first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
-    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
+    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, identity_of, in_hole,
+    is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
     is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
     lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
     modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
@@ -180,7 +180,7 @@ pub(crate) fn plague_bomb_on_field(state: &GameState) -> bool {
             .backrow
             .iter()
             .flatten()
-            .any(|card| AI_PLAGUE_BOMBS.contains(&card.def_id.as_str()))
+            .any(|card| AI_PLAGUE_BOMBS.contains(&identity_of(&card.def_id)))
     })
 }
 
@@ -200,7 +200,7 @@ pub fn plague_doomed(state: &GameState, card: &CardInstance) -> bool {
             .into_iter()
             .any(|holder| {
                 matches!(holder.zone, TriggerZone::Backrow | TriggerZone::Field)
-                    && AI_PLAGUE_BOMBS.contains(&holder.card.def_id.as_str())
+                    && AI_PLAGUE_BOMBS.contains(&identity_of(&holder.card.def_id))
             })
     };
     bomb_holds(HookName::StartOfTurn, card.controller)
@@ -463,7 +463,7 @@ impl HullKeyed for TurnHookPrice {
 
 /// R7981005: whether `def_id` is a card whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`).
 fn is_lane_hook(def_id: &str) -> bool {
-    AI_LANE_HOOKS.contains(&def_id)
+    AI_LANE_HOOKS.contains(&identity_of(def_id))
 }
 
 /// R7981005: the backrow lane `card` stands in when it is a lane-reading hook card (`AI_LANE_HOOKS`) in a
@@ -1904,7 +1904,7 @@ fn chain_worth(
     w: &EvalWeights,
     turns: impl FnOnce() -> i32,
 ) -> f64 {
-    let held = |def_id: &str| side.hand.iter().any(|card| card.def_id == def_id);
+    let held = |def_id: &str| side.hand.iter().any(|card| identity_of(&card.def_id) == def_id);
     let Some(first) = def_ids.iter().position(|def_id| held(def_id)) else {
         return 0.0;
     };
@@ -3556,7 +3556,9 @@ fn death_probe(
 
 /// R5678001: whether `card` is a `launch_death_def_ids` piece with a "When launched" (R1852003).
 fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
-    AI_SEARCH.launch_death_def_ids.contains(&card.def_id.as_str())
+    AI_SEARCH
+        .launch_death_def_ids
+        .contains(&identity_of(&card.def_id))
         && script_of(state, card)
             .triggers
             .iter()

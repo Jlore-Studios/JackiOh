@@ -87,7 +87,9 @@ fn digest_shaped(id: &str) -> bool {
     id.strip_prefix("t-")
         .and_then(|rest| rest.split_once(":#"))
         .is_some_and(|(count, digest)| {
-            !count.is_empty() && count.bytes().all(|byte| byte.is_ascii_digit()) && hex16(digest)
+            !count.is_empty()
+                && count.bytes().all(|byte| byte.is_ascii_digit())
+                && hex16(digest.split_once('!').map_or(digest, |(hex, _)| hex))
         })
 }
 
@@ -119,7 +121,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         );
         assert_eq!(
             first.def_id,
-            format!("t-1:{}+{}", slime.id.clone(), slime.id.clone())
+            format!("t-1:{}+{}!", slime.id.clone(), slime.id.clone())
         );
 
         let mut fusions: u32 = 1;
@@ -143,15 +145,18 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         let spelled: Vec<String> = must(def.ingredients.clone(), "the ingredient list")
             .iter()
             .map(|entry| {
+                let kept = if entry.kept == Some(true) { "!" } else { "" };
                 if fused_head(&entry.def_id) {
-                    format!("({})", entry.def_id)
+                    format!("({}){kept}", entry.def_id)
                 } else {
-                    entry.def_id.clone()
+                    format!("{}{kept}", entry.def_id)
                 }
             })
             .collect();
         assert!(spelled.join("+").len() > FUSED_ID_CAP);
-        assert_eq!(id, format!("t-{fusions}:#{}", fused_digest(&spelled.join("+"))));
+        // R9157000: a digest names the card it still is.
+        let digest = fused_digest(&spelled.join("+"));
+        assert_eq!(id, format!("t-{fusions}:#{digest}!{}", slime.id));
 
         // Each Slime text multiplies (R471), self-fused `fusions` times.
         assert_eq!(
@@ -170,7 +175,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         let now = live(&state, &kept.id);
         assert_eq!(
             now.def_id,
-            format!("t-{}:{}+({id})", fusions + 1, slime.id.clone())
+            format!("t-{}:{}+({id})!", fusions + 1, slime.id.clone())
         );
         assert_eq!(
             fused_id_parts(Some(&state), &now.def_id),
@@ -261,7 +266,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         let def = def_of(Some(&state), &result.def_id).clone();
         assert_eq!(
             json_of(&def.ingredients),
-            json!([{ "defId": fuse_b.id }, { "defId": fuse_a.id }])
+            json!([{ "defId": fuse_b.id }, { "defId": fuse_a.id, "kept": true }])
         );
         assert_eq!(def.loc, Some(17));
 
@@ -307,11 +312,11 @@ mod r469_an_ingredient_fused_on_its_radiant_face_goes_into_both_fused_forms {
         );
         assert_eq!(
             result.def_id,
-            format!("t-1:{}*+{}", fuse_a.id.clone(), body.id.clone())
+            format!("t-1:{}*+{}!", fuse_a.id.clone(), body.id.clone())
         );
         assert_eq!(
             json_of(fused_id_specs(Some(&state), &result.def_id)),
-            json!([{ "defId": fuse_a.id, "radiant": true }, { "defId": body.id }])
+            json!([{ "defId": fuse_a.id, "radiant": true }, { "defId": body.id, "kept": true }])
         );
         assert_eq!(
             fused_id_parts(Some(&state), &result.def_id),
@@ -380,7 +385,7 @@ mod r469_an_ingredient_fused_on_its_radiant_face_goes_into_both_fused_forms {
         assert!(def.base.text.contains("fuse-a radiant"));
         assert_eq!(
             trap_now.def_id,
-            format!("t-1:{}*+{}", fuse_a.id.clone(), field_trap.id.clone())
+            format!("t-1:{}*+{}!", fuse_a.id.clone(), field_trap.id.clone())
         );
     }
 }
@@ -418,8 +423,9 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
                 .any(|id| id == parts[0])
         );
         assert_eq!(json_of(def.type_), json!("Unit"));
-        // Printed 1, now its costOverride; its costMod stays.
-        assert_eq!(kept.cost_override, Some(1));
+        // Printed 1, still its definition's (R9157000); its costMod stays.
+        assert_eq!(json_of(def.cost), json!(1));
+        assert_eq!(kept.cost_override, None);
         assert_eq!(kept.cost_mod, 1);
         assert_eq!(
             effective_cost(&run1.state, &kept, Default::default()),
@@ -474,7 +480,7 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         let kept = must(find_instance(&run1.state, &card.id).cloned(), "the hand card");
         let specs = json_of(fused_id_specs(Some(&run1.state), &kept.def_id));
         assert_eq!(specs[0]["radiant"], json!(true));
-        assert_eq!(specs[1], json!({ "defId": body.id }));
+        assert_eq!(specs[1], json!({ "defId": body.id, "kept": true }));
     }
 
     #[test]
@@ -492,21 +498,21 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         fuse_in(
             &mut state,
             &mut sink,
-            json!({ "ingredients": [ingredient], "into": into, "keepCost": true }),
+            json!({ "ingredients": [ingredient], "into": into }),
         );
         let ingredient = phantom(&mut state, &fuse_a.id);
         let into = live(&state, &big.id);
         fuse_in(
             &mut state,
             &mut sink,
-            json!({ "ingredients": [ingredient], "into": into, "keepCost": true }),
+            json!({ "ingredients": [ingredient], "into": into }),
         );
         let ingredient = phantom(&mut state, &fuse_b.id);
         let into = live(&state, &crafted.id);
         fuse_in(
             &mut state,
             &mut sink,
-            json!({ "ingredients": [ingredient], "into": into, "keepCost": true }),
+            json!({ "ingredients": [ingredient], "into": into }),
         );
 
         let x = live(&state, &x.id);
@@ -521,18 +527,6 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
         assert!(big.cost_override.is_none());
         assert_eq!(crafted.cost_override, Some(0));
         assert_eq!(effective_cost(&state, &crafted, Default::default()), 0);
-
-        // Without keepCost, R77's fused cost.
-        let plain = hand_card(&mut state, &fuse_a.id, P1);
-        let ingredient = phantom(&mut state, &fuse_b.id);
-        fuse_in(
-            &mut state,
-            &mut sink,
-            json!({ "ingredients": [ingredient], "into": plain }),
-        );
-        let plain = live(&state, &plain.id);
-        assert!(plain.cost_override.is_none());
-        assert_eq!(effective_cost(&state, &plain, Default::default()), 3);
     }
 
     #[test]

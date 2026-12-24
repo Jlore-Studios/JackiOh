@@ -409,7 +409,8 @@ mod fuse_the_transient_definition_r77_m3_t7 {
     }
 
     #[test]
-    fn r77_unions_the_base_keywords_and_the_tags_and_takes_the_radiant_keywords_from_the_radiant_forms() {
+    fn r77_unions_the_base_keywords_keeps_the_targets_tags_and_takes_the_radiant_keywords_from_the_radiant_forms()
+     {
         let mut state = game("fuse-keywords");
         let target = put_at(&mut state, &ingredient_a().id, slot(P1, Row::Units, 1)); // Taunt / Taunt + Divine Shield
         let food = put_at(&mut state, &ingredient_b().id, slot(P1, Row::Units, 2)); // Rush / Rush + Cleave
@@ -444,7 +445,7 @@ mod fuse_the_transient_definition_r77_m3_t7 {
             })
             .unwrap_or_default();
         tags.sort();
-        assert_eq!(tags, vec!["Felinor", "Human"]);
+        assert_eq!(tags, vec!["Human"]); // R9157000: the target's own
     }
 
     #[test]
@@ -524,33 +525,23 @@ mod fuse_the_transient_definition_r77_m3_t7 {
     }
 
     #[test]
-    fn r77_costs_min_sum_of_the_printed_costs_fuse_cost_cap() {
+    fn r77_cards_fused_together_cost_min_sum_of_the_printed_costs_fuse_cost_cap() {
         let mut under = game("fuse-cost-under");
-        let target_a = put_at(&mut under, &ingredient_a().id, slot(P1, Row::Units, 1)); // cost 2
-        let food_a = put_at(&mut under, &ingredient_b().id, slot(P1, Row::Units, 2)); // cost 1
+        let a = first_in_hand(&mut under, &ingredient_a().id, "a (2) Cost card");
+        let b = first_in_hand(&mut under, &ingredient_b().id, "a (1) Cost card");
         let cheap = must(
-            fuse_fresh(
-                &mut under,
-                json!({ "ingredients": [target_a, food_a], "target": target_a }),
-            ),
+            fuse_fresh(&mut under, json!({ "ingredients": [a, b], "toHand": "p1" })),
             "a fusion",
         );
         assert_eq!(json_of(def_of(Some(&under), &cheap.def_id).cost), json!(3));
         const { assert!(3 < FUSE_COST_CAP) };
 
         let mut over = game("fuse-cost-capped");
-        let target_b = put_at(&mut over, &ingredient_a().id, slot(P1, Row::Units, 1)); // cost 2
-        let food_b = put_at(&mut over, &pricey().id, slot(P1, Row::Units, 2)); // cost 4
+        let a = first_in_hand(&mut over, &ingredient_a().id, "a (2) Cost card");
+        let b = first_in_hand(&mut over, &pricey().id, "a (4) Cost card");
         let capped = must(
-            fuse_fresh(
-                &mut over,
-                json!({ "ingredients": [target_b, food_b], "target": target_b }),
-            ),
+            fuse_fresh(&mut over, json!({ "ingredients": [a, b], "toHand": "p1" })),
             "a fusion",
-        );
-        assert_eq!(
-            json_of(def_of(Some(&over), &capped.def_id).cost),
-            json!(std::cmp::min(2 + 4, FUSE_COST_CAP))
         );
         assert_eq!(
             json_of(def_of(Some(&over), &capped.def_id).cost),
@@ -560,42 +551,26 @@ mod fuse_the_transient_definition_r77_m3_t7 {
 
     #[test]
     fn r77_sums_the_printed_costs_per_r65_an_x_card_counts_its_x_and_an_embiggen_card_its_price() {
-        let mut state = game("fuse-cost-r65");
-        let target = put_at(&mut state, &x_unit().id, slot(P1, Row::Units, 1));
-        live_mut(&mut state, &target.id).x = Some(1);
-        let target = live(&state, &target.id);
-        let embiggen = first_in_hand(&mut state, &embiggen_unit().id, "an embiggen ingredient");
+        for (embiggened, price) in [(false, 2), (true, 4)] {
+            let mut state = game("fuse-cost-r65");
+            let x = first_in_hand(&mut state, &x_unit().id, "an X card");
+            live_mut(&mut state, &x.id).x = Some(1);
+            let x = live(&state, &x.id);
+            let big = first_in_hand(&mut state, &embiggen_unit().id, "an embiggen card");
+            live_mut(&mut state, &big.id).embiggened = Some(embiggened);
+            let big = live(&state, &big.id);
 
-        assert_eq!(printed_cost(&state, &target), 1);
-        assert_eq!(printed_cost(&state, &embiggen), 2);
-        let base = must(
-            fuse_fresh(
-                &mut state,
-                json!({ "ingredients": [target, embiggen], "target": target }),
-            ),
-            "a fusion",
-        );
-        assert_eq!(json_of(def_of(Some(&state), &base.def_id).cost), json!(3));
-
-        let mut other = game("fuse-cost-r65-embiggened");
-        let target2 = put_at(&mut other, &x_unit().id, slot(P1, Row::Units, 1));
-        live_mut(&mut other, &target2.id).x = Some(1);
-        let target2 = live(&other, &target2.id);
-        let bigger = first_in_hand(&mut other, &embiggen_unit().id, "an embiggen ingredient");
-        live_mut(&mut other, &bigger.id).embiggened = Some(true);
-        let bigger = live(&other, &bigger.id);
-        assert_eq!(printed_cost(&other, &bigger), 4);
-        let capped = must(
-            fuse_fresh(
-                &mut other,
-                json!({ "ingredients": [target2, bigger], "target": target2 }),
-            ),
-            "a fusion",
-        );
-        assert_eq!(
-            json_of(def_of(Some(&other), &capped.def_id).cost),
-            json!(std::cmp::min(1 + 4, FUSE_COST_CAP))
-        );
+            assert_eq!(printed_cost(&state, &x), 1);
+            assert_eq!(printed_cost(&state, &big), price);
+            let fused = must(
+                fuse_fresh(&mut state, json!({ "ingredients": [x, big], "toHand": "p1" })),
+                "a fusion",
+            );
+            assert_eq!(
+                json_of(def_of(Some(&state), &fused.def_id).cost),
+                json!(std::cmp::min(1 + price, FUSE_COST_CAP))
+            );
+        }
     }
 
     #[test]
@@ -1079,7 +1054,7 @@ mod fuse_traps_and_craft_a_card_r77_m3_t7 {
     }
 }
 
-mod r1177000_a_fused_card_wears_the_token_tag_only_when_it_is_a_token {
+mod fuse_into_a_card_and_fuse_together_r9157000 {
     use super::*;
 
     fn tags_of(def: &CardDef) -> Vec<String> {
@@ -1097,50 +1072,193 @@ mod r1177000_a_fused_card_wears_the_token_tag_only_when_it_is_a_token {
         )
     }
 
-    #[test]
-    fn r1177000_a_token_fused_onto_a_real_card_makes_a_real_card_that_drops_the_token_tag_and_keeps_the_rest()
-    {
-        let mut state = game("fuse-token-onto-card");
-        let target = put_at(&mut state, &ingredient_a().id, slot(P1, Row::Units, 1)); // Human, Rare
-        let food = put_at(&mut state, &token_unit().id, slot(P1, Row::Units, 2)); // Felinor, Token
-
+    /// `food` fused into a fresh `target` in lane 1, and the definition it is read by.
+    fn fused_into(state: &mut GameState, target: &CardDef, food: &CardDef) -> (CardInstance, CardDef) {
+        let target = put_at(state, &target.id, slot(P1, Row::Units, 1));
+        let food = put_at(state, &food.id, slot(P1, Row::Units, 2));
         let result = must(
-            fuse_fresh(
-                &mut state,
-                json!({ "ingredients": [target, food], "target": target }),
-            ),
+            fuse_fresh(state, json!({ "ingredients": [food], "target": target })),
             "a fusion",
         );
-        let fused = def_of(Some(&state), &result.def_id).clone();
-
-        // R102: not all ingredients were tokens, so the fusion is a real card of the rarest's rarity;
-        // R1177000: the Token tag goes, the other tags unite.
-        assert!(!fused.token);
-        assert_eq!(fused.rarity, Rarity::Rare);
-        assert_eq!(tags_of(&fused), vec!["Felinor", "Human"]);
-        assert!(!fused.is_token());
-        assert_eq!(signals(&fused), (false, false, false));
+        let def = def_of(Some(state), &result.def_id).clone();
+        (result, def)
     }
 
     #[test]
-    fn r1177000_tokens_fused_together_make_a_token_that_keeps_the_token_tag() {
-        let mut state = game("fuse-token-onto-token");
-        let target = put_at(&mut state, &token_unit().id, slot(P1, Row::Units, 1));
-        let food = put_at(&mut state, &token_unit_b().id, slot(P1, Row::Units, 2));
+    fn r9157000_a_card_something_is_fused_into_stays_itself_and_gains_the_rest() {
+        let mut state = game("fuse-stays-itself");
+        let (first, fused) = fused_into(&mut state, &pricey(), &ingredient_a());
 
+        let kept = pricey();
+        assert_eq!(fused.name, kept.name);
+        assert_eq!((fused.set, fused.rarity), (kept.set, kept.rarity));
+        assert_eq!(json_of(&fused.cost), json_of(&kept.cost));
+        assert!(fused.tags.is_empty());
+        assert!(!fused.token);
+        // What it gained: 1/1 and a 2/3 Taunt, both texts.
+        assert_eq!(stats(&state, &live(&state, &first.id)), (3, 4));
+        assert_eq!(keyword_kinds(&fused.base.keywords), vec!["Taunt"]);
+        assert!(fused.base.text.contains("1/1") && fused.base.text.contains("2/3 Taunt"));
+        assert_eq!(identity_of(&first.def_id), kept.id);
+
+        // Again: the same card still, whichever way it is nested.
+        let target = live(&state, &first.id);
+        let more = put_at(&mut state, &ingredient_b().id, slot(P1, Row::Units, 3));
+        let second = must(
+            fuse_fresh(&mut state, json!({ "ingredients": [more], "target": target })),
+            "a second fusion",
+        );
+        let fused = def_of(Some(&state), &second.def_id).clone();
+        assert_eq!(fused.name, kept.name);
+        assert_eq!(json_of(&fused.cost), json_of(&kept.cost));
+        assert_eq!(stats(&state, &live(&state, &second.id)), (4, 5));
+        assert_eq!(identity_of(&second.def_id), kept.id);
+        assert_eq!(
+            fused
+                .ingredients
+                .iter()
+                .flatten()
+                .filter(|ingredient| ingredient.kept == Some(true))
+                .map(|ingredient| ingredient.def_id.clone())
+                .collect::<Vec<_>>(),
+            vec![first.def_id.clone()]
+        );
+    }
+
+    #[test]
+    fn r9157000_a_kept_card_keeps_its_cost_in_the_form_it_prints_it() {
+        // An Embiggen price is the card's own still, not the number they stood at.
+        for kept in [embiggen_unit(), pricey()] {
+            let mut state = game("fuse-kept-cost");
+            let (_, fused) = fused_into(&mut state, &kept, &ingredient_a());
+            assert_eq!(json_of(&fused.cost), json_of(&kept.cost), "{}", kept.name);
+        }
+        // An X card on the field costs the X it paid (R65); in hand it is an X card still.
+        for (paid, printed) in [(Some(3), json!(3)), (None, json!("X"))] {
+            let mut state = game("fuse-kept-x");
+            let (kept, onto) = match paid {
+                Some(_) => (
+                    put_at(&mut state, &x_unit().id, slot(P1, Row::Units, 2)),
+                    "target",
+                ),
+                None => (first_in_hand(&mut state, &x_unit().id, "a hand card"), "into"),
+            };
+            live_mut(&mut state, &kept.id).x = paid;
+            let kept = live(&state, &kept.id);
+            let food = put_at(&mut state, &ingredient_b().id, slot(P1, Row::Units, 1));
+            let result = must(
+                fuse_fresh(&mut state, json!({ "ingredients": [food], onto: kept })),
+                "a fusion",
+            );
+            assert_eq!(json_of(def_of(Some(&state), &result.def_id).cost), printed);
+        }
+        // A price set on the card stays on it.
+        let mut state = game("fuse-kept-override");
+        let target = first_in_hand(&mut state, &pricey().id, "a hand card");
+        live_mut(&mut state, &target.id).cost_override = Some(1);
+        let target = live(&state, &target.id);
+        let food = put_at(&mut state, &ingredient_b().id, slot(P1, Row::Units, 1));
+        let result = must(
+            fuse_fresh(&mut state, json!({ "ingredients": [food], "into": target })),
+            "a fusion",
+        );
+        assert_eq!(result.cost_override, Some(1));
+    }
+
+    #[test]
+    fn r9157000_the_card_it_is_reads_off_the_id_alone_past_the_digests_cap_too() {
+        let mut state = game("fuse-identity-digest");
+        let mut kept = put_at(&mut state, &pricey().id, slot(P1, Row::Units, 1));
+        for _ in 0..12 {
+            let food = first_in_hand(&mut state, &ingredient_a().id, "food");
+            kept = must(
+                fuse_fresh(&mut state, json!({ "ingredients": [food], "target": kept })),
+                "a fusion",
+            );
+            assert_eq!(identity_of(&kept.def_id), pricey().id, "{}", kept.def_id);
+            assert_eq!(def_of(Some(&state), &kept.def_id).name, pricey().name);
+        }
+        assert!(kept.def_id.contains('#'), "{} is a digest", kept.def_id);
+        // Cards fused together are no other card.
+        let a = first_in_hand(&mut state, &spell_a().id, "a Spell");
+        let b = first_in_hand(&mut state, &spell_b().id, "another Spell");
+        let crafted = must(
+            fuse_fresh(&mut state, json!({ "ingredients": [a, b], "toHand": "p1" })),
+            "a crafted card",
+        );
+        assert_eq!(identity_of(&crafted.def_id), crafted.def_id);
+    }
+
+    #[test]
+    fn r1177000_a_kept_cards_token_signals_are_its_own_and_agree() {
+        // A token in a real card: real still, its own tags alone (R9157000).
+        let mut state = game("fuse-token-into-card");
+        let (_, fused) = fused_into(&mut state, &ingredient_a(), &token_unit());
+        assert_eq!(signals(&fused), (false, false, false));
+        assert_eq!(tags_of(&fused), vec!["Human"]);
+        assert_eq!(fused.rarity, Rarity::Rare);
+
+        // A real card in a token: the token still.
+        let mut state = game("fuse-card-into-token");
+        let (_, fused) = fused_into(&mut state, &token_unit(), &ingredient_a());
+        assert_eq!(signals(&fused), (true, true, true));
+        assert_eq!(tags_of(&fused), vec!["Felinor", "Token"]);
+        assert_eq!(fused.name, token_unit().name);
+    }
+
+    #[test]
+    fn r9157001_cards_fused_together_become_a_fused_token_named_for_the_tag_or_type_they_share() {
+        let mut state = game("fuse-together-names");
+        let fused_of = |state: &mut GameState, defs: [CardDef; 2]| {
+            let [a, b] = defs.map(|def| first_in_hand(state, &def.id, "an ingredient"));
+            let result = must(
+                fuse_fresh(state, json!({ "ingredients": [a, b], "toHand": "p1" })),
+                "a fusion",
+            );
+            def_of(Some(state), &result.def_id).clone()
+        };
+
+        // Both Felinors, one of them a token: the tag they share, never Token itself.
+        let felinors = fused_of(&mut state, [ingredient_b(), token_unit()]);
+        assert_eq!(felinors.name, "Fused Felinor");
+        assert_eq!(signals(&felinors), (true, true, true));
+        assert_eq!(tags_of(&felinors), vec!["Felinor", "Token"]);
+
+        // No tag in common: their type, and both cards' tags.
+        let units = fused_of(&mut state, [ingredient_a(), ingredient_b()]);
+        assert_eq!(units.name, "Fused Unit");
+        assert_eq!(signals(&units), (true, true, true));
+        assert_eq!(tags_of(&units), vec!["Felinor", "Human", "Token"]);
+
+        // Token is no tag to be named for.
+        assert_eq!(
+            fused_of(&mut state, [token_unit(), token_unit_b()]).name,
+            "Fused Unit"
+        );
+        assert_eq!(fused_of(&mut state, [spell_a(), spell_b()]).name, "Fused Spell");
+    }
+
+    #[test]
+    fn r9157001_units_fused_together_on_the_field_are_a_fused_token_where_the_target_stood() {
+        let mut state = game("fuse-together-field");
+        let target = put_at(&mut state, &pricey().id, slot(P1, Row::Units, 3));
+        live_mut(&mut state, &target.id).damage = 1;
+        let target = live(&state, &target.id);
+        let food = put_at(&mut state, &ingredient_a().id, slot(P1, Row::Units, 1));
         let result = must(
             fuse_fresh(
                 &mut state,
-                json!({ "ingredients": [target, food], "target": target }),
+                json!({ "ingredients": [food], "target": target, "together": true }),
             ),
             "a fusion",
         );
         let fused = def_of(Some(&state), &result.def_id).clone();
 
-        assert!(fused.token);
-        assert_eq!(fused.rarity, Rarity::Token);
-        assert_eq!(tags_of(&fused), vec!["Felinor", "Token"]);
-        assert!(fused.is_token());
+        assert_eq!((result.id.as_str(), result.damage), (target.id.as_str(), 1));
+        assert_eq!(result.zone, target.zone);
+        assert_eq!(fused.name, "Fused Unit");
         assert_eq!(signals(&fused), (true, true, true));
+        assert_eq!(json_of(&fused.cost), json!(FUSE_COST_CAP)); // 4 + 2, capped
+        assert_eq!(stats(&state, &live(&state, &result.id)), (3, 4));
     }
 }

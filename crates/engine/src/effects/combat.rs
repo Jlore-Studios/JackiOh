@@ -165,7 +165,7 @@ pub fn forced_attacks(args: ForcedAttacksArgs) -> Effect {
                 .into_iter()
                 .filter(|unit| {
                     if let Some(def_id) = &args.attackers.def_id
-                        && unit.def_id != *def_id
+                        && !crate::catalog::is_card(&unit.def_id, def_id)
                     {
                         return false;
                     }

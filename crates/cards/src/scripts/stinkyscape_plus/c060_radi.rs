@@ -68,7 +68,7 @@ mod tests {
         #[test]
         fn r1862002_the_cry_discovers_one_rare_weapon_and_equips_it() {
             let (s, host, _) = arms(false, &RARE);
-            assert!(s.card(host.as_str()).def_id.ends_with(ID), "the host wears the Weapon fused into it");
+            assert_eq!(identity_of(&s.card(host.as_str()).def_id), ID, "the host wears the Weapon fused into it");
             let card = s.card(host.as_str()).clone();
             assert!(!unit_has(s.state(), &card, KeywordKind::StarshipPiece));
         }
@@ -80,7 +80,7 @@ mod tests {
         #[test]
         fn r1862002_the_cry_discovers_one_epic_weapon_and_equips_it() {
             let (s, host, _) = arms(true, &EPIC);
-            assert!(s.card(host.as_str()).def_id.ends_with(ID), "the host wears the Weapon fused into it");
+            assert_eq!(identity_of(&s.card(host.as_str()).def_id), ID, "the host wears the Weapon fused into it");
             assert!(s.card(host.as_str()).radiant);
         }
     }

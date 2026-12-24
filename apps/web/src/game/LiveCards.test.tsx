@@ -21,7 +21,7 @@ import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { renderBoard, withCatalog } from "../test/board.tsx";
-import { baseView, card, emptySide, faceUpBackrow, fusedDef, unit, withEvents } from "../test/fixtures.ts";
+import { baseView, card, docked, emptySide, faceUpBackrow, fusedDef, unit, withEvents } from "../test/fixtures.ts";
 import { testid } from "./contract.ts";
 import Log from "./Log.tsx";
 import CardShowcase from "./showcase/CardShowcase.tsx";
@@ -165,7 +165,7 @@ describe("R243 a fused card says what it is: name, text, tags, keywords and stat
 
 describe("R3045000 a fused Dormant Starship is named for its hull, and a launched one for its drawn name", () => {
   const HULL = "stinkyscape-t-dormant-starship";
-  const fused = fusedDef([def(HULL), def("stinkyscape-062"), def("stinkyscape-050")], 5);
+  const fused = docked([def(HULL), def("stinkyscape-062"), def("stinkyscape-050")], 5);
   const piece = (id: string) => ({ defId: id });
   const starshipView = (name?: string): PlayerView =>
     baseView({
@@ -188,8 +188,7 @@ describe("R3045000 a fused Dormant Starship is named for its hull, and a launche
       defs: { [fused.id]: fused },
     });
 
-  it("R3045000 the engine joins the pieces' names onto the hull's, and the board prints the hull's", () => {
-    expect(fused.name).toBe("Dormant Starship + Miner mk1 + Beam mk3");
+  it("R3045000 the board prints the hull's name", () => {
     renderBoard(starshipView());
     const root = screen.getByTestId(testid.card("ship"));
     expect(text(root, ".card-name")).toBe("Dormant Starship");
@@ -213,7 +212,7 @@ describe("R3045000 a fused Dormant Starship is named for its hull, and a launche
     const played: GameEvent = { type: "cardPlayed", player: "p2", instanceId: "e1", defId: fused.id, costPaid: 0 };
     const view = baseView({ defs: { [fused.id]: fused } });
     render(withCatalog(<Log view={withEvents(view, [fusedEvent])} />));
-    expect(screen.getByTestId(testid.log).textContent).toContain("2 cards fused into Dormant Starship");
+    expect(screen.getByTestId(testid.log).textContent).toContain("1 card fused into Dormant Starship");
     expect(screen.getByTestId(testid.log).textContent).not.toContain("Miner mk1");
     cleanup();
 

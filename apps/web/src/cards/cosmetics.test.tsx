@@ -21,7 +21,7 @@ import { collectionTestid } from "../collection/collection.ts";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { MatchCardsContext } from "../game/catalog.ts";
 import { resetSettings } from "../settings/store.ts";
-import { fusedDef, unit } from "../test/fixtures.ts";
+import { docked, fusedDef, fusedInto, unit } from "../test/fixtures.ts";
 import { CardFace } from "./CardFace.tsx";
 import {
   COSMETIC_FOIL_ANIMATED_MAX,
@@ -1229,9 +1229,9 @@ describe("R8880000 the viewer's own Starship and the Dormant Starship's picks", 
   it("R8880000 the viewer's own Dormant Starship in play wears its picks, whatever is fused into it", () => {
     writeCardPick(HULL, "foil", FOIL);
     const hull = catalogDef(HULL);
-    const one = fusedDef([hull, catalogDef(PIECE)]);
-    // R468: past the cap an id spells a digest, and so does the Starship inside it, which the view does not carry.
-    const digest: CardDef = { ...one, id: "t-3:#fedcba9876543210", ingredients: [{ defId: "t-2:#0123456789abcdef" }, { defId: PIECE }] };
+    const one = docked([hull, catalogDef(PIECE)]);
+    // R468: past the cap an id spells a digest, which still names the hull (R9157000).
+    const digest: CardDef = { ...one, id: `t-3:#fedcba9876543210!${HULL}` };
     const ships = [faceOfDef(hull, { pieces: 0 }), faceOfDef(one, { pieces: 1 }), faceOfDef(digest, { pieces: 9 }), faceOfDef(one, { pieces: 1, name: "Nebula" })];
     // R243: a match-made definition comes with the view.
     const match = { defs: { [digest.id]: digest }, powers: new Map() };
@@ -1277,9 +1277,22 @@ describe("R8880000 the viewer's own Starship and the Dormant Starship's picks", 
     let { container } = render(<CardFace face={faceOfDef(yard, { pieces: 0 })} worn />);
     expect(root(container).getAttribute("data-cosmetic-foil")).toBe("foil-rainbow");
     cleanup();
-    // With a piece fused it is a fused card as any other (R1956001).
-    ({ container } = render(<CardFace face={faceOfDef(fusedDef([yard, catalogDef(PIECE)]), { pieces: 1 })} worn />));
-    expect(root(container).getAttribute("data-cosmetic-foil")).toBeNull();
+    // R9157000: with a piece in it, it is a Phantom Shipyard still.
+    ({ container } = render(<CardFace face={faceOfDef(docked([yard, catalogDef(PIECE)]), { pieces: 1 })} worn />));
+    expect(root(container).getAttribute("data-cosmetic-foil")).toBe("foil-rainbow");
+  });
+
+  it("R9157000 a card something is fused into wears its own picks; R9157001 a Fused token wears none", () => {
+    const pointmaster = catalogDef("core-020");
+    writeCardPick(pointmaster.id, "foil", FOIL);
+    const foilOf = (def: CardDef): string | null => {
+      const { container } = render(<CardFace face={faceOfDef(def)} worn />);
+      const worn = root(container).getAttribute("data-cosmetic-foil");
+      cleanup();
+      return worn;
+    };
+    expect(foilOf(fusedInto([catalogDef("core-011"), pointmaster]))).toBe(FOIL);
+    expect(foilOf(fusedDef([catalogDef("core-011"), pointmaster]))).toBeNull();
   });
 });
 

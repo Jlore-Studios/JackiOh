@@ -74,42 +74,14 @@ pub fn registered_scripts() -> IndexMap<String, CardScripts> {
 
 /// R179, R468: a fused id's ingredient count (readable `+` parts or a digest's definition list), else `None`.
 fn fused_ingredient_count(state: &GameState, def_id: &str) -> Option<usize> {
-    let head = crate::catalog::fused_head_len(def_id)?;
-    if def_id[head..].starts_with('#') {
+    if crate::catalog::is_digest_id(def_id) {
         return state
             .transient_defs
             .get(def_id)
             .and_then(|def| def.ingredients.as_ref())
             .map(Vec::len);
     }
-    let bytes = def_id.as_bytes();
-    let mut count = 0;
-    let mut depth: i32 = 0;
-    let mut start = head;
-    for at in head..=def_id.len() {
-        let byte = bytes.get(at).copied();
-        if byte == Some(b'(') {
-            depth += 1;
-        } else if byte == Some(b')') {
-            depth -= 1;
-        } else if (byte == Some(b'+') && depth == 0) || at == def_id.len() {
-            let mut part = &def_id[start..at];
-            if let Some(stripped) = part.strip_suffix('*') {
-                part = stripped;
-            }
-            let name = if part.len() >= 2 && part.starts_with('(') && part.ends_with(')') {
-                &part[1..part.len() - 1]
-            } else {
-                part
-            };
-            if name.is_empty() {
-                return None;
-            }
-            count += 1;
-            start = at + 1;
-        }
-    }
-    Some(count)
+    crate::catalog::spelled_ingredient_count(def_id)
 }
 
 /// The registry a composition read from, by address (R767000's kept first, the testkit's leaked box,

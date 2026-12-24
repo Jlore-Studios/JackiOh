@@ -14,7 +14,7 @@ fn recursive_call() -> Script {
             let view: &EffectContext = ctx;
             let earlier = played_this_game(&*view.state, view.controller)
                 .iter()
-                .filter(|record| record.def_id == ID)
+                .filter(|record| identity_of(&record.def_id) == ID)
                 .count()
                 .saturating_sub(1);
             let per_hit = param(view, "damage");

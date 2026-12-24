@@ -11,7 +11,7 @@ import type { CardView, UnitView } from "@jackioh/shared";
 
 import { lookupFromDefs, type CardInfo } from "../game/catalog.ts";
 import { liveFace } from "../game/faces.ts";
-import { card, fusedDef, unit } from "../test/fixtures.ts";
+import { card, docked, fusedDef, fusedInto, unit } from "../test/fixtures.ts";
 import { must } from "../test/stubServer.ts";
 import { CardFace } from "./CardFace.tsx";
 import {
@@ -250,7 +250,7 @@ describe("R1301 a Chinese card in a match", () => {
     // R468: Core #11 Tempo Timmy fused with Core #89 Corpse Eater, as the engine joins the English.
     const fused = fusedDef([def("core-011"), def("core-089")]);
     const base = faceModel({ defId: fused.id, def: fused, radiant: false, chinese: true, inPlay: {} });
-    expect(base.name).toBe(`${zh("core-011").name} + ${zh("core-089").name}`);
+    expect(base.name).toBe(`融合${CHINESE_TERMS.tags.Human}`); // R9157001
     expect(base.text.full).toBe(`${zh("core-011").base}\n${zh("core-089").base}`);
     const radiant = faceModel({ defId: fused.id, def: fused, radiant: true, chinese: true, inPlay: {} });
     expect(radiant.text.full).toBe(`${zh("core-011").radiant}\n${zh("core-089").radiant}`);
@@ -268,10 +268,9 @@ describe("R1301 a Chinese card in a match", () => {
   });
 
   it("R3045000 a fused Dormant Starship is named for the hull in Chinese, a launched one for its drawn name", () => {
-    // The engine joins the names ("Dormant Starship + Miner mk1"); the hull keeps its own, whatever was fused into it.
     const hull = def(DORMANT_STARSHIP_ID);
-    const once = fusedDef([hull, def("stinkyscape-062")], 1);
-    const twice = fusedDef([once, def("stinkyscape-050")], 2);
+    const once = docked([hull, def("stinkyscape-062")], 1);
+    const twice = docked([once, def("stinkyscape-050")], 2);
     expect(chineseDef(once).name).toBe(zh(DORMANT_STARSHIP_ID).name);
     expect(chineseName(once.id, once.name, once)).toBe(zh(DORMANT_STARSHIP_ID).name);
     // A fusion of fusions has no table entry for its inner id, so it stays English but for the name.
@@ -287,9 +286,9 @@ describe("R1301 a Chinese card in a match", () => {
       expect(launched.name).toBe("Ember of Departure");
       expect(faceModel({ defId: fused.id, def: fused, radiant: false, chinese: true, inPlay: {} }).name).toBe(zh(DORMANT_STARSHIP_ID).name);
     }
-    // Any other fusion is joined from its ingredients' names, as before.
-    const equipped = fusedDef([def("stinkyscape-050"), def("core-020")]);
-    expect(chineseDef(equipped).name).toBe(`${zh("stinkyscape-050").name} + ${zh("core-020").name}`);
+    // R9157000: any card something is fused into is named as itself.
+    const equipped = fusedInto([def("stinkyscape-050"), def("core-020")]);
+    expect(chineseDef(equipped).name).toBe(zh("core-020").name);
   });
 
   it("R1301 keywords read in Chinese", () => {

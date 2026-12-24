@@ -355,6 +355,8 @@ pub const LIBRARY_CAP: i32 = 60;
 
 /// §6.3
 pub const FUSE_COST_CAP: i32 = 4;
+/// R9157001: a card fused together is named this and the word its ingredients share ("Fused Felinor").
+pub const FUSED_NAME_PREFIX: &str = "Fused ";
 /// R9: replacements are drawn before the returned cards are shuffled back.
 pub const MULLIGAN_ORDER: &str = "draw-then-shuffle";
 /// §10.7: the random policy's chance to end its turn when other actions exist.

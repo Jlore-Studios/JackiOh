@@ -241,7 +241,7 @@ mod tests {
             assert_eq!(made.len(), 1);
             // A fused definition is transient, held in the state, not the catalog (R77).
             let def = def_of(Some(s.state()), &made[0].def_id).clone();
-            assert!(!def.token, "the fused card is a non-token (R102)");
+            assert!(def.token, "cards fused together are a Fused token (R9157001)");
             assert_eq!(
                 def.type_,
                 CardType::Spell,
@@ -313,14 +313,14 @@ mod tests {
         }
 
         #[test]
-        fn the_fused_card_is_a_non_token_spell_at_the_lesser_of_the_sum_and_4() {
+        fn r9157001_the_fused_card_is_a_token_spell_at_the_lesser_of_the_sum_and_4() {
             for n in 0..12 {
                 let (mut s, unit) = mortal(&format!("upperclassman-cost-{n}"), false);
                 kill(&mut s, &unit);
                 let made = fused(&s);
                 assert_eq!(made.len(), 1);
                 let (def, parts) = fused_parts(&s, &made[0]);
-                assert!(!def.token, "not a Token");
+                assert!(def.token && def.name.starts_with("Fused "), "a Fused token");
                 assert_eq!(def.type_, CardType::Spell);
                 let sum: i32 = parts
                     .iter()

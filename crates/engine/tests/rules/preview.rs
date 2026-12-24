@@ -946,11 +946,11 @@ mod r280_r102_a_fusion_s_preview_is_its_ingredients_lists_in_ingredient_order {
         };
         assert_eq!(fused.map(|card| card.id), Some(target.id.clone()));
 
-        // Played ingredients first, target last (`fuse`), as the fused name says.
+        // Played ingredients first, target last (`fuse`); the target keeps its name (R9157000).
         let target_def = live(&state, &target).def_id;
         assert_eq!(
             state.transient_defs.get(&target_def).map(|def| def.name.as_str()),
-            Some("b + a")
+            Some("a")
         );
         let labels_shown = Some(vec!["B1".to_string(), "B2".to_string(), "A".to_string()]);
         assert_eq!(

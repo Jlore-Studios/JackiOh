@@ -1,8 +1,8 @@
-//! C+ #30 Felinor Fuser (SPEC §8.7 row 30, §6.3, R77, R102, R179, R352, R380, R387, R405, R65, R177, R767000, R1080, R113).
+//! C+ #30 Felinor Fuser (SPEC §8.7 row 30, §6.3, R77, R102, R179, R9157001, R352, R380, R387, R405, R65, R177, R767000, R1080, R113).
 //! Two chained Discovers, the shape #98 Heroic Power's Stitching makes them (R352). Each offers three
 //! different non-token Felinor-tagged Units of every set (R380, R405) at or under the face's printed
-//! cost (R65), never Felinor Fuser itself (R387). The Fuse target is this unit on the field (R77, R102,
-//! R179); fused Cries never run. Radiant ingredients lend their Radiant face to both forms (§6.3, R77).
+//! cost (R65), never Felinor Fuser itself (R387). They are fused together with this unit on the
+//! field (R77, R102, R179, R9157001); fused Cries never run. Radiant ingredients lend their Radiant face to both forms (§6.3, R77).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -68,11 +68,11 @@ fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
                 if picks.len() < PICKS {
                     return vec![discover(offer, &picks)];
                 }
-                // The unit fused onto is this one, while it still stands on the field (R77).
+                // R9157001: fused together with this one, while it still stands on the field (R77).
                 let Some(self_) = ctx.self_.as_ref() else {
                     return vec![];
                 };
-                let mut args = json!({ "defIds": picks, "targetInstanceId": self_.id });
+                let mut args = json!({ "defIds": picks, "targetInstanceId": self_.id, "together": true });
                 if radiant {
                     args["radiantIngredients"] = json!(true);
                 }
@@ -334,6 +334,18 @@ mod tests {
                 }
                 // R77: min(sum of printed costs, 4) — the Fuser's 3 alone with any Felinor reaches the cap.
                 assert_eq!(js(&fused_def.cost), json!(4));
+            }
+
+            #[test]
+            fn r9157001_it_and_both_picks_become_one_fused_felinor_token() {
+                crate::register_all();
+                let (s, _) = fused(false, None);
+                let fuser = s.unit(P1, 2).expect("the Fuser left its zone");
+                let def = def_of(Some(s.state()), &fuser.def_id);
+                assert_eq!(def.name, "Fused Felinor");
+                assert!(def.token && def.is_token());
+                assert!(def.tags.contains(&Tag::Felinor));
+                assert_eq!(identity_of(&fuser.def_id), fuser.def_id);
             }
 
             #[test]

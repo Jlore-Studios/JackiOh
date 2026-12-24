@@ -2559,8 +2559,8 @@ classicplus-030: # Felinor Fuser
     hit: Two claws, one swipe!
   zh:
     name: 猫族融合者
-    base: 战吼：发现一张法力值消耗为(2)或更低的猫族单位牌，然后再发现一张。将两者融合进此单位。
-    radiant: 战吼：发现一张法力值消耗为(3)或更低的光辉猫族单位牌，然后再发现一张。将两者融合进此单位。
+    base: 战吼：发现一张法力值消耗为(2)或更低的猫族单位牌，然后再发现一张。将两者与此单位融合为一个融合猫族。
+    radiant: 战吼：发现一张法力值消耗为(3)或更低的光辉猫族单位牌，然后再发现一张。将两者与此单位融合为一个融合猫族。
 classicplus-031: # Fusion Lab
   flavour: A lab where every card is welded to something else.
   voice:

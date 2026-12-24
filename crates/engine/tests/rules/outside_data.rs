@@ -418,13 +418,14 @@ mod r1183001_a_fuse_of_two_picks {
                 .collect();
             assert_eq!(fused.len(), 1, "one fused card in hand");
             let def = def_of(Some(s.state()), &fused[0].def_id);
-            let mut names: Vec<&str> = def.name.split(" + ").collect();
-            names.sort();
-            assert_eq!(
-                names,
-                vec!["Fixture Unit 1", "Fixture Unit 2"],
-                "the picks are {FIRST_UNIT} and {SECOND_UNIT}, never one twice"
-            );
+            let mut picks: Vec<&str> = def
+                .ingredients
+                .iter()
+                .flatten()
+                .map(|pick| pick.def_id.as_str())
+                .collect();
+            picks.sort();
+            assert_eq!(picks, vec![FIRST_UNIT, SECOND_UNIT], "never one twice");
             assert_eq!(fused[0].cost_override, Some(2), "it costs (2)");
         }
     }
@@ -439,7 +440,7 @@ mod r1183001_a_fuse_of_two_picks {
     }
 
     #[test]
-    fn r1183001_a_full_hand_burns_the_fused_card_with_no_price() {
+    fn r1183001_r9157001_a_full_hand_burns_the_fused_token_which_ceases_to_exist() {
         let mut s = casting("od-fuse-burn", &fuse_two.id, HAND_CAP as usize);
         s.play(fuse_two.id.as_str(), json!({}));
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
@@ -451,8 +452,8 @@ mod r1183001_a_fuse_of_two_picks {
             .iter()
             .filter(|card| card.def_id != fuse_two.id)
             .collect();
-        assert_eq!(burned.len(), 1, "the fused card burned");
-        assert_eq!(burned[0].cost_override, None, "a burned card keeps no price");
+        assert!(burned.is_empty(), "a Fused token leaves no card behind (R11)");
+        assert_eq!(count_of(&s, GameEventType::Fused), 1, "and it was fused");
     }
 }
 

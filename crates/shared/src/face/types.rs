@@ -645,7 +645,8 @@ pub struct StarshipFace {
     pub term: Option<GlossaryEntry>,
 }
 
-/// R5050000: the gear a unit holds (`fused.rs` `equipped_of`), listed as a Starship's pieces (R2249000).
+/// R5050000, R9157000: what was fused into a card (`fused.rs` `equipped_of`), listed as a Starship's pieces
+/// (R2249000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -655,8 +656,10 @@ pub struct StarshipFace {
 #[serde(rename_all = "camelCase")]
 pub struct EquippedFace {
     pub host: String,
-    /// The Miners and Weapons equipped into it, oldest first, each on the face it reads on (R469).
+    /// The cards fused into it, oldest first, each on the face it reads on (R469).
     pub list: Vec<StarshipPieceRef>,
+    /// Every one is gear, a Miner or a Weapon: the list is headed Equipped, else Fused.
+    pub gear: bool,
     pub term: Option<GlossaryEntry>,
 }
 
@@ -869,8 +872,8 @@ pub struct FaceModel {
     pub dormant: Option<DormantFace>,
     pub frozen_forever: bool,
     pub starship: Option<StarshipFace>,
-    /// R5050000: a unit holding gear, as a Starship lists its pieces: the card the gear was equipped into,
-    /// whose name and text the face prints, and the gear; absent otherwise.
+    /// R5050000, R9157000: a card others were fused into, as a Starship lists its pieces: the card it still
+    /// is, whose text the face prints, and what went in; absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub equipped: Option<EquippedFace>,

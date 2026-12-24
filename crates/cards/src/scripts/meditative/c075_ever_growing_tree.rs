@@ -55,7 +55,7 @@ fn tree(radiant: bool) -> Script {
                 let (Some(picked), Some(me)) = (picked, ctx.self_.as_ref()) else {
                     return vec![];
                 };
-                let mut args = json!({ "defIds": [picked], "targetInstanceId": me.id, "keepCost": true });
+                let mut args = json!({ "defIds": [picked], "targetInstanceId": me.id });
                 if radiant {
                     args["radiantIngredients"] = json!(true);
                 }

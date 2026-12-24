@@ -374,9 +374,8 @@ mod tests {
             }
 
             assert_eq!(fused["type"], "Unit"); // no target on the field, so the ingredients' shared type
-            let names: Vec<&str> = ingredients.iter().map(|def| def["name"].as_str().unwrap_or_default()).collect();
-            assert_eq!(fused["name"], json!(names.join(" + ")));
-            assert_eq!(fused["token"], false);
+            assert!(fused["name"].as_str().is_some_and(|name| name.starts_with("Fused ")));
+            assert_eq!(fused["token"], true); // R9157001: cards fused together are a Fused token
             let mut tags: Vec<String> = fused["tags"]
                 .as_array()
                 .cloned()
@@ -389,6 +388,7 @@ mod tests {
                 .iter()
                 .flat_map(|def| def["tags"].as_array().cloned().unwrap_or_default())
                 .map(|tag| tag.as_str().unwrap_or_default().to_string())
+                .chain(["Token".to_string()])
                 .collect::<IndexSet<_>>()
                 .into_iter()
                 .collect();
@@ -475,8 +475,7 @@ mod tests {
             let fused = js(&fused_def);
             let ingredients: Vec<Value> = picks.iter().map(|id| js(&crate::card_def(id))).collect();
 
-            let names: Vec<&str> = ingredients.iter().map(|def| def["name"].as_str().unwrap_or_default()).collect();
-            assert_eq!(fused["name"], json!(names.join(" + ")));
+            assert_eq!(subsystems::fused_ingredients(s.state(), &fused_def.id).as_ref(), Some(&picks));
             for key in ["base", "radiant"] {
                 let (attack, health) = face_sums(&picks, key);
                 assert_eq!(fused[key]["attack"], json!(attack), "the fused {key} attack");
@@ -738,7 +737,7 @@ mod tests {
                 must(
                     subsystems::fuse::fuse(
                         &mut sink,
-                        fuse_args(json!({ "ingredients": [js(&empty)], "target": js(&timmy) })),
+                        fuse_args(json!({ "ingredients": [js(&empty)], "target": js(&timmy), "together": true })),
                     ),
                     "the fused card",
                 )

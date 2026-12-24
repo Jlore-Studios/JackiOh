@@ -34,7 +34,10 @@ pub fn play_replacements_for(
     crate::damage::acting_texts_of(state, player)
         .iter()
         .filter_map(|holder| crate::scripts::flags_of(state, holder).replaces_plays)
-        .filter(|replacement| replacement.types.contains(&type_) && replacement.def_id != card.def_id)
+        .filter(|replacement| {
+            replacement.types.contains(&type_)
+                && crate::catalog::identity_of(&replacement.def_id) != card.def_id
+        })
         .collect()
 }
 

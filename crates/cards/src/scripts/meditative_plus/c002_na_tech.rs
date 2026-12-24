@@ -338,7 +338,7 @@ mod tests {
         }
 
         #[test]
-        fn a_full_hand_burns_it() {
+        fn r9157001_a_full_hand_burns_it_and_the_fused_token_is_gone() {
             register_win_rates(the_table());
             let mut s = casting("na-tech-burn", false, HAND_CAP as usize);
             s.play(ID, json!({}));
@@ -351,7 +351,7 @@ mod tests {
                 .iter()
                 .filter(|card| card.def_id != ID)
                 .collect();
-            assert_eq!(burned.len(), 1, "the fused card burned");
+            assert!(burned.is_empty(), "a Fused token leaves no card behind (R11)");
         }
 
         /// R767000, R1183001: through v0.6.6h the fused card cost the declared `setCost`, (2) and Radiant (0).

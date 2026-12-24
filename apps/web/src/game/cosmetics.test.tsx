@@ -31,7 +31,7 @@ import type { SeatLoadout, SeatLoadouts } from "../cards/loadouts.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
 import { closeInspect } from "../cards/inspect/store.ts";
 import { INSPECT_HOVER, INSPECT_SHEET } from "../cards/inspect/testids.ts";
-import { baseView, card, dormantStarship, emptySide, faceUpBackrow, fullBoardView, fusedDef, pendingFor, resetIds, unit, withEvents } from "../test/fixtures.ts";
+import { baseView, card, docked, dormantStarship, emptySide, faceUpBackrow, fullBoardView, pendingFor, resetIds, unit, withEvents } from "../test/fixtures.ts";
 import { resetShedForTests, setShedLevel, SHED_FULL, SHED_LOOPS, SHED_STILL } from "../fx/shed.ts";
 import Backdrop from "./Backdrop.tsx";
 import Board from "./Board.tsx";
@@ -462,8 +462,8 @@ describe("R8880000 the board's Starships and the Dormant Starship's picks", () =
     if (hull === undefined || piece === undefined) throw new Error("no Starship cards");
     writeCardPick(HULL, "border", BORDER);
     resetIds();
-    // R468: digests all the way down, so only the view's definition (R243) says the Dormant Starship is in it.
-    const built = { ...fusedDef([hull, piece]), id: "t-3:#fedcba9876543210", ingredients: [{ defId: "t-2:#0123456789abcdef" }, { defId: PIECE }] };
+    // R468: a digest, whose id still names the hull (R9157000).
+    const built = { ...docked([hull, piece]), id: `t-3:#fedcba9876543210!${HULL}` };
     const view = baseView({
       defs: { [built.id]: built },
       you: emptySide("p1", { units: [dormantStarship("p1", [PIECE], { defId: built.id }), null, null, null, null] }),

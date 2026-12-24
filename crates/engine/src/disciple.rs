@@ -29,7 +29,7 @@ pub fn heroic_mighty(state: &GameState, player: PlayerId, heroic: &str) -> bool 
             Zone::Field { .. } => card.controller == player,
             _ => false,
         })
-        .any(|card| card.def_id == heroic && is_mighty(state, card))
+        .any(|card| crate::catalog::identity_of(&card.def_id) == heroic && is_mighty(state, card))
 }
 
 /// `addWherever`'s argument.
@@ -47,8 +47,13 @@ pub fn wherever_card(state: &GameState, player: PlayerId, def_id: &str) -> Optio
     let side = &state.players[player];
     side.library
         .iter()
-        .find(|card| card.def_id == def_id)
-        .or_else(|| side.graveyard.iter().rev().find(|card| card.def_id == def_id))
+        .find(|card| crate::catalog::identity_of(&card.def_id) == def_id)
+        .or_else(|| {
+            side.graveyard
+                .iter()
+                .rev()
+                .find(|card| crate::catalog::identity_of(&card.def_id) == def_id)
+        })
         .cloned()
 }
 

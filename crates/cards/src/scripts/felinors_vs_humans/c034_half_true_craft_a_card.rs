@@ -173,6 +173,10 @@ mod tests {
         }
     }
 
+    fn parts_of(s: &Scenario, fused: &CardDef) -> Vec<String> {
+        jackioh_engine::subsystems::fused_ingredients(s.state(), &fused.id).unwrap_or_default()
+    }
+
     mod base {
         use super::*;
 
@@ -182,8 +186,8 @@ mod tests {
             assert_eq!(picks.len(), 2);
             assert!(s.state().pending.is_none(), "two Discovers, then the fusion");
             let fused = fused_def_of(&s);
-            let names: Vec<String> = picks.iter().map(|id| crate::card_def(id).name.clone()).collect();
-            assert_eq!(fused.name, names.join(" + "), "R102: both picks are in it");
+            assert_eq!(parts_of(&s, &fused), picks, "R102: both picks are in it");
+            assert!(fused.name.starts_with("Fused ") && fused.token, "R9157001");
             let card = crafted_card(&s, &fused);
             assert_eq!(effective_cost(s.state(), &card, Default::default()), 0);
             assert!(!card.radiant, "R77: a fresh card, not Radiant");
@@ -200,8 +204,8 @@ mod tests {
             assert_eq!(picks.len(), 3);
             assert!(s.state().pending.is_none(), "three Discovers, then the fusion");
             let fused = fused_def_of(&s);
-            let names: Vec<String> = picks.iter().map(|id| crate::card_def(id).name.clone()).collect();
-            assert_eq!(fused.name, names.join(" + "), "R102: all three picks are in it");
+            assert_eq!(parts_of(&s, &fused), picks, "R102: all three picks are in it");
+            assert!(fused.name.starts_with("Fused ") && fused.token, "R9157001");
             let card = crafted_card(&s, &fused);
             assert_eq!(effective_cost(s.state(), &card, Default::default()), 0);
         }

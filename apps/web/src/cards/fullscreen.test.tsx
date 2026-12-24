@@ -17,7 +17,7 @@ import Card from "../game/Card.tsx";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { WearerProvider } from "../game/wearer.ts";
 import { navigate, paths } from "../net/navigate.ts";
-import { card as cardView, fusedDef, unit as unitView } from "../test/fixtures.ts";
+import { card as cardView, fusedInto, unit as unitView } from "../test/fixtures.ts";
 import { at } from "../test/stubServer.ts";
 import { CardDefsProvider } from "./refContext.tsx";
 import { LONG_PRESS_MS } from "./inspect/constants.ts";
@@ -725,8 +725,8 @@ describe("R3345000 a fused card's full-screen hold", () => {
   }
 
   it("R3345000 holding your own fusion of fusions opens the view drawn from its host, not a blank", () => {
-    const inner = fusedDef([def(MINER), def(MYTHIC)], 1);
-    const outer = fusedDef([def(WEAPON), inner], 2);
+    const inner = fusedInto([def(MINER), def(MYTHIC)], 1);
+    const outer = fusedInto([def(WEAPON), inner], 2);
     render(<Board fusion={outer} />);
     pressAndHold(screen.getByTestId("card-fused-unit"));
     expect(screen.getByTestId("fullscreen-art")).toBeInTheDocument();
@@ -734,8 +734,8 @@ describe("R3345000 a fused card's full-screen hold", () => {
   });
 
   it("R3893000 holding your own fusion of fusions on touch opens inspect sheet with host full text", () => {
-    const inner = fusedDef([def(MINER), def(MYTHIC)], 1);
-    const outer = fusedDef([def(WEAPON), inner], 2);
+    const inner = fusedInto([def(MINER), def(MYTHIC)], 1);
+    const outer = fusedInto([def(WEAPON), inner], 2);
     render(<Board fusion={outer} />);
     touchHold(screen.getByTestId("card-fused-unit"));
     expect(screen.queryByTestId("fullscreen-art")).toBeNull();
@@ -745,22 +745,22 @@ describe("R3345000 a fused card's full-screen hold", () => {
   });
 
   it("R3345000 holding a single fusion draws the host's planes", () => {
-    render(<Board fusion={fusedDef([def(WEAPON), def(MYTHIC)])} />);
+    render(<Board fusion={fusedInto([def(WEAPON), def(MYTHIC)])} />);
     pressAndHold(screen.getByTestId("card-fused-unit"));
     expect(screen.getByTestId("fullscreen-art")).toBeInTheDocument();
     planesDrawFrom(MYTHIC);
   });
 
   it("R3345000 releasing the held fusion closes the view", () => {
-    render(<Board fusion={fusedDef([def(WEAPON), def(MYTHIC)])} />);
+    render(<Board fusion={fusedInto([def(WEAPON), def(MYTHIC)])} />);
     pressAndHold(screen.getByTestId("card-fused-unit"));
     lift(screen.getByTestId("card-fused-unit"));
     expect(screen.queryByTestId("fullscreen-art")).toBeNull();
   });
 
   it("R3345000 a digest id's hold draws the host's planes under a host outside the board's definitions", () => {
-    // R468: a digest id (`t-N:#hex`) is readable only through the board's defs, which list its ingredients.
-    const digest = { ...fusedDef([def(WEAPON), def(MYTHIC)]), id: "t-9:#0123456789abcdef" };
+    // R468: a digest id (`t-N:#hex`) is no list, but it names the card it is (R9157000).
+    const digest = { ...fusedInto([def(WEAPON), def(MYTHIC)]), id: `t-9:#0123456789abcdef!${MYTHIC}` };
     render(<Board fusion={digest} hostAtRoot />);
     pressAndHold(screen.getByTestId("card-fused-unit"));
     expect(screen.getByTestId("fullscreen-art")).toBeInTheDocument();
@@ -768,7 +768,7 @@ describe("R3345000 a fused card's full-screen hold", () => {
   });
 
   it("R3345000 a fusion no art resolves for does not open by a hold", () => {
-    render(<Board fusion={{ ...fusedDef([def(WEAPON), def(MYTHIC)]), id: "t-9:#abc", ingredients: undefined }} />);
+    render(<Board fusion={{ ...fusedInto([def(WEAPON), def(MYTHIC)]), id: "t-9:#abc", ingredients: undefined }} />);
     pressAndHold(screen.getByTestId("card-fused-unit"));
     expect(screen.queryByTestId("fullscreen-art")).toBeNull();
   });

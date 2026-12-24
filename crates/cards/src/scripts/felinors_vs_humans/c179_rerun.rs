@@ -20,7 +20,7 @@ fn rerun(count: i32) -> Script {
             let view: &EffectContext = ctx;
             let mut spells: Vec<_> = played_this_game(&*view.state, view.controller)
                 .into_iter()
-                .filter(|record| record.type_ == CardType::Spell && record.def_id != ID)
+                .filter(|record| record.type_ == CardType::Spell && identity_of(&record.def_id) != ID)
                 .collect();
             let count = usize::try_from(param_or(view, "spells", count)).unwrap_or(0);
             if spells.len() > count {

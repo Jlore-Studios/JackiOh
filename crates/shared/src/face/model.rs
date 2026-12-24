@@ -25,7 +25,7 @@ use super::chinese::{
 use super::data::ShortForm;
 use super::diff::radiant_marks;
 use super::fused::{
-    DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, Equipped, equipped_of, holds_dormant_starship,
+    DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, Equipped, equipped_of, holds_dormant_starship, is_all_gear,
     with_merged_keyword_lines,
 };
 use super::glitch::{glitch_def, glitch_words};
@@ -124,7 +124,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
             };
             with_part_numbers(&def, &find, live).unwrap_or(def)
         };
-    // R5050000: a unit holding gear prints as the card it was equipped into, its gear listed (`equipped`); a
+    // R5050000, R9157000: a card others were fused into prints its own text, theirs listed (`equipped`); a
     // Starship lists its own pieces (R2249000).
     let starship_in_view = source
         .in_play
@@ -134,7 +134,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .as_ref()
         .filter(|_| !starship_in_view)
         .and_then(|def| equipped_of(def, &find))
-        .and_then(|gear| find(&gear.host.def_id).map(|host| (gear, host)));
+        .and_then(|held| find(&held.host).map(|host| (held, host)));
     let view_params = source.in_play.as_ref().and_then(|play| play.params.as_ref());
     let filled = with_view_params(
         given
@@ -156,9 +156,9 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         _ => filled.clone().map(with_merged_keyword_lines),
     };
     let def = match (&equipped, def) {
-        (Some((gear, host)), Some(def)) => {
+        (Some((_, host)), Some(def)) => {
             let host = if chinese { chinese_def(host) } else { host.clone() };
-            Some(as_host(&def, &host, gear.host.radiant, view_tuning))
+            Some(as_host(&def, &host, view_tuning))
         }
         (_, def) => def,
     };
@@ -412,17 +412,19 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
             list: ship.list.clone().unwrap_or_default(),
             term: super::glossary::entry("Starship"),
         });
-    let equipped = equipped.map(|(gear, host)| EquippedFace {
+    let equipped = equipped.map(|(held, host)| (is_all_gear(&held, &find), held, host));
+    let equipped = equipped.map(|(gear, held, host)| EquippedFace {
         host: host.id,
-        list: gear
-            .gear
+        gear,
+        term: super::glossary::entry(if gear { "Equip" } else { "Fuse" }),
+        list: held
+            .list
             .into_iter()
             .map(|piece| StarshipPieceRef {
                 def_id: piece.def_id,
                 radiant: radiant || piece.radiant,
             })
             .collect(),
-        term: super::glossary::entry("Equip"),
     });
     let anomaly = in_play
         .and_then(|play| play.label.clone())
@@ -557,8 +559,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         chinese,
         values: &[],
     };
-    // R3045000: a Starship keeps the hull's name whatever was fused into it: the name it launched under, else
-    // the Dormant Starship's. A fused definition says a unit is a Starship where no view does.
+    // R3045000: a Starship is called the name it launched under, else the Dormant Starship's.
     let holds_hull = in_play.is_some_and(|play| play.starship.is_some())
         || source.def.as_ref().is_some_and(holds_dormant_starship);
     let hull = holds_hull.then(|| hull_name(chinese));

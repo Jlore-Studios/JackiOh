@@ -14,7 +14,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::config::{
-    CRAFTED_CARD_COST, FUSE_COST_CAP, FUSE_MIN_INGREDIENTS, FUSED_CARDS_CAP, FUSED_ID_CAP, TRIGGER_EXTRA_NONE,
+    CRAFTED_CARD_COST, FUSE_COST_CAP, FUSE_MIN_INGREDIENTS, FUSED_CARDS_CAP, FUSED_ID_CAP, FUSED_NAME_PREFIX,
+    TRIGGER_EXTRA_NONE,
 };
 use crate::script::{
     ActivationDecl, AttackMod, AttackModArgs, AttackModHook, AuraEntry, AuraHook, CardScripts,
@@ -28,7 +29,8 @@ use crate::script::{
 use crate::state::{CardInstance, GameState, Grant, find_instance, find_instance_mut, new_instance};
 use crate::wire::{
     ActivationSource, AttackHealth, CardCost, CardDef, CardFace, CardType, FusedIngredient, GameEvent,
-    Keyword, KeywordKind, PlayerId, Rarity, Selection, SetName, Tag, TargetDecl, Zone, ZoneName, keyword_key,
+    Keyword, KeywordKind, PlayerId, PrintedRarity, Rarity, Selection, SetName, Tag, TargetDecl, Zone,
+    ZoneName, keyword_key,
 };
 
 /// The `Script` key of the step table (`prompts::RESUME_HOOK`).
@@ -44,16 +46,6 @@ const EAGER_KEYS: &[&str] = &[
     "graveyardPlay",
     "heroGuard",
     "conditionalKeywords",
-];
-
-/// §8's rarity ladder, lowest first; a fusion takes the rarest.
-const RARITY_ORDER: &[Rarity] = &[
-    Rarity::Token,
-    Rarity::Common,
-    Rarity::Rare,
-    Rarity::Epic,
-    Rarity::Legendary,
-    Rarity::Mythic,
 ];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -80,9 +72,10 @@ pub struct FuseArgs {
     /// R469: ingredients, by instance id, going in on their Radiant face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant_ingredients: Option<Vec<String>>,
-    /// R470: the kept card's cost as it stood (override or printed X/embiggen form).
+    /// R9157001: `target` is one of the cards fused together: the result keeps its instance and zone, not its
+    /// identity (Felinor Fuser, Merge Conflict).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub keep_cost: Option<bool>,
+    pub together: Option<bool>,
     /// R4353003: the kept `target` was made for this fusion, so its being Immutable refuses nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fresh: Option<bool>,
@@ -122,18 +115,27 @@ fn union_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
     out
 }
 
-/// R102's tag union; `Token` (R1177000) only when every ingredient is one (`CardDef::is_token`).
-fn union_tags(defs: &[CardDef], token: bool) -> Vec<Tag> {
+/// R9157001: a card fused together has every ingredient's tags (R102) and, being a token, `Token`.
+fn union_tags(defs: &[CardDef]) -> Vec<Tag> {
     let mut seen: IndexSet<Tag> = IndexSet::new();
     for def in defs {
-        for tag in &def.tags {
-            if *tag == Tag::Token && !token {
-                continue;
-            }
-            seen.insert(*tag);
-        }
+        seen.extend(def.tags.iter().filter(|tag| **tag != Tag::Token));
     }
+    seen.insert(Tag::Token);
     seen.into_iter().collect()
+}
+
+/// R9157001: "Fused Felinor": the first ingredient's first tag that every ingredient has, else the result's
+/// type ("Fused Unit").
+fn fused_name(defs: &[CardDef], type_: CardType) -> String {
+    let shared = defs.first().and_then(|first| {
+        first
+            .tags
+            .iter()
+            .find(|tag| **tag != Tag::Token && defs.iter().all(|def| def.tags.contains(tag)))
+    });
+    let of = shared.map_or(type_.as_str(), |tag| tag.as_str());
+    format!("{FUSED_NAME_PREFIX}{of}")
 }
 
 /// R279, R102: every ingredient's referenced cards, as each face prints both texts; `None` when none names
@@ -255,20 +257,12 @@ fn fused_cost(state: &GameState, ingredients: &[CardInstance]) -> i32 {
     sum.min(FUSE_COST_CAP)
 }
 
-fn rarest_of(defs: &[CardDef]) -> Rarity {
-    let mut best = Rarity::Common;
-    let mut best_rank: i64 = -1;
-    for def in defs {
-        let rank = RARITY_ORDER
-            .iter()
-            .position(|rarity| *rarity == def.rarity)
-            .map_or(-1, |at| at as i64);
-        if rank > best_rank {
-            best_rank = rank;
-            best = def.rarity;
-        }
-    }
-    best
+/// The rarest ingredient's rarity, a token's being its printed one; Common for tokens with none.
+fn rarest_of(defs: &[CardDef]) -> PrintedRarity {
+    defs.iter()
+        .filter_map(|def| def.rarity.as_str().parse().ok().or(def.printed_rarity))
+        .max()
+        .unwrap_or(PrintedRarity::Common)
 }
 
 /// The id a transient def gets (R102, R179): `t-<n>:<a>+<b>`, n the count of transient defs, so the same
@@ -276,7 +270,8 @@ fn rarest_of(defs: &[CardDef]) -> Rarity {
 ///
 /// Naming the ingredients keeps the scripts right: one server process runs every match (§9.2), folding logs
 /// to rebuild them (§9.3). R469: a Radiant-face ingredient takes `*`. R468: past `FUSED_ID_CAP`,
-/// `t-<n>:#<digest>`, the list on `CardDef.ingredients`.
+/// `t-<n>:#<digest>`, the list on `CardDef.ingredients`. R9157000: the kept one takes `!`, which
+/// `catalog::identity_of` reads, a digest ending `!<identity>`.
 fn next_transient_id(state: &GameState, specs: &[FusedIngredient]) -> String {
     let taken = |n: usize| {
         let bare = format!("t-{n}");
@@ -298,26 +293,40 @@ fn next_transient_id(state: &GameState, specs: &[FusedIngredient]) -> String {
     if body.encode_utf16().count() <= FUSED_ID_CAP {
         format!("t-{n}:{body}")
     } else {
+        // R9157000: the digest hides the list, so the kept card's identity follows it.
+        let identity = specs
+            .iter()
+            .find(|spec| spec.kept == Some(true))
+            .map_or_else(String::new, |spec| {
+                format!(
+                    "{}{}",
+                    crate::catalog::KEPT_INGREDIENT_MARK,
+                    crate::catalog::identity_of(&spec.def_id)
+                )
+            });
         format!(
-            "t-{n}:{}{}",
+            "t-{n}:{}{}{identity}",
             crate::catalog::FUSED_DIGEST_MARK,
             fused_digest(&body)
         )
     }
 }
 
-/// An ingredient as a fused id writes it: parentheses when fused (R179), `*` on its Radiant face (R469).
+/// An ingredient as a fused id writes it: parentheses when fused (R179), `*` on its Radiant face (R469), `!`
+/// when kept (R9157000).
 fn ingredient_name(spec: &FusedIngredient) -> String {
-    let name = if crate::catalog::fused_head_len(&spec.def_id).is_some() {
+    let mut name = if crate::catalog::fused_head_len(&spec.def_id).is_some() {
         format!("({})", spec.def_id)
     } else {
         spec.def_id.clone()
     };
     if spec.radiant == Some(true) {
-        format!("{name}{}", crate::catalog::RADIANT_INGREDIENT_MARK)
-    } else {
-        name
+        name.push_str(crate::catalog::RADIANT_INGREDIENT_MARK);
     }
+    if spec.kept == Some(true) {
+        name.push_str(crate::catalog::KEPT_INGREDIENT_MARK);
+    }
+    name
 }
 
 /// R468: a pure 64-bit digest, 16 hex digits over UTF-16 code units (rule 4: no crypto; it names a list, not
@@ -387,25 +396,99 @@ fn summed_loc(defs: &[CardDef]) -> Option<i32> {
     }
 }
 
+/// Which ingredient the result keeps, by index, and how.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Keeps {
+    /// R9157001: fused together into a card made anew.
+    Nothing,
+    /// R9157001: fused together too, in this field card's zone and as its instance.
+    Instance(usize),
+    /// R9157000: the rest are fused into this card, which stays itself.
+    Card(usize),
+}
+
+impl Keeps {
+    fn index(self) -> Option<usize> {
+        match self {
+            Keeps::Nothing => None,
+            Keeps::Instance(at) | Keeps::Card(at) => Some(at),
+        }
+    }
+
+    fn card(self) -> Option<usize> {
+        match self {
+            Keeps::Card(at) => Some(at),
+            Keeps::Nothing | Keeps::Instance(_) => None,
+        }
+    }
+}
+
+/// What a fusion is, its faces aside: a kept card's own (R9157000), or a Fused token's (R9157001).
+struct Identity {
+    name: String,
+    set: SetName,
+    tags: Vec<Tag>,
+    rarity: Rarity,
+    printed_rarity: Option<PrintedRarity>,
+    token: bool,
+    cost: CardCost,
+}
+
+/// R9157000: a kept card's cost is its own, a played X card's the X it paid (R65).
+fn kept_cost(state: &GameState, card: &CardInstance, def: &CardDef) -> CardCost {
+    if def.cost == CardCost::X && card.zone.z() == ZoneName::Field {
+        return CardCost::Fixed(crate::mana::printed_cost(state, card));
+    }
+    def.cost
+}
+
+fn identity_for(
+    state: &GameState,
+    ingredients: &[CardInstance],
+    defs: &[CardDef],
+    kept: Option<(&CardInstance, &CardDef)>,
+    type_: CardType,
+) -> Identity {
+    match kept {
+        Some((card, kept)) => Identity {
+            name: kept.name.clone(),
+            set: kept.set,
+            tags: kept.tags.clone(),
+            rarity: kept.rarity,
+            printed_rarity: kept.printed_rarity,
+            token: kept.token,
+            // A cost its text counts stays counted (`combine_objects`' `cost`).
+            cost: kept_cost(state, card, kept),
+        },
+        None => Identity {
+            name: fused_name(defs, type_),
+            set: defs.first().map_or(SetName::Core, |def| def.set),
+            tags: union_tags(defs),
+            rarity: Rarity::Token,
+            printed_rarity: Some(rarest_of(defs)),
+            token: true,
+            cost: CardCost::Fixed(fused_cost(state, ingredients)),
+        },
+    }
+}
+
 fn build_def(
     state: &GameState,
     ingredients: &[CardInstance],
     defs: &[CardDef],
-    target_def: Option<&CardDef>,
+    keeps: Keeps,
     forced: &[bool],
-    kept_cost: Option<&KeptCost>,
     fixed_id: Option<&str>,
 ) -> CardDef {
+    let target_def = keeps.index().and_then(|at| defs.get(at));
+    let kept = keeps.card().and_then(|at| ingredients.get(at).zip(defs.get(at)));
     let specs: Vec<FusedIngredient> = defs
         .iter()
         .enumerate()
         .map(|(at, def)| FusedIngredient {
             def_id: def.id.clone(),
-            radiant: if forced.get(at) == Some(&true) {
-                Some(true)
-            } else {
-                None
-            },
+            radiant: (forced.get(at) == Some(&true)).then_some(true),
+            kept: (keeps.card() == Some(at)).then_some(true),
         })
         .collect();
     let id = match fixed_id {
@@ -414,31 +497,22 @@ fn build_def(
     };
     let refs = union_refs(defs);
     let loc = summed_loc(defs);
-    // A token only when every ingredient was (R1177000), else it outlives the field (R11).
-    let token = defs.iter().all(|def| def.token);
+    let type_ = fused_type(defs, target_def);
+    let identity = identity_for(state, ingredients, defs, kept, type_);
     CardDef {
         // No catalog card, so no pool or Discover reaches it (§5.1); the id keeps `def_by_index` unambiguous.
         index: id.clone(),
         id,
-        name: defs
-            .iter()
-            .map(|def| def.name.as_str())
-            .collect::<Vec<&str>>()
-            .join(" + "),
-        set: target_def
-            .map(|def| def.set)
-            .or_else(|| defs.first().map(|def| def.set))
-            .unwrap_or(SetName::Core),
-        type_: fused_type(defs, target_def),
-        tags: union_tags(defs, token),
-        rarity: rarest_of(defs),
-        printed_rarity: None,
+        name: identity.name,
+        set: identity.set,
+        type_,
+        tags: identity.tags,
+        rarity: identity.rarity,
+        printed_rarity: identity.printed_rarity,
         flavor: None,
-        token,
-        // R470: the kept printed form.
-        cost: kept_cost
-            .and_then(|kept| kept.form)
-            .unwrap_or_else(|| CardCost::Fixed(fused_cost(state, ingredients))),
+        // R11: a token never outlives the field, whatever was fused into it.
+        token: identity.token,
+        cost: identity.cost,
         refs,
         params: None,
         deals_damage: None,
@@ -474,31 +548,6 @@ fn kept_piece_only(mut face: CardFace, kept: Option<&CardFace>) -> CardFace {
             .retain(|keyword| keyword.kind() != KeywordKind::StarshipPiece);
     }
     face
-}
-
-/// R470: "its cost doesn't change", read before the fusion: nothing over a `cost_override`, an X-cost or
-/// embiggen card's printed form, else its cost (`override_`, R65).
-#[derive(Clone, Copy, Debug, PartialEq, Default)]
-struct KeptCost {
-    form: Option<CardCost>,
-    override_: Option<i32>,
-}
-
-fn kept_cost_of(state: &GameState, kept: &CardInstance) -> KeptCost {
-    if kept.cost_override.is_some() {
-        return KeptCost::default();
-    }
-    let printed = crate::catalog::def_of(Some(state), &kept.def_id).cost;
-    if !matches!(printed, CardCost::Fixed(_)) && crate::scripts::script_of(state, kept).cost.is_none() {
-        return KeptCost {
-            form: Some(printed),
-            override_: None,
-        };
-    }
-    KeptCost {
-        form: None,
-        override_: Some(crate::mana::printed_cost(state, kept)),
-    }
 }
 
 // What a fused card remembers of its ingredients (private copies).
@@ -1585,6 +1634,21 @@ pub(crate) fn as_ingredient_text(instance: &CardInstance, index: usize) -> CardI
     card
 }
 
+/// R9157000: a kept card's cost hook, reading the card as its own text does.
+fn in_cost_ingredient(
+    cost: Option<&crate::script::CostHook>,
+    index: usize,
+) -> Option<crate::script::CostHook> {
+    let cost = cost?.clone();
+    Some(crate::script::cost_hook(move |args| {
+        let instance = as_ingredient_text(args.instance, index);
+        cost(crate::script::CostArgs {
+            state: args.state,
+            instance: &instance,
+        })
+    }))
+}
+
 /// A trigger's list, built and applied in its ingredient's place (R102).
 fn in_trigger_ingredient(trigger: &TriggerDef, index: usize) -> TriggerRun {
     let run = trigger.run.clone();
@@ -1911,6 +1975,11 @@ fn fused_script(
         .map(|(index, face)| script_record(&face.script, &face.def_id, face.radiant, index))
         .collect();
     let mut combined = combine_objects(&records);
+    // R9157000: a kept card still counts its own cost.
+    combined.cost = specs
+        .iter()
+        .position(|spec| spec.kept == Some(true))
+        .and_then(|index| in_cost_ingredient(faces[index].script.cost.as_ref(), index));
     combined.tribute_when = fused_tribute_when(&scripts);
     combined.would_counter = fused_would_counter(&scripts);
     combined.set_stat = fused_set_stat(&scripts);
@@ -2060,7 +2129,7 @@ fn fused_def_specs(state: &GameState, def: &CardDef) -> Option<Vec<FusedIngredie
 }
 
 /// R179, R417, R564: the definition `def_id` names: a catalog card's, one held, or a fusion rebuilt from the
-/// id, ingredients as printed and priced out of play (R65), targetless (R77). `None` for a digest (R468),
+/// id, ingredients as printed and priced out of play (R65), keeping the one it marks (R9157000). `None` for a digest (R468),
 /// bare `t-<n>` or unknown ingredient (C+ #29).
 pub fn rebuild_fused_def(state: &mut GameState, def_id: &str, owner: PlayerId) -> Option<CardDef> {
     if let Some(known) = crate::catalog::find_def(Some(&*state), def_id).cloned() {
@@ -2082,7 +2151,11 @@ pub fn rebuild_fused_def(state: &mut GameState, def_id: &str, owner: PlayerId) -
         .map(|def| new_instance(&mut scratch, &def.id, owner, Zone::Gone { player: owner }))
         .collect();
     let forced: Vec<bool> = specs.iter().map(|spec| spec.radiant == Some(true)).collect();
-    let def = build_def(state, &ingredients, &defs, None, &forced, None, Some(def_id));
+    let keeps = specs
+        .iter()
+        .position(|spec| spec.kept == Some(true))
+        .map_or(Keeps::Nothing, Keeps::Card);
+    let def = build_def(state, &ingredients, &defs, keeps, &forced, Some(def_id));
     state.transient_defs.insert(def_id.to_string(), def.clone());
     crate::scripts::sync_fused_scripts(state);
     Some(def)
@@ -2106,7 +2179,7 @@ pub fn mint_text_def(state: &mut GameState, ingredients: &[CardInstance], forced
         .iter()
         .map(|card| crate::catalog::def_of(Some(&*state), &card.def_id).clone())
         .collect();
-    let def = build_def(state, ingredients, &defs, None, forced, None, None);
+    let def = build_def(state, ingredients, &defs, Keeps::Nothing, forced, None);
     let id = def.id.clone();
     state.transient_defs.insert(id.clone(), def);
     crate::scripts::sync_fused_scripts(state);
@@ -2437,9 +2510,16 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
         .iter()
         .map(|card| crate::catalog::def_of(Some(state), &card.def_id).clone())
         .collect();
-    let target_def: Option<CardDef> = target
+    let keeps = target
         .as_ref()
-        .map(|target| crate::catalog::def_of(Some(state), &target.def_id).clone());
+        .and_then(|target| ingredients.iter().position(|card| card.id == target.id))
+        .map_or(Keeps::Nothing, |at| {
+            if args.together == Some(true) {
+                Keeps::Instance(at)
+            } else {
+                Keeps::Card(at)
+            }
+        });
     let radiant_ids: IndexSet<String> = args
         .radiant_ingredients
         .clone()
@@ -2450,33 +2530,14 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
         .iter()
         .map(|card| radiant_ids.contains(&card.id))
         .collect();
-    // R470: before R77's cost replaces it.
-    let kept_cost = match &target {
-        Some(target) if args.keep_cost == Some(true) => Some(kept_cost_of(state, target)),
-        _ => None,
-    };
-    let def = build_def(
-        state,
-        &ingredients,
-        &defs,
-        target_def.as_ref(),
-        &forced,
-        kept_cost.as_ref(),
-        None,
-    );
+    let def = build_def(state, &ingredients, &defs, keeps, &forced, None);
 
     // Its id names the scripts (R179, SURFACE §6.6), a digest's list on it (R468).
     sink.state.transient_defs.insert(def.id.clone(), def.clone());
     crate::scripts::sync_fused_scripts(sink.state);
 
     let result: CardInstance = if let Some(target) = &target {
-        let mut result = keep_instance(sink.state, &def, &ingredients, target);
-        if let Some(kept_override) = kept_cost.and_then(|kept| kept.override_)
-            && let Some(live) = find_instance_mut(sink.state, &result.id)
-        {
-            live.cost_override = Some(kept_override);
-            result = live.clone();
-        }
+        let result = keep_instance(sink.state, &def, &ingredients, target);
         // R43, R151: the kept card now carries a #98 Heroic Power's text but not the rolled power (R77), and
         // "one created later rolls when it is created" (`hero_power::ensure_power` keeps one held).
         let controller = result.controller;

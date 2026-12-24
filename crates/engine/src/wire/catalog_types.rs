@@ -1519,6 +1519,10 @@ pub struct FusedIngredient {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub radiant: Option<bool>,
+    /// R9157000: the kept card, whose identity the fusion has. Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub kept: Option<bool>,
 }
 
 /// R1840001: a Resource face's prices: a sale fetches a uniform whole number from `sell_min` to `sell_max`;

@@ -1897,8 +1897,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     use super::*;
 
     #[test]
-    fn r102_caps_the_fused_cost_and_drops_every_ingredients_cost_hook_so_the_cap_wins_over_a_cost_rewriting_hook()
-     {
+    fn r102_caps_a_fused_tokens_cost_and_drops_its_ingredients_cost_hooks_and_a_kept_card_keeps_its_own() {
         let mut capped = game("r102-cost-cap");
         let target = put(&mut capped, FUSE_PRICEY, unit_slot(P1, 1)); // cost 4
         let food = must(
@@ -1907,7 +1906,9 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         ); // cost 3
         let result = must(
             with_sink(&mut capped, |sink| {
-                fuse(sink, fuse_args(&[&target, &food], &target))
+                let mut args = fuse_args(&[&target, &food], &target);
+                args.together = Some(true);
+                fuse(sink, args)
             }),
             "a fusion",
         );
@@ -1916,7 +1917,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
             CardCost::Fixed(FUSE_COST_CAP)
         );
 
-        // The hook is dropped: 1 + 1 = 2, not the hook's 1.
+        // Fused together the hook is dropped: 1 + 1 = 2, not the hook's 1.
         let mut hooked = game("r102-cost-hook");
         let hook_target = put(&mut hooked, FUSE_HOOKED, unit_slot(P1, 1));
         assert_eq!(mana::printed_cost(&hooked, &live(&hooked, &hook_target)), 1); // the hook, not the printed 3
@@ -1926,23 +1927,28 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         );
         let hook_result = must(
             with_sink(&mut hooked, |sink| {
-                fuse(sink, fuse_args(&[&hook_target, &cheap], &hook_target))
+                let mut args = fuse_args(&[&hook_target, &cheap], &hook_target);
+                args.together = Some(true);
+                fuse(sink, args)
             }),
             "a fusion",
         );
+        let scripts = scripts::scripts_for(&hooked, &hook_result.def_id);
+        assert!(scripts.base.cost.is_none());
+        assert!(scripts.radiant.cost.is_none());
 
-        assert!(
-            scripts::scripts_for(&hooked, &hook_result.def_id)
-                .base
-                .cost
-                .is_none()
+        // R9157000: a card fused into keeps its cost, hook and all.
+        let mut kept = game("r102-cost-kept");
+        let host = put(&mut kept, FUSE_HOOKED, unit_slot(P1, 1));
+        let food = must(
+            in_hand(&mut kept, FUSE_CHEAP, P1, 1).into_iter().next(),
+            "a 1-cost ingredient",
         );
-        assert!(
-            scripts::scripts_for(&hooked, &hook_result.def_id)
-                .radiant
-                .cost
-                .is_none()
+        let kept_result = must(
+            with_sink(&mut kept, |sink| fuse(sink, fuse_args(&[&host, &food], &host))),
+            "a fusion",
         );
+        assert_eq!(mana::printed_cost(&kept, &live(&kept, &kept_result)), 1);
         assert_eq!(
             catalog::def_of(Some(&hooked), &hook_result.def_id).cost,
             CardCost::Fixed(2)
@@ -2075,7 +2081,11 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
             (second_def.base.attack, second_def.base.health),
             (Some(9), Some(5))
         );
-        assert!(second_def.name.contains("fuse-shared"));
+        assert_eq!(
+            second_def.name,
+            catalog::def_of(Some(&state), FUSE_HOST_B).name,
+            "the kept card's own name (R9157000)"
+        );
 
         assert_ne!(second.def_id, first.def_id);
         let first_base = catalog::def_of(Some(&state), &first.def_id).base.clone();

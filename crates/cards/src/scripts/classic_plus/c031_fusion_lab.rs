@@ -34,7 +34,6 @@ fn fusion_lab(radiant: bool, simplest: bool) -> Script {
             vec![fuse_random_into(json_as(json!({
                 "into": { "target": { "of": "chosen" } },
                 "radiant": radiant,
-                "keepCost": true,
                 "simplest": simplest,
             })))]
         }),
@@ -171,7 +170,7 @@ mod tests {
                 assert!(!def_of(Some(s.state()), &ingredient).token);
                 assert_eq!(def_of(Some(s.state()), &now.def_id).type_, CardType::Unit);
                 assert_eq!(effective_cost(s.state(), &now, Default::default()), cost_before);
-                assert_eq!(now.cost_override, Some(cost_before));
+                assert_eq!(now.cost_override, None, "it keeps its own cost (R9157000)");
                 assert_eq!(s.card(&other).def_id, STOCKPILE);
                 s.expect_in_zone(LAB, "field");
             }
@@ -330,7 +329,7 @@ mod tests {
                 let specs = fused_id_specs(Some(s.state()), &kept.def_id).unwrap_or_default();
                 let (ingredient, held) = (specs.first().cloned(), specs.get(1).cloned());
                 assert_eq!(ingredient.as_ref().and_then(|spec| spec.radiant), Some(true));
-                assert_eq!(js(&held), json!({ "defId": MENACE }));
+                assert_eq!(js(&held), json!({ "defId": MENACE, "kept": true }));
                 let fused_def = def_of(Some(s.state()), &kept.def_id).clone();
                 let ingredient_id = ingredient.map(|spec| spec.def_id).unwrap_or_default();
                 let lent = def_of(Some(s.state()), &ingredient_id).radiant.text.split('\n').next().unwrap_or("").to_string();

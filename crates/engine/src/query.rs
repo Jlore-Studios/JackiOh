@@ -168,7 +168,7 @@ pub fn hand_holds_any(state: &GameState, player: PlayerId, def_ids: &[&str]) -> 
     state.players[player]
         .hand
         .iter()
-        .any(|card| def_ids.contains(&card.def_id.as_str()))
+        .any(|card| def_ids.contains(&crate::catalog::identity_of(&card.def_id)))
 }
 
 /// R2250000: copies of the Resources in this player's hand; ask it of a hook's own controller (§10.8).
@@ -251,7 +251,7 @@ pub fn is_resolving(state: &GameState, player: PlayerId, def_ids: &[&str]) -> bo
     state.players[player]
         .resolving
         .iter()
-        .any(|card| def_ids.contains(&card.def_id.as_str()))
+        .any(|card| def_ids.contains(&crate::catalog::identity_of(&card.def_id)))
 }
 
 /// R1861001: whether the card's Brittle count is spent, read off a Death snapshot taken before R78's reset
@@ -670,7 +670,7 @@ pub fn def_on_field(state: &GameState, def_id: &str) -> bool {
     crate::wire::PLAYER_IDS.iter().any(|player| {
         crate::zones::active_units_of(state, *player)
             .iter()
-            .any(|card| card.def_id == def_id)
+            .any(|card| crate::catalog::is_card(&card.def_id, def_id))
     })
 }
 

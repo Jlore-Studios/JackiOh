@@ -1,15 +1,15 @@
-//! What a fused definition is made of, for how its card is named (R3045000, issue #3045). The engine's Fuse
-//! (`crates/engine/src/subsystems/fuse.rs` `build_def`) unions the ingredients' tags and joins their names,
-//! so a Starship that took a piece is named "Dormant Starship + Miner mk1". A fused Dormant Starship is
-//! called the hull's own name (`model.rs`, `chinese.rs`); the engine's names and tags stay, since a rule can
-//! read them (R2529000). Presentation only (CLAUDE.md rule 7). The web's art code
-//! (`apps/web/src/cards/fused.ts`) walks an id the same way.
+//! What a fused definition is made of, for how its face reads (R3045000, issue #3045). The engine's Fuse
+//! (`crates/engine/src/subsystems/fuse.rs` `build_def`) names a card something was fused into for that card
+//! (R9157000), its text the ingredients' joined; its face prints the kept card's own text and lists what went
+//! in (`equipped_of`). A card fused together is a Fused token and prints the joined text (R9157001).
+//! Presentation only (CLAUDE.md rule 7). The web's art code (`apps/web/src/cards/fused.ts`) walks an id the
+//! same way.
 
 use std::str::FromStr;
 
 use indexmap::IndexMap;
-use jackioh_engine::catalog::fused_head_len;
-use jackioh_engine::wire::{CardDef, KeywordKind, Tag};
+use jackioh_engine::catalog::{fused_head_len, fused_id_specs, identity_of};
+use jackioh_engine::wire::{CardDef, FusedIngredient, KeywordKind, Tag};
 
 use crate::config::keyword_line_rank;
 
@@ -17,55 +17,8 @@ use crate::config::keyword_line_rank;
 pub const DORMANT_STARSHIP_ID: &str = "stinkyscape-t-dormant-starship";
 pub const DORMANT_STARSHIP_NAME: &str = "Dormant Starship";
 
-/// R468: a fused id past the cap spells a digest of its ingredients after its head, not their ids.
-const DIGEST_MARK: char = '#';
-/// R469: the mark an ingredient that went in on its Radiant face carries in a readable id.
-const RADIANT_MARK: char = '*';
 /// What the Fuse joins its ingredients' texts with (`fuse.rs` `fused_face`), and a Chinese face its table's.
 pub(crate) const FUSED_LINE: &str = "\n";
-const OPEN: char = '(';
-const CLOSE: char = ')';
-const JOIN: char = '+';
-
-/// An ingredient as a fused id spells it (R179: a fused one in parentheses, R469: a Radiant one marked): its
-/// id and whether it carries the Radiant mark.
-fn bare_id(spelled: &str) -> (&str, bool) {
-    let unmarked = spelled.strip_suffix(RADIANT_MARK).unwrap_or(spelled);
-    let id = match unmarked
-        .strip_prefix(OPEN)
-        .and_then(|inner| inner.strip_suffix(CLOSE))
-    {
-        Some(inner) => inner,
-        None => unmarked,
-    };
-    (id, unmarked.len() != spelled.len())
-}
-
-/// R179, R468, R469: the ingredients a readable fused id spells, split at its top-level `+` signs, each with its
-/// Radiant mark; `None` for a digest, which spells none.
-fn spelled_ingredients(id: &str) -> Option<Vec<(String, bool)>> {
-    let body = fused_head_len(id).map_or(id, |head| &id[head..]);
-    if body.starts_with(DIGEST_MARK) {
-        return None;
-    }
-    let chars: Vec<(usize, char)> = body.char_indices().collect();
-    let mut spelled = Vec::new();
-    let mut depth = 0_i32;
-    let mut from = 0;
-    for at in 0..=chars.len() {
-        let (offset, mark) = chars.get(at).copied().unwrap_or((body.len(), '\0'));
-        if at < chars.len() && mark == OPEN {
-            depth += 1;
-        } else if at < chars.len() && mark == CLOSE {
-            depth -= 1;
-        } else if at == chars.len() || (mark == JOIN && depth == 0) {
-            let (bare, marked) = bare_id(&body[from..offset]);
-            spelled.push((bare.to_string(), marked));
-            from = offset + JOIN.len_utf8();
-        }
-    }
-    Some(spelled)
-}
 
 /// The catalog cards a definition is made of, in ingredient order, a fusion of fusions walked to its leaves:
 /// `[id]` for a card that is no fusion. `listed` answers the ingredient ids a definition the reader holds
@@ -126,7 +79,12 @@ fn leaves_in(
 ) -> Option<Vec<FusedLeaf>> {
     let ingredients = match listed(id).filter(|ingredients| !ingredients.is_empty()) {
         Some(ingredients) => Some(ingredients),
-        None if fused_head_len(id).is_some() => spelled_ingredients(id),
+        None if fused_head_len(id).is_some() => fused_id_specs(None, id).map(|specs| {
+            specs
+                .into_iter()
+                .map(|spec| (spec.def_id, spec.radiant == Some(true)))
+                .collect()
+        }),
         None => {
             return Some(vec![FusedLeaf {
                 def_id: id.to_string(),
@@ -147,22 +105,10 @@ fn leaves_in(
     Some(leaves)
 }
 
-/// Whether `def` is a fusion with the Dormant Starship's hull among its ingredients, in any depth. Only `def`
-/// itself is held.
+/// R3045000, R9157000: whether `def` is a Dormant Starship a piece was fused into, however many since. The
+/// hull alone is no fusion.
 pub fn holds_dormant_starship(def: &CardDef) -> bool {
-    let listed = |id: &str| -> Option<Vec<String>> {
-        if id != def.id {
-            return None;
-        }
-        def.ingredients.as_ref().map(|ingredients| {
-            ingredients
-                .iter()
-                .map(|ingredient| ingredient.def_id.clone())
-                .collect()
-        })
-    };
-    fused_parts(&def.id, &listed, &[])
-        .is_some_and(|parts| parts.len() > 1 && parts.iter().any(|part| part == DORMANT_STARSHIP_ID))
+    is_fused(&def.id) && identity_of(&def.id) == DORMANT_STARSHIP_ID
 }
 
 /// R3045000, R5050000: the Stinkyscape Miners, Miner mk1 to mk5, gear that prints no Weapon tag;
@@ -193,12 +139,12 @@ pub const JILLIAX_MODULE_IDS: [&str; 13] = [
     "felinorsvshumans-112-13",
 ];
 
-/// R5050000: a unit holding gear, a Miner or a Weapon, Equipped into it (§6.1 Equip, R1841002): the card it
-/// was equipped into and the gear, oldest first, each with R469's mark.
+/// R5050000, R9157000: a card others were fused into: the card it still is, and the catalog cards that went
+/// in, oldest first, each with R469's mark.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Equipped {
-    pub host: FusedLeaf,
-    pub gear: Vec<FusedLeaf>,
+    pub host: String,
+    pub list: Vec<FusedLeaf>,
 }
 
 /// R3045000, R5050000, R5482006: whether the catalog card `id` is gear: a Miner, a Weapon, or a Module of
@@ -209,35 +155,60 @@ pub fn is_gear(id: &str, def: Option<&CardDef>) -> bool {
         || def.is_some_and(|def| def.tags.contains(&Tag::Weapon))
 }
 
-/// R5050000: `def` as a unit holding gear: a fusion whose leaves are gear but one, its host. An Equip fuses
-/// onto its host as `[equip, host]`, a fusion again for each pick (`[newest, (older + host)]`), so the gear
-/// comes oldest first by reversing the leaves. `None` for any other definition: no gear, gear fused onto
-/// gear, two cards that are no gear, a Dormant Starship (its pieces are its own list, R2249000), or a fusion
-/// a digest hides (R468).
+/// R5050000, R9157000: `def` as a card others were fused into (§6.1 Equip, §6.3 Fuse). `None` for any other
+/// definition: no fusion, a card fused together (R9157001), a Dormant Starship (its pieces are its own list,
+/// R2249000), or one a digest hides (R468).
 pub fn equipped_of(def: &CardDef, lookup: &dyn Fn(&str) -> Option<CardDef>) -> Option<Equipped> {
-    let leaves = leaves_of(def, lookup)?;
-    if leaves.len() < 2 || leaves.iter().any(|leaf| leaf.def_id == DORMANT_STARSHIP_ID) {
+    let host = identity_of(&def.id);
+    if host == def.id || host == DORMANT_STARSHIP_ID {
         return None;
     }
-    let (gear, hosts): (Vec<FusedLeaf>, Vec<FusedLeaf>) = leaves
-        .into_iter()
-        .partition(|leaf| is_gear(&leaf.def_id, lookup(&leaf.def_id).as_ref()));
-    let [host] = <[FusedLeaf; 1]>::try_from(hosts).ok()?;
-    if gear.is_empty() {
-        return None;
+    let specs_of = |id: &str| -> Option<Vec<FusedIngredient>> {
+        let held = if id == def.id {
+            def.ingredients.clone()
+        } else {
+            lookup(id).and_then(|def| def.ingredients)
+        };
+        held.or_else(|| fused_id_specs(None, id))
+    };
+    let listed = |id: &str| {
+        let specs = specs_of(id)?;
+        Some(
+            specs
+                .into_iter()
+                .map(|spec| (spec.def_id, spec.radiant == Some(true)))
+                .collect(),
+        )
+    };
+    // Outermost fusion first, each one's own list in order.
+    let mut fusions: Vec<Vec<FusedLeaf>> = Vec::new();
+    let mut id = def.id.clone();
+    while id != host {
+        let mut inside = None;
+        let mut leaves = Vec::new();
+        for spec in specs_of(&id)? {
+            if spec.kept == Some(true) {
+                inside = Some(spec.def_id);
+            } else {
+                leaves.extend(leaves_in(&spec.def_id, spec.radiant == Some(true), &listed, &[])?);
+            }
+        }
+        fusions.push(leaves);
+        id = inside?;
     }
     Some(Equipped {
-        host,
-        gear: gear.into_iter().rev().collect(),
+        host: host.to_string(),
+        list: fusions.into_iter().rev().flatten().collect(),
     })
 }
 
-/// R5050000: the card a unit holding gear was equipped into (`equipped_of`), its definition the catalog's:
-/// what the unit is named for where only the catalog is held (a log line, a Chinese name).
-pub fn equipped_host(def: &CardDef) -> Option<CardDef> {
-    let in_catalog = |id: &str| jackioh_engine::catalog::find_def(None, id).cloned();
-    let gear = equipped_of(def, &in_catalog)?;
-    in_catalog(&gear.host.def_id)
+/// R5050000: whether everything `equipped` lists is gear (`is_gear`), which its face heads Equipped rather
+/// than Fused.
+pub fn is_all_gear(equipped: &Equipped, lookup: &dyn Fn(&str) -> Option<CardDef>) -> bool {
+    equipped
+        .list
+        .iter()
+        .all(|leaf| is_gear(&leaf.def_id, lookup(&leaf.def_id).as_ref()))
 }
 
 /// R3941002: whether `id` names a fused definition (`t-<n>:…`, R179).

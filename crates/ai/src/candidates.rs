@@ -14,7 +14,7 @@ use jackioh_engine::{
     UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
     attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
     cleave_struck_in, condition_active, converts_to, damage_pool_of, effective_cost, effective_life,
-    find_def, find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked,
+    find_def, find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, identity_of, is_locked,
     lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource,
     permanents_beside, position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for,
     subsystems, unit_damage_cap, unit_view, units_on_field_of,
@@ -1095,7 +1095,7 @@ pub(crate) fn sent_back_at_mulligan(
     card: &CardInstance,
     kept: &[&CardInstance],
 ) -> bool {
-    let def_id = card.def_id.as_str();
+    let def_id = identity_of(&card.def_id);
     AI_LAST_RESORT.contains(&def_id)
         || (AI_HELD_WHILE_DOOMED.contains(&def_id)
             && condition_active(state, card, seat, ConditionZone::Field))
@@ -1138,7 +1138,7 @@ fn held_play<'a>(state: &'a GameState, action: &ActionBody, held: &[&str]) -> Op
     let ActionBody::Play { instance_id, .. } = action else {
         return None;
     };
-    find_instance(state, instance_id).filter(|card| held.contains(&card.def_id.as_str()))
+    find_instance(state, instance_id).filter(|card| held.contains(&identity_of(&card.def_id)))
 }
 
 /// R4783040, R5691020, R5691021: whether `seat`'s hand or graveyard holds a card of `held` (else no walk).
@@ -1147,7 +1147,7 @@ fn holds_any(state: &GameState, seat: PlayerId, held: &[&str]) -> bool {
     side.hand
         .iter()
         .chain(&side.graveyard)
-        .any(|card| held.contains(&card.def_id.as_str()))
+        .any(|card| held.contains(&identity_of(&card.def_id)))
 }
 
 /// R4783040: `held_play` of the cards kept for a last resort (`AI_LAST_RESORT`).
@@ -1266,9 +1266,9 @@ fn supports_in_hand(state: &GameState, seat: PlayerId) -> bool {
 }
 
 fn supports_among<'a>(state: &GameState, cards: impl IntoIterator<Item = &'a CardInstance>) -> bool {
-    cards
-        .into_iter()
-        .any(|card| !AI_HELD_UNSUPPORTED.contains(&card.def_id.as_str()) && gives_taunt_or_stats(state, card))
+    cards.into_iter().any(|card| {
+        !AI_HELD_UNSUPPORTED.contains(&identity_of(&card.def_id)) && gives_taunt_or_stats(state, card)
+    })
 }
 
 /// R5691021: whether a sentence of `card`'s text names a Unit by `SUPPORT_PHRASES` and then gives it Taunt
@@ -1341,7 +1341,7 @@ fn hold_last_resorts(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) 
         .filter(|action| match last_resort_played(state, action) {
             None => true,
             Some(card) => {
-                AI_LAST_RESORT_REFILLED.contains(&card.def_id.as_str())
+                AI_LAST_RESORT_REFILLED.contains(&identity_of(&card.def_id))
                     && refills_own_deck(state, seat, &card.id)
             }
         })

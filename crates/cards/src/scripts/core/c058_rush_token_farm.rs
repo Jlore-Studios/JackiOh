@@ -1,5 +1,5 @@
-//! #58 Rush Token Farm (SPEC §8.3, §8 Conventions, R62, §6.2, R64, §3.2, §10.4, §7).
-//! Radiant ADDS the aura and KEEPS the summon (R62, §6.2). The aura is §10.4 layer 5, keyed on def T-rush.
+//! #58 Rush Token Farm (SPEC §8.3, §8 Conventions, R62, §6.2, R64, §3.2, §10.4, §7, R9157000).
+//! Radiant ADDS the aura and KEEPS the summon (R62, §6.2). The aura is §10.4 layer 5, keyed on the card T-rush.
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -21,7 +21,7 @@ fn rush_token_aura() -> AuraHook {
         let buff = param(&ctx, "buff");
         let controller = ctx.self_.controller;
         vec![AuraEntry {
-            applies: Box::new(move |unit: &CardInstance| unit.controller == controller && unit.def_id == RUSH_TOKEN),
+            applies: Box::new(move |unit: &CardInstance| unit.controller == controller && identity_of(&unit.def_id) == RUSH_TOKEN),
             mod_: StatMod {
                 attack: Some(buff),
                 max_health: Some(buff),
@@ -188,6 +188,28 @@ mod tests {
             g.expect_stats(&mine, json!({ "attack": 6, "maxHealth": 6 }));
             g.expect_stats("core-011", json!({ "attack": 3, "maxHealth": 3 }));
             g.expect_stats(&theirs, json!({ "attack": 3, "maxHealth": 3 }));
+        }
+
+        #[test]
+        fn r9157000_a_rush_token_with_a_card_fused_into_it_is_a_rush_token_still() {
+            let mut g = scenario(json!({
+                "p1": {
+                    "backrow": [{ "def": "core-058", "radiant": true, "lane": 1 }],
+                    "field": [{ "def": "core-t-rush", "lane": 1 }, { "def": "core-011", "lane": 2 }],
+                },
+            }));
+            let (token, food) = (present(g.unit(P1, 1)), present(g.unit(P1, 2)));
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = Rng::new(&g.state().seed, g.state().rng_cursor);
+            let mut sink = EngineSink::new(g.state_mut(), &mut events, &mut rng);
+            let fused = present(subsystems::fuse(
+                &mut sink,
+                json_as(json!({ "ingredients": [food], "target": token })),
+            ));
+
+            assert_ne!(fused.def_id, "core-t-rush");
+            // The token's 3/3, Tempo Timmy's 3/3 and the aura's +3/+3.
+            g.expect_stats(&fused, json!({ "attack": 9, "maxHealth": 9 }));
         }
 
         #[test]

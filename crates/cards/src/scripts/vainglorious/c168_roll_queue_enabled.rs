@@ -19,7 +19,7 @@ fn the_team(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .zip(1..)
         .filter_map(|(lock, lane)| {
             let unit = card_at(&*ctx.state, ZoneRef { player: ctx.controller, row: Row::Units, lane })?;
-            (summoned.contains(&unit.id) && lock.units.contains(&unit.def_id.as_str())).then(|| unit.id.clone())
+            (summoned.contains(&unit.id) && lock.units.contains(&identity_of(&unit.def_id))).then(|| unit.id.clone())
         })
         .collect()
 }

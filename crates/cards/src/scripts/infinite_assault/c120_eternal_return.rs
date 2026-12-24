@@ -17,12 +17,12 @@ fn eternal_return(draws: i32, every_own: bool) -> Script {
             let discount = param(&*ctx, "discount");
             let mut played = played_this_game(&*ctx.state, ctx.controller);
             // "But itself" is this cast, the newest entry with its id: an earlier one stays in.
-            if let Some(own) = played.iter().rposition(|record| record.def_id == ID) {
+            if let Some(own) = played.iter().rposition(|record| identity_of(&record.def_id) == ID) {
                 played.remove(own);
             }
             if every_own {
                 // The kept script (before #5874): every Eternal Return left out.
-                played.retain(|record| record.def_id != ID);
+                played.retain(|record| identity_of(&record.def_id) != ID);
             }
             let mut effects: Vec<Effect> = played
                 .into_iter()

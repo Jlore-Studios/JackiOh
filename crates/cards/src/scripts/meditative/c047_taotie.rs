@@ -490,7 +490,7 @@ mod tests {
             }
 
             #[test]
-            fn r1020_keywords_tags_and_text_joined_cost_4_and_no_death() {
+            fn r1020_keywords_and_text_joined_its_own_cost_and_no_death() {
                 let mut s = table("taotie-joined", json!([]), json!([{ "def": MROW, "lane": 1 }]));
                 let id = taotie_id(&s);
                 let mrow = s.unit(P2, 1).expect("mrow");
@@ -506,8 +506,8 @@ mod tests {
                 let tags = js(&def.tags);
                 assert!(tags.as_array().expect("tags").contains(&json!("CN")), "{tags}");
                 assert!(
-                    tags.as_array().expect("tags").contains(&json!("Felinor")),
-                    "{tags}"
+                    !tags.as_array().expect("tags").contains(&json!("Felinor")),
+                    "it keeps its own tags alone (R9157000): {tags}"
                 );
                 assert!(
                     def.base.text.contains("Fuse a random enemy Unit"),

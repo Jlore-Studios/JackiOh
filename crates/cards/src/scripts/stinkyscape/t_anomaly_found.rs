@@ -523,8 +523,8 @@ mod tests {
             assert!(s.state().pending.is_none(), "no question is left");
             for (lane, def_id, picks) in [(2, HALO, 2), (4, PHALANX, 2)] {
                 let card = s.unit(P1, lane).expect("the laid Unit");
-                // R77: each Equip fuses a Weapon into the host, whose definition names every one.
-                assert!(card.def_id.ends_with(&format!("+{def_id}{}", ")".repeat(picks - 1))), "{}", card.def_id);
+                // R77, R9157000: each Equip fuses a Weapon into the host, which is itself still and names every one.
+                assert_eq!(identity_of(&card.def_id), def_id, "{}", card.def_id);
                 assert_eq!(card.def_id.matches('+').count(), picks, "{def_id} equipped {picks}: {}", card.def_id);
                 assert!(card.radiant);
                 let printed = crate::card_def(def_id).radiant.health.unwrap_or_default();

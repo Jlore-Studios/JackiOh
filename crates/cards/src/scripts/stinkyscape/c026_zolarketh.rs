@@ -29,7 +29,7 @@ fn summoned_universities(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*ctx.state;
     summoned_so_far(ctx)
         .into_iter()
-        .filter(|id| find_instance(state, id).is_some_and(|card| card.def_id == UNIVERSITY))
+        .filter(|id| find_instance(state, id).is_some_and(|card| identity_of(&card.def_id) == UNIVERSITY))
         .collect()
 }
 
@@ -43,7 +43,7 @@ fn your_universities(ctx: &mut EffectContext<'_>) -> Vec<String> {
     units.extend(standing_units_of(state, ctx.controller));
     units
         .into_iter()
-        .filter(|card| card.def_id == UNIVERSITY)
+        .filter(|card| identity_of(&card.def_id) == UNIVERSITY)
         .map(|card| card.id.clone())
         .collect()
 }

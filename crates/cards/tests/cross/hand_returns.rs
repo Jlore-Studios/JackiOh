@@ -171,7 +171,7 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
     }
 
     #[test]
-    fn r215_r4_r77_a_crafted_card_a_full_hand_burns_does_not_keep_the_cost_0_it_was_to_have_in_hand_8_99() {
+    fn r215_r4_r9157001_a_crafted_token_a_full_hand_burns_is_gone_8_99() {
         let hand = with_fillers(&[TWINSPELL, CRAFT], 8);
         let mut g = scenario(json!({
             "p1": { "hand": hand, "library": [VANILLA, VANILLA, VANILLA] },
@@ -196,9 +196,7 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
         let burned: Vec<String> =
             collect_events!(g.events(), GameEvent::Burned { instance_id, .. } => instance_id.clone());
         assert_eq!(burned.len(), 1);
-        let crafted = g.card(burned.first().map(String::as_str).unwrap_or("")).clone();
-        assert_eq!(crafted.zone.z(), ZoneName::Graveyard);
-        assert_eq!(crafted.cost_override, None);
+        g.expect_in_zone(burned.first().map(String::as_str).unwrap_or(""), "gone");
     }
 }
 

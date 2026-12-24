@@ -327,28 +327,26 @@ mod tests {
             expect_still_armed(&s);
         }
 
-        /// R1177000: a token fused with a real card is a real card (R102's `token`) without the Token tag.
+        /// R1177000, R9157000: a real card a token was fused into is a real card still, without the Token tag.
         #[test]
-        fn r1177000_r61_a_token_fused_with_a_real_card_is_a_real_card_whose_play_sets_it_off() {
+        fn r1177000_r61_a_real_card_a_token_was_fused_into_is_a_real_card_whose_play_sets_it_off() {
             let mut s = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)], "field": [TIMMY] },
-                "p2": { "hand": [STOCKPILE] },
+                "p2": { "hand": [STOCKPILE, MR_VANILLA] },
             }));
             let mut events: Vec<GameEvent> = vec![];
             let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
             let fused = {
                 let state = s.state_mut();
-                let ingredients: Vec<CardInstance> = [RUSH_TOKEN, MR_VANILLA]
-                    .iter()
-                    .map(|def_id| new_instance(&mut *state, def_id, P2, Zone::Gone { player: P2 }))
-                    .collect();
+                let into = state.players[P2].hand.iter().find(|card| card.def_id == MR_VANILLA).cloned();
+                let ingredients = vec![new_instance(&mut *state, RUSH_TOKEN, P2, Zone::Gone { player: P2 })];
                 let mut sink = EngineSink::new(state, &mut events, &mut rng);
                 subsystems::fuse(
                     &mut sink,
                     subsystems::FuseArgs {
                         ingredients,
-                        to_hand: Some(P2),
+                        into,
                         ..subsystems::FuseArgs::default()
                     },
                 )

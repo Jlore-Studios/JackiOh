@@ -443,20 +443,52 @@ fn catalog_def(id: &str) -> jackioh_engine::wire::CardDef {
     registered_catalog().get(id).unwrap_or_else(|| panic!("the catalog has no {id}")).clone()
 }
 
-/// `ingredients` fused as the Fuse builds one (R179, R468).
+/// `ingredients` fused together as the Fuse builds one (R179, R468, R9157001).
 fn fused(n: u32, ingredients: &[&jackioh_engine::wire::CardDef]) -> jackioh_engine::wire::CardDef {
+    let first = ingredients[0];
+    let shared = first.tags.iter().find(|tag| ingredients.iter().all(|def| def.tags.contains(tag)));
+    let mut def = fused_as(n, ingredients, None);
+    def.name = format!("Fused {}", shared.map_or(first.type_.as_str(), |tag| tag.as_str()));
+    def.token = true;
+    def
+}
+
+/// `others` fused into `kept`, which stays itself (R9157000).
+fn fused_into(
+    n: u32,
+    others: &[&jackioh_engine::wire::CardDef],
+    kept: &jackioh_engine::wire::CardDef,
+) -> jackioh_engine::wire::CardDef {
+    let mut ingredients = others.to_vec();
+    ingredients.push(kept);
+    fused_as(n, &ingredients, Some(others.len()))
+}
+
+fn fused_as(
+    n: u32,
+    ingredients: &[&jackioh_engine::wire::CardDef],
+    kept: Option<usize>,
+) -> jackioh_engine::wire::CardDef {
     let spelled: Vec<String> = ingredients
         .iter()
-        .map(|def| if def.ingredients.is_some() { format!("({})", def.id) } else { def.id.clone() })
+        .enumerate()
+        .map(|(at, def)| {
+            let name = if def.ingredients.is_some() { format!("({})", def.id) } else { def.id.clone() };
+            if kept == Some(at) { format!("{name}!") } else { name }
+        })
         .collect();
-    let mut def = ingredients[0].clone();
+    let mut def = ingredients[kept.unwrap_or(0)].clone();
     def.id = format!("t-{n}:{}", spelled.join("+"));
     def.index = def.id.clone();
-    def.name = ingredients.iter().map(|def| def.name.as_str()).collect::<Vec<_>>().join(" + ");
     def.ingredients = Some(
         ingredients
             .iter()
-            .map(|def| jackioh_engine::wire::FusedIngredient { def_id: def.id.clone(), radiant: None })
+            .enumerate()
+            .map(|(at, def)| jackioh_engine::wire::FusedIngredient {
+                def_id: def.id.clone(),
+                radiant: None,
+                kept: (kept == Some(at)).then_some(true),
+            })
             .collect(),
     );
     def
@@ -489,15 +521,13 @@ const BEAM: &str = "stinkyscape-050";
 fn r3045000_the_hull_and_its_name_are_the_catalogs() {
     let hull = catalog_def(HULL);
     assert_eq!(hull.name, jackioh_shared::face::fused::DORMANT_STARSHIP_NAME);
-    let once = fused(1, &[&hull, &catalog_def(MINER)]);
-    assert_eq!(once.name, "Dormant Starship + Miner mk1");
 }
 
 #[test]
 fn r3045000_a_starship_keeps_the_hulls_name_in_english() {
     let hull = catalog_def(HULL);
-    let once = fused(1, &[&hull, &catalog_def(MINER)]);
-    let twice = fused(2, &[&once, &catalog_def(BEAM)]);
+    let once = fused_into(1, &[&catalog_def(MINER)], &hull);
+    let twice = fused_into(2, &[&catalog_def(BEAM)], &once);
     let pieces = json!([{ "defId": MINER, "radiant": false }, { "defId": BEAM, "radiant": false }]);
     for def in [&once, &twice] {
         let dormant = face_of_def(
@@ -524,12 +554,16 @@ fn r3045000_a_starship_keeps_the_hulls_name_in_english() {
 #[test]
 fn r3045000_a_view_that_says_starship_names_even_a_definition_that_hides_its_pieces() {
     let hull = catalog_def(HULL);
-    let once = fused(1, &[&hull, &catalog_def(MINER)]);
-    let mut hidden = fused(2, &[&once, &catalog_def(BEAM)]);
-    hidden.id = "t-9:#0123456789abcdef".to_string();
+    let once = fused_into(1, &[&catalog_def(MINER)], &hull);
+    let mut hidden = fused_into(2, &[&catalog_def(BEAM)], &once);
+    hidden.id = format!("t-9:#0123456789abcdef!{HULL}");
     hidden.ingredients = Some(vec![
-        jackioh_engine::wire::FusedIngredient { def_id: "t-8:#fedcba9876543210".to_string(), radiant: None },
-        jackioh_engine::wire::FusedIngredient { def_id: BEAM.to_string(), radiant: None },
+        jackioh_engine::wire::FusedIngredient {
+            def_id: format!("t-8:#fedcba9876543210!{HULL}"),
+            radiant: None,
+            kept: Some(true),
+        },
+        jackioh_engine::wire::FusedIngredient { def_id: BEAM.to_string(), radiant: None, kept: None },
     ]);
     let in_view = face_of_def(
         &hidden,
@@ -538,19 +572,17 @@ fn r3045000_a_view_that_says_starship_names_even_a_definition_that_hides_its_pie
         json!({ "inPlay": { "starship": { "pieces": 2, "name": null } } }),
     );
     assert_eq!(in_view.name, "Dormant Starship");
+    // R9157000: the digest names the card it still is.
     let unseen = face_of_def(&hidden, false, Locale::En, json!({ "inPlay": {} }));
-    assert_eq!(unseen.name, hidden.name);
+    assert_eq!(unseen.name, "Dormant Starship");
 }
 
 #[test]
-fn r3045000_the_hull_itself_and_every_other_fusion_are_named_as_they_were() {
+fn r3045000_the_hull_itself_and_a_card_fused_together_are_named_as_the_engine_names_them() {
     let hull = catalog_def(HULL);
     assert_eq!(face_of_def(&hull, false, Locale::En, json!({ "inPlay": {} })).name, "Dormant Starship");
     let joined = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
-    assert_eq!(
-        face_of_def(&joined, false, Locale::En, json!({ "inPlay": {} })).name,
-        format!("{} + Pointmaster", catalog_def("core-011").name)
-    );
+    assert_eq!(face_of_def(&joined, false, Locale::En, json!({ "inPlay": {} })).name, "Fused Unit");
     assert_eq!(printed("core-020", false, Locale::En).name, "Pointmaster");
 }
 
@@ -573,8 +605,8 @@ fn r3941002_a_fused_face_prints_its_ingredients_keyword_lines_as_one() {
 #[test]
 fn r3045000_a_chinese_face_names_a_fused_dormant_starship_for_the_hull_in_chinese() {
     let hull = catalog_def(HULL);
-    let once = fused(1, &[&hull, &catalog_def(MINER)]);
-    let twice = fused(2, &[&once, &catalog_def(BEAM)]);
+    let once = fused_into(1, &[&catalog_def(MINER)], &hull);
+    let twice = fused_into(2, &[&catalog_def(BEAM)], &once);
     let hull_zh = printed(HULL, false, Locale::ZhCn).name;
     assert_ne!(hull_zh, "Dormant Starship");
     for def in [&once, &twice] {
@@ -600,18 +632,11 @@ fn r3045000_a_chinese_face_names_a_fused_dormant_starship_for_the_hull_in_chines
     }
     let first = face_of_def(&once, false, Locale::ZhCn, json!({ "inPlay": {} }));
     let parts = [printed(HULL, false, Locale::ZhCn), printed(MINER, false, Locale::ZhCn)];
-    assert_eq!(first.text.full, format!("{}\n{}", parts[0].text.full, parts[1].text.full));
+    assert_eq!(first.text.full, format!("{}\n{}", parts[1].text.full, parts[0].text.full));
     let both = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
     let joined = face_of_def(&both, false, Locale::ZhCn, json!({ "inPlay": {} }));
-    assert_eq!(
-        joined.name,
-        format!(
-            "{} + {}",
-            printed("core-011", false, Locale::ZhCn).name,
-            printed("core-020", false, Locale::ZhCn).name
-        )
-    );
-    let equipped = fused(4, &[&catalog_def(BEAM), &catalog_def("core-020")]);
+    assert_eq!(joined.name, "融合单位", "R9157001: 融合 and the type's word");
+    let equipped = fused_into(4, &[&catalog_def(BEAM)], &catalog_def("core-020"));
     assert_eq!(
         face_of_def(&equipped, false, Locale::ZhCn, json!({ "inPlay": {} })).name,
         printed("core-020", false, Locale::ZhCn).name
@@ -821,7 +846,7 @@ fn r243_a_named_card_the_view_lists_is_drawn_as_it_stands() {
 #[test]
 fn r3045000_a_named_fused_starship_the_view_only_defines_is_named_for_its_hull() {
     let mut view = a_view();
-    let ship = fused(31, &[&catalog_def(HULL), &catalog_def(MINER)]);
+    let ship = fused_into(31, &[&catalog_def(MINER)], &catalog_def(HULL));
     view.defs = Some([(ship.id.clone(), ship.clone())].into_iter().collect());
     assert_eq!(named_face(&view, named(&ship.id, false, None, None)).name, "Dormant Starship");
 }
@@ -1377,8 +1402,8 @@ const RADI: &str = "stinkyscapeplus-060";
 const REPEATER: &str = "stinkyscape-051";
 
 fn equipped_radi() -> jackioh_engine::wire::CardDef {
-    let once = fused(1, &[&catalog_def(REPEATER), &catalog_def(RADI)]);
-    fused(2, &[&catalog_def(BEAM), &once])
+    let once = fused_into(1, &[&catalog_def(REPEATER)], &catalog_def(RADI));
+    fused_into(2, &[&catalog_def(BEAM)], &once)
 }
 
 /// R5050000: a unit holding gear prints as a Starship (R2249000): named for its host, text filled, then the
@@ -1387,7 +1412,7 @@ fn equipped_radi() -> jackioh_engine::wire::CardDef {
 fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
     let radi = catalog_def(RADI);
     let def = equipped_radi();
-    assert_eq!(def.name, "Beam mk3 + Repeater mk3 + Radi", "PREMISE: the engine joins the names");
+    assert_eq!(def.name, "Radi", "PREMISE: the engine keeps its name");
     for radiant in [false, true] {
         let face = face_of_def(&def, radiant, Locale::En, json!({ "inPlay": {} }));
         assert_eq!(face.name, "Radi");
@@ -1403,9 +1428,10 @@ fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
             gear.list.iter().map(|piece| (piece.def_id.as_str(), piece.radiant)).collect::<Vec<_>>(),
             vec![(REPEATER, radiant), (BEAM, radiant)]
         );
-        assert!(gear.term.is_some(), "the Equip term heads the list");
+        assert!(gear.gear, "headed Equipped");
+        assert_eq!(gear.term.map(|term| term.id).as_deref(), Some("Equip"));
     }
-    let one = fused(3, &[&catalog_def(BEAM), &catalog_def("core-020")]);
+    let one = fused_into(3, &[&catalog_def(BEAM)], &catalog_def("core-020"));
     let face = face_of_def(&one, false, Locale::En, json!({ "inPlay": {} }));
     assert_eq!(face.name, "Pointmaster");
     assert_eq!(face.text.full, "Rush, First Strike");
@@ -1415,7 +1441,7 @@ fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
 /// R5050000: the keywords the gear lends read as gained, the host's printed ones as printed.
 #[test]
 fn r5050000_what_the_gear_lends_reads_as_gained() {
-    let one = fused(4, &[&catalog_def(BEAM), &catalog_def("core-020")]);
+    let one = fused_into(4, &[&catalog_def(BEAM)], &catalog_def("core-020"));
     let face = face_of_def(
         &one,
         false,
@@ -1430,9 +1456,9 @@ fn r5050000_what_the_gear_lends_reads_as_gained() {
 /// R5050000: only a unit holds gear: a Starship lists its pieces (R2249000), gear fused onto gear has no
 /// host, and a host of two non-gear cards prints as the Fuse joined it.
 #[test]
-fn r5050000_a_starship_gear_alone_and_two_hosts_list_no_gear() {
+fn r5050000_a_starship_and_cards_fused_together_list_nothing() {
     let hull = catalog_def(HULL);
-    let ship = fused(5, &[&hull, &catalog_def(BEAM)]);
+    let ship = fused_into(5, &[&catalog_def(BEAM)], &hull);
     let starship = face_of_def(
         &ship,
         false,
@@ -1443,10 +1469,27 @@ fn r5050000_a_starship_gear_alone_and_two_hosts_list_no_gear() {
     assert_eq!(starship.name, "Dormant Starship");
     let gear_only = fused(6, &[&catalog_def(BEAM), &catalog_def(REPEATER)]);
     assert!(face_of_def(&gear_only, false, Locale::En, json!({ "inPlay": {} })).equipped.is_none());
-    let hosts = fused(7, &[&catalog_def(BEAM), &catalog_def("core-011"), &catalog_def("core-020")]);
-    let face = face_of_def(&hosts, false, Locale::En, json!({ "inPlay": {} }));
-    assert!(face.equipped.is_none());
-    assert_eq!(face.name, hosts.name);
+}
+
+/// R9157000: a card anything was fused into prints its own name and text, and lists what went in, oldest
+/// first: a card fused in with cards already in it lists as all of them.
+#[test]
+fn r9157000_a_card_others_were_fused_into_prints_itself_and_lists_them_as_fused() {
+    let citadel = catalog_def("stinkyscape-114");
+    let once = fused_into(1, &[&catalog_def("core-011"), &catalog_def(BEAM)], &citadel);
+    let guest = fused_into(2, &[&catalog_def(REPEATER)], &catalog_def("core-020"));
+    let twice = fused_into(3, &[&guest], &once);
+    let face = face_of_def(&twice, false, Locale::En, json!({ "inPlay": {} }));
+    assert_eq!(face.name, "Arctic Citadel");
+    assert_eq!(face.text.full, printed("stinkyscape-114", false, Locale::En).text.full);
+    let held = face.equipped.expect("what was fused in");
+    assert_eq!(held.host, "stinkyscape-114");
+    assert_eq!(
+        held.list.iter().map(|piece| piece.def_id.as_str()).collect::<Vec<_>>(),
+        ["core-011", BEAM, REPEATER, "core-020"]
+    );
+    assert!(!held.gear, "a list with a card that is no gear is headed Fused");
+    assert_eq!(held.term.map(|term| term.id).as_deref(), Some("Fuse"));
 }
 
 /// R5482006: Jilliax Deluxe with two Modules prints as a unit holding gear: its own name, the Modules under
@@ -1463,7 +1506,7 @@ fn r5482006_jilliax_deluxe_lists_its_modules_as_equipped() {
         jackioh_shared::face::fused::JILLIAX_MODULE_IDS.iter().map(|id| (*id).to_string()).collect();
     modules.sort();
     assert_eq!(modules, refs, "the Modules are the cards Jilliax Deluxe refers to");
-    let def = fused(9, &[&catalog_def(DURABILITY), &catalog_def(PERFECT), &jilliax]);
+    let def = fused_into(9, &[&catalog_def(DURABILITY), &catalog_def(PERFECT)], &jilliax);
     for radiant in [false, true] {
         let face = face_of_def(&def, radiant, Locale::En, json!({ "inPlay": {} }));
         assert_eq!(face.name, "Jilliax Deluxe", "radiant {radiant}");

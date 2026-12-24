@@ -1,6 +1,6 @@
 //! SPEC §8.13 IA #85 Merge Conflict (R4577000).
-//! Two declared friendly Units (R703, aimed to help R656): the first chosen is kept, the second
-//! fused into it (R77, R4588003) with no Death and no Cry.
+//! Two declared friendly Units (R703, aimed to help R656): fused together in the first
+//! chosen's zone (R77, R4588003, R9157001) with no Death and no Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -27,6 +27,7 @@ fn merge_conflict(radiant: bool) -> Script {
             let mut effects = vec![fuse_cards(json_as(json!({
                 "instanceIds": [second.id],
                 "targetInstanceId": first.id,
+                "together": true,
             })))];
             if radiant {
                 for keyword in [Keyword::Rush, Keyword::DivineShield] {
@@ -90,6 +91,14 @@ mod tests {
             assert_eq!(units.len(), 1, "the second is fused into the first");
             s.expect_stats(&units[0], json!({ "attack": 7, "health": 7 }));
             assert_eq!(s.count("destroyed"), 0, "a fused-in card does not die");
+        }
+
+        #[test]
+        fn r9157001_the_two_become_one_fused_token() {
+            let mut s = board(false, json!([BIG, SMALL]));
+            fuse(&mut s);
+            let def = def_of(Some(s.state()), &s.unit_at(P1, 1).def_id);
+            assert!(def.name.starts_with("Fused ") && def.is_token(), "{}", def.name);
         }
 
         #[test]

@@ -42,8 +42,7 @@ import { useSetting } from "../settings/store.ts";
 import type { SeatLoadout } from "./loadouts.ts";
 import type { StarshipLook } from "./art/starshipLooks.ts";
 import { foilFor } from "./frame.ts";
-import { CatalogContext, MatchCardsContext, withMatchDefs } from "../game/catalog.ts";
-import { DORMANT_STARSHIP_ID, isDormantStarship } from "./fused.ts";
+import { identityOf } from "./fused.ts";
 import type { FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, useCardSettings } from "./settings.ts";
 import { localStorageOrNull, readStoredJson, setStored } from "../net/storage.ts";
@@ -816,17 +815,11 @@ export type CosmeticAppearance = {
 };
 
 /**
- * The card whose picks a face's owner wears: its generator's (R1956001), else its own. A Fuse changes a built
- * Starship's id, so one in play on the Dormant Starship's hull reads that card's (R8880000); Phantom Shipyard and
- * the Terminus Starships are other hulls. The fused definition is the match's (R243).
+ * The card whose picks a face's owner wears: its generator's (R1956001), else the card it is, whatever was fused
+ * into it (R9157000, R8880000). Cards fused together are no other card, so a Fused token wears none.
  */
-function usePickSource(face: FaceModel): string {
-  const catalog = useContext(CatalogContext);
-  const match = useContext(MatchCardsContext);
-  if (face.createdBy != null) return face.createdBy;
-  if (face.starship == null) return face.defId;
-  const lookup = withMatchDefs(catalog, match.defs);
-  return isDormantStarship(face.defId, (id) => lookup?.(id, false)?.def) ? DORMANT_STARSHIP_ID : face.defId;
+function pickSourceOf(face: FaceModel): string {
+  return face.createdBy ?? identityOf(face.defId);
 }
 
 /**
@@ -839,7 +832,7 @@ function usePickSource(face: FaceModel): string {
  */
 export function useCosmeticAppearance(face: FaceModel, worn: boolean): CosmeticAppearance {
   const { rarityFoil } = useCardSettings();
-  const source = usePickSource(face);
+  const source = pickSourceOf(face);
   const card = useCardPicks(source);
   const owned = useContext(OwnershipContext);
   const theirs = useContext(TheirCopyContext);

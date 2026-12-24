@@ -17,7 +17,7 @@ const RADIANT_SUMMONS: i32 = 2;
 fn drones_of(ctx: &EffectContext<'_>) -> Vec<String> {
     active_units_of(ctx.state, ctx.controller)
         .into_iter()
-        .filter(|unit| unit.def_id == DRONE)
+        .filter(|unit| identity_of(&unit.def_id) == DRONE)
         .map(|unit| unit.id.clone())
         .collect()
 }

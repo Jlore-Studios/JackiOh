@@ -25,7 +25,7 @@ const WEAKENED: &str = super::c082_1_weakened_shrinking_felinor::ID;
 
 /// A Shrinking Felinor of either definition: the fill's token or M #94 (R6510008).
 fn shrinking(card: &CardInstance) -> bool {
-    card.def_id == SHRINKING_FELINOR || card.def_id == WEAKENED
+    identity_of(&card.def_id) == SHRINKING_FELINOR || identity_of(&card.def_id) == WEAKENED
 }
 
 const ONE_DIED: &str = "oneDied";

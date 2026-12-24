@@ -615,15 +615,16 @@ fn own_numbers_text(part: &CardDef, text: &str, radiant: bool, tuning: Option<&T
     filled_text_of(part, text, radiant, Some(&values)).0
 }
 
-/// R5050000: `def`, a unit holding gear (`fused.rs` `equipped_of`), printed as `host`, the card the gear was
-/// equipped into: the host's name, and on each face its text filled with its own numbers (R5049000) and its
-/// keywords, so what the gear lends reads as gained; its id, cost, stats and tags stay the fusion's. `forced`
-/// is R469's mark on the host, which puts its Radiant face on both forms.
-pub fn as_host(def: &CardDef, host: &CardDef, forced: bool, tuning: Option<&Tuning>) -> CardDef {
+/// R5050000, R9157000: `def`, a card others were fused into (`fused.rs` `equipped_of`), printed as `host`, the
+/// card it still is: the host's name, and on each face its text filled with its own numbers (R5049000) and
+/// its keywords, so what the others lend reads as gained; its id, cost and stats stay the fusion's.
+pub fn as_host(def: &CardDef, host: &CardDef, tuning: Option<&Tuning>) -> CardDef {
     let mut out = def.clone();
     out.name = host.name.clone();
-    for (face, radiant) in [(&mut out.base, forced), (&mut out.radiant, true)] {
-        let printed = if radiant { &host.radiant } else { &host.base };
+    for (face, printed, radiant) in [
+        (&mut out.base, &host.base, false),
+        (&mut out.radiant, &host.radiant, true),
+    ] {
         face.text = own_numbers_text(host, &printed.text, radiant, tuning);
         face.keywords = printed.keywords.clone();
     }

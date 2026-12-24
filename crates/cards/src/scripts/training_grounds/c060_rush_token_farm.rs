@@ -25,7 +25,7 @@ fn rush_token_aura() -> AuraHook {
         let buff = param(&ctx, "buff");
         let controller = ctx.self_.controller;
         vec![AuraEntry {
-            applies: Box::new(move |unit: &CardInstance| unit.controller == controller && unit.def_id == RUSH_TOKEN),
+            applies: Box::new(move |unit: &CardInstance| unit.controller == controller && identity_of(&unit.def_id) == RUSH_TOKEN),
             mod_: StatMod {
                 attack: Some(buff),
                 max_health: Some(buff),

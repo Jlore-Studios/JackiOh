@@ -23,7 +23,7 @@ fn amount(radiant: bool) -> i32 {
 
 fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let graveyard = zone_cards(ctx.state, ctx.controller, OffFieldZone::Graveyard);
-    if graveyard.iter().any(|card| card.def_id == MALENE) {
+    if graveyard.iter().any(|card| identity_of(&card.def_id) == MALENE) {
         return vec![add_cost_rule(json_as(json!({
             "player": "enemy",
             "rule": { "types": ["Unit"], "amount": param_or(&*ctx, "tax", amount(radiant)) },
@@ -49,7 +49,7 @@ fn death(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let discount = param_or(&*ctx, "discount", amount(radiant));
     hand.iter()
         .chain(library.iter())
-        .filter(|card| card.def_id == MALENE)
+        .filter(|card| identity_of(&card.def_id) == MALENE)
         .map(|card| {
             set_cost_mod(json_as(json!({
                 "target": { "of": "instance", "instanceId": card.id },

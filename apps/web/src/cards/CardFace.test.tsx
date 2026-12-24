@@ -55,7 +55,7 @@ import { faceProblems, setMark } from "../test/faceSweep.tsx";
 
 const TOKEN_WORD = "Token";
 const SUMMIT_DEF_ID = "meditative-008";
-import { fusedDef, unit } from "../test/fixtures.ts";
+import { fusedDef, fusedInto, unit } from "../test/fixtures.ts";
 
 // R1017001: a full-art face prints none of its words, so full art is off here (fullArt.test.tsx).
 beforeEach(() => {
@@ -1228,15 +1228,15 @@ describe("R1177001: every token's type line says Token", () => {
     expect(one(cf, ".card-type").textContent).toBe(faceModel({ defId: GLITCH_DEF_ID, def: def(GLITCH_DEF_ID), radiant: false }).typeLine);
   });
 
-  it("R1177001 R1177000 a token fused with a real card is labeled as the real card it is; tokens fused together as a token", () => {
-    const real = fusedDef([def("core-t-rush"), def("core-011")]);
+  it("R1177001 R1177000 a real card with a token fused into it is labeled as the real card it is; cards fused together as a token", () => {
+    const real = fusedInto([def("core-t-rush"), def("core-011")]);
     expect(real.token).toBe(false);
     expect(real.tags).not.toContain("Token");
     const realFace = renderFace({ defId: real.id, def: real, radiant: false });
     expect(one(realFace, ".card-type").textContent).toBe("Unit");
     cleanup();
 
-    const pair = fusedDef([def("core-t-rush"), def("core-t-sheep")], 2);
+    const pair = fusedDef([def("core-020"), def("core-011")], 2);
     expect(pair.token).toBe(true);
     expect(pair.tags).toContain("Token");
     const pairFace = renderFace({ defId: pair.id, def: pair, radiant: false });

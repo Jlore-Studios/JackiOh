@@ -3,10 +3,15 @@ import type { GlossaryEntry } from "./GlossaryEntry";
 import type { StarshipPieceRef } from "./StarshipPieceRef";
 
 /**
- * R5050000: the gear a unit holds (`fused.rs` `equipped_of`), listed as a Starship's pieces (R2249000).
+ * R5050000, R9157000: what was fused into a card (`fused.rs` `equipped_of`), listed as a Starship's pieces
+ * (R2249000).
  */
 export type EquippedFace = { host: string, 
 /**
- * The Miners and Weapons equipped into it, oldest first, each on the face it reads on (R469).
+ * The cards fused into it, oldest first, each on the face it reads on (R469).
  */
-list: Array<StarshipPieceRef>, term: GlossaryEntry | null, };
+list: Array<StarshipPieceRef>, 
+/**
+ * Every one is gear, a Miner or a Weapon: the list is headed Equipped, else Fused.
+ */
+gear: boolean, term: GlossaryEntry | null, };

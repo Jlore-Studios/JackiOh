@@ -186,20 +186,18 @@ fn r766_a_buffed_unit_reaches_the_graveyard_unbuffed_at_its_printed_cost_and_a_b
 }
 
 #[test]
-fn r766_r77_a_fused_card_reaching_the_graveyard_stays_fused_and_costs_its_fused_definitions_printed_cost() {
+fn r766_r9157000_a_fused_into_card_reaching_the_graveyard_stays_fused_and_costs_its_own_printed_cost() {
     let mut state = pb_playing("r766-fused");
     let a = only(&in_hand(&mut state, VANILLA_A, P1, 1));
     let b = only(&in_hand(&mut state, VANILLA_B, P1, 1));
+    edit(&mut state, &b.id, |card| card.cost_override = Some(0));
+    let b = live(&state, &b.id);
     let crafted = {
         let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-        fuse(
-            &mut sink,
-            json_as(json!({ "ingredients": [a, b], "toHand": "p1" })),
-        )
-        .expect("Craft a Card's fusion")
+        fuse(&mut sink, json_as(json!({ "ingredients": [a], "into": b }))).expect("a hand card fused into")
     };
-    // R77: a fresh hand card at (0) over its fused cost min(1 + 1, 4) = (2).
+    // A hand card priced (0) over its own printed (1), which it keeps.
     assert_eq!(crafted.cost_override, Some(0));
     assert_eq!(price(&state, &crafted.id), 0);
     edit(&mut state, &crafted.id, |card| {
@@ -223,7 +221,7 @@ fn r766_r77_a_fused_card_reaching_the_graveyard_stays_fused_and_costs_its_fused_
     );
     assert_eq!(landed.buffs, AttackHealth { attack: 0, health: 0 });
     assert_eq!(price_of(&landed), (0, None));
-    assert_eq!(price(&state, &crafted.id), 2);
+    assert_eq!(price(&state, &crafted.id), 1);
 }
 
 #[test]

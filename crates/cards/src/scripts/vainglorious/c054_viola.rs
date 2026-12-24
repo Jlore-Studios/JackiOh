@@ -109,7 +109,7 @@ fn own_resolution<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<(
 fn announced_note<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<&'e str> {
     match event {
         GameEvent::CardAnnounced { player, instance_id, def_id, .. }
-            if *player == ctx.controller && (def_id == HARMONY_NOTE || def_id == DISCORD_NOTE) =>
+            if *player == ctx.controller && (identity_of(def_id) == HARMONY_NOTE || identity_of(def_id) == DISCORD_NOTE) =>
         {
             Some(instance_id.as_str())
         }
@@ -155,7 +155,7 @@ fn listens(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some((def_id, _)) = own_resolution(ctx, event) else {
         return false;
     };
-    let note = def_id == HARMONY_NOTE || def_id == DISCORD_NOTE;
+    let note = identity_of(def_id) == HARMONY_NOTE || identity_of(def_id) == DISCORD_NOTE;
     let tune = ctx.live_self().is_some_and(|card| has_option(card, MELODIOUS))
         && played_type_of(ctx.state, event) == Some(CardType::Spell);
     note || tune
@@ -166,7 +166,7 @@ fn on_resolution(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> 
         return vec![];
     };
     let mut effects = Vec::new();
-    if def_id == HARMONY_NOTE || def_id == DISCORD_NOTE {
+    if identity_of(def_id) == HARMONY_NOTE || identity_of(def_id) == DISCORD_NOTE {
         for _ in 0..resolutions(ctx, event, radiant).min(BALLAD_NOTES) {
             effects.push(track_play(TrackPlayArgs {
                 def_id: def_id.to_string(),
@@ -254,7 +254,7 @@ fn ballad(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if notes.len() < BALLAD_NOTES as usize {
         return vec![];
     }
-    let harmonies = notes.iter().filter(|note| note.def_id == HARMONY_NOTE).count();
+    let harmonies = notes.iter().filter(|note| identity_of(&note.def_id) == HARMONY_NOTE).count();
     let mut effects = vec![clear_tracked_plays()];
     effects.extend(song(ctx, harmonies));
     effects

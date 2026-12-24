@@ -22,7 +22,7 @@ fn figment_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     else {
         return false;
     };
-    *controller == ctx.controller && *def_id == FIGMENT && *again != Some(true)
+    *controller == ctx.controller && identity_of(def_id) == FIGMENT && *again != Some(true)
 }
 
 fn morgana(radiant: bool) -> Script {

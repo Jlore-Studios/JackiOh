@@ -55,6 +55,7 @@ export const EMOTE_WINDOW_MS = 20000;
 export const FELINOR_COMPANION_ODDS_DENOMINATOR = 200;
 export const FELINOR_COMPANION_RARE_DEF_IDS: readonly string[] = ["felinorsvshumans-089","core-t-felinor"];
 export const FORMAT_TABLE: readonly FormatRow[] = [{"format":"core","name":"Core","sets":["Core"]},{"format":"classic","name":"Classic","sets":["Core","Classic","Classic+"]},{"format":"meditative","name":"Meditative","sets":["Core","Meditative","Meditative+"]},{"format":"stinkyscape","name":"Stinkyscape","sets":["Stinkyscape","Stinkyscape+","Stinkyscape++"]}];
+export const FUSED_NAME_PREFIX = "Fused ";
 export const GIGA_RUSH_ODDS_DENOMINATOR = 1000;
 export const GLITCH_DEF_ID = "classic-t-glitch";
 export const GLITCH_ODDS_DENOMINATOR = 10000;
