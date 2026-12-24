@@ -30617,14 +30617,14 @@
       "question": "",
       "queued_at": "2026-12-23T06:57:40Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "51333477863",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-23T12:34:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
-      "verdict_rounds": 2
+      "verdict_rounds": 0
     },
     "8906": {
       "action": "build",
