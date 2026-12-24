@@ -39056,6 +39056,8 @@
       }
     },
     "9109": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T11:21:03Z",
@@ -39069,8 +39071,11 @@
         "trail": "- Bash: {\"command\": \"ls crates/server/migrations | tail -2; sed -n 512,532p crates/server/src/db/migrate.rs; sed -n 1,34p crates/server/src/puzzles/store.rs; sed -n 158,170p crates/server/src/puzzles/store.r\u2026\n- Bash: {\"command\": \"cat > crates/server/migrations/0130_puzzle_log_retention.sql <<'E'\\n-- ============================================================================\\n-- Migration 0130: the index a puzzle\u2026\n- said: The slow part was the first compile, not the tests. I'll pin the checksum and then run the Docker SQL suite alongside the cargo work, since they don't depend on each other.\n- Bash: {\"command\": \"sed -i 's|^ (\\\"0129_puzzle_boards.sql\\\", \\\"ce243356\\\"),|&\\\\n (\\\"0130_puzzle_log_retention.sql\\\", \\\"f7d83de2\\\"),|' crates/server/tests/store/migrations_pinned.rs\\nsed -i 's/async fn attem\u2026\n- said: The SQL suite passes with 0130 applied. Next I'm running three independent tracks at once: the server test binaries, clippy followed by the Postgres store suite, and the release-profile tool checks.\n- Bash: {\"command\": \"echo \\\"- sql suite green; running server tests, clippy, db/run.sh, spec/comments checks in parallel\\\" >> .bot-notes.md\\nB=$(grep -oE '/[^ )]*deps/(server|server_store|jackioh_server)-[0-\u2026\n- Bash: {\"command\": \"docker rm -f jackioh-pg-test >/dev/null\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps\\n( cd crates/server; $D/server-e10ce1168fbf8f87 >/tmp/full.log 2>&1; echo server $? ) &\\n( \u2026\n- Bash: {\"command\": \"grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/full.log; grep \\\"running\\\\|FAILED\\\\|panicked\\\\|test result\\\" /tmp/full.log | head; grep \\\"test result\\\" /tmp/acc.log; grep \\\"has been running\\\" /tmp/full.lo\u2026\n- said: 2,381 of 2,586 server tests have passed so far, with no failures. The acceptance scans pass too (172). I'm letting the rest finish.\n- Bash: {\"command\": \"for i in $(seq 110); do grep -q \\\"test result\\\" /tmp/full.log && break; sleep 5; done; grep \\\"test result\\\\|FAILED\\\\|panicked at\\\" /tmp/full.log; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" /tmp/full.log; \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the moves of an old puzzle attempt are deleted after 90 days, as a match's moves are\"} --> The retention loop gets one new step, `puzzles.logs.purge`. It sets `log` to an empty list on every `puzzle_attempts` row older than `PUZZLE_LOG_RETENTION_DAYS` (\u2026"
       },
       "issue": 9094,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T12:27:18Z",
         "from_run": "51574302469",
         "gates": [
           {
@@ -39195,7 +39200,11 @@
         "source": "build",
         "until": "2026-12-24T12:55:44Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-24T12:25:44Z",
+      "run_id": "pending:a79c996f-1798115187",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17766337946,
@@ -39213,6 +39222,9 @@
         "provider": "claude-8",
         "run": "51574302469"
       },
+      "started_at": "2026-12-24T12:27:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39226,9 +39238,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T12:21:46Z",
+    "at": "2026-12-24T12:27:18Z",
     "url": "",
-    "what": "suggestions (ui) on claude-1"
+    "what": "review #9109 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T12:19:33Z",
