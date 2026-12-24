@@ -574,6 +574,26 @@ describe("#7863 /arena", () => {
     expect(server.calls[0]?.headers["authorization"]).toBeUndefined();
   });
 
+  it("#8997 an Arena row shows its place once, the bot's full name on its title, its owner on the note and its rating", async () => {
+    const longName = "Crusher the Unbeatable Mark XII #7 spare";
+    expect(longName).toHaveLength(BOT_TOKEN_NAME_MAX_CHARS);
+    stubServer(() => ({ status: 200, body: { entries: [{ botName: longName, ownerUsername: "Ada#3", rating: 1612 }] } }));
+    render(<ArenaPage live />);
+
+    const [row] = await screen.findAllByTestId(arenaTestid.row);
+    const cell = (name: string): HTMLElement => row?.querySelector(`.ladder-row__${name}`) as HTMLElement;
+    expect(screen.getByTestId(arenaTestid.list)).toHaveClass("ladder", "ladder--arena");
+    expect(cell("place").textContent).toBe("1");
+    // The name is whole: its own `#7` is no username tag.
+    expect(cell("name").textContent).toBe(longName);
+    expect(within(cell("name")).getByTitle(longName)).toBeInTheDocument();
+    expect(cell("name").querySelector(".username__tag")).toBeNull();
+    expect(cell("badge").textContent).toBe("Automated");
+    expect(cell("note").querySelector("bdi.username")?.getAttribute("title")).toBe("Ada#3");
+    expect(cell("figure").textContent).toBe(`rating ${formatNumber(1612)}`);
+    expect(row?.textContent).not.toContain("1.");
+  });
+
   it("says so when no bot has played, and draws nothing while the Bot API is off", async () => {
     const server = stubServer(() => ({ status: 200, body: { entries: [] } }));
     const { unmount } = render(<ArenaPage live />);

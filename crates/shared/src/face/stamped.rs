@@ -41,7 +41,7 @@ const SECOND_JOLT: Row = Row {
     spell_damage: &["damage"],
     english: Template {
         costs: "Costs ({cost}).",
-        costs_unstamped: "Costs its Unit's cost.",
+        costs_unstamped: "Costs its Unit's Cost.",
         effect: "Deal {damage} damage and heal your hero by {heal}.",
         join: " ",
     },

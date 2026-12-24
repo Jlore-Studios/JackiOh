@@ -1271,6 +1271,15 @@
       "apps/web/src/test/",
       "e2e/support/evidence.ts"
     ],
+    "ladder-rows.cy.tsx": [
+      "apps/web/src/bots/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/rank/",
+      "apps/web/src/routes/",
+      "apps/web/src/wire/",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "landing-and-code-field.cy.tsx": [
       "apps/web/src/auth/",
       "apps/web/src/game/deckbuilder/",

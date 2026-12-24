@@ -29,6 +29,7 @@ import { API_UNREACHABLE_MESSAGE, ApiRequestError, ApiUnreachableError, getMe, g
 import type { OnlineReplayListing } from "../net/api.ts";
 import { documentTitleFor, screenNameFor } from "../net/head.ts";
 import { navigate, paths, replayPath } from "../net/navigate.ts";
+import { automatedTestid } from "../bots/testids.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import type { PracticeDriverEnv } from "../practice/driver.ts";
 import { PRACTICE_PRESETS } from "../practice/decks.ts";
@@ -1476,5 +1477,40 @@ describe("R9056000 ?match= opens one online replay", () => {
     fireEvent.click(await screen.findByTestId(consentTestid.agree));
     fireEvent.click(screen.getByTestId(consentTestid.submit));
     await opened();
+  });
+});
+
+describe("R8984000 /replays marks a bot's side", () => {
+  it("R8984000 a row shows the Automated badge on the bot's side", async () => {
+    signIn();
+    vi.mocked(getMe).mockResolvedValue({
+      profile: { id: "profile-p1", status: "active" },
+      needsInviteCode: false,
+      emailVerified: true,
+      currentMatchId: null,
+      email: "player@example.test",
+      username: { name: "me#1", nextChangeAt: null, promptOwed: false },
+    } as Awaited<ReturnType<typeof getMe>>);
+    vi.mocked(getReplays).mockResolvedValue({
+      replays: [
+        listing({ matchId: "m-own", automated: { p1: true, p2: false } }),
+        listing({ matchId: "m-theirs", automated: { p1: false, p2: true } }),
+        listing({ matchId: "m-people" }),
+      ],
+      nextBefore: null,
+    });
+    renderRoute(memorySaveStore());
+
+    const own = await screen.findByTestId(replaysTestid.online("m-own"));
+    const badges = (row: HTMLElement): (string | null)[] =>
+      within(row)
+        .queryAllByTestId(automatedTestid.badge)
+        .map((badge) => badge.getAttribute("title"));
+    expect(badges(own)).toEqual(["This player is a bot run by me#1 through the Bot API"]);
+    expect(own).toHaveTextContent(/^WinAutomated · vs rival · Best of 1/u);
+    const theirs = screen.getByTestId(replaysTestid.online("m-theirs"));
+    expect(badges(theirs)).toEqual(["This player is a bot run by rival through the Bot API"]);
+    expect(theirs).toHaveTextContent(/^Win · vs rivalAutomated · Best of 1/u);
+    expect(badges(screen.getByTestId(replaysTestid.online("m-people")))).toEqual([]);
   });
 });
