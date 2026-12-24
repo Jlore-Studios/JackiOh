@@ -20,7 +20,7 @@ fn grifter(radiant: bool) -> Script {
                 "count": param(&*ctx, "cards"),
             });
             if radiant {
-                args["costOverride"] = json!(TAKEN_COST);
+                args["costOverride"] = json!(param_or(&*ctx, "setCost", TAKEN_COST));
             }
             vec![give_from_hand(json_as(args))]
         })),

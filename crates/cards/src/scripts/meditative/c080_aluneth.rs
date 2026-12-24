@@ -15,7 +15,7 @@ const DRAWS: i32 = 3;
 
 fn draws_discounted(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let discount = -param(ctx, "discount");
-    (0..DRAWS)
+    (0..param_or(&*ctx, "draw", DRAWS))
         .map(|_| draw_priced(json_as(json!({ "costMod": discount }))))
         .collect()
 }

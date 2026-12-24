@@ -58,7 +58,7 @@ fn manifestor(radiant: bool, beside: Beside) -> Script {
                 .into_iter()
                 .map(|lane| {
                     let mut random: SummonRandomArgs = json_as(json!({
-                        "query": { "type": "Unit", "cost": SUMMONED_COST },
+                        "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", SUMMONED_COST) },
                         "lane": lane,
                     }));
                     if radiant {

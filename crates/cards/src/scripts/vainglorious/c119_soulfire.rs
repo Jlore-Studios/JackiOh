@@ -22,7 +22,7 @@ fn face() -> Script {
                 .is_some_and(|me| me.flashback_spent == Some(true));
             let printed = param(&*ctx, "damage");
             let amount = if from_graveyard {
-                printed * GRAVEYARD_MULTIPLE
+                printed * param_or(&*ctx, "multiple", GRAVEYARD_MULTIPLE)
             } else {
                 printed
             };

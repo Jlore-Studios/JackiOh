@@ -24,7 +24,7 @@ fn summons(turrets: i32, armories: i32) -> Vec<String> {
 
 fn rise(radiant: bool, printed_cost: i32) -> Script {
     Script {
-        cost: Some(cost_hook(move |args| cost_after_turns(args.state, printed_cost))),
+        cost: Some(cost_hook(move |args| cost_after_turns(&args, printed_cost))),
         cry: Some(hook(move |ctx| {
             vec![summon_fitting(SummonFittingArgs {
                 def_ids: summons(param(&*ctx, "turrets"), param(&*ctx, "armories")),

@@ -10,7 +10,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-093";
 
-const TARGETS: usize = 2;
+const TARGETS: i32 = 2;
 /// The enemy hero's name among the enemy Units' instance ids in the drawn pair.
 const ENEMY_HERO: &str = "enemy-hero";
 
@@ -40,6 +40,7 @@ fn enemies(ctx: &EffectContext<'_>, amount: i32, heroes: bool) -> Vec<(String, b
 /// R5251000: the two different enemies the Cry hits, in order drawn. One draw shuffles and takes two; Lucky X
 /// (R987) draws X more and keeps the pair that would destroy more, the earlier on a tie (below 0, R5236020).
 fn pair(ctx: &mut EffectContext<'_>, amount: i32, heroes: bool) -> Vec<String> {
+    let targets = param_or(&*ctx, "targets", TARGETS).max(0) as usize;
     let pool = enemies(ctx, amount, heroes);
     let lucky = {
         let state: &GameState = &*ctx.state;
@@ -48,7 +49,7 @@ fn pair(ctx: &mut EffectContext<'_>, amount: i32, heroes: bool) -> Vec<String> {
     let destroys: Vec<bool> = pool.iter().map(|(_, destroys)| *destroys).collect();
     let kills = |drawn: &[usize]| drawn.iter().filter(|index| destroys[**index]).count();
     let indices: Vec<usize> = (0..pool.len()).collect();
-    let roll = |rng: &mut Rng| -> Vec<usize> { rng.shuffle(&indices).into_iter().take(TARGETS).collect() };
+    let roll = |rng: &mut Rng| -> Vec<usize> { rng.shuffle(&indices).into_iter().take(targets).collect() };
     let drawn = ctx.rng.lucky(lucky, roll, |kept, next| {
         if kills(next.as_slice()) > kills(kept.as_slice()) {
             next

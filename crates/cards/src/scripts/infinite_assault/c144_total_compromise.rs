@@ -19,6 +19,7 @@ const HIKE: i32 = 1;
 fn compromise(cap: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
+            let cap = param_or(&*ctx, "costLimit", cap);
             let scope: BoardScope = json_as(json!({ "side": "enemy" }));
             // R4590005: costs read as this resolves (R65), stealing in the scope's walk (R68).
             let victims: Vec<CardInstance> =
@@ -36,7 +37,7 @@ fn compromise(cap: i32) -> Script {
                 .collect();
             effects.push(add_cost_rule(json_as(json!({
                 "player": "enemy",
-                "rule": { "amount": HIKE },
+                "rule": { "amount": param_or(&*ctx, "surcharge", HIKE) },
                 "lasts": "theirNextTurn",
             }))));
             effects

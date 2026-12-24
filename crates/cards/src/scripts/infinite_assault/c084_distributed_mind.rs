@@ -36,11 +36,12 @@ fn draws_in(remembered: Option<&Value>, turn: i32) -> i32 {
 /// R8686001: this turn's draws of its cap.
 fn preview(cap: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let cap = param_or(&ctx, "times", cap);
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
         let drawn = draws_in(ctx.self_.memory.get(DRAWN_KEY), ctx.state.turn);
-        let label = if cap == ONCE { "Once per turn" } else { "Twice per turn" };
+        let label = match cap { ONCE => "Once per turn", TWICE => "Twice per turn", _ => "Each turn" };
         vec![PreviewValue { label: label.to_string(), value: drawn, display: Some(format!("{drawn}/{cap}")), ids: None }]
     })
 }
@@ -62,7 +63,7 @@ fn answers(ctx: &EffectContext<'_>, event: &GameEvent, cap: i32) -> bool {
     if ctx.self_.as_ref().is_some_and(|me| me.id == *instance_id) {
         return false;
     }
-    draws_this_turn(ctx) < cap
+    draws_this_turn(ctx) < param_or(ctx, "times", cap)
 }
 
 fn distributed_mind(cap: i32) -> Script {

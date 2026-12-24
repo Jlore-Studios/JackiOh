@@ -16,7 +16,7 @@ fn golem(times: i32) -> Script {
         aura: Some(aura_hook(move |ctx| {
             let cap = param(&ctx, "cap");
             let x = float_last_turn(ctx.state, ctx.self_.controller)
-                .saturating_mul(times)
+                .saturating_mul(param_or(&ctx, "multiple", times))
                 .min(cap)
                 .max(0);
             if x == 0 {

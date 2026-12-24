@@ -17,7 +17,7 @@ const RESOURCES_BEFORE_5691: i32 = 3;
 
 fn shadiris(radiant: bool, resources: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             let visions = CastNewArgs {
                 def: CastNewDef::Def(CastDef {
                     def_id: VISIONS.to_string(),
@@ -27,9 +27,9 @@ fn shadiris(radiant: bool, resources: i32) -> Script {
                 how: CastHow::default(),
             };
             // R3558008: one `castNew` per cast, never one cast of doubled strength: each asks its own targets.
-            let mut effects = cast_new_times(visions, CASTS);
+            let mut effects = cast_new_times(visions, param_or(&*ctx, "casts", CASTS));
             effects.push(gain_resources(GainResourcesArgs {
-                count: resources,
+                count: param_or(&*ctx, "resources", resources),
                 radiant: radiant.then_some(true),
                 ..GainResourcesArgs::default()
             }));

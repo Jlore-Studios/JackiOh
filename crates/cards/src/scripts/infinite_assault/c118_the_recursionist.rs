@@ -8,12 +8,12 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-118";
 
-const EXTRA: i32 = 1;
+const TIMES: i32 = 2;
 
 fn recursionist(aura: bool) -> Script {
     let mut script = Script {
-        death_extra: Some(read_hook(|_| EXTRA)),
-        reborn_extra: Some(read_hook(|_| EXTRA)),
+        death_extra: Some(read_hook(|args| param_or(&args, "times", TIMES) - 1)),
+        reborn_extra: Some(read_hook(|args| param_or(&args, "times", TIMES) - 1)),
         ..Script::default()
     };
     if aura {

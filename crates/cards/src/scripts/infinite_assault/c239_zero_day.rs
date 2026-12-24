@@ -18,6 +18,7 @@ fn zero_day(cap: i32) -> Script {
             ..StaticFlags::default()
         }),
         cry: Some(hook(move |ctx| {
+            let cap = param_or(&*ctx, "costLimit", cap);
             let enemy = opponent_of(ctx.controller);
             active_units_of(&*ctx.state, enemy)
                 .into_iter()

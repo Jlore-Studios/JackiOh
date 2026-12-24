@@ -14,10 +14,10 @@ const RADIANT_HIKE: i32 = 2;
 
 fn injection(hike: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![add_cost_rule(json_as(json!({
                 "player": "enemy",
-                "rule": { "amount": hike },
+                "rule": { "amount": param_or(&*ctx, "surcharge", hike) },
                 "lasts": "theirNextTurn",
             })))]
         })),

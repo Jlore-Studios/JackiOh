@@ -13,12 +13,12 @@ const FRUIT_COST: i32 = 0;
 fn face(radiant: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags { plays_on_either_side: Some(true), ..StaticFlags::default() }),
-        death: Some(hook(move |_ctx| {
+        death: Some(hook(move |ctx| {
             vec![add_random_from_catalog(json_as(json!({
                 "query": { "tags": ["Fruit"] },
                 "player": "enemy",
                 "radiant": radiant,
-                "costOverride": FRUIT_COST,
+                "costOverride": param_or(&*ctx, "theirCost", FRUIT_COST),
             })))]
         })),
         ..Script::default()

@@ -15,7 +15,7 @@ fn pear(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             (0..param(ctx, "units"))
                 .map(|_| {
-                    let mut args = json!({ "query": { "type": "Unit", "cost": UNIT_COST, "rarity": "Common" } });
+                    let mut args = json!({ "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", UNIT_COST), "rarity": "Common" } });
                     if radiant {
                         args["radiant"] = json!(true);
                     }

@@ -31,6 +31,7 @@ fn looksmaxxer(buffs: i32) -> Script {
                 )));
             }
             if buffs > 0 {
+                let buffs = param_or(&*ctx, "times", buffs);
                 effects.push(upgrade(json_as(json!({ "target": { "of": "self" }, "times": buffs }))));
             }
             effects

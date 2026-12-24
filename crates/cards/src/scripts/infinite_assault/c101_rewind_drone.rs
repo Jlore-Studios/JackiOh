@@ -13,7 +13,8 @@ const RADIANT_COUNT: i32 = 2;
 
 fn drone(count: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
+            let count = param_or(&*ctx, "spells", count);
             vec![add_random_from_graveyard(json_as(json!({
                 "player": "self",
                 "count": count,

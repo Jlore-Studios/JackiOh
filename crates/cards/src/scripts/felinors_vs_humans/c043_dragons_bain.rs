@@ -7,11 +7,11 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-043";
 
-fn dragons_bain(hits: usize) -> Script {
+fn dragons_bain(hits: i32) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
             let amount = param(&*ctx, "damage");
-            (0..hits)
+            (0..param_or(&*ctx, "times", hits))
                 .map(|_| damage_random_enemies(json_as(json!({ "count": 1, "amount": amount }))))
                 .collect()
         })),

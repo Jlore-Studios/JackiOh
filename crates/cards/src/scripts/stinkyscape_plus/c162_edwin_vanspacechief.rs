@@ -17,6 +17,7 @@ const RADIANT_LABEL: &str = "+4X";
 
 fn preview(multiple: i32, label: &'static str) -> PreviewHook {
     condition_hook(move |ctx| {
+        let multiple = param_or(&ctx, "multiple", multiple);
         vec![count_preview(
             label,
             played_earlier(ctx.state, ctx.controller, ctx.self_) * multiple,
@@ -37,7 +38,7 @@ fn edwin(multiple: i32, label: &'static str) -> Script {
             if x < COMBO {
                 return vec![];
             }
-            let gain = x * multiple;
+            let gain = x * param_or(&*ctx, "multiple", multiple);
             vec![buff(json_as(json!({
                 "target": { "of": "self" },
                 "attack": gain,

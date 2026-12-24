@@ -10,8 +10,8 @@ pub const ID: &str = "infiniteassault-004";
 /// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-const DRONES: usize = 1;
-const RADIANT_DRONES: usize = 2;
+const DRONES: i32 = 1;
+const RADIANT_DRONES: i32 = 2;
 
 fn played_a_created_card(ctx: &EffectContext<'_>) -> bool {
     played_ids_this_turn(ctx.state, ctx.controller)
@@ -20,13 +20,13 @@ fn played_a_created_card(ctx: &EffectContext<'_>) -> bool {
         .any(is_created)
 }
 
-fn spawner(drones: usize) -> Script {
+fn spawner(drones: i32) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
             if !played_a_created_card(ctx) {
                 return vec![];
             }
-            (0..drones)
+            (0..param_or(&*ctx, "drones", drones))
                 .map(|_| summon(json_as(json!({ "defId": DRONE, "player": "self" }))))
                 .collect()
         })),

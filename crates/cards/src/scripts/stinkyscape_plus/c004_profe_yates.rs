@@ -158,11 +158,12 @@ fn summon_traps(count: i32, radiant_traps: bool) -> Vec<Effect> {
 }
 
 /// R3567001, R4440004: the traps after the exile, none Radiant; Yates's through v0.6.9n, the Prime's now.
-pub(crate) fn exile_traps(radiant: bool) -> Vec<Effect> {
-    summon_traps(if radiant { EXILE_RADIANT_TRAPS } else { EXILE_BASE_TRAPS }, false)
+pub(crate) fn exile_traps(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let printed = if radiant { EXILE_RADIANT_TRAPS } else { EXILE_BASE_TRAPS };
+    summon_traps(param_or(ctx, "traps", printed), false)
 }
 
-fn traps_v0_6_7k(radiant: bool) -> Vec<Effect> {
+fn traps_v0_6_7k(_ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if radiant {
         summon_traps(EXILE_RADIANT_TRAPS, true)
     } else {
@@ -194,7 +195,7 @@ fn holds_mouse(state: &GameState, card: &CardInstance) -> bool {
 
 /// R4154100: the exile, then the traps (`exile_traps`; `summon` for v0.6.7k's), no Activate; the
 /// Prime's script builds its faces here (R4440004).
-pub(crate) fn exile_then(radiant: bool, summon: fn(bool) -> Vec<Effect>) -> Script {
+pub(crate) fn exile_then(radiant: bool, summon: fn(&EffectContext<'_>, bool) -> Vec<Effect>) -> Script {
     Script {
         // Either side, as TG #26's "Exile a permanent" (R81), that `holds_mouse` admits.
         targets: vec![TargetDecl::target(
@@ -202,9 +203,9 @@ pub(crate) fn exile_then(radiant: bool, summon: fn(bool) -> Vec<Effect>) -> Scri
             1,
             json!({ "side": "any", "of": ["unit", "backrow"], "check": MOUSE_CHECK }),
         )],
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             let mut effects = vec![exile(json_as(json!({ "target": { "of": "chosen" } })))];
-            effects.extend(summon(radiant));
+            effects.extend(summon(ctx, radiant));
             effects
         })),
         target_checks: IndexMap::from([(
@@ -218,9 +219,9 @@ pub(crate) fn exile_then(radiant: bool, summon: fn(bool) -> Vec<Effect>) -> Scri
 fn yates_v0_6_6h(radiant: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "backrow"] }))],
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             let mut effects = vec![exile(json_as(json!({ "target": { "of": "chosen" } })))];
-            effects.extend(traps_v0_6_7k(radiant));
+            effects.extend(traps_v0_6_7k(ctx, radiant));
             effects
         })),
         activations: vec![
@@ -248,7 +249,7 @@ fn yates_v0_6_5b(radiant: bool) -> Script {
                 letters: MOUSE.to_string(),
                 spare_tags: vec![Tag::Cn],
             })];
-            effects.extend(traps_v0_6_7k(radiant));
+            effects.extend(traps_v0_6_7k(ctx, radiant));
             if let Some(mode) = ctx.modes.first().cloned() {
                 effects.push(remember(RememberArgs {
                     key: CHOSEN_KEY.to_string(),

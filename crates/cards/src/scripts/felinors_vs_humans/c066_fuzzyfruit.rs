@@ -17,7 +17,7 @@ pub fn script() -> CardScripts {
             let stats = param(ctx, "stats");
             vec![
                 summon_random(json_as(json!({
-                    "query": { "type": "Unit", "cost": FELINOR_COST, "tags": ["Felinor"] },
+                    "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", FELINOR_COST), "tags": ["Felinor"] },
                 }))),
                 for_each_card(ForEachCardArgs {
                     cards: Arc::new(|ctx: &mut EffectContext<'_>| summoned_so_far(ctx)),

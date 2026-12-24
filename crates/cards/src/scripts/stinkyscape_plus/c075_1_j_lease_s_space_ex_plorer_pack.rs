@@ -25,7 +25,7 @@ fn pack(free: bool) -> Script {
                 "radiant": true,
             });
             if free {
-                args["costOverride"] = json!(FREE);
+                args["costOverride"] = json!(param_or(&*ctx, "setCost", FREE));
             }
             vec![add_random_from_catalog(json_as(args))]
         })),

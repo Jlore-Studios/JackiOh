@@ -36,9 +36,9 @@ fn discount_aura() -> CostAuraHook {
 
 /// The Radiant face's, and both faces' in `script_v0_6_11c`.
 fn free_aura() -> CostAuraHook {
-    read_hook(|_args| {
+    read_hook(|args| {
         your_traps(CostRule {
-            set_to: Some(0),
+            set_to: Some(param_or(&args, "setCost", 0)),
             ..CostRule::default()
         })
     })

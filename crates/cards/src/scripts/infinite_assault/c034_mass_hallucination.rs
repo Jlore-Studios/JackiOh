@@ -17,6 +17,7 @@ const RADIANT_CAP: i32 = 2;
 fn hallucination(cap: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
+            let cap = param_or(&*ctx, "costLimit", cap);
             let enemy = opponent_of(ctx.controller);
             let source = ctx.self_.clone();
             active_units_of(&*ctx.state, enemy)

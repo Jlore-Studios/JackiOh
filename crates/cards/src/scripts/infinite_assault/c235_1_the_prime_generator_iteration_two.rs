@@ -14,8 +14,8 @@ const RADIANT_SUMMONS: i32 = 2;
 
 fn iteration_two(summons: i32) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_| {
-            (0..summons.max(0))
+        start_of_turn: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "summons", summons).max(0))
                 .map(|_| {
                     summon_random(json_as(json!({
                         "query": { "set": SET, "type": "Unit" },

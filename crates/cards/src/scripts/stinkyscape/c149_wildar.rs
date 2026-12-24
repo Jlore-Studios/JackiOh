@@ -39,14 +39,19 @@ fn add_theirs(cost: i32) -> Effect {
 
 fn base_face(theirs_cost: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| vec![add_theirs(theirs_cost), add_own(None)])),
+        cry: Some(hook(move |ctx| vec![add_theirs(param_or(&*ctx, "theirCost", theirs_cost)), add_own(None)])),
         ..Script::default()
     }
 }
 
 fn wildar(theirs_cost: i32, own_cost: i32) -> CardScripts {
     let radiant = Script {
-        cry: Some(hook(move |_ctx| vec![add_theirs(theirs_cost), add_own(Some(own_cost))])),
+        cry: Some(hook(move |ctx| {
+            vec![
+                add_theirs(param_or(&*ctx, "theirCost", theirs_cost)),
+                add_own(Some(param_or(&*ctx, "setCost", own_cost))),
+            ]
+        })),
         ..Script::default()
     };
     CardScripts {

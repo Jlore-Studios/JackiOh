@@ -31,7 +31,7 @@ fn slop(cost: Option<i32>, simplest: bool) -> Script {
                 vec![add_random_from_catalog(json_as(json!({
                     "query": ai_cards(cost),
                     "count": count,
-                    "costOverride": 0,
+                    "costOverride": param_or(&*ctx, "setCost", 0),
                     "radiant": ctx.radiant,
                 })))]
             } else {

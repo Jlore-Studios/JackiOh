@@ -12,16 +12,20 @@ pub const ID: &str = "infiniteassault-131";
 const CAP: i32 = 2;
 const RADIANT_CAP: i32 = 3;
 
-fn targets(cap: i32) -> Vec<TargetDecl> {
+fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl {
         aim: Some(TargetAim::Harm),
-        ..TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"], "costRange": { "max": cap } }))
+        ..TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"], "check": "cost" }))
     }]
 }
 
 fn escalation(cap: i32) -> Script {
     Script {
-        targets: targets(cap),
+        targets: targets(),
+        target_checks: IndexMap::from([(
+            "cost",
+            target_check(move |a| a.candidate.is_some_and(|unit| effective_cost(a.state, unit, Default::default()) <= param_or(&a, "costLimit", cap))),
+        )]),
         cry: Some(hook(|_ctx| vec![steal(json_as(json!({ "target": { "of": "chosen" } })))])),
         ..Script::default()
     }

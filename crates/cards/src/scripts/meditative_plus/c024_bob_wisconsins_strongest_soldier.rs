@@ -35,11 +35,11 @@ fn an_enemy_unit() -> TargetDecl {
     TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))
 }
 
-fn freeze_enemies(vi: bool) -> Vec<Effect> {
+fn freeze_enemies(ctx: &EffectContext<'_>, vi: bool) -> Vec<Effect> {
     if !vi {
         return vec![freeze_all(json_as(json!({ "side": "enemy" })))];
     }
-    vec![freeze_all_for(json_as(json!({ "side": "enemy", "turns": FREEZE_TURNS })))]
+    vec![freeze_all_for(json_as(json!({ "side": "enemy", "turns": param_or(ctx, "turns", FREEZE_TURNS) })))]
 }
 
 fn take_and_pay(ctx: &EffectContext<'_>) -> Vec<Effect> {
@@ -97,7 +97,7 @@ fn bob(vi: bool) -> CardScripts {
             ..an_enemy_unit()
         }],
         cry: Some(hook(move |ctx| match chosen_options(ctx).into_iter().next().as_deref() {
-            Some(FREEZE) => freeze_enemies(vi),
+            Some(FREEZE) => freeze_enemies(ctx, vi),
             Some(TAKE) => take_and_pay(ctx),
             Some(DISCOVER) => discover_a_unit(),
             Some(COPIES) => draw_and_copy(vi),
@@ -109,7 +109,7 @@ fn bob(vi: bool) -> CardScripts {
     let radiant = Script {
         targets: vec![an_enemy_unit()],
         cry: Some(hook(move |ctx| {
-            let mut out = freeze_enemies(vi);
+            let mut out = freeze_enemies(ctx, vi);
             out.extend(take_and_pay(ctx));
             out.extend(discover_a_unit());
             out.extend(draw_and_copy(vi));

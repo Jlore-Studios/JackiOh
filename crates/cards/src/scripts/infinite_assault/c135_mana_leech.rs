@@ -13,8 +13,8 @@ const RADIANT_CRYSTALS: i32 = 2;
 
 fn leech(crystals: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            vec![steal_some_mana_crystals(StealSomeManaCrystalsArgs { count: crystals })]
+        cry: Some(hook(move |ctx| {
+            vec![steal_some_mana_crystals(StealSomeManaCrystalsArgs { count: param_or(&*ctx, "crystals", crystals) })]
         })),
         ..Script::default()
     }

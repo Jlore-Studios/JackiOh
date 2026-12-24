@@ -28,7 +28,7 @@ fn definition(radiant: bool, embiggened_tribute: i32) -> Script {
                 query: Some(automa_cards()),
                 count: Some(param(ctx, "automa")),
                 radiant: Some(radiant),
-                tribute: ctx.embiggened.then_some(embiggened_tribute),
+                tribute: ctx.embiggened.then(|| (embiggened_tribute + 1 - param_or(ctx, "tributeCut", 1)).max(0)),
                 ..AddRandomFromCatalogArgs::default()
             })]
         })),

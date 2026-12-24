@@ -27,7 +27,7 @@ fn optimizer(picks: i32) -> Script {
                 ctx.rng
                     .shuffle(&hand)
                     .into_iter()
-                    .take(picks.max(0) as usize)
+                    .take(param_or(&*ctx, "transforms", picks).max(0) as usize)
                     .map(|card| card.id.clone())
                     .collect()
             };

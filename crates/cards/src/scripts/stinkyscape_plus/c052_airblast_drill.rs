@@ -20,7 +20,7 @@ fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     if ctx.rng.chance(MINERAL_CHANCE) {
         add_random_from_catalog(json_as(json!({
             "query": crate::query::minerals(),
-            "costOverride": MINERAL_COST,
+            "costOverride": param_or(&*ctx, "setCost", MINERAL_COST),
             "radiant": radiant,
         })))
     } else {

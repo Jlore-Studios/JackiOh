@@ -23,7 +23,7 @@ fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     if ctx.rng.chance(MINERAL_CHANCE) {
         add_random_from_catalog(json_as(json!({
             "query": crate::query::minerals(),
-            "costOverride": MINERAL_COST,
+            "costOverride": param_or(&*ctx, "setCost", MINERAL_COST),
             "radiant": radiant,
         })))
     } else {
@@ -32,7 +32,7 @@ fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
 }
 
 fn finds(radiant: bool) -> Hook {
-    hook(move |ctx| (0..DRILL_FINDS).map(|_| find(ctx, radiant)).collect())
+    hook(move |ctx| (0..param_or(&*ctx, "finds", DRILL_FINDS)).map(|_| find(ctx, radiant)).collect())
 }
 
 /// R5888007: "Activate: Add three …".

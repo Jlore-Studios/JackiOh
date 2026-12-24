@@ -17,10 +17,10 @@ fn jailbreaker(radiant: bool) -> Script {
             random_opponent_spell_targets: Some(true),
             ..StaticFlags::default()
         }),
-        cost_aura: Some(read_hook(|_args| {
+        cost_aura: Some(read_hook(|args| {
             vec![CostAura {
                 rule: CostRule {
-                    amount: Some(HIKE),
+                    amount: Some(param_or(&args, "surcharge", HIKE)),
                     ..CostRule::default()
                 },
                 whose: CostAuraWhose::Opponents,

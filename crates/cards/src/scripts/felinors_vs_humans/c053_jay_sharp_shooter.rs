@@ -15,10 +15,11 @@ const PRICE: i32 = 1;
 fn face() -> Script {
     let shoot = ActivationDecl {
         id: "shoot".to_string(),
-        label: "Pay (1) to deal Pierce damage".to_string(),
+        label: "Pay to deal Pierce damage".to_string(),
         uses: ActivationUses::Count(USES),
         cost: Some(ActivationCost {
             mana: Some(PRICE),
+            mana_param: Some("price"),
             ..ActivationCost::default()
         }),
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))],

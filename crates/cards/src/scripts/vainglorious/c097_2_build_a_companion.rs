@@ -37,7 +37,7 @@ fn picked(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if picks.len() < PICKS {
         return vec![discover(ctx, radiant, &picks)];
     }
-    let mut args = json!({ "defIds": picks, "toHand": "self", "temporaryCount": TEMPORARY });
+    let mut args = json!({ "defIds": picks, "toHand": "self", "temporaryCount": param_or(&*ctx, "temporary", TEMPORARY) });
     if radiant {
         args["radiantIngredients"] = json!(true);
         args["radiant"] = json!(true);

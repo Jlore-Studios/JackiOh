@@ -107,6 +107,7 @@ fn supplies_step(ctx: &mut EffectContext<'_>, buffs: i32) -> Vec<Effect> {
         "costOverride": cost,
     })))];
     if buffs > 0 {
+        let buffs = param_or(&*ctx, "times", buffs);
         // R8341009: each card that arrived, in the order it did; a burned one is Buffed nowhere (§2.4).
         effects.push(for_each_card(ForEachCardArgs {
             cards: Arc::new(move |now: &mut EffectContext<'_>| {

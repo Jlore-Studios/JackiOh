@@ -11,9 +11,9 @@ const SPICE_COST: i32 = 0;
 /// R6510000: the Units it Tributes to be played.
 const TRIBUTE: i32 = 1;
 
-fn spice(radiant: bool) -> Effect {
+fn spice(ctx: &EffectContext<'_>, radiant: bool) -> Effect {
     add_to_hand(json_as(
-        json!({ "defId": SPICE, "costOverride": SPICE_COST, "radiant": radiant }),
+        json!({ "defId": SPICE, "costOverride": param_or(ctx, "setCost", SPICE_COST), "radiant": radiant }),
     ))
 }
 
@@ -25,7 +25,7 @@ fn hydrax(radiant: bool, tribute: Option<i32>) -> Script {
         }),
         start_of_turn: Some(hook(move |ctx| {
             let spices = param(&*ctx, "spices");
-            (0..spices).map(|_| spice(radiant)).collect()
+            (0..spices).map(|_| spice(ctx, radiant)).collect()
         })),
         ..Script::default()
     }

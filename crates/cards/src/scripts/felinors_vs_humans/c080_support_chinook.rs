@@ -50,9 +50,9 @@ fn airdrop(radiant: bool) -> ActivationDecl {
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(move |_ctx| {
+        run: hook(move |ctx| {
             vec![summon_random(json_as(json!({
-                "query": { "type": "Unit", "cost": HUMAN_COST, "tags": ["Human"] },
+                "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", HUMAN_COST), "tags": ["Human"] },
                 "radiant": radiant,
             })))]
         }),

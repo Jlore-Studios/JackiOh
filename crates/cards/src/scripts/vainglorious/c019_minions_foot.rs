@@ -22,7 +22,7 @@ fn face() -> Script {
     };
     Script {
         activations: vec![lucky],
-        aura: Some(cards_have_aura(Keyword::Crit { n: CRIT })),
+        aura: Some(Arc::new(|args| cards_have_aura(Keyword::Crit { n: param_or(&args, "crit", CRIT) })(args))),
         ..Script::default()
     }
 }

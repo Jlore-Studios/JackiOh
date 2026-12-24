@@ -14,16 +14,16 @@ const GAIN: i32 = 5;
 
 fn black_box(exiles: i32) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_| {
+        start_of_turn: Some(hook(move |ctx| {
             vec![
                 exile_random_from(json_as(json!({
                     "player": "enemy",
                     "from": "field",
-                    "count": exiles,
+                    "count": param_or(&*ctx, "exiles", exiles),
                 }))),
                 buff(json_as(json!({
                     "target": { "of": "self" },
-                    "health": GAIN,
+                    "health": param_or(&*ctx, "health", GAIN),
                 }))),
             ]
         })),

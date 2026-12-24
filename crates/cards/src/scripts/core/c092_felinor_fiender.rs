@@ -33,6 +33,7 @@ fn set_stat_times(multiple: i32) -> SetStatHook {
             max_health += stats.max_health;
         }
 
+        let multiple = param_or(&args, "multiple", multiple);
         // R39's "never below printed" is the floor at 0.
         SetStat {
             attack: Some(attack.max(0) * multiple),

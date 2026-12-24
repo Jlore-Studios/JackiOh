@@ -25,7 +25,7 @@ pub fn script() -> CardScripts {
                 grant_keyword(json_as(
                     json!({ "target": { "of": "chosen" }, "keyword": { "kind": "Rush" } }),
                 )),
-                give_brittle(json_as(json!({ "target": { "of": "chosen" }, "n": BRITTLE }))),
+                give_brittle(json_as(json!({ "target": { "of": "chosen" }, "n": param_or(&*ctx, "brittleGain", BRITTLE) }))),
             ]
         })),
         ..Script::default()

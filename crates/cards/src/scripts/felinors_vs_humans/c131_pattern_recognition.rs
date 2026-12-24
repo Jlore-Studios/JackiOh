@@ -15,12 +15,16 @@ const STEP_COPY: &str = "pattern-copy";
 const STEP_EXILE: &str = "pattern-exile";
 const STEP_RADIANT: &str = "pattern-radiant";
 
+/// How many of the deck's top cards it looks at.
+const LOOK: i32 = 3;
+
 fn pattern_recognition(radiant: bool) -> Script {
     if !radiant {
         let mut resume = IndexMap::new();
         resume.insert(
             STEP_COPY,
             hook(|ctx| {
+                let look = param_or(&*ctx, "look", LOOK);
                 let Some(Selection::Instance { instance_id }) = ctx.targets.first() else {
                     return vec![];
                 };
@@ -31,7 +35,7 @@ fn pattern_recognition(radiant: bool) -> Script {
                         from: vec![PileSpec {
                             zone: PileZone::Library,
                             player: Some(PlayerSpec::Enemy),
-                            top: Some(3),
+                            top: Some(look),
                         }],
                         except: Some(vec![instance_id.clone()]),
                         min: Some(1),
@@ -56,13 +60,14 @@ fn pattern_recognition(radiant: bool) -> Script {
             }),
         );
         Script {
-            cry: Some(hook(|_ctx| {
+            cry: Some(hook(|ctx| {
+                let look = param_or(&*ctx, "look", LOOK);
                 vec![choose_pick(ChoosePickArgs {
                     step: STEP_COPY.to_string(),
                     from: vec![PileSpec {
                         zone: PileZone::Library,
                         player: Some(PlayerSpec::Enemy),
-                        top: Some(3),
+                        top: Some(look),
                     }],
                     min: Some(1),
                     max: 1,
@@ -93,10 +98,10 @@ fn pattern_recognition(radiant: bool) -> Script {
                     effects.push(add_to_hand(json_as(json!({ "copyOf": id }))));
                 }
 
-                // With 3 available, exile the remaining one unprompted
+                // The first card left of those it looked at, unprompted: with 3, the one it did not copy.
                 let top3: Vec<String> = zone_cards(&*ctx.state, opp, OffFieldZone::Library)
                     .iter()
-                    .take(3)
+                    .take(param_or(&*ctx, "look", LOOK).max(0) as usize)
                     .map(|c| c.id.clone())
                     .collect();
                 if let Some(leftover) = top3.into_iter().find(|id| !picked_ids.contains(id)) {
@@ -111,13 +116,14 @@ fn pattern_recognition(radiant: bool) -> Script {
             }),
         );
         Script {
-            cry: Some(hook(|_ctx| {
+            cry: Some(hook(|ctx| {
+                let look = param_or(&*ctx, "look", LOOK);
                 vec![choose_pick(ChoosePickArgs {
                     step: STEP_RADIANT.to_string(),
                     from: vec![PileSpec {
                         zone: PileZone::Library,
                         player: Some(PlayerSpec::Enemy),
-                        top: Some(3),
+                        top: Some(look),
                     }],
                     min: Some(2),
                     max: 2,

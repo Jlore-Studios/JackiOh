@@ -13,7 +13,8 @@ const RADIANT_STEALS: i32 = 2;
 fn backdoor(steals: i32) -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new("backdoor", &[GameEventType::CardPlayed], move |_ctx, _event| {
+            TriggerDef::new("backdoor", &[GameEventType::CardPlayed], move |ctx, _event| {
+                let steals = param_or(&*ctx, "steals", steals);
                 vec![give_from_hand(json_as(json!({
                     "from": "enemy",
                     "cards": "random",

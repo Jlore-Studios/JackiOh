@@ -8,9 +8,12 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-042-1";
 
-/// A Book, a KY card, a Legendary and a (4) Cost card, in the order the text names them.
-fn pools() -> [Value; 4] {
-    [json!({ "tags": ["Book"] }), json!({ "tags": ["KY"] }), json!({ "rarity": "Legendary" }), json!({ "cost": 4 })]
+/// The cost of the last card.
+const CARD_COST: i32 = 4;
+
+/// A Book, a KY card, a Legendary and a card of `cost`, in the order the text names them.
+fn pools(cost: i32) -> [Value; 4] {
+    [json!({ "tags": ["Book"] }), json!({ "tags": ["KY"] }), json!({ "rarity": "Legendary" }), json!({ "cost": cost })]
 }
 
 /// Activate, once a turn (R384), in the order written.
@@ -32,7 +35,8 @@ fn gift() -> ActivationDecl {
             ];
             let radiant = ctx.radiant;
             let cost = param(&*ctx, "setCost");
-            effects.extend(pools().into_iter().map(|query| {
+            let last = param_or(&*ctx, "cost", CARD_COST);
+            effects.extend(pools(last).into_iter().map(|query| {
                 add_random_from_catalog(json_as(json!({ "query": query, "costOverride": cost, "radiant": radiant })))
             }));
             effects

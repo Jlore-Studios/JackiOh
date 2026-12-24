@@ -16,7 +16,7 @@ fn long_context(draws: i32) -> Script {
         cry: Some(hook(move |ctx| {
             vec![
                 set_hand_cap(json_as(json!({ "cap": param(&*ctx, "handSize") }))),
-                draw(json_as(json!({ "count": draws }))),
+                draw(json_as(json!({ "count": param_or(&*ctx, "draw", draws) }))),
             ]
         })),
         ..Script::default()

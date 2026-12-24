@@ -51,6 +51,7 @@ fn feed(factor: i32, kept: bool) -> TriggerDef {
 
         // R38, R89: the stats the layers computed at death. R219: a gain is never a loss, so a unit #46
         // starved below 0 max health gives nothing (§10.4 floors attack at 0).
+        let factor = param_or(&*ctx, "multiple", factor);
         let mut gained_attack = (*attack).max(0) * factor;
         let mut gained_health = (*max_health).max(0) * factor;
         // R4423001: capped at `MULTIPLIED_STAT_CAP` (the doublings R4079000 bounds); with nothing left to

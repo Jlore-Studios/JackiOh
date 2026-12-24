@@ -51,8 +51,9 @@ fn final_destination(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> 
     if radiant {
         let kept = zone_count(ctx.state, controller, OffFieldZone::Hand) - discarded;
         let room = (hand_cap_of(ctx.state, controller) - kept).max(0);
+        let cost = param_or(&*ctx, "setCost", 0);
         effects.extend(
-            (0..room).map(|_| add_to_hand(json_as(json!({ "defId": BOOK_OF_BUFF, "costOverride": 0 })))),
+            (0..room).map(|_| add_to_hand(json_as(json!({ "defId": BOOK_OF_BUFF, "costOverride": cost })))),
         );
     }
     effects

@@ -16,7 +16,7 @@ const HERO_IMMUNE_AT: i32 = 3;
 /// R7772001: its controller's hero Immune to damage while they have `HERO_IMMUNE_AT` Armories acting.
 fn hero_immune() -> HeroGuardHook {
     read_hook(|args: HookArgs<'_>| {
-        if standing_named(args.state, args.self_.controller, ID) < HERO_IMMUNE_AT {
+        if standing_named(args.state, args.self_.controller, ID) < param_or(&args, "armories", HERO_IMMUNE_AT) {
             return Vec::new();
         }
         vec![HeroGuard {

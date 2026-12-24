@@ -12,8 +12,8 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "stinkyscape-070";
 
 /// R4154205: rounds of the summoned Units' Deaths each face runs.
-const DEATH_ROUNDS: usize = 1;
-const RADIANT_DEATH_ROUNDS: usize = 2;
+const DEATH_ROUNDS: i32 = 1;
+const RADIANT_DEATH_ROUNDS: i32 = 2;
 
 /// Your graveyard's Units whose running face prints a Death, oldest first (§3).
 fn graveyard_death_units(ctx: &EffectContext<'_>) -> Vec<String> {
@@ -29,9 +29,10 @@ fn graveyard_death_units(ctx: &EffectContext<'_>) -> Vec<String> {
 }
 
 /// `radiant`: whether the summoned are given Reborn; `rounds`: how many times their Deaths then run.
-fn zzoth(radiant: bool, rounds: usize) -> Script {
+fn zzoth(radiant: bool, rounds: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
+            let rounds = param_or(&*ctx, "times", rounds);
             let mut effects = vec![for_each_card(ForEachCardArgs {
                 cards: Arc::new(|ctx: &mut EffectContext<'_>| graveyard_death_units(ctx)),
                 each: Arc::new(|instance_id: &str| {

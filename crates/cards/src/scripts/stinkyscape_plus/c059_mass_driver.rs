@@ -19,9 +19,9 @@ const DRIVE: &str = "drive";
 fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
     // #7368: `{count|…}` reads the declared count; the client fills it as the card's text.
     let label = if radiant {
-        "In {count|turn|turns}: add two Radiant Minerals at (0) and a Radiant Resource"
+        "In {count|turn|turns}: add Radiant Minerals and a Radiant Resource"
     } else {
-        "In {count|turn|turns}: add two Minerals at (0) and a Resource"
+        "In {count|turn|turns}: add Minerals and a Resource"
     };
     Script {
         activations: vec![ActivationDecl {
@@ -53,12 +53,12 @@ fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
         }],
         resume: IndexMap::from([(
             DELIVER,
-            hook(move |_ctx| {
+            hook(move |ctx| {
                 vec![
                     add_random_from_catalog(json_as(json!({
                         "query": crate::query::minerals(),
-                        "count": MINERALS,
-                        "costOverride": MINERAL_COST,
+                        "count": param_or(&*ctx, "minerals", MINERALS),
+                        "costOverride": param_or(&*ctx, "setCost", MINERAL_COST),
                         "radiant": radiant,
                     }))),
                     gain_resources(json_as(json!({ "count": RESOURCES, "radiant": radiant }))),

@@ -22,6 +22,7 @@ fn psychic_scream(radiant: bool) -> Script {
             let ids: Vec<String> =
                 cards_in_scope(ctx, &scope).iter().map(|card| card.id.clone()).collect();
             let surcharge = param(&*ctx, "surcharge");
+            let most = param_or(&*ctx, "costLimit", SURCHARGE_UP_TO);
             let mut effects = Vec::new();
             for id in ids {
                 if radiant {
@@ -31,7 +32,7 @@ fn psychic_scream(radiant: bool) -> Script {
                     {
                         None => 0,
                         Some(after) => {
-                            (surcharge - (after + surcharge - SURCHARGE_UP_TO).max(0)).max(0)
+                            (surcharge - (after + surcharge - most).max(0)).max(0)
                         }
                     };
                     if raise > 0 {

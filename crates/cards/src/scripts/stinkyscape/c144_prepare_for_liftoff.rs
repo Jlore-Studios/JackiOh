@@ -38,7 +38,7 @@ pub(crate) fn liftoff(radiant: bool, made_too: bool) -> Script {
                 "instance": { "of": "instance", "instanceId": piece },
             }))));
         }
-        effects.push(starship_launch_costs(StarshipLaunchCostArgs { cost: LAUNCH_COST }));
+        effects.push(starship_launch_costs(StarshipLaunchCostArgs { cost: param_or(&*ctx, "setCost", LAUNCH_COST) }));
         effects
     })
     .with_when(move |ctx, event| fused_piece(ctx, event, made_too).is_some());

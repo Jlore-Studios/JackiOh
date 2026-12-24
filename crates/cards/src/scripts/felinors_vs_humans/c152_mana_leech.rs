@@ -15,8 +15,8 @@ const RADIANT_CRYSTALS: i32 = 2;
 /// One face: `crystals` stolen, `empty` (R5382002) or filled (through v0.7.0).
 fn leech(crystals: i32, empty: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            let args = StealSomeManaCrystalsArgs { count: crystals };
+        cry: Some(hook(move |ctx| {
+            let args = StealSomeManaCrystalsArgs { count: param_or(&*ctx, "crystals", crystals) };
             vec![if empty { steal_some_empty_mana_crystals(args) } else { steal_some_mana_crystals(args) }]
         })),
         ..Script::default()

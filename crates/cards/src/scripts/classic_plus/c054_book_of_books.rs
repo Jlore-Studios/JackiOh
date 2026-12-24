@@ -20,8 +20,8 @@ fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.live_self().map_or(0, |card| lucky_on(&*ctx.state, card))
 }
 
-fn roll_of(rng: &mut Rng) -> i32 {
-    FEWEST_BOOKS + rng.int(MOST_BOOKS - FEWEST_BOOKS + 1)
+fn roll_of(rng: &mut Rng, most: i32) -> i32 {
+    FEWEST_BOOKS + rng.int(most - FEWEST_BOOKS + 1)
 }
 
 fn add_books(ctx: &EffectContext<'_>, radiant: bool, count: i32) -> Effect {
@@ -41,10 +41,11 @@ fn book_of_books(radiant: bool) -> Script {
         // R987: the controller's Luck rolls too.
             let lucky = lucky_of(ctx) + luck_of(&*ctx.state, ctx.controller);
         // R5236020: a net luck below 0 rolls again, keeping the worst.
+            let most = param_or(&*ctx, "most", MOST_BOOKS).max(FEWEST_BOOKS);
             let count = if lucky != 0 {
-                ctx.rng.lucky(lucky, roll_of, |a, b| a.max(b))
+                ctx.rng.lucky(lucky, |rng| roll_of(rng, most), |a, b| a.max(b))
             } else {
-                roll_of(&mut *ctx.rng)
+                roll_of(&mut *ctx.rng, most)
             };
             vec![add_books(ctx, radiant, count)]
         })),

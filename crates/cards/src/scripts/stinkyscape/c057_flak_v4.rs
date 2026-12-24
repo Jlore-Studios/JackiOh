@@ -58,9 +58,9 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3]) -> ActivationDecl {
     ActivationDecl {
         id: "flak".into(),
         label: if heroes {
-            "Deal random damage to each enemy, twice".into()
+            "Deal random damage to each enemy".into()
         } else {
-            "Deal random damage to each enemy Unit, twice".into()
+            "Deal random damage to each enemy Unit".into()
         },
         uses: ActivationUses::Count(uses),
         cost: None,
@@ -72,7 +72,7 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3]) -> ActivationDecl {
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
                 + luck_of(&*ctx.state, ctx.controller);
             let (least, most) = (param(&*ctx, "least"), param(&*ctx, "most"));
-            rounds(least, most, lucky, ROUNDS, heroes, weights)
+            rounds(least, most, lucky, param_or(&*ctx, "rounds", ROUNDS), heroes, weights)
         }),
     }
 }

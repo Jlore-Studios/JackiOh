@@ -19,8 +19,8 @@ const RADIANT_LAUNCH_PRICE: i32 = 0;
 
 fn vagabond(price: i32, blueprints: fn() -> Vec<StarshipBlueprint>, radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            let mut args = json!({ "blueprints": blueprints(), "count": 1, "price": price });
+        cry: Some(hook(move |ctx| {
+            let mut args = json!({ "blueprints": blueprints(), "count": 1, "price": param_or(&*ctx, "setCost", price) });
             if radiant {
                 args["radiant"] = json!(true);
             }

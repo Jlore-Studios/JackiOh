@@ -29,7 +29,7 @@ fn doomed_ship(radiant: bool) -> Script {
                 right: right.to_string(),
                 player: None,
                 radiant: None,
-                meet_cost: radiant.then_some(MEET_COST),
+                meet_cost: radiant.then(|| param_or(&*ctx, "setCost", MEET_COST)),
             })]
         })),
         ..Script::default()

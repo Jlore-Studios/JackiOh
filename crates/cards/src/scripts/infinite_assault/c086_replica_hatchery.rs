@@ -10,7 +10,8 @@ const BRITTLE: i32 = 1;
 
 fn replica_hatchery(gives_brittle: bool) -> Script {
     Script {
-        end_of_turn: Some(hook(move |_ctx| {
+        end_of_turn: Some(hook(move |ctx| {
+            let n = param_or(&*ctx, "brittleGain", BRITTLE);
             let mut effects = vec![for_extreme_unit(ForExtremeUnitArgs {
                 extreme: UnitExtreme::Cheapest,
                 player: None,
@@ -24,8 +25,8 @@ fn replica_hatchery(gives_brittle: bool) -> Script {
             if gives_brittle {
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(|ctx| summoned_so_far(ctx)),
-                    each: Arc::new(|instance_id: &str| {
-                        give_brittle(json_as(json!({ "instanceId": instance_id, "n": BRITTLE })))
+                    each: Arc::new(move |instance_id: &str| {
+                        give_brittle(json_as(json!({ "instanceId": instance_id, "n": n })))
                     }),
                 }));
             }

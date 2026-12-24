@@ -28,6 +28,7 @@ fn callback(copies: i32, embiggens: bool) -> Script {
             })
         }),
         death: Some(hook(move |ctx| {
+            let copies = param_or(&*ctx, "copies", copies);
             let last = played_this_game(&*ctx.state, ctx.controller)
                 .into_iter()
                 .rev()

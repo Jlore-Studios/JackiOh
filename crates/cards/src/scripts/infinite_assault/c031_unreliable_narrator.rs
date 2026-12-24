@@ -16,10 +16,11 @@ const RADIANT_BOTTOM: i32 = 2;
 
 fn narrator(bottom: i32) -> Script {
     Script {
-        cry: Some(hook(move |_| {
+        cry: Some(hook(move |ctx| {
+            let bottom = param_or(&*ctx, "cards", bottom);
             vec![choose_pick(json_as(json!({
                 "step": NARRATOR,
-                "from": [{ "zone": "library", "player": "enemy", "top": LOOK }],
+                "from": [{ "zone": "library", "player": "enemy", "top": param_or(&*ctx, "look", LOOK).max(bottom) }],
                 "min": bottom,
                 "max": bottom,
                 "prompt": "Unreliable Narrator: put cards on the bottom of your opponent's deck",

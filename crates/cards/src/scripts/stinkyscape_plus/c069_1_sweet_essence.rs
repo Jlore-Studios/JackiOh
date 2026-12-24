@@ -8,24 +8,25 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-069-1";
 
-const DISCOUNT: i32 = -1;
+const DISCOUNT: i32 = 1;
 
 fn essence() -> Script {
     Script {
         hand_aura: Some(hand_aura_hook(|args| {
+            let discount = -param_or(&args, "discount", DISCOUNT);
             let mut lends = Vec::new();
             if args.radiant {
                 lends.push(HandAura {
                     to: HandSide::Left,
                     radiant: false,
-                    cost: DISCOUNT,
+                    cost: discount,
                 });
             }
             if is_leftmost_in_hand(args.state, &args.self_.id) {
                 lends.push(HandAura {
                     to: HandSide::Right,
                     radiant: true,
-                    cost: if args.radiant { DISCOUNT } else { 0 },
+                    cost: if args.radiant { discount } else { 0 },
                 });
             }
             lends

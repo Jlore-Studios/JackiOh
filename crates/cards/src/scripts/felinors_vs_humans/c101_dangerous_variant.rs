@@ -14,10 +14,10 @@ const NEW_COST: i32 = 4;
 
 fn variant(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| {
+        start_of_turn: Some(hook(move |ctx| {
             vec![transform_random(json_as(json!({
                 "target": { "of": "self" },
-                "query": { "type": "Unit", "cost": NEW_COST },
+                "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", NEW_COST) },
                 "radiant": radiant,
             })))]
         })),

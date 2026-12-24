@@ -25,7 +25,7 @@ fn deepfake(brittle: Option<i32>) -> Script {
                 "of": { "of": "instance", "instanceId": unit.id },
                 "player": "self",
             })))];
-            if let Some(n) = brittle {
+            if let Some(n) = brittle.map(|n| param_or(&*ctx, "brittleGain", n)) {
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(|ctx: &mut EffectContext<'_>| summoned_so_far(ctx)),
                     each: Arc::new(move |instance_id: &str| {

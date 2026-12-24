@@ -22,7 +22,7 @@ const RADIANT_PICKS: i32 = 2;
 fn trawl(picks: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let mut args = json!({ "query": crate::query::miners(), "options": OFFER, "times": picks });
+            let mut args = json!({ "query": crate::query::miners(), "options": OFFER, "times": param_or(&*ctx, "miners", picks) });
             if ctx.embiggened {
                 args["radiant"] = json!(true);
             }

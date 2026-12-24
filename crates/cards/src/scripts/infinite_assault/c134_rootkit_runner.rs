@@ -13,7 +13,8 @@ const RADIANT_STEALS: i32 = 2;
 
 fn runner(steals: i32) -> Script {
     Script {
-        revealed: Some(hook(move |_ctx| {
+        revealed: Some(hook(move |ctx| {
+            let steals = param_or(&*ctx, "steals", steals);
             vec![give_from_hand(json_as(json!({
                 "from": "enemy",
                 "cards": "random",

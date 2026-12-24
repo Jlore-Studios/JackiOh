@@ -1,9 +1,10 @@
 //! C+ #41 KY's Constant (SPEC §8.7 row 41, B3.4, R60, R81, R129, R386, R2657006, R65, R5691005, R767000, R97).
 //! "A number on a card" is Degrade and Upgrade's (R386): its own cost (never an X), attack and health, a
 //! numbered keyword's value, a declared number; an Immutable card has none. The card is a declared hand pick
-//! (R81) among your other hand cards with such a number not already 3, the Spell fizzling with none. Base: one
-//! at random (R60; one choice draws nothing, R129). Radiant: a Discover of up to 3, shown to you only. The
-//! change is `tuning` (the cost through `cost_mod`), kept in every zone and by a copy.
+//! (R81) among your other hand cards with a number 3 would change (R8854002: in a Buff's and a Nerf's own
+//! categories, live in a hand, not already what 3 comes to within its bounds), the Spell fizzling with none.
+//! Base: one at random (R60; one choice draws nothing, R129). Radiant: a Discover of up to 3, shown to you
+//! only. The change is `tuning` (the cost through `cost_mod`), kept in every zone and by a copy.
 //! R2739000: the Radiant face sets `secret_option_counts`, so the other seat is never told how many numbers
 //! its Discover offers.
 
@@ -20,12 +21,12 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::hand(1, 1, json!({ "of": ["hand"], "excludeSelf": true, "check": "number" }))]
 }
 
+/// R8854002: a number a set to 3 changes.
 fn target_checks() -> IndexMap<&'static str, TargetCheck> {
     IndexMap::from([(
         "number",
         target_check(|a| {
-            a.candidate
-                .is_some_and(|candidate| numbers_on(a.state, candidate).iter().any(|entry| entry.value != CONSTANT))
+            a.candidate.is_some_and(|candidate| !settable_numbers(a.state, candidate, CONSTANT).is_empty())
         }),
     )])
 }
@@ -46,7 +47,9 @@ pub fn script() -> CardScripts {
         targets: targets(),
         target_checks: target_checks(),
         cry: Some(hook(|_ctx| {
-            vec![set_number(json_as(json!({ "target": { "of": "chosen" }, "which": "random", "value": CONSTANT })))]
+            vec![set_number(json_as(
+                json!({ "target": { "of": "chosen" }, "which": "random", "value": CONSTANT, "settable": true }),
+            ))]
         })),
         ..Script::default()
     };
@@ -57,6 +60,7 @@ pub fn script() -> CardScripts {
             vec![discover_number(json_as(json!({
                 "target": { "of": "chosen" },
                 "value": CONSTANT,
+                "settable": true,
                 "count": OFFERED,
                 "step": "picked",
             })))]
@@ -150,6 +154,48 @@ mod tests {
             s.expect_in_zone(CONSTANT, "graveyard").expect_events(json!(["cardPlayed", "cardResolved"]));
             assert!(!events_json(&s).iter().any(|event| event["type"] == "numberChanged"));
             assert_eq!(numbers(&s, HIT_JOB), expected(&[("cost", 3)]));
+        }
+    }
+
+    mod r8854002_only_a_number_3_changes {
+        use jackioh_engine::effects::set_number;
+
+        use super::*;
+
+        const TOUCHED: &str = "meditative-079"; // Touched by KY: handSize 12, from 11 to 14
+        const TOMMY: &str = "classicplus-026"; // Tommy Tempo: actions, its Unit's Cast on draw alone
+
+        #[test]
+        fn r8854002_a_bound_number_counts_as_what_the_set_comes_to_and_a_spent_one_never_counts() {
+            let s = constant(&[TOUCHED, TOMMY], false, None);
+            let ids = |card: &str| -> Vec<String> {
+                settable_numbers(s.state(), s.card(card), 3).into_iter().map(|entry| entry.id).collect()
+            };
+            assert!(ids(TOUCHED).contains(&"param:handSize".to_string()), "12 comes to its floor, 11");
+            let mut floored = s.card(TOUCHED).clone();
+            set_param(&mut floored, "handSize", 3);
+            assert_eq!(param_value(s.state(), Some(&floored), "handSize", Default::default()), 11);
+            let left = settable_numbers(s.state(), &floored, 3);
+            assert!(left.iter().all(|entry| entry.id != "param:handSize"), "a second set changes nothing");
+
+            let mut tommy = s.card(TOMMY).clone();
+            tommy.radiant = true;
+            assert!(numbers_on(s.state(), &tommy).iter().any(|entry| entry.id == "param:actions"));
+            let open = settable_numbers(s.state(), &tommy, 3);
+            assert!(open.iter().all(|entry| entry.id != "param:actions"), "a played Unit casts nothing on draw");
+        }
+
+        #[test]
+        fn r8854002_r767000_games_before_it_draw_among_every_number_not_yet_3() {
+            let mut s = constant(&[TOMMY], true, None);
+            let tommy = s.card(TOMMY).id.clone();
+            find_instance_mut(s.state_mut(), &tommy).expect("Tommy in hand").radiant = true;
+            for which in ["cost", "attack", "health", "param:per"] {
+                s.run(P1, set_number(json_as(json!({ "target": { "of": "instance", "instanceId": tommy }, "which": which, "value": 3 }))));
+            }
+            assert!(offered(&s).is_empty(), "{:?}", numbers(&s, TOMMY));
+            let kept = crate::history::kys_constant_before_8854();
+            crate::under_kept(CONSTANT, kept, || assert_eq!(offered(&s), vec![TOMMY]));
         }
     }
 

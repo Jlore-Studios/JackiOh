@@ -36,9 +36,9 @@ fn face(radiant: bool) -> Script {
                 // R4353023: Embiggened, each card added is cheaper: (1) less, or (0) on the Radiant face.
                 if ctx.embiggened {
                     if radiant {
-                        args["costOverride"] = json!(EMBIGGENED_COST);
+                        args["costOverride"] = json!(param_or(&*ctx, "setCost", EMBIGGENED_COST));
                     } else {
-                        args["costMod"] = json!(-DISCOUNT);
+                        args["costMod"] = json!(-param_or(&*ctx, "discount", DISCOUNT));
                     }
                 }
                 effects.push(add_random_from_catalog(json_as(args)));

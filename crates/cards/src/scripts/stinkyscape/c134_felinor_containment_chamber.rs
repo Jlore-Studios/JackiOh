@@ -28,7 +28,8 @@ fn chamber(doubled: bool, shielded: bool, kept: bool) -> Script {
                 crate::stats_as_it_died(ctx, &this)
             };
             let (attack, health) = if doubled {
-                (attack * 2, max_health * 2)
+                let multiple = param_or(&*ctx, "multiple", 2);
+                (attack * multiple, max_health * multiple)
             } else {
                 (attack, max_health)
             };

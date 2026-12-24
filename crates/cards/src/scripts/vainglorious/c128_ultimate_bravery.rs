@@ -15,7 +15,8 @@ pub(crate) const KINDS: [&str; 5] = [
 
 fn face(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
+            let cost = param_or(&*ctx, "setCost", 0);
             KINDS
                 .iter()
                 .map(|kind| {
@@ -23,7 +24,7 @@ fn face(radiant: bool) -> Script {
                         "query": { "tags": [kind], "rarity": "Common" },
                         "count": 1,
                         "radiant": radiant,
-                        "costOverride": 0,
+                        "costOverride": cost,
                     })))
                 })
                 .collect()

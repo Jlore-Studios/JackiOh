@@ -25,6 +25,7 @@ fn burnout(multiplier: i32) -> Script {
     Script {
         triggers: vec![
             TriggerDef::new("burnout", &[GameEventType::TurnEnded], move |ctx, event| {
+                let multiplier = param_or(&*ctx, "multiple", multiplier);
                 let amount = opponents_float(ctx, event) * multiplier;
                 if amount <= 0 {
                     return vec![];

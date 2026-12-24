@@ -15,10 +15,10 @@ const RADIANT_STEP: i32 = 2;
 
 fn transcend(step: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![transform_cost_step(json_as(json!({
                 "scope": { "side": "self", "zones": ["field"] },
-                "step": step,
+                "step": param_or(&*ctx, "step", step),
             })))]
         })),
         ..Script::default()

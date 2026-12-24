@@ -16,16 +16,16 @@ pub const ID: &str = "core-067";
 /// §5.1's `cost` reads a def's cost out of play (R65).
 const TRAP_COST: i32 = 1;
 
-fn one_cost_traps() -> CardQuery {
-    json_as(json!({ "type": TRAP_TYPES, "cost": TRAP_COST }))
+fn one_cost_traps(cost: i32) -> CardQuery {
+    json_as(json!({ "type": TRAP_TYPES, "cost": cost }))
 }
 
-fn any_trap() -> CardQuery {
+fn any_trap(_cost: i32) -> CardQuery {
     json_as(json!({ "type": TRAP_TYPES }))
 }
 
 /// One factory for both faces (the pool; whether the trap comes Radiant). §10.9: the hook's one read is `slot_of`.
-fn oomen(pool: CardQuery, radiant: bool) -> Script {
+fn oomen(pool: fn(i32) -> CardQuery, radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let Some(self_) = ctx.live_self() else {
@@ -37,7 +37,7 @@ fn oomen(pool: CardQuery, radiant: bool) -> Script {
                 return vec![];
             };
             vec![summon_random(json_as(json!({
-                "query": pool,
+                "query": pool(param_or(&*ctx, "cost", TRAP_COST)),
                 "player": "self",
                 "lane": at.lane,
                 "radiant": radiant,
@@ -49,8 +49,8 @@ fn oomen(pool: CardQuery, radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: oomen(one_cost_traps(), false),
-        radiant: oomen(any_trap(), true),
+        base: oomen(one_cost_traps, false),
+        radiant: oomen(any_trap, true),
     }
 }
 

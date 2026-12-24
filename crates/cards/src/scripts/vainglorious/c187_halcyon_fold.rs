@@ -17,13 +17,13 @@ const SUMMONS: [&str; 4] = [TURRET, GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN];
 pub const DISCOUNT_PER_TURN: i32 = 1;
 
 /// R7777003: the printed cost less `DISCOUNT_PER_TURN` a turn of the game so far, floored at 0.
-pub fn cost_after_turns(state: &GameState, printed_cost: i32) -> i32 {
-    (printed_cost - DISCOUNT_PER_TURN * state.turn).max(0)
+pub fn cost_after_turns(args: &CostArgs<'_>, printed_cost: i32) -> i32 {
+    (printed_cost - param_or(args, "discount", DISCOUNT_PER_TURN) * args.state.turn).max(0)
 }
 
 fn fold(radiant: bool, printed_cost: i32) -> Script {
     Script {
-        cost: Some(cost_hook(move |args| cost_after_turns(args.state, printed_cost))),
+        cost: Some(cost_hook(move |args| cost_after_turns(&args, printed_cost))),
         cry: Some(hook(move |_ctx| {
             vec![summon_fitting(SummonFittingArgs {
                 def_ids: SUMMONS.iter().map(|def_id| (*def_id).to_string()).collect(),

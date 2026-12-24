@@ -21,7 +21,7 @@ use crate::config::{
 use crate::effects::move_::discard_random_cards;
 use crate::layers::unit_view;
 use crate::mana::{mana_event, push_mana_spent};
-use crate::params::{ParamValueOptions, param_decl_of, param_value};
+use crate::params::{ParamValueOptions, declared_or, param_decl_of, param_value};
 use crate::play_choices::{
     DeclaredChoices, PlayChoices, in_declared_order, play_choice_combinations, targeting_discards_required,
     why_declared_choices_refused,
@@ -526,15 +526,15 @@ pub fn send_spent_out_to_graveyard(sink: &mut EngineSink<'_>) -> bool {
 }
 
 /// R1841000: "has an extra turn cooldown".
-fn has_cooldown(decl: &ActivationDecl) -> bool {
-    cooldown_sits_out(decl) > 0
+fn has_cooldown(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> bool {
+    cooldown_sits_out(state, card, decl) > 0
 }
 
 /// R3550003: the user's turns it sits out after a use: a designer's cooldown N sits out N-1 (extra-turn is
 /// 2). Refresh leaves it (R3548003).
-fn cooldown_sits_out(decl: &ActivationDecl) -> i32 {
+fn cooldown_sits_out(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> i32 {
     if let Some(n) = decl.cost.and_then(|cost| cost.cooldown_turns) {
-        (n - ACTIVATE_BASE_COOLDOWN).max(0)
+        (declared_or(state, card, "cooldown", n) - ACTIVATE_BASE_COOLDOWN).max(0)
     } else if decl
         .cost
         .is_some_and(|cost| cost.extra_turn_cooldown == Some(true))
@@ -584,7 +584,7 @@ fn cooling_down(state: &GameState, card: &CardInstance, ability: &str, sits_out:
 /// R3550003: the user's turns the ability still sits out, for the view, the running one served on the user's
 /// own turn.
 pub fn cooldown_turns_left(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> Option<i32> {
-    let sits_out = cooldown_sits_out(decl);
+    let sits_out = cooldown_sits_out(state, card, decl);
     if sits_out <= 0 {
         return None;
     }
@@ -731,7 +731,7 @@ fn why_ability_unusable(
         });
     }
     // R1841000: the extra turn cooldown.
-    if has_cooldown(decl) && cooling_down(state, card, &decl.id, cooldown_sits_out(decl)) {
+    if cooling_down(state, card, &decl.id, cooldown_sits_out(state, card, decl)) {
         return Err("that ability is cooling down this turn".into());
     }
     if let Some(can_activate) = &decl.can_activate
@@ -1367,7 +1367,7 @@ pub fn activate_ability(
         return Ok(());
     }
     mark_use(sink.state, &card.id, &decl.id);
-    if has_cooldown(&decl) {
+    if has_cooldown(sink.state, &card, &decl) {
         start_cooldown(sink.state, &card.id, &decl.id, player);
     }
     sink.events.push(GameEvent::Activated {

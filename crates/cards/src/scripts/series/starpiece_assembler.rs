@@ -36,7 +36,7 @@ fn assemble(radiant: bool, uses: i32, piece_cost: i32) -> Script {
                 summon_random_with(json_as(json!({
                     "query": {
                         "type": "Unit",
-                        "cost": piece_cost,
+                        "cost": param_or(&*ctx, "cost", piece_cost),
                         "keywords": [KeywordKind::StarshipPiece],
                         "notTags": [Tag::Weapon],
                     },

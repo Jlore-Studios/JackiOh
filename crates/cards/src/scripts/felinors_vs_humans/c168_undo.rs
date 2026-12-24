@@ -21,10 +21,10 @@ const DRAW: i32 = 1;
 fn undo(tax: i32, draws: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             let mut effects = vec![bounce(json_as(json!({
                 "target": { "of": "chosen" },
-                "costMod": tax,
+                "costMod": param_or(&*ctx, "surcharge", tax),
             })))];
             if draws {
                 effects.push(draw(json_as(json!({ "count": DRAW }))));

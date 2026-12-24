@@ -44,6 +44,7 @@ fn feed(factor: i32, kept: bool) -> TriggerDef {
             }
 
             // R38, R89: the layers' attack and max health at death. R219: a gain is never a loss, so a unit #46 starved below 0 gives nothing.
+            let factor = param_or(&*ctx, "multiple", factor);
             let mut gained_attack = (*attack).max(0) * factor;
             let mut gained_health = (*max_health).max(0) * factor;
             // R4423001: capped at `MULTIPLIED_STAT_CAP`, so an Eater eating another (the doubling R4079000 bounds) stops there; at the cap, no buff.

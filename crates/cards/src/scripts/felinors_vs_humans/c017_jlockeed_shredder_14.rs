@@ -16,7 +16,7 @@ pub fn script() -> CardScripts {
         hand_triggers: vec![float_reduces_cost("felinorsvshumans-017-float-hand")],
         end_of_turn: Some(hook(|ctx| {
             let amount = param(&*ctx, "damage");
-            (0..FOUR_TIMES)
+            (0..param_or(&*ctx, "times", FOUR_TIMES))
                 .map(|_| damage_all(json_as(json!({ "side": "enemy", "amount": amount, "heroes": true }))))
                 .collect()
         })),

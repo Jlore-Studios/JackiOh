@@ -13,7 +13,8 @@ const RADIANT_BRITTLE: i32 = 2;
 
 fn dream(brittle: i32) -> Script {
     Script {
-        cry: Some(hook(move |_| {
+        cry: Some(hook(move |ctx| {
+            let brittle = param_or(&*ctx, "brittleGain", brittle);
             vec![
                 for_each_card(ForEachCardArgs {
                     cards: Arc::new(|c: &mut EffectContext<'_>| {

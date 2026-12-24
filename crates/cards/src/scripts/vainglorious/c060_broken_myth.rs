@@ -19,7 +19,7 @@ fn cheap_enough() -> TargetCheck {
         let hidden = face_down_cards(args.state, candidate.controller)
             .iter()
             .any(|card| card.id == candidate.id);
-        !hidden && cost_now(args.state, candidate) <= improved_by_spell_damage(args.state, args.player, LIMIT)
+        !hidden && cost_now(args.state, candidate) <= improved_by_spell_damage(args.state, args.player, param_or(&args, "costLimit", LIMIT))
     })
 }
 

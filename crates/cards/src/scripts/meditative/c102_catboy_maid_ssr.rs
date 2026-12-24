@@ -32,14 +32,16 @@ fn catboy_maid(max_jade: i32) -> Script {
         cry: Some(hook(move |ctx| {
             let lucky = ctx.live_self().map_or(0, |card| lucky_on(&*ctx.state, card))
                 + luck_of(&*ctx.state, ctx.controller);
+            let most_drawn = param_or(&*ctx, "draw", MAX_DRAWS).max(MIN_DRAWS);
+            let most_jade = param_or(&*ctx, "jade", max_jade).max(MIN_JADE);
             let draws = ctx.rng.lucky(
                 lucky,
-                |rng| uniform(rng, MIN_DRAWS, MAX_DRAWS),
+                |rng| uniform(rng, MIN_DRAWS, most_drawn),
                 |a, b| a.max(b),
             );
             let jade = ctx.rng.lucky(
                 lucky,
-                |rng| uniform(rng, MIN_JADE, max_jade),
+                |rng| uniform(rng, MIN_JADE, most_jade),
                 |a, b| a.max(b),
             );
             vec![

@@ -11,7 +11,8 @@ const RADIANT_TIMES: i32 = 2;
 
 fn collapse(times: i32) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_| {
+        start_of_turn: Some(hook(move |ctx| {
+            let times = param_or(&*ctx, "times", times);
             vec![
                 degrade(json_as(json!({
                     "scope": { "side": "enemy", "zones": ["field"], "types": ["Unit"] },

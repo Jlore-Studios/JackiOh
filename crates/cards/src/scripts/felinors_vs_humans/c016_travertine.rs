@@ -24,7 +24,7 @@ fn travertine(radiant: bool) -> Script {
                 let stacks = param(&*ctx, "stacks");
                 (1..=stacks).map(|count| add_stack(radiant, count)).collect()
             } else {
-                vec![add_stack(radiant, NORMAL_TEMPORARY)]
+                vec![add_stack(radiant, param_or(&*ctx, "temporary", NORMAL_TEMPORARY))]
             }
         })),
         ..Script::default()

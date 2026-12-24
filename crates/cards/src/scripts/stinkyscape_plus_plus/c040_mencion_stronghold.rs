@@ -17,9 +17,9 @@ const EVASIVE: &str = "Evasive";
 const STANCES: [&str; 4] = [IMMUNE, ARMOR, INDESTRUCTIBLE, EVASIVE];
 const STANCE_ARMOR: i32 = 10;
 
-fn keyword_of(stance: &str) -> Keyword {
+fn keyword_of(stance: &str, armor: i32) -> Keyword {
     match stance {
-        ARMOR => Keyword::Armor { n: STANCE_ARMOR },
+        ARMOR => Keyword::Armor { n: armor },
         INDESTRUCTIBLE => Keyword::Indestructible,
         EVASIVE => Keyword::Evasive,
         _ => Keyword::ImmuneToSpells,
@@ -58,10 +58,11 @@ fn stance_aura() -> AuraHook {
             .get(STANCE)
             .and_then(Value::as_str)
             .unwrap_or(IMMUNE);
+        let armor = param_or(&args, "armor", STANCE_ARMOR);
         vec![AuraEntry {
             applies: Box::new(move |unit: &CardInstance| yours.contains(&unit.id)),
             mod_: StatMod {
-                keywords: Some(vec![keyword_of(stance)]),
+                keywords: Some(vec![keyword_of(stance, armor)]),
                 ..StatMod::default()
             },
         }]

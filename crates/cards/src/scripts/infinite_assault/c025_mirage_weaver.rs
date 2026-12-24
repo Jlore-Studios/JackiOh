@@ -11,7 +11,7 @@ pub const ID: &str = "infiniteassault-025";
 
 fn weaver(figments: i32, radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_| set_figments(figments, radiant))),
+        cry: Some(hook(move |ctx| set_figments(param_or(&*ctx, "figments", figments), radiant))),
         ..Script::default()
     }
 }

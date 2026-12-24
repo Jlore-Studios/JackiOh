@@ -8,11 +8,11 @@ pub const ID: &str = "infiniteassault-178";
 
 fn dataset_thief(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![take_from_library(TakeFromLibraryArgs {
                 from: Some(PlayerSpec::Enemy),
                 pick: Some(TakeFromLibraryPick::Random),
-                count: Some(if radiant { 2 } else { 1 }),
+                count: Some(param_or(&*ctx, "steals", if radiant { 2 } else { 1 })),
                 ..Default::default()
             })]
         })),

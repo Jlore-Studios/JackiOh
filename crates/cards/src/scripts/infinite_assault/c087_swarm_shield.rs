@@ -8,7 +8,7 @@ pub const ID: &str = "infiniteassault-087";
 
 const WORKER: &str = "infiniteassault-078-1";
 
-const WORKERS: usize = 3;
+const WORKERS: i32 = 3;
 
 /// R1875002: an attack declared by a Unit the opponent controls; a forced one has no declarer (R121).
 fn enemy_attacks(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
@@ -27,8 +27,8 @@ fn swarm_shield(radiant: bool) -> Script {
     let ambush = TriggerDef::new(
         "swarm-shield",
         &[GameEventType::AttackDeclared],
-        move |_ctx, _event| {
-            (0..WORKERS)
+        move |ctx, _event| {
+            (0..param_or(&*ctx, "workers", WORKERS))
                 .map(|_| {
                     let mut args = json!({ "defId": WORKER, "player": "self" });
                     if radiant {

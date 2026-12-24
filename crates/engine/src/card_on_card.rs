@@ -98,7 +98,9 @@ fn standing_rules(state: &GameState) -> (Vec<String>, Vec<(String, i32)>) {
             if !script.exile_auras.is_empty() {
                 exilers.push(card.id.clone());
             }
-            if let Some(needed) = script.radiant_at_keywords
+            if let Some(needed) = script
+                .radiant_at_keywords
+                .map(|goal| crate::params::declared_or(state, card, "goal", goal))
                 && !card.radiant
             {
                 risers.push((card.id.clone(), needed));

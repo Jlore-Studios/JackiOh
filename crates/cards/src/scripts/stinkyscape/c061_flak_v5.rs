@@ -63,10 +63,9 @@ fn rounds(least: i32, most: i32, lucky: i32, left: i32, heroes: bool, weights: [
 /// The Activate, `times` rounds.
 fn flak(uses: i32, heroes: bool, weights: [i32; 3], times: i32) -> ActivationDecl {
     let enemies = if heroes { "each enemy" } else { "each enemy Unit" };
-    let times_label = if times == ROUNDS { "two times" } else { "three times" };
     ActivationDecl {
         id: "flak".into(),
-        label: format!("Deal random damage to {enemies}, {times_label}"),
+        label: format!("Deal random damage to {enemies}"),
         uses: ActivationUses::Count(uses),
         cost: None,
         targets: vec![],
@@ -77,7 +76,7 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3], times: i32) -> ActivationDec
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
                 + luck_of(&*ctx.state, ctx.controller);
             let (least, most) = (param(&*ctx, "least"), param(&*ctx, "most"));
-            rounds(least, most, lucky, times, heroes, weights)
+            rounds(least, most, lucky, param_or(&*ctx, "rounds", times), heroes, weights)
         }),
     }
 }

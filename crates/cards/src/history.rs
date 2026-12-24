@@ -10,13 +10,13 @@ use std::sync::{LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
-use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
+use jackioh_engine::effects::{cards_in_card_scope, discover_number, set_cost_mod, set_number};
 use jackioh_engine::prelude::{
     CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameState, GrantKeywordArgs,
     Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone, ZoneSlot,
     active_units_of, adjacent, aura_hook, card_at, condition_hook, current_stats, first_entry_zone,
-    grant_keyword, hook, in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param,
-    row_size, slot_of, tags_of,
+    grant_keyword, hook, in_units_row_or_standing, is_simple, is_starship_piece, json, json_as, numbers_on,
+    opponent_of, param, row_size, slot_of, tags_of, target_check,
 };
 use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
@@ -3518,7 +3518,44 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
         paper_weights_before_8905,
     ),
+    (
+        crate::scripts::classic_plus::c041_kys_constant::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s",
+        kys_constant_before_8854,
+    ),
 ];
+
+/// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
+/// the card's file, so its code lines cross no level (R5558000).
+pub(crate) fn kys_constant_before_8854() -> CardScripts {
+    let mut scripts = crate::scripts::classic_plus::c041_kys_constant::script();
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        script.target_checks.insert(
+            "number",
+            target_check(|a| {
+                a.candidate.is_some_and(|candidate| {
+                    numbers_on(a.state, candidate)
+                        .iter()
+                        .any(|entry| entry.value != 3)
+                })
+            }),
+        );
+    }
+    scripts.base.cry = Some(hook(|_ctx| {
+        vec![set_number(json_as(
+            json!({ "target": { "of": "chosen" }, "which": "random", "value": 3 }),
+        ))]
+    }));
+    scripts.radiant.cry = Some(hook(|_ctx| {
+        vec![discover_number(json_as(json!({
+            "target": { "of": "chosen" },
+            "value": 3,
+            "count": 3,
+            "step": "picked",
+        })))]
+    }));
+    scripts
+}
 
 /// R767000, R8972000: `scripts` with each aura reaching every card of its controller, as before #8972. Built
 /// here, not in the cards' files, so no card's code lines cross a level (R5558000).

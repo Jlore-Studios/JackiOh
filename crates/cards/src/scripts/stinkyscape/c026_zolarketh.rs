@@ -22,8 +22,8 @@ const CRY_PIECE: &str = "piece";
 const GAINED_KEY: &str = "gainedPieceActivate";
 const TRIBUTE: i32 = 2;
 const TRIBUTE_V0_6_9G: i32 = 1;
-const PIECES: usize = 2;
-const PIECES_BEFORE_5700: usize = 1;
+const PIECES: i32 = 2;
+const PIECES_BEFORE_5700: i32 = 1;
 
 fn summoned_universities(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*ctx.state;
@@ -134,11 +134,11 @@ fn zolarketh(radiant: bool, current: bool) -> Script {
     }
 }
 
-fn gained_end_of_turn(ctx: &mut EffectContext<'_>, radiant: bool, pieces: usize) -> Vec<Effect> {
+fn gained_end_of_turn(ctx: &mut EffectContext<'_>, radiant: bool, pieces: i32) -> Vec<Effect> {
     let chose_it = ctx
         .live_self()
         .is_some_and(|me| me.memory.get(GAINED_KEY).and_then(Value::as_bool) == Some(true));
-    if chose_it { (0..pieces).map(|_| summon_piece(radiant)).collect() } else { vec![] }
+    if chose_it { (0..param_or(&*ctx, "pieces", pieces)).map(|_| summon_piece(radiant)).collect() } else { vec![] }
 }
 
 fn gained_ability(radiant: bool) -> ActivationDecl {
@@ -161,7 +161,7 @@ fn gained_ability(radiant: bool) -> ActivationDecl {
     }
 }
 
-fn chooses(radiant: bool, pieces: Option<usize>, tribute: Option<i32>) -> Script {
+fn chooses(radiant: bool, pieces: Option<i32>, tribute: Option<i32>) -> Script {
     Script {
         static_flags: tribute.map(|tribute| StaticFlags {
             tribute: Some(tribute),

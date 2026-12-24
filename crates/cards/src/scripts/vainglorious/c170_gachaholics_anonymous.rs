@@ -16,11 +16,12 @@ fn pull(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Hook {
     hook(move |ctx| {
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
         let coin = flip_coin(ctx, lucky);
+        let most = param_or(&*ctx, "lucky", if radiant { RADIANT_LUCKY_MOST } else { LUCKY });
         let given = coin.heads().then(|| {
             if radiant {
-                LUCKY + ctx.rng.int(RADIANT_LUCKY_MOST)
+                LUCKY + ctx.rng.int(most)
             } else {
-                LUCKY
+                most
             }
         });
         vec![

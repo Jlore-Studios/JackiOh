@@ -18,14 +18,15 @@ fn face(radiant: bool, now: bool) -> Script {
     let vend = ActivationDecl {
         id: "vend".to_string(),
         label: match (radiant, now) {
-            (true, true) => "Pay (2) to cast a random Radiant Call to Chaos",
+            (true, true) => "Pay to cast a random Radiant Call to Chaos",
             (true, false) => "Cast a random Call to Chaos",
-            (false, _) => "Pay (2) to cast a random Call to Chaos",
+            (false, _) => "Pay to cast a random Call to Chaos",
         }
         .to_string(),
         uses: ActivationUses::Count(USES),
         cost: (!radiant || now).then(|| ActivationCost {
             mana: Some(PRICE),
+            mana_param: Some("price"),
             ..ActivationCost::default()
         }),
         targets: Vec::new(),

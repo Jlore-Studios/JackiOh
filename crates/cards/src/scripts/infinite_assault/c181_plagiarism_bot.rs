@@ -8,8 +8,8 @@ pub const ID: &str = "infiniteassault-181";
 
 const MEMORY_KEY: &str = "plagiarism";
 
-const ONCE: i64 = 1;
-const TWICE: i64 = 2;
+const ONCE: i32 = 1;
+const TWICE: i32 = 2;
 
 /// The copies made this turn, from the card's own memory; a count from an earlier turn is no count.
 fn copies_this_turn(ctx: &EffectContext<'_>) -> i64 {
@@ -28,13 +28,14 @@ fn copies_in(remembered: Option<&Value>, turn: i32) -> i64 {
 }
 
 /// R8686001: this turn's copies of its cap.
-fn preview(cap: i64) -> PreviewHook {
+fn preview(cap: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let cap = param_or(&ctx, "times", cap);
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
         let copies = copies_in(ctx.self_.memory.get(MEMORY_KEY), ctx.state.turn);
-        let label = if cap == ONCE { "Once per turn" } else { "Twice per turn" };
+        let label = match cap { ONCE => "Once per turn", TWICE => "Twice per turn", _ => "Each turn" };
         vec![PreviewValue {
             label: label.to_string(),
             value: copies as i32,
@@ -44,7 +45,7 @@ fn preview(cap: i64) -> PreviewHook {
     })
 }
 
-fn plagiarism(cap: i64) -> Script {
+fn plagiarism(cap: i32) -> Script {
     Script {
         triggers: vec![
             TriggerDef::new("plagiarism-bot", &[GameEventType::CardPlayed], move |ctx, event| {

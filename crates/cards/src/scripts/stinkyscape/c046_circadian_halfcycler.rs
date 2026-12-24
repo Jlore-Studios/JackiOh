@@ -32,7 +32,7 @@ fn face(radiant: bool, rolls: bool) -> Script {
         }),
         end_of_turn: Some(hook(move |ctx| {
             let count = if rolls && ctx.rng.int(INTERCEPTOR_ODDS) == 0 {
-                MOST_INTERCEPTORS
+                param_or(&*ctx, "most", MOST_INTERCEPTORS)
             } else {
                 FEWEST_INTERCEPTORS
             };

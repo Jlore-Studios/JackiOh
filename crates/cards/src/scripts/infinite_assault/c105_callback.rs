@@ -13,6 +13,7 @@ const RADIANT_COPIES: i32 = 2;
 fn callback(copies: i32) -> Script {
     Script {
         death: Some(hook(move |ctx| {
+            let copies = param_or(&*ctx, "copies", copies);
             let last = played_this_game(&*ctx.state, ctx.controller)
                 .into_iter()
                 .rev()

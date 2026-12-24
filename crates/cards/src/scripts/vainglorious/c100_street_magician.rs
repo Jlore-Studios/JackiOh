@@ -28,7 +28,7 @@ fn face(radiant: bool, cheap: bool) -> Script {
                 "query": query,
                 "count": 1,
                 "radiant": radiant,
-                "costOverride": 0,
+                "costOverride": param_or(&*ctx, "setCost", 0),
             })))]
         })),
         ..Script::default()

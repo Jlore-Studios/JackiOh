@@ -9,12 +9,12 @@ pub const ID: &str = "infiniteassault-010";
 /// IA #10.1 Drone Escort.
 const ESCORT: &str = "infiniteassault-010-1";
 
-const ESCORTS: usize = 2;
+const ESCORTS: i32 = 2;
 
 fn carrier(radiant: bool) -> Script {
     Script {
-        death: Some(hook(move |_ctx| {
-            (0..ESCORTS)
+        death: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "drones", ESCORTS))
                 .map(|_| summon(json_as(json!({ "defId": ESCORT, "player": "self", "radiant": radiant }))))
                 .collect()
         })),

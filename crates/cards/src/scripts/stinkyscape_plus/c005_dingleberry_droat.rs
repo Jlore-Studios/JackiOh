@@ -23,7 +23,7 @@ fn droat(simplest: bool, until_cost: i32, overload: bool) -> CardScripts {
             let mut effects = vec![fuse_generated(json_as(json!({
                 "query": { "tags": ["Fruit"] },
                 "untilCost": until_cost,
-                "costOverride": HAND_COST,
+                "costOverride": param_or(&*ctx, "setCost", HAND_COST),
                 "toHand": "self",
                 "radiant": radiant,
                 "simplest": simplest,

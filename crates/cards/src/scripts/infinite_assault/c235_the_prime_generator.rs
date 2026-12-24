@@ -20,7 +20,7 @@ fn generator(cards: i32, radiant: bool) -> Script {
         start_of_turn: Some(hook(move |ctx| {
             vec![add_random_from_catalog(json_as(json!({
                 "query": { "set": SET },
-                "count": cards,
+                "count": param_or(&*ctx, "cards", cards),
                 "radiant": true,
                 "costOverride": param(&*ctx, "setCost"),
             })))]

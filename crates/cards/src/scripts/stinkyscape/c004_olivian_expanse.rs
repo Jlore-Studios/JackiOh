@@ -52,7 +52,7 @@ fn picked(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let flag = |key: &str| ctx.data.get(key).and_then(Value::as_bool) == Some(true);
     let mut args = json!({ "defId": picked });
     if flag(FREE) {
-        args["costOverride"] = json!(0);
+        args["costOverride"] = json!(param_or(&*ctx, "setCost", 0));
     }
     if flag(WINS) {
         args["memory"] = json!({ WIN_ON_PLAY_KEY: true });
