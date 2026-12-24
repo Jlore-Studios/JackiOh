@@ -3,18 +3,17 @@
 //! and reads the goal on the state it reaches. A log it did not write is untrusted, so it holds it strict:
 //! only the solver's own moves, each accepted, none after the game ended and at most `PUZZLE_LOG_MAX_ACTIONS`.
 
-use jackioh_engine::catalog::{catalog_version, with_shipped};
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::puzzle::build_puzzle_game;
 use jackioh_engine::reduce::reduce;
-use jackioh_engine::replay::{catalog_for, hash_state};
+use jackioh_engine::replay::hash_state;
 use jackioh_engine::state::{CardInstance, GameState};
 use jackioh_engine::wire::{
     Action, ActionBody, GameOverReason, PlayerId, Position, Row, Winner, opponent_of,
 };
 use jackioh_engine::zones::{card_at, slots_of};
 
-use super::{Goal, Puzzle, Verdict};
+use super::{Goal, Puzzle, Verdict, under_version};
 use crate::config::PUZZLE_LOG_MAX_ACTIONS;
 
 fn unsolved(reason: impl Into<String>, state: Option<&GameState>) -> Verdict {
@@ -36,19 +35,15 @@ pub fn judge(puzzle: &Puzzle, log: &[Action]) -> Verdict {
             None,
         );
     }
-    let shipped = match catalog_for(&puzzle.catalog_version, catalog_version()) {
-        Ok(shipped) => shipped,
-        Err(refusal) => {
-            return unsolved(
-                format!(
-                    "this build cannot judge catalog version {} ({refusal})",
-                    puzzle.catalog_version
-                ),
-                None,
-            );
-        }
-    };
-    with_shipped(shipped, || judge_under_catalog(puzzle, log))
+    under_version(&puzzle.catalog_version, || judge_under_catalog(puzzle, log)).unwrap_or_else(|refusal| {
+        unsolved(
+            format!(
+                "this build cannot judge catalog version {} ({refusal})",
+                puzzle.catalog_version
+            ),
+            None,
+        )
+    })
 }
 
 /// R8352004: a move the solver may make in a puzzle; a system action (a timeout, a disconnect, the

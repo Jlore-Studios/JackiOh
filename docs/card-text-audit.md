@@ -1,14 +1,14 @@
 # Card text audit (issue #8716)
 
-A record of one pass over the rules text of every catalog entry, both faces: 1794 entries read, 363 reworded, 1431 kept. The wordings it settled are §5.4's (R8716000); this page is their history, no rule reads it, and later cards owe it nothing.
+A record of one pass over the rules text of every catalog entry, both faces: 1810 entries read, 365 reworded, 1445 kept. The wordings it settled are §5.4's (R8716000); this page is their history, no rule reads it, and later cards owe it nothing.
 
-Sets read: Vainglorious, Felinors vs Humans, Stinkyscape++, Infinite Assault, Stinkyscape+, Stinkyscape, Meditative, Meditative+, Classic+, Classic, Core, Training Grounds. None is unread.
+Sets read: Vainglorious, Felinors vs Humans, Stinkyscape++, Infinite Assault, Stinkyscape+, Stinkyscape, Meditative, Meditative+, Classic+, Classic, Core, Training Grounds, Puzzle Box. None is unread.
 
 A row gives the entry, its verdict and why. A changed row shows the lines that differ, `/` between lines and `{key}` for a number the card declares; entries with the same words on both faces share a row. "Flavor" marks a line in a voice of its own, kept word for word.
 
 ## Face limit
 
-A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it on either face before this pass and 152 do after. Each prints a short form or clamps, and needs its length for the reason given:
+A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it on either face before this pass and 151 do after. Each prints a short form or clamps, and needs its length for the reason given:
 
 | Entry | Lines | Why it stays over |
 |---|---|---|
@@ -132,9 +132,8 @@ A face holds 6 lines of about 28 characters (R1017000). 166 entries ran past it 
 | VG #97 Deathstalker Dario | 16 | A Disciple's two cases, the second once its hero is Mighty. |
 | VG #106 Lyra | 19 | Four Heroic options, each with its rule. |
 | VG #107 Professor's Pet | 8 | A Disciple's two cases, the second once its hero is Mighty. |
-| VG #118 Eve of Harvest | 7 | 3 separate lines of rules, none of them a repeat. |
 | VG #120 Rivershop | 9 | One rule whose conditions all change what a player does. |
-| VG #123 Commander of the Guard | 10 | A Disciple's two cases, the second once its hero is Mighty. |
+| VG #123 Commander of the Guard | 11 | A Disciple's two cases, the second once its hero is Mighty. |
 | VG #124 Songbird | 10 | A Disciple's two cases, the second once its hero is Mighty. |
 | VG #162 Joule | 10 | 4 separate lines of rules, none of them a repeat. |
 | VG #163 Roll Lock: Top | 7 | One rule whose conditions all change what a player does. |
@@ -172,7 +171,7 @@ Compared on `main` and on this branch, both faces of every entry:
 - **The five text pools** (R8716001) hold the same cards, none left and none joined: "flip a coin", "choose one", "-sided die", "cast" with "Call to Chaos" in one sentence, and "spell damage".
 - **The AI's three phrase holds** (`SUPPORT_PHRASES`, `FREEING_PHRASES`, `REFILL_PHRASES`) catch the same cards on both faces.
 - **The puzzle word lists:** no card lost its last lane or random word. S #129, VG #63 and VG #118 now name a lane or random word, as their scripts do, so the solver reads them as lane-aware and the deal as random; S+ #98 is now read as random, which its pair is.
-- **The letters M, O, U, S and E** in a name and text (S+ #4.1, VG #69): Base faces 1322 to 1325, out: S #T-ai-04 Predictive Shield, VG #32 Halcyon Potion; in: C #76 Plague Bringer, S+ #91 Tsunami, VG #53 Crystal Bit, VG #57 Eclipse Prism, VG #58 Heavy Prism. Radiant faces 1381 to 1387, out: none; in: C #76 Plague Bringer, S+ #91 Tsunami, VG #53 Crystal Bit, VG #57 Eclipse Prism, VG #58 Heavy Prism, VG #63 Kestrel.
+- **The letters M, O, U, S and E** in a name and text (S+ #4.1, VG #69): Base faces 1329 to 1332, out: S #T-ai-04 Predictive Shield, VG #32 Halcyon Potion; in: C #76 Plague Bringer, S+ #91 Tsunami, VG #53 Crystal Bit, VG #57 Eclipse Prism, VG #58 Heavy Prism. Radiant faces 1388 to 1394, out: none; in: C #76 Plague Bringer, S+ #91 Tsunami, VG #53 Crystal Bit, VG #57 Eclipse Prism, VG #58 Heavy Prism, VG #63 Kestrel.
 
 No script was found to disagree with its card's rules.
 
@@ -328,12 +327,12 @@ No script was found to disagree with its card's rules.
 | VG #115 Scout Mine | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #116 Contraption | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #117 Aftershock | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
-| VG #118 Eve of Harvest | changed | Says what was left out (50 to 52 words over both faces). | After your Spells heal {heal} in all, Tribute this and make a card in your hand Radiant. | After your Spells heal {heal} in all, Tribute this and make a random card in your hand Radiant. |
+| VG #118 Eve of Harvest | changed | The same rule in the words other cards use. | After your Spells heal {heal} in all, Tribute this and make a card in your hand Radiant. | After your Spells heal {heal} in all, Tribute this and make a random card in hand Radiant. |
 | VG #119 Soulfire | changed | The same rule in the words other cards use. | Deal {damage} damage. It deals twice that cast from the graveyard. | Deal {damage} damage. Deals twice that when cast from your graveyard. |
 | VG #120 Rivershop | changed | Same rule in fewer words. | Aura: The Marketplace offers both players Items and Vainglorious cards. / Aura: Each player gains {credits} Credits at the start of their turn and {killCredits} Credits whenever an enemy Unit dies.<br>Radiant: Aura: The Marketplace offers you Items and Vainglorious cards. / Aura: Each player gains {credits} Credits at the start of their turn and {killCredits} Credits whenever an enemy Unit dies. / Aura: You gain {creditBonus}% more Credits. | Aura: The Marketplace offers both players Items and Vainglorious cards. Each player gains {credits} Credits at the start of their turn and {killCredits} Credits whenever an enemy Unit dies.<br>Radiant: Aura: The Marketplace offers you Items and Vainglorious cards. Each player gains {credits} Credits at the start of their turn and {killCredits} Credits whenever an enemy Unit dies. You gain {creditBonus}% more Credits. |
 | VG #121 Cull | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #122 Questing Adventurer | kept | One short effect that names what it hits or gives. | | |
-| VG #123 Commander of the Guard | changed | Now "all enemies", "all enemy Units". | Disciple of Catherine: Add Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead gain "After Catherine deals damage, this attacks her attacker too."<br>Radiant: Disciple of Catherine: Add a Radiant Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead Vanilla every enemy Unit in your opponent's hand and gain "After Catherine deals damage, this attacks her attacker too." | Disciple of Catherine: Add Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead gain "After Catherine strikes back, this attacks her attacker too."<br>Radiant: Disciple of Catherine: Add a Radiant Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead Vanilla all Units in your opponent's hand and gain "After Catherine strikes back, this attacks her attacker too." |
+| VG #123 Commander of the Guard | changed | Now "all enemies", "all enemy Units". | Disciple of Catherine: Add Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead gain "After Catherine deals damage, this attacks her attacker too."<br>Radiant: Disciple of Catherine: Add a Radiant Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead Vanilla every enemy Unit in your opponent's hand and gain "After Catherine deals damage, this attacks her attacker too." | Disciple of Catherine: Add Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead gain "After Catherine strikes back, this attacks her attacker too."<br>Radiant: Disciple of Catherine: Add a Radiant Catherine to your hand and summon {sheep} Sheep Tokens. If she is already Mighty, instead Vanilla all enemy Units in your opponent's hand and gain "After Catherine strikes back, this attacks her attacker too." |
 | VG #124 Songbird | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #125 Blackfeather | changed | Runs `when_attacks`, so "Whenever" became "When" (R2396000). | Whenever this attacks a Human, Allure it.<br>Radiant: Whenever this attacks a Unit, Allure it. | When this attacks a Human, Allure it.<br>Radiant: When this attacks a Unit, Allure it. |
 | VG #126 Entrench | kept | 3 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
@@ -456,7 +455,7 @@ No script was found to disagree with its card's rules.
 | FvH #1 NGMI Joe | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
 | FvH #2 M.O.T.H.E.R | changed | "costs (N) less"; the step rule in one sentence. | Cry: Reduce the Cost of a card in your hand by ({discount}), and of the cards outward from it on both sides by (1) less at each step. | Cry: A card in your hand costs ({discount}) less. The cards on both sides do too, by (1) less per step away. |
 | FvH #3 KY's Pocket Galaxy | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
-| FvH #4 KY's Unification Mandate | changed | The same rule in fewer words (60 to 46 over both faces). | Set the Attack and Health of your Units to {stats}/{stats}. For the rest of the game, whenever you summon a Unit, set its Attack and Health to {stats}/{stats}. | Set your Units' Attack and Health to {stats}/{stats}. For the rest of the game, do the same to each Unit you summon. |
+| FvH #4 KY's Unification Mandate | changed | The same rule in fewer words (60 to 46 over both faces). | Set the Attack and Health of your Units to {stats}/{stats}. For the rest of the game, whenever you summon a Unit, set its Attack and Health to {stats}/{stats}. | Set your Units' Attack and Health to {stats}/{stats}. For the rest of the game, do the same to any Unit you summon. |
 | FvH #5 Reanimator | kept | One short effect that names what it hits or gives. | | |
 | FvH #6 Overpaid Intern | kept | One short effect that names what it hits or gives. | | |
 | FvH #7 Whimsy! | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
@@ -985,7 +984,7 @@ No script was found to disagree with its card's rules.
 | IA #229 The Harvester | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need; the edge cases are in its long description. | | |
 | IA #230 Everything You've Ever Played | kept | One short effect that names what it hits or gives. | | |
 | IA #231 The Black Box | changed | The same rule in fewer words (30 to 28 over both faces). | Start of turn: Exile a random enemy permanent. This gains +5 Health.<br>Radiant: Start of turn: Exile two random enemy permanents. This gains +5 Health. | Start of turn: Exile a random enemy permanent. Gain +5 Health.<br>Radiant: Start of turn: Exile two random enemy permanents. Gain +5 Health. |
-| IA #232 Spaghettification | changed | The same rule in the words other cards use. | Exile an enemy Unit and every enemy Unit adjacent to it.<br>Radiant: Exile an enemy Unit and every enemy Unit adjacent to it, and Lock their zones. | Exile an enemy Unit and the enemy Units adjacent to it.<br>Radiant: Exile an enemy Unit and the enemy Units adjacent to it, and Lock their zones. |
+| IA #232 Spaghettification | changed | Now "all enemies", "all enemy Units". | Exile an enemy Unit and every enemy Unit adjacent to it.<br>Radiant: Exile an enemy Unit and every enemy Unit adjacent to it, and Lock their zones. | Exile an enemy Unit and all enemy Units adjacent to it.<br>Radiant: Exile an enemy Unit and all enemy Units adjacent to it, and Lock their zones. |
 | IA #233 Model Collapse | changed | Now "all enemies", "all enemy Units". | Start of turn: Nerf every enemy Unit and every card in your opponent's hand.<br>Radiant: Start of turn: Nerf every enemy Unit and every card in your opponent's hand twice. | Start of turn: Nerf all enemy Units and every card in your opponent's hand.<br>Radiant: Start of turn: Nerf all enemy Units and every card in your opponent's hand twice. |
 | IA #234 Degenerate Output | changed | Now "all enemies", "all enemy Units". | Transform every enemy Unit into a random Unit whose Cost is ({step}) lower. | Transform all enemy Units into random Units whose Cost is ({step}) lower. |
 | IA #235 The Prime Generator | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need; the edge cases are in its long description. | | |
@@ -1301,7 +1300,7 @@ No script was found to disagree with its card's rules.
 | S #67 Tractor Beam | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
 | S #68 Stratos | kept | Only a keyword line. | | |
 | S #69 Falcon | kept | Only a keyword line. | | |
-| S #70 Z'Zoth | changed | The same rule in fewer words (32 to 30 over both faces). | Cry: Summon every Unit with a Death from your graveyard. Trigger each one's Death.<br>Radiant: Cry: Summon every Unit with a Death from your graveyard. Give them Reborn. Trigger each one's Death twice. | Cry: Summon all Units with a Death from your graveyard. Trigger their Deaths.<br>Radiant: Cry: Summon all Units with a Death from your graveyard. Give them Reborn. Trigger their Deaths twice. |
+| S #70 Z'Zoth | changed | The same rule in fewer words (32 to 30 over both faces). | Cry: Summon every Unit with a Death from your graveyard. Trigger each one's Death.<br>Radiant: Cry: Summon every Unit with a Death from your graveyard. Give them Reborn. Trigger each one's Death twice. | Cry: Summon all Units with a Death from your graveyard. Trigger each Death.<br>Radiant: Cry: Summon all Units with a Death from your graveyard. Give them Reborn. Trigger each Death twice. |
 | S #71 A'Zoth | changed | The same rule in fewer words (37 to 33 over both faces). | Cry: Summon every Unit with a Cry from your graveyard. Trigger each of their Cries with random targets.<br>Radiant: Cry: Summon every Unit with a Cry from your graveyard. Trigger each of their Cries {repeats} times, with random targets. | Cry: Summon all Units with a Cry from your graveyard. Trigger their Cries with random targets.<br>Radiant: Cry: Summon all Units with a Cry from your graveyard. Trigger their Cries {repeats} times with random targets. |
 | S #72 Paragon mk1 | kept | Only a keyword line. | | |
 | S #73 Paragon mk2 | kept | Only a keyword line. | | |
@@ -2026,3 +2025,26 @@ No script was found to disagree with its card's rules.
 | TG #58 Legacy: True Strike | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
 | TG #59 Legacy: Fig of Life | kept | One short effect that names what it hits or gives. | | |
 | TG #60 Legacy: Rush Token Farm | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
+
+## Puzzle Box
+
+16 entries: 2 changed, 14 kept.
+
+| Entry | Verdict | Why | Before | After |
+|---|---|---|---|---|
+| PB #1 Practice Golem | kept | Only a keyword line. | | |
+| PB #2 Glass Pawn | kept | Only a keyword line. | | |
+| PB #3 Mirror Shard | kept | One short effect that names what it hits or gives. | | |
+| PB #4 Mana Key | kept | One short effect that names what it hits or gives. | | |
+| PB #5 Lever | kept | One short effect that names what it hits or gives. | | |
+| PB #6 Domino | kept | One short effect that names what it hits or gives. | | |
+| PB #7 Tripwire Tile | kept | One short effect that names what it hits or gives. | | |
+| PB #8 Counterweight | kept | One short effect that names what it hits or gives. | | |
+| PB #9 Fuse Box | changed | "all other Units" for "every other Unit". | Whenever this takes damage, deal {damage} damage to every other Unit. | Whenever this takes damage, deal {damage} damage to all other Units. |
+| PB #10 Sigil Stone | kept | One short effect that names what it hits or gives. | | |
+| PB #11 Double Take | kept | One short effect that names what it hits or gives. | | |
+| PB #12 Rotator | changed | "all enemy Units" for "every enemy Unit". | Cry: Move every enemy Unit one lane to the right. The last moves to the first. | Cry: Move all enemy Units one lane to the right. The last moves to the first. |
+| PB #13 Healing Fountain | kept | One short effect that names what it hits or gives. | | |
+| PB #14 Bulwark Totem | kept | One short effect that names what it hits or gives. | | |
+| PB #15 Copycat Construct | kept | One short effect that names what it hits or gives. | | |
+| PB #16 The Puzzle Box | kept | One short effect that names what it hits or gives. | | |

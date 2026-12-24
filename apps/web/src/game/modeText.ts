@@ -371,7 +371,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     devastationFlail: { label: "Devastation Flail", detail: "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”" },
     wolfsMaw: { label: "Wolf's Maw", detail: "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”" },
     overwhelm: { label: "Overwhelm", detail: "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane." },
-    ironMandate: { label: "Iron Mandate", detail: "Stack this on a Unit of yours. This and the Units beneath gain “Activate: Rotate this pile. The new top gains Charge but can't attack a hero this turn.”" },
+    ironMandate: { label: "Iron Mandate", detail: "Stack this on a friendly Unit. This and the Units beneath gain “Activate: Rotate this pile. The new top gains Charge but can't attack a hero this turn.”" },
   },
   // VG #96.1 The Last Hero: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-096-1": {
@@ -383,7 +383,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // VG #106 Lyra: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-106": {
     arcanePassage: { label: "Arcane Passage", detail: "Move this to any zone." },
-    principalArcanum: { label: "Principal Arcanum", detail: "Gain Windfury and “After this attacks, Freeze its target.”" },
+    principalArcanum: { label: "Principal Arcanum", detail: "Gain Windfury and “When this attacks, Freeze its target.”" },
     imperialSigil: { label: "Imperial Sigil", detail: "For {sigilTurns|turn|turns}, at the end of each turn, deal {damage} damage to the enemies in a lane and heal your Units there {heal}." },
     brightBulwark: { label: "Bright Bulwark", detail: "For {bulwarkTurns|turn|turns}, the Units in the 8 zones around this are Vanilla." },
   },

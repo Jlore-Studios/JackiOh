@@ -874,8 +874,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Buff: ["Buffs", "buff", "buffs"],
       Redirect: ["redirected"],
       Exile: ["exile", "exiles", "exiled"],
-      // R1174000: Freeze's spellings; Frozen is its own §6.1 status.
-      Freeze: ["freeze", "freezes"],
+      // R1174000: Freeze's spellings, "Damage also Freezes" among them; Frozen is its own §6.1 status.
+      Freeze: ["freeze", "freezes", "Freezes"],
       // R1563000: Bread and Butter prints "Reveals when any player Floats".
       Float: ["Floats", "Floated"],
       // R1857000: the Stinkyscape set's faces print these mid-sentence, and "fuses" and "Floated" above.
@@ -1166,7 +1166,7 @@ describe("R910000: a trigger or verb bolds wherever a card uses it, in every cas
       ["Fuse", "classicplus-033", "base", "fused"],
       ["Transform", "core-041", "base", "transform"],
       ["Transform", "classicplus-073-1", "base", "transforms"],
-      ["Lock", "classicplus-019", "base", "Locked"],
+      ["Lock", "vainglorious-126", "base", "Locked"],
       ["Tribute", "core-055", "base", "Tributes"],
       ["Buff", "meditative-084", "base", "Buffs"],
       ["Nerf", "meditative-084", "base", "Nerfs"],
