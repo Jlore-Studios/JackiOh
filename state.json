@@ -68121,20 +68121,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9181": {
-        "at": "2026-12-24T21:16:51Z",
-        "why": "Reproduced with both real scripts: failures.py:234 keeps 12 seeds a signature but writes more:0, so findings.py cleared seed 500 in run 4 while it still failed. The first shown block also reads 41 listed for 45. Keep it to fuzz(), keys_document and triage.rs cases."
-      },
-      "9182": {
-        "at": "2026-12-24T21:16:54Z",
-        "why": "Confirmed: fuzz.rs:2260 folds the whole log and :2498 refolds its prefix (Duos :1020, :1079); invariants.rs:3329 and :3545 each build hidden_from for one seat. Checks stay the same. Start from #9147 if it has landed, drop what it already did, and measure before and after."
-      },
-      "9183": {
-        "at": "2026-12-24T21:16:57Z",
-        "why": "Confirmed: reduce.rs:871 judges every playable card after each action, and note_seen (revealed_hand.rs:54) only adds unmarked ids, so all-seen judging does nothing. Skip only when no playable hand card is unseen; leave the AI's judged_card_nodes charge alone; measure on #9147 if landed."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-24T01:22:55Z",
       "2026-12-24T01:22:55Z",
@@ -68193,7 +68180,10 @@
       "2026-12-24T20:54:51Z",
       "2026-12-24T20:54:51Z",
       "2026-12-24T21:05:17Z",
-      "2026-12-24T21:05:17Z"
+      "2026-12-24T21:05:17Z",
+      "2026-12-24T21:17:00Z",
+      "2026-12-24T21:17:00Z",
+      "2026-12-24T21:17:00Z"
     ],
     "decided": [
       {
