@@ -41645,6 +41645,13 @@
     "9183": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T21:26:16Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule 1, engine rules: the change is in crates/engine/src/subsystems/pareto.rs, in the Scout reveal that reduce runs after every action, where a wrong skip condition loses a reveal a player is owed"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
