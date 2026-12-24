@@ -63672,41 +63672,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T18:44:50Z",
-        "every": 5,
-        "findings": 0,
-        "head": "dfa99578c2ac80337aa7c78b6cd9dc1d5b890b21",
-        "issue": 7498,
-        "merged_at": "2026-12-15T18:30:11Z",
-        "n": 995,
-        "pr": 7518,
-        "queued_at": "2026-12-15T18:30:11Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49615757596",
-        "sha": "c76df70c4f74e408b912c65a28dd673c67afb475",
-        "started_at": "2026-12-15T18:30:39Z",
-        "status": "done",
-        "title": "Patch: the shell queue banner's Cancel says why leaving failed",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-4",
@@ -67190,7 +67155,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-24T16:14:38Z",
         "every": 5,
+        "findings": 0,
         "head": "bc519cb81b585a0efd0200641fa7016c10f378e3",
         "issue": 9100,
         "merged_at": "2026-12-24T16:06:11Z",
@@ -67203,12 +67170,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:0cd8d990-1798128365",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51621305687",
         "sha": "f616ccfba73983785651e0a9b41cdd42985ffb9b",
         "started_at": "2026-12-24T16:06:53Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the browser's Back shows a Hall of Fame puzzle you just solved as solved",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1496
