@@ -35048,6 +35048,21 @@
         "why": "no hard line holds: the change stays in crates/server (queue presence and its sweep), about a dozen files, with no engine rule, AI, migration or cross-crate contract"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9014,
+          9012
+        ],
+        "building": [],
+        "ends": "2026-12-24T07:59:14Z",
+        "paths": [
+          "crates/server/tests/api/bot_people.rs",
+          "crates/server/README.md",
+          "spec/09-architecture/9.14-bot-api.md",
+          "crates/server/src/api/queue.rs"
+        ],
+        "since": "2026-12-24T05:59:14Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T02:15:55Z",
