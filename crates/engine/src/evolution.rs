@@ -77,8 +77,7 @@ pub fn evolve_standing(sink: &mut EngineSink<'_>) {
     let waiting: Vec<CardInstance> = crate::state_check::permanents_in_play(sink.state)
         .into_iter()
         .filter(|card| {
-            card.enters_evolved == Some(true)
-                || (card.evolved != Some(true) && can_evolve(sink.state, card))
+            card.enters_evolved == Some(true) || (card.evolved != Some(true) && can_evolve(sink.state, card))
         })
         .cloned()
         .collect();

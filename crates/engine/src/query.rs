@@ -1516,6 +1516,7 @@ fn units_in_check_order(state: &GameState) -> Vec<CardInstance> {
     active_first(state)
         .into_iter()
         .flat_map(|player| crate::state_check::units_of(state, player))
+        .cloned()
         .collect()
 }
 
@@ -1528,7 +1529,7 @@ fn layers_read_the_board(state: &GameState) -> bool {
         || PLAYER_IDS.into_iter().any(|player| {
             crate::state_check::units_of(state, player)
                 .iter()
-                .any(|unit| !unit.vanilla && crate::scripts::script_of(state, unit).set_stat.is_some())
+                .any(|unit| !unit.vanilla && crate::scripts::script_of(state, *unit).set_stat.is_some())
         })
 }
 

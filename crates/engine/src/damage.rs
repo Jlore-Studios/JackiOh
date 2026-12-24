@@ -199,7 +199,7 @@ fn hero_guards_of(state: &GameState, player: PlayerId) -> Vec<HeroGuard> {
     acting_texts_of(state, player)
         .iter()
         .flat_map(
-            |card| match crate::scripts::script_of(state, card).hero_guard.clone() {
+            |card| match crate::scripts::script_of(state, *card).hero_guard.clone() {
                 Some(guard) => guard(HookArgs {
                     state,
                     self_: card,
@@ -1496,7 +1496,17 @@ fn own_turn_redirect(
     }
     let mut rest = amount;
     let mut dealt = 0;
-    for card in acting_texts_of(sink.state, player) {
+    // Copied: each hit moved changes the board.
+    let redirecting: Vec<CardInstance> = acting_texts_of(sink.state, player)
+        .into_iter()
+        .filter(|card| {
+            crate::scripts::flags_of(sink.state, card)
+                .own_turn_redirect
+                .is_some()
+        })
+        .cloned()
+        .collect();
+    for card in redirecting {
         if rest <= 0 {
             break;
         }

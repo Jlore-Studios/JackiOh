@@ -98,11 +98,7 @@ fn hero_check(sink: &mut EngineSink<'_>) -> bool {
 fn backrow_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let mut cards: Vec<&CardInstance> = (1..=BACKROW_ZONES)
-        .filter_map(|lane| {
-            side.backrow
-                .get((lane - 1) as usize)
-                .and_then(Option::as_ref)
-        })
+        .filter_map(|lane| side.backrow.get((lane - 1) as usize).and_then(Option::as_ref))
         .collect();
     cards.extend(
         side.units
@@ -1180,7 +1176,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
                     !crate::slumber::is_slumbering(card)
                         // R1220: else it loops to the pass cap.
                         && !crate::query::is_untributable_in(&auras, card)
-                        && crate::scripts::script_of(state, card)
+                        && crate::scripts::script_of(state, *card)
                             .tribute_when
                             .as_ref()
                             .is_some_and(|when| {

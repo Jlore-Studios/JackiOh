@@ -2949,7 +2949,12 @@ fn run_ally_attacks(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &st
     };
     let holders: Vec<CardInstance> = crate::damage::acting_texts_of(sink.state, attacker.controller)
         .into_iter()
-        .filter(|card| crate::scripts::script_of(sink.state, card).ally_attacks.is_some())
+        .filter(|card| {
+            crate::scripts::script_of(sink.state, *card)
+                .ally_attacks
+                .is_some()
+        })
+        .cloned()
         .collect();
     for holder in holders {
         if sink.state.result.is_some()
@@ -3001,8 +3006,8 @@ fn ally_attacked_holders(state: &GameState, open: &DeclaredAttack) -> Vec<String
     };
     crate::damage::acting_texts_of(state, instance.controller)
         .into_iter()
-        .filter(|card| crate::scripts::script_of(state, card).ally_attacked.is_some())
-        .map(|card| card.id)
+        .filter(|card| crate::scripts::script_of(state, *card).ally_attacked.is_some())
+        .map(|card| card.id.clone())
         .collect()
 }
 
@@ -3164,8 +3169,8 @@ impl OwedHook for OwedAllyAttack {
 fn ally_attack_holders(state: &GameState, player: PlayerId) -> Vec<String> {
     crate::damage::acting_texts_of(state, player)
         .into_iter()
-        .filter(|card| crate::scripts::script_of(state, card).ally_attack.is_some())
-        .map(|card| card.id)
+        .filter(|card| crate::scripts::script_of(state, *card).ally_attack.is_some())
+        .map(|card| card.id.clone())
         .collect()
 }
 

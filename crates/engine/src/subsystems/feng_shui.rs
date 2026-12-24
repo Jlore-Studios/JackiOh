@@ -78,8 +78,8 @@ fn judges(state: &GameState) -> Vec<CardInstance> {
     let mut out = Vec::new();
     for player in PLAYER_IDS {
         for card in crate::damage::acting_texts_of(state, player) {
-            if crate::scripts::flags_of(state, &card).feng_shui == Some(true) {
-                out.push(card);
+            if crate::scripts::flags_of(state, card).feng_shui == Some(true) {
+                out.push(card.clone());
             }
         }
     }
