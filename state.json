@@ -34954,6 +34954,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9025": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61414,13 +61417,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:26Z",
-        "number": 4688,
-        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:52Z",
         "number": 4687,
         "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
@@ -62810,6 +62806,13 @@
         "at": "2026-12-24T01:30:03Z",
         "number": 9024,
         "title": "Patch: the rulings check reads each test file once, instead of once for every ruling it proves",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:30:11Z",
+        "number": 9025,
+        "title": "Patch: the patch-history checks rewrite only the cards each version changed, not the whole catalog for every version",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
