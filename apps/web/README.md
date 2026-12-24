@@ -923,7 +923,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         Grape tiers, the Raisins — and the caller's own standing, on Constructed or All
                         Random by its switch (`?ladder=random`, R2778000); rank/rank.ts says
                         a visible rank in a player's words and rank/RankCrest.tsx draws it as a crest
-                        (#1650), for this screen, the account, Play and the board; rank/StreakFlame.tsx
+                        (#1650), for this screen, the account, Play and the board; rank/LadderRow.tsx is
+                        a ladder's row, this screen's and `/arena`'s (#8997); rank/StreakFlame.tsx
                         draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
