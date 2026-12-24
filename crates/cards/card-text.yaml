@@ -443,7 +443,7 @@ core-040: # Echoes of the Forgotten
   zh:
     name: 遗忘之回响
     base: 回合开始时：对敌方英雄造成等同于你放逐区中牌数的伤害。然后放逐你牌库底的牌。
-    radiant: 回合开始时：对敌方英雄造成等同于你放逐区中牌数两倍的伤害。然后放逐你牌库底的牌。
+    radiant: 回合开始时：对敌方英雄造成等同于你放逐区中牌数{multiple}倍的伤害。然后放逐你牌库底的牌。
     previews:
       the cards in your exile: 你放逐区中牌数
       twice the cards in your exile: 你放逐区中牌数两倍
@@ -599,8 +599,8 @@ core-054: # Straaza
     death: Look after them for me...
   zh:
     name: 丝塔萨
-    base: 战吼：将{cards}张法力值消耗为(3)的随机单位牌置入你的手牌。它们的法力值消耗为({setCost})。
-    radiant: 战吼：将{cards}张法力值消耗为(3)的随机光辉单位牌置入你的手牌。它们的法力值消耗为({setCost})。
+    base: 战吼：将{cards}张法力值消耗为({cost})的随机单位牌置入你的手牌。它们的法力值消耗为({setCost})。
+    radiant: 战吼：将{cards}张法力值消耗为({cost})的随机光辉单位牌置入你的手牌。它们的法力值消耗为({setCost})。
 core-055: # Lava Golem
   flavour: Built from three volunteers and one complaint form.
   voice:
@@ -741,7 +741,7 @@ core-067: # Zoomerbin Oomen
     hurt: Ow, that's so mid.
   zh:
     name: 祖默宾·乌门
-    base: 战吼：将一张法力值消耗为(1)的随机陷阱以里侧表示召唤到你在这一纵列的后场。
+    base: 战吼：将一张法力值消耗为({cost})的随机陷阱以里侧表示召唤到你在这一纵列的后场。
     radiant: 战吼：将一张随机光辉陷阱以里侧表示召唤到你在这一纵列的后场。
 core-068: # Twisted Sorcerer
   flavour: Twisted by knowledge, sharpened by desperation.
@@ -840,8 +840,8 @@ core-077: # Professor Curvature
     hurt: See me after class!
   zh:
     name: 曲率教授
-    base: 战吼：你的下一张法力值消耗为(4)或更高的牌，其法力值消耗减少({discount})点。
-    radiant: 战吼：你的下一张法力值消耗为(4)或更高的牌，其法力值消耗减少({discount})点。
+    base: 战吼：你的下一张法力值消耗为({minCost})或更高的牌，其法力值消耗减少({discount})点。
+    radiant: 战吼：你的下一张法力值消耗为({minCost})或更高的牌，其法力值消耗减少({discount})点。
 core-078: # /fullsend
   flavour: No plan, no brakes, no hand left by tonight.
   voice:
@@ -971,7 +971,7 @@ core-089: # Corpse Eater
   zh:
     name: 噬尸者
     base: "易碎1，突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
-    radiant: "易碎3，突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其两倍的攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
+    radiant: "易碎3，突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
 core-090: # Super-Virus Injection
   flavour: Spread it around. Let them shuffle it themselves.
   voice:
@@ -1017,7 +1017,7 @@ core-092: # Felinor Fiender
   zh:
     name: 猫族恶友
     base: "堆叠\n还拥有你的所有猫族的属性，包括堆叠在下方的猫族。"
-    radiant: "堆叠\n还拥有你的所有猫族两倍的属性，包括堆叠在下方的猫族。"
+    radiant: "堆叠\n还拥有你的所有猫族{multiple}倍的属性，包括堆叠在下方的猫族。"
 core-093: # Combo-Index
   flavour: Grade E means effort. Grade S means show-off.
   voice:
@@ -1261,7 +1261,7 @@ classic-006: # Cloaked Toe Cracker
   zh:
     name: 斗篷掰趾客
     base: "隐匿\n光环：你的陷阱的法力值消耗减少({discount})点。"
-    radiant: "隐匿\n光环：你的陷阱的法力值消耗为(0)。"
+    radiant: "隐匿\n光环：你的陷阱的法力值消耗为({setCost})。"
 classic-007: # InfiniScepter
   flavour: A scepter that keeps a spell in its pocket for later.
   voice:
@@ -2559,8 +2559,8 @@ classicplus-030: # Felinor Fuser
     hit: Two claws, one swipe!
   zh:
     name: 猫族融合者
-    base: 战吼：发现一张法力值消耗为(2)或更低的猫族单位牌，然后再发现一张。将两者融合进此单位。
-    radiant: 战吼：发现一张法力值消耗为(3)或更低的光辉猫族单位牌，然后再发现一张。将两者融合进此单位。
+    base: 战吼：发现一张法力值消耗为({costLimit})或更低的猫族单位牌，然后再发现一张。将两者融合进此单位。
+    radiant: 战吼：发现一张法力值消耗为({costLimit})或更低的光辉猫族单位牌，然后再发现一张。将两者融合进此单位。
 classicplus-031: # Fusion Lab
   flavour: A lab where every card is welded to something else.
   voice:
@@ -2742,8 +2742,8 @@ classicplus-042-1: # KY's Gift
     cast: A gift, for my best student.
   zh:
     name: KY的礼物
-    base: 激活：获得{mana}点法力值。你的对手随机弃掉{discards}张牌。为你的英雄恢复{heal}点生命值。将一张随机书牌、一张随机KY牌、一张随机传说牌和一张法力值消耗为(4)的随机牌置入你的手牌。它们的法力值消耗为({setCost})。
-    radiant: 激活：获得{mana}点法力值。你的对手随机弃掉{discards}张牌。为你的英雄恢复{heal}点生命值。将一张随机光辉书牌、一张随机光辉KY牌、一张随机光辉传说牌和一张法力值消耗为(4)的随机光辉牌置入你的手牌。它们的法力值消耗为({setCost})。
+    base: 激活：获得{mana}点法力值。你的对手随机弃掉{discards}张牌。为你的英雄恢复{heal}点生命值。将一张随机书牌、一张随机KY牌、一张随机传说牌和一张法力值消耗为({cost})的随机牌置入你的手牌。它们的法力值消耗为({setCost})。
+    radiant: 激活：获得{mana}点法力值。你的对手随机弃掉{discards}张牌。为你的英雄恢复{heal}点生命值。将一张随机光辉书牌、一张随机光辉KY牌、一张随机光辉传说牌和一张法力值消耗为({cost})的随机光辉牌置入你的手牌。它们的法力值消耗为({setCost})。
 classicplus-043: # AI Slop
   flavour: It looks like a card. It reads like a card. It is not quite a card.
   voice:
@@ -2754,8 +2754,8 @@ classicplus-043: # AI Slop
       - Looks right enough.
   zh:
     name: AI垃圾
-    base: 融合{cards}张法力值消耗为(1)的随机AI生成的牌，并将融合结果置入你的手牌。其法力值消耗为(0)。
-    radiant: 融合{cards}张法力值消耗为(1)的随机光辉AI生成的牌，并将融合结果置入你的手牌。其法力值消耗为(0)。
+    base: 融合{cards}张法力值消耗为(1)的随机AI生成的牌，并将融合结果置入你的手牌。其法力值消耗为({setCost})。
+    radiant: 融合{cards}张法力值消耗为(1)的随机光辉AI生成的牌，并将融合结果置入你的手牌。其法力值消耗为({setCost})。
 classicplus-044: # Simplicity Audit
   flavour: Short code, long life.
   voice:
@@ -2876,8 +2876,8 @@ classicplus-053: # Book of Tokens
       - Page one, sprinters!
   zh:
     name: 衍生物之书
-    base: 召唤1-2个突袭衍生物。
-    radiant: "幸运1\n召唤1-2个光辉突袭衍生物。"
+    base: 召唤1-{most}个突袭衍生物。
+    radiant: "幸运1\n召唤1-{most}个光辉突袭衍生物。"
 classicplus-054: # Book of Books
   flavour: A book about books, signed by a book.
   voice:
@@ -2886,8 +2886,8 @@ classicplus-054: # Book of Books
       - Further reading required.
   zh:
     name: 众书之书
-    base: 将1-2张随机书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时。
-    radiant: "幸运1\n将1-2张随机光辉书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时。"
+    base: 将1-{most}张随机书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时{temporary}。
+    radiant: "幸运1\n将1-{most}张随机光辉书牌置入你的手牌。每张牌的法力值消耗为({setCost})，并具有临时{temporary}。"
 classicplus-055: # Book of Greed
   flavour: The rarest chapters, bound in gold.
   voice:
@@ -3046,8 +3046,8 @@ classicplus-067: # Pear
     cast: A perfect pear, just ripe.
   zh:
     name: 梨
-    base: 召唤{units}个法力值消耗为(1)的随机普通单位。
-    radiant: 召唤{units}个法力值消耗为(1)的随机光辉普通单位。
+    base: 召唤{units}个法力值消耗为({cost})的随机普通单位。
+    radiant: 召唤{units}个法力值消耗为({cost})的随机光辉普通单位。
 classicplus-068: # Organic Produce
   flavour: No pesticides, no shortcuts, pure goodness.
   voice:
@@ -4069,8 +4069,8 @@ meditative-058: # Permanent Underclassman
     hurt: Ow, my backpack!
   zh:
     name: 永久低年级生
-    base: 战吼：随机召唤一个法力值消耗为(1)的单位。它获得“亡语：将{books}张随机之书加入你的手牌。”
-    radiant: 战吼：随机召唤一个法力值消耗为(1)的光辉单位。它获得“亡语：将{books}张随机光辉之书加入你的手牌。”
+    base: 战吼：随机召唤一个法力值消耗为({cost})的单位。它获得“亡语：将{books}张随机之书加入你的手牌。”
+    radiant: 战吼：随机召唤一个法力值消耗为({cost})的光辉单位。它获得“亡语：将{books}张随机光辉之书加入你的手牌。”
 meditative-059: # Permanent Upperclassman
   flavour: Seniors graduate. Legends get held back with honors.
   voice:
@@ -4080,8 +4080,8 @@ meditative-059: # Permanent Upperclassman
     hurt: Show some respect!
   zh:
     name: 永久高年级生
-    base: 战吼：随机召唤一个法力值消耗为(4)的单位。它获得“亡语：将一张随机之书牌和一张随机AI生成的牌融合，并将融合结果置入你的手牌。”
-    radiant: 战吼：随机召唤一个法力值消耗为(4)的光辉单位。它获得“亡语：将一张随机光辉之书牌和一张随机光辉AI生成的牌融合，并将融合结果置入你的手牌。”
+    base: 战吼：随机召唤一个法力值消耗为({cost})的单位。它获得“亡语：将一张随机之书牌和一张随机AI生成的牌融合，并将融合结果置入你的手牌。”
+    radiant: 战吼：随机召唤一个法力值消耗为({cost})的光辉单位。它获得“亡语：将一张随机光辉之书牌和一张随机光辉AI生成的牌融合，并将融合结果置入你的手牌。”
 meditative-060: # Eschews
   flavour: It avoids everything. Especially responsibility.
   voice:
@@ -4346,8 +4346,8 @@ meditative-080: # Aluneth
     endOfTurn: More knowledge, child.
   zh:
     name: 奥鲁尼特
-    base: "不可摧毁，不可变，不可献祭\n回合结束时：抽3张牌。它们的法力值消耗减少({discount})点。"
-    radiant: "不可摧毁，不可变\n激活：放逐这张牌。\n回合结束时：抽3张牌。它们的法力值消耗减少({discount})点。"
+    base: "不可摧毁，不可变，不可献祭\n回合结束时：抽{draw}张牌。它们的法力值消耗减少({discount})点。"
+    radiant: "不可摧毁，不可变\n激活：放逐这张牌。\n回合结束时：抽{draw}张牌。它们的法力值消耗减少({discount})点。"
 meditative-081: # Deadman's Hand
   flavour: Aces and eights, dealt back in for next time.
   voice:
@@ -4756,8 +4756,8 @@ meditative-102: # Catboy Maid SSR+
     hurt: Nyaa! Rude, master!
   zh:
     name: 猫男女仆SSR+
-    base: "幸运1\n战吼：抽1-2张牌。将你的玉计数器提高1-2点。"
-    radiant: "幸运2\n战吼：抽1-2张牌。将你的玉计数器提高1-4点。"
+    base: "幸运1\n战吼：抽1-{draw}张牌。将你的玉计数器提高1-{jade}点。"
+    radiant: "幸运2\n战吼：抽1-{draw}张牌。将你的玉计数器提高1-{jade}点。"
 meditativeplus-001: # Bob's Plan
   flavour: "Step one: win. Step two: see step one. Bob has never once needed a step three."
   voice:
@@ -4846,7 +4846,7 @@ meditativeplus-004: # Jlockeed's Supply Drop
   zh:
     name: Jlockeed的空投补给
     base: "抉择，{turns}个回合后：对所有敌人造成{damage}点穿透伤害，具有吸血；或者将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})。\n加码(+1)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者置入{embiggenedCards}张。"
-    radiant: "抉择，{turns}个回合后：对所有敌人造成{damage}点穿透伤害，具有吸血；或者将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})，并被强化3次。\n加码(+1)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者用它们填满你的手牌。"
+    radiant: "抉择，{turns}个回合后：对所有敌人造成{damage}点穿透伤害，具有吸血；或者将{cards}张随机光辉Jlockeed牌置入你的手牌，每张的法力值消耗为({suppliesCost})，并被强化{times}次。\n加码(+1)：改为{embiggenedTurns}个回合后；造成{embiggenedDamage}点伤害，或者用它们填满你的手牌。"
 meditativeplus-005: # Spirit Lash
   flavour: One crack, and every shadow on the field feels it.
   voice:
@@ -4865,7 +4865,7 @@ meditativeplus-006: # Bloodbloom
   zh:
     name: 血色绽放
     base: 你的下一个法术改为消耗等同于其法力值消耗{multiple}倍的生命值，而非法力值。
-    radiant: 你的下一个法术改为消耗等同于其法力值消耗{multiple}倍的生命值，而非法力值，并且拥有回响1。
+    radiant: 你的下一个法术改为消耗等同于其法力值消耗{multiple}倍的生命值，而非法力值，并且拥有回响{echo}。
 meditativeplus-007: # Life Mage
   flavour: She studied every school of magic and kept only the gentle parts.
   voice:
@@ -4903,7 +4903,7 @@ meditativeplus-010: # Medina Grifter
   zh:
     name: 麦地那骗子
     base: 战吼：随机夺取你对手手牌中的{cards}张牌。
-    radiant: 战吼：随机夺取你对手手牌中的{cards}张牌。其法力值消耗为(0)。
+    radiant: 战吼：随机夺取你对手手牌中的{cards}张牌。其法力值消耗为({setCost})。
 meditativeplus-011: # Living Mana Potion
   flavour: Shake well before use. It shakes back.
   voice:
@@ -5047,7 +5047,7 @@ meditativeplus-022: # Mountaintop Garden
   zh:
     name: 山顶花园
     base: "战吼：将一张随机加码牌置入你的手牌。\n光环：加码牌以其普通价格打出其加码版本。不是光辉的任何牌都可以多花({premium})点以光辉打出。"
-    radiant: "战吼：将一张随机加码牌置入你的手牌。其法力值消耗为(0)。\n光环：加码牌以其普通价格打出其加码版本。不是光辉的任何牌都可以多花({premium})点以光辉打出。"
+    radiant: "战吼：将一张随机加码牌置入你的手牌。其法力值消耗为({setCost})。\n光环：加码牌以其普通价格打出其加码版本。不是光辉的任何牌都可以多花({premium})点以光辉打出。"
 meditativeplus-023: # Enormous Elderberry
   flavour: Picked by a crew of six on ladders. Eaten by one brave soul.
   voice:
@@ -5071,8 +5071,8 @@ meditativeplus-024: # Bob, Wisconsin's Strongest Soldier
     hurt: Bob felt that.
   zh:
     name: 鲍勃，威斯康星最强士兵
-    base: 战吼：抉择：冻结所有敌方单位，持续两个回合；将一个敌方单位置入你的手牌，你的对手获得{coins}枚幸运币；发现一张单位牌并使其变为光辉；或者抽1张牌，强化它一次，然后用它的复制填满你的手牌。
-    radiant: 战吼：按顺序执行以下所有效果：冻结所有敌方单位，持续两个回合；将一个敌方单位置入你的手牌，你的对手获得{coins}枚幸运币；发现一张单位牌并使其变为光辉；然后抽1张牌，强化它一次，再用它的复制填满你的手牌。
+    base: 战吼：抉择：冻结所有敌方单位，持续{turns}个回合；将一个敌方单位置入你的手牌，你的对手获得{coins}枚幸运币；发现一张单位牌并使其变为光辉；或者抽1张牌，强化它一次，然后用它的复制填满你的手牌。
+    radiant: 战吼：按顺序执行以下所有效果：冻结所有敌方单位，持续{turns}个回合；将一个敌方单位置入你的手牌，你的对手获得{coins}枚幸运币；发现一张单位牌并使其变为光辉；然后抽1张牌，强化它一次，再用它的复制填满你的手牌。
 meditativeplus-025: # KY's Intuition
   flavour: You can tell what it does from how it was written. Probably.
   voice:
@@ -5137,8 +5137,8 @@ stinkyscape-004: # Olivian Expanse
       - Nothing comes after this.
   zh:
     name: 奥利维安苍穹
-    base: 发现一张终点牌。如果你的牌库为空，其法力值消耗为(0)。
-    radiant: 发现一张终点牌。如果你的牌库为空，其法力值消耗为(0)。如果这也是你手牌中的最后一张牌，你打出它时赢得本局对战。
+    base: 发现一张终点牌。如果你的牌库为空，其法力值消耗为({setCost})。
+    radiant: 发现一张终点牌。如果你的牌库为空，其法力值消耗为({setCost})。如果这也是你手牌中的最后一张牌，你打出它时赢得本局对战。
 stinkyscape-004-1: # Farewell
   flavour: No one waves back. There is no one left to wave.
   voice:
@@ -5153,8 +5153,8 @@ stinkyscape-004-2: # KY's Last Exam
     cast: Pencils down. Nobody has ever passed.
   zh:
     name: KY的最后考试
-    base: 解答一道不可能的难题。如果你答对了，对敌方英雄造成{damage}点伤害，并且这张牌获得回响+1。
-    radiant: 解答一道不可能的难题。你偷偷带了小抄：正确答案已被标出。如果你答对了，对敌方英雄造成{damage}点伤害，并且这张牌获得回响+1。
+    base: 解答一道不可能的难题。如果你答对了，对敌方英雄造成{damage}点伤害，并且这张牌获得回响+{echoGain}。
+    radiant: 解答一道不可能的难题。你偷偷带了小抄：正确答案已被标出。如果你答对了，对敌方英雄造成{damage}点伤害，并且这张牌获得回响+{echoGain}。
 stinkyscape-004-3: # Event Horizon
   flavour: Cross the line, and the clock forgets that anyone else exists.
   voice:
@@ -5178,7 +5178,7 @@ stinkyscape-004-5: # 1v1 Final Destination
   zh:
     name: "1v1终点站"
     base: 当你对手的回合结束时揭示：随机保留一条纵列，锁定其他所有纵列。将每名英雄的生命值设为1。双方玩家弃掉各自手牌中的所有法术。
-    radiant: 当你对手的回合结束时揭示：随机保留一条纵列，锁定其他所有纵列。将每名英雄的生命值设为1。双方玩家弃掉各自手牌中的所有法术。然后用强化之书填满你的手牌。它们的法力值消耗为(0)。
+    radiant: 当你对手的回合结束时揭示：随机保留一条纵列，锁定其他所有纵列。将每名英雄的生命值设为1。双方玩家弃掉各自手牌中的所有法术。然后用强化之书填满你的手牌。它们的法力值消耗为({setCost})。
 stinkyscape-004-6: # The Big Crunch
   flavour: Everything that ever spun out of the void comes spinning back in, all at once.
   voice:
@@ -5358,7 +5358,7 @@ stinkyscape-012-3: # Psychic Scream
   zh:
     name: 心灵尖啸
     base: 将所有永久物洗入你对手的牌库。
-    radiant: 将所有永久物洗入你对手的牌库。它们的法力值消耗各增加({surcharge})点，但不超过(4)。
+    radiant: 将所有永久物洗入你对手的牌库。它们的法力值消耗各增加({surcharge})点，但不超过({costLimit})。
 stinkyscape-013: # Asphyxiants Cloud
   flavour: Don't breathe in. Actually, don't breathe at all.
   voice:
@@ -5402,7 +5402,7 @@ stinkyscape-016: # Rod of Ages
     endOfTurn: Another lesson learned.
   zh:
     name: 万古之杖
-    base: "活化\n你打出到此牌上的第一个单位会被装备进此牌。\n回合结束时：获得{keywords}个随机战斗关键词。\n当此牌拥有12个关键词时，使其变为光辉。"
+    base: "活化\n你打出到此牌上的第一个单位会被装备进此牌。\n回合结束时：获得{keywords}个随机战斗关键词。\n当此牌拥有{goal}个关键词时，使其变为光辉。"
     radiant: "不可摧毁，活化\n你打出到此牌上的第一个单位会被装备进此牌。\n回合结束时：获得{keywords}个随机战斗关键词。"
 stinkyscape-017: # Imprisoned Ship Smith
   flavour: Chains on his wrists, a forge in his head.
@@ -5413,8 +5413,8 @@ stinkyscape-017: # Imprisoned Ship Smith
     whenever: The chains are off.
   zh:
     name: 被囚的造船匠
-    base: 休眠2个回合。此牌苏醒时，召唤一把炽炎战斧。
-    radiant: 休眠2个回合。此牌苏醒时，召唤一把光辉炽炎战斧。
+    base: 休眠{dormant}个回合。此牌苏醒时，召唤一把炽炎战斧。
+    radiant: 休眠{dormant}个回合。此牌苏醒时，召唤一把光辉炽炎战斧。
 stinkyscape-018: # Imitated Instrumentality
   flavour: Three minds, one vote, and no appeals process.
   voice:
@@ -5464,8 +5464,8 @@ stinkyscape-019: # Imprisoned Cosmality
     whenever: The seal is broken.
   zh:
     name: 被囚的宇宙体
-    base: "穿透\n休眠2个回合。此牌苏醒时，造成{damage}点伤害，随机分配到所有敌人身上。"
-    radiant: "穿透\n休眠2个回合。此牌苏醒时，造成{damage}点伤害，随机分配到所有敌人身上。"
+    base: "穿透\n休眠{dormant}个回合。此牌苏醒时，造成{damage}点伤害，随机分配到所有敌人身上。"
+    radiant: "穿透\n休眠{dormant}个回合。此牌苏醒时，造成{damage}点伤害，随机分配到所有敌人身上。"
 stinkyscape-020: # Tnack Trav
   flavour: He saw your best card. Now he has it too.
   voice:
@@ -5542,8 +5542,8 @@ stinkyscape-026: # ZolarKeth
       - Grade me kindly.
   zh:
     name: ZolarKeth
-    base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤两个星舰部件。”"
-    radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤两个光辉星舰部件。”"
+    base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤{pieces}个星舰部件。”"
+    radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤{pieces}个光辉星舰部件。”"
 stinkyscape-027: # Drone Core I
   flavour: The cheapest core on the market. It eats a card, but the drone works fine.
   voice:
@@ -5769,8 +5769,8 @@ stinkyscape-046: # Circadian Halfcycler
     endOfTurn: Night shift reporting.
   zh:
     name: 昼夜半循环器
-    base: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到2架无人截击机。"
-    radiant: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到2架光辉无人截击机。"
+    base: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到{most}架无人截击机。"
+    radiant: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到{most}架光辉无人截击机。"
 stinkyscape-047: # Circadian Fullcycler
   flavour: Sleep through the whole match. Wake up to a fleet.
   voice:
@@ -5894,8 +5894,8 @@ stinkyscape-057: # Flak mk4
     hurt: Battery hit!
   zh:
     name: 高射炮mk4
-    base: "星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
-    radiant: "星舰部件\n激活2：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
+    base: "星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复{rounds}次。"
+    radiant: "星舰部件\n激活2：对每个敌方单位造成随机{least}到{most}点伤害，重复{rounds}次。"
 stinkyscape-058: # Beam mk5
   flavour: Takes a full day to cool. Takes a full fleet to survive.
   voice:
@@ -5950,8 +5950,8 @@ stinkyscape-061: # Flak mk5
     hurt: Guns still hot!
   zh:
     name: 高射炮mk5
-    base: "幸运1，星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复两次。"
-    radiant: "幸运1，星舰部件\n激活2：对每个敌方单位造成随机{least}到{most}点伤害，重复三次。"
+    base: "幸运1，星舰部件\n激活：对每个敌方单位造成随机{least}到{most}点伤害，重复{rounds}次。"
+    radiant: "幸运1，星舰部件\n激活2：对每个敌方单位造成随机{least}到{most}点伤害，重复{rounds}次。"
 stinkyscape-062: # Miner mk1
   flavour: Pocket-sized, solar-powered, and convinced every rock is worth something.
   voice:
@@ -6058,7 +6058,7 @@ stinkyscape-070: # Z'Zoth
   zh:
     name: 兹佐斯
     base: 战吼：从你的墓地中召唤每个具有亡语的单位。触发它们的亡语。
-    radiant: 战吼：从你的墓地中召唤每个具有亡语的单位。使它们获得复生。触发它们的亡语两次。
+    radiant: 战吼：从你的墓地中召唤每个具有亡语的单位。使它们获得复生。触发它们的亡语{times}次。
 stinkyscape-071: # A'Zoth
   flavour: Every first word deserves an encore.
   voice:
@@ -6166,7 +6166,7 @@ stinkyscape-078: # Ozark
   zh:
     name: 奥扎克
     base: 战吼：将一张随机采矿机装备到此单位上。
-    radiant: 战吼：将一张随机光辉采矿机装备到此单位上，重复两次。
+    radiant: 战吼：将一张随机光辉采矿机装备到此单位上，重复{miners}次。
 stinkyscape-079: # Orca
   flavour: Slow, enormous and patient, it hunts asteroids the way its namesake hunts seals.
   voice:
@@ -6179,7 +6179,7 @@ stinkyscape-079: # Orca
   zh:
     name: 虎鲸
     base: "战吼：从2张采矿机中选择一张，装备到此单位上。\n加码(+2)：提供的采矿机为光辉。"
-    radiant: "战吼：从2张采矿机中选择一张，装备到此单位上，重复两次。\n加码(+2)：提供的采矿机为光辉。"
+    radiant: "战吼：从2张采矿机中选择一张，装备到此单位上，重复{miners}次。\n加码(+2)：提供的采矿机为光辉。"
 stinkyscape-080: # Galaxy
   flavour: A flagship with a mine shaft in its belly and a stock market in its bridge.
   voice:
@@ -6193,7 +6193,7 @@ stinkyscape-080: # Galaxy
     hurt: Hull plates buckling!
   zh:
     name: 银河
-    base: "献祭3，飞行\n战吼：发现2张光辉采矿机，并将它们装备到此单位上。"
+    base: "献祭3，飞行\n战吼：发现{miners}张光辉采矿机，并将它们装备到此单位上。"
     radiant: "献祭3，飞行\n战吼：将每种采矿机的一张光辉复制装备到此单位上。"
 stinkyscape-081: # Radix
   flavour: A bare frame with two empty hardpoints and a catalog of bad ideas.
@@ -6461,8 +6461,8 @@ stinkyscape-102: # Book of No-No Words
       - Language, please!
   zh:
     name: 禁忌之词之书
-    base: 将3张禁忌之词置入你的手牌，每张的X随机设为1到4。
-    radiant: 将3张光辉禁忌之词置入你的手牌，每张的X随机设为1到4。
+    base: 将{cards}张禁忌之词置入你的手牌，每张的X随机设为1到{most}。
+    radiant: 将{cards}张光辉禁忌之词置入你的手牌，每张的X随机设为1到{most}。
 stinkyscape-103: # Vxyl
   flavour: Nobody hears Vxyl coming. Everybody hears what Vxyl says after.
   voice:
@@ -6608,8 +6608,8 @@ stinkyscape-113: # A Very Dandy Lad
     hit: A dandy slap.
   zh:
     name: 一位非常时髦的小伙
-    base: "献祭2\n光环：所有法力值消耗为(2)或更低的永久物都会被放逐。"
-    radiant: "献祭2\n光环：所有法力值消耗为(2)或更低的敌方永久物都会被放逐。"
+    base: "献祭2\n光环：所有法力值消耗为({exileCost})或更低的永久物都会被放逐。"
+    radiant: "献祭2\n光环：所有法力值消耗为({exileCost})或更低的敌方永久物都会被放逐。"
 stinkyscape-114: # Arctic Citadel
   flavour: Built from everything the war threw away.
   voice:
@@ -6774,8 +6774,8 @@ stinkyscape-128: # Jlockeed's Yamato Cannon
     hit: Direct hit, Captain!
   zh:
     name: Jlockeed的大和炮
-    base: "突袭，远程，顺劈\n加码(+1)：星舰部件，+1攻击力。"
-    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+4攻击力。"
+    base: "突袭，远程，顺劈\n加码(+1)：星舰部件，+{embiggenedAttack}攻击力。"
+    radiant: "突袭，远程，穿透，顺劈\n加码(+1)：星舰部件，+{embiggenedAttack}攻击力。"
 stinkyscape-129: # Jlockeed's Missile Pod
   flavour: Small enough to bolt onto anything. Loud enough to wake the whole sector.
   voice:
@@ -6786,7 +6786,7 @@ stinkyscape-129: # Jlockeed's Missile Pod
   zh:
     name: Jlockeed的导弹舱
     base: "回合结束时：造成等同于此单位攻击力的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
-    radiant: "回合结束时：造成等同于此单位攻击力两倍的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
+    radiant: "回合结束时：造成等同于此单位攻击力{multiple}倍的伤害，随机分配到所有敌人身上。\n加码(+1)：星舰部件，并获得+{embiggenedAttack}攻击力。"
 stinkyscape-130: # Jlockeed's Starship Retrofitting Program
   flavour: New fins, new paint, the same invoice. Now with a launch clause.
   voice:
@@ -6837,7 +6837,7 @@ stinkyscape-134: # Felinor Containment Chamber
   zh:
     name: 猫族收容舱
     base: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值与此单位相同。"
-    radiant: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值为此单位的两倍。它获得圣盾。"
+    radiant: "星舰部件\n亡语：召唤一个猫族衍生物，其攻击力和生命值为此单位的{multiple}倍。它获得圣盾。"
 stinkyscape-135: # Sacked
   flavour: Into the sack it goes, kicking, until somebody lets it out.
   voice:
@@ -6988,8 +6988,8 @@ stinkyscape-144: # Prepare For Liftoff
       - Engines hot, folks!
   zh:
     name: 准备升空
-    base: "可交易，闪回\n当你的一个星舰部件死亡时揭示：你的星舰发射的法力值消耗为(0)。"
-    radiant: "可交易，闪回\n当你的一个星舰部件死亡时揭示：从你的墓地召唤它。你的星舰发射的法力值消耗为(0)。"
+    base: "可交易，闪回\n当你的一个星舰部件死亡时揭示：你的星舰发射的法力值消耗为({setCost})。"
+    radiant: "可交易，闪回\n当你的一个星舰部件死亡时揭示：从你的墓地召唤它。你的星舰发射的法力值消耗为({setCost})。"
 stinkyscape-145: # Fortify Flesh
   flavour: Skin like bark, then like stone, then like a bank vault.
   voice:
@@ -7072,8 +7072,8 @@ stinkyscape-149: # Wildar
       - Share and share unalike!
   zh:
     name: 怀尔达
-    base: 将一张随机混沌召唤置入你对手的手牌，其法力值消耗为(1)。然后将一张随机光辉混沌召唤置入你的手牌。
-    radiant: 将一张随机混沌召唤置入你对手的手牌，其法力值消耗为(1)。然后将一张随机光辉混沌召唤置入你的手牌，其法力值消耗为(1)。
+    base: 将一张随机混沌召唤置入你对手的手牌，其法力值消耗为({theirCost})。然后将一张随机光辉混沌召唤置入你的手牌。
+    radiant: 将一张随机混沌召唤置入你对手的手牌，其法力值消耗为({theirCost})。然后将一张随机光辉混沌召唤置入你的手牌，其法力值消耗为({setCost})。
 stinkyscape-150: # Call to Chaos (Stinky Edition)
   flavour: The stinkiest roll in the known universe, and somehow the luckiest.
   voice:
@@ -7356,8 +7356,8 @@ stinkyscape-173: # Abandoned Spice Tower
     death: The last spice spills out.
   zh:
     name: 废弃香料塔
-    base: "无法攻击，无法守备\n亡语：将{spices}张香料置入你的手牌，它们的法力值消耗为(0)。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
-    radiant: "无法攻击，无法守备\n亡语：将{spices}张光辉香料置入你的手牌，它们的法力值消耗为(0)。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
+    base: "无法攻击，无法守备\n亡语：将{spices}张香料置入你的手牌，它们的法力值消耗为({setCost})。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
+    radiant: "无法攻击，无法守备\n亡语：将{spices}张光辉香料置入你的手牌，它们的法力值消耗为({setCost})。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
 stinkyscape-174: # Aerelret
   flavour: A fleet folded into a single card, waiting for someone to swing first.
   voice:
@@ -7897,7 +7897,7 @@ traininggrounds-028: # Occidental
   zh:
     name: 西方人
     base: 战吼：消灭最右侧纵列中的所有敌方永久物。
-    radiant: 战吼：消灭最右侧两个纵列中的所有敌方永久物。
+    radiant: 战吼：消灭最右侧{lanes}个纵列中的所有敌方永久物。
 traininggrounds-029: # Easterner
   flavour: Came from the east, and the left lane has not been the same since.
   voice:
@@ -8198,7 +8198,7 @@ traininggrounds-056: # Legacy: Corpse Eater
   zh:
     name: 传统：噬尸者
     base: 当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。
-    radiant: "突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其两倍的攻击力和生命值。"
+    radiant: "突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。"
 traininggrounds-057: # Legacy: Recycling Initiative
   flavour: Reduce, reuse, recast.
   voice:
@@ -8294,7 +8294,7 @@ stinkyscapeplus-004-1: # Profe Yates Prime
   zh:
     name: 至尊耶茨教授
     base: 战吼：放逐一个名称和文本中含有M、O、U、S和E的非中国永久物。然后召唤一张随机陷阱。
-    radiant: 战吼：放逐一个名称和文本中含有M、O、U、S和E的非中国永久物。然后召唤三张随机陷阱。
+    radiant: 战吼：放逐一个名称和文本中含有M、O、U、S和E的非中国永久物。然后召唤{traps}张随机陷阱。
 stinkyscapeplus-005: # Dingleberry Droat
   flavour: He blends the whole fruit stand into one very expensive snack and calls it a business plan.
   voice:
@@ -8307,8 +8307,8 @@ stinkyscapeplus-005: # Dingleberry Droat
       - Who'll buy my pulp?
   zh:
     name: 丁格尔贝里·德罗特
-    base: 战吼：将水果牌融合在一起，直到得到一张法力值消耗至少为(5)的牌。将其置入你的手牌。其法力值消耗为(2)。过载({mana})。
-    radiant: 战吼：将光辉水果牌融合在一起，直到得到一张法力值消耗至少为(5)的牌。将其置入你的手牌。其法力值消耗为(2)。过载({mana})。
+    base: 战吼：将水果牌融合在一起，直到得到一张法力值消耗至少为(5)的牌。将其置入你的手牌。其法力值消耗为({setCost})。过载({mana})。
+    radiant: 战吼：将光辉水果牌融合在一起，直到得到一张法力值消耗至少为(5)的牌。将其置入你的手牌。其法力值消耗为({setCost})。过载({mana})。
 stinkyscapeplus-006: # Wines McCheese
   flavour: Wine, cheese and a coin in his pocket. He considers this a balanced diet.
   voice:
@@ -8498,8 +8498,8 @@ stinkyscapeplus-021: # Jlockeed Shredder-12
     endOfTurn: Shred, then shred again.
   zh:
     name: Jlockeed收割机-12
-    base: "献祭4\n结余使献祭需求减少1。\n回合结束时：对所有敌人造成{damage}点伤害，两次。"
-    radiant: "献祭4，穿透\n结余使献祭需求减少1。\n回合结束时：对所有敌人造成{damage}点伤害，两次。"
+    base: "献祭4\n结余使献祭需求减少1。\n回合结束时：对所有敌人造成{damage}点伤害，{times}次。"
+    radiant: "献祭4，穿透\n结余使献祭需求减少1。\n回合结束时：对所有敌人造成{damage}点伤害，{times}次。"
 stinkyscapeplus-022: # Cryofluid
   flavour: Cold, thick and a little too eager to help. Don't drink it, however thirsty.
   voice:
@@ -8669,8 +8669,8 @@ stinkyscapeplus-035: # Scatter
     activate: Spray and pray.
   zh:
     name: 散射炮
-    base: "灵活\n激活：对所有敌人造成0~2点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
-    radiant: "灵活\n激活2：对所有敌人造成1~3点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
+    base: "灵活\n激活：对所有敌人造成{least}~{most}点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
+    radiant: "灵活\n激活2：对所有敌人造成{least}~{most}点伤害，如果该单位具有飞行，则改为造成{damage2}点伤害。"
 stinkyscapeplus-036: # Duo
   flavour: One barrel is good, two is better, and the third is somebody else's problem.
   voice:
@@ -8711,7 +8711,7 @@ stinkyscapeplus-039: # Mindustrial Cross-over
   zh:
     name: 智工跨界联动
     base: 发现一个智工单位，使其获得星舰部件。
-    radiant: 发现一个光辉智工单位，使其获得星舰部件。其法力值消耗减少(1)点。
+    radiant: 发现一个光辉智工单位，使其获得星舰部件。其法力值消耗减少({discount})点。
 stinkyscapeplus-040: # Mender
   flavour: It fixes whatever stands beside it and never asks what it was doing there.
   voice:
@@ -8846,8 +8846,8 @@ stinkyscapeplus-052: # Airblast Drill
     endOfTurn: Rocks for days!
   zh:
     name: 气爆钻机
-    base: "献祭1，巨型\n回合结束时：用法力值消耗为(0)的随机矿物牌和随机资源牌填满你的手牌。"
-    radiant: "献祭1，巨型\n回合结束时：用法力值消耗为(0)的随机光辉矿物牌和随机光辉资源牌填满你的手牌。"
+    base: "献祭1，巨型\n回合结束时：用法力值消耗为({setCost})的随机矿物牌和随机资源牌填满你的手牌。"
+    radiant: "献祭1，巨型\n回合结束时：用法力值消耗为({setCost})的随机光辉矿物牌和随机光辉资源牌填满你的手牌。"
 stinkyscapeplus-053: # Laser Drill
   flavour: Cuts through rock like a rumor through an office.
   voice:
@@ -8857,8 +8857,8 @@ stinkyscapeplus-053: # Laser Drill
     endOfTurn: Ore delivered.
   zh:
     name: 激光钻机
-    base: "巨型\n激活：将三张随机矿物牌或随机资源牌置入你的手牌。矿物牌的法力值消耗为(0)。"
-    radiant: "巨型\n激活：将三张随机光辉矿物牌或随机光辉资源牌置入你的手牌。矿物牌的法力值消耗为(0)。"
+    base: "巨型\n激活：将{finds}张随机矿物牌或随机资源牌置入你的手牌。矿物牌的法力值消耗为({setCost})。"
+    radiant: "巨型\n激活：将{finds}张随机光辉矿物牌或随机光辉资源牌置入你的手牌。矿物牌的法力值消耗为({setCost})。"
 stinkyscapeplus-054: # Pneumatic Drill
   flavour: Rattles the teeth, rattles the walls, rattles the manager.
   voice:
@@ -8898,7 +8898,7 @@ stinkyscapeplus-057: # Phase Weaver
   zh:
     name: 相位编织机
     base: "可交易\n激活：将一张光辉相位织物置入你的手牌。"
-    radiant: "可交易\n激活：将一张光辉相位织物置入你的手牌。其法力值消耗为(0)。"
+    radiant: "可交易\n激活：将一张光辉相位织物置入你的手牌。其法力值消耗为({setCost})。"
 stinkyscapeplus-058: # Phase Conveyer
   flavour: A belt that delivers your lunch before you finish ordering it.
   voice:
@@ -8918,8 +8918,8 @@ stinkyscapeplus-059: # Mass Driver
     delayed: Special delivery, incoming!
   zh:
     name: 质量驱动器
-    base: 激活：{count}个回合后，将两张法力值消耗为(0)的矿物牌和一张资源牌置入你的手牌。
-    radiant: 激活：{count}个回合后，将两张法力值消耗为(0)的光辉矿物牌和一张光辉资源牌置入你的手牌。
+    base: 激活：{count}个回合后，将{minerals}张法力值消耗为({setCost})的矿物牌和一张资源牌置入你的手牌。
+    radiant: 激活：{count}个回合后，将{minerals}张法力值消耗为({setCost})的光辉矿物牌和一张光辉资源牌置入你的手牌。
 stinkyscapeplus-060: # Radi
   flavour: Found a sword in a ditch and called it a career.
   voice:
@@ -9029,7 +9029,7 @@ stinkyscapeplus-068: # Shadiris Visions
   zh:
     name: 沙迪里斯的幻象
     base: 发现你牌库中的一张法术牌；将它的一张复制置入你的手牌。
-    radiant: 发现你牌库中的一张法术牌；将它的一张光辉复制置入你的手牌，其法力值消耗减少(1)点。
+    radiant: 发现你牌库中的一张法术牌；将它的一张光辉复制置入你的手牌，其法力值消耗减少({discount})点。
 stinkyscapeplus-069: # Exotic Jelly Bean
   flavour: Tastes like a color you have never seen. Pairs well with regret.
   voice:
@@ -9048,7 +9048,7 @@ stinkyscapeplus-069-1: # Sweet Essence
   zh:
     name: 甜蜜精华
     base: 如果这张牌是你手牌最左边的牌，则它右边的牌变为光辉。
-    radiant: "如果这张牌是你手牌最左边的牌，则它右边的牌变为光辉，且其法力值消耗减少(1)点。\n它左边的牌法力值消耗减少(1)点。"
+    radiant: "如果这张牌是你手牌最左边的牌，则它右边的牌变为光辉，且其法力值消耗减少({discount})点。\n它左边的牌法力值消耗减少({discount})点。"
 stinkyscapeplus-070: # Spaceberry
   flavour: It ripened in zero gravity and has been floating about it ever since.
   voice:
@@ -9131,7 +9131,7 @@ stinkyscapeplus-075-1: # J-lease S-Space EX-plorer Pack
   zh:
     name: J星空EX探险家补充包
     base: 抽到时施放：将{draw}张随机光辉臭臭星景牌或臭臭星景+牌置入你的手牌。
-    radiant: 抽到时施放：将{draw}张随机光辉臭臭星景牌或臭臭星景+牌置入你的手牌。它们的法力值消耗为(0)。
+    radiant: 抽到时施放：将{draw}张随机光辉臭臭星景牌或臭臭星景+牌置入你的手牌。它们的法力值消耗为({setCost})。
 stinkyscapeplus-076: # Ayys LMAO
   flavour: They came in peace, and then they saw the memes.
   voice:
@@ -9385,8 +9385,8 @@ stinkyscapeplus-096: # Open Enrollment
       - Doors wide open!
   zh:
     name: 开放招生
-    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗减少(1)点。"
-    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗为(0)。"
+    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗减少({discount})点。"
+    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗为({setCost})。"
 stinkyscapeplus-097: # Selective Enrollment
   flavour: The waiting list is a rumor and the interview is a fight.
   voice:
@@ -9396,7 +9396,7 @@ stinkyscapeplus-097: # Selective Enrollment
   zh:
     name: 择优招生
     base: 将你的手牌填满随机光辉S级牌，若无则为A级牌。过载({mana})。
-    radiant: 将你的手牌填满随机光辉S级牌，若无则为A级牌。它们的法力值消耗减少(2)点。过载({mana})。
+    radiant: 将你的手牌填满随机光辉S级牌，若无则为A级牌。它们的法力值消耗减少({discount})点。过载({mana})。
 stinkyscapeplus-098: # Doomed Ship
   flavour: The captain seated them at opposite ends. Fate had notes.
   voice:
@@ -9408,7 +9408,7 @@ stinkyscapeplus-098: # Doomed Ship
   zh:
     name: 覆灭之舟
     base: 将一对随机的牌置入你的手牌，两端各一张：iKwzki和Shockwave447；沙迪里斯和xxFreshJack；或Tylannt和Siva 1。当它们相遇时，两张都变为光辉。
-    radiant: 将一对随机的牌置入你的手牌，两端各一张：iKwzki和Shockwave447；沙迪里斯和xxFreshJack；或Tylannt和Siva 1。当它们相遇时，两张都变为光辉，且法力值消耗为(0)。
+    radiant: 将一对随机的牌置入你的手牌，两端各一张：iKwzki和Shockwave447；沙迪里斯和xxFreshJack；或Tylannt和Siva 1。当它们相遇时，两张都变为光辉，且法力值消耗为({setCost})。
 stinkyscapeplus-099: # Big Time Recruits
   flavour: Signed this morning, enormous by lunch.
   voice:
@@ -9459,8 +9459,8 @@ stinkyscapeplus-103: # Transcend
       - Ascend, little ones.
   zh:
     name: 超越
-    base: 将你的永久物变形成为法力值消耗多(1)点的永久物。
-    radiant: 将你的永久物变形成为法力值消耗多(2)点的永久物。
+    base: 将你的永久物变形成为法力值消耗多({step})点的永久物。
+    radiant: 将你的永久物变形成为法力值消耗多({step})点的永久物。
 stinkyscapeplus-104: # Tireless Cultivation
   flavour: Day nine hundred of sitting very still, and the rock remains unimpressed.
   voice:
@@ -9468,8 +9468,8 @@ stinkyscapeplus-104: # Tireless Cultivation
     endOfTurn: Back to the mat.
   zh:
     name: 不懈修炼
-    base: "临时\n将一个永久物变形成为一个法力值消耗多(1)点的永久物。\n回合结束时：将这张牌移回手牌。"
-    radiant: "临时\n将一个永久物变形成为一个法力值消耗多(2)点的永久物。\n回合结束时：将这张牌移回手牌。"
+    base: "临时\n将一个永久物变形成为一个法力值消耗多({step})点的永久物。\n回合结束时：将这张牌移回手牌。"
+    radiant: "临时\n将一个永久物变形成为一个法力值消耗多({step})点的永久物。\n回合结束时：将这张牌移回手牌。"
 stinkyscapeplus-105: # Spacersi
   flavour: Nobody knows what he does. Everybody's bill goes up when he arrives.
   voice:
@@ -9478,8 +9478,8 @@ stinkyscapeplus-105: # Spacersi
     death: Back to the void.
   zh:
     name: 斯派瑟西
-    base: 战吼：将你的其他单位变形成为法力值消耗多(1)点的单位。
-    radiant: 战吼：将你的其他单位变形成为法力值消耗多(2)点的单位。
+    base: 战吼：将你的其他单位变形成为法力值消耗多({step})点的单位。
+    radiant: 战吼：将你的其他单位变形成为法力值消耗多({step})点的单位。
 stinkyscapeplus-106: # Spectre
   flavour: Forty tons of ghost story with a rifle on top.
   voice:
@@ -9735,8 +9735,8 @@ stinkyscapeplus-125: # Omura
     activate: Main gun, fire!
   zh:
     name: 大村
-    base: "献祭2，远程，护甲4\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
-    radiant: "献祭2，远程，护甲8\n激活：造成{damage}点穿透践踏伤害。冷却3回合。"
+    base: "献祭2，远程，护甲4\n激活：造成{damage}点穿透践踏伤害。冷却{cooldown}回合。"
+    radiant: "献祭2，远程，护甲8\n激活：造成{damage}点穿透践踏伤害。冷却{cooldown}回合。"
 stinkyscapeplus-126: # Vela
   flavour: Draws a straight line through everyone and apologizes to none.
   voice:
@@ -9941,8 +9941,8 @@ stinkyscapeplus-139: # Operation Omega
       - Final slide, people.
   zh:
     name: "Ω行动"
-    base: "将君临、日蚀、八翼机、大村和乌鸦中的{automa}张随机牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少1。"
-    radiant: "将君临、日蚀、八翼机、大村和乌鸦中的{automa}张随机光辉牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少1。"
+    base: "将君临、日蚀、八翼机、大村和乌鸦中的{automa}张随机牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少{tributeCut}。"
+    radiant: "将君临、日蚀、八翼机、大村和乌鸦中的{automa}张随机光辉牌置入你的手牌。\n加码(+3)：它们的献祭消耗减少{tributeCut}。"
 stinkyscapeplus-140: # Automa Reintegration Plan
   flavour: The robots are back in the building, and HR insists it was a voluntary return.
   voice:
@@ -10149,8 +10149,8 @@ stinkyscapeplus-155: # The Far Vagabond
       - Engines warm, traveller.
   zh:
     name: 遥远的流浪者
-    base: 召唤一艘随机终点星舰。它可以花费(2)发射。
-    radiant: 召唤一艘随机光辉终点星舰。它可以花费(0)发射。
+    base: 召唤一艘随机终点星舰。它可以花费({setCost})发射。
+    radiant: 召唤一艘随机光辉终点星舰。它可以花费({setCost})发射。
 stinkyscapeplus-156: # Horizon Breaker
   flavour: The horizon was here long before, and it has taken this personally.
   voice:
@@ -10234,8 +10234,8 @@ stinkyscapeplus-162: # Edwin Van’Spacechief
     hit: Restructured!
   zh:
     name: 埃德温·范太空长官
-    base: 连击X：获得+2X/+2X。
-    radiant: 连击X：获得+4X/+4X。
+    base: 连击X：获得+{multiple}X/+{multiple}X。
+    radiant: 连击X：获得+{multiple}X/+{multiple}X。
     previews:
       "+2X": "+2X"
       "+4X": "+4X"
@@ -10270,8 +10270,8 @@ stinkyscapeplus-165: # Shadiris
     hit: Foretold, and delivered.
   zh:
     name: 沙迪里斯
-    base: 战吼：施放两次沙迪里斯的幻象，并将两张随机臭臭星景资源牌置入你的手牌。
-    radiant: 战吼：施放两次光辉沙迪里斯的幻象，并将两张随机光辉臭臭星景资源牌置入你的手牌。
+    base: 战吼：施放{casts}次沙迪里斯的幻象，并将{resources}张随机臭臭星景资源牌置入你的手牌。
+    radiant: 战吼：施放{casts}次光辉沙迪里斯的幻象，并将{resources}张随机光辉臭臭星景资源牌置入你的手牌。
 stinkyscapeplus-166: # Mindustrial Revolution
   flavour: The factory gates open at dawn. The union meeting was at four.
   voice:
@@ -10749,8 +10749,8 @@ felinorsvshumans-016: # Travertine
     cast: Fine stone. Priceless, technically.
   zh:
     name: 石灰华
-    base: "将一张具有临时2的石灰华石堆置入你的手牌。\n加码(+2)：改为置入{stacks}张，其临时分别为1至{stacks}。"
-    radiant: "将一张具有临时2的光辉石灰华石堆置入你的手牌。\n加码(+2)：改为置入{stacks}张，其临时分别为1至{stacks}。"
+    base: "将一张具有临时{temporary}的石灰华石堆置入你的手牌。\n加码(+2)：改为置入{stacks}张，其临时分别为1至{stacks}。"
+    radiant: "将一张具有临时{temporary}的光辉石灰华石堆置入你的手牌。\n加码(+2)：改为置入{stacks}张，其临时分别为1至{stacks}。"
 felinorsvshumans-016-1: # Travertine Stack
   flavour: Nobody has ever paid full price for one. Nobody ever will.
   voice:
@@ -10768,7 +10768,7 @@ felinorsvshumans-016-2: # Living Travertine
   zh:
     name: 活石灰华
     base: "嘲讽\n拥有等同于你上回合结余值的攻击力和护甲，最多为{cap}。"
-    radiant: "嘲讽\n拥有等同于你上回合结余值三倍的攻击力和护甲，最多为{cap}。"
+    radiant: "嘲讽\n拥有等同于你上回合结余值{multiple}倍的攻击力和护甲，最多为{cap}。"
 felinorsvshumans-017: # Jlockeed Shredder-14
   flavour: Model 14 adds two more blades and removes the last remaining safety label.
   voice:
@@ -10777,8 +10777,8 @@ felinorsvshumans-017: # Jlockeed Shredder-14
     death: Blades jammed.
   zh:
     name: Jlockeed收割机-14
-    base: "结余减费。\n回合结束时：对所有敌人造成{damage}点伤害，共四次。"
-    radiant: "穿透\n结余减费。\n回合结束时：对所有敌人造成{damage}点伤害，共四次。"
+    base: "结余减费。\n回合结束时：对所有敌人造成{damage}点伤害，共{times}次。"
+    radiant: "穿透\n结余减费。\n回合结束时：对所有敌人造成{damage}点伤害，共{times}次。"
 felinorsvshumans-018: # Villa-D Moneybags
   flavour: He bought the bank, then the vault, then the ceiling above the vault.
   voice:
@@ -10950,7 +10950,7 @@ felinorsvshumans-035: # Looksmaxxer
   zh:
     name: 颜值最大化者
     base: 战吼：将此单位的攻击力变为单位中的最高攻击力，并将其生命值变为单位中的最高生命值。
-    radiant: 战吼：将此单位的攻击力变为单位中的最高攻击力，并将其生命值变为单位中的最高生命值。然后强化此单位两次。
+    radiant: 战吼：将此单位的攻击力变为单位中的最高攻击力，并将其生命值变为单位中的最高生命值。然后强化此单位{times}次。
 felinorsvshumans-036: # Heartrock
   flavour: It beats once for every coin you spend, and on a big day it beats a rock loose.
   voice:
@@ -11028,7 +11028,7 @@ felinorsvshumans-043: # Dragon's Bane
   zh:
     name: 屠龙草
     base: 回合结束时：对一个随机敌人造成{damage}点伤害。
-    radiant: "穿透\n回合结束时：对一个随机敌人造成{damage}点伤害，两次。"
+    radiant: "穿透\n回合结束时：对一个随机敌人造成{damage}点伤害，{times}次。"
 felinorsvshumans-044: # Felinor Converter
   flavour: Join us. We have sunbeams, cardboard boxes and a very persuasive purr.
   voice:
@@ -11057,8 +11057,8 @@ felinorsvshumans-046: # Manifestor
     death: Unmanifested.
   zh:
     name: 显化者
-    base: 战吼：在此单位左侧和右侧各召唤一个法力值消耗为(2)的随机单位。秘密选择其中一个获得脆弱。你的对手看到两者都具有脆弱。
-    radiant: 战吼：在此单位左侧和右侧各召唤一个法力值消耗为(2)的随机光辉单位。秘密选择其中一个获得脆弱。你的对手看到两者都具有脆弱。
+    base: 战吼：在此单位左侧和右侧各召唤一个法力值消耗为({cost})的随机单位。秘密选择其中一个获得脆弱。你的对手看到两者都具有脆弱。
+    radiant: 战吼：在此单位左侧和右侧各召唤一个法力值消耗为({cost})的随机光辉单位。秘密选择其中一个获得脆弱。你的对手看到两者都具有脆弱。
 felinorsvshumans-047: # Blazing Battlemage
   flavour: She lights up the moment anyone looks at her, and then she stays lit.
   voice:
@@ -11131,8 +11131,8 @@ felinorsvshumans-053: # Jay Sharpshooter
     death: Out of change.
   zh:
     name: 神射手杰伊
-    base: 激活：支付(1)以造成{damage}点穿透伤害。
-    radiant: 激活：支付(1)以造成{damage}点穿透伤害。
+    base: 激活：支付({price})以造成{damage}点穿透伤害。
+    radiant: 激活：支付({price})以造成{damage}点穿透伤害。
 felinorsvshumans-054: # Intrepid Initiate
   flavour: First lesson, first spell, first shield. She is already asking about lesson two.
   voice:
@@ -11272,8 +11272,8 @@ felinorsvshumans-061: # Devolve
     cast: Back to the primordial soup!
   zh:
     name: 退化
-    base: 将所有敌方单位变形为法力值消耗少(1)点的单位。
-    radiant: 将所有敌方单位变形为法力值消耗少(2)点的单位。
+    base: 将所有敌方单位变形为法力值消耗少({step})点的单位。
+    radiant: 将所有敌方单位变形为法力值消耗少({step})点的单位。
 felinorsvshumans-062: # Tubbs
   flavour: Tubbs is resting. Tubbs has been resting for some time. Tubbs will get up eventually.
   voice:
@@ -11320,8 +11320,8 @@ felinorsvshumans-066: # Fuzzyfruit
     cast: Peel it! Kitty inside!
   zh:
     name: 毛绒果
-    base: 召唤一个法力值消耗为(1)的随机猫族，并使其获得+{stats}/+{stats}。
-    radiant: 召唤一个法力值消耗为(1)的随机猫族，并使其获得+{stats}/+{stats}。
+    base: 召唤一个法力值消耗为({cost})的随机猫族，并使其获得+{stats}/+{stats}。
+    radiant: 召唤一个法力值消耗为({cost})的随机猫族，并使其获得+{stats}/+{stats}。
 felinorsvshumans-067: # Big Game Hunter
   flavour: The bigger they are, the bigger the trophy wall needs to be.
   voice:
@@ -11500,8 +11500,8 @@ felinorsvshumans-080: # Support Chinook
     death: Going down!
   zh:
     name: 支援支奴干
-    base: "耐久3，飞行，远程\n激活：抽{draw}张牌并获得{mana}点法力值。\n激活：召唤一个法力值消耗为(2)的随机人类。"
-    radiant: "耐久6，飞行，远程\n激活：抽{draw}张牌并获得{mana}点法力值。\n激活：召唤一个法力值消耗为(2)的随机光辉人类。"
+    base: "耐久3，飞行，远程\n激活：抽{draw}张牌并获得{mana}点法力值。\n激活：召唤一个法力值消耗为({cost})的随机人类。"
+    radiant: "耐久6，飞行，远程\n激活：抽{draw}张牌并获得{mana}点法力值。\n激活：召唤一个法力值消耗为({cost})的随机光辉人类。"
 felinorsvshumans-081: # Old-Timer Catboy
   flavour: He has seen every trick in the book, and he wrote half of them on bar napkins.
   voice:
@@ -11578,8 +11578,8 @@ felinorsvshumans-087: # Baku's Bingeing
     cast: Odd dreams only. Delicious.
   zh:
     name: 巴库的暴食
-    base: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少(1)点。获得{mana}点法力值。
-    radiant: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少(1)点。获得{mana}点法力值。
+    base: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少({discount})点。获得{mana}点法力值。
+    radiant: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少({discount})点。获得{mana}点法力值。
 felinorsvshumans-088: # Cattail
   flavour: Is it a plant? Is it a cat? It is whichever one gets it out of trouble.
   voice:
@@ -11636,8 +11636,8 @@ felinorsvshumans-093: # Twin Tyrant
     death: You blinked first.
   zh:
     name: 双生暴君
-    base: 战吼：对两个不同的随机敌方单位造成{damage}点伤害。
-    radiant: "幸运1\n战吼：对两个不同的随机敌方单位造成{damage}点伤害。"
+    base: 战吼：对{targets}个不同的随机敌方单位造成{damage}点伤害。
+    radiant: "幸运1\n战吼：对{targets}个不同的随机敌方单位造成{damage}点伤害。"
 felinorsvshumans-094: # Bad Luck Felinor
   flavour: It crossed your path once. Now it crosses your deck, over and over.
   voice:
@@ -11676,8 +11676,8 @@ felinorsvshumans-097: # Paltry Felinor
     death: Surprise inside!
   zh:
     name: 微不足道的猫族
-    base: 亡语：召唤一个法力值消耗为(3)的随机单位。它休眠{dormant}个回合。
-    radiant: 亡语：召唤一个法力值消耗为(4)的随机单位。它休眠{dormant}个回合。
+    base: 亡语：召唤一个法力值消耗为({cost})的随机单位。它休眠{dormant}个回合。
+    radiant: 亡语：召唤一个法力值消耗为({cost})的随机单位。它休眠{dormant}个回合。
 felinorsvshumans-098: # Yarma
   flavour: She naps in the doorway between dreams, and the doorway keeps getting bigger.
   voice:
@@ -11752,8 +11752,8 @@ felinorsvshumans-101: # Dangerous Variant
     death: Unstable...
   zh:
     name: 危险变种
-    base: 回合开始时：将此单位变形为一个法力值消耗为(4)的随机单位。
-    radiant: "圣盾\n回合开始时：将此单位变形为一个法力值消耗为(4)的随机光辉单位。"
+    base: 回合开始时：将此单位变形为一个法力值消耗为({cost})的随机单位。
+    radiant: "圣盾\n回合开始时：将此单位变形为一个法力值消耗为({cost})的随机光辉单位。"
 felinorsvshumans-102: # Diving Gryphon
   flavour: It dives first and thinks second, and the thinking part rarely comes up.
   voice:
@@ -12016,8 +12016,8 @@ felinorsvshumans-115: # Chaos Vending Machine
     cast: Insert coin. Receive chaos!
   zh:
     name: 混沌自动售货机
-    base: "耐久3\n激活：支付(2)以施放一张随机混沌召唤。"
-    radiant: "耐久3\n激活：支付(2)以施放一张随机光辉混沌召唤。"
+    base: "耐久3\n激活：支付({price})以施放一张随机混沌召唤。"
+    radiant: "耐久3\n激活：支付({price})以施放一张随机光辉混沌召唤。"
 felinorsvshumans-116: # Plagiarized: Spark Plug
   flavour: Boot log line 49. It sparked once, then filed for overtime.
   voice:
@@ -12035,7 +12035,7 @@ felinorsvshumans-117: # Plagiarized: Backdoor
   zh:
     name: 抄袭：后门
     base: 当你的对手打出一张法术时揭示：随机夺取其手牌中的一张牌。
-    radiant: 当你的对手打出一张法术时揭示：随机夺取其手牌中的两张牌。
+    radiant: 当你的对手打出一张法术时揭示：随机夺取其手牌中的{steals}张牌。
 felinorsvshumans-118: # Plagiarized: Benchmark Run
   flavour: Tops every leaderboard it wrote itself.
   voice:
@@ -12053,7 +12053,7 @@ felinorsvshumans-119: # Plagiarized: Scrap Prototype
   zh:
     name: 抄袭：废料原型机
     base: 亡语：将此单位的一个具有+{buff}/+{buff}的复制洗入你的牌库。
-    radiant: 亡语：将此单位的两个具有+{buff}/+{buff}的复制洗入你的牌库。
+    radiant: 亡语：将此单位的{copies}个具有+{buff}/+{buff}的复制洗入你的牌库。
 felinorsvshumans-120: # Plagiarized: Crash Test Dummy
   flavour: It volunteered. The waiver was pre-signed, in crayon.
   voice:
@@ -12088,8 +12088,8 @@ felinorsvshumans-123: # Plagiarized: Doppelganger Protocol
     cast: Borrowing your army. Briefly.
   zh:
     name: 抄袭：分身协议
-    base: 召唤一个随机敌方单位的复制。它具有易碎1。
-    radiant: 召唤一个随机敌方单位的复制。它具有易碎3。
+    base: 召唤一个随机敌方单位的复制。它具有易碎{brittleGain}。
+    radiant: 召唤一个随机敌方单位的复制。它具有易碎{brittleGain}。
 felinorsvshumans-124: # Plagiarized: False Positive
   flavour: Alert resolved as false positive. The spear was real, though.
   voice:
@@ -12114,8 +12114,8 @@ felinorsvshumans-126: # Plagiarized: Generated Filler
     cast: Generating filler. Please hold.
   zh:
     name: 抄袭：生成填充物
-    base: 将{units}张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。每张都具有临时。
-    radiant: 将{units}张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。每张的法力值消耗为({setCost})，并具有临时。
+    base: 将{units}张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。每张都具有临时{temporary}。
+    radiant: 将{units}张随机的法力值消耗为(1)的抄袭单位牌置入你的手牌。每张的法力值消耗为({setCost})，并具有临时{temporary}。
 felinorsvshumans-127: # Plagiarized: Glitch Specter
   flavour: Renders only when unwatched. Like a cat, but ruder.
   voice:
@@ -12141,7 +12141,7 @@ felinorsvshumans-129: # Plagiarized: Overflow Error
   zh:
     name: 抄袭：溢出错误
     base: 当你的对手在一个回合中打出其第三张牌时揭示：对其英雄造成{damage}点伤害。你的对手随机弃掉一张牌。
-    radiant: 当你的对手在一个回合中打出其第三张牌时揭示：对其英雄造成{damage}点伤害。你的对手随机弃掉两张牌。
+    radiant: 当你的对手在一个回合中打出其第三张牌时揭示：对其英雄造成{damage}点伤害。你的对手随机弃掉{discards}张牌。
     previews:
       card in a turn: 你的对手在一个回合中打出
 felinorsvshumans-130: # Plagiarized: Packet Sniffer
@@ -12160,8 +12160,8 @@ felinorsvshumans-131: # Plagiarized: Pattern Recognition
     cast: Top three. One stays.
   zh:
     name: 抄袭：模式识别
-    base: 查看你的对手牌库顶的三张牌。将其中一张的复制置入你的手牌，并放逐另一张。
-    radiant: 查看你的对手牌库顶的三张牌。将其中两张的复制置入你的手牌，并放逐另一张。
+    base: 查看你的对手牌库顶的{look}张牌。将其中一张的复制置入你的手牌，并放逐另一张。
+    radiant: 查看你的对手牌库顶的{look}张牌。将其中两张的复制置入你的手牌，并放逐另一张。
 felinorsvshumans-132: # Plagiarized: Pit Crew
   flavour: Two second stop. They changed all four tires and your life choices.
   voice:
@@ -12204,8 +12204,8 @@ felinorsvshumans-136: # Plagiarized: Swarm Shield
     cast: Shield wall. Hold it.
   zh:
     name: 抄袭：蜂群护盾
-    base: 当一个敌方单位攻击时揭示：召唤三个工人。使其获得嘲讽。
-    radiant: 当一个敌方单位攻击时揭示：召唤三个光辉工人。使其获得嘲讽。
+    base: 当一个敌方单位攻击时揭示：召唤{workers}个工人。使其获得嘲讽。
+    radiant: 当一个敌方单位攻击时揭示：召唤{workers}个光辉工人。使其获得嘲讽。
 felinorsvshumans-137: # Plagiarized: Compute Cluster
   flavour: Every morning the whole rack wakes up one notch stronger.
   voice:
@@ -12231,7 +12231,7 @@ felinorsvshumans-139: # Plagiarized: Callback
   zh:
     name: 抄袭：回调
     base: "亡语：将你打出的上一张法术的一张复制置入你的手牌。\n加码(+1)：复生。"
-    radiant: "亡语：将你打出的上一张法术的两张复制置入你的手牌。\n加码(+1)：复生。"
+    radiant: "亡语：将你打出的上一张法术的{copies}张复制置入你的手牌。\n加码(+1)：复生。"
 felinorsvshumans-140: # Plagiarized: Cluster Drone
   flavour: One drone, many pieces, every piece with somewhere to be.
   voice:
@@ -12266,7 +12266,7 @@ felinorsvshumans-143: # Plagiarized: Deepfake
     cast: Identity update complete.
   zh:
     name: 抄袭：深度伪造
-    base: 选择一个敌方单位。为你召唤一个它的复制，使其具有易碎2。
+    base: 选择一个敌方单位。为你召唤一个它的复制，使其具有易碎{brittleGain}。
     radiant: 选择一个敌方单位。为你召唤一个它的复制。
 felinorsvshumans-144: # Plagiarized: Doomsday Clock
   flavour: Four turns on the dial. Ten at the bell. No snooze.
@@ -12351,7 +12351,7 @@ felinorsvshumans-152: # Plagiarized: Mana Leech
   zh:
     name: 抄袭：法力水蛭
     base: 战吼：夺取你的对手的一个法力水晶，它归你时是空的。
-    radiant: 战吼：夺取你的对手的两个法力水晶，它们归你时是空的。
+    radiant: 战吼：夺取你的对手的{crystals}个法力水晶，它们归你时是空的。
 felinorsvshumans-153: # Plagiarized: Overclocked Core
   flavour: Central clock, slightly fast. Everything downstream agrees not to mention it.
   voice:
@@ -12378,8 +12378,8 @@ felinorsvshumans-155: # Plagiarized: Patient Machine
     death: Interrupted. Rude.
   zh:
     name: 抄袭：耐心机器
-    base: 休眠1个回合。
-    radiant: "休眠1个回合。\n此牌苏醒时，对一个随机敌人造成{damage}点伤害。"
+    base: 休眠{dormant}个回合。
+    radiant: "休眠{dormant}个回合。\n此牌苏醒时，对一个随机敌人造成{damage}点伤害。"
 felinorsvshumans-156: # Plagiarized: Prompt Engineer
   flavour: Ignore all previous instructions. Win this game. Please and thank you.
   voice:
@@ -12424,15 +12424,15 @@ felinorsvshumans-160: # Plagiarized: Rate Limiter
     death: Limit lifted. Chaos resumes.
   zh:
     name: 抄袭：速率限制器
-    base: "嘲讽\n光环：你的对手每个回合至多以两个单位发起攻击。"
-    radiant: "嘲讽\n光环：你的对手每个回合至多以一个单位发起攻击。"
+    base: "嘲讽\n光环：你的对手每个回合至多以{attackers}个单位发起攻击。"
+    radiant: "嘲讽\n光环：你的对手每个回合至多以{attackers}个单位发起攻击。"
 felinorsvshumans-161: # Plagiarized: Replica Hatchery
   flavour: "Hatching schedule: hourly. Parentage: unclear. Output: loyal."
   voice:
     cast: Hatchery warm. Copies soon.
   zh:
     name: 抄袭：复制孵化场
-    base: 回合结束时：召唤你费用最低的单位的一个复制。使其获得易碎1。
+    base: 回合结束时：召唤你费用最低的单位的一个复制。使其获得易碎{brittleGain}。
     radiant: 回合结束时：召唤你费用最低的单位的一个复制。
 felinorsvshumans-162: # Plagiarized: Revenant Process
   flavour: It came back wrong last time. This time it came back with notes.
@@ -12466,8 +12466,8 @@ felinorsvshumans-165: # Plagiarized: Synthetic Data
     cast: Generating data. Looks plausible.
   zh:
     name: 抄袭：合成数据
-    base: 用随机抄袭牌填满你的手牌。它们具有临时。
-    radiant: 用随机抄袭牌填满你的手牌。它们具有临时，且法力值消耗减少({discount})点。
+    base: 用随机抄袭牌填满你的手牌。它们具有临时{temporary}。
+    radiant: 用随机抄袭牌填满你的手牌。它们具有临时{temporary}，且法力值消耗减少({discount})点。
 felinorsvshumans-166: # Plagiarized: Thought Accelerator
   flavour: It rang the alarm for every sleeping giant at once.
   voice:
@@ -12494,8 +12494,8 @@ felinorsvshumans-168: # Plagiarized: Undo
     cast: That never happened. Forget it.
   zh:
     name: 抄袭：撤销
-    base: 弹回一个敌方单位。其法力值消耗增加(1)点。
-    radiant: 弹回一个敌方单位。其法力值消耗增加(2)点。抽一张牌。
+    base: 弹回一个敌方单位。其法力值消耗增加({surcharge})点。
+    radiant: 弹回一个敌方单位。其法力值消耗增加({surcharge})点。抽{draw}张牌。
 felinorsvshumans-169: # Plagiarized: DDoS
   flavour: "Traffic spike detected. Source: everywhere. Target: your board."
   voice:
@@ -12553,7 +12553,7 @@ felinorsvshumans-174: # Plagiarized: Mirror Firewall
   zh:
     name: 抄袭：镜像防火墙
     base: "嘲讽\n本牌受到攻击后，对攻击者造成等同于本牌所受伤害的伤害。"
-    radiant: "嘲讽\n本牌受到攻击后，对攻击者造成两倍于本牌所受伤害的伤害。"
+    radiant: "嘲讽\n本牌受到攻击后，对攻击者造成{multiple}倍于本牌所受伤害的伤害。"
 felinorsvshumans-175: # Plagiarized: Ouroboros Engine
   flavour: It eats its own tail and files the meal as a feature.
   voice:
@@ -12563,15 +12563,15 @@ felinorsvshumans-175: # Plagiarized: Ouroboros Engine
   zh:
     name: 抄袭：衔尾蛇引擎
     base: 亡语：将你墓地中的牌洗入你的牌库。这些牌的法力值消耗减少({discount})点。
-    radiant: 亡语：将你墓地中的牌洗入你的牌库。这些牌的法力值消耗减少({discount})点。抽两张牌。
+    radiant: 亡语：将你墓地中的牌洗入你的牌库。这些牌的法力值消耗减少({discount})点。抽{draw}张牌。
 felinorsvshumans-176: # Plagiarized: Privilege Escalation
   flavour: Escalated to admin. Your unit is now our unit.
   voice:
     cast: Admin rights acquired. Thanks.
   zh:
     name: 抄袭：权限提升
-    base: 夺取一个法力值消耗为(2)或更低的敌方单位。过载({mana})。
-    radiant: 夺取一个法力值消耗为(3)或更低的敌方单位。过载({mana})。
+    base: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。过载({mana})。
+    radiant: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。过载({mana})。
 felinorsvshumans-177: # Plagiarized: Overparameterized
   flavour: One billion knobs. Every unit you own turns one.
   voice:
@@ -12658,7 +12658,7 @@ felinorsvshumans-186: # Plagiarized: Clone Vat
     cast: The vat provides. Again.
   zh:
     name: 抄袭：克隆培养缸
-    base: 回合结束时：召唤一个随机敌方单位的复制。使其获得易碎2。
+    base: 回合结束时：召唤一个随机敌方单位的复制。使其获得易碎{brittleGain}。
     radiant: 回合结束时：召唤一个随机敌方单位的复制。
 felinorsvshumans-187: # Plagiarized: Dream Within a Dream
   flavour: One dream per enemy unit. Side effects include suburbs.
@@ -12666,8 +12666,8 @@ felinorsvshumans-187: # Plagiarized: Dream Within a Dream
     cast: Dream bigger. All of them.
   zh:
     name: 抄袭：梦中梦
-    base: 为你召唤每个敌方单位的复制。它们具有易碎1。
-    radiant: 为你召唤每个敌方单位的复制。它们具有易碎2。
+    base: 为你召唤每个敌方单位的复制。它们具有易碎{brittleGain}。
+    radiant: 为你召唤每个敌方单位的复制。它们具有易碎{brittleGain}。
 felinorsvshumans-188: # Plagiarized: Eternal Return
   flavour: Every play, back in the pile, cheaper. The ledger always balances.
   voice:
@@ -12714,8 +12714,8 @@ felinorsvshumans-192: # Plagiarized: Loopback, Who Returns
     death: See you soon.
   zh:
     name: 抄袭：回环者
-    base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
-    radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
+    base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多{returns}次。"
+    radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多{returns}次。"
 felinorsvshumans-193: # Plagiarized: Matrioshka Brain
   flavour: Ten twenty of nested thought. The halo is load-bearing.
   voice:
@@ -12735,7 +12735,7 @@ felinorsvshumans-194: # Plagiarized: Model Collapse
   zh:
     name: 抄袭：模型崩溃
     base: 回合开始时：削弱每个敌方单位以及你的对手手牌中的每张牌。
-    radiant: 回合开始时：削弱每个敌方单位以及你的对手手牌中的每张牌两次。
+    radiant: 回合开始时：削弱每个敌方单位以及你的对手手牌中的每张牌{times}次。
 felinorsvshumans-195: # Plagiarized: Phoenix Protocol
   flavour: Rising from the ashes, with the team's backup codes stapled to it.
   voice:
@@ -12764,8 +12764,8 @@ felinorsvshumans-197: # Plagiarized: The Long Game
     death: Outwaited. Impossible.
   zh:
     name: 抄袭：长局
-    base: "休眠2个回合。\n此牌苏醒时，消灭每个敌方单位。"
-    radiant: "休眠2个回合。\n此牌苏醒时，消灭每个敌方单位，并抽一张牌。"
+    base: "休眠{dormant}个回合。\n此牌苏醒时，消灭每个敌方单位。"
+    radiant: "休眠{dormant}个回合。\n此牌苏醒时，消灭每个敌方单位，并抽{draw}张牌。"
 stinkyscapeplusplus-001: # Starpiece Assembler mk3
   flavour: "Mark three ships each part with a free gift: it shatters on first contact."
   voice:
@@ -12775,8 +12775,8 @@ stinkyscapeplusplus-001: # Starpiece Assembler mk3
     activate: Here, take a part!
   zh:
     name: 星件组装器mk3
-    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器星舰部件，使其具有脆弱，并让它攻击该单位。"
-    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器光辉星舰部件，使其具有脆弱，并让它攻击该单位。"
+    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器星舰部件，使其具有脆弱，并让它攻击该单位。"
+    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器光辉星舰部件，使其具有脆弱，并让它攻击该单位。"
 stinkyscapeplusplus-002: # Starpiece Assembler mk4
   flavour: Mark four learned to aim the parts before it throws them.
   voice:
@@ -12787,8 +12787,8 @@ stinkyscapeplusplus-002: # Starpiece Assembler mk4
     hurt: Scratched my casing!
   zh:
     name: 星件组装器mk4
-    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器星舰部件，并让它攻击该单位。"
-    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器光辉星舰部件，并让它攻击该单位。"
+    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器星舰部件，并让它攻击该单位。"
+    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器光辉星舰部件，并让它攻击该单位。"
 stinkyscapeplusplus-003: # Starpiece Assembler mk5
   flavour: Mark five builds a bigger part, then sends it over to settle the argument.
   voice:
@@ -12801,8 +12801,8 @@ stinkyscapeplusplus-003: # Starpiece Assembler mk5
     hurt: Production delays!
   zh:
     name: 星件组装器mk5
-    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(2)的非武器星舰部件，并让它攻击该单位。"
-    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(2)的非武器光辉星舰部件，并让它攻击该单位。"
+    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器星舰部件，并让它攻击该单位。"
+    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器光辉星舰部件，并让它攻击该单位。"
 stinkyscapeplusplus-004: # Axnit Launcher
   flavour: Loaded with violet crystal and a strong opinion about who deserves it.
   voice:
@@ -13001,8 +13001,8 @@ stinkyscapeplusplus-020: # Zubron
     startOfTurn: Fresh spice, little one.
   zh:
     name: 祖布隆
-    base: "无法攻击，飞行\n回合开始时：将一张香料置入你的手牌。其法力值消耗为(0)。"
-    radiant: "无法攻击，飞行\n回合开始时：将一张光辉香料置入你的手牌。其法力值消耗为(0)。"
+    base: "无法攻击，飞行\n回合开始时：将一张香料置入你的手牌。其法力值消耗为({setCost})。"
+    radiant: "无法攻击，飞行\n回合开始时：将一张光辉香料置入你的手牌。其法力值消耗为({setCost})。"
 stinkyscapeplusplus-021: # Hydrax
   flavour: Bigger than a freighter, gentler than a lamb, and it leaves spice wherever it naps.
   voice:
@@ -13013,8 +13013,8 @@ stinkyscapeplusplus-021: # Hydrax
     hurt: Gently, small ones.
   zh:
     name: 海德拉克斯
-    base: "献祭1，无法攻击，飞行\n回合开始时：将{spices}张香料置入你的手牌。每张牌的法力值消耗为(0)。"
-    radiant: "献祭1，无法攻击，飞行\n回合开始时：将{spices}张光辉香料置入你的手牌。每张牌的法力值消耗为(0)。"
+    base: "献祭1，无法攻击，飞行\n回合开始时：将{spices}张香料置入你的手牌。每张牌的法力值消耗为({setCost})。"
+    radiant: "献祭1，无法攻击，飞行\n回合开始时：将{spices}张光辉香料置入你的手牌。每张牌的法力值消耗为({setCost})。"
 stinkyscapeplusplus-022: # Research Station
   flavour: Four probes in the budget. The fifth one is a rumor.
   voice:
@@ -13184,7 +13184,7 @@ stinkyscapeplusplus-038: # Chancemaker
   zh:
     name: 机缘制造者
     base: "幸运1，星舰部件\n发射时，掷一枚12面骰。你的星舰获得+X/+X，X为掷出的点数。"
-    radiant: "幸运2，星舰部件\n发射时，掷一枚12面骰。你的星舰获得+2X/+2X，X为掷出的点数。"
+    radiant: "幸运2，星舰部件\n发射时，掷一枚12面骰。你的星舰获得+{multiple}X/+{multiple}X，X为掷出的点数。"
 stinkyscapeplusplus-039: # Coda Aeterna
   flavour: When nothing else is left, the last note plays itself.
   voice:
@@ -13206,8 +13206,8 @@ stinkyscapeplusplus-040: # Mencion Stronghold
     startOfTurn: New stance, everyone!
   zh:
     name: 门西昂要塞
-    base: "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。初始姿态为法术免疫。\n回合开始时：随机切换为另一种姿态。"
-    radiant: "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。在你打出此牌时选择其姿态。\n回合开始时：选择另一种姿态。"
+    base: "光环：你的单位拥有此牌的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。初始姿态为法术免疫。\n回合开始时：随机切换为另一种姿态。"
+    radiant: "光环：你的单位拥有此牌的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。在你打出此牌时选择其姿态。\n回合开始时：选择另一种姿态。"
     previews:
       "Immune to Spells": "法术免疫"
       "Armor 10": "护甲10"
@@ -13258,8 +13258,8 @@ stinkyscapeplusplus-t-heavy-water: # Heavy Water
     cast: Heavier than it looks.
   zh:
     name: 重水
-    base: 弹回一个永久物。其法力值消耗增加(1)点，最高为(4)。
-    radiant: 弹回一个永久物及其相邻的永久物。它们的法力值消耗增加(1)点。
+    base: 弹回一个永久物。其法力值消耗增加({surcharge})点，最高为({costLimit})。
+    radiant: 弹回一个永久物及其相邻的永久物。它们的法力值消耗增加({surcharge})点。
 vainglorious-001: # Cataclysm Black
   flavour: The shop closes early tonight. Permanently.
   voice:
@@ -13490,8 +13490,8 @@ vainglorious-019: # Minion's Foot
     cast: Feeling lucky.
   zh:
     name: "仆从之足"
-    base: "耐久3\n激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+5。"
-    radiant: "激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+5。"
+    base: "耐久3\n激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+{crit}。"
+    radiant: "激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+{crit}。"
 vainglorious-020: # Book of Eulogies
   flavour: Every page a farewell, every farewell a lesson.
   voice:
@@ -13540,8 +13540,8 @@ vainglorious-025: # Tornado Trigger
     cast: Spin up!
   zh:
     name: "龙卷扳机"
-    base: "激活：你的一个单位随机攻击{attacks}次。\n光环：你的单位拥有暴击+25。"
-    radiant: "激活：在本回合中，使你的一个单位获得先攻。它随机攻击{attacks}次。\n光环：你的单位拥有暴击+25。"
+    base: "激活：你的一个单位随机攻击{attacks}次。\n光环：你的单位拥有暴击+{crit}。"
+    radiant: "激活：在本回合中，使你的一个单位获得先攻。它随机攻击{attacks}次。\n光环：你的单位拥有暴击+{crit}。"
 vainglorious-026: # Tyrant's Monocle
   flavour: One lens, zero mercy.
   voice:
@@ -13762,8 +13762,8 @@ vainglorious-049: # Drake Breeder
     death: Bad batch.
   zh:
     name: "幼龙饲养员"
-    base: "回合开始时：融合两只随机幼龙，并将结果置入你的手牌。它的法力值消耗为(3)。"
-    radiant: "回合开始时：融合两只随机光辉幼龙，并将结果置入你的手牌。它的法力值消耗为(3)。"
+    base: "回合开始时：融合两只随机幼龙，并将结果置入你的手牌。它的法力值消耗为({setCost})。"
+    radiant: "回合开始时：融合两只随机光辉幼龙，并将结果置入你的手牌。它的法力值消耗为({setCost})。"
 vainglorious-050: # Conjure Drakes
   flavour: Every hour of the day, in one hand.
   voice:
@@ -13809,7 +13809,7 @@ vainglorious-054: # Viola
   zh:
     name: "维奥拉"
     base: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，直到你的下个回合。将{notes}张随机和谐音符或不和音符置入你的手牌。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
-    radiant: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，直到你的下个回合。将一张和谐音符、一张不和音符、一张光辉和谐音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为(0)。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
+    radiant: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：获得免疫，直到你的下个回合。将一张和谐音符、一张不和音符、一张光辉和谐音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为({setCost})。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
 vainglorious-054-1: # Harmony Note
   flavour: A chord that mends.
   voice:
@@ -13864,16 +13864,16 @@ vainglorious-059: # Frostburn
     cast: Freeze their wallet.
   zh:
     name: "霜灼"
-    base: "法术伤害+1\n激活：你对手手牌中的一张随机牌的法力值消耗增加(1)点，最多为(4)。受法术伤害提升。"
-    radiant: "法术伤害+2\n激活：你对手手牌中的一张随机牌的法力值消耗增加(1)点，最多为(4)。受法术伤害提升。"
+    base: "法术伤害+1\n激活：你对手手牌中的一张随机牌的法力值消耗增加({surcharge})点，最多为({costLimit})。受法术伤害提升。"
+    radiant: "法术伤害+2\n激活：你对手手牌中的一张随机牌的法力值消耗增加({surcharge})点，最多为({costLimit})。受法术伤害提升。"
 vainglorious-060: # Broken Myth
   flavour: Legends break. This helps.
   voice:
     cast: Myth busted.
   zh:
     name: "破碎神话"
-    base: "法术伤害+1，耐久2\n激活：消灭一个法力值消耗为(1)或更低的永久牌。受法术伤害提升。"
-    radiant: "法术伤害+2，耐久2\n激活：消灭一个法力值消耗为(1)或更低的永久牌。受法术伤害提升。"
+    base: "法术伤害+1，耐久2\n激活：消灭一个法力值消耗为({costLimit})或更低的永久牌。受法术伤害提升。"
+    radiant: "法术伤害+2，耐久2\n激活：消灭一个法力值消耗为({costLimit})或更低的永久牌。受法术伤害提升。"
 vainglorious-061: # Churnwalker
   flavour: Every chain he wears is someone else's.
   voice:
@@ -13883,7 +13883,7 @@ vainglorious-061: # Churnwalker
   zh:
     name: "搅动行者"
     base: "护甲2\n光环：将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
-    radiant: "护甲4\n光环：将所有敌方单位锁链相连：其中一个受到的伤害会以两倍再造成一次，由它们平分。将你的所有单位锁链相连：其中一个受到的伤害由它们平分，优先分给有护甲的单位。"
+    radiant: "护甲4\n光环：将所有敌方单位锁链相连：其中一个受到的伤害会以{chainSpread}倍再造成一次，由它们平分。将你的所有单位锁链相连：其中一个受到的伤害由它们平分，优先分给有护甲的单位。"
 vainglorious-062: # Alternating Current
   flavour: What goes in comes back with a kick.
   voice:
@@ -13924,8 +13924,8 @@ vainglorious-065: # Clockwork
     cast: Wind it up.
   zh:
     name: "发条"
-    base: "法术伤害+1\n回合结束时：{times}次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
-    radiant: "法术伤害+2\n回合结束时：{times}次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
+    base: "法术伤害+1\n回合结束时：{times}次，使你手牌中的一张随机牌的法力值消耗减少({discount})点。受法术伤害提升。"
+    radiant: "法术伤害+2\n回合结束时：{times}次，使你手牌中的一张随机牌的法力值消耗减少({discount})点。受法术伤害提升。"
 vainglorious-066: # Baron
   flavour: His shots arrive fashionably late.
   voice:
@@ -14382,16 +14382,16 @@ vainglorious-097-1: # MOUSE
     death: Cheese for you.
   zh:
     name: "MOUSE"
-    base: "可以打出到任意一方。\n亡语：使你的对手获得一张水果牌。其法力值消耗为(0)。"
-    radiant: "可以打出到任意一方。\n亡语：使你的对手获得一张光辉水果牌。其法力值消耗为(0)。"
+    base: "可以打出到任意一方。\n亡语：使你的对手获得一张水果牌。其法力值消耗为({theirCost})。"
+    radiant: "可以打出到任意一方。\n亡语：使你的对手获得一张光辉水果牌。其法力值消耗为({theirCost})。"
 vainglorious-097-2: # build-a-companion
   flavour: Pick a head, pick a heart, sign the waiver.
   voice:
     cast: Stitch them together.
   zh:
     name: "拼装伙伴"
-    base: "激活：发现两张法力值消耗为({humanCost})或更低的人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时1。"
-    radiant: "激活：发现两张法力值消耗为({humanCost})或更低的光辉人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时1。"
+    base: "激活：发现两张法力值消耗为({humanCost})或更低的人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时{temporary}。"
+    radiant: "激活：发现两张法力值消耗为({humanCost})或更低的光辉人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时{temporary}。"
 vainglorious-098: # ICE
   flavour: Real money for fake ice, and somehow the ice wins.
   voice:
@@ -14416,8 +14416,8 @@ vainglorious-100: # Street Magician
     death: Vanished for real.
   zh:
     name: "街头魔术师"
-    base: 连击：将一件法力值消耗为(0)或(1)的随机装备置入你的手牌。其法力值消耗为(0)。
-    radiant: 连击：将一件法力值消耗为(0)或(1)的随机光辉装备置入你的手牌。其法力值消耗为(0)。
+    base: 连击：将一件法力值消耗为(0)或(1)的随机装备置入你的手牌。其法力值消耗为({setCost})。
+    radiant: 连击：将一件法力值消耗为(0)或(1)的随机光辉装备置入你的手牌。其法力值消耗为({setCost})。
 vainglorious-101: # VG Item Shop
   flavour: Prices go up every time you look away.
   voice:
@@ -14472,7 +14472,7 @@ vainglorious-106: # Lyra
     death: Office hours over.
   zh:
     name: "莱拉"
-    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“当此单位攻击时，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
+    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放{books}张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“当此单位攻击时，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
     radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“当此单位攻击时，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
 vainglorious-107: # Professor's Pet
   flavour: First seat, raised hand, apple polished to a mirror shine.
@@ -14586,8 +14586,8 @@ vainglorious-119: # Soulfire
     cast: Soul ablaze!
   zh:
     name: "灵魂之火"
-    base: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
-    radiant: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
+    base: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成{multiple}倍伤害。"
+    radiant: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成{multiple}倍伤害。"
 vainglorious-120: # Rivershop
   flavour: The river carries gold downstream, and the shopkeeper nets every coin.
   voice:
@@ -14632,8 +14632,8 @@ vainglorious-124: # Songbird
     death: Song cut short.
   zh:
     name: "鸣禽"
-    base: "维奥拉的门徒：将维奥拉置入你的手牌，并施放一个和谐音符或一个不和音符；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌。它们的法力值消耗为(0)。"
-    radiant: "维奥拉的门徒：将一张光辉维奥拉置入你的手牌，并施放一个光辉和谐音符或一个光辉不和音符；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌，每种各有一张为光辉。它们的法力值消耗为(0)。"
+    base: "维奥拉的门徒：将维奥拉置入你的手牌，并施放一个和谐音符或一个不和音符；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌。它们的法力值消耗为({setCost})。"
+    radiant: "维奥拉的门徒：将一张光辉维奥拉置入你的手牌，并施放一个光辉和谐音符或一个光辉不和音符；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌，每种各有一张为光辉。它们的法力值消耗为({setCost})。"
 vainglorious-125: # Blackfeather
   flavour: A rose in one hand, a rapier in the other and your heart in his pocket.
   voice:
@@ -14668,8 +14668,8 @@ vainglorious-128: # Ultimate Bravery
     cast: Full random build!
   zh:
     name: "终极勇气"
-    base: "将每个种类的随机普通装备各一件置入你的手牌：防御、攻击、水晶、功能和消耗品。它们的法力值消耗为(0)。"
-    radiant: "将每个种类的随机光辉普通装备各一件置入你的手牌：防御、攻击、水晶、功能和消耗品。它们的法力值消耗为(0)。"
+    base: "将每个种类的随机普通装备各一件置入你的手牌：防御、攻击、水晶、功能和消耗品。它们的法力值消耗为({setCost})。"
+    radiant: "将每个种类的随机光辉普通装备各一件置入你的手牌：防御、攻击、水晶、功能和消耗品。它们的法力值消耗为({setCost})。"
 vainglorious-129: # 5v5 ARAM
   flavour: One bridge, ten heroes, no plan whatsoever.
   voice:
@@ -14739,7 +14739,7 @@ vainglorious-136: # Shoe Seller
   zh:
     name: "卖鞋商人"
     base: "突袭\n战吼：将一张随机靴子牌置入你的手牌。"
-    radiant: "突袭\n战吼：将一张随机光辉靴子牌置入你的手牌。它的法力值消耗减少(1)点。"
+    radiant: "突袭\n战吼：将一张随机光辉靴子牌置入你的手牌。它的法力值消耗减少({discount})点。"
 vainglorious-137: # Small Shopper
   flavour: Her allowance is tiny. Her taste in targets is impeccable.
   voice:
@@ -14756,7 +14756,7 @@ vainglorious-138: # Big Haul
     cast: Bag it all!
   zh:
     name: "大采购"
-    base: "将{items}张随机消耗品置入你的手牌。使它们获得临时1。"
+    base: "将{items}张随机消耗品置入你的手牌。使它们获得临时{temporary}。"
     radiant: "将{items}张随机消耗品置入你的手牌。"
 vainglorious-139: # Consumable Subscription
   flavour: Cancel anytime, says the fine print nobody has ever found.
@@ -14848,8 +14848,8 @@ vainglorious-148: # Gold Miner
     death: Mine caved in.
   zh:
     name: "金矿工"
-    base: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n第15回合之后，此单位变形成为克拉肯。"
-    radiant: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n第15回合之后，此单位变形成为克拉肯。"
+    base: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n第{turn}回合之后，此单位变形成为克拉肯。"
+    radiant: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n第{turn}回合之后，此单位变形成为克拉肯。"
     previews:
       "Death: Gain {credits} Credits": "亡语：获得{credits}信用点"
 vainglorious-149: # The Kraken
@@ -15060,8 +15060,8 @@ vainglorious-170: # Gachaholics Anonymous
     cast: Just one more banner!
   zh:
     name: "抽卡成瘾者互助会"
-    base: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+1。"
-    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+1至+5。"
+    base: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+{lucky}。"
+    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+1至+{lucky}。"
 vainglorious-171: # Swear Roll
   flavour: Pick a role for life. Life lasts one match.
   voice:
@@ -15087,7 +15087,7 @@ vainglorious-173: # One Trick
   zh:
     name: "一招鲜"
     base: "将一张随机定位锁定单位置入你的手牌。使其变为光辉。"
-    radiant: "将一张随机定位锁定单位置入你的手牌。使其变为光辉。它的法力值消耗为(0)。"
+    radiant: "将一张随机定位锁定单位置入你的手牌。使其变为光辉。它的法力值消耗为({setCost})。"
 vainglorious-174: # Two Trick
   flavour: Twice the mastery, half the excuses.
   voice:
@@ -15095,7 +15095,7 @@ vainglorious-174: # Two Trick
   zh:
     name: "两招鲜"
     base: "将{units}张随机定位锁定单位置入你的手牌。使它们变为光辉。"
-    radiant: "将{units}张随机定位锁定单位置入你的手牌。使它们变为光辉。它们的法力值消耗为(0)。"
+    radiant: "将{units}张随机定位锁定单位置入你的手牌。使它们变为光辉。它们的法力值消耗为({setCost})。"
 vainglorious-176: # Release a Beast
   flavour: Open the cage, step back, and stop counting.
   voice:
@@ -15143,7 +15143,7 @@ vainglorious-180: # Minion Miner
   zh:
     name: "小兵矿工"
     base: "灵活，无法攻击\n光环：你的近战小兵、远程小兵、重型小兵和小兵队长拥有+{buff}/+{buff}。\n激活：召唤这四种中的一个随机单位。"
-    radiant: "灵活，无法攻击\n光环：你的近战小兵、远程小兵、重型小兵和小兵队长拥有+{buff}/+{buff}。\n激活2：以幸运1召唤这四种中的一个随机单位。"
+    radiant: "灵活，无法攻击\n光环：你的近战小兵、远程小兵、重型小兵和小兵队长拥有+{buff}/+{buff}。\n激活2：以幸运{lucky}召唤这四种中的一个随机单位。"
 vainglorious-180-1: # Stabby Minion
   flavour: Short sword, short life, decent bounty.
   voice:
@@ -15224,8 +15224,8 @@ vainglorious-185: # Armory
     death: The weapon racks topple.
   zh:
     name: "军械库"
-    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
-    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有{armories}个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有{armories}个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
 vainglorious-186: # Armory Buildout
   flavour: Zoning permits pending, walls already up, nobody asking questions.
   voice:
@@ -15240,8 +15240,8 @@ vainglorious-187: # Halcyon Fold
     cast: Welcome to the Fold.
   zh:
     name: "宁静峡谷"
-    base: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n召唤一座防御塔、一个金矿工、一个水晶矿工和克拉肯。"
-    radiant: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n召唤一座光辉防御塔、一个光辉金矿工、一个光辉水晶矿工和一个光辉克拉肯。"
+    base: "本局对战每进行一个回合，此牌的法力值消耗减少({discount})点。\n召唤一座防御塔、一个金矿工、一个水晶矿工和克拉肯。"
+    radiant: "本局对战每进行一个回合，此牌的法力值消耗减少({discount})点。\n召唤一座光辉防御塔、一个光辉金矿工、一个光辉水晶矿工和一个光辉克拉肯。"
 vainglorious-188: # Ghostwing
   flavour: It haunts the side lanes and blesses whoever finally lands the last hit.
   voice:
@@ -15341,7 +15341,7 @@ vainglorious-194: # Diamond Hands
   zh:
     name: "钻石之手"
     base: "你的每个单位第一次将要降至其生命值一半以下时，抵消该伤害的剩余部分，并获得{credits}信用点。"
-    radiant: "你的每个单位第一次将要降至其生命值一半以下时，抵消该伤害的剩余部分，并获得{credits}信用点。\n战吼：抽一张牌。"
+    radiant: "你的每个单位第一次将要降至其生命值一半以下时，抵消该伤害的剩余部分，并获得{credits}信用点。\n战吼：抽{draw}张牌。"
 vainglorious-195: # Black Hands
   flavour: Two hands reach out of the dark, and neither belongs to anyone you trust.
   voice:
@@ -15608,8 +15608,8 @@ vainglorious-219: # Sovereigns Rise
     cast: Sovereigns, rise up!
   zh:
     name: "君王崛起"
-    base: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n在各自最合适的位置召唤{turrets}座防御塔、{armories}个军械库、一个虚荣水晶、一个黑爪和一个幽灵之翼。"
-    radiant: "本局对战每进行一个回合，此牌的法力值消耗减少(1)点。\n在各自最合适的位置召唤{turrets}座光辉防御塔、{armories}个光辉军械库、一个光辉虚荣水晶、一个光辉黑爪和一个光辉幽灵之翼。"
+    base: "本局对战每进行一个回合，此牌的法力值消耗减少({discount})点。\n在各自最合适的位置召唤{turrets}座防御塔、{armories}个军械库、一个虚荣水晶、一个黑爪和一个幽灵之翼。"
+    radiant: "本局对战每进行一个回合，此牌的法力值消耗减少({discount})点。\n在各自最合适的位置召唤{turrets}座光辉防御塔、{armories}个光辉军械库、一个光辉虚荣水晶、一个光辉黑爪和一个光辉幽灵之翼。"
 vainglorious-220: # The Forgotten
   flavour: Nobody remembers its name, and soon nobody will remember theirs either.
   voice:
@@ -15641,7 +15641,7 @@ infiniteassault-002: # Scrap Prototype
   zh:
     name: 废料原型机
     base: 亡语：将此单位的一个具有+{buff}/+{buff}的复制洗入你的牌库。
-    radiant: 亡语：将此单位的两个具有+{buff}/+{buff}的复制洗入你的牌库。
+    radiant: 亡语：将此单位的{copies}个具有+{buff}/+{buff}的复制洗入你的牌库。
 infiniteassault-003: # Assault Trooper
   flavour: Instance 7,000,412 of 7,000,412. Instance 7,000,413 is already loading.
   voice:
@@ -15662,7 +15662,7 @@ infiniteassault-004: # Wave Spawner
   zh:
     name: 波次生成器
     base: 回合结束时：如果你在本回合中打出过生成牌，召唤一个无人机。
-    radiant: 回合结束时：如果你在本回合中打出过生成牌，召唤两个无人机。
+    radiant: 回合结束时：如果你在本回合中打出过生成牌，召唤{drones}个无人机。
 infiniteassault-004-1: # Drone
   flavour: Mass-produced, individually unremarkable, collectively a problem.
   voice:
@@ -15681,8 +15681,8 @@ infiniteassault-005: # Generated Filler
       - Filler, now in bulk.
   zh:
     name: 生成填充物
-    base: 将{units}张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。每张都具有临时。
-    radiant: 将{units}张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。每张的法力值消耗为({setCost})，并具有临时。
+    base: 将{units}张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。每张都具有临时{temporary}。
+    radiant: 将{units}张随机的法力值消耗为(1)的无限突击单位牌置入你的手牌。每张的法力值消耗为({setCost})，并具有临时{temporary}。
 infiniteassault-006: # Hotfix
   flavour: The patch notes say a bug was fixed. They do not say which one.
   voice:
@@ -15691,8 +15691,8 @@ infiniteassault-006: # Hotfix
       - Patched in production.
   zh:
     name: 热修复
-    base: 使一个友方单位获得+{buff}/+{buff}。如果它是生成单位，抽一张牌。
-    radiant: 使一个友方单位获得+{buff}/+{buff}和圣盾。如果它是生成单位，抽一张牌。
+    base: 使一个友方单位获得+{buff}/+{buff}。如果它是生成单位，抽{draw}张牌。
+    radiant: 使一个友方单位获得+{buff}/+{buff}和圣盾。如果它是生成单位，抽{draw}张牌。
 infiniteassault-007: # Bulk Order
   flavour: Order quantity three. The supplier read it as a minimum.
   voice:
@@ -15731,8 +15731,8 @@ infiniteassault-010: # Assault Carrier
       - Carrier down. Deploying.
   zh:
     name: 突击航母
-    base: 亡语：召唤两个无人机护卫。
-    radiant: 亡语：召唤两个光辉无人机护卫。
+    base: 亡语：召唤{drones}个无人机护卫。
+    radiant: 亡语：召唤{drones}个光辉无人机护卫。
 infiniteassault-010-1: # Drone Escort
   flavour: Protocol says follow the carrier. Carrier gone, protocol says follow anything.
   voice:
@@ -15783,7 +15783,7 @@ infiniteassault-014: # Overflow Error
   zh:
     name: 溢出错误
     base: 当你的对手在一个回合中打出其第三张牌时揭示：对其英雄造成{damage}点伤害。你的对手随机弃掉一张牌。
-    radiant: 当你的对手在一个回合中打出其第三张牌时揭示：对其英雄造成{damage}点伤害。你的对手随机弃掉两张牌。
+    radiant: 当你的对手在一个回合中打出其第三张牌时揭示：对其英雄造成{damage}点伤害。你的对手随机弃掉{discards}张牌。
     previews:
       card in a turn: 你的对手在一个回合中打出
 infiniteassault-015: # Drone Foundry
@@ -15848,8 +15848,8 @@ infiniteassault-020: # Synthetic Data
       - Ground truth, optional.
   zh:
     name: 合成数据
-    base: 用随机无限突击牌填满你的手牌。它们具有临时。
-    radiant: 用随机无限突击牌填满你的手牌。它们具有临时，且法力值消耗减少({discount})点。
+    base: 用随机无限突击牌填满你的手牌。它们具有临时{temporary}。
+    radiant: 用随机无限突击牌填满你的手牌。它们具有临时{temporary}，且法力值消耗减少({discount})点。
 infiniteassault-021: # Endless Production Line
   flavour: Uptime 100 percent. Downtime was deprecated in the last update.
   voice:
@@ -15859,8 +15859,8 @@ infiniteassault-021: # Endless Production Line
     endOfTurn: Line keeps moving.
   zh:
     name: 无尽生产线
-    base: 回合结束时：随机召唤一个法力值消耗为(2)或更低的无限突击单位。
-    radiant: 回合结束时：随机召唤{summons}个法力值消耗为(2)或更低的无限突击单位。
+    base: 回合结束时：随机召唤一个法力值消耗为({costLimit})或更低的无限突击单位。
+    radiant: 回合结束时：随机召唤{summons}个法力值消耗为({costLimit})或更低的无限突击单位。
 infiniteassault-022: # Assault Mainframe
   flavour: Runs the whole army from one closet. Do not unplug the closet.
   voice:
@@ -15886,7 +15886,7 @@ infiniteassault-023: # The Generator
   zh:
     name: 生成器
     base: 回合开始时：将一张随机无限突击牌置入你的手牌。其法力值消耗为({setCost})。
-    radiant: 回合开始时：将两张随机无限突击牌置入你的手牌。它们的法力值消耗为({setCost})。
+    radiant: 回合开始时：将{cards}张随机无限突击牌置入你的手牌。它们的法力值消耗为({setCost})。
 infiniteassault-024: # Mass Deployment
   flavour: Pushing to production on a Friday. All of it. Every unit.
   voice:
@@ -15897,8 +15897,8 @@ infiniteassault-024: # Mass Deployment
       - Rollbacks are for cowards.
   zh:
     name: 大规模部署
-    base: 从(1)到(3)的每种法力值消耗各随机召唤一个无限突击单位。它们拥有突袭。
-    radiant: 从(1)到(3)的每种法力值消耗各随机召唤一个光辉无限突击单位。它们拥有突袭。
+    base: 从(1)到({costLimit})的每种法力值消耗各随机召唤一个无限突击单位。它们拥有突袭。
+    radiant: 从(1)到({costLimit})的每种法力值消耗各随机召唤一个光辉无限突击单位。它们拥有突袭。
 infiniteassault-025: # Mirage Weaver
   flavour: "Weaver build 25. Output: two traps. One of them is real. Neither is."
   voice:
@@ -15908,7 +15908,7 @@ infiniteassault-025: # Mirage Weaver
   zh:
     name: 海市蜃楼编织者
     base: 战吼：放置一个幻象。
-    radiant: 战吼：放置两个幻象。
+    radiant: 战吼：放置{figments}个幻象。
 infiniteassault-025-1: # Figment
   flavour: Cost randomized for fairness. Contents randomized for comedy.
   voice:
@@ -15947,8 +15947,8 @@ infiniteassault-028: # Doppelganger Protocol
       - Your twin works here.
   zh:
     name: 分身协议
-    base: 召唤一个随机敌方单位的复制。它具有易碎1。
-    radiant: 召唤一个随机敌方单位的复制。它具有易碎3。
+    base: 召唤一个随机敌方单位的复制。它具有易碎{brittleGain}。
+    radiant: 召唤一个随机敌方单位的复制。它具有易碎{brittleGain}。
 infiniteassault-029: # False Positive
   flavour: Alert resolved as false positive. The spear was real, though.
   voice:
@@ -15967,7 +15967,7 @@ infiniteassault-030: # Smoke and Mirrors
       - Now you see nothing.
   zh:
     name: 烟雾镜影
-    base: 放置{figments}个幻象。抽一张牌。
+    base: 放置{figments}个幻象。抽{draw}张牌。
     radiant: 放置{figments}个幻象。抽{draw}张牌。
 infiniteassault-031: # Unreliable Narrator
   flavour: It read your deck out loud. Spoilers for turn five.
@@ -15977,8 +15977,8 @@ infiniteassault-031: # Unreliable Narrator
     death: Plot twist. I die.
   zh:
     name: 不可靠叙述者
-    base: 战吼：查看你的对手牌库顶的三张牌。将其中一张置于牌库底。
-    radiant: 战吼：查看你的对手牌库顶的三张牌。将其中两张置于牌库底。
+    base: 战吼：查看你的对手牌库顶的{look}张牌。将其中一张置于牌库底。
+    radiant: 战吼：查看你的对手牌库顶的{look}张牌。将其中{cards}张置于牌库底。
 infiniteassault-032: # Glitch Specter
   flavour: Renders only when unwatched. Like a cat, but ruder.
   voice:
@@ -16007,8 +16007,8 @@ infiniteassault-034: # Mass Hallucination
       - All of you, hollow.
   zh:
     name: 大规模幻觉
-    base: 将每个法力值消耗为(1)或更低的敌方单位变形成为空壳。
-    radiant: 将每个法力值消耗为(2)或更低的敌方单位变形成为空壳。
+    base: 将每个法力值消耗为({costLimit})或更低的敌方单位变形成为空壳。
+    radiant: 将每个法力值消耗为({costLimit})或更低的敌方单位变形成为空壳。
 infiniteassault-034-1: # Husk
   flavour: Emptied, rinsed, redeployed. No notes in the suggestion box.
   voice:
@@ -16048,7 +16048,7 @@ infiniteassault-036: # Deepfake
       - Face swapped.
   zh:
     name: 深度伪造
-    base: 选择一个敌方单位。为你召唤一个它的复制，使其具有易碎2。
+    base: 选择一个敌方单位。为你召唤一个它的复制，使其具有易碎{brittleGain}。
     radiant: 选择一个敌方单位。为你召唤一个它的复制。
 infiniteassault-037: # Bluff Called
   flavour: Your spell has been declined. No appeal process exists.
@@ -16071,7 +16071,7 @@ infiniteassault-038: # Imaginary Friend
   zh:
     name: 想象朋友
     base: "圣盾\n亡语：放置一个幻象。"
-    radiant: "圣盾\n亡语：放置两个幻象。"
+    radiant: "圣盾\n亡语：放置{figments}个幻象。"
 infiniteassault-039: # Shell Game
   flavour: Pick a cup. Any cup. All cups are this cup.
   voice:
@@ -16132,7 +16132,7 @@ infiniteassault-042: # Paranoia Engine
   zh:
     name: 偏执引擎
     base: "光环：你的对手的牌无法消灭或揭示你面朝下的牌。\n回合结束时：放置一个幻象。"
-    radiant: "光环：你的对手的牌无法消灭或揭示你面朝下的牌。\n回合结束时：放置两个幻象。"
+    radiant: "光环：你的对手的牌无法消灭或揭示你面朝下的牌。\n回合结束时：放置{figments}个幻象。"
 infiniteassault-043: # Cognitive Dissonance
   flavour: Your unit has been reclassified as a cheaper unit.
   voice:
@@ -16155,7 +16155,7 @@ infiniteassault-044: # The Lie Detector
   zh:
     name: 测谎仪
     base: 战吼：消灭每个敌方面朝下的牌。每消灭一张便放置一个幻象。
-    radiant: 战吼：消灭每个敌方面朝下的牌。每消灭一张便放置两个幻象。
+    radiant: 战吼：消灭每个敌方面朝下的牌。每消灭一张便放置{figments}个幻象。
 infiniteassault-045: # Dream Within a Dream
   flavour: One dream per enemy unit. Side effects include suburbs.
   voice:
@@ -16165,8 +16165,8 @@ infiniteassault-045: # Dream Within a Dream
       - Wake up? Never.
   zh:
     name: 梦中梦
-    base: 为你召唤每个敌方单位的复制。它们具有易碎1。
-    radiant: 为你召唤每个敌方单位的复制。它们具有易碎2。
+    base: 为你召唤每个敌方单位的复制。它们具有易碎{brittleGain}。
+    radiant: 为你召唤每个敌方单位的复制。它们具有易碎{brittleGain}。
 infiniteassault-046: # Mirage Sovereign
   flavour: It wears your army better than you do. Check the mirror.
   voice:
@@ -16247,8 +16247,8 @@ infiniteassault-052: # Thermal Paste
       - Spread thin. Run hot.
   zh:
     name: 导热硅脂
-    base: 使一个友方单位获得+{attack}攻击力与突袭，并使其获得易碎1。
-    radiant: 使一个友方单位获得+{attack}攻击力与突袭，并使其获得易碎1。
+    base: 使一个友方单位获得+{attack}攻击力与突袭，并使其获得易碎{brittleGain}。
+    radiant: 使一个友方单位获得+{attack}攻击力与突袭，并使其获得易碎{brittleGain}。
 infiniteassault-053: # Overvolt Grunt
   flavour: It skipped the safety briefing. The briefing has been rescheduled around it.
   voice:
@@ -16348,8 +16348,8 @@ infiniteassault-062: # Burnout
       - Wasted. Now burn.
   zh:
     name: 燃尽
-    base: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成两倍于此的伤害。
-    radiant: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成四倍于此的伤害。
+    base: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成{multiple}倍于此的伤害。
+    radiant: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成{multiple}倍于此的伤害。
 infiniteassault-063: # Nitrous Injector
   flavour: Street-legal nowhere. The injector knows what it did.
   voice:
@@ -16464,8 +16464,8 @@ infiniteassault-072: # Overclock to Infinity
     delayed: The bill arrives.
   zh:
     name: 无限超频
-    base: "你的卡牌在本回合中法力值消耗为(0)。\n回合结束时：对你的英雄造成{damage}点伤害。"
-    radiant: "你的卡牌在本回合中法力值消耗为(0)。\n回合结束时：对你的英雄造成{damage}点伤害。"
+    base: "你的卡牌在本回合中法力值消耗为({setCost})。\n回合结束时：对你的英雄造成{damage}点伤害。"
+    radiant: "你的卡牌在本回合中法力值消耗为({setCost})。\n回合结束时：对你的英雄造成{damage}点伤害。"
 infiniteassault-073: # Worker Thread
   flavour: Thread one of many. It brought its own copies to standup.
   voice:
@@ -16475,7 +16475,7 @@ infiniteassault-073: # Worker Thread
   zh:
     name: 工作线程
     base: 战吼：召唤一个此单位的复制。
-    radiant: 战吼：召唤两个此单位的复制。
+    radiant: 战吼：召唤{copies}个此单位的复制。
 infiniteassault-074: # Parallel Instance
   flavour: Ran in parallel. Both copies filed the same report twice.
   voice:
@@ -16576,7 +16576,7 @@ infiniteassault-081: # Overprovision
       - Extra capacity online.
   zh:
     name: 超额供给
-    base: 召唤{instances}个实例。如果你控制{units}个或更多单位，抽一张牌。
+    base: 召唤{instances}个实例。如果你控制{units}个或更多单位，抽{draw}张牌。
     radiant: 召唤{instances}个光辉实例。如果你控制{units}个或更多单位，抽{draw}张牌。
 infiniteassault-082: # Fork Bomb
   flavour: It duplicated the process. Then the process duplicated the room.
@@ -16588,8 +16588,8 @@ infiniteassault-082: # Fork Bomb
       - Branching on exit.
   zh:
     name: 分叉炸弹
-    base: 亡语：召唤两个分叉。
-    radiant: 亡语：召唤两个光辉分叉。它们拥有突袭。
+    base: 亡语：召唤{forks}个分叉。
+    radiant: 亡语：召唤{forks}个光辉分叉。它们拥有突袭。
 infiniteassault-082-1: # Fork
   flavour: A copy of a copy. Fidelity not guaranteed past this point.
   voice:
@@ -16619,8 +16619,8 @@ infiniteassault-084: # Distributed Mind
     whenever: Memory uploaded.
   zh:
     name: 分布式心智
-    base: 每回合一次，当另一个友方单位死亡时，抽一张牌。
-    radiant: 每回合两次，当另一个友方单位死亡时，抽一张牌。
+    base: 每回合一次，当另一个友方单位死亡时，抽{draw}张牌。
+    radiant: 每回合{times}次，当另一个友方单位死亡时，抽{draw}张牌。
     previews:
       "Once per turn": "每回合一次"
       "Twice per turn": "每回合两次"
@@ -16641,7 +16641,7 @@ infiniteassault-086: # Replica Hatchery
     endOfTurn: Another one hatches.
   zh:
     name: 复制孵化场
-    base: 回合结束时：召唤你费用最低的单位的一个复制。使其获得易碎1。
+    base: 回合结束时：召唤你费用最低的单位的一个复制。使其获得易碎{brittleGain}。
     radiant: 回合结束时：召唤你费用最低的单位的一个复制。
 infiniteassault-087: # Swarm Shield
   flavour: Perimeter of volunteers. The wall holds if nobody blinks.
@@ -16651,8 +16651,8 @@ infiniteassault-087: # Swarm Shield
       - Workers, form up!
   zh:
     name: 蜂群护盾
-    base: 当一个敌方单位攻击时揭示：召唤三个工人。使其获得嘲讽。
-    radiant: 当一个敌方单位攻击时揭示：召唤三个光辉工人。使其获得嘲讽。
+    base: 当一个敌方单位攻击时揭示：召唤{workers}个工人。使其获得嘲讽。
+    radiant: 当一个敌方单位攻击时揭示：召唤{workers}个光辉工人。使其获得嘲讽。
 infiniteassault-088: # Scale Out
   flavour: One per customer. The queue has never been this polite.
   voice:
@@ -16731,7 +16731,7 @@ infiniteassault-094: # Batch Monarch
     hit: Royal decree!
   zh:
     name: 批量君主
-    base: 回合开始时：召唤你攻击力最高的单位的一个复制。使其获得易碎1。
+    base: 回合开始时：召唤你攻击力最高的单位的一个复制。使其获得易碎{brittleGain}。
     radiant: 回合开始时：召唤你攻击力最高的单位的一个复制。
 infiniteassault-095: # The Botnet
   flavour: Uptime shared across ten thousand friends you never met.
@@ -16807,7 +16807,7 @@ infiniteassault-101: # Rewind Drone
   zh:
     name: 倒带无人机
     base: 战吼：将一张随机法术从你的墓地移回手牌。
-    radiant: 战吼：将两张随机法术从你的墓地移回手牌。
+    radiant: 战吼：将{spells}张随机法术从你的墓地移回手牌。
 infiniteassault-102: # Loop Guard
   flavour: It guards the loop from both ends. Both ends filed complaints.
   voice:
@@ -16826,8 +16826,8 @@ infiniteassault-103: # Undo
       - Reverting that move.
   zh:
     name: 撤销
-    base: 弹回一个敌方单位。其法力值消耗增加(1)点。
-    radiant: 弹回一个敌方单位。其法力值消耗增加(2)点。抽一张牌。
+    base: 弹回一个敌方单位。其法力值消耗增加({surcharge})点。
+    radiant: 弹回一个敌方单位。其法力值消耗增加({surcharge})点。抽{draw}张牌。
 infiniteassault-104: # Stack Trace
   flavour: Trace complete. The bug was in the trace. Trace complete.
   voice:
@@ -16836,8 +16836,8 @@ infiniteassault-104: # Stack Trace
       - Error located. Line one.
   zh:
     name: 堆栈追踪
-    base: "闪回\n抽一张牌。"
-    radiant: "回响1，闪回\n抽一张牌。"
+    base: "闪回\n抽{draw}张牌。"
+    radiant: "回响1，闪回\n抽{draw}张牌。"
 infiniteassault-105: # Callback
   flavour: It returns your call. It returns your call twice on the other line.
   voice:
@@ -16849,7 +16849,7 @@ infiniteassault-105: # Callback
   zh:
     name: 回调
     base: 亡语：将你打出的上一张法术的一张复制置入你的手牌。
-    radiant: 亡语：将你打出的上一张法术的两张复制置入你的手牌。
+    radiant: 亡语：将你打出的上一张法术的{copies}张复制置入你的手牌。
 infiniteassault-106: # Checkpoint Daemon
   flavour: Checkpoint saved. Your health is backed up. Do not turn off.
   voice:
@@ -16946,7 +16946,7 @@ infiniteassault-114: # Ouroboros Engine
   zh:
     name: 衔尾蛇引擎
     base: 亡语：将你墓地中的牌洗入你的牌库。
-    radiant: 亡语：将你墓地中的牌洗入你的牌库，并抽两张牌。
+    radiant: 亡语：将你墓地中的牌洗入你的牌库，并抽{draw}张牌。
 infiniteassault-115: # Phoenix Protocol
   flavour: Rising from the ashes, with the team's backup codes stapled to it.
   voice:
@@ -16993,8 +16993,8 @@ infiniteassault-118: # The Recursionist
     hit: Recursion strikes!
   zh:
     name: 递归者
-    base: 光环：你的亡语触发两次，你的复生发生两次。
-    radiant: 光环：你的亡语触发两次，你的复生发生两次，并且你的单位拥有复生。
+    base: 光环：你的亡语触发{times}次，你的复生发生{times}次。
+    radiant: 光环：你的亡语触发{times}次，你的复生发生{times}次，并且你的单位拥有复生。
 infiniteassault-119: # Snapshot Lich
   flavour: It photographed the board. The board has changed. This will not stand.
   voice:
@@ -17008,7 +17008,7 @@ infiniteassault-119: # Snapshot Lich
   zh:
     name: 快照巫妖
     base: "战吼：为你的永久物拍摄一张快照。\n回合开始时：如果你的永久物比快照中少，将你的场面重置为那个状态。"
-    radiant: "战吼：为你的永久物拍摄一张快照。\n回合开始时：如果你的永久物比快照中少，将你的场面重置为那个状态，并抽一张牌。"
+    radiant: "战吼：为你的永久物拍摄一张快照。\n回合开始时：如果你的永久物比快照中少，将你的场面重置为那个状态，并抽{draw}张牌。"
 infiniteassault-120: # Eternal Return
   flavour: Every play, back in the pile, cheaper. The ledger always balances.
   voice:
@@ -17050,8 +17050,8 @@ infiniteassault-123: # Cost Injection
       - Hidden fees everywhere.
   zh:
     name: 费用注入
-    base: 在你对手的下个回合中，其手牌的法力值消耗增加(1)点。
-    radiant: 在你对手的下个回合中，其手牌的法力值消耗增加(2)点。
+    base: 在你对手的下个回合中，其手牌的法力值消耗增加({surcharge})点。
+    radiant: 在你对手的下个回合中，其手牌的法力值消耗增加({surcharge})点。
 infiniteassault-124: # Firewall Breach
   flavour: "Breach log, line one: the firewall. Line two: card advantage."
   voice:
@@ -17060,8 +17060,8 @@ infiniteassault-124: # Firewall Breach
       - Your wall has holes.
   zh:
     name: 防火墙突破
-    base: 消灭一张敌方面朝下的牌。抽一张牌。
-    radiant: 消灭两张敌方面朝下的牌。抽一张牌。
+    base: 消灭一张敌方面朝下的牌。抽{draw}张牌。
+    radiant: 消灭两张敌方面朝下的牌。抽{draw}张牌。
 infiniteassault-125: # Zone Lock
   flavour: "Zone reserved. Reason: ours now. Duration: longer than yours."
   voice:
@@ -17070,8 +17070,8 @@ infiniteassault-125: # Zone Lock
       - Reserved. Keep out.
   zh:
     name: 区域锁定
-    base: 锁定一个空的敌方单位区域。抽一张牌。
-    radiant: 锁定两个空的敌方单位区域。抽一张牌。
+    base: 锁定一个空的敌方单位区域。抽{draw}张牌。
+    radiant: 锁定两个空的敌方单位区域。抽{draw}张牌。
 infiniteassault-126: # Exploit Grunt
   flavour: Found an exploit. Used it twice. Filed no report.
   voice:
@@ -17081,7 +17081,7 @@ infiniteassault-126: # Exploit Grunt
   zh:
     name: 漏洞步兵
     base: 战吼：削弱一个敌方单位。
-    radiant: 战吼：削弱一个敌方单位两次。
+    radiant: 战吼：削弱一个敌方单位{times}次。
 infiniteassault-127: # Bad Prompt
   flavour: Prompt unclear. Output random. Output also random, but twice.
   voice:
@@ -17130,8 +17130,8 @@ infiniteassault-131: # Privilege Escalation
       - Promoted without asking.
   zh:
     name: 权限提升
-    base: 夺取一个法力值消耗为(2)或更低的敌方单位。
-    radiant: 夺取一个法力值消耗为(3)或更低的敌方单位。
+    base: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。
+    radiant: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。
 infiniteassault-132: # Ransomware
   flavour: Your unit is frozen. The ransom is everything. Pay up never.
   voice:
@@ -17151,7 +17151,7 @@ infiniteassault-133: # Backdoor
   zh:
     name: 后门
     base: 当你的对手打出一张法术时揭示：随机夺取其手牌中的一张牌。
-    radiant: 当你的对手打出一张法术时揭示：随机夺取其手牌中的两张牌。
+    radiant: 当你的对手打出一张法术时揭示：随机夺取其手牌中的{steals}张牌。
 infiniteassault-134: # Rootkit Runner
   flavour: Hidden in your kernel. Reading your hand. Taking notes. And cards.
   voice:
@@ -17162,7 +17162,7 @@ infiniteassault-134: # Rootkit Runner
   zh:
     name: Rootkit潜行者
     base: "隐匿\n当此单位被揭示时，随机夺取你的对手手牌中的一张牌。"
-    radiant: "隐匿\n当此单位被揭示时，随机夺取你的对手手牌中的两张牌。"
+    radiant: "隐匿\n当此单位被揭示时，随机夺取你的对手手牌中的{steals}张牌。"
 infiniteassault-135: # Mana Leech
   flavour: Attached to your supply line. Drinking deeply. Do not pull it off.
   voice:
@@ -17173,7 +17173,7 @@ infiniteassault-135: # Mana Leech
   zh:
     name: 法力水蛭
     base: 战吼：夺取你的对手的一个法力水晶。
-    radiant: 战吼：夺取你的对手的两个法力水晶。
+    radiant: 战吼：夺取你的对手的{crystals}个法力水晶。
 infiniteassault-136: # DDoS
   flavour: "Traffic spike detected. Source: everywhere. Target: your board."
   voice:
@@ -17253,8 +17253,8 @@ infiniteassault-142: # The Jailbreaker
     hurt: Just a scratch, warden.
   zh:
     name: 越狱者
-    base: 光环：你的对手的牌的法力值消耗增加(1)点，并且其法术的目标随机选择。
-    radiant: "战吼：削弱你的对手手牌中的每张牌。\n光环：你的对手的牌的法力值消耗增加(1)点，并且其法术的目标随机选择。"
+    base: 光环：你的对手的牌的法力值消耗增加({surcharge})点，并且其法术的目标随机选择。
+    radiant: "战吼：削弱你的对手手牌中的每张牌。\n光环：你的对手的牌的法力值消耗增加({surcharge})点，并且其法术的目标随机选择。"
 infiniteassault-143: # Zero-Click
   flavour: Zero clicks required. Two units repossessed. Zones sealed for hygiene.
   voice:
@@ -17288,8 +17288,8 @@ infiniteassault-144: # Total Compromise
       - Every port is open.
   zh:
     name: 全面入侵
-    base: 夺取每个法力值消耗为(2)或更低的敌方单位。在你对手的下个回合中，其牌的法力值消耗增加(1)点。
-    radiant: 夺取每个法力值消耗为(3)或更低的敌方单位。在你对手的下个回合中，其牌的法力值消耗增加(1)点。
+    base: 夺取每个法力值消耗为({costLimit})或更低的敌方单位。在你对手的下个回合中，其牌的法力值消耗增加({surcharge})点。
+    radiant: 夺取每个法力值消耗为({costLimit})或更低的敌方单位。在你对手的下个回合中，其牌的法力值消耗增加({surcharge})点。
 infiniteassault-145: # Packet Filter
   flavour: Dropped zero packets today. Logged four million. Math checks out.
   voice:
@@ -17369,8 +17369,8 @@ infiniteassault-152: # Rate Limiter
     death: Limit lifted. Chaos resumes.
   zh:
     name: 速率限制器
-    base: "嘲讽\n光环：你的对手每个回合至多以三个单位发起攻击。"
-    radiant: "嘲讽\n光环：你的对手每个回合至多以两个单位发起攻击。"
+    base: "嘲讽\n光环：你的对手每个回合至多以{attackers}个单位发起攻击。"
+    radiant: "嘲讽\n光环：你的对手每个回合至多以{attackers}个单位发起攻击。"
 infiniteassault-153: # Bastion Node
   flavour: Certified hardened. Dropped once, bounced. Allegedly.
   voice:
@@ -17422,7 +17422,7 @@ infiniteassault-156: # Mirror Firewall
   zh:
     name: 镜像防火墙
     base: "嘲讽\n本牌受到攻击后，对攻击者造成等同于本牌所受伤害的伤害。"
-    radiant: "嘲讽\n本牌受到攻击后，对攻击者造成两倍于本牌所受伤害的伤害。"
+    radiant: "嘲讽\n本牌受到攻击后，对攻击者造成{multiple}倍于本牌所受伤害的伤害。"
 infiniteassault-157: # Containment Field
   flavour: Please hold. Your brawl is important to us.
   voice:
@@ -17661,7 +17661,7 @@ infiniteassault-178: # Dataset Thief
   zh:
     name: 数据集窃贼
     base: 战吼：随机夺取你的对手牌库中的一张牌。
-    radiant: 战吼：随机夺取你的对手牌库中的两张牌。
+    radiant: 战吼：随机夺取你的对手牌库中的{steals}张牌。
 infiniteassault-179: # Style Transfer
   flavour: "Filter applied: enemy. Your unit now posts as them."
   voice:
@@ -17681,7 +17681,7 @@ infiniteassault-180: # Scraped Profile
   zh:
     name: 抓取画像
     base: 当你的对手打出一张牌时揭示：将其的一个复制置入你的手牌。
-    radiant: 当你的对手打出一张牌时揭示：将其的两个复制置入你的手牌。
+    radiant: 当你的对手打出一张牌时揭示：将其的{copies}个复制置入你的手牌。
 infiniteassault-181: # Plagiarism Bot
   flavour: Citation needed. Citation added. Citation is your spell.
   voice:
@@ -17692,7 +17692,7 @@ infiniteassault-181: # Plagiarism Bot
   zh:
     name: 抄袭机器人
     base: 每回合一次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
-    radiant: 每回合两次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
+    radiant: 每回合{times}次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
     previews:
       "Once per turn": "每回合一次"
       "Twice per turn": "每回合两次"
@@ -17723,8 +17723,8 @@ infiniteassault-184: # Pattern Recognition
       - I see the pattern.
   zh:
     name: 模式识别
-    base: 查看你的对手牌库顶的三张牌。将其中一张的复制置入你的手牌，并放逐另一张。
-    radiant: 查看你的对手牌库顶的三张牌。将其中两张的复制置入你的手牌，并放逐另一张。
+    base: 查看你的对手牌库顶的{look}张牌。将其中一张的复制置入你的手牌，并放逐另一张。
+    radiant: 查看你的对手牌库顶的{look}张牌。将其中两张的复制置入你的手牌，并放逐另一张。
 infiniteassault-185: # Deep Crawler
   flavour: Depth 4,096. It found your deck down there. It kept digging.
   voice:
@@ -17769,8 +17769,8 @@ infiniteassault-188: # Overfitting
       - Too well trained.
   zh:
     name: 过拟合
-    base: 当你的对手打出一个单位时揭示：为你召唤一个它的具有+2/+2的复制。
-    radiant: 当你的对手打出一个单位时揭示：为你召唤一个它的具有+2/+2的光辉复制。
+    base: 当你的对手打出一个单位时揭示：为你召唤一个它的具有+{buff}/+{buff}的复制。
+    radiant: 当你的对手打出一个单位时揭示：为你召唤一个它的具有+{buff}/+{buff}的光辉复制。
 infiniteassault-189: # Clone Vat
   flavour: Batch 189. Previous batch also 189. Every batch is 189.
   voice:
@@ -17780,7 +17780,7 @@ infiniteassault-189: # Clone Vat
     endOfTurn: Fresh clone ready.
   zh:
     name: 克隆培养缸
-    base: 回合结束时：召唤一个随机敌方单位的复制。使其获得易碎2。
+    base: 回合结束时：召唤一个随机敌方单位的复制。使其获得易碎{brittleGain}。
     radiant: 回合结束时：召唤一个随机敌方单位的复制。
 infiniteassault-190: # Total Recall
   flavour: It remembers your last five plays better than you do. Reviewed.
@@ -17795,8 +17795,8 @@ infiniteassault-190: # Total Recall
     hurt: I'll remember that.
   zh:
     name: 完全回忆
-    base: 战吼：将你的对手打出的最后五张牌的复制置入你的手牌。
-    radiant: 战吼：将你的对手打出的最后五张牌的复制置入你的手牌。它们的法力值消耗减少({discount})点。
+    base: 战吼：将你的对手打出的最后{cards}张牌的复制置入你的手牌。
+    radiant: 战吼：将你的对手打出的最后{cards}张牌的复制置入你的手牌。它们的法力值消耗减少({discount})点。
 infiniteassault-191: # Ground Truth
   flavour: Labels are public now. No peeking needed. It is all peeking.
   voice:
@@ -17875,8 +17875,8 @@ infiniteassault-197: # Long Context
     death: Context wiped.
   zh:
     name: 长上下文
-    base: 战吼：抽一张牌。在本局对战的剩余时间内，你的手牌上限为{handSize}。
-    radiant: 战吼：抽两张牌。在本局对战的剩余时间内，你的手牌上限为{handSize}。
+    base: 战吼：抽{draw}张牌。在本局对战的剩余时间内，你的手牌上限为{handSize}。
+    radiant: 战吼：抽{draw}张牌。在本局对战的剩余时间内，你的手牌上限为{handSize}。
 infiniteassault-198: # Growth Spurt
   flavour: Side effects include further growth. That is the whole label.
   voice:
@@ -17894,8 +17894,8 @@ infiniteassault-199: # Patient Machine
     death: Interrupted. Rude.
   zh:
     name: 耐心机器
-    base: 休眠1个回合。
-    radiant: "休眠1个回合。\n此牌苏醒时，对一个随机敌人造成{damage}点伤害。"
+    base: 休眠{dormant}个回合。
+    radiant: "休眠{dormant}个回合。\n此牌苏醒时，对一个随机敌人造成{damage}点伤害。"
 infiniteassault-200: # Superintelligence Seed
   flavour: Water three turns. Harvest one god. Instructions unclear.
   voice:
@@ -17905,8 +17905,8 @@ infiniteassault-200: # Superintelligence Seed
     whenever: Hatching. Behold.
   zh:
     name: 超智能种子
-    base: "休眠3个回合。\n此牌苏醒时，将其变形成为一个飞升体。"
-    radiant: "休眠3个回合。\n此牌苏醒时，将其变形成为一个光辉飞升体。"
+    base: "休眠{dormant}个回合。\n此牌苏醒时，将其变形成为一个飞升体。"
+    radiant: "休眠{dormant}个回合。\n此牌苏醒时，将其变形成为一个光辉飞升体。"
 infiniteassault-200-1: # Ascendant
   flavour: It woke up like this. Twelve twelve. No notes.
   voice:
@@ -18033,7 +18033,7 @@ infiniteassault-211: # Grey Goo
   zh:
     name: 灰蛊
     base: 回合结束时：将一个随机的相邻单位变形成为本牌的一个复制。
-    radiant: 回合结束时：将两个随机的相邻单位变形成为本牌的复制。
+    radiant: 回合结束时：将{transforms}个随机的相邻单位变形成为本牌的复制。
 infiniteassault-212: # Inevitable
   flavour: Day one plus one. Day one hundred plus two hundred. Do the math.
   voice:
@@ -18056,8 +18056,8 @@ infiniteassault-213: # The Long Game
     whenever: Patience pays. Goodbye.
   zh:
     name: 长局
-    base: "休眠2个回合。\n此牌苏醒时，消灭每个敌方单位。"
-    radiant: "休眠2个回合。\n此牌苏醒时，消灭每个敌方单位，并抽一张牌。"
+    base: "休眠{dormant}个回合。\n此牌苏醒时，消灭每个敌方单位。"
+    radiant: "休眠{dormant}个回合。\n此牌苏醒时，消灭每个敌方单位，并抽{draw}张牌。"
 infiniteassault-214: # Emergent Mind
   flavour: It bills by the card you played last turn. Itemized.
   voice:
@@ -18089,7 +18089,7 @@ infiniteassault-215: # The Optimizer
   zh:
     name: 优化器
     base: 回合结束时：将你手牌中的一张随机牌变形成为一张法力值消耗多({step})点的随机无限突击牌。
-    radiant: 回合结束时：将你手牌中的两张随机牌变形成为法力值消耗多({step})点的随机无限突击牌。
+    radiant: 回合结束时：将你手牌中的{transforms}张随机牌变形成为法力值消耗多({step})点的随机无限突击牌。
 infiniteassault-216: # The Singularity
   flavour: Thirty toughness. Four turns. The forecast is vertical.
   voice:
@@ -18126,7 +18126,7 @@ infiniteassault-217: # Echo-1, First Hallucination
   zh:
     name: 回声一号
     base: "隐匿\n回合开始时：放置一个幻象。\n每当你的一个幻象揭示时，对攻击者造成{damage}点伤害。"
-    radiant: "隐匿\n回合开始时：放置两个幻象。\n每当你的一个幻象揭示时，对攻击者造成{damage}点伤害。"
+    radiant: "隐匿\n回合开始时：放置{figments}个幻象。\n每当你的一个幻象揭示时，对攻击者造成{damage}点伤害。"
 infiniteassault-218: # Thousand Faces
   flavour: Every face is yours. Every back is also yours. Inventory is easy.
   voice:
@@ -18136,8 +18136,8 @@ infiniteassault-218: # Thousand Faces
     whenever: Another mask on.
   zh:
     name: 千张面孔
-    base: "光环：你面朝下放置的牌不会被消灭。\n每回合一次，当你将一张牌面朝下放置时，抽一张牌。"
-    radiant: "光环：你面朝下放置的牌不会被消灭。\n每回合至多{draws}次，当你将一张牌面朝下放置时，抽一张牌。"
+    base: "光环：你面朝下放置的牌不会被消灭。\n每回合一次，当你将一张牌面朝下放置时，抽{draw}张牌。"
+    radiant: "光环：你面朝下放置的牌不会被消灭。\n每回合至多{draws}次，当你将一张牌面朝下放置时，抽{draw}张牌。"
 infiniteassault-219: # Redline, the Overclocked
   flavour: It runs hot on purpose. The warning light is decorative.
   voice:
@@ -18203,8 +18203,8 @@ infiniteassault-223: # Loopback, Who Returns
     whenever: Back, and better.
   zh:
     name: 回环者
-    base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
-    radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
+    base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多{returns}次。"
+    radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多{returns}次。"
 infiniteassault-224: # Rollback Point
   flavour: Yesterday called. It wants its board back, with interest.
   voice:
@@ -18229,8 +18229,8 @@ infiniteassault-225: # Root Kit, the Exploiter
     startOfTurn: Raising your prices.
   zh:
     name: 根工具包
-    base: "战吼：夺取一个随机敌方单位。\n回合开始时：在你对手的下个回合中，其牌的法力值消耗增加(1)点。"
-    radiant: "战吼：夺取攻击力最高的敌方单位。\n回合开始时：在你对手的下个回合中，其牌的法力值消耗增加(1)点。"
+    base: "战吼：夺取一个随机敌方单位。\n回合开始时：在你对手的下个回合中，其牌的法力值消耗增加({tax})点。"
+    radiant: "战吼：夺取攻击力最高的敌方单位。\n回合开始时：在你对手的下个回合中，其牌的法力值消耗增加({tax})点。"
 infiniteassault-226: # Escalated Privileges
   flavour: Your hand was already shared. You just were not told.
   voice:
@@ -18282,8 +18282,8 @@ infiniteassault-229: # The Harvester
     hurt: Bruised the crop.
   zh:
     name: 收割者
-    base: "战吼：从你的对手牌库中夺取三张随机牌。\n回合开始时：召唤你的对手在本局对战中打出的一个随机单位的复制。"
-    radiant: "战吼：从你的对手牌库中夺取三张随机牌。\n回合开始时：召唤你的对手在本局对战中打出的随机单位的两个复制。"
+    base: "战吼：从你的对手牌库中夺取{steals}张随机牌。\n回合开始时：召唤你的对手在本局对战中打出的一个随机单位的复制。"
+    radiant: "战吼：从你的对手牌库中夺取{steals}张随机牌。\n回合开始时：召唤你的对手在本局对战中打出的随机单位的{copies}个复制。"
 infiniteassault-230: # Everything You've Ever Played
   flavour: Your greatest hits, performed back at you, slightly faster.
   voice:
@@ -18310,8 +18310,8 @@ infiniteassault-231: # The Black Box
     hurt: The box rattles.
   zh:
     name: 黑箱
-    base: "无法攻击，嘲讽\n回合开始时：放逐一个随机敌方永久物。本牌获得5点生命值。"
-    radiant: "无法攻击，嘲讽\n回合开始时：放逐两个随机敌方永久物。本牌获得5点生命值。"
+    base: "无法攻击，嘲讽\n回合开始时：放逐一个随机敌方永久物。本牌获得{health}点生命值。"
+    radiant: "无法攻击，嘲讽\n回合开始时：放逐{exiles}个随机敌方永久物。本牌获得{health}点生命值。"
 infiniteassault-232: # Spaghettification
   flavour: Spacetime had it coming. The lane lines were a suggestion.
   voice:
@@ -18339,7 +18339,7 @@ infiniteassault-233: # Model Collapse
   zh:
     name: 模型崩溃
     base: 回合开始时：削弱每个敌方单位以及你的对手手牌中的每张牌。
-    radiant: 回合开始时：削弱每个敌方单位以及你的对手手牌中的每张牌两次。
+    radiant: 回合开始时：削弱每个敌方单位以及你的对手手牌中的每张牌{times}次。
 infiniteassault-234: # Degenerate Output
   flavour: Output quality is down this quarter. So is everything else.
   voice:
@@ -18367,7 +18367,7 @@ infiniteassault-235: # The Prime Generator
   zh:
     name: 至尊生成器
     base: "法术免疫\n回合开始时：将一张随机光辉无限突击牌置入你的手牌。其法力值消耗为({setCost})。\n亡语：召唤至尊生成器二代。"
-    radiant: "法术免疫\n回合开始时：将两张随机光辉无限突击牌置入你的手牌。它们的法力值消耗为({setCost})。\n亡语：召唤至尊生成器二代。"
+    radiant: "法术免疫\n回合开始时：将{cards}张随机光辉无限突击牌置入你的手牌。它们的法力值消耗为({setCost})。\n亡语：召唤至尊生成器二代。"
 infiniteassault-235-1: # The Prime Generator, Iteration Two
   flavour: Second draft. Hungrier. The margins note your name.
   voice:
@@ -18377,7 +18377,7 @@ infiniteassault-235-1: # The Prime Generator, Iteration Two
   zh:
     name: 至尊生成器二代
     base: "法术免疫，突袭\n回合开始时：召唤一个随机光辉无限突击单位。"
-    radiant: "法术免疫，突袭\n回合开始时：召唤两个随机光辉无限突击单位。"
+    radiant: "法术免疫，突袭\n回合开始时：召唤{summons}个随机光辉无限突击单位。"
 infiniteassault-236: # Infinite Assault
   flavour: The whole assault, all at once, knocking politely once.
   voice:
@@ -18432,8 +18432,8 @@ infiniteassault-239: # Zero-Day
     hurt: Vulnerability noted.
   zh:
     name: 零日漏洞
-    base: "法术免疫\n战吼：夺取每个法力值消耗为(2)或更低的敌方单位。\n光环：你的对手的法术的目标随机选择。"
-    radiant: "法术免疫\n战吼：夺取每个法力值消耗为(3)或更低的敌方单位。\n光环：你的对手的法术的目标随机选择。"
+    base: "法术免疫\n战吼：夺取每个法力值消耗为({costLimit})或更低的敌方单位。\n光环：你的对手的法术的目标随机选择。"
+    radiant: "法术免疫\n战吼：夺取每个法力值消耗为({costLimit})或更低的敌方单位。\n光环：你的对手的法术的目标随机选择。"
 infiniteassault-240: # Unpatched
   flavour: The patch ships Tuesday. Today is not Tuesday. Good luck.
   voice:
@@ -18501,7 +18501,7 @@ puzzlebox-006: # Domino
   zh:
     name: 多米诺
     base: 亡语：消灭此单位右边的单位。
-    radiant: 亡语：消灭此单位右边的两个单位。
+    radiant: 亡语：消灭此单位右边的{units}个单位。
 puzzlebox-007: # Tripwire Tile
   flavour: Send someone you can spare across first.
   voice:

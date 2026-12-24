@@ -1,4 +1,4 @@
-//! #40 Echoes of the Forgotten (SPEC §8.2; R275, R280, R72): radiant changes only the multiple.
+//! #40 Echoes of the Forgotten (SPEC §8.2; R63, R275, R280, R72): radiant changes only the multiple.
 //! `preview` is the damage if the controller's turn started now (`damage_now`); the exile count is public
 //! (§3). "Cards in exile" is YOUR OWN pile, never the game-wide `counters.exiled` (R55) or the opponent's.
 //! ORDER: the damage is counted BEFORE the new card enters exile, so this turn's exile pays out next

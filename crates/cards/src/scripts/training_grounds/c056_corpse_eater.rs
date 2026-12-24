@@ -1,4 +1,4 @@
-//! SPEC §8.11 Training Grounds #56 Legacy: Corpse Eater (R1420, R2194000, R2195003, R2511000, R2511001, R767000, R4423000, R4423001).
+//! SPEC §8.11 Training Grounds #56 Legacy: Corpse Eater (R4, R219, R1420, R2194000, R2195003, R2511000, R2511001, R767000, R4423000, R4423001).
 //! A copy of Core #89's code (SPEC §8.5, §8 Conventions) with its own data; #4423 patched both (R2195003): a
 //! death is read by what the card was on the field as it died (R4423000, `is_unit_death`) and the gain stops
 //! at `MULTIPLIED_STAT_CAP` (R4423001); `script_v0_6_9i` keeps the definition's type and no cap (R767000).

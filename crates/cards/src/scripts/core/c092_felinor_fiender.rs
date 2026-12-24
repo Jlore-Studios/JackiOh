@@ -1,4 +1,4 @@
-//! #92 Felinor Fiender (SPEC §8.4, §3.2, §5, §7, §10.4 layer 2, R13, R39, R362, BUILD M4-T4 row 92).
+//! #92 Felinor Fiender (SPEC §8.4, §3.2, §5, §7, §10.4 layer 2, R13, R39, R92, R362, R923, R1081000, BUILD M4-T4 row 92).
 //! Both faces print Stack alone, so §10.4 layer 1 grants it. The stats are §10.4 LAYER 2
 //! (`Script.setStat`): each Felinor is read with `statsWithBuffs` (layers 1-4, before auras), since
 //! `unitView` is layer 5 and calls this hook. Layer 2 ADDS the hook's value, floored at 0 (R116), so

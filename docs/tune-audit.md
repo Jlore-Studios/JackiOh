@@ -424,7 +424,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | classicplus-042-1 | KY's Gift | `cost` ↑ |
 | classicplus-043 | AI Slop | `setCost` ↓ |
 | classicplus-053 | Book of Tokens | `most` ↑ |
-| classicplus-054 | Book of Books | `most` ↑ |
+| classicplus-054 | Book of Books | `most` ↑, `temporary` ↑ |
 | classicplus-067 | Pear | `cost` ↑ |
 | meditative-058 | Permanent Underclassman | `cost` ↑ |
 | meditative-059 | Permanent Upperclassman | `cost` ↑ |
@@ -501,6 +501,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | felinorsvshumans-117 | Plagiarized: Backdoor | `steals` ↑ |
 | felinorsvshumans-119 | Plagiarized: Scrap Prototype | `copies` ↑ |
 | felinorsvshumans-123 | Plagiarized: Doppelganger Protocol | `brittleGain` ↑ |
+| felinorsvshumans-126 | Plagiarized: Generated Filler | `temporary` ↑ |
 | felinorsvshumans-129 | Plagiarized: Overflow Error | `discards` ↑ |
 | felinorsvshumans-131 | Plagiarized: Pattern Recognition | `look` ↑ |
 | felinorsvshumans-136 | Plagiarized: Swarm Shield | `workers` ↑ |
@@ -510,7 +511,8 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | felinorsvshumans-155 | Plagiarized: Patient Machine | `dormant` ↓ |
 | felinorsvshumans-160 | Plagiarized: Rate Limiter | `attackers` ↓ |
 | felinorsvshumans-161 | Plagiarized: Replica Hatchery | `brittleGain` ↑ |
-| felinorsvshumans-168 | Plagiarized: Undo | `surcharge` ↑ |
+| felinorsvshumans-165 | Plagiarized: Synthetic Data | `temporary` ↑ |
+| felinorsvshumans-168 | Plagiarized: Undo | `surcharge` ↑, `draw` ↑ |
 | felinorsvshumans-174 | Plagiarized: Mirror Firewall | `multiple` ↑ |
 | felinorsvshumans-175 | Plagiarized: Ouroboros Engine | `draw` ↑ |
 | felinorsvshumans-176 | Plagiarized: Privilege Escalation | `costLimit` ↑ |
@@ -518,7 +520,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | felinorsvshumans-187 | Plagiarized: Dream Within a Dream | `brittleGain` ↑ |
 | felinorsvshumans-192 | Plagiarized: Loopback, Who Returns | `returns` ↑ |
 | felinorsvshumans-194 | Plagiarized: Model Collapse | `times` ↑ |
-| felinorsvshumans-197 | Plagiarized: The Long Game | `dormant` ↓ |
+| felinorsvshumans-197 | Plagiarized: The Long Game | `dormant` ↓, `draw` ↑ |
 | stinkyscapeplusplus-001 | Starpiece Assembler mk3 | `cost` ↑ |
 | stinkyscapeplusplus-002 | Starpiece Assembler mk4 | `cost` ↑ |
 | stinkyscapeplusplus-003 | Starpiece Assembler mk5 | `cost` ↑ |
@@ -551,11 +553,15 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | vainglorious-180 | Minion Miner | `lucky` ↑ |
 | vainglorious-185 | Armory | `armories` ↓ |
 | vainglorious-187 | Halcyon Fold | `discount` ↑ |
+| vainglorious-194 | Diamond Hands | `draw` ↑ |
 | vainglorious-219 | Sovereigns Rise | `discount` ↑ |
 | infiniteassault-002 | Scrap Prototype | `copies` ↑ |
 | infiniteassault-004 | Wave Spawner | `drones` ↑ |
+| infiniteassault-005 | Generated Filler | `temporary` ↑ |
+| infiniteassault-006 | Hotfix | `draw` ↑ |
 | infiniteassault-010 | Assault Carrier | `drones` ↑ |
 | infiniteassault-014 | Overflow Error | `discards` ↑ |
+| infiniteassault-020 | Synthetic Data | `temporary` ↑ |
 | infiniteassault-021 | Endless Production Line | `costLimit` ↑ |
 | infiniteassault-023 | The Generator | `cards` ↑ |
 | infiniteassault-024 | Mass Deployment | `costLimit` ↑ |
@@ -573,16 +579,20 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | infiniteassault-072 | Overclock to Infinity | `setCost` ↓ |
 | infiniteassault-073 | Worker Thread | `copies` ↑ |
 | infiniteassault-082 | Fork Bomb | `forks` ↑ |
-| infiniteassault-084 | Distributed Mind | `times` ↑ |
+| infiniteassault-084 | Distributed Mind | `times` ↑, `draw` ↑ |
 | infiniteassault-086 | Replica Hatchery | `brittleGain` ↑ |
 | infiniteassault-087 | Swarm Shield | `workers` ↑ |
 | infiniteassault-094 | Batch Monarch | `brittleGain` ↑ |
 | infiniteassault-101 | Rewind Drone | `spells` ↑ |
-| infiniteassault-103 | Undo | `surcharge` ↑ |
+| infiniteassault-103 | Undo | `surcharge` ↑, `draw` ↑ |
+| infiniteassault-104 | Stack Trace | `draw` ↑ |
 | infiniteassault-105 | Callback | `copies` ↑ |
 | infiniteassault-114 | Ouroboros Engine | `draw` ↑ |
 | infiniteassault-118 | The Recursionist | `times` ↑ |
+| infiniteassault-119 | Snapshot Lich | `draw` ↑ |
 | infiniteassault-123 | Cost Injection | `surcharge` ↑ |
+| infiniteassault-124 | Firewall Breach | `draw` ↑ |
+| infiniteassault-125 | Zone Lock | `draw` ↑ |
 | infiniteassault-126 | Exploit Grunt | `times` ↑ |
 | infiniteassault-131 | Privilege Escalation | `costLimit` ↑ |
 | infiniteassault-133 | Backdoor | `steals` ↑ |
@@ -603,9 +613,10 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | infiniteassault-199 | Patient Machine | `dormant` ↓ |
 | infiniteassault-200 | Superintelligence Seed | `dormant` ↓ |
 | infiniteassault-211 | Grey Goo | `transforms` ↑ |
-| infiniteassault-213 | The Long Game | `dormant` ↓ |
+| infiniteassault-213 | The Long Game | `dormant` ↓, `draw` ↑ |
 | infiniteassault-215 | The Optimizer | `transforms` ↑ |
 | infiniteassault-217 | Echo-1, First Hallucination | `figments` ↑ |
+| infiniteassault-218 | Thousand Faces | `draw` ↑ |
 | infiniteassault-223 | Loopback, Who Returns | `returns` ↑ |
 | infiniteassault-225 | Root Kit, the Exploiter | `tax` ↑ |
 | infiniteassault-229 | The Harvester | `steals` ↑, `copies` ↑ |

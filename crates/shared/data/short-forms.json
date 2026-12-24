@@ -71,7 +71,7 @@
     },
     "classicplus-042-1": {
       "radiant": {
-        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, Radiant KY, Radiant Legendary and Radiant (4) Cost card at ({setCost})."
+        "en": "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, Radiant KY, Radiant Legendary and Radiant ({cost}) Cost card at ({setCost})."
       }
     },
     "classicplus-073": {
@@ -182,7 +182,7 @@
         "en": "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later."
       },
       "radiant": {
-        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to all enemies; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them 3 times.\nEmbiggened (+1): Bigger."
+        "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to all enemies; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them {times|time|times}.\nEmbiggened (+1): Bigger."
       }
     },
     "meditativeplus-022": {
@@ -190,7 +190,7 @@
         "en": "Cry: Add a random embiggen card.\nAura: Embiggened versions cost their normal price. Any card may be played Radiant for ({premium}) more."
       },
       "radiant": {
-        "en": "Cry: Add a random embiggen card. It costs (0).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more."
+        "en": "Cry: Add a random embiggen card. It costs ({setCost}).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more."
       }
     },
     "meditativeplus-024": {
@@ -219,7 +219,7 @@
     },
     "stinkyscape-016": {
       "base": {
-        "en": "Animated\nThe first Unit played onto this is Equipped into it.\nEnd of turn: Gain {keywords|random combat keyword|random combat keywords}.\nRadiant at 12 keywords."
+        "en": "Animated\nThe first Unit played onto this is Equipped into it.\nEnd of turn: Gain {keywords|random combat keyword|random combat keywords}.\nRadiant at {goal|keyword|keywords}."
       }
     },
     "stinkyscape-018-1": {
@@ -449,7 +449,7 @@
         "en": "Add a random pair to your hand's two ends: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. Meeting, both become Radiant."
       },
       "radiant": {
-        "en": "Add a random pair to your hand's two ends: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. Meeting, both go Radiant at (0)."
+        "en": "Add a random pair to your hand's two ends: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. Meeting, both go Radiant at ({setCost})."
       }
     },
     "stinkyscapeplus-121": {
@@ -533,12 +533,12 @@
     },
     "felinorsvshumans-046": {
       "base": {
-        "en": "Cry: Summon a random (2) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.",
-        "zh": "战吼：在此单位左右两侧各召唤一个法力值消耗为(2)的随机单位。秘密使其中一个获得脆弱。你的对手看到两者都具有脆弱。"
+        "en": "Cry: Summon a random ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.",
+        "zh": "战吼：在此单位左右两侧各召唤一个法力值消耗为({cost})的随机单位。秘密使其中一个获得脆弱。你的对手看到两者都具有脆弱。"
       },
       "radiant": {
-        "en": "Cry: Summon a random Radiant (2) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.",
-        "zh": "战吼：在此单位左右两侧各召唤一个法力值消耗为(2)的随机光辉单位。秘密使其中一个获得脆弱。你的对手看到两者都具有脆弱。"
+        "en": "Cry: Summon a random Radiant ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.",
+        "zh": "战吼：在此单位左右两侧各召唤一个法力值消耗为({cost})的随机光辉单位。秘密使其中一个获得脆弱。你的对手看到两者都具有脆弱。"
       }
     },
     "felinorsvshumans-073": {
@@ -567,10 +567,10 @@
     },
     "felinorsvshumans-087": {
       "base": {
-        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost ({discount}) less. Gain {mana} mana."
       },
       "radiant": {
-        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost ({discount}) less. Gain {mana} mana."
       }
     },
     "felinorsvshumans-100": {
@@ -589,12 +589,12 @@
     },
     "stinkyscapeplusplus-040": {
       "base": {
-        "en": "Aura: Your Units have its stance: Immune to Spells, Armor 10, Indestructible or Evasive.\nStart of turn: Switch stance at random.",
-        "zh": "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。\n回合开始时：随机切换姿态。"
+        "en": "Aura: Your Units have its stance: Immune to Spells, Armor {armor}, Indestructible or Evasive.\nStart of turn: Switch stance at random.",
+        "zh": "光环：你的单位拥有此牌的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。\n回合开始时：随机切换姿态。"
       },
       "radiant": {
-        "en": "Aura: Your Units have the stance you choose: Immune to Spells, Armor 10, Indestructible or Evasive.\nStart of turn: Choose another.",
-        "zh": "光环：你的单位拥有你选择的姿态：法术免疫、护甲10、不可摧毁或闪避。\n回合开始时：选择另一种姿态。"
+        "en": "Aura: Your Units have the stance you choose: Immune to Spells, Armor {armor}, Indestructible or Evasive.\nStart of turn: Choose another.",
+        "zh": "光环：你的单位拥有你选择的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。\n回合开始时：选择另一种姿态。"
       }
     },
     "stinkyscapeplusplus-042": {
@@ -623,13 +623,13 @@
         "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：免疫直到你的下个回合。置入{notes}张随机音符。"
       },
       "radiant": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your hand.\nCry: Immune until your next turn. Add 4 (0) Cost Notes.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：免疫直到你的下个回合。置入4张法力值消耗为(0)的音符。"
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your hand.\nCry: Immune until your next turn. Add 4 ({setCost}) Cost Notes.",
+        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的手牌。\n战吼：免疫直到你的下个回合。置入4张法力值消耗为({setCost})的音符。"
       }
     },
     "vainglorious-061": {
       "radiant": {
-        "en": "Armor 4\nAura: Chain enemy Units: a hit is dealt twice again, split among them. Chain yours to split it, Armored first."
+        "en": "Armor 4\nAura: Chain enemy Units: a hit is dealt {chainSpread|time|times} again, split among them. Chain yours to split it, Armored first."
       }
     },
     "vainglorious-069": {
@@ -765,12 +765,12 @@
     },
     "vainglorious-124": {
       "base": {
-        "en": "Disciple of Viola: Add Viola; cast a Harmony or Discord Note, which her next starts with. If Mighty, instead add {notes} of each Note, costing (0).",
-        "zh": "维奥拉的门徒：加入维奥拉；施放和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为(0)。"
+        "en": "Disciple of Viola: Add Viola; cast a Harmony or Discord Note, which her next starts with. If Mighty, instead add {notes} of each Note, costing ({setCost}).",
+        "zh": "维奥拉的门徒：加入维奥拉；施放和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为({setCost})。"
       },
       "radiant": {
-        "en": "Disciple of Viola: Add a Radiant Viola; cast a Radiant Harmony or Discord Note; she starts with it. If Mighty, instead add {notes} of each, one Radiant, at (0).",
-        "zh": "维奥拉的门徒：加入光辉维奥拉；施放光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为(0)。"
+        "en": "Disciple of Viola: Add a Radiant Viola; cast a Radiant Harmony or Discord Note; she starts with it. If Mighty, instead add {notes} of each, one Radiant, at ({setCost}).",
+        "zh": "维奥拉的门徒：加入光辉维奥拉；施放光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为({setCost})。"
       }
     },
     "vainglorious-162": {
@@ -819,15 +819,15 @@
         "en": "Flexible, Can't attack\nAura: Your four kinds of Minion have +{buff}/+{buff}.\nActivate: Summon a random one of them."
       },
       "radiant": {
-        "en": "Flexible, Can't attack\nAura: Your four kinds of Minion have +{buff}/+{buff}.\nActivate 2: Summon a random one of them with Lucky 1."
+        "en": "Flexible, Can't attack\nAura: Your four kinds of Minion have +{buff}/+{buff}.\nActivate 2: Summon a random one of them with Lucky {lucky}."
       }
     },
     "vainglorious-185": {
       "base": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A random Minion."
+        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: {armories}+ Armories: hero immune to damage.\nDeath: A random Minion."
       },
       "radiant": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: 3+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
+        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: {armories}+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
       }
     },
     "vainglorious-189": {
@@ -952,7 +952,7 @@
     },
     "vainglorious-219": {
       "radiant": {
-        "en": "Costs (1) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best."
+        "en": "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best."
       }
     },
     "vainglorious-220": {
@@ -968,7 +968,7 @@
         "en": "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
       },
       "radiant": {
-        "en": "Immune to Spells\nStart of turn: Get two random Radiant Infinite Assault cards, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
+        "en": "Immune to Spells\nStart of turn: Get {cards|random Radiant Infinite Assault card|random Radiant Infinite Assault cards}, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
       }
     }
   },

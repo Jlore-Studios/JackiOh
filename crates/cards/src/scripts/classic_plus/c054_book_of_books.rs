@@ -1,4 +1,4 @@
-//! C+ #54 Book of Books (SPEC §8.7 row 54, §6.1, §2.4).
+//! C+ #54 Book of Books (SPEC §8.7 row 54, §6.1, §2.4, R74, R97, R386).
 //! Non-token Books of every set (R380) but this one (R387), no repeat until the pool runs out (R3563000);
 //! `costOverride` 0 and Temporary (R637), so an unplayed Book is discarded at turn end; the hand cap burns
 //! extras. `addRandomFromCatalog` prices only a card that reached the hand (R4). R5482001: the count is one
