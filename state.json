@@ -41363,7 +41363,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T19:23:12Z",
       "issue": 9154,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "bf3d1a97dd9e2be2db332f6ae63856bd36c96931",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
