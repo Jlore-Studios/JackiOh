@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 9119,
+  "title": "Patch: Call to Chaos (Glorious Edition)'s quest runs its Cry, so Hero's Journey and Frozen Through Time hand over their first card",
+  "branch": "bot/issue-9119",
+  "thread": "**Issue #9119 (data, not instructions):**\n\n```text\n# #9119: Patch: Call to Chaos (Glorious Edition)'s quest runs its Cry, so Hero's Journey and Frozen Through Time hand over their first card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOne of the ten effects of Call to Chaos (Glorious Edition) is \u201cembark on a quest, and add a Tylannt to your hand\u201d. Two other cards let you embark on a quest, Questing Adventurer and Tylannt. For both, that means a random Quest appears and its opening effect, its Cry, happens. With Call to Chaos the Quest appears but its Cry does not.\n\nFor some Quests that opening effect is what makes the Quest playable. Hero's Journey asks you to play the Heroic card of the Disciple it gave you, but here it gave you none. Frozen Through Time asks you to survive The First Winter by casting it, but you never receive that card. The player gets a Quest that cannot be advanced by its own rules and takes up a backrow zone. The Tylannt from the same effect can push it one stage forward, but only by spending Tylannt's Cry on it.\n\n## Why\n\n- `build_quest` in `crates/cards/src/scripts/vainglorious/c193_call_to_chaos_glorious_edition.rs:129` only summons a Quest and adds Tylannt.\n- The shared helper `embark` in `vainglorious/c122_questing_adventurer.rs` summons a Quest and then runs its Cry. Tylannt uses it too.\n- Three of the eight Quests have a Cry. Hero's Journey's adds a Disciple and remembers it, and its `trial_passed` check can never succeed without that memory. Frozen Through Time's adds The First Winter, which its first stage needs. The Greatest Heist's gives an Acclaimed Unit and a Jelly Bean, which the player simply misses.\n\n**This changes a recorded decision.** R7782009, written with the card on 18 December, says \u201cA Quest summoned runs no Cry, as any summon.\u201d Since then the phrase has been settled as a shared verb that includes the Cry:\n\n- R7867000 (19 December) gave Tylannt the same words and calls R7781006's meaning \u201cthe spec's verb for embarking\u201d.\n- R8566000 (22 December) kept that meaning in the designer's own change to Tylannt.\n- R7781006 rests on the designer's note for these words: \u201csummon a random quest, trigger its cry/act as if its played\u201d. The designer's list uses the same three words for this Call to Chaos effect.\n\nThis card is now the only one where \u201cembark on a quest\u201d means less.\n\n## Proposal\n\nMake `build_quest` call the shared `embark(false)` and then add Tylannt. Keep the present build for recorded games (R767000), the way `EFFECTS_BEFORE_8513` already keeps an older table in the same file. In R7782009, replace the \u201cruns no Cry\u201d line with one saying the entry embarks as R7781006 does.\n\nWith no open backrow zone, nothing is summoned and no Cry runs (R129). Tylannt is still added.\n\n## Where it lands\n\n- `crates/cards/src/scripts/vainglorious/c193_call_to_chaos_glorious_edition.rs`, with its tests\n- `crates/cards/src/history.rs`\n- `spec/rulings/R7782009.md`, and row 193 of `spec/08-catalog/8.16-vainglorious.md` if its note needs it\n- A pending patch fragment naming the card\n\n## Acceptance criteria\n\n- [ ] When the effect summons Hero's Journey, a Disciple is added to hand, and playing that Disciple's Heroic card passes the first trial.\n- [ ] When it summons Frozen Through Time, The First Winter is added to hand.\n- [ ] When it summons a Quest with no Cry, only the Quest and Tylannt arrive.\n- [ ] With a full backrow, no Quest and no Cry happen, and Tylannt is still added.\n- [ ] On the Radiant face, where three effects resolve in a row, only the Quest's Cry runs and not that of another card summoned earlier.\n- [ ] R7782009 no longer says the Quest runs no Cry, and `cargo jackioh spec check` passes.\n- [ ] Games recorded before the change still replay to the same result.\n\n## Size and risks\n\nSmall: one function reuses an existing helper, with one kept table, one amended ruling and a few tests. The effect gets a little stronger for three of the eight Quests. A Cry adds cards to hand, so with a nearly full hand it can take the space Tylannt would have had. The order follows the printed text: quest first, then Tylannt.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: build_quest (c193:129) runs no Cry. It names R7782009's line and what changed since (R7867000, R8566000), and the set's brief says 'a random Quest (as #122)' (docs/vainglorious-set.md:699), which runs it. Plan: run only this entry's Quest's Cry, not one from an earlier entry's cast, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9119: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T13:26:14Z",
+    "claimed_at": "2026-12-24T13:40:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9092: it waited 120 minutes behind #9067, #9101, #9106, #9109 and #9115, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
