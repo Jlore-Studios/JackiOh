@@ -37578,12 +37578,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-24T09:21:30Z",
-      "run_id": "51554788535",
+      "run_id": "pending:130eaa7f-1798111634",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1485,
-      "started_at": "2026-12-24T09:23:00Z",
+      "started_at": "2026-12-24T11:27:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -38652,9 +38653,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T11:27:00Z",
+    "at": "2026-12-24T11:27:59Z",
     "url": "",
-    "what": "review #9102 on claude-6"
+    "what": "spot-check #9081 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T11:07:38Z",
@@ -65060,7 +65061,15 @@
         "n": 1485,
         "pr": 9081,
         "queued_at": "2026-12-24T11:25:30Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:130eaa7f-1798111634",
         "sha": "848febb6bd08c7b5bb84f9ef4ce03a4406755513",
+        "started_at": "2026-12-24T11:27:59Z",
         "status": "queued",
         "title": "Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none",
         "tries": 0
