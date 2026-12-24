@@ -339,7 +339,7 @@ export const VERSION_FILE = "version.json";
 /** R4605000: the `src` of the template's `<script type="module">`, named by content hash in a production build, so each build's entry differs. */
 export function versionEntryOf(template: string): string {
   // Vite writes extra attributes into the entry tag (`crossorigin`), so the tag is matched whole and `src` read from it, in any order.
-  for (const tag of template.matchAll(/<script\b[^>]*>/gu)) {
+  for (const tag of template.matchAll(/<script\b[^>]*>/giu)) {
     if (!/\btype="module"/u.test(tag[0])) continue;
     const entry = /\bsrc="([^"]+)"/u.exec(tag[0])?.[1];
     if (entry !== undefined && entry.length > 0) return entry;
