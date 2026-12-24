@@ -64358,7 +64358,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9092": {
+        "at": "2026-12-24T11:05:50Z",
+        "why": "Confirmed: only get_daily starts a day's puzzles (daily.rs:207), after a 5 s wait (config.rs:1649), and no ruling rejects making today's sooner. Make only today's three, in the pool loop, and update the 'Nobody opened' text (DailyScreen.tsx:134, zh-CN.json) and \u00a717.10."
+      }
+    },
     "auto_approved": [
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
