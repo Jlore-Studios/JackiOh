@@ -39546,6 +39546,7 @@
       "run_id": "51656479481",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1515,
       "started_at": "2026-12-24T19:52:39Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69174,9 +69175,33 @@
         "title": "Patch: the AI deals itself again the cards still banned over one slow decision, or as never played under a rule since replaced",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "39f86495fd814101d61cb930065405ec8662beba",
+        "issue": 9110,
+        "merged_at": "2026-12-24T23:17:42Z",
+        "n": 1515,
+        "pr": 9121,
+        "queued_at": "2026-12-24T23:17:42Z",
+        "sha": "c0f1a8481ef6fd67e82834e0f40ca70832e60004",
+        "status": "queued",
+        "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
+        "tries": 0
       }
     ],
-    "count": 1514
+    "count": 1515
   },
   "statistics": {
     "at": "2026-12-24T23:10:24Z"
