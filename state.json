@@ -40614,7 +40614,7 @@
           "resets_at": "2026-12-24T01:30:00Z",
           "utilization": 0.47
         },
-        "observed_at": "2026-12-24T00:34:58Z",
+        "observed_at": "2026-12-24T00:37:02Z",
         "status": "allowed"
       }
     },
@@ -64051,7 +64051,8 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-24T00:33:09Z,claude-1,ping,before,51473718110,47,2026-12-24T01:30:00Z,,,allowed,40,,"
+      "2026-12-24T00:33:09Z,claude-1,ping,before,51473718110,47,2026-12-24T01:30:00Z,,,allowed,40,,",
+      "2026-12-24T00:34:37Z,claude-1,ping,before,51473825506,47,2026-12-24T01:30:00Z,,,allowed,40,,"
     ],
     "runs": [
       "2026-12-24T00:33:09Z,51473718110,claude-1,sonnet+opus,review,8953,medium,interrupted,5-hour cap,0,0,0,0,,47,47,,,566,claude-1,none,,0,,,"
