@@ -3,16 +3,21 @@
 
     python3 .github/ci/rust_tests.py build <archive>   in `rust (build tests <build>)`: the binaries
                                                        check, `cargo test --no-run` for each part,
-                                                       the doc tests, and <archive> (a .tar.zst of
-                                                       every test binary and the manifest)
+                                                       the doc tests, the parts the build runs
+                                                       itself (`run`), and <archive> (a .tar.zst of
+                                                       the other parts' binaries and the manifest)
     python3 .github/ci/rust_tests.py run               in `rust (test <job>)`, once the archive is
                                                        unpacked at the workspace's root: each part's
                                                        binaries, or its shard of their tests
 
 Both read the matrix entry's `parts` from $PARTS (.github/ci/matrix.py's `rust_test_build` or
 `rust_test`) and the `changes` job's outputs from $SCOPES, and do only the parts whose
-scripts/ci-scope.sh line (`rust_<scope>`) is not exactly `false`. `build` prints `built=true` or
-`built=false` to $GITHUB_OUTPUT.
+scripts/ci-scope.sh line (`rust_<scope>`) is not exactly `false`. `build` prints `built=true` to
+$GITHUB_OUTPUT when it wrote the archive, else `built=false`: nothing was in scope, or every part in
+scope ran in the build (rust-test.toml's `run = true`, #8349), so no job has binaries to download.
+
+Whichever ran tests then checks that they left apps/web/src/wire/ as it is committed (V20): the
+export tests write the web's generated types and constants there.
 
 `run` runs a binary as `cargo test` does: in its package's directory, with the variables cargo sets
 for a test (CARGO, CARGO_MANIFEST_DIR, CARGO_PKG_NAME and the rest below), and the filters after the
@@ -51,6 +56,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 #: Where the archive's manifest sits, under the workspace's target directory.
 MANIFEST = Path("target") / "ci-tests" / "manifest.json"
+#: What the engine's and the server's export tests write (V20, SURFACE §5.1).
+WIRE = "apps/web/src/wire"
 #: `cargo test` flags that pick targets: a part with none of them runs its packages' doc tests too.
 TARGET_FLAGS = {"--lib", "--bin", "--bins", "--test", "--tests", "--example", "--examples", "--bench",
                 "--benches", "--all-targets", "--doc"}
@@ -197,14 +204,14 @@ def build(archive, parts, scopes):
             ok = check_binaries(part, metadata) and ok
         args, _ = split(part["test"])
         print(f"$ cargo test --no-run {shlex.join(args)}", flush=True)
-        run = subprocess.run(["cargo", "test", "--no-run", "--message-format=json-render-diagnostics", *args],
-                             cwd=ROOT, stdout=subprocess.PIPE, text=True)
-        if run.returncode != 0:
+        compiling = subprocess.run(["cargo", "test", "--no-run", "--message-format=json-render-diagnostics", *args],
+                                   cwd=ROOT, stdout=subprocess.PIPE, text=True)
+        if compiling.returncode != 0:
             print(f"::error::{part['name']}: its tests do not compile")
             ok = False
             continue
-        tests, others = artifacts(run.stdout.splitlines())
-        found = compiled(run.stdout.splitlines())
+        tests, others = artifacts(compiling.stdout.splitlines())
+        found = compiled(compiling.stdout.splitlines())
         for package_id, target, features, before in compiled_again(seen, found):
             print(f"::error::{part['name']}: cargo compiled {package_id}'s {target} again, with the features "
                   f"[{', '.join(features)}], after an earlier part of this build compiled it with "
@@ -222,7 +229,8 @@ def build(archive, parts, scopes):
             found = package(test["package"], metadata)
             manifest["packages"][test["package"]] = {"name": found["name"], "version": found["version"]}
             print(f"  {test['kind']} {test['target']}: {test['executable']}")
-        keep += [test["executable"] for test in tests] + others
+        if not part.get("run"):
+            keep += [test["executable"] for test in tests] + others
     # The doc tests compile as they run, so they run here: a part's `doc`, or, for a part that picks
     # no target, its packages' own, under its filters, as `cargo test` with no target flag runs them.
     for part in parts:
@@ -233,11 +241,21 @@ def build(archive, parts, scopes):
             ok = cargo(["test", "--doc", *part["doc"].split()]) and ok
         elif not selects_targets(args):
             ok = cargo(["test", "--doc", *args, "--", *filters]) and ok
-    if not ok:
-        return False
     path = ROOT / MANIFEST
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    here = [part for part in parts if part.get("run") and part["name"] in manifest["parts"]]
+    if here:
+        ok = run(here, scopes) and ok
+        ok = wire_committed() and ok
+    if not ok:
+        return False
+    if all(part.get("run") for part in parts):
+        print("every part ran here, so there is no archive")
+        if output:
+            with open(output, "a", encoding="utf-8") as file:
+                file.write("built=false\n")
+        return True
     files = sorted({os.path.relpath(file, ROOT) for file in keep} | {str(MANIFEST)})
     listed = Path(archive).with_suffix(".list")
     listed.write_text("".join(f"{file}\n" for file in files), encoding="utf-8")
@@ -326,13 +344,27 @@ def run(parts, scopes):
     return not failed
 
 
+def wire_committed():
+    """V20: the web's generated types and constants are what the Rust exports."""
+    changed = subprocess.run(["git", "status", "--porcelain", "--", WIRE], cwd=ROOT, check=True,
+                             capture_output=True, text=True).stdout
+    if not changed:
+        return True
+    print(f"::error::{WIRE}/ differs from what the Rust generates. Regenerate it with `cargo test --workspace "
+          "--features jackioh-engine/testkit,jackioh-engine/ts` and commit the result.")
+    print(changed, flush=True)
+    subprocess.run(["git", "--no-pager", "diff", "--stat", "--", WIRE], cwd=ROOT)
+    return False
+
+
 def main(argv):
     parts = json.loads(os.environ.get("PARTS", "[]"))
     scopes = json.loads(os.environ.get("SCOPES") or "{}")
     if argv[1:2] == ["build"] and len(argv) == 3:
         return 0 if build(argv[2], parts, scopes) else 1
     if argv[1:] == ["run"]:
-        return 0 if run(parts, scopes) else 1
+        passed = run(parts, scopes)
+        return 0 if wire_committed() and passed else 1
     print(__doc__, file=sys.stderr)
     return 2
 

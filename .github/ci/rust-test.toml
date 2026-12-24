@@ -11,7 +11,10 @@
 # binaries check, and uploads the binaries as the artifact `rust-tests-<build>`, kept a day. Each
 # `rust (test <job>)` job then downloads its build's artifact and runs its groups' binaries as
 # `cargo test` would (`rust_tests.py run`: each binary in its package's directory with the filters
-# after the `test`'s `--`), compiling nothing. Before #6040 every job compiled its group again, 96 of
+# after the `test`'s `--`), compiling nothing. A build with `run = true` runs its groups itself, right
+# after it compiled them, and uploads nothing (#8349): for tests so short that a job of their own is
+# mostly its setup and its wait for a runner. A count above 1 in scripts/ci-shards.toml still gives such
+# a group jobs of its own. Before #6040 every job compiled its group again, 96 of
 # CI's 151 Rust test runner-minutes (#5998). A build's `cache` keys its Rust cache, which holds the
 # dependencies its groups compile.
 #
@@ -62,10 +65,12 @@
 build = "engine rules, cards lib"
 cache = "engine-rules"
 
-# The engine's unit tests and doc tests, alone at opt-level 0 for both crates.
+# The engine's unit tests and doc tests, alone at opt-level 0 for both crates. It runs them itself:
+# they take a second, in a job that took 20 (the build 135, medians of ten queue builds of 12-24, #8349).
 [[build]]
 build = "engine"
 cache = "engine"
+run = true
 
 # The golden replay, the cross-card tests and the AI's, all on the engine and the cards at
 # Cargo.toml's opt-level 2, which they compile once here.
@@ -79,10 +84,12 @@ build = "server"
 cache = "server"
 
 # The two `server practice` groups, on the engine and the cards at Cargo.toml's opt-level 2: other
-# flags than `server`'s, so a build of their own, on the same dependencies.
+# flags than `server`'s, so a build of their own, on the same dependencies. It runs them itself: the
+# build takes 5 to 6 minutes and the job that ran them took about 80 s (queue builds of 12-24, #8349).
 [[build]]
 build = "server practice"
 cache = "server"
+run = true
 
 # The tools' three groups and every crate no other group names, one set of flags.
 [[build]]
@@ -165,7 +172,7 @@ binaries = "jackioh-cards cards"
 # and the cards at opt-level 1, as `engine rules` does: their tests play few games, and at 2 they
 # compiled 14 s longer and ran no faster. The two `server practice` groups keep Cargo.toml's
 # opt-level 2, where each claim's replayed game runs fastest (#3314), so they compile apart from the
-# other two and together with each other, and run in one job.
+# other two and together with each other, and run in the job that compiled them.
 [[group]]
 group = "server"
 build = "server"
@@ -187,7 +194,6 @@ test = "-p jackioh-server --test server -- api::practice:: --skip api::practice:
 [[group]]
 group = "server practice rulings"
 build = "server practice"
-job = "server practice"
 scope = "server"
 test = "-p jackioh-server --test server -- api::practice::r"
 

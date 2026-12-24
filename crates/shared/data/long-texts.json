@@ -21,10 +21,10 @@
     },
     "core-019": {
       "base": {
-        "en": "Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+        "en": "Taunt.\nAt the end of each of your turns, this heals all its damage, back to full Health."
       },
       "radiant": {
-        "en": "Immutable, Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+        "en": "Immutable, Taunt.\nAt the end of each of your turns, this heals all its damage, back to full Health."
       }
     },
     "core-023": {
@@ -103,20 +103,20 @@
     },
     "core-065": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, choose one: exile the bottom card of your deck, lose {loss} health (losing health is not damage), or summon a Spikey Pillow.\nEach of those picks is a downside. Once you have taken {downsides|downside|downsides} from this, every card in your hand becomes Radiant and the count starts again from zero."
+        "en": "At the start of each of your turns, before you draw, choose one: exile the bottom card of your deck, lose {loss} Health (losing Health is not damage), or summon a Spikey Pillow.\nEach of those picks is a downside. Once you have taken {downsides|downside|downsides} from this, every card in your hand becomes Radiant and the count starts again from zero."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, choose twice, one pick after the other, from: nothing, exile the bottom card of your deck, lose {loss} health (losing health is not damage), or summon a Spikey Pillow.\nEach pick that is not nothing is a downside, and each counts on its own. Once you have taken {downsides|downside|downsides} from this, every card in your hand becomes Radiant and the count starts again from zero."
+        "en": "At the start of each of your turns, before you draw, choose twice, one pick after the other, from: nothing, exile the bottom card of your deck, lose {loss} Health (losing Health is not damage), or summon a Spikey Pillow.\nEach pick that is not nothing is a downside, and each counts on its own. Once you have taken {downsides|downside|downsides} from this, every card in your hand becomes Radiant and the count starts again from zero."
       }
     },
     "core-068": {
       "base": {
-        "en": "Cry: Deal {damage} damage to any Unit or hero, or {lowDamage} damage instead if your hero has less than {threshold} health as it resolves."
+        "en": "Cry: Deal {damage} damage to any Unit or hero, or {lowDamage} damage instead if your hero has less than {threshold} Health as it resolves."
       }
     },
     "core-070": {
       "base": {
-        "en": "Pierce.\nDeal damage to any Unit or hero, ignoring its Armor: {damage}, plus 1 for every full {healthStep} health your hero is below 30, plus {perExile} for each card in your own exile."
+        "en": "Pierce.\nDeal damage to any Unit or hero, ignoring its Armor: {damage}, plus 1 for every full {healthStep} Health your hero is below 30, plus {perExile} for each card in your own exile."
       }
     },
     "core-074": {
@@ -192,12 +192,17 @@
     },
     "classic-003": {
       "base": {
-        "en": "Heal any Unit or hero, on either side, by {heal}. A Unit can't go above its maximum health."
+        "en": "Heal any Unit or hero, on either side, by {heal}. A Unit can't go above its maximum Health."
+      }
+    },
+    "classic-005": {
+      "base": {
+        "en": "Animated, Lifesteal.\nReveals when your opponent summons a Unit: deal {damage} damage to that Unit, then summon this in Defense Position. Only the Unit that revealed this is hit, not the ones summoned after it."
       }
     },
     "classic-016": {
       "base": {
-        "en": "Trample.\nDeal {damage} damage to any Unit or hero. If it hits a Unit, the damage beyond its health goes to that Unit's hero."
+        "en": "Trample.\nDeal {damage} damage to any Unit or hero. If it hits a Unit, the damage beyond its Health goes to that Unit's hero."
       }
     },
     "classic-019": {
@@ -830,10 +835,10 @@
     },
     "stinkyscape-018-2": {
       "base": {
-        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting Health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
       },
       "radiant": {
-        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a Radiant copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting Health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a Radiant copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
       }
     },
     "stinkyscape-018-3": {
@@ -1086,10 +1091,10 @@
     },
     "traininggrounds-047": {
       "base": {
-        "en": "Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+        "en": "Taunt.\nAt the end of each of your turns, this heals all its damage, back to full Health."
       },
       "radiant": {
-        "en": "Immutable, Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+        "en": "Immutable, Taunt.\nAt the end of each of your turns, this heals all its damage, back to full Health."
       }
     },
     "traininggrounds-048": {
@@ -1150,6 +1155,14 @@
         "en": "Woozy 2.\nAt the end of each of your turns, while this is in your hand, a random Radiant card with Grape in its name is fused into it, never this card or one already in it."
       }
     },
+    "stinkyscapeplus-007": {
+      "base": {
+        "en": "Tribute 1, Armor 4.\nCry: Choose one.\nChain all enemy Units: whenever one takes damage, it takes that hit, and as much again is split among all the chained Units, rounded down.\nChain all your Units: damage dealt to one is split among them instead, rounded down."
+      },
+      "radiant": {
+        "en": "Tribute 1, Armor 8.\nCry: Choose one.\nChain all enemy Units: whenever one takes damage, it takes that hit, and as much again is split among all the chained Units, rounded down.\nChain all your Units: damage dealt to one is split among them instead, rounded down."
+      }
+    },
     "stinkyscapeplus-008": {
       "base": {
         "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
@@ -1184,15 +1197,15 @@
     },
     "stinkyscapeplus-014": {
       "base": {
-        "en": "Starship Piece.\nAt the end of each of your turns, heal this by {health}, never past its full health."
+        "en": "Starship Piece.\nAt the end of each of your turns, heal this by {health}, never past its full Health."
       }
     },
     "stinkyscapeplus-015": {
       "base": {
-        "en": "Starship Piece.\nAt the end of each of your turns, heal this to full health."
+        "en": "Starship Piece.\nAt the end of each of your turns, heal this to full Health."
       },
       "radiant": {
-        "en": "Starship Piece.\nAt the end of each of your turns, heal this to full health, then give it +{health} Health, which raises its current and its maximum health together."
+        "en": "Starship Piece.\nAt the end of each of your turns, heal this to full Health, then give it +{health} Health, which raises its current and its maximum Health together."
       }
     },
     "stinkyscapeplus-017": {
@@ -1550,10 +1563,10 @@
     },
     "stinkyscapeplus-164": {
       "base": {
-        "en": "Destroy every permanent on either side of the field, Unit or backrow card, whose winrate is lower than this card's. A card's winrate is its recorded rate of games won; a card with no record counts as 50%, this one included."
+        "en": "Destroy every permanent on either side of the field, Unit or backrow card, whose win rate is lower than this card's. A card's win rate is its recorded rate of games won; a card with no record counts as 50%, this one included."
       },
       "radiant": {
-        "en": "Destroy every enemy permanent, Unit or backrow card, whose winrate is lower than this card's. A card's winrate is its recorded rate of games won; a card with no record counts as 50%, this one included."
+        "en": "Destroy every enemy permanent, Unit or backrow card, whose win rate is lower than this card's. A card's win rate is its recorded rate of games won; a card with no record counts as 50%, this one included."
       }
     },
     "stinkyscapeplus-t-tears-of-the-kwzki-tree": {
@@ -1860,6 +1873,14 @@
     "stinkyscapeplusplus-037": {
       "base": {
         "en": "Tradable, Starship Piece.\nWhen the Starship this is fused into launches, summon {matrices|copy|copies} of that Starship, each already launched and holding a copy of every piece it holds, into your open Starship zones. A copy does not launch, so its own When launched effects don't happen."
+      }
+    },
+    "vainglorious-061": {
+      "base": {
+        "en": "Armor 2.\nAura: Chain all enemy Units: whenever one takes damage, it takes that hit, and as much again is split among all of them, rounded down.\nChain all your Units: damage dealt to one is split among them instead, rounded down."
+      },
+      "radiant": {
+        "en": "Armor 4.\nAura: Chain all enemy Units: whenever one takes damage, it takes that hit, and twice as much again is split among all of them, rounded down.\nChain all your Units: damage dealt to one is split among them instead, rounded down, your Armored Units taking theirs first."
       }
     },
     "vainglorious-072": {

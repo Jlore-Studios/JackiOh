@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #53 Crystal Bit (R5865900). A Field Spell Crystal-Item; Spell Damage +1 (Radiant +2),
-//! Durability 1. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Affected by
+//! Durability 1. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Improved by
 //! Spell Damage (R5865219). Each use spends Durability (R5236000; at 0, R5236002).
 
 use crate::scripts::series::crystal;

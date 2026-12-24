@@ -58,7 +58,7 @@ pub struct App {
     pub replays: api::replays::Replays,
     /// R978000's per-patch card statistics and R1583000's play rates.
     pub card_stats: api::stats::KeptReports,
-    /// R897000: when each queued profile was last heard from.
+    /// R897000: when each queued player was last heard from: a person's profile, or a token (R9028000).
     pub queue_presence: api::queue::QueuePresence,
     /// R1996000: the last queue readout, kept for `QUEUE_READOUT_CACHE_TTL_SECONDS`.
     pub queue_readout: api::queue::KeptReadout,

@@ -1,11 +1,18 @@
 // Account/device settings sync (SPEC §9.1, §9.4; R321, R633, R634, R8892000).
 // A per-group timestamp chooses the newer side without delaying the game; one request at a time,
 // and a failed request leaves device settings intact for a later retry. Every change made here is timed,
-// whether or not a sync is running.
+// whether or not a sync is running. Every save goes with `keepalive`, to get through as the page closes
+// (R9031000).
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
-import { getPlayerSettings, putPlayerSettings, type PlayerSettingsAccountCopy, type PlayerSettingsGroup } from "../net/api.ts";
+import {
+  getPlayerSettings,
+  putPlayerSettings,
+  type PlayerSettingsAccountCopy,
+  type PlayerSettingsGroup,
+  type SendOptions,
+} from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
 import { isCount, isRecord, isSafeKey } from "../wire/json.ts";
 import { SETTINGS_GROUPS, type SettingsGroup } from "./groups.ts";
@@ -45,7 +52,7 @@ export function requestQueue(): RequestQueue {
 
 export type SettingsAccountApi = {
   load(token: string): Promise<PlayerSettingsAccountCopy>;
-  save(token: string, groups: Record<string, PlayerSettingsGroup>): Promise<PlayerSettingsAccountCopy>;
+  save(token: string, groups: Record<string, PlayerSettingsGroup>, options?: SendOptions): Promise<PlayerSettingsAccountCopy>;
 };
 
 export const settingsAccountApi: SettingsAccountApi = {
@@ -249,7 +256,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     setState("syncing");
     let answer: PlayerSettingsAccountCopy;
     try {
-      answer = accountCopy(await options.api.save(options.token(), sent));
+      // R9031000: always `keepalive`, since a save cannot know that its page is about to close.
+      answer = accountCopy(await options.api.save(options.token(), sent, { keepalive: true }));
     } catch (cause) {
       for (const id of Object.keys(sent)) owed.add(id);
       throw cause;
@@ -426,7 +434,7 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
       token: () => reader(places).token(),
       api: {
         load: (bearer) => reader(places).api().load(bearer),
-        save: (bearer, groups) => reader(places).api().save(bearer, groups),
+        save: (bearer, groups, sendOptions) => reader(places).api().save(bearer, groups, sendOptions),
       },
     });
     shared = { profileId, sync, places, stopTimer: null };

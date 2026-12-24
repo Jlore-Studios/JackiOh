@@ -1,6 +1,7 @@
 // Vitest setup. `matchMedia` answers for the test, not for jsdom's window (BUILD M5-T4); each test starts on an empty read cache (R2125000).
 // The engine (docs/v0.3.0/SURFACE.md §10.3) loads synchronously from the bytes `scripts/build-wasm.sh`
-// writes, as jsdom cannot fetch a file URL, before any test file is imported.
+// writes, as jsdom cannot fetch a file URL, on a test file's first call to it (#9033). The lazily loaded tables
+// install as their readers are imported (`lazyTablePlugin.ts`); a test that needs one missing empties it itself.
 
 import "@testing-library/jest-dom/vitest";
 import { existsSync, readFileSync } from "node:fs";
@@ -9,15 +10,23 @@ import { fileURLToPath } from "node:url";
 import { beforeEach } from "vitest";
 
 import { clearReadCache } from "../net/readCache.ts";
-import { loadWasmSync } from "../wasm/index.ts";
-import { installLazyTablesForTests } from "./lazyTables.ts";
+import { loadWasmOnDemandForTests, loadWasmSync } from "../wasm/index.ts";
 
 // A path, not `new URL(…, import.meta.url)`: Vite rewrites that into an asset URL against the page's
 // origin, which `readFileSync` refuses.
-loadWasmSync(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../wasm/pkg/jackioh_wasm_bg.wasm")));
+const ENGINE_BYTES = join(dirname(fileURLToPath(import.meta.url)), "../wasm/pkg/jackioh_wasm_bg.wasm");
+let engineLoaded = false;
 
-// Before any test file is imported; a test that needs one missing empties it itself.
-await installLazyTablesForTests();
+// #9033: most test files never call the engine, so none of them pays for it.
+loadWasmOnDemandForTests(() => {
+  loadWasmSync(readFileSync(ENGINE_BYTES));
+  engineLoaded = true;
+});
+
+/** Whether this file's calls have loaded the engine yet. `wasmLoaded()` cannot say: asking it loads. */
+export function setupLoadedEngine(): boolean {
+  return engineLoaded;
+}
 
 let reducedMotion = false;
 

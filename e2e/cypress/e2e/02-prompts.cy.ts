@@ -3,7 +3,7 @@
 // Seeded one-kind specs avoid the hand cap (R4; §2.4).
 // Fixture cards #7, #15, #17, #24 and #30 cover choices; #46, #55 and #67 cover zones.
 
-import { constants, seedFor } from "../../support/config.ts";
+import { constants, preferReducedMotion, seedFor } from "../../support/config.ts";
 import {
   GAME,
   PROMPT,
@@ -59,7 +59,7 @@ function pendingOptions(): Cypress.Chainable<NonNullable<PendingPeek["options"]>
 }
 
 function openGame(seed: string, mulligan: "keep" | "manual" = "keep"): void {
-  cy.seedGame({ seed, a: "02-prompts-a", b: "02-prompts-b", mulligan });
+  cy.seedGame({ seed, a: "02-prompts-a", b: "02-prompts-b", mulligan, onBeforeLoad: preferReducedMotion });
 }
 
 /** Reach player 1's turn `k` (odd player-turn; §10.1). */
