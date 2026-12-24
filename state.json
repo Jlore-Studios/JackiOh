@@ -46229,10 +46229,10 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-24T16:30:00Z",
-          "utilization": 0.4
+          "utilization": 0.98
         },
-        "observed_at": "2026-12-24T13:19:14Z",
-        "status": "allowed"
+        "observed_at": "2026-12-24T15:42:31Z",
+        "status": "allowed_warning"
       }
     },
     "claude-2": {
@@ -69701,7 +69701,8 @@
       "2026-12-24T14:49:31Z,claude-6,stream,call,51595913097,16,2026-12-24T17:20:00Z,,,allowed,70,,",
       "2026-12-24T15:06:32Z,claude-6,stream,call,51595913097,17,2026-12-24T17:20:00Z,,,allowed,70,,",
       "2026-12-24T15:16:32Z,claude-6,stream,call,51595913097,21,2026-12-24T17:20:00Z,,,allowed,70,,",
-      "2026-12-24T15:20:19Z,claude-6,stream,call,51595913097,24,2026-12-24T17:20:00Z,,,allowed,70,,"
+      "2026-12-24T15:20:19Z,claude-6,stream,call,51595913097,24,2026-12-24T17:20:00Z,,,allowed,70,,",
+      "2026-12-24T15:38:48Z,claude-1,ping,before,51615816194,98,2026-12-24T16:30:00Z,,,allowed_warning,40,,"
     ],
     "runs": [
       "2026-12-24T15:27:32Z,51585786954,claude-8,sonnet+opus,build,9070,medium,built,,132.8,94,39515,5165731,1.4238,2,12,,,309.9,claude-3,fresh,other,1,,,",
