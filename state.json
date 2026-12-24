@@ -39699,7 +39699,6 @@
         "behind": [
           9153,
           9129,
-          9120,
           9011
         ],
         "building": [],
@@ -39710,8 +39709,7 @@
           "crates/ai/src/config.rs",
           "crates/ai/README.md",
           "spec/09-architecture/9.9-practice-ai.md",
-          "crates/ai/tests/ai/mod.rs",
-          "crates/ai/src/simulate.rs"
+          "crates/ai/tests/ai/mod.rs"
         ],
         "since": "2026-12-24T15:33:33Z"
       },
