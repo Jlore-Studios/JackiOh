@@ -35693,7 +35693,7 @@
       }
     },
     "9046": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -35731,11 +35731,13 @@
       },
       "interruptions": 0,
       "issue": 8996,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-8",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T05:46:31Z",
         "from_run": "51515745010",
         "gates": [
           {
@@ -35868,7 +35870,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "51515745010",
+      "run_id": "pending:5150649b-1798091154",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -35888,7 +35890,7 @@
         "run": "51515745010"
       },
       "source": "",
-      "started_at": "2026-12-24T05:13:16Z",
+      "started_at": "2026-12-24T05:46:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -36091,9 +36093,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T05:41:57Z",
+    "at": "2026-12-24T05:46:31Z",
     "url": "",
-    "what": "build #9026 on claude-1"
+    "what": "review #9046 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T05:33:59Z",
