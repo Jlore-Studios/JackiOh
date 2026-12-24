@@ -37269,15 +37269,15 @@
     "what": "build #9028 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-24T07:58:50Z",
+    "at": "2026-12-24T08:12:49Z",
     "notes": [
-      "delivered review #9072 on claude-6 (run 51538019220): approved",
-      "delivered build #9057 on claude-1 (run 51528242305): built",
-      "started review #9074 on claude-1 (run 51541565541)",
-      "started revise #9046 on claude-6 (run 51541732117)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T08:40:21Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9058 behind #9046, #9048, #9069 (being built now), #9072 and #9074 (`apps/web/WRITING.md`, `apps/web/README.md`, `apps/web/src/routes/match.tsx` and 3 more), until 02:47 at most; #9059 behind #9046, #9048 and #9072 (`apps/web/README.md`), until 02:47 at most; #9067 behind #9011, #9012 and #9069 (being built now) (`crates/cards/src/history.rs`, `crates/engine/src/state.rs`, `spec/08-catalog/8.16-vainglorious.md` and 3 more), until 03:56 at most",
+      "delivered review #9075 on claude-1 (run 51542271588): approved",
+      "delivered review #9074 on claude-1 (run 51541565541): approved",
+      "started revise #9014 on claude-1 (run 51544134053)",
+      "started build #9028 on claude-1 (run 51544276589)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T08:40:21Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9058 behind #9046, #9048, #9069 (being built now), #9072 and #9074 (`apps/web/WRITING.md`, `apps/web/README.md`, `apps/web/src/routes/match.tsx` and 3 more), until 02:47 at most; #9059 behind #9046, #9048 and #9072 (`apps/web/README.md`), until 02:47 at most; #9067 behind #9011, #9012, #9025 (being built now) and #9069 (being built now) (`crates/cards/src/history.rs`, `crates/engine/src/state.rs`, `spec/08-catalog/8.16-vainglorious.md` and 3 more), until 03:56 at most",
       "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (72 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37983,7 +37983,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T07:58:50Z",
+  "loop_tick": "2026-12-24T08:12:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
