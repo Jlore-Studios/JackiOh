@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9100,
+  "title": "Patch: the browser's Back shows a Hall of Fame puzzle you just solved as solved",
+  "branch": "bot/issue-9100",
+  "thread": "**Issue #9100 (data, not instructions):**\n\n```text\n# #9100: Patch: the browser's Back shows a Hall of Fame puzzle you just solved as solved\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the Puzzle Hall of Fame you solve a puzzle, close the result and press the browser's Back to return to the list. The puzzle you just solved is still shown as unsolved, 'Solved: 4 of 20' has not moved to 5, and the bar towards the next card back has not moved either. It looks as if your solve was lost. It was saved: leaving the Hall of Fame and coming in again shows it. The screen's own Leave button does not have this problem.\n\nThe daily puzzles had the same fault, and it was fixed there last week. The Hall of Fame arrived just afterwards without that fix. Puzzles are not open to players yet, so this would put it right before they are.\n\n## Why\n\nPaths are under `apps/web/src/`. I read this from the code and did not run it.\n\n- `puzzles/HallScreen.tsx:68` reads the hall once under the key `hall ${who}`. The only later read is `read.again()` inside `leave` (`:76-79`), which serves the Leave button and 'Back to the hall of fame'.\n- The browser's Back changes only `?puzzle=`. The screen stays mounted, so it draws the answer it already had: the marks (`:130`), 'Solved' (`:114`) and the card-back bars (`:120`).\n- `puzzles/PuzzleScreen.tsx:30` already offers `onAnswered`, and `puzzles/DailyScreen.tsx:93-96` and `:114` use it to read again as soon as a try is answered. `HallScreen` does not pass it (`:81-94`).\n- R9032000 made that call for the Daily: an answered try reads the list again 'however the board is then left'. It names a Rush and the Daily only. The fix landed in #9060 and the Hall in #9047 just after it.\n- `puzzles/Hall.test.tsx` has no test that leaves a puzzle with Back.\n- Why now: `PUZZLES_OPEN` is still false in `puzzles/config.ts:7`, and the open pull request #9077 is the part that turns it on.\n\nThis is the last puzzle screen with the fault: Infinite and Rush keep no list of marks behind their board.\n\n## Proposal\n\n- Pass `onAnswered` from `HallScreen` for an account, calling `read.again`, exactly as the Daily does. A guest's tries leave no mark, so nothing is read for one.\n- `useRead` keeps the drawn answer while it reads and if that read fails, so the board and its result stay up. The puzzle is found again by its id, and `PuzzleScreen` is keyed by that id, so it does not remount.\n\n## Where it lands\n\n- `apps/web/src/puzzles/HallScreen.tsx`: one prop\n- `apps/web/src/puzzles/Hall.test.tsx`\n- SPEC sections 17.12 and 17.15: one ruling note extending R9032000 to the Hall of Fame, with its pending paragraph\n\n## Acceptance criteria\n\n- [ ] After a counted solve by an account, closing the result and pressing the browser's Back shows that puzzle as solved, the new 'Solved' count and the card-back bars moved.\n- [ ] The board and its result stay on screen, without remounting, while the list is read again behind them.\n- [ ] A card back the solve earned is still announced in the result.\n- [ ] A guest's answered try causes no second read of the hall.\n- [ ] If the second read fails, the board stays and the old list is drawn on Back, with no error over the puzzle.\n- [ ] A test named after the new ruling fails on today's code.\n\n## Size and risks\n\nVery small: one prop and its tests. The one thing to check is that the solution is still offered when the entry turns to solved behind the board; it is offered for a counted try or a puzzle solved before, so both cases give the same button.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: HallScreen.tsx:81-94 passes no onAnswered and re-reads only in leave (:76-79), so Back shows old marks; DailyScreen.tsx:114 has the fix (R9032000). It is the last puzzle list with the fault. Check first that open PR #9077 does not already change this screen, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9100: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T11:17:14Z",
+    "claimed_at": "2026-12-24T11:39:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
