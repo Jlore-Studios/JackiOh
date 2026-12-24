@@ -20,8 +20,19 @@ const NUMBER_WORDS: [&str; 17] = [
 ];
 /// The numbered keywords, which the menu's own rows tune (R482).
 const KEYWORDS: [&str; 13] = [
-    "Armor", "Lucky", "Unlucky", "Spell Damage", "Brittle", "Durability", "Echo", "Activate", "Tribute", "Crit",
-    "Temporary", "Combo", "Overload",
+    "Armor",
+    "Lucky",
+    "Unlucky",
+    "Spell Damage",
+    "Brittle",
+    "Durability",
+    "Echo",
+    "Activate",
+    "Tribute",
+    "Crit",
+    "Temporary",
+    "Combo",
+    "Overload",
 ];
 /// What opens a line with a count that is not a number of the text.
 const LABELS: [&str; 9] =
@@ -43,7 +54,9 @@ fn numbers_in(text: &str) -> Vec<String> {
             return;
         }
         if word.bytes().any(|byte| byte.is_ascii_digit()) {
-            found.extend(word.split(|ch: char| !ch.is_ascii_digit()).filter(|n| !n.is_empty()).map(str::to_string));
+            found.extend(
+                word.split(|ch: char| !ch.is_ascii_digit()).filter(|n| !n.is_empty()).map(str::to_string),
+            );
         } else if NUMBER_WORDS.contains(&word.as_str()) {
             found.push(word);
         }
@@ -81,7 +94,10 @@ fn is_count(word: &str) -> bool {
 
 /// "Armor 2" or "Divine Shield": one keyword of a line that lists them.
 fn is_keyword(part: &str) -> bool {
-    if KEYWORDS.iter().any(|name| part.strip_prefix(name).and_then(|n| n.strip_prefix(' ')).is_some_and(is_count)) {
+    if KEYWORDS
+        .iter()
+        .any(|name| part.strip_prefix(name).and_then(|n| n.strip_prefix(' ')).is_some_and(is_count))
+    {
         return true;
     }
     part.starts_with(|ch: char| ch.is_ascii_uppercase())
@@ -111,7 +127,8 @@ fn literals_of(text: &str, names: &[&str]) -> Vec<String> {
         }
         let labelled = LABELS.iter().find_map(|label| {
             let rest = line.strip_prefix(label)?.strip_prefix(' ')?;
-            let end = rest.find(|ch: char| !(ch.is_ascii_digit() || "(+)".contains(ch))).unwrap_or(rest.len());
+            let end =
+                rest.find(|ch: char| !(ch.is_ascii_digit() || "(+)".contains(ch))).unwrap_or(rest.len());
             is_count(&rest[..end]).then(|| &rest[end..])
         });
         found.extend(numbers_in(labelled.unwrap_or(line)));
@@ -143,7 +160,10 @@ fn excused() -> IndexMap<&'static str, IndexSet<String>> {
         let [id, name, numbers] = row[..] else { panic!("a row of three cells: {row:?}") };
         assert_eq!(name, card_def(id).name, "{id}");
         for number in numbers.split(", ") {
-            assert!(by_card.entry(id).or_default().insert(number.to_string()), "{id}: {number} is excused twice");
+            assert!(
+                by_card.entry(id).or_default().insert(number.to_string()),
+                "{id}: {number} is excused twice"
+            );
         }
     }
     by_card
@@ -160,22 +180,30 @@ fn unexplained<'a>(cards: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> 
             let rows = excused.get(card.id.as_str()).unwrap_or(&none);
             let new: Vec<&String> = printed.difference(rows).collect();
             let stale: Vec<&String> = rows.difference(&printed).collect();
-            (!new.is_empty() || !stale.is_empty())
-                .then(|| format!("{} {}: neither declared nor excused {new:?}, stale {stale:?}", card.id, card.name))
+            (!new.is_empty() || !stale.is_empty()).then(|| {
+                format!("{} {}: neither declared nor excused {new:?}, stale {stale:?}", card.id, card.name)
+            })
         })
         .collect()
 }
 
 #[test]
 fn r8854001_every_number_a_card_prints_is_a_target_or_excused() {
-    assert_eq!(unexplained(entries()), Vec::<String>::new(), "declare it, or give docs/tune-audit.md its reason");
+    assert_eq!(
+        unexplained(entries()),
+        Vec::<String>::new(),
+        "declare it, or give docs/tune-audit.md its reason"
+    );
 }
 
 /// The done-when of issue #8854: a card with a number that is neither fails, whatever its type.
 #[test]
 fn r8854001_a_planted_number_fails_the_audit() {
-    for type_ in [CardType::Unit, CardType::Spell, CardType::FieldSpell, CardType::Trap, CardType::FieldTrap] {
-        for text in ["Draw 2 cards.", "Deal damage to two enemies.", "Aura: Your {attack|3rd Unit|Units} hit twice."] {
+    for type_ in [CardType::Unit, CardType::Spell, CardType::FieldSpell, CardType::Trap, CardType::FieldTrap]
+    {
+        for text in
+            ["Draw 2 cards.", "Deal damage to two enemies.", "Aura: Your {attack|3rd Unit|Units} hit twice."]
+        {
             let mut planted = card_def("core-008").clone();
             planted.type_ = type_;
             planted.base.text = text.to_string();
@@ -183,7 +211,9 @@ fn r8854001_a_planted_number_fails_the_audit() {
         }
     }
     let mut declared = card_def("core-008").clone();
-    declared.base.text = "Armor 2, Divine Shield\nEmbiggened (+3): Draw {draw|card|cards}.\nCry: Add Miner mk4 to your hand.".to_string();
+    declared.base.text =
+        "Armor 2, Divine Shield\nEmbiggened (+3): Draw {draw|card|cards}.\nCry: Add Miner mk4 to your hand."
+            .to_string();
     assert_eq!(unexplained([&declared]), Vec::<String>::new());
 }
 
@@ -200,7 +230,8 @@ fn r7239000_a_count_spelled_as_a_word_is_a_number_a_card_prints() {
 /// R1748003, which R8854001 widened to every type.
 #[test]
 fn r1748003_every_number_a_spell_or_field_spell_prints_is_declared_or_excused() {
-    let spells = entries().into_iter().filter(|card| matches!(card.type_, CardType::Spell | CardType::FieldSpell));
+    let spells =
+        entries().into_iter().filter(|card| matches!(card.type_, CardType::Spell | CardType::FieldSpell));
     assert_eq!(unexplained(spells), Vec::<String>::new());
 }
 
