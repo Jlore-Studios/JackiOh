@@ -39084,6 +39084,13 @@
     "9112": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T12:49:47Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 5 (Big): about 37 files change, tests included, which is close enough to 40 to be torn, and torn goes to hard; lines 1-4 do not apply"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
