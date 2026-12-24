@@ -33580,6 +33580,7 @@
     "8996": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-23T20:33:29Z",
         "difficulty": "medium",
