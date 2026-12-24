@@ -61224,6 +61224,10 @@
       "9019": {
         "at": "2026-12-24T01:22:46Z",
         "why": "Confirmed: upkeep_crystals (evaluate.rs:1900) returns 0 with no upkeep held, so stolen, raised or lost max mana is unpriced. R7999000 only scopes that out. Keep the weight low and measure it. Read no handicap (R180); a victim at its cap regrows by its next refresh, so it loses almost nothing."
+      },
+      "9020": {
+        "at": "2026-12-24T01:22:49Z",
+        "why": "Confirmed: evaluate.rs:2276 adds a flat 3.0 per held effect, while R7319000 already counts Field Spells over the turns left. Hard already casts VG #139 on an open turn (vg_k.rs:256), so first find a scene that fails on main, such as beside a rival play. Keep one firing at 1.5."
       }
     },
     "auto_approved": [
