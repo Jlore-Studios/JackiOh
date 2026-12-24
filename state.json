@@ -41410,6 +41410,13 @@
     "9176": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T21:15:58Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a web-client-only change to five source files, their tests, a README and one ruling (14 files), with no engine, AI, server, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
