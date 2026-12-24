@@ -38067,6 +38067,13 @@
     "9094": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T12:25:12Z",
+        "difficulty": "hard",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "rule 4 (a migration): the change adds a new file under crates/server/migrations/, the partial index the purge reads"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
