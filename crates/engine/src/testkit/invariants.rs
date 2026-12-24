@@ -6114,8 +6114,11 @@ impl InvariantMonitor {
                 new_instance_id,
                 ..
             } => {
-                // A new instance: the stay restarts on it only when the old one was a hand stay.
-                if let Some(stay) = self.hand_stay.shift_remove(instance_id) {
+                // A new instance: the stay restarts on it only when the old one was a hand stay. A card made
+                // Vanilla or changed in place never left the hand, so its stay stands (R5865401).
+                if instance_id != new_instance_id
+                    && let Some(stay) = self.hand_stay.shift_remove(instance_id)
+                {
                     self.hand_stay.insert(
                         new_instance_id.clone(),
                         HandStay::new(

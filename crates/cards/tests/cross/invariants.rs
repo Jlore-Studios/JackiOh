@@ -3875,3 +3875,42 @@ mod r5262000_i16_a_giga_granted_in_a_graveyard {
         }
     }
 }
+
+/// R5865401 (I32): VG #123's Radiant Cry makes a Miho in the opponent's hand Vanilla in place, `transformed` naming one
+/// card twice. She never left the hand, so the Unlucky progress she counted there is no stray (fuzz seed 21212).
+mod r5865401_i32_a_vanilla_miho_keeps_her_hand_stay {
+    use super::*;
+
+    const MIHO: &str = "vainglorious-038";
+
+    #[test]
+    fn r5865401_i32_progress_counted_before_the_vanilla_is_no_stray() {
+        let mut g = scenario(json!({
+            "p1": { "hand": [VANILLA], "library": [VANILLA] },
+            "p2": { "hand": [MIHO], "library": [VANILLA] },
+        }));
+        let miho = g.hand(PlayerId::P2)[0].id.clone();
+        find_instance_mut(g.state_mut(), &miho).expect("Miho").heroic =
+            Some(json_as(json!({ "unlucky": 2 })));
+        let ids = miho.clone();
+        fixture(
+            &mut g,
+            "edge-9137-vanilla",
+            CardType::Spell,
+            Script {
+                cry: Some(hook(move |_ctx| {
+                    vec![jackioh_engine::effects::vanilla(json_as(json!({ "instanceId": ids })))]
+                })),
+                ..Script::default()
+            },
+            None,
+        );
+        let spell = in_hand(&mut g, "edge-9137-vanilla", PlayerId::P1);
+        let mut monitor = create_invariant_monitor(g.state());
+
+        g.play(&spell.id, json!({}));
+
+        assert!(g.card(&miho).vanilla);
+        assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+    }
+}
