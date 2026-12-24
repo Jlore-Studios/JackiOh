@@ -2008,3 +2008,19 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-t-warhero-token-tag | Warhero Token Tag | Meets | Issue #8190's hidden token: a Warhero Token's worth, twice it on the Radiant face as the Warhero Token pays (R3548002), plus the same base xxFreshJack at Tribute 0 on both faces (R8190005). |
 | stinkyscape-t-drone-core-xxx | Drone Core XXX | Meets | Issue #8566's hidden token: its Radiant face summons 10 Radiant Drone Battleships where the base summons 5, twice the number it prints, both as room allows (R8566018). |
 | stinkyscape-t-map-to-the-ancient-fleet | Map to the Ancient Fleet | Meets | Issue #8566's hidden token: its Radiant face adds a Radiant Drone Core XXX where the base adds one on its base face, whose Radiant face summons twice the Battleships (R8566018). |
+| puzzlebox-001 | Practice Golem | Meets | Health doubles 0/8 → 0/16 and the Radiant face adds Taunt, so it guards the row as well as soaking damage. |
+| puzzlebox-002 | Glass Pawn | Meets | Stats double 1/1 → 2/2 and the Radiant face adds Rush, so it can be spent the turn it lands. |
+| puzzlebox-003 | Mirror Shard | Meets | The same copy, and the Radiant face gives it Rush: it fights the turn it lands, where the base copy waits a turn. |
+| puzzlebox-004 | Mana Key | Meets | Gains 4 mana where the base gains 2, twice the number it prints. |
+| puzzlebox-005 | Lever | Meets | Stats double 1/1 → 2/2 and its Death deals 4 where the base deals 2. |
+| puzzlebox-006 | Domino | Meets | Stats double 1/2 → 2/4 and its Death destroys two Units where the base destroys one. |
+| puzzlebox-007 | Tripwire Tile | Meets | Destroys up to three Units where the base destroys one. |
+| puzzlebox-008 | Counterweight | Meets | Stats double 1/3 → 2/6 and the Radiant face adds Rush, so it fights the turn it swaps. |
+| puzzlebox-009 | Fuse Box | Meets | Stats double 1/4 → 2/8 and each hit it takes deals 2 where the base deals 1. |
+| puzzlebox-010 | Sigil Stone | Meets | Locks two zones where the base Locks one. |
+| puzzlebox-011 | Double Take | Meets | The next Spell resolves three times where the base makes it two. |
+| puzzlebox-012 | Rotator | Meets | Stats double 2/2 → 4/4 and the Radiant face adds Rush, so it fights in the row it just turned. |
+| puzzlebox-013 | Healing Fountain | Meets | Heals 10 where the base heals 5. |
+| puzzlebox-014 | Bulwark Totem | Meets | Health doubles 0/3 → 0/6 and the Radiant face adds Armor 1; the Aura is the same. |
+| puzzlebox-015 | Copycat Construct | Meets | The copy is Radiant whatever face it copies, and with nothing to copy its own stats double 1/1 → 2/2. |
+| puzzlebox-016 | The Puzzle Box | Meets | The Radiant face adds Taunt: every enemy attack has to go into the Unit that wins the game as it breaks, where the base can be left alone. |

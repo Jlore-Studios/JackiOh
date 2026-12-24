@@ -17,6 +17,7 @@ use jackioh_engine::prelude::{
     active_units_of, adjacent, card_at, condition_hook, current_stats, first_entry_zone, grant_keyword, hook,
     in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param, row_size, slot_of, tags_of,
 };
+use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
     CardDef, CardDefs, CardLists, CardScripts, FaceKind, ShippedCatalog, WinRateTable, fill_params,
@@ -4229,7 +4230,8 @@ pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
     )
 }
 
-/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively.
+/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively, and R8363004:
+/// every card of a held single-player set, which a pinned puzzle folds and no snapshot will ever hold.
 fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
     let refs_of = |id: &str| -> Vec<String> {
         let patch = delta.changed.get(id).map(|&at| &HISTORY.patches[at]);
@@ -4246,6 +4248,12 @@ fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
         .keys()
         .filter(|id| !delta.absent.contains(*id))
         .flat_map(|id| refs_of(id))
+        .chain(
+            CATALOG
+                .values()
+                .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+                .map(|def| def.id.clone()),
+        )
         .collect();
     let mut beside = IndexSet::new();
     while let Some(id) = todo.pop() {
@@ -5393,6 +5401,32 @@ mod tests {
             "R388: `GET /api/catalog/:version` serves the snapshot alone"
         );
         assert!(snapshot_defs_at("v0.0.0-unknown").is_none());
+    }
+
+    /// R8363004: a puzzle pinned to any version this build carries can still name the Puzzle Box's cards.
+    #[test]
+    fn r8363004_every_carried_version_holds_the_puzzle_box_as_it_stands() {
+        let cards: Vec<&CardDef> = CATALOG
+            .values()
+            .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+            .collect();
+        assert!(!cards.is_empty());
+        for version in carried_versions() {
+            let defs = shipped_catalog(version).expect("carried").defs();
+            for card in &cards {
+                assert_eq!(
+                    defs.get(&card.id).and_then(|def| serde_json::to_string(def).ok()),
+                    serde_json::to_string(card).ok(),
+                    "{version} carries {} at the build's definition",
+                    card.id
+                );
+            }
+        }
+        let served = snapshot_defs_at("v0.7.0").expect("v0.7.0 is shipped");
+        assert!(
+            cards.iter().all(|card| !served.contains_key(&card.id)),
+            "R388: the snapshot alone is served"
+        );
     }
 
     #[test]

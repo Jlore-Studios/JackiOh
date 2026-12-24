@@ -2575,6 +2575,7 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-165", ANSWER_IN_STEP),
     ("infiniteassault-228", ANSWER_IN_STEP),
     ("meditative-064", ANSWER_IN_STEP),
+    ("puzzlebox-007", ANSWER_IN_STEP),
     ("stinkyscape-022", ANSWER_IN_STEP),
     ("stinkyscape-174", ANSWER_IN_STEP),
     ("stinkyscape-t-ai-04", ANSWER_IN_STEP),

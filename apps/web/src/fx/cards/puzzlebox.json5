@@ -1,0 +1,20 @@
+// R2784000: the signature animation of every Puzzle Box card, in catalog order, its name in a comment after it
+// (infiniteassault.json5's header says what an entry is). Shared motifs only: the cards are met in puzzles alone.
+{
+  "puzzlebox-001": "none: keywords only", // Practice Golem
+  "puzzlebox-002": "none: keywords only", // Glass Pawn
+  "puzzlebox-003": { cast: { motif: "conjure" } }, // Mirror Shard
+  "puzzlebox-004": { cast: { motif: "mana" } }, // Mana Key
+  "puzzlebox-005": { death: { motif: "bolt" } }, // Lever
+  "puzzlebox-006": { death: { motif: "snap" } }, // Domino
+  "puzzlebox-007": { cast: { motif: "vanish" } }, // Tripwire Tile
+  "puzzlebox-008": { cry: { motif: "shift" } }, // Counterweight
+  "puzzlebox-009": { trigger: { motif: "bolt" } }, // Fuse Box
+  "puzzlebox-010": { cast: { motif: "seal" } }, // Sigil Stone
+  "puzzlebox-011": { cast: { motif: "tether" } }, // Double Take
+  "puzzlebox-012": { cry: { motif: "shift" } }, // Rotator
+  "puzzlebox-013": { cast: { motif: "mend" }, trigger: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Healing Fountain
+  "puzzlebox-014": "none: keywords and an Aura, which the board draws", // Bulwark Totem
+  "puzzlebox-015": { cry: { motif: "transmute" } }, // Copycat Construct
+  "puzzlebox-016": { death: { motif: "radiance" } }, // The Puzzle Box
+}

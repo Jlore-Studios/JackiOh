@@ -11597,6 +11597,115 @@
   background: color-mix(in srgb, var(--fx-tint-core) 70%, var(--pal-white));
 }
 
+.fx-setPiece-boxGlow {
+  position: absolute;
+  left: var(--fx-x);
+  bottom: calc(100% - var(--fx-y));
+  width: 44vmin;
+  height: 34vmin;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  clip-path: polygon(0 0, 100% 0, 68% 100%, 32% 100%);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--fx-tint-core) 60%, var(--pal-white)), var(--fx-tint-glow) 45%, transparent);
+  animation: fx-win-box-glow var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-box-glow {
+  0%,
+  55% {
+    transform: scale(0.2, 0);
+    opacity: 0;
+  }
+  72% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-box,
+.fx-setPiece-lid {
+  position: absolute;
+  left: var(--fx-x);
+  width: 20vmin;
+  translate: -50% 0;
+  border: 0.5vmin solid var(--fx-tint-core);
+  background: linear-gradient(90deg, var(--fx-tint-rim), var(--fx-ink) 48% 52%, var(--fx-tint-rim));
+}
+
+.fx-setPiece-box {
+  top: var(--fx-y);
+  height: 12vmin;
+  border-radius: 0 0 1vmin 1vmin;
+  animation: fx-win-box var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-box {
+  0% {
+    transform: translateY(4vmin);
+    opacity: 0;
+  }
+  12% {
+    transform: none;
+    opacity: 1;
+  }
+  88% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+.fx-setPiece-lid {
+  bottom: calc(100% - var(--fx-y));
+  height: 5vmin;
+  border-radius: 2vmin 2vmin 0 0;
+  transform-origin: 0 100%;
+  animation: fx-win-lid var(--fx-ms) var(--ease-out) both;
+}
+
+@keyframes fx-win-lid {
+  0% {
+    transform: translateY(4vmin);
+    opacity: 0;
+  }
+  12%,
+  55% {
+    transform: none;
+    opacity: 1;
+  }
+  72% {
+    transform: rotate(-68deg);
+    opacity: 1;
+  }
+  88% {
+    transform: rotate(-62deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-62deg);
+    opacity: 0;
+  }
+}
+
+/* Each latch, the `--fx-beat-index`-th of `--fx-beats`, a step further along the lid's edge. */
+.fx-setPiece[data-shape="unboxing"] .fx-setPiece-beat {
+  left: calc(var(--fx-x) + (var(--fx-beat-index, 0) - (var(--fx-beats, 1) - 1) / 2) * 5vmin);
+  top: var(--fx-y);
+  width: 2vmin;
+  border-radius: 0.4vmin;
+  background: color-mix(in srgb, var(--fx-tint-core) 70%, var(--pal-white));
+}
+
 /* R3338000: the still frame Reduce Motion draws: each part at rest, holding nothing. */
 .fx-setPiece[data-still="true"],
 .fx-setPiece[data-still="true"] * {

@@ -32,6 +32,7 @@ export const WIN_HOLD_MS = {
   finalChord: 2_800,
   eventCollapse: 3_000,
   vainInfusion: 2_600,
+  boxOpening: 2_800,
 } as const;
 
 /** R7053000: how hard each piece's landing shakes the board, at intensity "normal". */
@@ -48,6 +49,7 @@ export const WIN_TRAUMA = {
   finalChord: 0.6,
   eventCollapse: 1,
   vainInfusion: 0.7,
+  boxOpening: 0.7,
 } as const;
 
 /**
@@ -92,6 +94,10 @@ export const WIN_TUNING = {
   moteSpark: { count: 6, power: 0.5 },
   crystalAt: 0.8,
   crystalFlare: { count: 30, power: 1.3 },
+  latches: 4,
+  latchSpark: { count: 6, power: 0.6 },
+  lidAt: 0.75,
+  boxLight: { count: 32, power: 1.3 },
 } as const;
 
 /** Where on the board (shares of its box) the pieces' parts land (rule 9). */
@@ -102,6 +108,8 @@ export const WIN_POINTS = {
   edgeOut: { x: 0.5, y: 0 },
   pawRows: [0.55, 0.45],
   staffRow: 0.5,
+  latchRow: 0.5,
+  latchSpan: [0.41, 0.59],
 } as const;
 
 /** One win piece's spec: its shape and the flavor whose colors it wears. */
