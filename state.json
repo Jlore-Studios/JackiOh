@@ -34726,6 +34726,13 @@
     "9022": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T04:58:25Z",
+        "difficulty": "hard",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule lines 1 and 3: it changes QuestGoal and the quest view in crates/engine/src/, and the engine, card scripts, shared face model and web must agree on the shown count"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
