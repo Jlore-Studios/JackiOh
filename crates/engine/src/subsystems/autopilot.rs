@@ -87,7 +87,7 @@ pub fn engage_aura(sink: &mut EngineSink<'_>, player: PlayerId) {
     sink.events.push(GameEvent::AutopilotEngaged { player, turn });
 }
 
-/// R1844000: the actions an aura of `limit` has taken this turn; one that takes no more has taken them all.
+/// R1844000: the actions an aura of `limit` has taken this turn, all once it is over.
 pub fn aura_actions_taken(state: &GameState, player: PlayerId, limit: i32) -> i32 {
     if state.active != player {
         return 0;

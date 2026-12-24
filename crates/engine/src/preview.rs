@@ -120,7 +120,7 @@ pub fn preview_of(
     // B5 E14, R547: a copier (Classic #57 Echo) previews the text it has, on that face.
     let script = crate::subsystems::copied_text::running_script_of(state, card);
     let quote = sell_quote_preview(state, card, zone);
-    // R8855000: a value drawn from what is hidden answers its controller alone.
+    // R8855000.
     let readable = !script.preview_private || card.controller == viewer;
     let Some(hook) = script.preview.as_ref().filter(|_| readable) else {
         return quote.map(|value| vec![value]);

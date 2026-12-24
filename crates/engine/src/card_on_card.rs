@@ -166,7 +166,7 @@ fn exile_by_auras(sink: &mut EngineSink<'_>, sources: &[String]) -> bool {
     changed
 }
 
-/// R1850005: how many keywords `card` has, each kind once.
+/// R1850005: `card`'s distinct keywords.
 pub fn keyword_kinds(state: &GameState, card: &CardInstance) -> i32 {
     let mut kinds: Vec<KeywordKind> = Vec::new();
     for keyword in crate::layers::keywords_of(state, card) {
