@@ -34866,6 +34866,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9021": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61320,13 +61323,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -62716,6 +62712,13 @@
         "at": "2026-12-24T01:23:13Z",
         "number": 9020,
         "title": "Patch: the AI weighs an effect that repeats every turn by the turns left, not as the same 3 points on turn 2 and on the last turn",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:23:21Z",
+        "number": 9021,
+        "title": "Patch: the AI sees the cards still to come from Great Paperclip Theory, so it stops scoring the play as a loss",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
