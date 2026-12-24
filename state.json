@@ -37351,12 +37351,12 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
+          "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-24T10:05:36Z",
+        "at": "2026-12-24T10:19:41Z",
         "built_by": "claude-7",
-        "by": "`claude` (strong)",
+        "by": "`claude` (strong) twice",
         "sha": "3d85befa1485c4c96d619c0560ef4b0606c2853c"
       },
       "cross_rounds": 0,
@@ -37369,7 +37369,7 @@
       "issue": 9063,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-7",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-24T10:05:46Z",
