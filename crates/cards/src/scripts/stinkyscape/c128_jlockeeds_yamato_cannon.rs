@@ -41,6 +41,7 @@ pub fn script_before_8853() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
+    use super::script_before_8853;
     use crate::testing::*;
 
     const CANNON: &str = "stinkyscape-128";

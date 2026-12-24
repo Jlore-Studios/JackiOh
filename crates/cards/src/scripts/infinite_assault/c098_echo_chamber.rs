@@ -47,7 +47,7 @@ pub fn script_before_8853() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_8853};
     use crate::testing::*;
 
     const BODY: &str = "stand-in (2) 5/6";

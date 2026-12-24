@@ -32,8 +32,9 @@ mod tests {
     #[test]
     fn r8853000_the_radiant_face_is_6_6_three_times_the_base() {
         for (radiant, size) in [(false, 2), (true, 6)] {
-            let s = scenario(json!({ "p1": { "field": [card_spec(ID, radiant)] }, "p2": {} }));
-            s.expect_stats(&s.unit_at(P1, 1), json!({ "attack": size, "health": size }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(ID, radiant)] }, "p2": {} }));
+            let module = s.unit_at(P1, 1);
+            s.expect_stats(&module, json!({ "attack": size, "health": size }));
         }
     }
 

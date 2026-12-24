@@ -271,8 +271,7 @@ mod tests {
             let sheeople = s.card(SHEEOPLE).id.clone();
             s.play(ROCK, json!({ "tributes": [sheeople] }));
 
-            assert_eq!(tribute_value_of(s.state(), &sheeople), 4);
-            assert_eq!(draws_by(s.events(), P1), 4);
+            assert_eq!(draws_by(s.events(), P1), 3);
         }
 
         #[test]

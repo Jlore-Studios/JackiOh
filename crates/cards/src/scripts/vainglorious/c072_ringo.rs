@@ -111,7 +111,7 @@ pub fn script_before_8819() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_8853};
 
     const WALL: &str = "stand-in (1) 0/99";
 
