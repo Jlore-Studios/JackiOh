@@ -34746,7 +34746,7 @@
       "taken_asks": []
     },
     "9023": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "died": 1,
       "difficulty_by": {
@@ -34769,22 +34769,22 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-24T03:07:57Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T03:54:27Z",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-24T03:41:03Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-24T03:21:54Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-24T03:04:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51497608975",
+      "run_id": "pending:3b59441d-1798083629",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-24T03:07:57Z",
+      "started_at": "2026-12-24T03:41:03Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -35549,9 +35549,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T03:37:01Z",
+    "at": "2026-12-24T03:41:03Z",
     "url": "",
-    "what": "spot-check #9034 on claude-6"
+    "what": "build #9023 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T03:31:52Z",
