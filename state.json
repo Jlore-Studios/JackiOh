@@ -37797,6 +37797,8 @@
       }
     },
     "9087": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T09:55:38Z",
@@ -37810,8 +37812,11 @@
         "trail": ": {\"command\": \"cd apps/web/src; cat daily/order.ts; cat daily/DailyClockPill.tsx; grep -rn \\\"moveLine\\\" --include=*.ts* .; grep -n \\\"import\\\" inbox/InboxPanel.tsx\", \"description\": \"Read moveLine sites\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; cat net/first-load.test.ts; cat routes/routeChunk.tsx; cat cards/inspect/cardDetailChunk.ts; sed -n 110,175p together/FriendsButto\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; cat inbox/InboxBell.test.tsx; cat routes/shell-load-failed.test.tsx; grep -n \\\"inbox\\\\|Inbox\\\\|friendsDrawerChunk\\\\|beforeEach\\\\|^\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9059/apps/web/src/net/first-load.test.ts\", \"offset\": 40}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; cat routes/routeChunk.tsx cards/inspect/cardDetailChunk.ts; sed -n 105,175p together/FriendsButton.tsx; cat routes/shell-load-fail\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; sed -n 1,200p inbox/InboxBell.test.tsx; grep -n \\\"^ *it(\\\\|^describe\\\\|^ describe\\\\|openInbox\\\\|inboxTestid.panel\\\\|fireEvent.clic\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; grep -n \\\"inbox\\\\|Inbox\\\\|friendsDrawerChunk\\\\|beforeEach\\\\|^import\\\\|^await\\\" together/ChallengeToast.test.tsx; grep -n -i \\\"inbo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; cat skeleton/Skeleton.tsx | head -60; grep -n '\\\"Loading\\u2026\\\"' -r i18n/ | head; grep -n \\\"Skeleton\\\\|^import.*react\\\\|Loading\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; printf '\\\\n## State\\\\nRun 2 (sonnet, build): building the plan above. Next: baseline build, edits, tests.\\\\n\\\\n## Log\\\\n- baseline build before\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; cat > /tmp/measure.mjs <<'EOF'\\nimport { readFileSync } from \\\"node:fs\\\";\\nimport { gzipSync } from \\\"node:zlib\\\";\\nimport { join } from \\\"node\u2026\n- said: Baseline on this branch is 372,917 B of script (gzipped) and 56,979 B of stylesheet. Now the edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; python3 - <<'EOF'\\nimport re\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n op\u2026\n- said: The bell now draws the panel from the new chunk. Next are the tests: chunk prefetch rules, bell intent, a failed download, and the first-load guards.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n op\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n op\u2026\n- said: 228 tests in those 16 files pass, including the new failed-download one. Now the after-build and the first-load guards.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; (pnpm --dir apps/web build:e2e > /tmp/build-after.log 2>&1) || tail -30 /tmp/build-after.log; node /tmp/measure.mjs apps/web/dist\", \"descriptio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; python3 - <<'EOF'\\np = \\\"apps/web/src/net/first-load.test.ts\\\"\\ns = open(p).read()\\nold = ''' * 368,048 bytes measured, down from 386,130; now \u2026\n- said: All 36 first-load tests pass, including the new checks on the built site. Next are typecheck, lint, the comment check and the harness's own web test selection.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; printf -- '- edits+tests done; build after: 366,307 B (from 372,917); first-load 36 pass, inbox/daily 228 pass. Now: typecheck, eslint, comment\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; (pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conv\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; grep -n \\\"RouteErrorBoundary\\\\|<MenuShell\\\\|<Screen\\\\b\\\\|<Shell\\\\|<Route\\\\b\\\\|TopBar\\\" main.tsx | head -30; sed -n 80,115p routes/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; grep -n \\\"export function\\\" routes/nav.tsx; grep -rln \\\"ScreenNav\\\\|TopNav\\\" --include=*.tsx shell main.tsx routes/landing.tsx gam\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; grep -n \\\"^export\\\\|^function\\\" routes/nav.tsx; grep -rnE \\\"import [A-Z][A-Za-z]* (,|from)|import [A-Z][A-Za-z]*, \\\\{\\\" --include=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059/apps/web/src; grep -rn \\\"<BackLink\\\" --include=*.tsx . | grep -v test | awk -F: '{print $1}' | sort | uniq -c; grep -rn \\\"BackLink\\\" --include=*\u2026\n- tool error: Exit code 2 1 ./assault/TowerPicker.tsx 1 ./assault/day/Briefing.tsx 1 ./assault/day/DayScreen.tsx 1 ./assault/day/ResultScreens.tsx 1 ./bots/ArenaPage.tsx 1 ./bots/BotsPage.tsx 1 ./bots/DevelopersPa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; git diff -- apps/web/src/inbox/InboxBell.tsx apps/web/src/together apps/web/src/daily apps/web/README.md; cargo jackioh spec check 2>&1 | tail \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9059; python3 - <<'EOF'\\ns = open(\\\".bot-notes.md\\\").read()\\na = s.index(\\\"\\\\n## State\\\")\\nb = s.index(\\\"\\\\n## Log\\\", a)\\ns = s[:a] + \\\"\\\\n## State\\\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Inbox panel loads when you reach for the bell, not in everyone's first page load\"} --> The Inbox panel now arrives as its own chunk, prefetched when the pointer, focus or a touch reaches the bell. The bell, its badge, its dot and its polling stay in\u2026"
       },
       "issue": 9059,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T10:32:21Z",
         "from_run": "51560254768",
         "gates": [
           {
@@ -37936,7 +37941,11 @@
         "source": "build",
         "until": "2026-12-24T11:00:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-24T10:30:54Z",
+      "run_id": "pending:6e17175b-1798108297",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17759561401,
@@ -37954,6 +37963,9 @@
         "provider": "claude-6",
         "run": "51560254768"
       },
+      "started_at": "2026-12-24T10:32:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37967,9 +37979,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T10:29:00Z",
+    "at": "2026-12-24T10:32:21Z",
     "url": "",
-    "what": "suggestions (ai) on claude-7"
+    "what": "review #9087 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T10:25:31Z",
