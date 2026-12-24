@@ -41656,6 +41656,13 @@
     "9186": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T21:54:53Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 2, the AI: it rewrites the ban table in crates/ai/src/shadow_ban.rs, which decides the cards the AI deals itself; torn between the two, so the harder"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
