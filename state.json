@@ -40530,6 +40530,24 @@
         "why": "no line of the rule holds: a client-only change of about 12 files, no engine, AI or cross-crate work, and the old stored deck place is ignored rather than converted, so nothing is migrated"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9148,
+          9129,
+          9128,
+          9121,
+          9120,
+          9072,
+          9046
+        ],
+        "building": [],
+        "ends": "2026-12-24T18:18:33Z",
+        "paths": [
+          "apps/web/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-24T16:18:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T16:08:50Z",
