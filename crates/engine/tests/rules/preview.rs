@@ -246,6 +246,11 @@ fn pv_b() -> CardDef {
     unit_def("b", 2813, json!({ "refs": ["core-t-sheep", "core-t-bread"] }))
 }
 
+/// R9023000: a unit whose hook answers its controller alone.
+fn pv_private() -> CardDef {
+    unit_def("private-unit", 2814, json!({}))
+}
+
 fn defs() -> Vec<CardDef> {
     vec![
         pv_unit(),
@@ -260,6 +265,7 @@ fn defs() -> Vec<CardDef> {
         empty_unit(),
         pv_a(),
         pv_b(),
+        pv_private(),
     ]
 }
 
@@ -293,6 +299,18 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts.insert(empty_unit().id, previews(Some(empty_hook()), Some(empty_hook())));
     scripts.insert(pv_a().id, previews(Some(hook_a()), Some(hook_a())));
     scripts.insert(pv_b().id, previews(Some(hook_b()), Some(hook_b())));
+    let private = Script {
+        preview: Some(hook_a()),
+        preview_private: true,
+        ..Script::default()
+    };
+    scripts.insert(
+        pv_private().id,
+        CardScripts {
+            base: private.clone(),
+            radiant: private,
+        },
+    );
     scripts
 }
 
@@ -991,5 +1009,81 @@ mod r280_r102_a_fusion_s_preview_is_its_ingredients_lists_in_ingredient_order {
         let none_def = state.transient_defs.get(&none.def_id);
         assert!(none_def.is_some());
         assert!(!has_key(none_def.expect("defined"), "refs"));
+    }
+
+    #[test]
+    fn r9023000_a_private_preview_answers_its_controller_alone() {
+        let mut state = game("r9023000-private");
+        put_at(&mut state, &pv_private().id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &pv_b().id, slot(P1, Row::Units, 2));
+        let ingredient = one(in_hand(&mut state, &pv_private().id, P1, 1));
+        let mut sink = sink_for(&mut state);
+        fuse(
+            &mut sink,
+            FuseArgs {
+                ingredients: vec![ingredient],
+                target: Some(target),
+                ..FuseArgs::default()
+            },
+        )
+        .expect("the fusion did not happen");
+
+        let own = view_for(&state, P1).you.units;
+        assert_eq!(shown_unit(&own[0]), Some(vec![value("A", 1)]));
+        assert_eq!(labels(shown_unit(&own[1])).map(|labels| labels.len()), Some(3));
+        let theirs = view_for(&state, P2).opponent.units;
+        assert_eq!(shown_unit(&theirs[0]), None);
+        assert_eq!(
+            shown_unit(&theirs[1]),
+            None,
+            "one private ingredient hides the fused card's whole list"
+        );
+    }
+}
+
+mod r9023000_the_values_a_record_shows {
+    use jackioh_engine::config::PREVIEW_NAMES_LIMIT;
+    use jackioh_engine::preview::{met_preview, number_preview, plays_preview};
+    use jackioh_engine::recursion_log::FaceUpPlay;
+
+    use super::*;
+
+    fn printed(value: PreviewValue) -> (i32, Option<String>) {
+        (value.value, value.display)
+    }
+
+    fn play(def_id: String, radiant: bool) -> FaceUpPlay {
+        FaceUpPlay {
+            def_id,
+            radiant,
+            type_: CardType::Unit,
+            chinese: None,
+            turn: 1,
+        }
+    }
+
+    #[test]
+    fn r9023000_plays_are_named_in_order_and_counted_past_the_limit() {
+        let state = game("r9023000-names");
+        let shown = |plays: &[FaceUpPlay]| printed(plays_preview(&state, "label", plays));
+        assert_eq!(shown(&[]), (0, Some("—".to_string())));
+        let (a, b) = (play(pv_a().id, false), play(pv_b().id, true));
+        assert_eq!(shown(&[a.clone(), b]), (2, Some("a, Radiant b".to_string())));
+        // "a, a, …, a": 3n - 2 characters.
+        let fits = PREVIEW_NAMES_LIMIT.div_ceil(3);
+        assert_eq!(
+            shown(&vec![a.clone(); fits]).1.map(|names| names.len()),
+            Some(3 * fits - 2)
+        );
+        assert_eq!(shown(&vec![a; fits + 1]), (fits as i32 + 1, None));
+    }
+
+    #[test]
+    fn r9023000_a_condition_shows_a_check_and_a_number_not_yet_known_the_dash() {
+        let dash = Some("—".to_string());
+        assert_eq!(printed(met_preview("label", true)), (1, Some("✓".to_string())));
+        assert_eq!(printed(met_preview("label", false)), (0, dash.clone()));
+        assert_eq!(printed(number_preview("label", Some(0))), (0, None));
+        assert_eq!(printed(number_preview("label", None)), (0, dash));
     }
 }

@@ -218,6 +218,14 @@ pub fn plays_last_turn(state: &GameState, player: PlayerId) -> Vec<FaceUpPlay> {
         .collect()
 }
 
+/// R9023000: face-up plays this player-turn, `plays_last_turn` of the next.
+pub fn plays_this_turn(state: &GameState, player: PlayerId) -> Vec<FaceUpPlay> {
+    played_this_game(state, player)
+        .into_iter()
+        .filter(|play| play.turn == state.turn)
+        .collect()
+}
+
 /// R4594009: distinct Units played, in first-play order.
 pub fn units_played_by(state: &GameState, player: PlayerId) -> Vec<String> {
     let mut seen: Vec<String> = Vec::new();

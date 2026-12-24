@@ -95,6 +95,8 @@
 //!  - Chrome pin (#8652, follow-up to #8639): each `e2e/cypress.config.ts` pin comment names every
 //!    `BROKEN_CHROME_MAJORS` major as `Chrome <major>`, and no other major, so the reasons move with
 //!    the list instead of going stale again (CLAUDE.md rule 15).
+//!  - Record previews (R9023000): every card script that reads a player's record of earlier plays, deaths
+//!    or turns declares a `preview`, or is in `RECORDS_WITH_NO_PREVIEW` with its reason.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -11303,5 +11305,162 @@ fn e2e_chrome_pin_comment_scan_finds_a_stale_wording_and_passes_a_true_one() {
     assert_eq!(
         chrome_pin_comment_problems("config.browsers = browsers;\n", &broken).len(),
         1
+    );
+}
+
+/// R9023000: what a card script names to read a record of earlier events, beside the reads
+/// `recursion_log.rs` offers: the engine's other reads, the effects that read one.
+const RECORD_READS: &[&str] = &[
+    "played_this_game_from_set",
+    "played_this_game_with_tag",
+    "played_ids_this_turn",
+    "face_up_play_before",
+    "last_face_up_played",
+    "last_spell_played",
+    "last_played_rank",
+    "mana_discounted_this_game",
+    "books_played",
+    "subdued_count",
+    "turns_started_of",
+    "add_play_copies",
+    "summon_played_copies",
+    "summon_from_deaths",
+    "cast_last_played",
+    "snapshot_side",
+    "RankMemory",
+    "remembers",
+];
+/// R7760030, R5865401: Mighty's terms that count a record, on the line that sets the `mighty` flag.
+const MIGHTY_RECORDS: [&str; 2] = ["\"books\":", "\"unlucky\":"];
+const RECURSION_LOG: &str = "crates/engine/src/recursion_log.rs";
+/// R9023000: how a script declares a preview: the field, or #212's wrapper that sets it.
+const PREVIEW_DECLARATIONS: [&str; 2] = ["preview:", "showing_the_last_rank"];
+/// R9023000, R2476000's **Leaves alone**: the scripts that read a record and show no preview, each with why.
+const RECORDS_WITH_NO_PREVIEW: &[(&str, &str)] = &[
+    ("classic_plus/c064_mulch_muncher.rs", "its cost shows the count"),
+    (
+        "stinkyscape_plus/c163_accelerationist.rs",
+        "its stats show the count",
+    ),
+    (
+        "stinkyscape_plus/c082_endless_expedition.rs",
+        "a rest-of-game badge shows it",
+    ),
+    ("vainglorious/c054_viola.rs", "the turns only time her Immune"),
+    (
+        "meditative/c011_double_header.rs",
+        "it asks only which play was this turn's first",
+    ),
+];
+
+/// The names of `recursion_log.rs`'s reads of one player's log.
+fn recursion_reads(source: &str) -> Vec<String> {
+    source
+        .lines()
+        .filter_map(|line| {
+            line.strip_prefix("pub fn ")?
+                .split_once("(state: &GameState, player: PlayerId")
+        })
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
+/// The first of `reads` a card script's code names while it declares no preview.
+fn unshown_record(source: &str, reads: &[String]) -> Option<String> {
+    let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
+    let names = |word: &str| code.iter().any(|line| names_word(line, word));
+    if PREVIEW_DECLARATIONS.iter().any(|declared| names(declared)) {
+        return None;
+    }
+    let counted = |term: &str| {
+        code.iter()
+            .any(|line| names_word(line, "\"mighty\":") && names_word(line, term))
+    };
+    let term = MIGHTY_RECORDS.iter().find(|term| counted(term));
+    reads
+        .iter()
+        .find(|read| names(read))
+        .cloned()
+        .or_else(|| term.map(|term| term.to_string()))
+}
+
+#[test]
+fn r9023000_every_script_that_reads_a_record_previews_it_or_says_why() {
+    let root = repo();
+    let log = fs::read_to_string(root.join(RECURSION_LOG)).expect("the recursion log");
+    let mut reads = recursion_reads(&log);
+    assert!(reads.contains(&"deaths_this_game".to_string()), "{reads:?}");
+    reads.extend(RECORD_READS.iter().map(|read| read.to_string()));
+    let scripts = root.join(CARD_SCRIPTS);
+    let mut files = Vec::new();
+    rust_sources(&scripts, &mut files);
+    assert!(files.len() > CARD_SCRIPT_FILES, "only {} files", files.len());
+    let found: BTreeMap<String, String> = files
+        .iter()
+        .filter_map(|file| {
+            let read = unshown_record(&fs::read_to_string(file).unwrap_or_default(), &reads)?;
+            let path = file.strip_prefix(&scripts).unwrap_or(file).display().to_string();
+            Some((path, read))
+        })
+        .collect();
+    let excepted: BTreeSet<&str> = RECORDS_WITH_NO_PREVIEW.iter().map(|(path, _)| *path).collect();
+    let missing: Vec<_> = found
+        .iter()
+        .filter(|(path, _)| !excepted.contains(path.as_str()))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "a card script reads a record its text turns on and shows it nowhere (R9023000): give it a `preview`, \
+         or list it in RECORDS_WITH_NO_PREVIEW with the reason: {missing:?}"
+    );
+    let stale: Vec<_> = excepted
+        .iter()
+        .filter(|path| !found.contains_key(**path))
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "RECORDS_WITH_NO_PREVIEW names a script that needs no exception: {stale:?}"
+    );
+}
+
+#[test]
+fn r9023000_the_scan_finds_a_reader_with_no_preview() {
+    let log = "pub fn kept(state: &GameState) -> bool {\npub fn deaths_this_game(state: &GameState, player: PlayerId) -> Vec<DeathRecord> {\n";
+    let mut reads = recursion_reads(log);
+    assert_eq!(reads, ["deaths_this_game"]);
+    reads.extend(RECORD_READS.iter().map(|read| read.to_string()));
+    for read in &reads {
+        let bare = format!(
+            "fn face() -> Script {{\n    let read = json!({{ {read} 1 }});\n    Script::default()\n}}\n"
+        );
+        assert_eq!(unshown_record(&bare, &reads).as_ref(), Some(read));
+        for declared in [
+            "Script { preview: Some(preview()) }",
+            "showing_the_last_rank(label, script)",
+        ] {
+            assert_eq!(
+                unshown_record(&format!("{bare}fn shown() {{ {declared} }}\n"), &reads),
+                None
+            );
+        }
+        let other = format!("{bare}fn boards() {{ Script {{ mode_preview: None }} }}\n");
+        assert_eq!(
+            unshown_record(&other, &reads).as_ref(),
+            Some(read),
+            "another hook is no preview"
+        );
+        let aside = format!("// {read}\n#[cfg(test)]\nmod tests {{\n    fn t() {{ {read} }}\n}}\n");
+        assert_eq!(
+            unshown_record(&aside, &reads),
+            None,
+            "a comment and a test read nothing"
+        );
+    }
+    let flag = "static_flags: json!({ \"mighty\": { \"tribute\": 1, \"books\": 3 } }),\n";
+    assert_eq!(unshown_record(flag, &reads).as_deref(), Some("\"books\":"));
+    assert_eq!(
+        unshown_record("remember(json!({ \"books\": 3 }))\n", &reads),
+        None,
+        "its own memory"
     );
 }

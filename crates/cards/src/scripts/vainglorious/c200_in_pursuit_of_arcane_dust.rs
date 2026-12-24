@@ -5,6 +5,7 @@
 //! opponent's leftmost hand card (R7783006). Since #8566 (R8566014): capped a turn, Unit tokens
 //! too (R8566013), and the reward runs the taken card's line. `script_before_balance_vg_ii` keeps
 //! the card before (R767000).
+//! R9023000: this turn's Disenchants of its cap show on the field.
 
 use jackioh_engine::effects::{
     AddToHandArgs, RememberArgs, TuneArgs, add_to_hand, cast_random, discard_random, remember, set_radiant,
@@ -162,6 +163,19 @@ fn leftmost_aura(capped: bool) -> AuraHook {
     })
 }
 
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        let dusted = dusted_this_turn(ctx.state, ctx.self_);
+        vec![PreviewValue {
+            display: Some(format!("{dusted}/{MAX_DUSTS_A_TURN}")),
+            ..count_preview("up to 5 times a turn", i32::try_from(dusted).unwrap_or(i32::MAX))
+        }]
+    })
+}
+
 /// `balance_vg_ii`: #8566's face (R8566013, R8566014).
 fn face(radiant: bool, balance_vg_ii: bool) -> Script {
     Script {
@@ -169,6 +183,7 @@ fn face(radiant: bool, balance_vg_ii: bool) -> Script {
             disenchants_unit_tokens: Some(true),
             ..StaticFlags::default()
         }),
+        preview: balance_vg_ii.then(preview),
         aura: Some(leftmost_aura(balance_vg_ii)),
         stages: stages(if radiant { RADIANT_DISENCHANTS } else { DISENCHANTS }),
         triggers: vec![dust(radiant, balance_vg_ii), reward()],
@@ -448,6 +463,27 @@ mod tests {
         #[test]
         fn r7783006_eight_disenchants_give_the_activate() {
             rewarded(true, RADIANT_DISENCHANTS);
+        }
+    }
+
+    #[test]
+    fn r9023000_on_the_field_it_counts_this_turns_disenchants_of_its_cap() {
+        let shown = |n: i32| format!("up to 5 times a turn {{{n}/5}}");
+        for radiant in [false, true] {
+            let mut s = dusting(radiant, json!(vec![FIELD_SPELL; 6]), 2);
+            assert_eq!(braced(&s, P1, ID), shown(0));
+            for done in 1..=MAX_DUSTS_A_TURN {
+                assert!(!disenchantable(&s).is_empty(), "the cap has uses left");
+                dust_leftmost(&mut s);
+                for viewer in [P1, P2] {
+                    assert_eq!(braced(&s, viewer, ID), shown(done));
+                }
+            }
+            assert!(disenchantable(&s).is_empty(), "the cap is spent");
+            next_turn(&mut s);
+            assert_eq!(braced(&s, P1, ID), shown(0), "an earlier turn's reads as none");
+            let held = scenario(json!({ "p1": { "hand": [card_spec(ID, radiant)] }, "p2": idle() }));
+            assert_eq!(braced_in_hand(&held, P1, ID), "");
         }
     }
 }

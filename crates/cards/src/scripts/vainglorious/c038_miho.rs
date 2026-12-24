@@ -5,6 +5,7 @@
 //! Shield; Shingetsu marks 4 random cards of the opponent's hand, stolen at her controller's next turn start;
 //! Tsukuyomi Allures an enemy Unit and those beside it; Unguarded brings each delayed effect a turn closer,
 //! last when Mighty, so they come due.
+//! R9023000: her Unlucky outcomes so far show in hand.
 
 use jackioh_engine::prelude::*;
 
@@ -108,8 +109,19 @@ fn face(unlucky: i32) -> Script {
         conditional_keywords: Some(keywords_by_option(vec![(REIZAN, vec![Keyword::Charge, Keyword::DivineShield])])),
         cry: Some(hook(cry)),
         resume: IndexMap::from([(STEAL_STEP, hook(steal_step))]),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let unlucky = ctx.self_.heroic.as_ref().and_then(|memory| memory.unlucky).unwrap_or(0);
+        vec![count_preview("while this is in your hand", unlucky)]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -385,5 +397,22 @@ mod tests {
         let keywords = s.stats(miho(&s)).keywords;
         assert!(keywords.contains(&Keyword::Charge));
         assert!(s.state().delayed.is_empty());
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_her_unlucky_outcomes() {
+        let shown = |n: i32| format!("while this is in your hand {{{n}}}");
+        for (radiant, needed) in [(false, UNLUCKY), (true, RADIANT_UNLUCKY)] {
+            let mut s = board(radiant, json!([]), json!(filler(1)));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(0));
+            for times in [needed - 1, needed] {
+                unlucky_in_hand(&mut s, times);
+                assert_eq!(braced_in_hand(&s, P1, ID), shown(times));
+                assert_eq!(mighty_open(s.state(), &miho(&s)), times == needed);
+            }
+            unlucky_in_hand(&mut s, 0);
+            s.play(ID, json!({ "modes": [REIZAN] }));
+            assert_eq!(braced(&s, P1, ID), "", "on the field the count is spent");
+        }
     }
 }

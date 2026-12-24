@@ -365,9 +365,14 @@ pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &Card
     true
 }
 
+/// R7771005: the rank of the last card `player` played while ranks stood, `None` before one.
+pub fn last_played_rank(state: &GameState, player: PlayerId) -> Option<i32> {
+    state.players[player].last_played_rank
+}
+
 /// R7771005: whether a memory makes this play Radiant (§10.5 steps 1 and 3).
 pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
-    let Some(last) = state.players[player].last_played_rank else {
+    let Some(last) = last_played_rank(state, player) else {
         return false;
     };
     let sources = rank_sources(state);

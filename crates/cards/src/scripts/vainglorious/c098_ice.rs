@@ -3,6 +3,7 @@
 //! win": the opening is recorded on its opener's side (R7769024) and the server grants a ranked winner its cards
 //! (R7769025, R7769026).
 //! Its tests also prove R7769021.
+//! R9023000: in hand, the set of the pack it would open, or the dash once spent.
 
 use jackioh_engine::effects::{OpenCardPackArgs, open_card_pack};
 use jackioh_engine::prelude::*;
@@ -15,12 +16,29 @@ fn pack_set(state: &GameState, player: PlayerId) -> SetName {
         .unwrap_or(SetName::Core)
 }
 
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let spent = once_per_game_spent(ctx.state, ctx.controller, &ctx.self_.def_id);
+        let set = (!spent).then(|| pack_set(ctx.state, ctx.controller).as_str().to_string());
+        vec![PreviewValue {
+            label: "the set of the last card you played".to_string(),
+            value: i32::from(!spent),
+            display: Some(set.unwrap_or_else(|| NOTHING_REMEMBERED.to_string())),
+            ids: None,
+        }]
+    })
+}
+
 fn face(radiant: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             reads_play_before: Some(true),
             ..StaticFlags::default()
         }),
+        preview: Some(preview()),
         cry: Some(hook(move |ctx| {
             let set = pack_set(ctx.state, ctx.controller);
             let pity_bump = radiant.then(|| param(&*ctx, "pity"));
@@ -190,5 +208,31 @@ mod tests {
     fn r7769023_the_base_face_opens_with_no_bump_whatever_its_tuning() {
         // The base face passes no bump, so some pack lacks a Mythic.
         assert!((0..8).any(|n| !pack_with_pity(false, 29, n).contains(&PrintedRarity::Mythic)));
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_names_the_set_of_the_pack_it_then_opens() {
+        for radiant in [false, true] {
+            let mut s = seated(radiant, json!([CLASSIC_UNIT]));
+            s.play(CLASSIC_UNIT, json!({ "zone": 1 }));
+            assert_eq!(braced_in_hand(&s, P1, ID), "the set of the last card you played {Classic}");
+            let ice = an_ice(&s);
+            s.play(ice.as_str(), json!({}));
+            let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
+            assert_eq!(packs[0].set, SetName::Classic);
+        }
+    }
+
+    #[test]
+    fn r9023000_with_no_play_it_names_core_and_once_spent_nothing() {
+        for radiant in [false, true] {
+            let mut s = seated(radiant, json!([]));
+            assert_eq!(braced_in_hand(&s, P1, ID), "the set of the last card you played {Core}");
+            let ice = an_ice(&s);
+            s.play(ice.as_str(), json!({}));
+            let second = new_instance(s.state_mut(), ID, P1, Zone::Hand { player: P1 });
+            s.state_mut().players[P1].hand.push(second.clone());
+            assert_eq!(braced(&s, P1, &second), "the set of the last card you played {—}");
+        }
     }
 }

@@ -3,22 +3,36 @@
 //! (R4589002: plays with this id minus this one, off the `played_this_game` log, R4589000), each at
 //! a random enemy still standing, hero included, drawn again per hit; then a fresh copy of the face
 //! cast is shuffled into the deck (R4577002).
+//! R9023000: in hand, the earlier Recursive Calls: every logged one, its own play not yet among them.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-107";
 
+fn calls_played(state: &GameState, player: PlayerId) -> usize {
+    played_this_game(state, player)
+        .iter()
+        .filter(|record| record.def_id == ID)
+        .count()
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let calls = calls_played(ctx.state, ctx.controller);
+        vec![count_preview("for each Recursive Call you've played this game", count_of(calls))]
+    })
+}
+
 fn recursive_call() -> Script {
     Script {
         cry: Some(hook(|ctx| {
             let view: &EffectContext = ctx;
-            let earlier = played_this_game(&*view.state, view.controller)
-                .iter()
-                .filter(|record| record.def_id == ID)
-                .count()
-                .saturating_sub(1);
+            let earlier = calls_played(view.state, view.controller).saturating_sub(1);
             let per_hit = param(view, "damage");
-            let hits = 1 + i32::try_from(earlier).unwrap_or(i32::MAX);
+            let hits = 1 + count_of(earlier);
             let mut effects = vec![damage_split(json_as(json!({
                 "amount": per_hit.saturating_mul(hits),
                 "perHit": per_hit,
@@ -36,6 +50,7 @@ fn recursive_call() -> Script {
             effects.push(shuffle_into(json_as(copy)));
             effects
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -96,6 +111,25 @@ mod tests {
             // One hit of 2, then two hits of 2.
             s.expect_health(P2, HERO_HEALTH - 6);
             assert_eq!(shuffled(&s), 2, "each cast shuffles a copy back");
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_earlier_calls_its_hits_then_add() {
+        for radiant in [false, true] {
+            let hand = vec![card_spec(ID, radiant); 3];
+            let mut s = scenario(json!({
+                "p1": { "hand": hand, "library": vec![FILLER; 3], "mana": 10 },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let per_hit = if radiant { 2 } else { 1 };
+            for earlier in 0..3 {
+                let label = "for each Recursive Call you've played this game";
+                assert_eq!(braced_in_hand(&s, P1, ID), format!("{label} {{{earlier}}}"));
+                let before = s.state().players.p2.hero.health;
+                s.play(ID, json!({}));
+                assert_eq!(before - s.state().players.p2.hero.health, per_hit * (1 + earlier), "radiant {radiant}");
+            }
         }
     }
 }

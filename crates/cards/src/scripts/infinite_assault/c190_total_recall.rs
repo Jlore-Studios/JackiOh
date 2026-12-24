@@ -1,9 +1,23 @@
 //! SPEC §8.13 IA #190 Total Recall (R4577000, R4592000, R4592002).
+//! R9023000: in hand, the plays it would copy, in order.
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-190";
+
+const LAST: i32 = 5;
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let last = usize::try_from(LAST).unwrap_or(0);
+        let plays = last_plays(ctx.state, opponent_of(ctx.controller), last);
+        vec![plays_preview(ctx.state, "the last five cards your opponent played", &plays)]
+    })
+}
 
 fn total_recall(radiant: bool) -> Script {
     Script {
@@ -15,12 +29,13 @@ fn total_recall(radiant: bool) -> Script {
             };
             vec![add_play_copies(AddPlayCopiesArgs {
                 of: PlayerSpec::Enemy,
-                last: Some(5),
+                last: Some(LAST),
                 last_turn: None,
                 copies: None,
                 cost_mod,
             })]
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -78,6 +93,30 @@ mod tests {
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 12, "health": 16 }));
             let copy = s.hand(P1).into_iter().find(|c| c.def_id == SPELL).unwrap();
             assert_eq!(copy.cost_mod, -1);
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_names_in_order_the_plays_it_then_copies() {
+        const PLAYS: [&str; 3] = [NETHER, MENACE, HINDER];
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(3) },
+                "p2": { "hand": [NETHER, MENACE, HINDER, FILLER], "library": filler(3), "mana": 20 },
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), "the last five cards your opponent played {—}");
+            for play in PLAYS {
+                s.play(play, json!({}));
+            }
+            s.end_turn();
+            s.state_mut().players[P1].mana.current = 10;
+            let taken = &PLAYS[PLAYS.len() - 3..];
+            let names: Vec<String> = taken.iter().map(|id| card_def(id).name.clone()).collect();
+            assert_eq!(braced_in_hand(&s, P1, ID), format!("the last five cards your opponent played {{{}}}", names.join(", ")));
+            s.play(ID, json!({}));
+            let hand = def_ids(&s.hand(P1));
+            assert_eq!(&hand[hand.len() - taken.len()..], taken, "radiant {radiant}");
         }
     }
 }

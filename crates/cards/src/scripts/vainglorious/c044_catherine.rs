@@ -5,6 +5,7 @@
 //! count of Freezes and Vanillas of enemy cards this game (R5865451, R7759003); Merciless Pursuit: Rush,
 //! Windfury, First Strike; Stormguard: Immune to Spells, and an attacker's hit on her is dealt back to it
 //! (R5865452); Blast Tremor Vanillas every enemy Unit, then deals 2 to each enemy, the hero too (R7759001).
+//! R9023000: the count Captain of the Guard reads, in hand and on the field while she has it.
 
 use std::sync::Arc;
 
@@ -120,8 +121,19 @@ fn face(tribute: i32) -> Script {
                 _ => vec![],
             })
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone == ConditionZone::Field && !has_option(ctx.self_, CAPTAIN) {
+            return vec![];
+        }
+        let subdued = subdued_count(ctx.state, ctx.controller);
+        vec![count_preview("you've Frozen or Vanilla'd an enemy", subdued)]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -300,5 +312,29 @@ mod tests {
         let enemy = s.unit_at(P2, 1);
         assert!(s.card(&enemy).vanilla);
         assert_eq!(s.stats(catherine(&s)).health, 24);
+    }
+
+    #[test]
+    fn r9023000_it_counts_what_captain_of_the_guards_armor_then_reads() {
+        const ZERO: &str = "stinkyscape-002";
+        let shown = |n: i32| format!("you've Frozen or Vanilla'd an enemy {{{n}}}");
+        for radiant in [false, true] {
+            for option in [CAPTAIN, PURSUIT] {
+                let mut s = scenario(json!({
+                    "p1": { "hand": [{ "def": ID, "radiant": radiant }, ZERO, FILLER], "mana": 10, "library": filler(6) },
+                    "p2": { "field": [VANILLA], "library": filler(6) },
+                }));
+                assert_eq!(braced_in_hand(&s, P1, ID), shown(0));
+                let theirs = s.unit_at(P2, 1);
+                s.play(ZERO, json!({ "targets": pick::instance(&theirs) }));
+                assert_eq!(braced_in_hand(&s, P1, ID), shown(1));
+                s.play(ID, json!({ "modes": [option], "zone": 2 }));
+                let captain = option == CAPTAIN;
+                assert_eq!(armor(&s, &catherine(&s)), i32::from(captain));
+                for viewer in [P1, P2] {
+                    assert_eq!(braced(&s, viewer, ID), if captain { shown(1) } else { String::new() });
+                }
+            }
+        }
     }
 }

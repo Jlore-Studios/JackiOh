@@ -5,6 +5,7 @@
 //! opponent made (casts count, R70; countered plays and Cloaked sets never, R451), summoned twice
 //! on Radiant (R4594009). With nothing played the cursor stands.
 //! R448: a countered play and a Cloaked set are out of the Units it summons.
+//! R9023000: how many Units its start picks among.
 
 use jackioh_engine::prelude::*;
 
@@ -14,6 +15,18 @@ const STEALS: i32 = 3;
 
 const COPIES: i32 = 1;
 const RADIANT_COPIES: i32 = 2;
+
+fn preview(copies: i32) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let pool = played_unit_pool(ctx.state, opponent_of(ctx.controller));
+        let label = if copies == COPIES {
+            "a copy of a random Unit your opponent played this game"
+        } else {
+            "two copies of a random Unit your opponent played this game"
+        };
+        vec![count_preview(label, count_of(pool.len()))]
+    })
+}
 
 fn harvester(copies: i32) -> Script {
     Script {
@@ -27,6 +40,7 @@ fn harvester(copies: i32) -> Script {
         start_of_turn: Some(hook(move |_| {
             vec![summon_played_copies(json_as(json!({ "copies": copies })))]
         })),
+        preview: Some(preview(copies)),
         ..Script::default()
     }
 }
@@ -113,6 +127,28 @@ mod tests {
             s.play(PLAYED, json!({ "zone": 1 }));
             s.end_turn();
             assert_eq!(copies(&s).len(), 2, "the one pick twice");
+        }
+    }
+
+    #[test]
+    fn r9023000_it_counts_the_units_its_start_then_picks_among() {
+        for (radiant, copied) in [(false, "a copy"), (true, "two copies")] {
+            let shown = |n: i32| format!("{copied} of a random Unit your opponent played this game {{{n}}}");
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "field": [{ "def": ID, "radiant": radiant, "lane": 5 }], "hand": [card_spec(ID, radiant), STOCKPILE], "library": crate::filler(4) },
+                "p2": { "hand": [PLAYED, PLAYED, STOCKPILE], "library": crate::filler(4), "mana": 10 },
+            }));
+            let standing = s.unit_at(P1, 5);
+            assert_eq!(braced(&s, P1, &standing), shown(0));
+            s.play(PLAYED, json!({}));
+            s.play(PLAYED, json!({}));
+            for viewer in [P1, P2] {
+                assert_eq!(braced(&s, viewer, &standing), shown(1), "each Unit once");
+            }
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(1));
+            s.end_turn();
+            assert_eq!(copies(&s).len(), if radiant { 2 } else { 1 });
         }
     }
 }

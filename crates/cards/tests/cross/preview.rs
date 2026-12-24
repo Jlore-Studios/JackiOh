@@ -53,7 +53,7 @@ const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 65] = [
+const REMEMBERED: [&str; 101] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -125,6 +125,43 @@ const REMEMBERED: [&str; 65] = [
     "core-065",
     "stinkyscapeplusplus-040",
     "vainglorious-198",
+    // R9023000: the cards that read the plays, deaths and turns the game records.
+    "infiniteassault-004",
+    "infiniteassault-099",
+    "infiniteassault-105",
+    "infiniteassault-107",
+    "infiniteassault-110",
+    "infiniteassault-113",
+    "infiniteassault-116",
+    "infiniteassault-119",
+    "infiniteassault-120",
+    "infiniteassault-172",
+    "infiniteassault-173",
+    "infiniteassault-183",
+    "infiniteassault-190",
+    "infiniteassault-195",
+    "infiniteassault-196",
+    "infiniteassault-224",
+    "infiniteassault-229",
+    "infiniteassault-230",
+    "felinorsvshumans-139",
+    "felinorsvshumans-141",
+    "felinorsvshumans-146",
+    "felinorsvshumans-164",
+    "felinorsvshumans-179",
+    "felinorsvshumans-180",
+    "felinorsvshumans-188",
+    "felinorsvshumans-191",
+    "vainglorious-038",
+    "vainglorious-044",
+    "vainglorious-081-4",
+    "vainglorious-081-5",
+    "vainglorious-098",
+    "vainglorious-106",
+    "vainglorious-200",
+    "vainglorious-212",
+    "vainglorious-213",
+    "stinkyscapeplus-084",
 ];
 /// R2476000: of `REMEMBERED`, the card whose base face alone previews and the one whose Radiant alone does.
 const BASE_FACE_ONLY: &str = "classicplus-034";

@@ -64,6 +64,23 @@ pub(crate) fn standing(s: &Scenario, player: PlayerId, def: &str) -> Vec<(i32, i
         .collect()
 }
 
+/// R9023000: each preview `viewer` reads on `card`, as the face prints it: "label {value}"; "" for none.
+pub(crate) fn braced(s: &Scenario, viewer: PlayerId, card: impl Into<CardRef>) -> String {
+    let id = s.card(card).id.clone();
+    let values = preview_seen(s, viewer, &id).into_iter();
+    let printed = values.map(|(label, value, display)| match display {
+        Some(display) => format!("{label} {{{display}}}"),
+        None => format!("{label} {{{value}}}"),
+    });
+    printed.collect::<Vec<_>>().join("; ")
+}
+
+/// `player`'s first `def` in hand, as they read it (`braced`).
+pub(crate) fn braced_in_hand(s: &Scenario, player: PlayerId, def: &str) -> String {
+    let held = s.hand(player).into_iter().find(|card| card.def_id == def);
+    braced(s, player, held.expect("the card is in hand"))
+}
+
 /// A seat holding Stockpile over four more: it can always play and never decks.
 pub(crate) fn idle() -> Value {
     json!({ "hand": [FILLER], "library": filler(4) })

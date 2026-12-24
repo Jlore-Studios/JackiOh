@@ -3,6 +3,7 @@
 //! (R4589002), is shuffled in with `shuffleInto`'s `costMod` of `discount`, a fresh copy on the
 //! face played (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is
 //! R65's floor: never below (0).
+//! R9023000: in hand, how many it would shuffle in: every logged play, its own not yet among them.
 
 use jackioh_engine::prelude::*;
 
@@ -39,8 +40,19 @@ fn eternal_return(draws: i32, every_own: bool) -> Script {
             effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", draws) }))));
             effects
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let played = played_this_game(ctx.state, ctx.controller);
+        vec![count_preview("every card you've played this game", count_of(played.len()))]
+    })
 }
 
 fn faces(every_own: bool) -> CardScripts {
@@ -169,5 +181,31 @@ mod tests {
         s.play(SPELL, json!({}));
         s.play(ID, json!({}));
         assert_eq!(s.hand(P1).len(), 4);
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_plays_it_then_shuffles_in_an_earlier_one_among_them() {
+        let shown = |n: usize| format!("every card you've played this game {{{n}}}");
+        let cheaper = |s: &Scenario| {
+            s.pile(P1, "library").into_iter().chain(s.hand(P1)).filter(|card| card.cost_mod != 0).count()
+        };
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [SPELL, card_spec(ID, radiant), card_spec(ID, radiant)],
+                    "library": vec![FILLER; 12],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(0));
+            s.play(SPELL, json!({}));
+            for played in [1, 2] {
+                assert_eq!(braced_in_hand(&s, P1, ID), shown(played));
+                let before = cheaper(&s);
+                s.play(ID, json!({}));
+                assert_eq!(cheaper(&s) - before, played, "radiant {radiant}");
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #110 Infinite Loop (R4577000, R7239000).
 //! One match-rng pick (R60) over `deaths_this_turn` (R4589000, R4589001), a fresh copy on the face
 //! it died with (R4577002, R8817000), two from the one pick on Radiant; no deaths, nothing (R129); no Cry (R1).
+//! R9023000: how many deaths its end picks among: none off its controller's turn, since that end reads its own turn's.
 
 use jackioh_engine::prelude::*;
 
@@ -20,8 +21,16 @@ fn infinite_loop(copies: i32) -> Script {
                 .map(|_| summon(picked.summon_args()))
                 .collect()
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let deaths = if ctx.your_turn { deaths_this_turn(ctx.state, ctx.controller) } else { vec![] };
+        vec![count_preview("a random friendly Unit that died this turn", count_of(deaths.len()))]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -138,5 +147,46 @@ mod tests {
             let copies = if radiant { 2 } else { 1 };
             assert_eq!(standing(&s, P1, BREAD), vec![(6, 6); copies], "radiant {radiant}");
         }
+    }
+
+    fn shown(n: i32) -> String {
+        format!("a random friendly Unit that died this turn {{{n}}}")
+    }
+
+    #[test]
+    fn r9023000_it_counts_the_deaths_its_end_then_picks_among() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB, card_spec(ID, radiant), FILLER],
+                    "field": [FODDER],
+                    "library": [FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": idle(),
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(0));
+            let fodder = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(1));
+            s.play(ID, json!({}));
+            for viewer in [P1, P2] {
+                assert_eq!(braced(&s, viewer, ID), shown(1));
+            }
+            s.end_turn();
+            assert_eq!(copies(&s), if radiant { 2 } else { 1 });
+        }
+    }
+
+    #[test]
+    fn r9023000_off_its_turn_it_counts_none() {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": { "backrow": [card_spec(ID, false)], "field": [FODDER], "hand": [FILLER], "library": crate::filler(3) },
+            "p2": { "hand": [HIT_JOB, STOCKPILE], "library": crate::filler(3), "mana": 10 },
+        }));
+        let fodder = s.unit_at(P1, 1);
+        s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
+        assert_eq!(braced(&s, P1, ID), shown(0), "its next end reads its own turn");
     }
 }

@@ -641,14 +641,19 @@ fn clear_slot(side: &mut SideSnapshot, slot: &ZoneSlot) {
     }
 }
 
+/// R3550007, R9023000: how many cards the note holds, `None` before its Cry took one.
+pub fn noted_count(card: &CardInstance) -> Option<usize> {
+    noted_side(card).map(|(_, noted)| side_snapshot_instances(&noted).len())
+}
+
 /// R4589006 (IA #119 Snapshot Lich): fewer cards on its side now, itself aside, than its note holds.
 pub fn side_shrank(state: &GameState, card: &CardInstance) -> bool {
-    let Some((_, noted)) = noted_side(card) else {
+    let Some(noted) = noted_count(card) else {
         return false;
     };
     let mut now = side_snapshot_of(state, card.controller);
     side_without(&mut now, &card.id);
-    side_snapshot_instances(&now).len() < side_snapshot_instances(&noted).len()
+    side_snapshot_instances(&now).len() < noted
 }
 
 /// R4589006 (IA #119 Snapshot Lich): R3550007's restore, the running card left standing and its note kept. No

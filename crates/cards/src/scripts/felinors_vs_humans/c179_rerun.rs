@@ -4,6 +4,7 @@
 //! The last `COUNT` Spells in the controller's `played_this_game` log (R4589000) other than this card
 //! (R4589002), oldest first, each cast new on the face it was played with (`cast_new`, R57) with every choice
 //! random (R452). A random cast inside a cast is capped by `RANDOM_CAST_CHAIN_CAP`.
+//! R9023000: in hand, the Spells it would cast, in order.
 
 use jackioh_engine::prelude::*;
 
@@ -14,19 +15,30 @@ const COUNT: i32 = 3;
 /// Radiant face's count.
 const RADIANT_COUNT: i32 = 4;
 
+fn last_spells(state: &GameState, player: PlayerId, count: i32) -> Vec<FaceUpPlay> {
+    let mut spells: Vec<_> = played_this_game(state, player)
+        .into_iter()
+        .filter(|record| record.type_ == CardType::Spell && record.def_id != ID)
+        .collect();
+    let count = usize::try_from(count).unwrap_or(0);
+    spells.drain(..spells.len().saturating_sub(count));
+    spells
+}
+
+fn preview(count: i32) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let spells = last_spells(ctx.state, ctx.controller, param_or(&ctx, "spells", count));
+        vec![plays_preview(ctx.state, "you played this game", &spells)]
+    })
+}
+
 fn rerun(count: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let view: &EffectContext = ctx;
-            let mut spells: Vec<_> = played_this_game(&*view.state, view.controller)
-                .into_iter()
-                .filter(|record| record.type_ == CardType::Spell && record.def_id != ID)
-                .collect();
-            let count = usize::try_from(param_or(view, "spells", count)).unwrap_or(0);
-            if spells.len() > count {
-                spells.drain(..spells.len() - count);
-            }
-            spells
+            last_spells(ctx.state, ctx.controller, param_or(&*ctx, "spells", count))
                 .into_iter()
                 .map(|record| {
                     cast_new(CastNewArgs {
@@ -43,6 +55,7 @@ fn rerun(count: i32) -> Script {
                 })
                 .collect()
         })),
+        preview: Some(preview(count)),
         ..Script::default()
     }
 }
@@ -58,7 +71,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::recursion_log::played_this_game;
+    use jackioh_engine::recursion_log::{FaceUpPlay, RecursionLog, played_this_game};
     use crate::testing::*;
 
     const FILLER: &str = "stand-in (0) Spell";
@@ -142,5 +155,34 @@ mod tests {
         }
         s.play(ID, json!({}));
         assert_eq!(bolts(&s), 8);
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_names_in_order_the_spells_it_then_casts() {
+        const SPELLS: [&str; 4] = [NETHER, HINDER, TRUE_STRIKE, FLOOD];
+        for (radiant, count) in [(false, 3), (true, 4)] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(6) },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), "you played this game {—}");
+            let turn = s.state().turn;
+            let played = SPELLS.map(|def_id| FaceUpPlay {
+                def_id: def_id.to_string(),
+                radiant: false,
+                type_: CardType::Spell,
+                chinese: None,
+                turn,
+            });
+            s.state_mut().players[P1].recursion = Some(RecursionLog { played: played.to_vec(), deaths: vec![] });
+            s.state_mut().players[P1].mana.current = 10;
+            let last = &SPELLS[SPELLS.len() - count..];
+            let names: Vec<String> = last.iter().map(|id| card_def(id).name.clone()).collect();
+            assert_eq!(braced_in_hand(&s, P1, ID), format!("you played this game {{{}}}", names.join(", ")));
+            s.play(ID, json!({}));
+            let log: Vec<String> =
+                played_this_game(s.state(), P1).into_iter().skip(SPELLS.len() + 1).map(|play| play.def_id).collect();
+            assert_eq!(log, last, "radiant {radiant}");
+        }
     }
 }

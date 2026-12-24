@@ -9256,6 +9256,8 @@ stinkyscapeplus-084: # Bogos Binted
     name: 博格斯·宾特
     base: "战吼：为你所有其他永久物拍摄一张快照。\n亡语：将你的场面重置为那个状态。"
     radiant: "战吼：为你所有其他永久物拍摄一张快照。\n亡语：将你的场面重置为那个状态，但它们变为光辉。"
+    previews:
+      that state: "那个状态"
 stinkyscapeplus-085: # Body Snatch
   flavour: Your body, but grayer and a lot more fashionable.
   voice:
@@ -12232,6 +12234,8 @@ felinorsvshumans-139: # Plagiarized: Callback
     name: 抄袭：回调
     base: "亡语：将你打出的上一张法术的一张复制置入你的手牌。\n加码(+1)：复生。"
     radiant: "亡语：将你打出的上一张法术的两张复制置入你的手牌。\n加码(+1)：复生。"
+    previews:
+      the last Spell you played: "你打出的上一张法术"
 felinorsvshumans-140: # Plagiarized: Cluster Drone
   flavour: One drone, many pieces, every piece with somewhere to be.
   voice:
@@ -12252,6 +12256,8 @@ felinorsvshumans-141: # Plagiarized: Copycat Drone
     name: 抄袭：模仿无人机
     base: 战吼：将此单位变形成为你的对手打出的上一个单位的复制。
     radiant: 战吼：将此单位变形成为你的对手打出的上一个单位的光辉复制。
+    previews:
+      the last Unit your opponent played: "你的对手打出的上一个单位"
 felinorsvshumans-142: # Plagiarized: Core Dump
   flavour: "Dumped to memory. Motto: what dies in prod stays in the log."
   voice:
@@ -12296,6 +12302,8 @@ felinorsvshumans-146: # Plagiarized: Emergent Behavior
     name: 抄袭：涌现行为
     base: 你每开始过一个回合，便使一个友方单位获得+{buff}/+{buff}。
     radiant: 你每开始过一个回合，便使一个友方单位获得+{buff}/+{buff}。
+    previews:
+      "for each turn you've started this game": "你每开始过一个回合"
 felinorsvshumans-147: # Plagiarized: Ground Truth
   flavour: Labels are public now. No peeking needed. It is all peeking.
   voice:
@@ -12460,6 +12468,8 @@ felinorsvshumans-164: # Plagiarized: Shadow Library
     name: 抄袭：影子图书馆
     base: 回合开始时：将你的对手在上个回合打出的一张随机牌的一个复制置入你的手牌。
     radiant: 回合开始时：将你的对手在上个回合打出的一张随机牌的{copies}个复制置入你的手牌。
+    previews:
+      a random card your opponent played last turn: "你的对手在上个回合打出的一张随机牌"
 felinorsvshumans-165: # Plagiarized: Synthetic Data
   flavour: Real data cost too much, so it made some up. The charts look great.
   voice:
@@ -12598,6 +12608,8 @@ felinorsvshumans-179: # Plagiarized: Rerun
     name: 抄袭：重演
     base: 施放你本局对战中打出的最后{spells}张法术，目标随机。
     radiant: 施放你本局对战中打出的最后{spells}张法术，目标随机。
+    previews:
+      you played this game: "张法术"
 felinorsvshumans-180: # Plagiarized: Rollback Point
   flavour: Yesterday called. It wants its board back, with interest.
   voice:
@@ -12606,6 +12618,8 @@ felinorsvshumans-180: # Plagiarized: Rollback Point
     name: 抄袭：回滚点
     base: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。
     radiant: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。每个都拥有突袭。
+    previews:
+      that died this game: "在本局对战中死亡的"
 felinorsvshumans-181: # Plagiarized: Social Engineer
   flavour: Hello, fellow gamer. I am definitely giving you a better unit.
   voice:
@@ -12676,6 +12690,8 @@ felinorsvshumans-188: # Plagiarized: Eternal Return
     name: 抄袭：永恒轮回
     base: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
     radiant: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
+    previews:
+      "every card you've played this game": "在本局对战中你打出过的每张牌"
 felinorsvshumans-189: # Plagiarized: Emergent Mind
   flavour: It bills by the card you played last turn. Itemized.
   voice:
@@ -12706,6 +12722,8 @@ felinorsvshumans-191: # Plagiarized: Everything You've Ever Played
     name: 抄袭：你玩过的一切
     base: 用你的对手在本局对战中打出的不同随机单位的{stats}/{stats}复制填满你的单位区。
     radiant: 用你的对手在本局对战中打出的不同随机单位的光辉{stats}/{stats}复制填满你的单位区。
+    previews:
+      different random Units your opponent played this game: "你的对手在本局对战中打出的不同随机单位"
 felinorsvshumans-192: # Plagiarized: Loopback, Who Returns
   flavour: It dies on schedule. It returns ahead of schedule. Every time.
   voice:
@@ -13660,6 +13678,8 @@ vainglorious-038: # Miho
     name: "美穗"
     base: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
     radiant: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
+    previews:
+      while this is in your hand: "次后"
 vainglorious-039: # Coldlight Joracle
   flavour: It knows the future and shares it with everyone.
   voice:
@@ -13714,6 +13734,8 @@ vainglorious-044: # Catherine
     name: "凯瑟琳"
     base: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成{damage}点伤害。"
     radiant: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成{damage}点伤害。"
+    previews:
+      "you've Frozen or Vanilla'd an enemy": "你每冻结或白板一个敌人一次"
 vainglorious-045: # Twilight Drake
   flavour: It grows fat on a full hand.
   voice:
@@ -14196,6 +14218,8 @@ vainglorious-081-4: # Mimicked The Hollow
     name: "仿造空洞"
     base: "不可摧毁，不可变\n战吼：你的英雄对伤害免疫，直到你的下个回合开始。使你的英雄获得{armor}点护甲。\n激活：打出你上一张打出的法术或单位的复制。其法力值消耗减少({discount})点。"
     radiant: "不可摧毁，不可变\n战吼：你的英雄对伤害免疫，直到你的下个回合开始。使你的英雄获得{armor}点护甲。\n激活：免费打出你上一张打出的法术或单位的复制。"
+    previews:
+      the last Spell or Unit you played: "你上一张打出的法术或单位"
 vainglorious-081-5: # Mimicked Bloodreaver
   flavour: It remembers every friend that fell and calls them back.
   voice:
@@ -14204,6 +14228,9 @@ vainglorious-081-5: # Mimicked Bloodreaver
     name: "仿造血掠者"
     base: "不可摧毁，不可变\n战吼：用本局对战中死亡的随机友方单位填满你的单位区。使你的英雄获得{armor}点护甲。\n激活：造成{damage}点伤害。吸血。"
     radiant: "不可摧毁，不可变\n战吼：用本局对战中死亡的最强友方单位填满你的单位区，并使它们获得+{buff}/+{buff}。使你的英雄获得{armor}点护甲。\n激活：造成{damage}点伤害。吸血。"
+    previews:
+      random friendly Units that died this game: "本局对战中死亡的随机友方单位"
+      the strongest friendly Units that died this game: "本局对战中死亡的最强友方单位"
 vainglorious-082: # DC Glitch
   flavour: Unplug the router at exactly the right moment.
   voice:
@@ -14400,6 +14427,8 @@ vainglorious-098: # ICE
     name: "ICE"
     base: "每局对战一次。\n打开一包你上一张打出的牌所属系列的卡包。召唤其中的内容。如果你赢得本局对战，你可以保留它们。"
     radiant: "每局对战一次。\n打开一包你上一张打出的牌所属系列的卡包，先将其保底计数增加{pity}。召唤其中的内容。如果你赢得本局对战，你可以保留它们。"
+    previews:
+      the set of the last card you played: "你上一张打出的牌所属系列"
 vainglorious-099: # Glory
   flavour: Earned the slow way, spent the fast way.
   voice:
@@ -14474,6 +14503,9 @@ vainglorious-106: # Lyra
     name: "莱拉"
     base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
     radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在{sigilTurns}个回合内，在每个回合结束时，对一条纵列中的敌人造成{damage}点伤害，并为你在那里的单位恢复{heal}点生命值。\n光明壁垒：在{bulwarkTurns}个回合内，此单位周围8个区域中的单位被白板化。"
+    previews:
+      cast 3 Books this game: "施放3张书牌"
+      cast a Book this game: "施放一张书牌"
 vainglorious-107: # Professor's Pet
   flavour: First seat, raised hand, apple polished to a mirror shine.
   voice:
@@ -15397,6 +15429,8 @@ vainglorious-200: # In Pursuit of Arcane Dust
     name: "追寻奥术之尘"
     base: "光环：你手牌中最左边的牌(衍生物也可以)每回合至多可以被分解5次，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉；其他类型则随机触发以上效果中的另一项。\n任务：分解12张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌，并产生其效果。”"
     radiant: "光环：你手牌中最左边的牌(衍生物也可以)每回合至多可以被分解5次，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个光辉突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张光辉幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉并将其强化{buffs}次；其他类型则随机触发以上效果中的另一项。\n任务：分解8张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌，并产生其效果。”"
+    previews:
+      up to 5 times a turn: "每回合至多可以被分解5次"
 vainglorious-201: # Learning to Spell
   flavour: It reads the battlefield the way others read books.
   voice:
@@ -15497,6 +15531,8 @@ vainglorious-212: # Boosting Session
     name: "代练时段"
     base: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n光环：当你打出一张段位低于你上一张打出的牌的牌时，使其变为光辉。"
     radiant: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n光环：当你打出一张段位不高于你上一张打出的牌的牌时，使其变为光辉。"
+    previews:
+      the last card you played: "你上一张打出的牌"
 vainglorious-213: # Ranked Lobby
   flavour: Every tier, every grudge, every excuse, all in one lobby.
   voice:
@@ -15505,6 +15541,8 @@ vainglorious-213: # Ranked Lobby
     name: "排位大厅"
     base: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n光环：拥有代练时段、失衡五排、单位精通和基于技术的匹配的效果。"
     radiant: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n光环：拥有代练时段、失衡五排、单位精通和基于技术的匹配的效果。"
+    previews:
+      Boosting Session: "代练时段"
 vainglorious-214: # Capacitor Plate
   flavour: Stores every heal and gives it back with a spark.
   voice:
@@ -15664,6 +15702,8 @@ infiniteassault-004: # Wave Spawner
     name: 波次生成器
     base: 回合结束时：如果你在本回合中打出过生成牌，召唤一个无人机。
     radiant: 回合结束时：如果你在本回合中打出过生成牌，召唤两个无人机。
+    previews:
+      played a Created card this turn: "在本回合中打出过生成牌"
 infiniteassault-004-1: # Drone
   flavour: Mass-produced, individually unremarkable, collectively a problem.
   voice:
@@ -16787,6 +16827,8 @@ infiniteassault-099: # Recall
     name: 召回
     base: 将一张在本局对战中死亡的随机友方单位的复制置入你的手牌。
     radiant: 将{copies}张在本局对战中死亡的随机友方单位的复制置入你的手牌。
+    previews:
+      a random friendly Unit that died this game: "在本局对战中死亡的随机友方单位"
 infiniteassault-100: # Iterator
   flavour: "Version 100.0.1. Changelog: slightly taller than 100.0.0."
   voice:
@@ -16851,6 +16893,8 @@ infiniteassault-105: # Callback
     name: 回调
     base: 亡语：将你打出的上一张法术的一张复制置入你的手牌。
     radiant: 亡语：将你打出的上一张法术的两张复制置入你的手牌。
+    previews:
+      the last Spell you played: "你打出的上一张法术"
 infiniteassault-106: # Checkpoint Daemon
   flavour: Checkpoint saved. Your health is backed up. Do not turn off.
   voice:
@@ -16874,6 +16918,8 @@ infiniteassault-107: # Recursive Call
     name: 递归调用
     base: 对一个随机敌人造成{damage}点伤害，在本局对战中你每打出过一张递归调用便多造成一次。将这张牌的一个复制洗入你的牌库。
     radiant: 对一个随机敌人造成{damage}点伤害，在本局对战中你每打出过一张递归调用便多造成一次。将这张牌的一个复制洗入你的牌库。
+    previews:
+      "for each Recursive Call you've played this game": "你每打出过一张递归调用"
 infiniteassault-108: # Second Draft
   flavour: Draft one is in the bin. Draft two is also in the bin.
   voice:
@@ -16904,6 +16950,8 @@ infiniteassault-110: # Infinite Loop
     name: 无限循环
     base: 回合结束时：召唤一个在本回合中死亡的随机友方单位的复制。
     radiant: 回合结束时：召唤{copies}个在本回合中死亡的随机友方单位的复制。
+    previews:
+      a random friendly Unit that died this turn: "在本回合中死亡的随机友方单位"
 infiniteassault-111: # Redundant Copy
   flavour: One copy is never enough. This trap keeps the receipt for the second.
   voice:
@@ -16936,6 +16984,8 @@ infiniteassault-113: # Rerun
     name: 重演
     base: 施放你本局对战中打出的最后{spells}张法术，目标随机。
     radiant: 施放你本局对战中打出的最后{spells}张法术，目标随机。
+    previews:
+      you played this game: "张法术"
 infiniteassault-114: # Ouroboros Engine
   flavour: It eats its own tail and files the meal as a feature.
   voice:
@@ -16971,6 +17021,8 @@ infiniteassault-116: # Groundhog Day
     name: 土拨鼠之日
     base: 召唤自你的上个回合以来死亡的友方单位的复制。
     radiant: 召唤自你的上个回合以来死亡的友方单位的复制。它们拥有突袭。
+    previews:
+      the friendly Units that died since your last turn: "自你的上个回合以来死亡的友方单位"
 infiniteassault-117: # Core Dump
   flavour: "Dumped to memory. Motto: what dies in prod stays in the log."
   voice:
@@ -17010,6 +17062,8 @@ infiniteassault-119: # Snapshot Lich
     name: 快照巫妖
     base: "战吼：为你的永久物拍摄一张快照。\n回合开始时：如果你的永久物比快照中少，将你的场面重置为那个状态。"
     radiant: "战吼：为你的永久物拍摄一张快照。\n回合开始时：如果你的永久物比快照中少，将你的场面重置为那个状态，并抽一张牌。"
+    previews:
+      the snapshot: "快照中"
 infiniteassault-120: # Eternal Return
   flavour: Every play, back in the pile, cheaper. The ledger always balances.
   voice:
@@ -17023,6 +17077,8 @@ infiniteassault-120: # Eternal Return
     name: 永恒轮回
     base: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
     radiant: 将在本局对战中你打出过的每张牌洗入你的牌库。它们的法力值消耗减少({discount})点。抽{draw}张牌。
+    previews:
+      "every card you've played this game": "在本局对战中你打出过的每张牌"
 infiniteassault-121: # Packet Sniffer
   flavour: Sniffed 4 billion packets. This one smelled like your hand.
   voice:
@@ -17602,6 +17658,8 @@ infiniteassault-172: # Training Data
     name: 训练数据
     base: 将你的对手打出的最后{last}张牌的复制置入你的手牌。
     radiant: 将你的对手打出的最后{last}张牌的复制置入你的手牌。
+    previews:
+      your opponent played: "张牌"
 infiniteassault-173: # Copycat Drone
   flavour: It watched your last play once. That was enough. Sorry.
   voice:
@@ -17612,6 +17670,8 @@ infiniteassault-173: # Copycat Drone
     name: 模仿无人机
     base: 战吼：将此单位变形成为你的对手打出的上一个单位的复制。
     radiant: 战吼：将此单位变形成为你的对手打出的上一个单位的光辉复制。
+    previews:
+      the last Unit your opponent played: "你的对手打出的上一个单位"
 infiniteassault-174: # Scrape the Graveyard
   flavour: Backup restored from a drive you never backed up to.
   voice:
@@ -17716,6 +17776,8 @@ infiniteassault-183: # Shadow Library
     name: 影子图书馆
     base: 回合开始时：将你的对手在上个回合打出的一张随机牌的一个复制置入你的手牌。
     radiant: 回合开始时：将你的对手在上个回合打出的一张随机牌的{copies}个复制置入你的手牌。
+    previews:
+      a random card your opponent played last turn: "你的对手在上个回合打出的一张随机牌"
 infiniteassault-184: # Pattern Recognition
   flavour: Top three results. One saved, one shredded, one ignored.
   voice:
@@ -17798,6 +17860,8 @@ infiniteassault-190: # Total Recall
     name: 完全回忆
     base: 战吼：将你的对手打出的最后五张牌的复制置入你的手牌。
     radiant: 战吼：将你的对手打出的最后五张牌的复制置入你的手牌。它们的法力值消耗减少({discount})点。
+    previews:
+      the last five cards your opponent played: "你的对手打出的最后五张牌"
 infiniteassault-191: # Ground Truth
   flavour: Labels are public now. No peeking needed. It is all peeking.
   voice:
@@ -17858,6 +17922,8 @@ infiniteassault-195: # Power Law
     name: 幂律
     base: 战吼：在本局对战中，你每打出过一张无限突击牌，便获得+{buff}/+{buff}。
     radiant: 战吼：在本局对战中，你每打出过一张无限突击牌，便获得+{buff}/+{buff}。
+    previews:
+      "for each Infinite Assault card you've played this game": "你每打出过一张无限突击牌"
 infiniteassault-196: # Emergent Behavior
   flavour: Nobody taught it that move. The turn count did.
   voice:
@@ -17868,6 +17934,8 @@ infiniteassault-196: # Emergent Behavior
     name: 涌现行为
     base: 你每开始过一个回合，便使一个友方单位获得+{buff}/+{buff}。
     radiant: 你每开始过一个回合，便使一个友方单位获得+{buff}/+{buff}。
+    previews:
+      "for each turn you've started this game": "你每开始过一个回合"
 infiniteassault-197: # Long Context
   flavour: Window size twelve. It read your whole hand and asked for more.
   voice:
@@ -18217,6 +18285,8 @@ infiniteassault-224: # Rollback Point
     name: 回滚点
     base: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。
     radiant: 召唤在本局对战中死亡的、法力值消耗最高的{units}个友方单位的复制。每个都拥有突袭。
+    previews:
+      that died this game: "在本局对战中死亡的"
 infiniteassault-225: # Root Kit, the Exploiter
   flavour: It knocked once. The door now reports to it.
   voice:
@@ -18285,6 +18355,9 @@ infiniteassault-229: # The Harvester
     name: 收割者
     base: "战吼：从你的对手牌库中夺取三张随机牌。\n回合开始时：召唤你的对手在本局对战中打出的一个随机单位的复制。"
     radiant: "战吼：从你的对手牌库中夺取三张随机牌。\n回合开始时：召唤你的对手在本局对战中打出的随机单位的两个复制。"
+    previews:
+      a copy of a random Unit your opponent played this game: "你的对手在本局对战中打出的一个随机单位"
+      two copies of a random Unit your opponent played this game: "你的对手在本局对战中打出的随机单位"
 infiniteassault-230: # Everything You've Ever Played
   flavour: Your greatest hits, performed back at you, slightly faster.
   voice:
@@ -18297,6 +18370,8 @@ infiniteassault-230: # Everything You've Ever Played
     name: 你玩过的一切
     base: 用你的对手在本局对战中打出的随机单位的复制填满你的单位区。
     radiant: 用你的对手在本局对战中打出的随机单位的光辉复制填满你的单位区。
+    previews:
+      random Units your opponent played this game: "你的对手在本局对战中打出的随机单位"
 infiniteassault-231: # The Black Box
   flavour: Nobody knows what is inside. The trash comes out sorted.
   voice:

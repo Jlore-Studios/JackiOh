@@ -1033,7 +1033,8 @@ pub struct ConditionContext<'a> {
 pub type ConditionHook = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> bool + Send + Sync>;
 
 /// R280, §10.9: a card's formula's labeled numbers now, each `label` a substring of its text (§10.10): a PURE
-/// READ on the resolution's function of only what its controller may read (§9.1), alike for every viewer.
+/// READ on the resolution's function of only what its controller may read (§9.1), alike for every viewer
+/// it answers (`Script::preview_private`: its controller alone, R9023000).
 pub type PreviewHook = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> Vec<PreviewValue> + Send + Sync>;
 
 /// R2321000, §10.8: one count a field card keeps toward what it will do to a Unit: `value` of `goal`.
@@ -1291,6 +1292,8 @@ pub struct Script {
     pub condition_met: Option<ConditionHook>,
     /// R280: the card's formula's numbers now, which `view_for` shows as `preview` (§10.8).
     pub preview: Option<PreviewHook>,
+    /// R9023000: its `preview` may tell what a face-down card hides, so `view_for` answers its controller alone.
+    pub preview_private: bool,
     /// R7203050: the board each set of choices declared with the play would leave, which `view_for` shows on
     /// the viewer's own hand card as `modePreview` (§10.8).
     pub mode_preview: Option<ModePreviewHook>,

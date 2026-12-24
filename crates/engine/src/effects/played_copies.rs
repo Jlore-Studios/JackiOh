@@ -34,7 +34,8 @@ pub struct SummonPlayedCopiesArgs {
     pub stats: Option<AttackHealth>,
 }
 
-fn played_unit_pool(state: &crate::state::GameState, opponent: PlayerId) -> Vec<CardDef> {
+/// R4594009: the distinct Units `opponent` played that a copy can be made of.
+pub fn played_unit_pool(state: &crate::state::GameState, opponent: PlayerId) -> Vec<CardDef> {
     crate::recursion_log::units_played_by(state, opponent)
         .iter()
         .filter_map(|def_id| find_def(Some(state), def_id))
@@ -133,6 +134,17 @@ fn strength_of(state: &crate::state::GameState, death: &crate::recursion_log::De
     (stats.attack + stats.health, cost)
 }
 
+/// R5865310: `player`'s deaths this game that can come back as Units.
+pub fn dead_unit_pool(
+    state: &crate::state::GameState,
+    player: PlayerId,
+) -> Vec<crate::recursion_log::DeathRecord> {
+    crate::recursion_log::deaths_this_game(state, player)
+        .into_iter()
+        .filter(|death| find_def(Some(state), &death.def_id).is_some_and(|def| def.type_ == CardType::Unit))
+        .collect()
+}
+
 /// R5865310 (VG #81.5 Mimicked Bloodreaver): "Fill your board (front spaces only) with random friendly Units
 /// that died this game": one death of the controller's (the recursion log's, R4589000) per open unit zone, left
 /// to right, each death used once, on the face it died with; `strongest` takes them strongest first. Tokens
@@ -140,13 +152,7 @@ fn strength_of(state: &crate::state::GameState, death: &crate::recursion_log::De
 pub fn summon_from_deaths(args: SummonFromDeathsArgs) -> Effect {
     Effect::new("summonFromDeaths", move |ctx| {
         let player = ctx.controller;
-        let mut pool: Vec<crate::recursion_log::DeathRecord> =
-            crate::recursion_log::deaths_this_game(ctx.state, player)
-                .into_iter()
-                .filter(|death| {
-                    find_def(Some(ctx.state), &death.def_id).is_some_and(|def| def.type_ == CardType::Unit)
-                })
-                .collect();
+        let mut pool = dead_unit_pool(ctx.state, player);
         if args.strongest == Some(true) {
             // A stable sort: among equals, the earlier death first.
             let state: &crate::state::GameState = ctx.state;
