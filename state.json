@@ -67847,6 +67847,10 @@
       "9179": {
         "at": "2026-12-24T21:05:11Z",
         "why": "Confirmed: the shop sells any relic's next level below 3 (crates/run/src/lib.rs:1484, 2022), but keep_count caps at 5 (lib.rs:1690), so Temp Greedy's level 3 takes 10 Tickets for nothing. R9069000 set the pattern: refuse in run_reduce, not step. Keep it to one helper that reads the effect."
+      },
+      "9180": {
+        "at": "2026-12-24T21:05:14Z",
+        "why": "Confirmed: c081:34, c024:16, c158:23 and c046:34 roll the plain rng, though R7783000 says every card its holder controls rolls with its luck. R8341001 covers only Toxins. The plan should also cover, or rule out, Wardrum Blob's harmful-act roll (vainglorious/c190:120), which the list missed."
       }
     },
     "auto_approved": [
