@@ -38912,6 +38912,18 @@
         "why": "no line of the rule holds: one web area (apps/web/src/puzzles) plus a short ruling, about seven files, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9109,
+          9106
+        ],
+        "building": [],
+        "ends": "2026-12-24T14:58:52Z",
+        "paths": [
+          "spec/17-puzzles.md"
+        ],
+        "since": "2026-12-24T12:58:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T12:49:21Z",
