@@ -76,7 +76,11 @@ fn preview() -> PreviewHook {
             return vec![];
         }
         let stance = ctx.self_.memory.get(STANCE).and_then(Value::as_str).unwrap_or(IMMUNE);
-        vec![PreviewValue { label: stance.to_string(), value: 1, display: Some("✓".to_string()), ids: None }]
+        let label = match stance {
+            ARMOR => format!("Armor {}", param_or(&ctx, "armor", STANCE_ARMOR)),
+            other => other.to_string(),
+        };
+        vec![PreviewValue { label, value: 1, display: Some("✓".to_string()), ids: None }]
     })
 }
 

@@ -446,7 +446,7 @@ core-040: # Echoes of the Forgotten
     radiant: 回合开始时：对敌方英雄造成等同于你放逐区中牌数{multiple}倍的伤害。然后放逐你牌库底的牌。
     previews:
       the cards in your exile: 你放逐区中牌数
-      twice the cards in your exile: 你放逐区中牌数两倍
+      "{multiple|time|times} the cards in your exile": "你放逐区中牌数{multiple}倍"
 core-041: # Sheepish
   flavour: Baa. That is the whole plan, and it works.
   voice:
@@ -13210,7 +13210,7 @@ stinkyscapeplusplus-040: # Mencion Stronghold
     radiant: "光环：你的单位拥有此牌的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。在你打出此牌时选择其姿态。\n回合开始时：选择另一种姿态。"
     previews:
       "Immune to Spells": "法术免疫"
-      "Armor 10": "护甲10"
+      "Armor {armor}": "护甲{armor}"
       "Indestructible": "不可摧毁"
       "Evasive": "闪避"
 stinkyscapeplusplus-041: # Coercive Compute Build Out

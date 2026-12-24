@@ -3520,7 +3520,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
     (
         crate::scripts::classic_plus::c041_kys_constant::ID,
-        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s",
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
         kys_constant_before_8854,
     ),
 ];

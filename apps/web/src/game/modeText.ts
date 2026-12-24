@@ -202,7 +202,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // S #26 ZolarKeth (#2657, #3041): `universities` is v0.5.9f's Activate's other option, kept for its replays.
   "stinkyscape-026": {
     university: { label: "University", detail: "Summon a University." },
-    piece: { label: "Starship Piece", detail: "This gains “End of turn: Summon a random Starship Piece.”" },
+    piece: { label: "Starship Piece", detail: "This gains “End of turn: Summon {pieces|random Starship Piece|random Starship Pieces}.”" },
     universities: { label: "Universities", detail: "Activate your Universities." },
   },
   // S #112 Job Application, Stage 3.
@@ -274,7 +274,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // S++ #40 Mencion Stronghold (radiant): the stance your Units take as it is played and at the start of each turn.
   "stinkyscapeplusplus-040": {
     "Immune to Spells": { label: "Immune to Spells", detail: "Your Units have Immune to Spells." },
-    "Armor 10": { label: "Armor 10", detail: "Your Units have Armor 10." },
+    "Armor 10": { label: "Armor {armor}", detail: "Your Units have Armor {armor}." },
     Indestructible: { label: "Indestructible", detail: "Your Units have Indestructible." },
     Evasive: { label: "Evasive", detail: "Your Units have Evasive." },
   },
@@ -534,7 +534,7 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   // S #26 ZolarKeth, radiant (#2657): the University and the Starship Piece are Radiant.
   "stinkyscape-026": {
     university: { label: "Radiant University", detail: "Summon a Radiant University." },
-    piece: { label: "Radiant Starship Piece", detail: "This gains “End of turn: Summon a random Radiant Starship Piece.”" },
+    piece: { label: "Radiant Starship Piece", detail: "This gains “End of turn: Summon {pieces|random Radiant Starship Piece|random Radiant Starship Pieces}.”" },
   },
   // S+ #132 Great Paperclip Theory II, radiant: every card it adds is Radiant.
   "stinkyscapeplus-132": {

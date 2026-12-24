@@ -201,10 +201,13 @@ mod b3_4_params_the_numbers_a_card_declares {
             json!({ "key": "multiplier", "base": 1, "radiant": 3, "better": "up", "step": 1, "min": 1, "tunedOn": "radiant" })
         );
         assert!(!card_def("core-018").base.text.contains("{multiplier}"));
-        // A base-only number: Cloaked Toe Cracker's discount.
+        // A base-only number and a Radiant-only one: Cloaked Toe Cracker's discount and set cost (R8854001).
         assert_eq!(
             serde_json::to_value(&card_def("classic-006").params).expect("params serialize"),
-            json!([{ "key": "discount", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" }])
+            json!([
+                { "key": "discount", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" },
+                { "key": "setCost", "base": 0, "radiant": 0, "better": "down", "step": 1, "min": 0, "tunedOn": "radiant" }
+            ])
         );
         assert!(!card_def("classic-006").radiant.text.contains("{discount}"));
         assert!(matches_object(
@@ -367,9 +370,10 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 }
                 let printed = param.radiant;
                 let mut s = super::super::scenario(json!({
-                    "p1": { "hand": [{ "def": card.id, "radiant": true }, { "def": card.id }] }
+                    // The plain copy first: S+ #69.1 turns the card to its right Radiant, off the left end.
+                    "p1": { "hand": [{ "def": card.id }, { "def": card.id, "radiant": true }] }
                 }));
-                let [shining, plain] = [0, 1].map(|at| s.hand(PlayerId::P1)[at].id.clone());
+                let [plain, shining] = [0, 1].map(|at| s.hand(PlayerId::P1)[at].id.clone());
                 for direction in [TuneDirection::Upgrade, TuneDirection::Degrade] {
                     let reached = steppable_params(s.state(), s.card(shining.as_str()), direction);
                     assert!(
@@ -412,8 +416,9 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         });
         let (meditative, shipped): (Vec<String>, Vec<String>) =
             base_only.into_iter().partition(|entry| entry.starts_with("meditative-"));
-        // #2657's Bear Honeypot `tokens`, #3140's C+ #16 `tails`, C #6's `discount`, and C #42's `fewestTokens` (R8341001).
-        assert_eq!(shipped.len(), 20, "{shipped:#?}");
+        // #2657's Bear Honeypot `tokens`, #3140's C+ #16 `tails`, C #6's `discount`, C #42's `fewestTokens` (R8341001), and
+        // #67's `cost` and IA #36, #86, #94 and #189's `brittleGain` (R8854001).
+        assert_eq!(shipped.len(), 25, "{shipped:#?}");
         assert_eq!(
             meditative,
             vec![
@@ -445,9 +450,10 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 }
                 radiant_only.push(format!("{} {}", card.id, param.key));
                 let mut s = super::super::scenario(json!({
-                    "p1": { "hand": [{ "def": card.id, "radiant": true }, { "def": card.id }] }
+                    // The plain copy first: S+ #69.1 turns the card to its right Radiant, off the left end.
+                    "p1": { "hand": [{ "def": card.id }, { "def": card.id, "radiant": true }] }
                 }));
-                let [shining, plain] = [0, 1].map(|at| s.hand(PlayerId::P1)[at].id.clone());
+                let [plain, shining] = [0, 1].map(|at| s.hand(PlayerId::P1)[at].id.clone());
                 for direction in [TuneDirection::Upgrade, TuneDirection::Degrade] {
                     let reached = steppable_params(s.state(), s.card(plain.as_str()), direction);
                     assert!(
@@ -658,13 +664,8 @@ mod r386_the_numbers_an_ability_label_prints {
             }
         }
 
-        // Numbers fixed on purpose: a "(2)" one ability prints as typed beside another's declared 2
-        // (FvH #80 Radiant), Jay Sharp-Shooter's "Pay (1)" and Viola's "last 3 Notes".
-        for (id, fixed) in [
-            ("felinorsvshumans-080", "(2)"),
-            ("felinorsvshumans-053", "Pay (1)"),
-            ("vainglorious-054", "last 3 Notes"),
-        ] {
+        // A number fixed on purpose: Viola's "last 3 Notes".
+        for (id, fixed) in [("vainglorious-054", "last 3 Notes")] {
             let card = card_def(id);
             let mut seen = false;
             for face in FACES {

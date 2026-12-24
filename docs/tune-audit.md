@@ -183,8 +183,8 @@ multiple is another card.
 ### What the card is built on
 
 Lanes, zones, sides of a die, ingredients of a fusion, the choices a prompt offers, the steps it asks one
-after another and the low end of a range. The rest of the text is written around the number, and moving
-it would break the card.
+after another the low end of a range and the Durability one use spends. The rest of the text is written
+around the number, and moving it would break the card.
 
 | id | card | numbers |
 |---|---|---|
@@ -231,6 +231,7 @@ it would break the card.
 | vainglorious-071 | Mr. Wide | 3 |
 | vainglorious-097-2 | build-a-companion | two |
 | vainglorious-106 | Lyra | 8 |
+| vainglorious-152 | Lorelai | 2 |
 | vainglorious-168 | Roll Queue Enabled | 1, 5 |
 | vainglorious-170 | Gachaholics Anonymous | 1 |
 | vainglorious-180 | Minion Miner | four |

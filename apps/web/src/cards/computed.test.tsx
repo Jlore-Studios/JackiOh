@@ -60,7 +60,7 @@ function view(): PlayerView {
           defId: "core-040",
           radiant: true,
           type: "Field Spell",
-          preview: [{ label: "twice the cards in your exile", value: 6 }],
+          preview: [{ label: "2 times the cards in your exile", value: 6 }],
         }),
         null,
         null,
@@ -105,7 +105,7 @@ describe("R280 what a formula comes to now", () => {
     expect(fauci.querySelector(".card-text")?.textContent).toContain("+1 mana per Plague Counter {2}");
     act(() => closeInspect());
     const echoes = hover(screen.getByTestId(testid.card("b40")));
-    expect(echoes.querySelector(".card-text")?.textContent).toContain("equal to twice the cards in your exile {6}");
+    expect(echoes.querySelector(".card-text")?.textContent).toContain("equal to 2 times the cards in your exile {6}");
   });
 
   it("R280 R102 a fused card's values follow their own lines: the nth entry with a label after its nth occurrence", () => {
