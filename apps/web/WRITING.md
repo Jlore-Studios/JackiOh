@@ -131,7 +131,7 @@ Top bar navigation displays "Back" with `ArrowIcon`. When naming a destination e
 |---|---|
 | Top bar default | Back |
 | Friends | Back to Friends |
-| Lobby | Back to the lobby |
+| Play | Back to Play |
 | Lessons | Back to lessons |
 | Sign-in screen | Back to sign in |
 | Decks / Workshop | Back to decks |

@@ -395,7 +395,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                   data-testid={seriesTestid.backToPlay}
                   onClick={followInApp(paths.play)}
                 >
-                  {t("Back to the lobby")}
+                  {t("Back to Play")}
                 </a>
               </section>
             )}

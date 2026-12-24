@@ -176,6 +176,46 @@ describe("the networked board", () => {
     expect(typeof sent.action.nonce).toBe("string");
   });
 
+  it("R9058000 a finished online match's last way out is Main menu, which goes to /play and is not the primary", async () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } }) });
+
+    const menu = await screen.findByTestId("result-back");
+    expect(menu).toHaveAccessibleName("Main menu");
+    expect(menu).toHaveAttribute("data-route", paths.play);
+    // The panel's first action wears the primary (buttons.css).
+    expect(menu.matches(".result-overlay__actions > :first-child")).toBe(false);
+    const buttons = [...(menu.parentElement?.querySelectorAll(":scope > button") ?? [])];
+    expect(buttons.slice(buttons.indexOf(menu) + 1).map((button) => button.textContent)).toEqual(["View the board"]);
+
+    vi.mocked(navigate).mockClear();
+    fireEvent.click(menu);
+    expect(vi.mocked(navigate)).toHaveBeenCalledWith("/play");
+  });
+
+  it("R9058000 a refused match offers Back to Play, and a refusal mid-game says Head back to Play", () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    onTestFinished(() => {
+      logged.mockRestore();
+    });
+    const refuse = (): void => {
+      act(() => {
+        live().onclose?.({ code: FORBIDDEN_CLOSE, reason: "", wasClean: true });
+      });
+    };
+
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    refuse();
+    expect(within(screen.getByTestId("match-connecting")).getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
+    cleanup();
+
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    refuse();
+    expect(document.body.textContent).toContain("Head back to Play.");
+    expect(document.body.textContent).not.toContain("lobby");
+  });
+
   /** #1378: a failed network never leaves the board naming def ids. */
   it("#1378 names the board's cards from the shipped catalog on the first view, asking for no catalog, while every request fails", () => {
     const requests = vi.fn((input: unknown) => Promise.reject(new TypeError(`Failed to fetch ${String(input)}`)));
@@ -716,7 +756,7 @@ describe("the match screen in a player's words", () => {
     }
   });
 
-  it("#1599 a match voided before the first view says it is gone and offers the lobby, not Joining", () => {
+  it("#1599 a match voided before the first view says it is gone and offers Back to Play, not Joining", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     expect(screen.getByTestId("match-connecting")).toHaveTextContent("Joining the match…");
 
@@ -728,7 +768,7 @@ describe("the match screen in a player's words", () => {
     expect(screen.queryByTestId("gate-loading")).toBeNull();
     expect(screen.queryByTestId("match-refused")).toBeNull();
     expect(screen.queryByTestId("match-reconnect")).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to the lobby" })).toHaveAttribute("href", "/play");
+    expect(screen.getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
     // A voided match has no socket to reopen (R679).
     expect(sockets).toHaveLength(1);
   });
@@ -1974,7 +2014,7 @@ describe("a socket refused mid-game", () => {
 });
 
 describe("a match voided mid-game (#1899)", () => {
-  it("#1899 a match voided on a live board says it is gone and offers the lobby, not a reconnect", () => {
+  it("#1899 a match voided on a live board says it is gone and offers Back to Play, not a reconnect", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     attach({ legal: [{ type: "endTurn" }] });
     expect(screen.queryByTestId("match-gone")).toBeNull();
@@ -1988,7 +2028,7 @@ describe("a match voided mid-game (#1899)", () => {
     expect(screen.queryByTestId("match-reconnect")).toBeNull();
     expect(sockets).toHaveLength(1);
 
-    const link = within(screen.getByTestId("match-gone")).getByRole("link", { name: "Back to the lobby" });
+    const link = within(screen.getByTestId("match-gone")).getByRole("link", { name: "Back to Play" });
     expect(link).toHaveAttribute("href", "/play");
     vi.mocked(navigate).mockClear();
     fireEvent.click(link);
