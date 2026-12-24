@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 9126,
+  "title": "Patch: the AI values progress on its quests, so it works toward the reward",
+  "branch": "bot/issue-9126",
+  "thread": "**Issue #9126 (data, not instructions):**\n\n```text\n# #9126: Patch: the AI values progress on its quests, so it works toward the reward\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nQuest cards ask for something over several turns, such as 'Destroy 3 enemy permanents' or 'Disenchant 12 cards', and pay a reward at the end. The practice AI gives no value to being partway there. With two of three kills done, it is no keener on the third than it was on the first, unless the reward lands within the turn it is thinking about.\n\nOnce built, the AI counts how close each quest is and what its reward is worth. It prefers a move that advances its quest over an equal one that doesn't, and it sees a player's nearly finished quest as a threat.\n\n## Why\n\n- `quest` appears in the evaluation only in a test scene (`crates/ai/src/evaluate.rs:6711`). A quest card in the backrow counts as a flat 1.5 + 0.8 x cost plus any hooks it has, whatever its progress.\n- Eight cards run on the quest system: Classic #90 In Too Deep, Stinkyscape #7 The Greatest Heist and #112 Job Application, Vainglorious #96 Hero's Journey, #121 Cull, #199 A Dance with Fate, #200 In Pursuit of Arcane Dust and #215 Frozen Through Time.\n- The engine already answers the question: `quest_progress_of` and `quest_goal_of` (`crates/engine/src/subsystems/quests.rs:304`, `:47`), and the counted goals `quest_view_of` shows (R9022000). Progress is public (R404).\n- The AI already prices the same shape elsewhere: a coming evolution by how close it stands (R4648000) and an alternative win by the square of its progress (`alt_win_worth`, R848). Quests are the case left out.\n- In the 2026-12-22 sweep, casting In Pursuit of Arcane Dust moved Hard's evaluation by a mean of only 1.0 on its base face and 0.5 on its Radiant face.\n\n**To keep small or measure first:** R7996001 decided that Frozen Through Time takes no weight or reading of its own. Its goals carry no count, so this proposal leaves them at 0 and that card's scenes unchanged.\n\n## Proposal\n\n- **Price the reward once per decision**, beside the other root prices in `decision_prices` (`crates/ai/src/decide.rs:573`): on a sandbox copy of the probe world, complete the card's open quest, let it settle, and take the controller's gain. Where the reward asks for a choice (In Too Deep's base face), answer it with `best_auto_answer`, which `evaluate.rs` already uses.\n- **Add it to the card's worth** as a new weight x price x progress share squared, so the last steps count most. The share is progress over goal, from the engine's own reading.\n- **Counted and board goals only.** A goal met in one go (play a card of a set cost, float some mana, a Winter) counts 0 until met, since there is no partway.\n- **Several open quests** (Radiant In Too Deep) each count.\n- **Both sides count**, since the card is face up. A face-down, Vanilla or buried quest counts nothing.\n- Bound it by a small named node budget, spending none when no quest card stands. The weight is 0 in `GREEDY_EVAL`.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (a new entry in `Prices`, the backrow walk in `material`), `crates/ai/src/decide.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md`\n- `crates/engine/src/subsystems/quests.rs`: at most a public read of the shown progress and a way to complete one card's quest; no rule changes\n- `crates/ai/tests/ai/vg_quests.rs`; SPEC \u00a79.9, R404, R1854000, R9022000; a new ruling\n\n## Acceptance criteria\n\n- [ ] Cull one kill from done scores above Cull with no kills, on otherwise equal boards.\n- [ ] Given two equal trades where only one advances In Too Deep's 'Destroy 3 enemy permanents', the AI takes that one.\n- [ ] The opponent's nearly finished quest lowers the AI's score, and by more the closer it is.\n- [ ] A goal with no count adds nothing, and the `r7996001_` tests stay green unedited.\n- [ ] With no quest card standing, the score and the nodes spent are exactly as before.\n- [ ] `GREEDY_EVAL` scores are unchanged.\n- [ ] Forced pairs (`cargo jackioh stats --force`) on Classic #90 or VG #121 are recorded beside the weight.\n\n## Size and risks\n\nMedium: one probe on the pattern of `evolve_prices`, one weight, a ruling and scene tests. The risk is an AI that overpays for progress. The squared share, a conservative starting weight and the forced screen hold that. Rewards that open the next quest are priced for what they give now, not for the rest of the line.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the evaluation never reads quest progress; a quest card counts as backrow_base plus cost (evaluate.rs:2421) and its hooks. Cull and A Dance with Fate count in card memory, so read R9022000's shown count, not quest_progress_of. Keep the probe's nodes small and R7996001's scenes as they are, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9126: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T14:37:18Z",
+    "claimed_at": "2026-12-24T14:52:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9124: not built yet, waits behind #9120 and #9129, which edit the same files (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md` and 1 more), until 10:52 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
