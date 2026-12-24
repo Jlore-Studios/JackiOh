@@ -65496,7 +65496,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9116": {
+        "at": "2026-12-24T13:25:31Z",
+        "why": "Confirmed: c041_sheepish.rs:46, c014_explosive_trap.rs:29, c043_cognitive_dissonance.rs:14 and c188_overfitting.rs:45 never call cast_on_draw_event, while c135_sacked.rs:20, with the same text, does (R2179002, R5865010). Build only those four; ordinary casts must still spring them (R70)."
+      }
+    },
     "auto_approved": [
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
