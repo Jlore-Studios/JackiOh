@@ -2,10 +2,10 @@
 // browser, at a desktop size (1280x720) and a phone's (390x844). apps/web's vitest suite proves each scene's recipe,
 // floor, ceiling, colours and geometry (cards/art/classicScenes.test.ts); here every Epic, Legendary and Mythic Classic
 // scene is drawn at hand size and every other Classic scene on a contact sheet at board size, base and Radiant, each
-// picture paints, each Radiant face's differs from its base face's, and the screenshots are what the scenes were tuned
-// against by eye. The Glitch's window draws no picture (glitch.css), so its scene is drawn on the contact sheet as its
-// picture alone. Each set of faces is shown a page at a time, each page fitting the viewport (as core-scenes.cy.tsx's
-// are), and the faces draw flat (Reduce motion), as scene-proofs.cy.tsx's do.
+// picture paints, each Radiant face's differs from its base face's, and the pictures `--expose shots=1` takes are
+// what the scenes were tuned against by eye. The Glitch's window draws no picture (glitch.css), so its scene is
+// drawn on the contact sheet as its picture alone. Each set of faces is shown a page at a time, each page fitting
+// the viewport (as core-scenes.cy.tsx's are), and the faces draw flat (Reduce motion), as scene-proofs.cy.tsx's do.
 // Run: E2E_COMPONENT_PORT=5291 pnpm --dir e2e test:component --spec cypress/component/classic-scenes.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -15,6 +15,7 @@ import { CardFace, FACE_ASPECT, MinionFace, faceModel } from "../../../apps/web/
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { MIN_CHANGED_SHARE, changedShare, pixelsOf } from "../../support/pixels.ts";
 import { GAP_PX } from "../../support/artPages.tsx";
 import { Hand, VIEWPORTS, nameOf, radiantDiffers, settle, viewportPagesOf } from "../../support/artPages.tsx";
@@ -98,7 +99,7 @@ for (const viewport of VIEWPORTS) {
         cy.mount(<Hand ids={page} width={viewport.face} />);
         settle(page, `${viewport.label} hand size`, viewport);
         radiantDiffers(page);
-        cy.screenshot(`classic-scenes-${viewport.label}-deep-${String(n + 1)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`classic-scenes-${viewport.label}-deep-${String(n + 1)}`, { capture: "viewport", overwrite: true });
       });
     });
 
@@ -111,7 +112,7 @@ for (const viewport of VIEWPORTS) {
         settle(page, `${viewport.label} board size`, viewport);
         radiantDiffers(page);
         if (glitch) glitchPaints();
-        cy.screenshot(`classic-scenes-${viewport.label}-sheet-${String(n + 1)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`classic-scenes-${viewport.label}-sheet-${String(n + 1)}`, { capture: "viewport", overwrite: true });
       });
     });
   });

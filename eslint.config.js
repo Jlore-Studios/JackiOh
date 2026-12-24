@@ -220,6 +220,11 @@ export default defineConfig(
             "No copied deckable filter in a spec: read the pool's poolFrom (apps/web/src/game/deckbuilder/loadout.ts) instead (#5543).",
         },
         {
+          selector: "CallExpression[callee.property.name='screenshot']",
+          message:
+            "No direct screenshot in a spec: a picture for a person to look at is evidenceShot (e2e/support/evidence.ts), taken only with --expose shots=1, and one the test reads is screenshot (e2e/support/pixels.ts) (#9027).",
+        },
+        {
           selector:
             'CallExpression:matches([callee.object.name="it"][callee.property.name="only"], [callee.object.name="describe"][callee.property.name="only"], [callee.object.name="context"][callee.property.name="only"], [callee.object.name="test"][callee.property.name="only"])',
           message:

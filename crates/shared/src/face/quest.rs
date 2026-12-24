@@ -3,7 +3,9 @@
 //! A staged Quest (Stinkyscape #7 The Greatest Heist, #112 Job Application, R1854000) has a catalog line per
 //! stage, "Quest: Stage 2, Comradery. <goal>. Reward: <reward>." (or a Chinese face's, R1301), and prints one
 //! in their place: on the field, the stage the view's line stands at (`QuestView.stages`) with the goal it
-//! drew (R1854002) or, while waiting to hear back, the turns left (R1854004); off the field, its first. In
+//! drew (R1854002) or, while waiting to hear back, the turns left (R1854004); off the field, its first. A
+//! staged Quest with no stage lines (Vainglorious's five, R9022000) prints its quest once: its own Quest line
+//! with the count, or its current stage in the view's words where one line covers several stages. In
 //! Too Deep's tree (Classic #90, R404, R543) has no stage lines: on the field it prints its text, open quests
 //! with rewards and auras; off the field, its text alone.
 //!
@@ -11,11 +13,11 @@
 //! CLAUDE.md rule 7). Radiant marks (R277) and tuned numbers (R386) move with their words (`assemble`). The
 //! hover preview, touch sheet and detail view keep the whole text; the inspect overlay lists every stage.
 
-use jackioh_engine::wire::{QuestStageState, QuestView, Tag};
+use jackioh_engine::wire::{QuestStageState, QuestStageView, QuestView, Tag};
 
 use super::chinese::list_separator;
 use super::diff::TextRange;
-use super::state::{current_stage, quest_words, stage_title, stage_words};
+use super::state::{current_stage, quest_progress, quest_words, stage_title, stage_words};
 use super::text::Text;
 use super::tuning::TunedRange;
 use super::words::Words;
@@ -34,6 +36,8 @@ struct StageForm {
     middle: &'static str,
     stop: &'static str,
     reward: &'static str,
+    /// What stands around a progress, "(7/10)".
+    count: [&'static str; 2],
 }
 
 const STAGE_FORMS: [StageForm; 2] = [
@@ -43,6 +47,7 @@ const STAGE_FORMS: [StageForm; 2] = [
         middle: ", ",
         stop: ". ",
         reward: "Reward: ",
+        count: [" (", ")"],
     },
     StageForm {
         lead: "任务：",
@@ -50,6 +55,7 @@ const STAGE_FORMS: [StageForm; 2] = [
         middle: "阶段，",
         stop: "。",
         reward: "奖励：",
+        count: ["（", "）"],
     },
 ];
 
@@ -231,6 +237,139 @@ fn stage_pieces(words: Words, lines: &[&StageLine], quest: Option<&QuestView>) -
     ])
 }
 
+/// R9022000: a staged Quest's line that is no stage line: its quest's or its reward's.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    Quest,
+    Reward,
+}
+
+fn part_of(line: &[char]) -> Option<(Part, &'static StageForm)> {
+    STAGE_FORMS.iter().find_map(|form| {
+        if starts_with_at(line, 0, form.lead).is_some() {
+            Some((Part::Quest, form))
+        } else if starts_with_at(line, 0, form.reward).is_some() {
+            Some((Part::Reward, form))
+        } else {
+            None
+        }
+    })
+}
+
+/// Where a Quest line's goal ends: its first full stop, or the line's end.
+fn goal_end(full: &[char], line: &Line, form: &StageForm) -> usize {
+    let stop: Vec<char> = form.stop.trim_end().chars().collect();
+    (line.start..line.end)
+        .find(|at| {
+            full[*at..line.end].starts_with(&stop)
+                && (!form.stop.ends_with(' ') || at + stop.len() == line.end || full[at + stop.len()] == ' ')
+        })
+        .unwrap_or(line.end)
+}
+
+/// R9022000: a Quest line with the count its stage has open after the goal's words, or "Quest complete" in
+/// their place.
+fn counted_line(words: Words, full: &[char], line: &Line, form: &StageForm, quest: &QuestView) -> Vec<Piece> {
+    let end = goal_end(full, line, form);
+    let rest = Piece::Span {
+        from: end,
+        to: line.end,
+    };
+    if quest.open.is_empty() {
+        return vec![Piece::Words(words.say("Quest complete")), rest];
+    }
+    let [before, after] = form.count;
+    let counts: String = quest
+        .open
+        .iter()
+        .map(|one| format!("{before}{}{after}", quest_progress(one)))
+        .collect();
+    vec![
+        Piece::Span {
+            from: line.start,
+            to: end,
+        },
+        Piece::Words(counts),
+        rest,
+    ]
+}
+
+/// R9022000, in R2450000's form: the current stage in the view's words, or "Quest complete".
+fn viewed_stage(
+    words: Words,
+    form: &StageForm,
+    stages: &[QuestStageView],
+    quest: &QuestView,
+) -> Option<String> {
+    let title = stage_words(words, stages);
+    if stages.iter().all(|stage| stage.state == QuestStageState::Done) {
+        return Some(title);
+    }
+    let (stage, _) = current_stage(stages)?;
+    let goals: Vec<String> = if quest.open.is_empty() {
+        let printed = |goal: &String| format!("{}{}", form.lead, words.say(goal));
+        stage.goals.iter().map(printed).collect()
+    } else {
+        quest.open.iter().map(|one| quest_words(words, one)).collect()
+    };
+    let stop = form.stop;
+    Some(format!(
+        "{title}{stop}{}{stop}{}{}{}",
+        goals.join(stop),
+        form.reward,
+        words.say(&stage.reward),
+        stop.trim_end()
+    ))
+}
+
+/// R9022000: the box of a staged Quest whose text has no stage lines. As many Quest lines as stages: the
+/// current stage's takes its count. One for several: that stage takes the Quest and Reward lines' place.
+/// Else (fused Quests) the text stands as it is.
+fn unlined_face(
+    words: Words,
+    text: &Text,
+    lines: &[Line],
+    stages: &[QuestStageView],
+    quest: &QuestView,
+) -> Option<QuestFace> {
+    let parts: Vec<Option<(Part, &StageForm)>> = lines
+        .iter()
+        .map(|line| part_of(&text.full[line.start..line.end]))
+        .collect();
+    let quests: Vec<usize> = (0..lines.len())
+        .filter(|at| parts[*at].is_some_and(|(part, _)| part == Part::Quest))
+        .collect();
+    let (_, number) = current_stage(stages)?;
+    let counted = (quests.len() == stages.len()).then(|| quests[number - 1]);
+    if counted.is_none() && quests.len() != 1 {
+        return None;
+    }
+    let mut pieces: Vec<Piece> = Vec::new();
+    for (at, line) in lines.iter().enumerate() {
+        let printed = match parts[at] {
+            Some((Part::Quest, form)) if counted == Some(at) => {
+                counted_line(words, &text.full, line, form, quest)
+            }
+            Some((Part::Quest, form)) if counted.is_none() => {
+                vec![Piece::Words(viewed_stage(words, form, stages, quest)?)]
+            }
+            Some((Part::Reward, _)) if counted.is_none() => continue,
+            _ => vec![Piece::Span {
+                from: line.start,
+                to: line.end,
+            }],
+        };
+        if !pieces.is_empty() {
+            pieces.push(Piece::Words("\n".to_string()));
+        }
+        pieces.extend(printed);
+    }
+    Some(QuestFace {
+        text: assemble(text, &pieces),
+        less: counted.is_none(),
+    })
+}
+
 fn tree_words(words: Words, quest: &QuestView) -> String {
     let quests: Vec<String> = quest
         .open
@@ -300,6 +439,9 @@ pub fn quest_face_text(
         });
     }
     let quest = quest?;
+    if let Some(stages) = quest.stages.as_deref().filter(|stages| !stages.is_empty()) {
+        return unlined_face(words, text, &lines, stages, quest);
+    }
     let pieces = [
         Piece::Span {
             from: 0,
@@ -461,5 +603,103 @@ mod tests {
         .expect("a quest box");
         assert!(!face.less);
         assert_eq!(face.text.string(), "Quests are drawn.\nQuest: Draw 2 cards (1/3)");
+    }
+
+    fn counted(progress: i32) -> serde_json::Value {
+        serde_json::json!({ "id": "q", "text": "Destroy 10 Units", "progress": progress, "goal": 10, "rewards": [] })
+    }
+
+    fn view_stage(name: &str, state: &str, goal: &str, reward: &str) -> serde_json::Value {
+        serde_json::json!({ "name": name, "state": state, "goals": [goal], "reward": reward })
+    }
+
+    const CULL: &str =
+        "Indestructible\nQuest: Destroy 10 Units. After each, gain 2 Credits.\nReward: Gain 50 Credits.";
+
+    /// R9022000: a Quest line for the one stage takes the count, or "Quest complete" for its goal.
+    #[test]
+    fn r9022000_a_quest_line_of_its_own_takes_the_count() {
+        let one = |state: &str| {
+            serde_json::json!([view_stage("Cull", state, "Destroy 10 Units", "Gain 50 Credits")])
+        };
+        let open = quest_view(serde_json::json!([counted(7)]), Some(one("current")));
+        let face = quest_face_text(Words::new(Locale::En), &[Tag::Quest], &staged(CULL), Some(&open))
+            .expect("a box");
+        assert!(!face.less);
+        assert_eq!(
+            face.text.string(),
+            "Indestructible\nQuest: Destroy 10 Units (7/10). After each, gain 2 Credits.\nReward: Gain 50 Credits."
+        );
+        let done = quest_view(serde_json::json!([]), Some(one("done")));
+        assert_eq!(
+            printed(&staged(CULL), Some(&done)),
+            "Indestructible\nQuest complete. After each, gain 2 Credits.\nReward: Gain 50 Credits."
+        );
+        assert_eq!(
+            printed(&staged("Quest: Destroy 10 Units"), Some(&open)),
+            "Quest: Destroy 10 Units (7/10)"
+        );
+    }
+
+    /// R9022000, R1301: the line's language gives the brackets, whatever the reader's.
+    #[test]
+    fn r9022000_a_chinese_quest_line_takes_the_count_in_its_own_brackets() {
+        let open = quest_view(
+            serde_json::json!([counted(7)]),
+            Some(serde_json::json!([view_stage(
+                "Cull",
+                "current",
+                "Destroy 10 Units",
+                "Gain"
+            )])),
+        );
+        assert_eq!(
+            printed(
+                &staged("不可摧毁\n任务：消灭10个单位。每消灭一个后，获得2信用点。\n奖励：获得50信用点。"),
+                Some(&open)
+            ),
+            "不可摧毁\n任务：消灭10个单位（7/10）。每消灭一个后，获得2信用点。\n奖励：获得50信用点。"
+        );
+    }
+
+    /// R9022000: one Quest line for several stages gives way, with its reward, to the current stage.
+    #[test]
+    fn r9022000_one_quest_line_for_several_stages_gives_way_to_the_current_one() {
+        let text = staged("Cry: Draw.\nQuest: Pass each trial.\nReward: The next one.");
+        let stages = |second: &str| {
+            serde_json::json!([
+                view_stage("First", "done", "Pass", "Draw a card"),
+                view_stage("Second", second, "Pass again", "Gain 1 mana")
+            ])
+        };
+        let open =
+            serde_json::json!([{ "id": "q", "text": "Pass again", "progress": 0, "goal": 1, "rewards": [] }]);
+        let current = quest_view(open, Some(stages("current")));
+        let face =
+            quest_face_text(Words::new(Locale::En), &[Tag::Quest], &text, Some(&current)).expect("a box");
+        assert!(face.less);
+        assert_eq!(
+            face.text.string(),
+            "Cry: Draw.\nStage 2 of 2, Second. Quest: Pass again (0/1). Reward: Gain 1 mana."
+        );
+        let done = quest_view(serde_json::json!([]), Some(stages("done")));
+        assert_eq!(printed(&text, Some(&done)), "Cry: Draw.\nQuest complete");
+    }
+
+    /// R9022000: two fused Quests' lines each keep their words, the open one its count; a mix the lines do not
+    /// match prints no box.
+    #[test]
+    fn r9022000_fused_quests_keep_every_line() {
+        let text = staged("Quest: Destroy 10 Units. Pay.\nReward: A.\nQuest: Crit.\nReward: B.");
+        let stages = |count: usize| {
+            let mut all = vec![view_stage("Cull", "current", "Destroy 10 Units", "A")];
+            all.resize(count, view_stage("Dance", "upcoming", "Crit", "B"));
+            quest_view(serde_json::json!([counted(7)]), Some(serde_json::json!(all)))
+        };
+        assert_eq!(
+            printed(&text, Some(&stages(2))),
+            "Quest: Destroy 10 Units (7/10). Pay.\nReward: A.\nQuest: Crit.\nReward: B."
+        );
+        assert!(quest_face_text(Words::new(Locale::En), &[Tag::Quest], &text, Some(&stages(3))).is_none());
     }
 }

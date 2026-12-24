@@ -1,9 +1,10 @@
 // R2724000: each Training Grounds Legacy card draws its own yard picture beside its Core card's.
-// Both pictures paint and differ in their pixels; the screenshot is for a person to look at.
+// Both pictures paint and differ in their pixels; `--expose shots=1` pictures each pair for a person to look at.
 
 import { CATALOG } from "@jackioh/cards";
 
 import { CardFace, FACE_ASPECT, faceModel } from "../../../apps/web/src/cards/index.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { CHANNEL_SLACK, MIN_CHANGED_SHARE, pixelsOf } from "../../support/pixels.ts";
 
 type CardDef = (typeof CATALOG)[string];
@@ -77,7 +78,7 @@ for (const radiant of [false, true]) {
         expect(pictureOf(doc, coreOf(def).id), `${coreOf(def).id} paints`).not.to.equal("");
       }
     });
-    cy.screenshot(`legacy-beside-core-${face}`, { capture: "viewport", overwrite: true });
+    evidenceShot(`legacy-beside-core-${face}`, { capture: "viewport", overwrite: true });
     cy.document().then((doc) =>
       Promise.all(
         LEGACY.map((def) =>

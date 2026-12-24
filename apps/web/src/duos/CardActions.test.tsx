@@ -5,9 +5,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
+import { PING_KINDS } from "../net/duos.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { disenchantOfferFor, type DisenchantOffer, type TradeOffer } from "../game/TradeControl.tsx";
 import { CardActions, type PingMarker } from "./CardActions.tsx";
+import { PING_LABEL } from "./pings.ts";
 import { duosTestid } from "./testids.ts";
 
 const CONTAINER_LEFT = 50;
@@ -255,5 +257,50 @@ describe("R8539000 a press on a greyed Trade on the Duos card bar says why, in a
     expect(screen.getByTestId(duosTestid.cardActions)).toBeTruthy();
     expect(screen.queryByTestId(testid.trade("h1"))).toBeNull();
     expect(screen.queryByTestId(duosTestid.tradeReason)).toBeNull();
+  });
+});
+
+describe("#8998 the pings are the game's own drawings", () => {
+  const MARKERS: PingMarker[] = PING_KINDS.map((ping, i) => ({
+    key: ping,
+    spot: { at: "hand", instanceId: `h${(i % 3) + 1}` },
+    ping,
+    from: "a2",
+    mine: false,
+  }));
+
+  function shown(): { wheel: HTMLElement[]; markers: HTMLElement[] } {
+    stubLayout();
+    render(<Host markers={MARKERS} />);
+    pointAt("h1");
+    return {
+      wheel: PING_KINDS.map((kind) => screen.getByTestId(duosTestid.ping(kind))),
+      markers: screen.getAllByTestId(duosTestid.pingMarker),
+    };
+  }
+
+  it("#8998 each ping has its own drawing, the same on the wheel and on the marker", () => {
+    const { wheel, markers } = shown();
+    const drawn = PING_KINDS.map((kind, i) => {
+      const onWheel = wheel[i]?.querySelector("svg");
+      const marker = markers.find((element) => element.getAttribute("data-ping") === kind);
+      expect(onWheel?.getAttribute("aria-hidden"), kind).toBe("true");
+      expect(marker?.querySelector("svg")?.outerHTML, kind).toBe(onWheel?.outerHTML);
+      expect(marker?.textContent, kind).toBe("");
+      // The wheel's one text is the label a touch screen prints under the drawing (#7433).
+      expect(wheel[i]?.textContent, kind).toBe(PING_LABEL[kind]);
+      return onWheel?.innerHTML;
+    });
+    expect(new Set(drawn).size).toBe(PING_KINDS.length);
+  });
+
+  it("#8998 a ping keeps its label", () => {
+    const { wheel, markers } = shown();
+    PING_KINDS.forEach((kind, i) => {
+      expect(wheel[i]).toHaveAttribute("aria-label", PING_LABEL[kind]);
+      expect(wheel[i]).toHaveAttribute("title", PING_LABEL[kind]);
+      const marker = markers.find((element) => element.getAttribute("data-ping") === kind);
+      expect(marker?.getAttribute("aria-label")).toContain(PING_LABEL[kind]);
+    });
   });
 });

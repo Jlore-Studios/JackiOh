@@ -10,6 +10,7 @@ import { landingTestid } from "../../../apps/web/src/auth/testids.ts";
 import { BREAKPOINT_PX } from "../../../apps/web/src/breakpoints.ts";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { MENU_SIZES, accounts, routes, timeouts } from "../../support/config.ts";
+import { SHOTS, evidenceShot } from "../../support/evidence.ts";
 import { expectShellNav } from "../../support/shell.ts";
 import { COLLECTION_SCREEN, PLAY_HUB, SHOP_STOREFRONT, ts } from "../../support/testids.ts";
 import { friendsTestid } from "../../../apps/web/src/together/testids.ts";
@@ -42,7 +43,6 @@ const DESTINATIONS = [
 ] as const;
 
 /** The screenshot pass runs only with `--expose shots=1`, as spec 25's does. */
-const SHOTS = ["1", "true"].includes(String(Cypress.expose("shots") ?? ""));
 
 /** The screens shot at every size. */
 const SHOT_SCREENS = [
@@ -130,7 +130,7 @@ describe("51 — the menus' shell (issue #3728)", () => {
             cy.get(ts(root), { timeout: timeouts.view }).should("be.visible");
             if (screen === "home") fanDealt();
             expectShellNav(true);
-            cy.screenshot(`3728-${screen}-${size.label}`, { capture: "viewport", overwrite: true });
+            evidenceShot(`3728-${screen}-${size.label}`, { capture: "viewport", overwrite: true });
           }
         });
       }

@@ -3,7 +3,7 @@
 // its own cast and its text's beat drawing on the canvas, at desktop size and on a phone. apps/web's vitest
 // suite proves the cues (fx/cards/stinkyscape/signatures.test.ts) and their budget (fx/cards/tiers.test.ts);
 // what only a browser can say is that each scene draws, and (R3395001) a Mythic's takeover its own art,
-// captured here. Every
+// checked here. With `--expose shots=1` each is pictured too; every
 // scene is checked to draw before any is captured: once a spec has taken a screenshot, the page's frames
 // run about once a second for the rest of it, and a burst due after a takeover's hold would fire already spent.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-signature-stinkyscape-1.cy.tsx
@@ -16,6 +16,7 @@ import { takeoverLookOf } from "../../../apps/web/src/fx/takeover.ts";
 import { galleryBoardOf, galleryCardEvents, galleryFieldView, galleryPlayOf } from "../../../apps/web/src/fx/motifs/gallery.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { SHOTS, evidenceShot } from "../../support/evidence.ts";
 import { mountShown, waitLit } from "../../support/fxLayer.tsx";
 
 
@@ -84,14 +85,16 @@ describe("R3395000 Stinkyscape 001 to 090's signatures in a real browser", () =>
     }
   }
 
-  // Then each is captured mid-flight.
-  for (const defId of STINKYSCAPE_SIGNATURES) {
-    const name = CATALOG[defId]?.name ?? defId;
-    for (const { width: w, height: h } of VIEWPORTS) {
-      it(`R3395000 ${name}'s signature at ${String(w)}x${String(h)}`, () => {
-        playOut(defId, name, w, h);
-        cy.screenshot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
-      });
+  // Then, with `--expose shots=1`, each is captured mid-flight.
+  if (SHOTS) {
+    for (const defId of STINKYSCAPE_SIGNATURES) {
+      const name = CATALOG[defId]?.name ?? defId;
+      for (const { width: w, height: h } of VIEWPORTS) {
+        it(`R3395000 ${name}'s signature at ${String(w)}x${String(h)}`, () => {
+          playOut(defId, name, w, h);
+          evidenceShot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+        });
+      }
     }
   }
 });
