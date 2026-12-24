@@ -37931,6 +37931,8 @@
           9067
         ],
         "ends": "2026-12-24T13:35:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T13:40:31Z",
         "paths": [
           "apps/web/src/puzzles/PuzzlesPage.test.tsx",
           "crates/server/src/config.rs",
@@ -37938,7 +37940,8 @@
           "spec/17-puzzles.md",
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-24T11:35:52Z"
+        "since": "2026-12-24T11:35:52Z",
+        "why": "it waited 120 minutes behind #9067, #9101, #9106, #9109 and #9115, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
