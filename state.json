@@ -61326,7 +61326,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9024": {
+        "at": "2026-12-24T01:29:48Z",
+        "why": "Confirmed: proves() (crates/tools/src/spec.rs:1369) re-parses the whole file for every note at spec.rs:1566, 9,112 calls over 2,814 files, 588 MB parsed for 55 MB. Build the kept set from running tests only; leave the later citation walk alone unless reuse is trivial."
+      }
+    },
     "auto_approved": [
       "2026-12-23T04:23:18Z",
       "2026-12-23T04:23:18Z",
