@@ -963,7 +963,8 @@ it. Neither takes an option.
 
 A match is its `(seed, decks, boards, log)` (§9.3), and the server checks that in five places: a
 1v1 rebuild (`actor::registry`), a co-op rebuild (`duos::registry`), a daily game's load
-(`daily::games`, filed as `FoundIn::DailyRebuild`, R8433002), the reaper's recovery fold
+(`daily::games`, filed as `FoundIn::DailyRebuild`, R8433002; a finished game's only logs
+`daily.fold.finished`, R8481000), the reaper's recovery fold
 (`api::results`) and the fold of a finished match for its game record (`api::game_records`). When a
 fold refuses an action the log holds, the match goes on as before (a rebuild keeps the state it
 folded to, or a 1v1 rebuild and a daily load the checkpoint as played when one of another rules
