@@ -37110,7 +37110,7 @@
       }
     },
     "9075": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -37140,7 +37140,7 @@
       "issue": 9026,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
@@ -37148,7 +37148,7 @@
       "queued_at": "2026-12-24T18:31:00Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51613635211",
+      "run_id": "pending:82c4757a-1798140334",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -37168,7 +37168,7 @@
         "run": "51605447494"
       },
       "source": "ci",
-      "started_at": "2026-12-24T15:21:00Z",
+      "started_at": "2026-12-24T19:26:09Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -41106,9 +41106,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T19:23:12Z",
+    "at": "2026-12-24T19:26:09Z",
     "url": "",
-    "what": "build #9154 on claude-7"
+    "what": "revise #9075 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T19:16:13Z",
