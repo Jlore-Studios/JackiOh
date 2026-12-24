@@ -41346,6 +41346,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9177": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67819,13 +67822,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -69215,6 +69211,13 @@
         "at": "2026-12-24T20:55:09Z",
         "number": 9176,
         "title": "Patch: daily games and private 1v1 lobbies open on the deck you used last, not the first in your list",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T20:55:18Z",
+        "number": 9177,
+        "title": "Patch: Daily games, the Infinite Assault, the Dungeon's setup and Puzzles keep Back and the title in view while their list scrolls, as every other menu does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
