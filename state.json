@@ -36034,24 +36034,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "51512513629",
-            "tier": "strong"
-          }
-        ],
-        "sha": "03fc4ff0f4790cf9d6f3a2a655b5b4c8545510f2",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "bdc69c2da1450a7ce910aedaa96b94336436964d",
+        "tiers": {}
       }
     },
     "9050": {
