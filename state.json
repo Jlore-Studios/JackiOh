@@ -39616,13 +39616,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
-        "sha": "47c49adb0e25c45182ef35cfd49cb4e6d94a40cc",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "51601390454",
+            "tier": "strong"
+          }
+        ],
+        "sha": "5eb62bc6fb2e97952e4245cf17524af92e582e9b",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9124": {
