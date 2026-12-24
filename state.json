@@ -34630,7 +34630,18 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 8029387775
+      "waiting_comment": 8029387775,
+      "waiting_turn": {
+        "behind": [
+          9072
+        ],
+        "ends": "2026-12-24T14:09:49Z",
+        "from_run": "51576516251",
+        "head": "04fc02d32af7cec3e96dd537e014d696daf6e156",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-24T12:09:49Z"
+      }
     },
     "9016": {
       "action": "review",
