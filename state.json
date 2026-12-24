@@ -35720,10 +35720,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-24T05:11:15Z",
-        "built_by": "claude-3",
+        "at": "2026-12-24T05:58:04Z",
+        "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "0bc222130349d8e6809646545f007698cbaec34c"
+        "sha": "a2598c566820872448b3c2309eed1bc112e2ba48"
       },
       "cross_rounds": 0,
       "died": 0,
