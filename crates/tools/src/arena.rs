@@ -2170,7 +2170,7 @@ mod tests {
         jackioh_cards::register_all();
         let a = self_entrant();
         let b = self_entrant();
-        let mut games = setups(&a, &b, 2, true, |d| format!("r850000-split:{d}"), None).unwrap();
+        let mut games = setups(&a, &b, 2, true, |d| format!("r850000-split-4:{d}"), None).unwrap();
         for game in &mut games {
             game.self_budget = TEST_BUDGET;
         }
@@ -2352,6 +2352,9 @@ mod tests {
         value
     }
 
+    /// A seed base with short deals (#9026).
+    const SHORT_DEAL_BASE: &str = "deal-save-append";
+
     /// R4607000 generalized: a tiny deal screen with `--save` appends one header line naming the
     /// deal screen and one line per finished deal, and a finished save rerun plays nothing.
     #[test]
@@ -2465,7 +2468,7 @@ mod tests {
         let _ = std::fs::remove_file(&torn);
         let expected = deal_test_header("deal-save-torn", "", 4, true);
 
-        let report = resume_deal_save(&full, &expected, "deal-save-torn", &a, &b, &play_games).unwrap();
+        let report = resume_deal_save(&full, &expected, SHORT_DEAL_BASE, &a, &b, &play_games).unwrap();
         let text = std::fs::read_to_string(&full).unwrap();
         let kept: Vec<&str> = text.lines().collect();
         assert_eq!(kept.len(), 3);
@@ -2479,7 +2482,7 @@ mod tests {
             calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
             play_games(games)
         };
-        let resumed = resume_deal_save(&torn, &expected, "deal-save-torn", &a, &b, &counting).unwrap();
+        let resumed = resume_deal_save(&torn, &expected, SHORT_DEAL_BASE, &a, &b, &counting).unwrap();
         assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 4);
         assert_eq!(resumed.tally, report.tally);
         let healed = read_deal_lines(&torn);
@@ -2505,7 +2508,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let expected = deal_test_header("deal-save-refuse", "", 4, true);
 
-        resume_deal_save(&path, &expected, "deal-save-refuse", &a, &b, &play_games).unwrap();
+        resume_deal_save(&path, &expected, SHORT_DEAL_BASE, &a, &b, &play_games).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         let mut kept = text.lines().take(2).collect::<Vec<_>>().join("\n");
         kept.push('\n');
@@ -2579,8 +2582,7 @@ mod tests {
                 calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
                 play_games(games)
             };
-            let refused =
-                resume_deal_save(&path, &expected, "deal-save-refuse", &a, &b, &counting).unwrap_err();
+            let refused = resume_deal_save(&path, &expected, SHORT_DEAL_BASE, &a, &b, &counting).unwrap_err();
             assert!(refused.to_string().contains(field), "{field}: {refused}");
             assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
             assert_eq!(std::fs::read(&path).unwrap(), before);

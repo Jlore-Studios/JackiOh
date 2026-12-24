@@ -1714,13 +1714,16 @@ mod tests {
         assert_eq!(read, header);
     }
 
+    /// A base with short rollouts whose deals each fork once (#9026).
+    const SHORT_ROLLOUT_BASE: &str = "r4607000-cut-51";
+
     /// R4607000's tally over a cut file resumed; the control is random (#4690).
     #[test]
     fn r4607000_resume_after_cut_prints_the_same_tally() {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
-        let base = "r4607000-cut";
+        let base = SHORT_ROLLOUT_BASE;
         let full = save_path("cut-full");
         let cut = save_path("cut-cut");
         let _ = std::fs::remove_file(&full);
@@ -1818,7 +1821,7 @@ mod tests {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
-        let base = "r4607000-torn";
+        let base = SHORT_ROLLOUT_BASE;
         let full = save_path("torn-full");
         let torn = save_path("torn-torn");
         let _ = std::fs::remove_file(&full);
@@ -2014,14 +2017,14 @@ mod tests {
     #[test]
     fn r4607000_a_different_candidate_fails_the_identity_game() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         // Two deals, only the first saved: not finished, so the resume runs the identity game.
         let header = test_header(2);
         let base = "r4607000-identity";
         let path = save_path("identity");
         let _ = std::fs::remove_file(&path);
 
-        let game = trunk_game(&format!("{base}:1"), 1);
+        let game = random_trunk_game(&format!("{base}:1"), 1);
         let line = trunk_only_line(&game, late_fork);
         assert_eq!(line.forks.len(), 1, "deal {}", line.deal);
         write_save(&path, &header, &[line]);
@@ -2047,14 +2050,14 @@ mod tests {
     #[test]
     fn r4607000_a_rebuilt_trunk_fails_the_identity_game() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         // Two deals, only the first saved: not finished, so the resume runs the identity game.
         let header = test_header(2);
         let base = "r4607000-rebuilt";
         let path = save_path("rebuilt");
         let _ = std::fs::remove_file(&path);
 
-        let game = trunk_game(&format!("{base}:1"), 1);
+        let game = random_trunk_game(&format!("{base}:1"), 1);
         let line = trunk_only_line(&game, late_fork);
         assert_eq!(line.forks.len(), 1, "deal {}", line.deal);
         write_save(&path, &header, &[line]);
@@ -2080,7 +2083,7 @@ mod tests {
     #[test]
     fn r4607000_a_finished_save_plays_nothing_and_reprints_its_tally() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
         let base = "r4607000-finished";
         let path = save_path("finished");
