@@ -67700,6 +67700,10 @@
       "9175": {
         "at": "2026-12-24T20:54:43Z",
         "why": "invite_json (daily/games.rs:1030) sends no format, and DailyFields.tsx:216 offers an accepter every set though R6370000 drops one outside the challenger's format. R6371000 already does this for live challenges. Keep it to one optional field, the badge and the picker's filter."
+      },
+      "9176": {
+        "at": "2026-12-24T20:54:46Z",
+        "why": "DailyFields.tsx:93 reads the remembered pick but no daily path saves one, and LobbyScreen.tsx:712-714 starts a duel on the first deck. The 'a duel's is not' comment gives no reason and no ruling decides it. Reuse challengeChoice.ts and its key; leave co-op and 2v2 alone."
       }
     },
     "auto_approved": [
