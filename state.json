@@ -35106,6 +35106,18 @@
         "why": "no hard line holds: one condition in crates/server/src/api/results.rs plus server tests and spec wording, about 7 files, with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9014
+        ],
+        "building": [],
+        "ends": "2026-12-24T07:59:23Z",
+        "paths": [
+          "crates/server/README.md",
+          "spec/09-architecture/9.14-bot-api.md"
+        ],
+        "since": "2026-12-24T05:59:23Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T02:27:05Z",
