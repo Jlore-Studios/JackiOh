@@ -38530,7 +38530,7 @@
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-24T11:25:27Z",
+      "queued_at": "2026-12-24T12:00:49Z",
       "review_floor": "strong",
       "run_id": "51575254499",
       "runs_on": "ubuntu-latest",
