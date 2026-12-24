@@ -36006,10 +36006,12 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-24T09:50:41Z",
+        "at": "2026-12-24T12:43:39Z",
         "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "3bb9fc575276d994980a72c6886e7008346ea427"
+        "carried_from": "3bb9fc575276d994980a72c6886e7008346ea427",
+        "resolved_by": "`claude` (strong)",
+        "sha": "f03014f1180290bdd4185ec70b33bd24bf3b1607"
       },
       "cross_rounds": 1,
       "died": 0,
