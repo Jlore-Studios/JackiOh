@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { manualClock } from "../game/deckbuilder/testkit.ts";
+import { fakeSockets } from "../test/fakeSocket.ts";
 import { openFriendMenu, pressFriendMenuItem } from "../test/friendMenu.ts";
 import type { Friend, FriendRequest, PlayerRef, RecentOpponent, SharedReplay } from "../net/social.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
@@ -17,6 +18,7 @@ import { UNDO_REPEAT_MS, UNDO_WINDOW_MS, type UndoTimer } from "../undo/hold.ts"
 import { UNDO_TOAST, UNDO_TOAST_UNDO } from "../undo/UndoToast.tsx";
 import { navigate } from "../net/navigate.ts";
 import { sharedWithMePath } from "./anchors.ts";
+import { setSocialSocketFactory } from "./socialSocket.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import { FRIENDS_POLL_MS } from "./config.ts";
 import { stopFollowingChallenge } from "./follow.ts";
@@ -1447,6 +1449,158 @@ describe("R3729002 ?replay= opens a shared replay", () => {
     await settle({ macrotasks: 3 });
     expect(screen.getByTestId(togetherTestid.root)).toBeInTheDocument();
     expect(server.calls.some((call) => call.path.startsWith("/api/replays/m-"))).toBe(false);
+  });
+});
+
+describe("R9099000 a replay shared while Shared with me is open", () => {
+  const ONLY_CY: Partial<World> = { friends: [CY] };
+  const LATER: SharedReplay = { ...SHARED, matchId: "m-shared-2", createdAt: "2026-10-15T08:00:00.000Z" };
+
+  function listReads(server: StubServer): number {
+    return server.to("GET", "/api/replays/shared").length;
+  }
+
+  function replayReads(server: StubServer, matchId: string): number {
+    return server.to("GET", `/api/replays/${matchId}`).length;
+  }
+
+  function rowIds(): (string | null)[] {
+    return screen.queryAllByTestId(TESTID.sharedRow).map((row) => row.getAttribute("data-match-id"));
+  }
+
+  /** The tab open on its list, the list read; `special` answers ahead of `state`. */
+  async function openTab(state: World, special?: Handler): Promise<StubServer> {
+    at("/together?section=shared");
+    signIn("tok-together");
+    const server = serve(state, special);
+    render(<TogetherRoute />);
+    await screen.findByTestId(TESTID.sharedRow, undefined, SLOW);
+    await settle({ macrotasks: 3 });
+    expect(listReads(server)).toBe(1);
+    return server;
+  }
+
+  function watch(matchId: string | undefined): void {
+    act(() => {
+      navigate(sharedWithMePath(matchId));
+    });
+  }
+
+  it("R9099000 a replay shared after the list was read opens when the address names it", async () => {
+    const state = world(ONLY_CY);
+    const server = await openTab(state);
+    state.shared = [LATER, SHARED];
+
+    watch(LATER.matchId);
+    expect(await screen.findByTestId("replay-back", undefined, SLOW)).toBeInTheDocument();
+    await settle({ macrotasks: 3 });
+    expect(listReads(server)).toBe(2);
+    expect(replayReads(server, LATER.matchId)).toBe(1);
+  });
+
+  it("R9099000 a replayShared push adds the row without a press, the list drawn meanwhile", async () => {
+    const fake = fakeSockets();
+    setSocialSocketFactory(fake.factory);
+    try {
+      let answer: ((reply: Reply) => void) | undefined;
+      let held = false;
+      const server = await openTab(world(ONLY_CY), (call) => {
+        if (!held || call.path !== "/api/replays/shared") return undefined;
+        return new Promise<Reply>((resolve) => {
+          answer = resolve;
+        });
+      });
+      await waitFor(() => {
+        expect(fake.sockets.length).toBeGreaterThan(0);
+      }, SLOW);
+      const socket = must(fake.sockets.at(-1), "the tab's social socket");
+      socket.open();
+      await settle({ macrotasks: 3 });
+      const before = listReads(server);
+      const notify = (kind: "replayShared" | "friendAccepted", subject: string): void => {
+        act(() => {
+          socket.deliver({
+            type: "notification",
+            notification: { id: 1, kind, actor: ANN, subject, payload: {}, createdAt: Date.parse(SINCE), read: false },
+          });
+        });
+      };
+
+      held = true;
+      notify("friendAccepted", ANN.profileId);
+      await settle({ macrotasks: 3 });
+      expect(listReads(server)).toBe(before);
+
+      notify("replayShared", LATER.matchId);
+      await waitFor(() => {
+        expect(listReads(server)).toBe(before + 1);
+      }, SLOW);
+      expect(rowIds()).toEqual([SHARED.matchId]);
+      expect(screen.queryByTestId(skeletonTestid.root)).toBeNull();
+
+      act(() => {
+        must(answer, "the held list read")({ status: 200, body: { shared: [LATER, SHARED] } });
+      });
+      await waitFor(() => {
+        expect(rowIds()).toEqual([LATER.matchId, SHARED.matchId]);
+      }, SLOW);
+      expect(screen.queryByTestId("replay-back")).toBeNull();
+      expect(replayReads(server, LATER.matchId)).toBe(0);
+    } finally {
+      setSocialSocketFactory(null);
+    }
+  });
+
+  it("R9099000 a match the fresh list lacks opens nothing and costs one extra read", async () => {
+    const server = await openTab(world(ONLY_CY));
+
+    watch("m-not-shared");
+    await waitFor(() => {
+      expect(listReads(server)).toBe(2);
+    }, SLOW);
+    await settle({ macrotasks: 5 });
+    expect(listReads(server)).toBe(2);
+    expect(screen.getByTestId(togetherTestid.root)).toBeInTheDocument();
+    expect(replayReads(server, "m-not-shared")).toBe(0);
+
+    watch(undefined);
+    watch("m-not-shared");
+    await waitFor(() => {
+      expect(listReads(server)).toBe(3);
+    }, SLOW);
+    await settle({ macrotasks: 5 });
+    expect(listReads(server)).toBe(3);
+    expect(replayReads(server, "m-not-shared")).toBe(0);
+  });
+
+  it("R9099000 a link opened on a fresh page reads the list once, held or not", async () => {
+    at("/together?section=shared&replay=m-not-shared");
+    signIn("tok-together");
+    const server = serve(world(ONLY_CY));
+    render(<TogetherRoute />);
+    await screen.findByTestId(TESTID.sharedRow, undefined, SLOW);
+    await settle({ macrotasks: 5 });
+    expect(listReads(server)).toBe(1);
+    cleanup();
+
+    render(<TogetherRoute />);
+    expect(screen.getByTestId(TESTID.sharedRow)).toBeInTheDocument();
+    await settle({ macrotasks: 5 });
+    expect(listReads(server)).toBe(2);
+    expect(replayReads(server, "m-not-shared")).toBe(0);
+  });
+
+  it("R9099000 a replay already in the list opens with no extra read first", async () => {
+    let held = false;
+    const server = await openTab(world(ONLY_CY), (call) =>
+      held && call.path === "/api/replays/shared" ? new Promise<Reply>(() => undefined) : undefined,
+    );
+
+    held = true;
+    watch(SHARED.matchId);
+    expect(await screen.findByTestId("replay-back", undefined, SLOW)).toBeInTheDocument();
+    expect(replayReads(server, SHARED.matchId)).toBe(1);
+    expect(listReads(server)).toBe(1);
   });
 });
 

@@ -466,6 +466,17 @@ with neither, times `library_marks` in `AI_EVAL` (0.5), since a deck card
 may never be drawn. Only the seat's own recorded cards are read, never the enemy's library, and a decision's root
 reads 0, since `redact` rebuilds each own library card from its record (R2691000): only a searched line's own
 plays write a mark. `GREEDY_EVAL` keeps 0.
+A card the searched line shuffles into the deciding seat's own library (S+ #24 Forced Propagation's copies, C+ #36
+Conjure Bones' Bone Storms) counts `library_created` (0.5) of its worth times the chance it is drawn: the root's
+`expected_turns_left` at `stay_turn_share`, at most 4 draws, over the library's size, capped at 1
+(`library_created_worth`, R9090000). A Cast on draw card, which draws again, is worth its whole `hand_card_value` on its
+record's face; any other takes another card's draw, so only what it gives past the library's mean card at the root
+(`draw_worth`), never below 0; an `AI_HARMFUL_DRAWS` card (Super-Virus, Ancient Curse, Tommy Tempo) 0.
+`Prices::created_since` (`CreatedSince`) tells it from a card already there: Created, with a `knownAs` record and an id
+numbered from the root's `next_id` on, so a card that goes back in, a redealt deck and a card never shown count as
+before, and it names the seat, so the opponent's scoring under the same prices reads no library. The Death and turn-hook
+probes carry it too, so a Prime's Death and Sentient Cat Ears' Love Bombs have a price; the other probes do not.
+`GREEDY_EVAL` keeps 0.
 A card beneath one of the seat's own Stack piles counts `AI_EVAL.dormant_share`, a half, of its
 `unit_worth` (`dormant_worth`, R3695001), so the Drone Battleship counts its two lower layers; the
 enemy's count `dormant_card` each, and `GREEDY_EVAL` keeps 0.
@@ -552,7 +563,9 @@ keywords, each only when it holds some and the keywords sorted (`grants_signatur
 `AI_SEARCH.hand_grants_signed`), so which hand card an S+ #100 Plesiosize or an S+ #23 GIGA-ify went on is
 part of the position, for the beam, the lethal solver and the concession check's walk (R4793000). It signs its
 Vanilla mark and its Brittle count too, each only while held, so a Radiant C+ #9 Silence on one backrow card and on
-another are two positions (R8786000). A line that differs from an earlier one only in where its cards stand is a lane variant
+another are two positions (R8786000). The beam's own signatures (`SignatureParts::since`, `lane_free_since`) also say
+the cards made since the root in the seat's library, counted by definition and face, while there are any, so Forced
+Propagation on two cards is two positions (R9090000); the solver's walks score no library and leave them out. A line that differs from an earlier one only in where its cards stand is a lane variant
 (#1797; R4132000: a backrow card's lane, and which side of a standing unit a new one goes, included, read off
 `lane_free_signature`, which sorts each side's units and backrow cards and leaves out its empty zones): the
 evaluation reads no lane but through a unit's stats, which that signature keeps, and a Cleave unit's
