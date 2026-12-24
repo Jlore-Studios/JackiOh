@@ -6,7 +6,8 @@
 //! banned from the game seed and the seat (`${seed}:p1-deck`, `${seed}:p2-deck`), as the server deals a live
 //! one, no handicap (R180), at the browser's budget. A card the shadow ban (R186) keeps out of the AI's
 //! decks is dealt here too. A run can force one card into one seat's deck (R1284000,
-//! `forced_dev_game_config`), for `cargo jackioh stats compare`. Pure and seeded (CLAUDE.md rule 4):
+//! `forced_dev_game_config`), for `cargo jackioh stats compare`, or deal every card about as often and the
+//! new ones twice as often (R9133000, `even_dev_game_config`), as the gather lane does. Pure and seeded (CLAUDE.md rule 4):
 //! `cargo jackioh stats` loops over the games and writes the file.
 
 use jackioh_engine::config::DECK_SIZE;
@@ -16,7 +17,7 @@ use jackioh_engine::{
 use serde::{Deserialize, Serialize};
 
 use crate::config::AI_BUDGET;
-use crate::deck::{AiDeckOptions, build_ai_deck};
+use crate::deck::{AiDeckBoost, AiDeckOptions, build_ai_deck};
 use crate::gate::subject_seat_of;
 use crate::match_::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
 use crate::swing_turns::summarize_with_swing_turns;
@@ -35,6 +36,17 @@ pub const AI_DEV_RUN: AiDevRun = AiDevRun {
     series: "dev",
 };
 
+/// R9133000: how many times as often as any other card an even run deals a new one.
+pub const DEV_NEW_CARD_WEIGHT: f64 = 2.0;
+
+/// R9133000: an even run: every card dealt about as often (`AiDeckOptions::even`), these ids
+/// `DEV_NEW_CARD_WEIGHT` times as often.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct EvenDeal {
+    pub new_cards: Vec<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DevRunOptions {
@@ -47,6 +59,9 @@ pub struct DevRunOptions {
     /// R1284000: a card dealt to one seat in every game (`forced_dev_game_config`); `None` deals R258's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub force: Option<String>,
+    /// R9133000: deals evenly (`even_dev_game_config`); `None` deals R258's. `force` goes first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub even: Option<EvenDeal>,
     /// R1367000: the git commit the tool was built from, filed as each record's build with this build's AI
     /// generation (`ai_generation`); `None` files no build.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -68,14 +83,19 @@ pub fn ai_generation() -> Option<i32> {
 /// One seat's dealt deck of game `seed`. R258: All Random's deal, `build_ai_deck` with only `banned` banned,
 /// as `crates/server` deals it, less the AI's soft gate (R1390): neither deck holds a gated set's card.
 fn dev_deck(seed: &str, seat: PlayerId, banned: &[String]) -> Vec<String> {
-    build_ai_deck(
-        &mut Rng::new(&format!("{seed}:{}-deck", seat.as_str()), 0),
-        DECK_SIZE,
+    seat_deck(
+        seed,
+        seat,
         &AiDeckOptions {
             banned: Some(banned.to_vec()),
             ..AiDeckOptions::default()
         },
     )
+}
+
+fn seat_deck(seed: &str, seat: PlayerId, options: &AiDeckOptions) -> Vec<String> {
+    let mut rng = Rng::new(&format!("{seed}:{}-deck", seat.as_str()), 0);
+    build_ai_deck(&mut rng, DECK_SIZE, options)
 }
 
 fn dev_match(seed: String, decks: (Vec<String>, Vec<String>), budget: Option<SearchBudget>) -> MatchConfig {
@@ -128,11 +148,38 @@ pub fn forced_dev_game_config(n: i32, series: &str, budget: Option<SearchBudget>
     dev_match(seed, decks, budget)
 }
 
-/// Game n of the run `options` describes: R258's deal, or R1284000's with `options.force` in one seat.
+/// Game n of a series dealt evenly (R9133000), from the seeds and the pool R258's deal reads: a card is
+/// about as likely as any other whatever its type or cost, a new one `DEV_NEW_CARD_WEIGHT` times as.
+pub fn even_dev_game_config(
+    n: i32,
+    series: &str,
+    budget: Option<SearchBudget>,
+    even: &EvenDeal,
+) -> MatchConfig {
+    let seed = format!("{series}:{n}");
+    let options = AiDeckOptions {
+        banned: Some(Vec::new()),
+        boost: Some(AiDeckBoost {
+            ids: even.new_cards.clone(),
+            by: DEV_NEW_CARD_WEIGHT,
+        }),
+        even: true,
+        ..AiDeckOptions::default()
+    };
+    let decks = (
+        seat_deck(&seed, PlayerId::P1, &options),
+        seat_deck(&seed, PlayerId::P2, &options),
+    );
+    dev_match(seed, decks, budget)
+}
+
+/// Game n of the run `options` describes: R258's deal, R1284000's with `options.force` in one seat, or
+/// R9133000's even one.
 pub fn dev_run_config(n: i32, options: &DevRunOptions) -> MatchConfig {
-    match options.force.as_deref() {
-        None => dev_game_config(n, &options.series, options.budget),
-        Some(card) => forced_dev_game_config(n, &options.series, options.budget, card),
+    match (options.force.as_deref(), &options.even) {
+        (Some(card), _) => forced_dev_game_config(n, &options.series, options.budget, card),
+        (None, Some(even)) => even_dev_game_config(n, &options.series, options.budget, even),
+        (None, None) => dev_game_config(n, &options.series, options.budget),
     }
 }
 

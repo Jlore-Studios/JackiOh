@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #198 Stinky Coder (R7778001, R396, R16, R2476000, R8686001).
 //! The Cry discards the hand card whose cost now is highest (R396), the leftmost of a tie, and remembers its
-//! definition and face on this Unit; its Death adds that many copies, each Radiant when the discarded card was
+//! definition, face and printed numbers (R8973000) on this Unit; its Death adds that many copies, each Radiant when the discarded card was
 //! or on the Radiant face. An empty hand discards nothing, and its Death adds nothing.
 
 use jackioh_engine::prelude::*;
@@ -50,12 +50,13 @@ fn coder(radiant: bool) -> Script {
             let Some(card) = highest(ctx) else {
                 return Vec::new();
             };
+            let mut coded = json!({ "defId": card.def_id, "radiant": card.radiant });
+            if let Some(numbers) = numbers_of(&card) {
+                coded["stamped"] = json!(numbers);
+            }
             vec![
                 discard(json_as(json!({ "target": { "of": "instance", "instanceId": card.id } }))),
-                remember(json_as(json!({
-                    "key": CODED,
-                    "value": { "defId": card.def_id, "radiant": card.radiant },
-                }))),
+                remember(json_as(json!({ "key": CODED, "value": coded }))),
             ]
         })),
         death: Some(hook(move |ctx| {
@@ -67,7 +68,13 @@ fn coder(radiant: bool) -> Script {
             };
             let copy_radiant = radiant || coded.get("radiant").and_then(Value::as_bool) == Some(true);
             (0..param_or(&*ctx, "copies", COPIES))
-                .map(|_| add_to_hand(json_as(json!({ "defId": def_id, "radiant": copy_radiant }))))
+                .map(|_| {
+                    add_to_hand(json_as(json!({
+                        "defId": def_id,
+                        "radiant": copy_radiant,
+                        "copiedStamp": coded.get("stamped"),
+                    })))
+                })
                 .collect()
         })),
         ..Script::default()
@@ -175,6 +182,24 @@ mod tests {
             crate::remembering(&mut s, &id, super::super::CODED, json!({ "defId": FILLER, "radiant": true }));
             let name = jackioh_engine::catalog::def_of(Some(s.state()), FILLER).name.clone();
             assert_eq!(crate::preview_seen(&s, P2, &id), vec![(LABEL.to_string(), 1, Some(format!("Radiant {name}")))]);
+        }
+    }
+
+    #[test]
+    fn r8973000_the_copies_keep_the_numbers_of_the_card_discarded() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, radiant), crate::JOLT], "library": filler(6), "mana": 10 },
+                "p2": { "hand": [HIT_JOB, FILLER], "library": filler(6), "mana": 10 },
+            }));
+            crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(ID, json!({ "zone": 1 }));
+            kill(&mut s);
+            assert_eq!(s.hand(P1).len(), 3);
+            for copy in s.hand(P1) {
+                crate::expect_numbers(&copy, Some(4));
+            }
         }
     }
 }

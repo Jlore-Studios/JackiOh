@@ -244,6 +244,8 @@ pub struct ShippedCatalog {
     win_rates: crate::win_rates::WinRateTable,
     /// R2173000: this version's lists, if any; its folds read them. R5558000: its level lists too.
     card_lists: Option<CardLists>,
+    /// R8973000: its games ran before a copy kept the numbers printed on its card.
+    copies_drop_numbers: bool,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -287,6 +289,7 @@ impl ShippedCatalog {
             scripts: scripts.into_iter().collect(),
             win_rates: crate::win_rates::WinRateTable::default(),
             card_lists: None,
+            copies_drop_numbers: false,
         }
     }
 
@@ -322,6 +325,14 @@ impl ShippedCatalog {
     /// R2173000: its version's lists, if kept.
     pub fn card_lists(&self) -> Option<&CardLists> {
         self.card_lists.as_ref()
+    }
+
+    /// R8973000, R767000: as a version whose copies dropped the numbers printed on a card.
+    pub fn with_copies_dropping_numbers(self) -> ShippedCatalog {
+        ShippedCatalog {
+            copies_drop_numbers: true,
+            ..self
+        }
     }
 
     fn find(&self, def_id: &str) -> Option<&CardDef> {
@@ -495,6 +506,12 @@ pub(crate) fn folding() -> Option<&'static ShippedCatalog> {
 /// R767000: `def_id`'s kept script in that catalog.
 pub(crate) fn folding_script(def_id: &str) -> Option<&'static CardScripts> {
     folding()?.scripts.get(def_id)
+}
+
+/// R8973000: whether a copy keeps the numbers printed on its card, as every game but an older version's fold
+/// (R767000) has it.
+pub(crate) fn copies_keep_numbers() -> bool {
+    !folding().is_some_and(|shipped| shipped.copies_drop_numbers)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even
