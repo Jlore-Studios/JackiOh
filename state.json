@@ -40556,6 +40556,13 @@
     "9144": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T16:15:12Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: about 14 files, all in the web client plus its ruling, spec and doc notes, with no engine, AI, wire, server or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
