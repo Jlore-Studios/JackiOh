@@ -39101,6 +39101,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9117": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65596,13 +65599,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
@@ -66992,6 +66988,13 @@
         "at": "2026-12-24T13:25:45Z",
         "number": 9116,
         "title": "Patch: Sheepish, Explosive Runes, Cognitive Dissonance and Overfitting stay set when a Unit casts itself on draw or on discard, as Sacked already does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T13:25:54Z",
+        "number": 9117,
+        "title": "Patch: The Last Meow ends the game when the last Shrinking Felinor to die is one of its own tokens",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
