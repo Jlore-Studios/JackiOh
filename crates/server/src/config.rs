@@ -371,6 +371,8 @@ pub const CODE_TRY_WINDOW_MS: i64 = CODE_TRY_WINDOW_SECONDS * 1000;
 pub const CODE_ATTEMPT_RETENTION_DAYS: i64 = 30;
 /// Days a finished match's action log is kept. Only a live match is replayed from it; the result row stays.
 pub const MATCH_ACTION_RETENTION_DAYS: i64 = 90;
+/// R9094000: days a puzzle attempt's log is kept, as a match's is. Then it is emptied and the row stays.
+pub const PUZZLE_LOG_RETENTION_DAYS: i64 = MATCH_ACTION_RETENTION_DAYS;
 /// R1442: days a finished match's play telemetry (`action_timings`, `emote_events`, `match_signals`) is
 /// kept: a year for the think-time fits (`jackioh-server timing-fit`).
 pub const PLAY_TELEMETRY_RETENTION_DAYS: i64 = 365;
