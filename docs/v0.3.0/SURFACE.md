@@ -927,7 +927,10 @@ the web build.
 `application/wasm` type a static server that labels the file by its extension leaves out, and refusing,
 with the route it missed, a body that arrives still compressed),
 `export function loadWasmSync(bytes: BufferSource): void` (for jsdom tests, from
-`apps/web/src/test/setup.ts`), and one typed function for each binding the client calls that parses and stringifies, named
+`apps/web/src/test/setup.ts`),
+`export function loadWasmOnDemandForTests(load: () => void): void` (tests only, #9033: `setup.ts` registers a
+`load` that calls `loadWasmSync`, and the first call that needs the module runs it, `wasmLoaded`,
+`whenWasmLoaded`, `loadWasm` and `loadWasmFrom` included; the page and the worker register nothing), and one typed function for each binding the client calls that parses and stringifies, named
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
 `dealEmoteHand`, `catalogAt` and `puzzleJudge` (R8355000, R8355002), `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
