@@ -36589,7 +36589,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T05:39:06Z",
       "issue": 9021,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "400cb2a13a3aeecbc82d1ed665491df2352f8ac3",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
