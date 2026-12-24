@@ -136,6 +136,24 @@ export const inviteCodes = {
   exhausted: () => env("exhaustedCode", "XHST-XHST-XHST-XHST"),
 };
 
+/** `prefers-reduced-motion: reduce`: the board draws every view as it arrives (BUILD M5-T4). */
+export function preferReducedMotion(win: Cypress.AUTWindow): void {
+  const real = win.matchMedia.bind(win);
+  win.matchMedia = (query: string): MediaQueryList => {
+    if (query.replace(/\s+/g, "") !== "(prefers-reduced-motion:reduce)") return real(query);
+    return {
+      matches: true,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    } as unknown as MediaQueryList;
+  };
+}
+
 /** BUILD M8: assertion timeouts; specs never sleep with `cy.wait(ms)`. */
 export const timeouts = {
   /** BUILD M5-T4: R82 can make the longest burst; 4 s left too little CI slack, while 8 s still fails stalled assertions. */
