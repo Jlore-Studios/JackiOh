@@ -259,6 +259,7 @@
       "apps/web/src/tutorial/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/tasks/lessons.ts",
       "e2e/support/testids.ts",
       "e2e/support/tutorial.ts",
@@ -272,6 +273,7 @@
       "apps/web/src/tutorial/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/tasks/lessons.ts",
       "e2e/support/testids.ts",
       "e2e/support/tutorial.ts",
@@ -286,6 +288,7 @@
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/tutorial.ts",
       "e2e/support/types.ts",
@@ -296,6 +299,7 @@
       "apps/web/src/wire/",
       "e2e/support/cards.ts",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -332,6 +336,7 @@
       "apps/web/src/settings/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -580,6 +585,7 @@
       "apps/web/src/tutorial/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/tasks/lessons.ts",
       "e2e/support/testids.ts",
       "e2e/support/tutorial.ts",
@@ -623,6 +629,7 @@
       "e2e/support/a11y.ts",
       "e2e/support/axe-exceptions.ts",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/shell.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
@@ -683,6 +690,7 @@
       "apps/web/src/together/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/play.ts",
       "e2e/support/shell.ts",
       "e2e/support/testids.ts",
@@ -696,6 +704,7 @@
       "apps/web/src/wire/",
       "e2e/support/config.ts",
       "e2e/support/daily.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/refusals.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
@@ -811,19 +820,22 @@
       "apps/web/src/fx/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "arena-corners.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/game/",
       "apps/web/src/game/arena/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts"
     ],
     "art-answers.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "audio-recipes.cy.tsx": [
@@ -882,6 +894,7 @@
       "apps/web/src/cards/",
       "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
     ],
@@ -890,6 +903,7 @@
       "apps/web/src/cards/art/dioramas/",
       "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "card-faces.cy.tsx": [
@@ -912,6 +926,7 @@
       "apps/web/src/fx/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/noFixedWait.ts"
     ],
     "card-sizes.cy.tsx": [
@@ -954,6 +969,7 @@
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "classicplus-alt-scenes.cy.tsx": [
@@ -967,6 +983,7 @@
       "apps/web/src/cards/",
       "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "collection-screen.cy.tsx": [
@@ -993,6 +1010,7 @@
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "deck-cosmetics.cy.tsx": [
@@ -1032,6 +1050,7 @@
       "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/layout.ts"
     ],
     "dungeon-map.cy.tsx": [
@@ -1075,6 +1094,7 @@
       "apps/web/src/together/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
       "e2e/support/hitAreas.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
@@ -1100,6 +1120,7 @@
       "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/layout.ts"
     ],
     "full-art-tiers.cy.tsx": [
@@ -1115,12 +1136,14 @@
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "fx-layer.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "fx-phone-frame.cy.tsx": [
@@ -1156,6 +1179,7 @@
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "fx-signature-stinkyscape-1.cy.tsx": [
@@ -1164,6 +1188,7 @@
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "fx-signature-stinkyscape.cy.tsx": [
@@ -1173,6 +1198,7 @@
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "fx-signature.cy.tsx": [
@@ -1182,6 +1208,7 @@
       "apps/web/src/fx/motifs/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "fx-terminus.cy.tsx": [
@@ -1191,6 +1218,7 @@
       "apps/web/src/fx/terminus/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "fx-wins.cy.tsx": [
@@ -1198,6 +1226,7 @@
       "apps/web/src/fx/wins/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "grant-reveals.cy.tsx": [
@@ -1233,12 +1262,14 @@
       "apps/web/src/fx/",
       "apps/web/src/game/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "keyword-visuals.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts"
     ],
     "landing-and-code-field.cy.tsx": [
       "apps/web/src/auth/",
@@ -1255,10 +1286,12 @@
       "apps/web/src/fx/",
       "apps/web/src/game/",
       "apps/web/src/perf/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts"
     ],
     "legacy-art.cy.tsx": [
       "apps/web/src/cards/",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "lobby-screen.cy.tsx": [
@@ -1269,7 +1302,8 @@
       "apps/web/src/shell/",
       "apps/web/src/wasm/",
       "apps/web/src/wire/",
-      "e2e/support/config.ts"
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts"
     ],
     "loop-budget.cy.tsx": [
       "apps/web/src/cards/",
@@ -1305,6 +1339,7 @@
       "apps/web/src/cards/",
       "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "mobile-ux.cy.tsx": [
@@ -1314,6 +1349,7 @@
       "apps/web/src/routes/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
@@ -1388,6 +1424,7 @@
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "search-focus-zoom.cy.tsx": [
@@ -1411,10 +1448,12 @@
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "set-watermarks.cy.tsx": [
-      "apps/web/src/cards/"
+      "apps/web/src/cards/",
+      "e2e/support/evidence.ts"
     ],
     "shop-screen.cy.tsx": [
       "apps/web/src/economy/",
@@ -1442,13 +1481,15 @@
       "apps/web/src/cards/",
       "apps/web/src/cards/art/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts"
     ],
     "starship-cosmetics.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/art/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts"
     ],
     "starship-moments.cy.tsx": [
       "apps/web/src/cards/",
@@ -1457,6 +1498,7 @@
       "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/fxLayer.tsx"
     ],
     "stats-header.cy.tsx": [
@@ -1481,6 +1523,7 @@
       "apps/web/src/cards/",
       "apps/web/src/cards/art/",
       "apps/web/src/patches/",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "stinkyscape91-alt-scenes.cy.tsx": [
@@ -1495,6 +1538,7 @@
       "apps/web/src/cards/art/",
       "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "their-hand.cy.tsx": [

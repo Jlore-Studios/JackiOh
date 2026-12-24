@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #96 Hero's Journey (R1854000, R1854001, R7760011, R7781007, R7781008).
+//! SPEC §8.16 VG #96 Hero's Journey (R1854000, R1854001, R9022000, R7760011, R7781007, R7781008).
 //! `stages`; it remembers the Disciple it added last, and `query::heroic_of` names the play each stage awaits.
 
 use jackioh_engine::effects::{RememberArgs, complete_this_quest, next_stage, remember};
@@ -16,17 +16,17 @@ const FIRST_STAGE: u32 = 1;
 const SECOND_STAGE: u32 = 2;
 const LAST_STAGE: u32 = 3;
 
-fn stages() -> Vec<QuestStage> {
+fn stages(radiant: bool) -> Vec<QuestStage> {
     let goal = |id: &str| {
         json!({ "id": id, "text": "Play the Heroic card of the Disciple it added last", "goal": { "kind": "byEffect" } })
     };
     json_as(json!([
         { "name": "The First Trial", "goals": [goal(GOALS[0])],
-          "reward": { "id": "epic", "text": "Add a random Epic Disciple to your hand" } },
+          "reward": { "id": "epic", "text": if radiant { "Add a random Radiant Epic Disciple to your hand" } else { "Add a random Epic Disciple to your hand" } } },
         { "name": "The Second Trial", "goals": [goal(GOALS[1])],
-          "reward": { "id": "legendary", "text": "Add a random Legendary Disciple to your hand" } },
+          "reward": { "id": "legendary", "text": if radiant { "Add a random Radiant Legendary Disciple to your hand" } else { "Add a random Legendary Disciple to your hand" } } },
         { "name": "The Last Trial", "goals": [goal(GOALS[2])],
-          "reward": { "id": "last-hero", "text": "Add The Last Hero to your hand" } },
+          "reward": { "id": "last-hero", "text": if radiant { "Add a Radiant The Last Hero to your hand" } else { "Add The Last Hero to your hand" } } },
     ]))
 }
 
@@ -83,7 +83,7 @@ fn reward(ctx: &mut EffectContext<'_>, event: &GameEvent, radiant: bool) -> Vec<
 
 fn face(radiant: bool) -> Script {
     Script {
-        stages: stages(),
+        stages: stages(radiant),
         cry: Some(hook(move |ctx| add_disciple(ctx, Rarity::Epic, radiant))),
         triggers: vec![
             TriggerDef::new("trial-passed", &[GameEventType::CardPlayed], |_ctx, _event| vec![complete_this_quest()])
@@ -187,6 +187,15 @@ mod tests {
         let play = s.plays_of(card.id.as_str()).into_iter().next().expect("a legal play");
         s.act(play, P1, "another Heroic card");
         assert_eq!(disciples_in_hand(&s).len(), 1, "no reward");
+    }
+
+    #[test]
+    fn r9022000_the_radiant_stages_name_radiant_rewards() {
+        for (radiant, named) in [(false, 0), (true, 3)] {
+            let s = journey(radiant);
+            let stages = crate::quest_seen(&s, P2, &s.card(ID).id).stages.expect("its stages");
+            assert_eq!(stages.iter().filter(|stage| stage.reward.contains("Radiant")).count(), named, "{stages:?}");
+        }
     }
 
     #[test]

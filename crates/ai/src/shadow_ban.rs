@@ -64,6 +64,8 @@ use jackioh_engine::SetName;
 // Sweep of record: 2026-12-23 (UTC), `cargo jackioh sweep`, pass 1 over 8 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 8 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-12-23-2.md
 // Sweep of record: 2026-12-23 (UTC), `cargo jackioh sweep`, pass 1 over 6 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 6 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-24.md
+// Sweep of record: 2026-12-24 (UTC), `cargo jackioh sweep`, pass 1 over 7 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 7 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
 /// R186: defId → why the AI never deals it to itself; each reason starts "<SweepFlag>: <tier>: ". Sorted
@@ -105,24 +107,12 @@ pub const SHADOW_BAN: &[(&str, &str)] = &[
         "timeout: hard: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
-        "meditativeplus-023",
-        "error: easy: 6 engine or search error(s) over 434 games",
-    ),
-    (
         "stinkyscape-004",
         "neverPlayed: hard (Radiant): affordable in hand on 36 turns and playable on 36 over 24 pass-2 games, never played",
     ),
     (
         "stinkyscape-022",
         "timeout: easy: 2 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "stinkyscape-039",
-        "error: hard: 6 engine or search error(s) over 32 games",
-    ),
-    (
-        "stinkyscape-127",
-        "error: easy (Radiant): 8 engine or search error(s) over 32 games",
     ),
     (
         "stinkyscapeplus-052",
@@ -143,22 +133,6 @@ pub const SHADOW_BAN: &[(&str, &str)] = &[
     (
         "stinkyscapeplus-089",
         "neverPlayed: easy (Radiant): affordable in hand on 20 turns and playable on 20 over 24 pass-2 games, never played",
-    ),
-    (
-        "stinkyscapeplus-142",
-        "error: easy (Radiant): 8 engine or search error(s) over 8 games",
-    ),
-    (
-        "stinkyscapeplus-145",
-        "error: easy (Radiant): 4 engine or search error(s) over 32 games",
-    ),
-    (
-        "stinkyscapeplus-147",
-        "error: easy (Radiant): 42 engine or search error(s) over 32 games",
-    ),
-    (
-        "stinkyscapeplusplus-024",
-        "error: easy: 1 engine or search error(s) over 32 games; easy (Radiant): 1 engine or search error(s) over 32 games",
     ),
     (
         "stinkyscapeplusplus-041",
@@ -800,6 +774,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: hard: pass 1 affordable on 9 turns over 8 games, played 1 time(s), mean evaluate change 1.3",
     ),
     (
+        "meditativeplus-023",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -0.6; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -1.0; pass 2 cleared: 2 plays over 24 games",
+    ),
+    (
         "stinkyscape-002",
         "at risk: hard: pass 1 affordable on 7 turns over 8 games, played 1 time(s), mean evaluate change 148.4",
     ),
@@ -834,6 +812,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "stinkyscape-036",
         "at risk: hard: pass 1 affordable on 3 turns over 8 games, never played",
+    ),
+    (
+        "stinkyscape-039",
+        "at risk: easy: pass 1 affordable on 12 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 4 plays over 24 games; easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -0.5; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "stinkyscape-040",
@@ -974,6 +956,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "stinkyscape-126",
         "at risk: easy (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 0.9; pass 2 cleared: 9 plays over 24 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
+    ),
+    (
+        "stinkyscape-127",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 32.7; pass 2 cleared: 8 plays over 24 games",
     ),
     (
         "stinkyscape-128",
@@ -1216,6 +1202,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 76 plays over 359 games",
     ),
     (
+        "stinkyscapeplus-142",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 2 plays over 24 games",
+    ),
+    (
         "stinkyscapeplus-143",
         "at risk: hard: pass 1 affordable on 13 turns and playable on 10 over 8 games, never played; pass 2 cleared: 118 plays over 841 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 9 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
     ),
@@ -1224,8 +1214,16 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: easy: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 3.1; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played",
     ),
     (
+        "stinkyscapeplus-145",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 cleared: 8 plays over 24 games",
+    ),
+    (
         "stinkyscapeplus-146",
         "at risk: easy: pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 53 plays over 181 games; hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played; pass 2 cleared: 28 plays over 224 games",
+    ),
+    (
+        "stinkyscapeplus-147",
+        "at risk: hard: pass 1 affordable on 15 turns and playable on 10 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "stinkyscapeplus-148",
