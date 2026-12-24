@@ -33633,6 +33633,17 @@
         "why": "no hard line holds: two client screens, one small shared row component, CSS and tests (12 files), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9002
+        ],
+        "building": [],
+        "ends": "2026-12-24T02:52:01Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-24T00:52:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T20:40:54Z",
