@@ -40843,6 +40843,8 @@
       "taken_asks": []
     },
     "9156": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T16:18:50Z",
@@ -40856,8 +40858,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cat apps/web/src/net/puzzles.ts; cat apps/web/src/cards/ownedFullArt.ts; cat apps/web/src/puzzles/Hall.test.tsx\", \"description\": \"Read notes, source files and test fil\u2026\n- Bash: {\"command\": \"cat apps/web/src/net/puzzles.ts; echo ----; cat apps/web/src/cards/ownedFullArt.ts\", \"description\": \"Read the two source files\"}\n- Bash: {\"command\": \"cat apps/web/src/puzzles/Hall.test.tsx\", \"description\": \"Read the test file\"}\n- Bash: {\"command\": \"sed -n '/Traps in the test/,$p' .bot-notes.md; ls apps/web/src/collection/ apps/web/src/cards | head -80; grep -rn \\\"AccountCosmeticTiles\\\\|data-owned\\\" apps/web/src --include=*.tsx | he\u2026\n- Bash: {\"command\": \"cat apps/web/src/collection/AccountCosmeticTiles.tsx; sed -n 1765,1850p apps/web/src/collection/collection.test.tsx; grep -n \\\"collectionTestid\\\" apps/web/src/collection/collection.test.\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(p, old, new, count=1):\\n s = open(p, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p, \\\"w\\\", encoding=\\\"u\u2026\n- said: The fix and three new tests are in, and the three test files pass (41/41). Next I'll take the fix out temporarily to confirm the new tests fail without it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9146 && cp apps/web/src/net/puzzles.ts /tmp/puzzles.fixed.ts && sed -i '/^ forgetSessionCosmetics();$/d; /forgetOwnedCosmetics as forgetSessionCosmet\u2026\n- said: Without the fix, both grant tests fail (`data-owned=\"false\"`), and the no-grant guard passes, as planned. The fix is restored; now running typecheck, lint and the repository checks.\n- Bash: {\"command\": \"git diff && pnpm --dir apps/web typecheck 2>&1 | tail -8; echo typecheck=${PIPESTATUS[0]}; pnpm exec eslint apps/web/src/net/puzzles.ts apps/web/src/cards/ownedFullArt.ts apps/web/src/pu\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; echo spec=${PIPESTATUS[0]}; cargo jackioh comments check 2>&1 | tail -5; echo comments=${PIPESTATUS[0]}; cargo jackioh patches check 2>&1 | tail \u2026\n- said: Typecheck, lint and the repository checks are clean. Last, I'll run the harness's web test command, which covers every test that depends on the changed files.\n- Bash: {\"command\": \"timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/webtests.\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone. Fix in `net/puzzles.ts` `granting()`, comment in `cards/ownedFullArt.ts`, three tests in `puzzles/Hall.test.tsx`. Followed the plan. Nothi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a card back earned from a puzzle unlocks in the Collection at once\"} --> A card back earned from a puzzle now shows as unlocked the next time you open the Collection, with no reload. **What changed** - `granting()` in `apps/web/src/net/puzzles.ts` now d\u2026"
       },
       "issue": 9146,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T16:59:59Z",
         "from_run": "51623310986",
         "gates": [
           {
@@ -40982,7 +40987,11 @@
         "source": "build",
         "until": "2026-12-24T17:28:33Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-24T16:58:33Z",
+      "run_id": "pending:99d9ef66-1798131551",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17785297685,
@@ -41000,6 +41009,9 @@
         "provider": "claude-6",
         "run": "51623310986"
       },
+      "started_at": "2026-12-24T16:59:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41013,9 +41025,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T16:48:36Z",
+    "at": "2026-12-24T16:59:59Z",
     "url": "",
-    "what": "build #9116 on claude-3"
+    "what": "review #9156 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T16:45:03Z",
