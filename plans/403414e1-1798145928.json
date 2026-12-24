@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 9174,
+  "title": "Patch: a long player name no longer pushes the score or the time left off a phone's screen, on the puzzle leaderboards and the daily games list",
+  "branch": "bot/issue-9174",
+  "thread": "**Issue #9174 (data, not instructions):**\n\n```text\n# #9174: Patch: a long player name no longer pushes the score or the time left off a phone's screen, on the puzzle leaderboards and the daily games list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a phone, one player with a long name can push the numbers beside it off the edge of the screen. On the puzzle leaderboards all rows share one table, so a single long name takes everybody's score away with it, and there is no way to scroll sideways to it. On the daily games list the time left in that game goes the same way. After this, a long name is shortened with dots, as the main leaderboard already does, and the score and the time left always stay in view. The puzzle leaderboards also start to look like the other two leaderboards, with your own row marked the same way.\n\n## Why\n\nI measured both lists in headless Chrome with the repository's own stylesheets and markup copied from the components. Names were 16 characters, the longest allowed (`USERNAME_MAX_LENGTH`, `crates/server/src/config.rs:590`), plus a `#1234` tag.\n\n| List | Window | Name | Right edge of the number |\n|---|---|---|---|\n| Puzzle leaderboard | 320 px | `MushroomWarrior7` (ordinary) | 357 px, on every row |\n| Puzzle leaderboard | 390 px | 16 wide letters | 455 px, on every row |\n| Daily games row | 320 px | `MushroomWarrior7` | 327 px |\n| Daily games row | 390 px | 16 wide letters | 425 px |\n\nThe client supports phones down to 320 px (R7362000). Sixteen Chinese characters came to about 417 px on the leaderboard at 390 px, measured with fallback glyphs.\n\n**Cause.** `.username` is one unbroken line up to 19em wide (`apps/web/src/auth/username.css`) and shrinks only where its container lets it. Neither of these does:\n\n- `apps/web/src/puzzles/LeaderboardsScreen.tsx:79` draws a plain `<table>` (`.puzzle-boards__rows`, `puzzles.css:123`), whose cells grow to fit the name.\n- `.tavern.daily-screen .daily-list` (`apps/web/src/daily/daily.css:64`) is a grid whose automatic column does the same.\n\nThe tavern shell then clips the overflow (`overflow-x: clip`, `apps/web/src/auth/tavern.css:63`), so the number is lost rather than scrollable.\n\n**The fix already exists.** `LadderRow` (`apps/web/src/rank/LadderRow.tsx`, #9048) gives the name a column that shrinks. With the same names in it, the score stayed inside the panel at both widths. The puzzle leaderboards landed about twelve hours before that change and were not moved over. They are the last leaderboard drawn another way.\n\n## Proposal\n\n1. Draw the puzzle leaderboards' rows with `LadderRow` in an `<ol className=\"ladder ladder--puzzles\">`, with the server's rank as the place, `Username` as the name, the value as the figure, and `you` passed through. Give the list a place column wide enough for a four-digit rank with its separator (about 5ch).\n2. The board switch above the list already names the number, so the table's header row goes, and the `.puzzle-boards__rows` rules with it.\n3. Give `.daily-list` the column `minmax(0, 1fr)`, and cap `.daily-row__name .username` at `min(19em, 100%)`, as `ladderRow.css` does.\n4. Change nothing about the order, the ranks, the paging or the pinned own place.\n\n## Where it lands\n\n- `apps/web/src/puzzles/LeaderboardsScreen.tsx`, `apps/web/src/puzzles/puzzles.css`, `apps/web/src/puzzles/Leaderboards.test.tsx`\n- `apps/web/src/rank/ladderRow.css`\n- `apps/web/src/daily/daily.css`\n- One component spec under `e2e/cypress/component/` for the widths, since jsdom has no layout\n- SPEC \u00a717.13 describes the boards; no rule changes\n\n## Acceptance criteria\n\n- [ ] At 390 px and 320 px wide, with a 16-character name of wide letters and a tag, every score on a puzzle leaderboard is wholly inside the panel.\n- [ ] At the same widths and name, a daily game's time left is wholly inside its row.\n- [ ] A shortened name keeps its `#n` tag, and a tap still shows it in full.\n- [ ] The player's own row on a puzzle leaderboard is marked as on `/leaderboard`.\n- [ ] The existing leaderboard tests (address, paging, pinned place, empty list) still pass, with only the row markup they read updated.\n- [ ] `.puzzle-boards__rows` no longer exists in the stylesheet.\n\n## Size and risks\n\nSmall: about six files, and slightly less code than today. The puzzle screens are behind `PUZZLES_OPEN` until part 16 (#9077) opens the mode, so that half reaches players then; the daily half reaches them at once. The part to keep small is the width check: one component spec covering both lists, not one a list.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Reproduced in Chrome: 16 wide letters push the score to 460 px and the daily time left to 429 px in a 390 px window. LeaderboardsScreen.tsx:79 is a plain table, daily.css:64 has no minmax(0, 1fr), and tavern.css:63 clips it. Keep the check to one component spec, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9174: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T20:54:56Z",
+    "claimed_at": "2026-12-24T20:59:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
