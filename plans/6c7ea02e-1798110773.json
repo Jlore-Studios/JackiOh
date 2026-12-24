@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 9092,
+  "title": "Patch: the day's three Daily puzzles are ready before anyone asks for them",
+  "branch": "bot/issue-9092",
+  "thread": "**Issue #9092 (data, not instructions):**\n\n```text\n# #9092: Patch: the day's three Daily puzzles are ready before anyone asks for them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Daily puzzle has three puzzles a day, Easy, Medium and Hard. Today the server only starts making them when the first person opens the page that day. That person waits, then sees tiers that are still being made. A day nobody opens never gets puzzles at all, so it shows up as a gap in the archive.\n\nOnce this is built, the server makes the day's puzzles by itself as soon as it is awake on a new day. The first visitor finds all three ready, and the archive keeps a puzzle for every day the server was up long enough to make one. The puzzles themselves are the same ones as before. This only shows once the Puzzles mode is open.\n\n## Why\n\n- Only `get_daily` starts a day's puzzles (`crates/server/src/puzzles/daily.rs:165`, through `make`). It waits `PUZZLE_DAILY_WAIT_MS` (5 s, `crates/server/src/config.rs`), then answers `puzzle: null` for a tier still being made. The client then asks again every 5 s, up to 12 times (`apps/web/src/puzzles/config.ts:20`).\n- Making three puzzles usually takes longer than that wait. I ran the real generator over the server's own seeds and family order for 11 days (1 to 10 and 12 January 2027) on a 4-vCPU runner, leaving out the serve check and the store. The three tiers together took 0.9, 1.1, 2.2, 2.8, 5.7, 5.8, 6.2, 6.4, 8.1, 17.7 and 53.1 s: median 5.8 s, and 7 of 11 days were over the wait.\n- Production has half a processor (`wrangler.jsonc`, `standard-1`). Under a 0.5 CPU quota, four of those days took 5.9, 11.1, 12.1 and 1.9 s, about twice as long.\n- Easy is made first and was usually the slow one (up to 50.6 s of the 53.1 s), so it holds back the other two.\n- A past day nobody opened is a 404 for good (R8357002), and the page then says 'Nobody opened the Daily puzzle that day, so there is none to play.' (`apps/web/src/puzzles/DailyScreen.tsx:134`).\n- The server already has the place for this. `puzzles.pool` is a supervised loop that runs at boot and every `PUZZLE_POOL_PASS_MS` (60 s) while the puzzles are open. The Worker's daily cron wakes a sleeping server once a day (`/readyz`, 14:23 UTC), so a day with no visitors is normally covered too.\n\n## Proposal\n\n- Add a function in `puzzles/daily.rs` that reads today's rows, calls the existing `make` for each tier with no unretired puzzle, and waits for those walks.\n- Call it from `run_pool_with` before each pool pass, behind the same `is_open` check. Waiting for it first means the loop never runs a day's generation and a pool generation at once.\n- Reuse `make` as it is. A visitor who arrives mid-way joins the walk already running, and one walk a day and tier still holds.\n- Make today only, never tomorrow. A stored puzzle of a day to come could be attempted by its id before its day. That is the alternative I rejected.\n- Leave `get_daily` alone, so a request still starts a missing tier if the loop has not.\n- Record it as a ruling that amends R8357000's 'The first request on a day starts each missing tier's puzzle'. R8357000 gives no reason against making them earlier. Its stated concern, that no request should hold for a generation, is better served.\n\n## Where it lands\n\n- `crates/server/src/puzzles/daily.rs`, `crates/server/src/puzzles/pool.rs`\n- `crates/server/tests/loops/puzzle_pool.rs`, `crates/server/tests/api/puzzles_daily.rs`\n- SPEC \u00a717.10 (`spec/17-puzzles.md`), a new ruling note beside R8357000, and `crates/server/README.md`'s Puzzles row if it describes the loop\n\n## Acceptance criteria\n\n- [ ] With the puzzles open and no request made, one turn of the loop stores today's Easy, Medium and Hard, and `GET /api/puzzles/daily` then answers all three without generating anything.\n- [ ] When the UTC day changes, the next turn stores the new day's three.\n- [ ] A request that arrives while the loop is making a tier starts no second walk, and one puzzle per tier is stored.\n- [ ] The puzzles stored are the ones a first request would have stored for that day.\n- [ ] No puzzle of a later day is ever stored.\n- [ ] While the puzzles are closed the loop makes none.\n- [ ] A failed or refused walk does not stop the pool pass, and is tried again on a later turn.\n\n## Size and risks\n\nSmall: about 30 lines of server code, tests and one ruling.\n\n- It adds one small read a minute while the server is awake.\n- A slow day (the 53 s one) delays that turn's pool pass, which is harmless.\n- If the container sleeps in the middle of a walk, that candidate is lost and the next wake starts again.\n- `PUZZLES_OPEN` is still `false` on `main`, and the pull request that opens the mode (#9077) is in flight, so players see this only after it lands.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: only get_daily starts a day's puzzles (daily.rs:207), after a 5 s wait (config.rs:1649), and no ruling rejects making today's sooner. Make only today's three, in the pool loop, and update the 'Nobody opened' text (DailyScreen.tsx:134, zh-CN.json) and \u00a717.10, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9092: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T11:06:17Z",
+    "claimed_at": "2026-12-24T11:13:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9014 is held for `claude-1` until 05:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
