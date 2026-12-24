@@ -293,6 +293,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.5.2",
         c030_felinor_fuser::script_v0_5_2,
     ),
+    // #9157 (R9157001): fused into the first card, not together.
+    (
+        c030_felinor_fuser::ID,
+        "fragment:a-fused-card-stays-itself-and-cards-fused-together-become-a",
+        c030_felinor_fuser::script_before_9157,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c150_merge_conflict::ID,
+        "fragment:a-fused-card-stays-itself-and-cards-fused-together-become-a",
+        crate::scripts::felinors_vs_humans::c150_merge_conflict::script_before_9157,
+    ),
     (
         c083_transmogulate::ID,
         "v0.5.2",

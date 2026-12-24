@@ -52,7 +52,7 @@ fn discover(offer: Offer, picks: &[String]) -> Effect {
     discover_from_catalog(json_as(args))
 }
 
-fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
+fn felinor_fuser(radiant: bool, offer: Offer, together: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| vec![discover(offer, &[])])),
         resume: IndexMap::from([(
@@ -72,7 +72,10 @@ fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
                 let Some(self_) = ctx.self_.as_ref() else {
                     return vec![];
                 };
-                let mut args = json!({ "defIds": picks, "targetInstanceId": self_.id, "together": true });
+                let mut args = json!({ "defIds": picks, "targetInstanceId": self_.id });
+                if together {
+                    args["together"] = json!(true);
+                }
                 if radiant {
                     args["radiantIngredients"] = json!(true);
                 }
@@ -83,7 +86,7 @@ fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+fn fuser_scripts(together: bool) -> CardScripts {
     CardScripts {
         base: felinor_fuser(
             false,
@@ -91,6 +94,7 @@ pub fn script() -> CardScripts {
                 max_cost: Some(MAX_COST),
                 prompt: "Discover a (2) Cost or less Felinor Unit",
             },
+            together,
         ),
         radiant: felinor_fuser(
             true,
@@ -98,8 +102,18 @@ pub fn script() -> CardScripts {
                 max_cost: Some(MAX_COST_RADIANT),
                 prompt: "Discover a Radiant (3) Cost or less Felinor Unit",
             },
+            together,
         ),
     }
+}
+
+pub fn script() -> CardScripts {
+    fuser_scripts(true)
+}
+
+/// R767000: before issue #9157 the picks were fused into it (R9157001); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_9157() -> CardScripts {
+    fuser_scripts(false)
 }
 
 /// R767000: kept for replays through v0.5.2, whose Discovers offered a Felinor Unit of any cost.
@@ -111,6 +125,7 @@ pub fn script_v0_5_2() -> CardScripts {
                 max_cost: None,
                 prompt: "Discover a Felinor Unit",
             },
+            false,
         ),
         radiant: felinor_fuser(
             true,
@@ -118,6 +133,7 @@ pub fn script_v0_5_2() -> CardScripts {
                 max_cost: None,
                 prompt: "Discover a Radiant Felinor Unit",
             },
+            false,
         ),
     }
 }

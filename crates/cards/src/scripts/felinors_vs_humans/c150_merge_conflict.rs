@@ -2,7 +2,7 @@
 //! A copy of IA #85 as of the set's founding (FV4), not a re-export; no change. Two declared friendly Units
 //! (R703: the play needs both), aimed to help (R656). They are fused together in the first's zone
 //! (R77, R4588003, R9157001): the second ceases to exist with no Death, and its Cry never runs. Radiant then grants Rush
-//! and Divine Shield.
+//! and Divine Shield. `script_before_9157` fused the second into the first (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +16,7 @@ fn targets() -> Vec<TargetDecl> {
     }]
 }
 
-fn merge_conflict(radiant: bool) -> Script {
+fn merge_conflict(radiant: bool, together: bool) -> Script {
     Script {
         targets: targets(),
         cry: Some(hook(move |ctx| {
@@ -26,11 +26,11 @@ fn merge_conflict(radiant: bool) -> Script {
             let Some(second) = instance_of(ctx, &TargetSpec::Chosen { index: Some(1) }) else {
                 return vec![];
             };
-            let mut effects = vec![fuse_cards(json_as(json!({
-                "instanceIds": [second.id],
-                "targetInstanceId": first.id,
-                "together": true,
-            })))];
+            let mut fusion = json!({ "instanceIds": [second.id], "targetInstanceId": first.id });
+            if together {
+                fusion["together"] = json!(true);
+            }
+            let mut effects = vec![fuse_cards(json_as(fusion))];
             if radiant {
                 for keyword in [Keyword::Rush, Keyword::DivineShield] {
                     effects.push(grant_keyword(json_as(json!({
@@ -47,8 +47,16 @@ fn merge_conflict(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: merge_conflict(false),
-        radiant: merge_conflict(true),
+        base: merge_conflict(false, true),
+        radiant: merge_conflict(true, true),
+    }
+}
+
+/// R767000: before issue #9157 the second was fused into the first (R9157001); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_9157() -> CardScripts {
+    CardScripts {
+        base: merge_conflict(false, false),
+        radiant: merge_conflict(true, false),
     }
 }
 

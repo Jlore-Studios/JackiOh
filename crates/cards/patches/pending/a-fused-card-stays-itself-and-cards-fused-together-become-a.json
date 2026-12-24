@@ -1,0 +1,26 @@
+{
+  "title": "Patch: a fused card stays itself, and cards fused together become a Fused token",
+  "sources": "#9157",
+  "notes": "A card something is fused into keeps its name, tags, rarity and cost and gains the rest's stats, keywords and text (R9157000), so an Equip, a Starship's piece or a fused Arctic Citadel no longer reads A + B. Cards fused together (Felinor Fuser, Merge Conflict, Craft a Card and every other fuse that keeps no card) become one Fused token named for their first shared tag, else their type (R9157001).",
+  "player": {
+    "title": "A fused card stays itself",
+    "new": [
+      "Cards fused together become one Fused token, named for a tag they share, like a Fused Felinor, or else for their type, like a Fused Unit."
+    ],
+    "balance": [
+      "A card that others are fused into keeps its own cost. It used to cost what they all cost together, at most (4)."
+    ],
+    "changes": [
+      "A card that others are fused into or equipped to stays that card. It keeps its name, tags, rarity and art, and gains their stats, keywords and effects.",
+      "Felinor Fuser and the two Units you Discover become one Fused Felinor. Merge Conflict's two Units become one Fused token too.",
+      "A Fused token is a token, so it's gone for good when it dies, is bounced or is discarded.",
+      "Cards that look for a card by name find it with others fused into it."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "classicplus-030"
+  ],
+  "rule": true
+}
