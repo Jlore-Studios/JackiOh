@@ -36974,6 +36974,24 @@
         "why": "no hard line holds: two card scripts, kept history rows and spec notes in crates/cards and spec/ (about 11 files), with no change to crates/engine/src, crates/ai/src or any migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9085,
+          9065,
+          9012,
+          9011,
+          9067
+        ],
+        "building": [
+          9067
+        ],
+        "ends": "2026-12-24T12:27:28Z",
+        "paths": [
+          "crates/cards/src/history.rs",
+          "crates/cards/catalog.json"
+        ],
+        "since": "2026-12-24T10:27:28Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T07:53:56Z",
