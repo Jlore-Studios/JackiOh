@@ -37910,6 +37910,13 @@
     "9091": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T11:00:27Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 2 (the AI): it changes what the evaluation in crates/ai/src/evaluate.rs scores at every search node, and so which cards Hard plays"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
