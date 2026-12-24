@@ -34457,14 +34457,6 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": ""
       },
-      "hold": {
-        "ends": "2026-12-24T12:14:20Z",
-        "lifted": "2026-12-24T11:30:31Z",
-        "owner": "claude-1",
-        "since": "2026-12-24T10:14:20Z",
-        "until": "2026-12-24T11:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "issue": 8984,
       "kind": "review",
@@ -34472,7 +34464,8 @@
       "live": "reviewing",
       "merge_owner": "claude-3",
       "own_review": {
-        "claimed_at": "2026-12-24T09:41:36Z",
+        "claimed": true,
+        "claimed_at": "2026-12-24T11:34:54Z",
         "from_run": "51544134053",
         "gates": [
           {
@@ -34604,7 +34597,7 @@
       "queued_at": "2026-12-24T09:40:09Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51557917882",
+      "run_id": "pending:8bcea7a0-1798112049",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -34624,7 +34617,7 @@
         "run": "51544134053"
       },
       "source": "",
-      "started_at": "2026-12-24T09:41:36Z",
+      "started_at": "2026-12-24T11:34:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -38567,9 +38560,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T11:28:59Z",
+    "at": "2026-12-24T11:34:54Z",
     "url": "",
-    "what": "plan #9097 on claude-3"
+    "what": "review #9014 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T11:07:38Z",
