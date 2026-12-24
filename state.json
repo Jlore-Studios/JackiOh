@@ -34844,6 +34844,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9019": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61298,13 +61301,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
@@ -62694,6 +62690,13 @@
         "at": "2026-12-24T01:22:57Z",
         "number": 9018,
         "title": "Patch: the AI deals itself again the last seven cards banned for a crash that is already fixed",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:23:05Z",
+        "number": 9019,
+        "title": "Patch: the AI values a mana crystal it steals or gains for the rest of the game, instead of counting it as nothing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
