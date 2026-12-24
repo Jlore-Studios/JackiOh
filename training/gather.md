@@ -11,7 +11,7 @@ its live games.
 ## How it runs
 
 On GitHub's runners since #3740 (two, five since 2026-11-26), `gather.yml` plays without a pause,
-`stats --series gather` on the newest version on `main`, game `n` of run `r` being
+`stats --series gather --even` on the newest version on `main`, game `n` of run `r` being
 `gather:<(r - 1) × 100,000 + n>` and each of a run's five parts playing its own fifth of that range, while the repository variable `GATHER_ON_PATCH` is
 `true`. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that starts no new file past
 the deadline and plays out the ones it began (`--stop-at`, R6019001; `timeout` stops a stuck one 20 minutes later), and writes its games 50 to a file (`GATHER_FILE_GAMES`; 250 until R6019000), each file as soon as all its
@@ -37,11 +37,15 @@ which #4701 removed).
 
 ## What it plays
 
-`jackioh stats --series gather` (R378):
+`jackioh stats --series gather --even` (R378, R9133000):
 
 - The AI on `main` plays itself, built from `main` as it was when the run started.
-- Both decks are dealt by R258's All Random deal (`build_ai_deck` with nothing banned, less the AI's
-  soft gate, R1390), at the browser's budget (`AI_BUDGET`) and with no handicap.
+- Both decks are an even sample of R258's pool (`build_ai_deck` with `even` and nothing banned, less the
+  AI's soft gate, R1390), at the browser's budget (`AI_BUDGET`) and with no handicap: every card is dealt
+  about as often, whatever its type or cost, and a new card twice as often (`DEV_NEW_CARD_WEIGHT`). A card
+  is new when it is of the newest set that ships, or a micro changed it since the day's patch, which
+  started its figures again (R1367000). Until R9133000 the decks were R258's own deal, which put a Unit in
+  about 570 decks of v0.9.4's games and any other card in about 310.
 - A game's seed is `gather:<n>`, so the lane's games are not the gate's (`<lane>:<tree>:<k>`), not a
   person's pre-release run's (`dev:<n>`) and not any tuning run's, and no two runs or parts play the
   same game (R1976000).
