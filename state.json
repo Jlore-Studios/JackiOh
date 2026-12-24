@@ -41310,13 +41310,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "51657463491",
+            "tier": "strong"
+          }
+        ],
         "sha": "73c554375e68b8431df79679fa2c1ed02286ecdb",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9172": {
