@@ -30,6 +30,7 @@ pub fn script() -> CardScripts {
             })))]
         })),
         preview: Some(crate::live_counts::created_in_hand()),
+        preview_private: true,
         ..Script::default()
     };
     // The same script: the Radiant face's 2 is its declared `damage`.

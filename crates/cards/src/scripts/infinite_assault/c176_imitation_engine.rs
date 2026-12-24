@@ -43,7 +43,10 @@ fn imitation(radiant: bool) -> Script {
                 health,
             })]
         })),
-        preview: Some(in_hand(move |ctx| highest(ctx, &[ctx.controller.opponent()], false))),
+        preview: Some(in_hand(move |ctx| {
+            let shown = highest(ctx, &[ctx.controller.opponent()], false);
+            shown.into_iter().take(if radiant { 2 } else { 1 })
+        })),
         ..Script::default()
     }
 }

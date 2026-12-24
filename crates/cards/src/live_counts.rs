@@ -492,7 +492,7 @@ mod tests {
         for radiant in FACES {
             for id in ["vainglorious-028", "vainglorious-042"] {
                 let mut s = duel(
-                    json!({ "backrow": [card_spec(id, radiant)], "field": [UNIT] }),
+                    json!({ "backrow": [card_spec(id, radiant)], "field": [UNIT], "hand": [FILLER] }),
                     json!({ "field": ["stand-in (4) 1/30"] }),
                 );
                 let card = s.backrow(P1, 1).expect("it stands");
@@ -503,7 +503,7 @@ mod tests {
             for (id, limits) in [("felinorsvshumans-160", [2, 1]), ("infiniteassault-152", [3, 2])] {
                 let limit = limits[usize::from(radiant)];
                 let mut s = duel(
-                    json!({ "field": [UNIT] }),
+                    json!({ "field": [UNIT], "hand": [FILLER] }),
                     json!({ "field": [card_spec(id, radiant)] }),
                 );
                 let limiter = s.unit_at(P2, 1);
@@ -840,11 +840,11 @@ mod tests {
     #[test]
     fn r8855000_copycat_construct_names_the_last_unit_you_played() {
         for radiant in FACES {
-            let hand = json!([card_spec("puzzlebox-015", radiant), HINDER, FILLER]);
+            let hand = json!([card_spec("puzzlebox-015", radiant), MOTHS, FILLER]);
             let mut s = duel(json!({ "hand": hand }), json!({}));
             assert_eq!(held(&s), "the last Unit you played this turn {—}");
-            s.play(HINDER, json!({ "zone": 1 }));
-            let name = card_def(HINDER).name.clone();
+            s.play(MOTHS, json!({ "zone": 1 }));
+            let name = card_def(MOTHS).name.clone();
             let named = if radiant { format!("Radiant {name}") } else { name };
             assert_eq!(
                 held(&s),
