@@ -468,6 +468,13 @@ pub async fn seed_cards(admin: &PgPool) {
 pub const FOIL_COSMETIC: &str = "fixture-foil-rare";
 pub const BOARD_COSMETIC: &str = "fixture-board-epic";
 
+/// More per-card cosmetics, so that a batch over the fixture cards runs to thousands of pairs.
+const BULK_COSMETICS: usize = 100;
+
+fn bulk_cosmetic_ids() -> Vec<String> {
+    (1..=BULK_COSMETICS).map(|i| format!("fixture-bulk-{i:03}")).collect()
+}
+
 pub async fn seed_cosmetics(admin: &PgPool) {
     sqlx::query(
         "insert into public.cosmetics (id, kind, name, rarity)
@@ -479,6 +486,15 @@ pub async fn seed_cosmetics(admin: &PgPool) {
     .execute(admin)
     .await
     .expect("seed the fixture cosmetics");
+    sqlx::query(
+        "insert into public.cosmetics (id, kind, name, rarity)
+         select t.id, 'foil', 'Fixture ' || t.id, 'Rare' from unnest($1::text[]) as t(id)
+         on conflict (id) do nothing",
+    )
+    .bind(bulk_cosmetic_ids())
+    .execute(admin)
+    .await
+    .expect("seed the bulk fixture cosmetics");
 }
 
 pub async fn seed_starter_cards(admin: &PgPool) {
@@ -11422,6 +11438,111 @@ mod economy {
         assert_eq!(economy_of(harness, &other.id).await, no_economy());
     }
 
+    /// R1300000: `economy_cosmetics_clear_all` against a second account cleared one grant at a time. A
+    /// pair not owned answers false and writes nothing; an own, a pair listed twice and a second account
+    /// are refused.
+    async fn r1300000_a_batch_clear_writes_what_one_clear_at_a_time_would(harness: &StoreHarness) {
+        let [batch, single] = pending_profiles(harness).await;
+        let now = harness.now();
+        let card = must(harness.playable_ids.first().cloned(), "a card");
+        let second = must(harness.playable_ids.get(1).cloned(), "a second card");
+        for owner in [&batch.id, &single.id] {
+            for (card_id, cosmetic_id) in [
+                (Some(card.as_str()), FOIL_COSMETIC),
+                (Some(second.as_str()), FOIL_COSMETIC),
+                (None, BOARD_COSMETIC),
+            ] {
+                let grant = cosmetic(owner, card_id, cosmetic_id, 1, now);
+                assert!(q!(harness, economy_cosmetics_grant(&grant)));
+            }
+        }
+        // The account's first, then a card's: the ledger takes them as listed, not as they are held.
+        let cleared = |owner: &str| {
+            [
+                cosmetic(owner, None, BOARD_COSMETIC, -1, now + 1),
+                cosmetic(owner, Some(&second), FOIL_COSMETIC, -1, now + 1),
+            ]
+        };
+
+        let theirs = economy_of(harness, &single.id).await;
+        assert!(q!(harness, economy_cosmetics_clear_all(&cleared(&batch.id))));
+        assert_eq!(economy_of(harness, &single.id).await, theirs, "another account keeps the same cosmetics");
+        for grant in cleared(&single.id) {
+            assert!(q!(harness, economy_cosmetics_grant(&grant)));
+        }
+        assert_eq!(holdings_of(harness, &batch.id).await, holdings_of(harness, &single.id).await);
+        assert_eq!(
+            j(&q!(harness, economy_cosmetics_get(&batch.id))),
+            json!({ "cards": [{ "cardId": card, "cosmeticId": FOIL_COSMETIC }], "account": [] })
+        );
+        assert!(q!(harness, economy_cosmetics_clear_all(&[])), "{}: an empty batch", harness.name);
+
+        let before = economy_of(harness, &batch.id).await;
+        let held = cosmetic(&batch.id, Some(&card), FOIL_COSMETIC, -1, now);
+        for (what, unheld) in [
+            ("a card cosmetic", cosmetic(&batch.id, Some(&second), FOIL_COSMETIC, -1, now)),
+            ("an account cosmetic", cosmetic(&batch.id, None, BOARD_COSMETIC, -1, now)),
+        ] {
+            assert!(
+                !q!(harness, economy_cosmetics_clear_all(&[held.clone(), unheld])),
+                "{}: {what} not owned",
+                harness.name
+            );
+            assert_eq!(economy_of(harness, &batch.id).await, before, "{}: {what}", harness.name);
+        }
+        for (what, grants) in [
+            ("an own", vec![cosmetic(&batch.id, Some(&second), FOIL_COSMETIC, 1, now)]),
+            ("a pair listed twice", vec![held.clone(), held.clone()]),
+            ("two accounts", vec![held.clone(), cosmetic(&single.id, Some(&card), FOIL_COSMETIC, -1, now)]),
+        ] {
+            assert!(
+                call!(harness, economy_cosmetics_clear_all(&grants)).is_err(),
+                "{}: {what}",
+                harness.name
+            );
+        }
+        assert_eq!(economy_of(harness, &batch.id).await, before, "a refused batch writes nothing");
+    }
+
+    /// R3212000: a batch of thousands of pairs is owned whole and cleared whole, each way writing its
+    /// ledger rows in the order listed.
+    async fn r3212000_a_large_batch_of_cosmetics_is_owned_and_cleared_whole(harness: &StoreHarness) {
+        let [owner, other] = pending_profiles(harness).await;
+        let now = harness.now();
+        let foils: Vec<String> = bulk_cosmetic_ids().into_iter().chain([FOIL_COSMETIC.to_string()]).collect();
+        // Backwards from the order the holdings read in, so the ledger's order is the batch's own.
+        let mut pairs: Vec<(Option<&str>, &str)> = harness
+            .playable_ids
+            .iter()
+            .rev()
+            .flat_map(|card| foils.iter().map(|foil| (Some(card.as_str()), foil.as_str())))
+            .collect();
+        pairs.push((None, BOARD_COSMETIC));
+        let grants = |delta: i64| -> Vec<CosmeticGrant> {
+            pairs
+                .iter()
+                .map(|&(card_id, cosmetic_id)| cosmetic(&owner.id, card_id, cosmetic_id, delta, now))
+                .collect()
+        };
+        let kept = cosmetic(&other.id, pairs[0].0, pairs[0].1, 1, now);
+        assert!(q!(harness, economy_cosmetics_grant(&kept)));
+
+        assert!(q!(harness, economy_cosmetics_grant_all(&grants(1))));
+        let held = q!(harness, economy_cosmetics_get(&owner.id));
+        assert_eq!(held.cards.len(), pairs.len() - 1);
+        assert_eq!(held.account, [BOARD_COSMETIC]);
+
+        assert!(q!(harness, economy_cosmetics_clear_all(&grants(-1))));
+        assert_eq!(j(&q!(harness, economy_cosmetics_get(&owner.id))), json!({ "cards": [], "account": [] }));
+        let rows = q!(harness, economy_ledger_get(&owner.id)).cosmetics;
+        let listed: Vec<CosmeticGrant> = grants(1).into_iter().chain(grants(-1)).collect();
+        assert_eq!(rows.len(), listed.len());
+        let differs = rows.iter().zip(&listed).position(|(row, grant)| row != grant);
+        assert_eq!(differs, None, "{}: the ledger, row for row", harness.name);
+        let theirs = q!(harness, economy_cosmetics_get(&other.id));
+        assert_eq!(theirs.cards.len(), 1, "{}: another account keeps its own", harness.name);
+    }
+
     /// Its id written as `ID`, so two accounts compare.
     async fn holdings_of(harness: &StoreHarness, profile_id: &str) -> String {
         json!({
@@ -11778,6 +11899,8 @@ mod economy {
         r3191000_batch_news_claims_and_payouts_write_what_one_at_a_time_would,
         r3212000_batch_writes_with_spends_write_what_one_at_a_time_would,
         r3212000_open_all_of_n_writes_what_n_openings_one_at_a_time_write,
+        r1300000_a_batch_clear_writes_what_one_clear_at_a_time_would,
+        r3212000_a_large_batch_of_cosmetics_is_owned_and_cleared_whole,
         practice_claims_count_once_per_bucket_and_utc_day,
         r3013000_proficiency_rows_are_the_accounts_own_and_go_with_it,
         r3013001_a_stamp_is_kept_only_at_or_below_its_level,
