@@ -36676,6 +36676,9 @@
         "sha": "400cb2a13a3aeecbc82d1ed665491df2352f8ac3",
         "tiers": {}
       }
+    },
+    "9067": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63137,13 +63140,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -64536,6 +64532,13 @@
         "title": "Patch: Entrench keeps your front row Locked for as long as it stands, and never opens a zone another card Locked",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-24T07:22:38Z",
+        "number": 9067,
+        "title": "Patch: Radiant Midas's Touch turns your backrow and the Spells you play later Radiant, as it says",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
