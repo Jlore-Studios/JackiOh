@@ -32020,7 +32020,7 @@
       "stop_requested": false
     },
     "8953": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -32039,10 +32039,12 @@
       },
       "interruptions": 0,
       "issue": 8905,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T02:49:30Z",
         "from_run": "51476517632",
         "gates": [
           {
@@ -32179,7 +32181,7 @@
       "question": "",
       "queued_at": "2026-12-24T02:48:00Z",
       "round_tier": "medium",
-      "run_id": "51476517632",
+      "run_id": "pending:89d72f19-1798080532",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -32199,7 +32201,7 @@
         "run": "51476517632"
       },
       "source": "",
-      "started_at": "2026-12-24T00:48:53Z",
+      "started_at": "2026-12-24T02:49:30Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -35407,9 +35409,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T02:48:04Z",
-    "url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51494359384",
-    "what": "plan #9033 on claude-3"
+    "at": "2026-12-24T02:49:30Z",
+    "url": "",
+    "what": "review #8953 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-24T02:44:52Z",
