@@ -40507,6 +40507,13 @@
     "9143": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T16:09:31Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: a client-only change of about 12 files, no engine, AI or cross-crate work, and the old stored deck place is ignored rather than converted, so nothing is migrated"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
