@@ -5726,3 +5726,11 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-24T01:15:37Z,51469047440,claude-3,opus,revise,9002,hard,approved,,29.9,34,9811,1092842,1.5112,17,22,,,0.7,claude-6,fresh,other,2,,,
 2026-12-24T01:20:31Z,51480156718,claude-7,opus,suggest,,,suggested,,6.5,70,44609,5391959,5.1809,16,26,,,,,none,,2,4,4,4
 2026-12-24T01:21:10Z,51478767399,claude-6,opus,suggest,,,suggested,,16.3,130,82616,10643435,9.4464,23,44,,,,,none,,2,2,2,4
+2026-12-24T01:23:36Z,51477210821,claude-4,opus,suggest,,,suggested,,28.8,168,105864,14055814,10.8229,20,45,,,,,none,,2,4,4,4
+2026-12-24T01:28:30Z,51466235272,claude-4,opus,review,9011,hard,approved,,78,74,28573,2843805,3.0967,13,45,,,1.2,,fresh,,3,,,
+2026-12-24T01:31:31Z,51482543998,claude-3,opus,plan,9020,medium,planned,,2.4,18,16394,819334,1.596,32,37,,,4.2,,fresh,,1,,,
+2026-12-24T01:39:38Z,51482667283,claude-3,opus,plan,9021,medium,planned,,9.3,24,17257,1202955,1.5584,35,42,,,4.8,,fresh,,1,,,
+2026-12-24T01:43:15Z,51481458144,claude-3,opus,suggest,,,suggested,,21.3,108,59566,7841243,7.9449,23,48,,,,,none,,2,3,3,4
+2026-12-24T01:45:21Z,51481584511,claude-6,opus,suggest,,,suggested,,22.5,134,79984,10938771,8.6482,44,65,,,,,none,,2,3,3,4
+2026-12-24T01:59:30Z,51484759257,claude-3,opus,plan,9026,medium,planned,,14.4,26,20205,1705210,2.1166,49,57,,,11.6,,fresh,,1,,,
+2026-12-24T02:00:07Z,51484149099,claude-3,opus,plan,9025,medium,planned,,20.6,28,18533,1464332,1.674,42,58,,,7.7,,fresh,,1,,,
