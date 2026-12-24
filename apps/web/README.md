@@ -695,11 +695,15 @@ that holds what only a development build carries: a Cypress handle on `window` (
 storage key (`jackioh.e2e.…`, the fixtures' session among them, R632).
 
 The tests share their support in `src/test/`: `setup.ts` patches jsdom's gaps (`matchMedia`,
-`scrollTo` and a `PointerEvent` that keeps `pointerType`) and loads the engine before any test file;
-`lazyTables.ts` holds `installLazyTablesForTests`, which installs every lazily loaded table (the Chinese
-card tables, the scene tables, the cosmetic offers and the sound-effect recipes): `setup.ts` awaits it before
-any test file loads, and the component specs' support (`e2e/support/component.tsx`) awaits it before any spec
-loads, so a table the client starts loading lazily is added there once (#5437);
+`scrollTo` and a `PointerEvent` that keeps `pointerType`) and has the engine load on a test file's first call
+to it (#9033), so a test cannot use `wasmLoaded()` to prove the module is absent (asking loads it), and a test
+close to its time limit calls it at the top of its file rather than raise the limit;
+`lazyTableList.ts` lists every lazily loaded table (the Chinese card tables, the scene tables, the cosmetic
+offers and the sound-effect recipes). In vitest, `lazyTablePlugin.ts` installs one when a test file imports
+its reader; `lazyTables.ts` holds `installLazyTablesForTests`, which installs them all for the component specs'
+support (`e2e/support/component.tsx`) to await before any spec loads. A table the client starts loading lazily
+gets an entry in the list, an installer in `tables/` and a line in `lazyTables.ts`, and `lazyTables.test.ts`
+fails when one path lacks it (#5437);
 `fixtures.ts` holds the fixture `PlayerView`s; `stubServer.ts` the stubbed `fetch`, `must` and sign-in;
 `fakeIndexedDb.ts` an IndexedDB whose transactions run one after another;
 `settle.ts` the one wait for the page to settle, whose depth (`ticks`, `macrotasks`) and fake-timer
@@ -1662,7 +1666,7 @@ strings go in and out; the state is an opaque JSON object the client hands back 
 - `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot, and its
   `EngineGate` holds every screen that calls the engine until it resolves (#778; the deck builder
   calls the validator synchronously), the practice worker awaits it before its first message, and
-  `test/setup.ts` loads it synchronously for jsdom. A card's face is worked out by the module (#3106),
+  `test/setup.ts` loads it synchronously for jsdom, on a test file's first call (#9033). A card's face is worked out by the module (#3106),
   so a screen that does not wait for it (the landing, the shop, `/replays`) draws a face only through
   `useEngineReady` or `WhenEngineReady` (`src/wasm/`), the way the landing's fan, "Your table" showcase and
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
@@ -1670,17 +1674,17 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
-  and `test/setup.ts` installs the tables synchronously. The cosmetic offers (`COSMETIC_OFFERS`, each
+  and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
-  shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and `test/setup.ts`
-  installs them. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
+  shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and a unit test that
+  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
   (`startWasmLoad`), so the route's own chunks come first; a screen that awaits the engine shares that one
   download and never fetches it again. The full-screen art view imports the music player when it opens, never
   with the faces that open it (`cards/FullScreenArt.tsx`). The sound-effect recipes load the same way
   (#4428: `src/audio/sfxLoader.ts`): `main.tsx` starts them off the first paint beside the page-wide
   sound, and the engine's `unlock()` is the backstop, never behind the module; a sound asked for
-  before they land is skipped silently, and `test/setup.ts` installs them synchronously. The
+  before they land is skipped silently, and a unit test that imports `sfxLoader.ts` has them installed. The
   flavour sidecar loads in a chunk beside the module too (#4435, `src/cards/flavour.ts`): no screen
   waits for it, and an inspect view opened before it arrives gains its line when it does.
 - `src/routes/chunks.tsx` is the one map `main.tsx` draws its screens from (#2116, R2116000):
