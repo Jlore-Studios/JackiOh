@@ -18,7 +18,7 @@ import { formatNumber, t } from "../i18n/i18n.ts";
 import { ABANDON_REFUSED_REASON, ABANDON_TIMEOUT_REASON, abandonLiveGame, canAbandon, type AbandonableGame, type AbandonOutcome } from "../net/abandon.ts";
 import { getMatchRanks, type VisibleRank } from "../net/api.ts";
 import { announceAccountChange, withSession } from "../net/gate.ts";
-import { MATCH_FOUND_STATUS, type LiveGame } from "../net/liveGame.ts";
+import { MATCH_FOUND_STATUS, type BannerGame, type LiveGame } from "../net/liveGame.ts";
 import { rankCaption } from "../rank/rank.ts";
 import { Named } from "../together/words.tsx";
 import { followInApp } from "./nav.tsx";
@@ -44,6 +44,8 @@ export const gameBannerTestid = {
   abandonCancel: "live-game-abandon-cancel",
   /** R5381000: the line the banner shows when the game could not be given up. */
   abandonFailed: "live-game-abandon-failed",
+  /** R8982000: the line saying the player's bot is in an online game, with nothing to press. */
+  bot: "bot-game-banner",
   /** R765: "Match found!", on any screen but `/play`, while a pairing takes the player to the game. */
   queueFound: "queue-found",
   /** R3729001: in the "Match found!" notice, the opponent's name and rank, once the server has answered. */
@@ -138,16 +140,26 @@ type AbandonStage = "idle" | "asking" | "sending" | "failed" | "gone";
 type Abandon = (game: AbandonableGame) => Promise<AbandonOutcome>;
 
 export type LiveGameBannerProps = {
-  game: LiveGame | null;
+  game: BannerGame | null;
   /** Test seam: what Abandon calls once the player confirms. */
   abandon?: Abandon;
 };
 
-/** R765: the player's live online game and the way back to it, if any; R5381000: with Abandon for a match or a series. */
+/** R765: the player's live online game and the way back to it, if any; R5381000: with Abandon for a match or a series; R8982000: or that their bot is playing. */
 export function LiveGameBanner({ game, abandon = abandonLiveGame }: LiveGameBannerProps): ReactElement | null {
   if (game === null) return null;
+  if (game.kind === "bot") return <BotGameNotice name={game.name} />;
   // Keyed by the game, so a new one (a series' next game, say) starts with Abandon unpressed.
   return <LiveBanner key={game.path} game={game} abandon={abandon} />;
+}
+
+/** R8982000: one line and no action, since the server lets only the bot into its game (R7859004). */
+function BotGameNotice({ name }: { name: string }): ReactElement {
+  return (
+    <section className="notice game-banner" data-testid={gameBannerTestid.bot}>
+      <p className="game-banner__body">{t("Your bot {name} is playing online. You can queue when its game ends.", { name })}</p>
+    </section>
+  );
 }
 
 /**

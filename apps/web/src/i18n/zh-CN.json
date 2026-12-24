@@ -4723,6 +4723,8 @@
   "At the foot of the tower": "在塔脚下",
   "Summit": "塔顶",
   "Try again starts here": "重试从这里开始",
+  "Your bot {name} is playing online. You can queue when its game ends.": "你的机器人{name}正在进行在线对局。等它的对局结束后，你就可以排队了。",
+  "Your bot is playing online. You can challenge when its game ends.": "你的机器人正在进行在线对局。等它的对局结束后，你就可以发起挑战了。",
   "Your bot token's standing changed.": "你的机器人令牌的状态已变更。",
   "Your bot token “{token}” is now on probation.": "你的机器人令牌“{token}”现处于试用期。",
   "Your bot token “{token}” is now in good standing.": "你的机器人令牌“{token}”现状态良好。",

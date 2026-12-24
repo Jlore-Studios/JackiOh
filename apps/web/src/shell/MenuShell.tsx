@@ -19,7 +19,7 @@ import { useBoardShown } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import type { QueueMode } from "../net/api.ts";
 import { useAccount } from "../net/gate.ts";
-import { useLiveGame, useQueued, type LiveGame } from "../net/liveGame.ts";
+import { useLiveGame, useQueued, type BannerGame } from "../net/liveGame.ts";
 import { isBoardPath, paths, seriesIdOf } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
 import { DevButton } from "../routes/DevButton.tsx";
@@ -138,19 +138,19 @@ function ShellNav({ path }: { path: string }): ReactElement {
   );
 }
 
-/** R3728002: the live game, unless this is its own screen; else the queue search (R3729001). */
+/** R3728002: the live game, unless this is its own screen, or the bot's (R8982000); else the queue search (R3729001). */
 function ShellStatus({
   game,
   queued,
   token,
   path,
 }: {
-  game: LiveGame | null;
+  game: BannerGame | null;
   queued: QueueMode | null;
   token: string | null;
   path: string;
 }): ReactElement | null {
-  if (game !== null && game.path !== path) return <LiveGameBanner game={game} />;
+  if (game !== null && (game.kind === "bot" || game.path !== path)) return <LiveGameBanner game={game} />;
   if (queued !== null && token !== null) return <QueueBanner mode={queued} token={token} />;
   return null;
 }

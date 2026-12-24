@@ -95,6 +95,15 @@ export function announceGamePaid(gameId: string): void {
 }
 
 /**
+ * R5489000, R8982000: a game the player's bot was in is gone from the account read, and it paid the account. The
+ * read names no id for it, so nothing is remembered: each one that ends reads the wallet and proficiency again.
+ */
+export function announceBotGamePaid(): void {
+  announceWallet();
+  reloadOwnProficiency();
+}
+
+/**
  * R5489000: hears every wallet announcement (`announceWallet`'s `WALLET_CHANGED`, with a balance or
  * without), so the Play screen reads both ladders' ranks again once a game has paid. Answers the function
  * that stops hearing it.

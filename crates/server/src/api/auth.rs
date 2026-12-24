@@ -313,45 +313,55 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     // a deck to pick.
     // SPEC §11 R897000: its own open queue ticket, so a client whose ticket expired stops waiting with
     // a rejoin message. R1566000: its own live co-op match (as `GET /api/duos/live`), which sets no
-    // in-match flag, so the menus' banner offers the way back (§13.8). #6128: the four in one statement.
+    // in-match flag, so the menus' banner offers the way back (§13.8). #6128: all in one statement.
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     let MeReads {
+        match_id,
         series,
         consent,
         queued,
         duos_match_id: duos,
+        bot,
     } = tx.me_reads(&profile.id).await?;
     tx.commit().await?;
     let needs_invite_code = matches!(profile.status, crate::db::store::ProfileStatus::Pending);
-    Ok(json(
-        200,
-        json!({
-            // R612: the hidden rating is never sent, not even to its owner.
-            "profile": { "id": profile.id, "status": profile.status },
-            // §9.4: "Redeeming an invite code flips pending to active", so only a pending account is
-            // shown the code screen. A banned account is not offered a way out of it.
-            "needsInviteCode": needs_invite_code,
-            "emailVerified": caller.user.email_verified,
-            // §9.5: set while in a match, so a waiting player or a reloaded client finds it. Safe to
-            // send: the socket still authenticates and stamps the seat from the token (§9.3).
-            "currentMatchId": profile.in_match_id,
-            "currentSeriesId": series.map(|series| series.id),
-            "currentDuosMatchId": duos,
-            "queued": queued,
-            // So a player can see WHICH account they are signed in as. From the auth provider's user
-            // (where §9.4 step 1 reads `emailVerified`), never the token's user-editable user_metadata.
-            "email": caller.user.email,
-            // R1435: the caller's username, when it may next change, and whether the prompt after
-            // activation is owed; the last two only for its owner (R1436).
-            "username": own_username(profile, now_ms()),
-            // R757000: a pending account owes the age screen; R757001: an account owes agreement to the
-            // terms in force. The client shows the consent screen for either; redemption refuses until
-            // both are false.
-            "ageCheckOwed": age_check_owed(profile, &consent),
-            "termsOwed": terms_owed(&consent),
-            // R1300000: `DEV_PROFILE_IDS` lists this account (R1310004: or it is a dev e2e fixture), so
-            // the client shows the Dev tools panel. Every dev route checks again itself.
-            "isDev": crate::api::dev::is_dev(app, profile),
-        }),
-    ))
+    // R8982000: a game the caller's bot token plays is not one they can join (R7859004), so it is told by
+    // the bot's name alone.
+    let (match_id, series) = if bot.is_some() {
+        (None, None)
+    } else {
+        (match_id, series)
+    };
+    let mut body = json!({
+        // R612: the hidden rating is never sent, not even to its owner.
+        "profile": { "id": profile.id, "status": profile.status },
+        // §9.4: "Redeeming an invite code flips pending to active", so only a pending account is
+        // shown the code screen. A banned account is not offered a way out of it.
+        "needsInviteCode": needs_invite_code,
+        "emailVerified": caller.user.email_verified,
+        // §9.5: set while in a match, so a waiting player or a reloaded client finds it. Safe to
+        // send: the socket still authenticates and stamps the seat from the token (§9.3).
+        "currentMatchId": match_id,
+        "currentSeriesId": series.map(|series| series.id),
+        "currentDuosMatchId": duos,
+        "queued": queued,
+        // So a player can see WHICH account they are signed in as. From the auth provider's user
+        // (where §9.4 step 1 reads `emailVerified`), never the token's user-editable user_metadata.
+        "email": caller.user.email,
+        // R1435: the caller's username, when it may next change, and whether the prompt after
+        // activation is owed; the last two only for its owner (R1436).
+        "username": own_username(profile, now_ms()),
+        // R757000: a pending account owes the age screen; R757001: an account owes agreement to the
+        // terms in force. The client shows the consent screen for either; redemption refuses until
+        // both are false.
+        "ageCheckOwed": age_check_owed(profile, &consent),
+        "termsOwed": terms_owed(&consent),
+        // R1300000: `DEV_PROFILE_IDS` lists this account (R1310004: or it is a dev e2e fixture), so
+        // the client shows the Dev tools panel. Every dev route checks again itself.
+        "isDev": crate::api::dev::is_dev(app, profile),
+    });
+    if let Some(name) = bot {
+        body["botGame"] = json!({ "name": name });
+    }
+    Ok(json(200, body))
 }

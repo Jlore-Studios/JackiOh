@@ -260,8 +260,9 @@ async fn pins_the_leaderboard_read() {
 }
 
 /// #6128: `GET /api/auth/me`: the caller lookup's 4, then `BEGIN` with the session statement, one select
-/// of the series, consent, queue ticket and co-op match, `COMMIT` and the release ping. Before #6128, 12:
-/// the series, the age check, the terms, the ticket and the co-op match each a select of its own.
+/// of the series, consent, queue ticket, co-op match and bot's game (R8982000), `COMMIT` and the release
+/// ping. Before #6128, 12: the series, the age check, the terms, the ticket and the co-op match each a
+/// select of its own.
 const ME_ROUND_TRIPS: usize = 8;
 
 #[tokio::test]
