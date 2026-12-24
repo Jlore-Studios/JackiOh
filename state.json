@@ -42005,6 +42005,8 @@
       }
     },
     "9189": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T21:12:36Z",
@@ -42018,8 +42020,13 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179; cat .bot-notes.md; git status; git log --oneline -3; grep -n \\\"RUN_KEEP\\\\|RUN_ARTIFACT_LEVEL_MAX\\\\|RUN_LEVEL_TICKETS\\\\|fn keep_count\\\\|fn passi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179/crates/run; sed -n 1295,1330p src/lib.rs; echo ------; sed -n 1460,1548p src/lib.rs; echo -----; sed -n 1680,1700p src/lib.rs; echo ----; sed -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179/crates/run; grep -n \\\"fn check_level_artifact\\\\|fn check_buff\\\" -A40 src/invariants.rs; grep -n \\\"r9069000\\\\|^fn \\\\|^use\\\\|^mod \\\\|^#\\\\[cfg\\\" sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179/crates/run; grep -n \\\"r9069000\\\" -B3 -A50 src/tests.rs | head -220; sed -n 1,90p src/tests.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179; cat spec/rulings/R9069000.md; ls spec/pending; cat spec/pending/9069.md 2>/dev/null; grep -n \\\"level\\\\|R9069000\\\" spec/15-dungeon-run.md; grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179/crates; grep -rn \\\"a\\\\.level\\\\|\\\\.level\\\\b.*artifact\\\\|artifacts.*level\\\" --include=*.rs run/src shared/src server/src | grep -v \\\"_tests\\\\|test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179; grep -n \\\"const CONTENT\\\\|artifacts\\\\|levelTickets\\\\|level_tickets\\\\|Level up\\\\|Highest level\\\\|^import\\\\|R9069000\\\\|^ it(\\\\|^describe\\\\|functi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179; grep -rn \\\"LevelArtifact\\\\|levelArtifact\\\" --include=*.rs --include=*.ts --include=*.tsx crates apps e2e | grep -v \\\"wire/generated\\\\|node_modu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9179; grep -rn \\\"highest level\\\\|levelArtifact\\\\|levelTickets\\\" apps/web/src/dungeon apps/web/src/wire/generated | head -20; sed -n 55,150p apps/web/\u2026\n- Bash: {\"command\": \"cat > /tmp/edit_9179.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.count(old) == 1, (path, old, s.count(old))\\n p.write_tex\u2026\n- Bash: {\"command\": \"cat > /tmp/edit2_9179.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.count(old) == 1, (path, old, s.count(old))\\n p.write_te\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9179/apps/web/src/dungeon/map/RunScreen.test.tsx\", \"old_string\": \" it(\\\"R711000 the campfire's counts print in the reader's digi\u2026\n- Bash: {\"command\": \"cargo fmt; git diff --stat; cargo test -p jackioh-run 2>&1 | tail -40\", \"timeout\": 600000}\n- said: The whole `jackioh-run` crate passes (396 passed, 5 ignored). Next I'm checking that each map fuzz catalog seed still fills the deck to its cap, by temporarily removing that cap.\n- Bash: {\"command\": \"cp crates/run/src/lib.rs /tmp/lib9179.bak && cp crates/run/src/map_fuzz_tests.rs /tmp/fuzz9179.bak && python3 -I - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"crates/run/src/lib.rs\\\"); s=p\u2026\n- said: With the cap off, all ten catalog seeds still overfill the deck, so none needs replacing. Next is regenerating the TypeScript type, then the checks.\n- Bash: {\"command\": \"grep -A8 \\\"^\\\\[features\\\\]\\\" crates/run/Cargo.toml; cargo test -p jackioh-run --features ts export_bindings 2>&1 | tail -5; git status --short; git diff apps/web/src/wire; cargo jackioh \u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -8; cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm --dir apps/web test src/dungeon/map/RunScreen.test.tsx 2>&1 | tail -30; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -i 's/def\\\\.fight_effect = plain\\\\.passives\\\\.iter()\\\\.find_map(|p| p\\\\.fight_effect\\\\.clone());/def.fight_effect = plain.passives.iter().find_map(|p| p.fight_effect);/' crates/run/s\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/dungeon/map/RunScreen.test.tsx && echo ESLINT OK; pnpm --dir apps/web typecheck 2>&1 | tail -5; cargo test -p jackioh-run 2>&1 | grep \\\"test result\\\"; cargo\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone. The plan is implemented as written (R9179000), no departures. Verified: cargo test -p jackioh-run (396 pass),\\nfmt, workspace clippy, spec\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon shop no longer sells Temp Greedy's third level, which changes nothing\"} --> The dungeon shop no longer sells a relic level that would keep no more cards. With Temp Greedy at level 2, the shop shows \"Highest level\" and keeps your Tickets. The\u2026"
       },
       "issue": 9179,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-24T22:10:39Z",
+      "run_id": "pending:930880e1-1798150560",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17804252967,
@@ -42037,6 +42044,9 @@
         "provider": "claude-7",
         "run": "51667908873"
       },
+      "started_at": "2026-12-24T22:16:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42050,9 +42060,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T22:06:40Z",
+    "at": "2026-12-24T22:16:36Z",
     "url": "",
-    "what": "revise #9153 on claude-1"
+    "what": "review #9189 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T22:04:41Z",
