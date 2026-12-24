@@ -164,7 +164,8 @@ fn the_ai_counts_no_panic_over_a_real_games_placeholders_from_either_seat() {
             .iter()
             .enumerate()
         {
-            let Some(seat) = seat_to_act(state) else {
+            // No seat acts in a finished game, whose active seat `seat_to_act` still names.
+            let Some(seat) = seat_to_act(state).filter(|_| state.result.is_none()) else {
                 continue;
             };
             if !any_placeholder(state, seat) {

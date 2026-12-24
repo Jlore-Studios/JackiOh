@@ -118,7 +118,7 @@ it("the record shows best and checkpoints, and Start offers level 1 and the high
 
   fireEvent.click(screen.getByTestId(assaultTestid.start));
   expect(start).toHaveBeenCalledWith(expect.objectContaining({ date: DAY.date, startLevel: 2, source: "dayDeck" }));
-  expect(within(screen.getByTestId(assaultTestid.history)).getByText(DAY.date, { exact: false })).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(formatDay(DAY.date), { exact: false })).toBeInTheDocument();
 });
 
 it("the ladder marks every level beaten today with a Beaten badge", () => {
@@ -239,7 +239,7 @@ it("R4581000 a refusal given when the store moves the screen on to the new day s
   render(<Store />);
   fireEvent.click(screen.getByTestId(assaultTestid.start));
 
-  expect(screen.getByText("Today's Assault · 2026-11-24")).toBeInTheDocument();
+  expect(screen.getByText(`Today's Assault · ${formatDay("2026-11-24")}`)).toBeInTheDocument();
   expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
   bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
 });
@@ -308,13 +308,13 @@ it("the history reads '1 attempt' for a single try and 'N attempts' for any othe
     />,
   );
   const rows = within(screen.getByTestId(assaultTestid.history)).getAllByRole("listitem");
-  const row = (date: string) => rows.find((r) => r.textContent?.startsWith(date))?.textContent;
+  const row = (date: string) => rows.find((r) => r.textContent?.startsWith(formatDay(date)))?.textContent;
   expect(row("2026-11-20")).toMatch(/· 1 attempt$/);
   expect(row("2026-11-21")).toMatch(/· 2 attempts$/);
   expect(row("2026-11-22")).toMatch(/· 0 attempts$/);
 });
 
-it("the heading and the History rows read their dates in Chinese and in ISO in English", async () => {
+it("the heading and the History rows write their dates out in Chinese and in English", async () => {
   render(<DayScreen assault={assault()} saved={NO_SAVED} />);
 
   await act(async () => {
@@ -329,8 +329,12 @@ it("the heading and the History rows read their dates in Chinese and in ISO in E
   await act(async () => {
     await setLocale("en");
   });
-  expect(screen.getByText(`Today's Assault · ${DAY.date}`)).toBeInTheDocument();
-  expect(within(screen.getByTestId(assaultTestid.history)).getByText(DAY.date, { exact: false })).toBeInTheDocument();
+  const english = formatDay(DAY.date);
+  expect(english).not.toBe(DAY.date);
+  expect(english).not.toBe(localized);
+  expect(screen.getByText(`Today's Assault · ${english}`)).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(english, { exact: false })).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).queryByText(DAY.date, { exact: false })).toBeNull();
 });
 
 it("R7047000 the day screen says an open attempt is not being kept", () => {

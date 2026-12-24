@@ -1,7 +1,8 @@
 //! VG #98 ICE's "You keep them if you win the game" (#7769; R7769025, R7769026): after a ranked game between
 //! two people, the winner is granted the cards of the packs they opened in it, as a pack opening grants its
 //! slots (`jackioh_shared::economy::open::credit_game_packs`), in the result's transaction
-//! (`api/results.rs`). The packs are what the engine recorded on the winner's seat (R7769024): nothing is
+//! (`api/results.rs`). A game with a bot in it, a ladder bot's seat or one a bot token drove, grants neither
+//! side any. The packs are what the engine recorded on the winner's seat (R7769024): nothing is
 //! re-rolled, no pack is spent, and the account's pity counters are neither read nor moved (R7769026).
 
 use jackioh_engine::card_pack::OpenedPack;

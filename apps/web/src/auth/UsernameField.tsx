@@ -30,7 +30,7 @@ export const USERNAME_CHANGED = "That changed since you looked. Check the name a
 
 /** R1435: when the next change is allowed, in the player's own clock and locale. */
 export function nextChangeSentence(nextChangeAt: number): string {
-  return t("You can change your username again on {date}.", { date: formatDateTime(nextChangeAt) });
+  return t("You can change your username again on {date}.", { date: formatDateTime(nextChangeAt, { dateStyle: "medium", timeStyle: "short" }) });
 }
 
 type Shown = { name: string; preview: UsernamePreview; changed: boolean };

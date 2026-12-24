@@ -29,7 +29,7 @@ const BOOK_OF_STATS: &str = "classicplus-057";
 const FORTIFY: &str = "traininggrounds-012";
 /// Core #14 Jlockeed's Weapons: "Aura: Your Units have +Attack, Rush and First Strike."
 const WEAPONS: &str = "core-014";
-/// Training Grounds #2 Personal Trainer: "Cry: Give one of your other Humans +1/+1."
+/// Training Grounds #2 Personal Trainer: "Cry: Give another friendly Human +1/+1."
 const TRAINER: &str = "traininggrounds-002";
 /// Felinors vs Humans #135 Plagiarized: Seedling Mind: "End of turn: Gain +1/+1."
 const SEEDLING: &str = "felinorsvshumans-135";
