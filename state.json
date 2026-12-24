@@ -69972,7 +69972,8 @@
   },
   "usage_spool": {
     "runs": [
-      "2026-12-24T17:43:44Z,51621123722,claude-8,opus,build,9117,hard,infra,infra,,,,,,,,,,159.8,claude-3,none,other,,,,"
+      "2026-12-24T17:43:44Z,51621123722,claude-8,opus,build,9117,hard,infra,infra,,,,,,,,,,159.8,claude-3,none,other,,,,",
+      "2026-12-24T17:50:53Z,51628039707,claude-8,opus,build,9067,hard,infra,infra,,,,,,,,,,25.3,claude-4,none,other,,,,"
     ]
   },
   "version": 1
