@@ -39135,6 +39135,13 @@
     "9117": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T13:37:59Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 1, engine rules: it changes the death-watch trigger data in crates/engine/src/triggers.rs, which is hashed game state that recorded games must still reproduce"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
