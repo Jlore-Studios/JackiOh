@@ -38220,6 +38220,13 @@
     "9098": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T12:23:35Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "none of the five lines holds: one client audio module with its constants, tests and a ruling note, 7 files, no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
