@@ -37008,7 +37008,7 @@
       }
     },
     "9072": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -37033,21 +37033,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9056,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-24T12:57:12Z",
       "round_tier": "medium",
-      "run_id": "51589803244",
+      "run_id": "pending:b72f907c-1798132357",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1500,
-      "started_at": "2026-12-24T12:57:52Z",
+      "started_at": "2026-12-24T17:13:16Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -41082,9 +41083,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T17:10:18Z",
+    "at": "2026-12-24T17:13:16Z",
     "url": "",
-    "what": "revise #9129 on claude-3"
+    "what": "spot-check #9072 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T17:07:13Z",
@@ -67482,7 +67483,15 @@
         "n": 1500,
         "pr": 9072,
         "queued_at": "2026-12-24T16:51:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:b72f907c-1798132357",
         "sha": "7cf329ef35e7be96784a9ec5619f7a3803c3619e",
+        "started_at": "2026-12-24T17:13:16Z",
         "status": "queued",
         "title": "Patch: Watch replay in your match history opens that game's replay, not the list of all replays",
         "tries": 0
