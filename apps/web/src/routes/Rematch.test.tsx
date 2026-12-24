@@ -305,7 +305,7 @@ function renderPanel(ranked = true) {
         <>
           <RematchButtons token={TOKEN} matchId={MATCH_ID} connection="open" ranked={ranked} />
           <button type="button" data-testid="result-back">
-            Back to lobby
+            Main menu
           </button>
         </>
       }
