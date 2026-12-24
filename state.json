@@ -34754,6 +34754,13 @@
     "9020": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T01:36:37Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 2, the AI: it changes how crates/ai/src/evaluate.rs prices held start-of-turn effects, which moves the AI's decisions"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
