@@ -10,9 +10,9 @@ import type { CSSProperties, ReactElement } from "react";
 
 import type { StarshipPieceRef } from "../wire/generated/StarshipPieceRef.ts";
 import { fmt } from "./art/hash.ts";
-import { SHIPYARD_LAMP, STARSHIP_DESIGNS, starshipArtOf } from "./art/starshipHulls.ts";
+import { scenePainters } from "./art/scene.ts";
+import { SHIPYARD_LAMP, starshipArtOf } from "./art/starshipParts.ts";
 import { DEGREES, FULL_TURN } from "./art/stinkyDraw.ts";
-import { shipyardIdleOf } from "./art/stinkyscape.ts";
 import { SHIPYARD_IDLE_SPARKS, SHIPYARD_IDLE_SWEEP_MS, SHIPYARD_IDLE_WELD_MS } from "./constants.ts";
 
 import "./dormant.css";
@@ -22,11 +22,12 @@ const SWEEP_FILL_OPACITY = 0.22;
 /** A welding spark's radius, and how far from the weld its ring of sparks sits before they fly, in picture units. */
 const SPARK_RADIUS = 0.55;
 const SPARK_REACH = 1.6;
-/** The sparks are the yard's accent, as its still weld's are (starshipHulls.ts `shipyardMarkup`). */
-const SPARK_FILL = STARSHIP_DESIGNS.shipyard.livery.stripe;
 
 export function ShipyardIdle({ list, moving }: { list: readonly StarshipPieceRef[]; moving: boolean }): ReactElement | null {
   if (!moving || list.length === 0) return null;
+  const { shipyardIdleOf, STARSHIP_DESIGNS } = scenePainters("ShipyardIdle");
+  // The sparks are the yard's accent, as its still weld's are (starshipHulls.ts `shipyardMarkup`).
+  const sparkFill = STARSHIP_DESIGNS.shipyard.livery.stripe;
   const { lamp, cone, newest } = shipyardIdleOf(starshipArtOf(list, false, undefined, false));
   const style = {
     "--cf-sweep-ms": `${String(SHIPYARD_IDLE_SWEEP_MS)}ms`,
@@ -60,7 +61,7 @@ export function ShipyardIdle({ list, moving }: { list: readonly StarshipPieceRef
                 cx={fmt(SPARK_REACH * Math.cos(turn))}
                 cy={fmt(SPARK_REACH * Math.sin(turn))}
                 r={SPARK_RADIUS}
-                fill={SPARK_FILL}
+                fill={sparkFill}
                 style={{ "--cf-spark": String(k) } as CSSProperties}
               />
             );

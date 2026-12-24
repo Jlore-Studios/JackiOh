@@ -3771,6 +3771,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iv",
         crate::scripts::vainglorious::c213_ranked_lobby::script_before_9131,
     ),
+    // R3541000: before it, Astrophage also gained the points an Immutable Unit refused.
+    (
+        crate::scripts::stinkyscape_plus::c086_astrophage::ID,
+        "fragment:astrophage-gains-only-the-stats-it-really-steals",
+        crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118,
+    ),
 ];
 
 /// R8973000, R767000: the fragment a copy keeps its card's printed numbers from. The rule is the engine's, on
@@ -6784,6 +6790,35 @@ mod tests {
         let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
         let kept: fn() -> CardScripts = alternating_current_before_8782;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    #[test]
+    fn r3541000_r767000_games_before_it_fold_astrophage_under_the_kept_script() {
+        const KEY: &str = "fragment:astrophage-gains-only-the-stats-it-really-steals";
+        let id = crate::scripts::stinkyscape_plus::c086_astrophage::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         for version in &order[shipped_as..] {
             assert_ne!(
