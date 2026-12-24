@@ -34985,24 +34985,24 @@
       "taken_asks": []
     },
     "9023": {
-      "action": "build",
+      "action": "plan",
       "asks": [],
       "died": 1,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-24T01:34:05Z",
-      "owner_why": "it took it up",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-24T03:07:57Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T03:54:27Z",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-24T03:04:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51483558101",
+      "run_id": "pending:b26a248e-1798081642",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-24T01:34:05Z",
+      "started_at": "2026-12-24T03:07:57Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -35686,9 +35686,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T03:07:07Z",
+    "at": "2026-12-24T03:07:57Z",
     "url": "",
-    "what": "review #9037 on claude-6"
+    "what": "plan #9023 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T02:56:21Z",
