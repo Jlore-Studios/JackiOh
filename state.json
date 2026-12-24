@@ -61371,6 +61371,10 @@
       "9031": {
         "at": "2026-12-24T01:48:56Z",
         "why": "Confirmed: sync.ts:1028-1033 and accountSync.ts:347 save on page hide without keepalive, though R3212001 says a pass uses it when the page is going away. Keep the size check small, and update row X10 of docs/implicit-states.md, which names the in-flight gap."
+      },
+      "9032": {
+        "at": "2026-12-24T01:48:59Z",
+        "why": "Confirmed: RushScreen.tsx:187 never clears `first`, so Back restarts the run from its opening answer at a full 5:00 with no read (useRushRun.ts:43-45), against R8361000's reason; DailyScreen.tsx:90-94 re-reads only in `leave`. Build both, nothing wider."
       }
     },
     "auto_approved": [
