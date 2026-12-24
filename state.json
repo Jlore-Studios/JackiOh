@@ -35583,7 +35583,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-24T05:21:34Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "run_id": "51517128345",
       "runs_on": "ubuntu-latest",
