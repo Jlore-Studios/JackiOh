@@ -48,6 +48,7 @@ mod the_ais_development_run_9_11 {
             patch: "v0.2.3".to_string(),
             budget: Some(QUICK),
             force: None,
+            even: None,
             commit: None,
         }
     }
@@ -334,6 +335,7 @@ mod the_ais_development_run_9_11 {
             patch: "v0.2.3".to_string(),
             budget: Some(QUICK),
             force: Some(FORCED.to_string()),
+            even: None,
             commit: None,
         };
         for n in [1, 2] {
@@ -355,6 +357,132 @@ mod the_ais_development_run_9_11 {
                 serde_json::to_string(&again).expect("a record serializes"),
                 "game {n}"
             );
+        }
+    }
+}
+
+mod r9133000_an_even_run {
+    use std::collections::BTreeMap;
+
+    use jackioh_ai::{DEV_NEW_CARD_WEIGHT, EvenDeal, dev_run_config, even_dev_game_config};
+    use jackioh_engine::testkit::{
+        CardDef, CardType, CatalogQueryArgs, newest_shipped_set, query, query_cost, validate_deck,
+    };
+
+    use super::*;
+
+    const SERIES: &str = "even-test";
+    const GAMES: i32 = 3000;
+    /// How far a group's mean count may sit from the mean of the cards it is held against.
+    const TOLERANCE: f64 = 0.15;
+
+    /// How many decks of `GAMES` even games hold each card.
+    fn dealt(even: &EvenDeal) -> BTreeMap<String, u32> {
+        let mut counts = BTreeMap::new();
+        for n in 1..=GAMES {
+            let config = even_dev_game_config(n, SERIES, None, even);
+            for id in config.decks.0.into_iter().chain(config.decks.1) {
+                *counts.entry(id).or_insert(0) += 1;
+            }
+        }
+        counts
+    }
+
+    fn mean(counts: &BTreeMap<String, u32>, keep: impl Fn(&CardDef) -> bool) -> f64 {
+        let held: Vec<f64> = query(&CatalogQueryArgs::default())
+            .into_iter()
+            .filter(|def| keep(def))
+            .map(|def| f64::from(counts.get(&def.id).copied().unwrap_or(0)))
+            .collect();
+        assert!(!held.is_empty());
+        held.iter().sum::<f64>() / held.len() as f64
+    }
+
+    #[test]
+    fn r9133000_deals_every_kind_of_card_about_as_often_and_a_new_one_twice_as_often() {
+        register_cards();
+        let new = |def: &CardDef| def.set == newest_shipped_set();
+        let even = EvenDeal {
+            new_cards: query(&CatalogQueryArgs::default())
+                .into_iter()
+                .filter(|def| new(def))
+                .map(|def| def.id.clone())
+                .collect(),
+        };
+        let counts = dealt(&even);
+        let old = mean(&counts, |def| !new(def));
+        let near = |name: &str, got: f64, want: f64| {
+            assert!(
+                (got / want - 1.0).abs() < TOLERANCE,
+                "{name}: {got:.1}, not about {want:.1}"
+            );
+        };
+        near("a new card", mean(&counts, new), old * DEV_NEW_CARD_WEIGHT);
+        let unit = |def: &CardDef| def.type_ == CardType::Unit;
+        near("a Unit", mean(&counts, |def| !new(def) && unit(def)), old);
+        near("any other", mean(&counts, |def| !new(def) && !unit(def)), old);
+        for cost in 0..=4 {
+            near(
+                &format!("a ({cost})"),
+                mean(&counts, |def| !new(def) && query_cost(def) == cost),
+                old,
+            );
+        }
+        near(
+            "a (6) or more",
+            mean(&counts, |def| !new(def) && query_cost(def) >= 6),
+            old,
+        );
+        // No card is left with a handful of games.
+        for def in query(&CatalogQueryArgs::default()) {
+            let count = f64::from(counts.get(&def.id).copied().unwrap_or(0));
+            assert!(
+                count > old / 2.0,
+                "{} is in {count} decks, a card in {old:.1}",
+                def.id
+            );
+        }
+    }
+
+    #[test]
+    fn r9133000_every_even_deck_is_legal_and_the_same_for_its_number() {
+        register_cards();
+        let even = EvenDeal {
+            new_cards: vec![FORCED_NEW.to_string()],
+        };
+        for n in 1..=50 {
+            let config = even_dev_game_config(n, SERIES, None, &even);
+            for deck in [&config.decks.0, &config.decks.1] {
+                assert!(
+                    validate_deck(deck, registered_catalog(), "deck", DECK_SIZE).is_ok(),
+                    "game {n}"
+                );
+            }
+            assert_eq!(config, even_dev_game_config(n, SERIES, None, &even));
+            assert!(config.handicaps.is_none());
+        }
+    }
+
+    const FORCED_NEW: &str = "core-090";
+
+    #[test]
+    fn r9133000_only_a_run_that_asks_is_dealt_evenly() {
+        register_cards();
+        let plain: DevRunOptions = json_as(json!({ "series": SERIES, "patch": "v0.2.3" }));
+        let even = EvenDeal {
+            new_cards: Vec::new(),
+        };
+        let asked = DevRunOptions {
+            even: Some(even.clone()),
+            ..plain.clone()
+        };
+        for n in 1..=20 {
+            assert_eq!(dev_run_config(n, &plain), dev_game_config(n, SERIES, None));
+            assert_eq!(
+                dev_run_config(n, &asked),
+                even_dev_game_config(n, SERIES, None, &even)
+            );
+            assert_ne!(dev_run_config(n, &asked).decks, dev_run_config(n, &plain).decks);
         }
     }
 }
