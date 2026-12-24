@@ -40802,6 +40802,20 @@
     "9154": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9011
+        ],
+        "building": [],
+        "ends": "2026-12-24T19:14:04Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/cards/tests/cross/invariants.rs",
+          "crates/tools/fuzz-corpus/seed-6316-v0.9.4o.json",
+          "crates/tools/fuzz-corpus/seed-8047-v0.9.4o.json"
+        ],
+        "since": "2026-12-24T17:14:04Z"
+      },
       "handoff": {
         "at": "2026-12-24T16:54:12Z",
         "family": "claude",
