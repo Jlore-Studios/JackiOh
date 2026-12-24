@@ -61367,7 +61367,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9031": {
+        "at": "2026-12-24T01:48:56Z",
+        "why": "Confirmed: sync.ts:1028-1033 and accountSync.ts:347 save on page hide without keepalive, though R3212001 says a pass uses it when the page is going away. Keep the size check small, and update row X10 of docs/implicit-states.md, which names the in-flight gap."
+      }
+    },
     "auto_approved": [
       "2026-12-23T04:23:18Z",
       "2026-12-23T04:23:18Z",
