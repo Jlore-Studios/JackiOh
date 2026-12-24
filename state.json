@@ -34929,6 +34929,8 @@
       }
     },
     "9014": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T22:39:01Z",
@@ -34942,8 +34944,11 @@
         "trail": "d\": \"sed -n 1084,1105p crates/server/README.md; sed -n 1795,1830p crates/server/README.md; grep -n \\\"R7862004\\\\|A seat a token drives is frozen\\\\|R7859002\\\" spec/09-architecture/9.14-bot-api.\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R8984000.md <<'EOF'\\n---\\nid: R8984000\\ntitle: \\\"A game a bot token drove the account's seat of is not the account's own: not in its record, recent opponents, the acti\u2026\n- said: Two notes need fitting: R1454 is at the 4096-byte limit, and R6026000 takes only the template's labels.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='spec/rulings/R1454.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\\n- Amended by [[R8984000]]: a seat a bot token drove is no weekly active person.\\\\n\\\",\\\"\\\\n\\\")\\ns=s.rst\u2026\n- Bash: {\"command\": \"sed -i 's/weekly active = people who played a match (\\\\[\\\\[R8984000\\\\]\\\\]) in/weekly active = people who played ([[R8984000]]) in/' spec/rulings/R1454.md && cargo jackioh spec check 2>&1\u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git status --short && cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"warning|error|Finished\\\" | head -30\", \"timeout\": 600000}\n- said: Clippy rejects one test helper for having eight arguments. I'll fold the winner and reason into one.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='crates/server/tests/store/contract.rs'\\ns=open(p).read()\\nstart=s.index('mod r8984000_own_games {')\\nhead,tail=s[:start],s[start:]\\n# signatures\\ntail\u2026\n- said: Formatting and clippy are clean. Now the full server test group, the Postgres store suite as CI's `db` job runs it, and the web typecheck and lint.\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -60; docker rm -f jk-t >/dev/null; cat >> .bot-notes.md <<'EOF'\\nEOF\\npython3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## St\u2026\n- Bash: {\"command\": \"grep -n -A8 'manifest = \\\"crates/server\\\\|name = \\\"server' .github/ci/rust-test.toml | head -60; bash scripts/ci-scope.sh 2>/dev/null | head; grep -n \\\"rust_server\\\\|crates/server\\\" scri\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server 2>&1 | grep -E \\\"test result|FAILED|panicked|^error|failures:\\\" | head -40; git status --short apps/web/src/wire\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -10; pnpm exec eslint apps/web/src/routes apps/web/src/net/api.ts 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | tail -30\", \"timeout\":\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8984/9ff081a8-db70-4cdd-bdd5-8445bfb8e430/tasks/bpvgpp1bx.output\"}\n- Bash: {\"command\": \"sh crates/server/tests/sql/run.sh > /tmp/bench/sql.log 2>&1; echo \\\"sql exit $?\\\"; grep -cE \\\"NOTICE: OK\\\" /tmp/bench/sql.log; grep -E \\\"FAIL|UNEXPECTED\\\" /tmp/bench/sql.log | head; tail\u2026\n- said: While those run, I'm reading through the full diff.\n- Bash: {\"command\": \"git diff crates/server/src apps/web/src/routes/account.tsx apps/web/src/routes/replays.tsx apps/web/src/routes/replayWords.ts\"}\n- Grep: {\"pattern\": \"results_count_active_humans|results_recent_opponents\\\\(|results_record_for\\\\(\", \"path\": \"crates/server/src\", \"glob\": \"!db/{pg,fake,store}.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8984/9ff081a8-db70-4cdd-bdd5-8445bfb8e430/tasks/byx9s8gjp.output\", \"timeout\": 450000}\n- said: The SQL invariants pass (exit 0, 532 OK notices). The Postgres store suite has one failure, my new plan test; reading why.\n- Bash: {\"command\": \"grep -E \\\"^an account|Seq Scan of|never reads|catch-all|a Sort\\\" /tmp/bench/db.log | head -20\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json,re\\nt=open('/tmp/bench/db.log').read()\\ni=t.index(\\\"an account's record's plan: \\\")+len(\\\"an account's record's plan: \\\")\\ndec=json.JSONDecoder()\\nplan,\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/server/tests/store/admin_plans.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep('''/// R8984000: the games\u2026\n- said: All 1,009 store tests pass on real Postgres. Last step is re-timing the record read with the exact SQL constants the server ships.\n- Bash: {\"command\": \"mkdir -p crates/server/examples && ls crates/server/examples; cat > crates/server/examples/tmp_print_sql.rs <<'EOF'\\nfn main() {\\n println!(\\\"{}\\\", jackioh_server::db::pg::RESULTS_RECORD\u2026\n- Bash: {\"command\": \"cd /tmp/bench && cat > final.py <<'EOF'\\nrec_new, opp_new = open('final.sql.txt').read().split('@@@@')\\nrec_old = open('before_record.sql').read()\\nopp_old = \\\"select case when p1_profil\u2026\n- tool error: Exit code 1 === sizes 20300|20000|11000|131300 PREPARE Traceback (most recent call last): File \"/tmp/bench/sum.py\", line 8, in <module> for k,v in times.items(): print(f\"{k:45s} median {statistics.me\u2026\n- Bash: {\"command\": \"cd /tmp/bench && sed -i 's/for k,v in times.items(): print/for k,v in times.items():\\\\n if v: print/' sum.py && python3 -I sum.py < fout.txt\"}\n- said: Final timings are in, and they match the numbers in the ruling and README. Last gates on the final tree, then I'll clean up the containers.\n- Bash: {\"command\": \"docker rm -f jk-t jackioh-pg-test jackioh-pg-store-test >/dev/null 2>&1; cargo fmt --check && echo FMT-OK; cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"warning|\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State');end=s.index('## Plan')\\nstate='''## State\\n\\n- Builder pass 1 (sonnet): DONE, nothing left.\\n- Verifi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: your bot's games stop counting as yours, in your record and win rate, match history, matchmaking and the dev dashboard's days\"} --> A game that a bot token played for your account no longer counts as yours. The ruling is R8984000, and there is no migrat\u2026"
       },
       "issue": 8984,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T00:27:41Z",
         "from_run": "51455267517",
         "gates": [
           {
@@ -35068,7 +35073,11 @@
         "source": "build",
         "until": "2026-12-24T00:56:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-24T00:26:34Z",
+      "run_id": "pending:5bb88d85-1798072034",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17720294179,
@@ -35086,6 +35095,9 @@
         "provider": "claude-3",
         "run": "51455267517"
       },
+      "started_at": "2026-12-24T00:27:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35099,9 +35111,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T00:23:39Z",
+    "at": "2026-12-24T00:27:41Z",
     "url": "",
-    "what": "review #9005 on claude-8"
+    "what": "review #9014 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T00:17:11Z",
