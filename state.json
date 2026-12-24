@@ -33625,9 +33625,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-24T07:58:46Z",
-      "owner_why": "its turn came (it waited 120 minutes for #9048, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "claude-6",
+      "owner_since": "2026-12-24T08:04:10Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-23T20:33:34Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -35805,7 +35805,7 @@
       }
     },
     "9046": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -35836,17 +35836,17 @@
       "issue": 8996,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-8",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-24T07:58:46Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "51520603260",
+      "run_id": "pending:bb1acad2-1798099405",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -35866,16 +35866,9 @@
         "run": "51515745010"
       },
       "source": "conflict",
-      "started_at": "2026-12-24T05:46:31Z",
+      "started_at": "2026-12-24T08:04:10Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-24T07:58:46Z",
-        "until": "2026-12-24T08:28:46Z",
-        "why": "it waited 120 minutes for #9048, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -37218,9 +37211,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T08:03:06Z",
+    "at": "2026-12-24T08:04:10Z",
     "url": "",
-    "what": "review #9074 on claude-1"
+    "what": "revise #9046 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T07:50:46Z",
