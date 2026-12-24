@@ -454,10 +454,33 @@ pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 13] = [
     KeywordKind::Evolve,
 ];
 
+/// R8445000: the keywords a plain Unit may hold: the bound reads each, or it only ever helps the enemy.
+pub const SOLVER_PLAIN_UNIT_KEYWORDS: [KeywordKind; 13] = [
+    KeywordKind::Taunt,
+    KeywordKind::Armor,
+    KeywordKind::DivineShield,
+    KeywordKind::Lifesteal,
+    KeywordKind::Pierce,
+    KeywordKind::Rush,
+    KeywordKind::Charge,
+    KeywordKind::FirstStrike,
+    KeywordKind::ImmuneToSpells,
+    KeywordKind::CantAttack,
+    KeywordKind::CantDefend,
+    KeywordKind::Cleave,
+    KeywordKind::Stack,
+];
+/// R8445000: the keywords the enemy's plain Units may hold beside those: the solver's own would attack again.
+pub const SOLVER_PLAIN_ENEMY_KEYWORDS: [KeywordKind; 1] = [KeywordKind::Frenzy];
+/// R8445001: the Armor Defense Position adds (§4.1), as the engine's layers grant it.
+pub const DEFENSE_ARMOR: i32 = 1;
+/// R8445000: the keywords a plain spell may hold.
+pub const SOLVER_PLAIN_SPELL_KEYWORDS: [KeywordKind; 2] = [KeywordKind::Pierce, KeywordKind::Lifesteal];
+
 // ---- Puzzle generator and ratings (§17.5, §17.6, #8354) ----
 
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 1;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 3;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
@@ -483,6 +506,20 @@ pub const EASY_GOAL_SLACK: i32 = 2;
 pub const MEDIUM_HAND_CARDS: usize = 3;
 /// R8354000, a strawman: the most solution cards a Hard deal puts in the hand.
 pub const HARD_HAND_CARDS: usize = 4;
+/// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: the solution's cards.
+pub const EXTREME_SOLUTION_CARDS: (usize, usize) = (10, 11);
+/// R8365000: Extreme's fewest actions.
+pub const EXTREME_SOLUTION_ACTIONS: usize = 10;
+/// R8365000: Extreme's distractors.
+pub const EXTREME_DISTRACTORS: (usize, usize) = (3, 4);
+/// R8365000: Extreme's cards in hand.
+pub const EXTREME_HAND_CARDS: usize = 6;
+/// R8365000: Extreme's fewest niche cards.
+pub const EXTREME_NICHE_CARDS: usize = 2;
+/// R8365000: the nodes one Extreme search walks before its candidate is dropped.
+pub const EXTREME_SEARCH_NODES: u64 = 100_000;
+/// R8365000: the Extreme profile's name, in a seed and on the command line.
+pub const EXTREME_TIER_WORD: &str = "extreme";
 /// R8354000: text that heals, one card of which a Reach health deal deals first.
 pub const PUZZLE_HEAL_WORD: &str = "heal";
 /// R8354000: text that wins on a Unit's death, the shape Win's deal knows.
@@ -540,20 +577,46 @@ pub const PUZZLE_ANSWERS: [(&str, KeywordKind); 5] = [
 pub const PUZZLE_DRAW_WORD: &str = "draw";
 /// R8354000, a strawman: that library's cards.
 pub const PUZZLE_LIBRARY_CARDS: usize = 3;
+/// R8363005, a strawman: how many of a hundred Medium deals use a Puzzle Box card.
+pub const PUZZLE_BOX_PERCENT_MEDIUM: i32 = 10;
+/// R8363005, a strawman: how many of a hundred Hard deals do.
+pub const PUZZLE_BOX_PERCENT_HARD: i32 = 25;
+/// R8365000: the percent of Extreme deals with a Puzzle Box card.
+pub const PUZZLE_BOX_PERCENT_EXTREME: i32 = 60;
+
+/// R8445002: a tight deal's groups of hits, each one Unit's whole health or the enemy hero's.
+pub const PUZZLE_TIGHT_GROUPS: (usize, usize) = (3, 4);
+/// R8445002: the plans a tight candidate deals before it is dropped for having no numbers with one answer.
+pub const PUZZLE_TIGHT_TRIES: u32 = 1_000;
+/// R8445002: how much sturdier than it must be a tight deal makes a Unit, less one.
+pub const PUZZLE_TIGHT_SPARE_HEALTH: i32 = 4;
+/// R8445002: the damage a Mirror deal starts a Unit with past what the plan needs, less one.
+pub const PUZZLE_TIGHT_DAMAGE: i32 = 3;
+/// R8445002: how many Units with Lifesteal a Reach health deal fields.
+pub const PUZZLE_TIGHT_DRAINERS: (usize, usize) = (1, 2);
+/// R8445002: their Attack, set apart from the printed so two of a card differ.
+pub const PUZZLE_TIGHT_DRAIN_ATTACK: (usize, usize) = (2, 7);
 /// R8354000, a strawman: a deal's turn.
 pub const PUZZLE_DEAL_TURN: i32 = 9;
 /// R8354000, a strawman: each hero's dealt health.
 pub const PUZZLE_DEAL_HEALTH: i32 = 20;
 /// R8354000, a strawman: candidates a seed deals.
-pub const GENERATOR_MAX_CANDIDATES: u32 = 40;
+pub const GENERATOR_MAX_CANDIDATES: u32 = 100;
+/// R8445003, a strawman: the nodes one search of a candidate walks before it is dropped. A kept puzzle's search
+/// rarely takes more, so a candidate past it costs less dropped than finished.
+pub const GENERATOR_SEARCH_NODES: u64 = 4_000;
+/// R8445003, a strawman: a seed that has walked this many nodes deals no further candidate.
+pub const GENERATOR_MAX_NODES: u64 = 60_000;
 /// R8354000, a strawman: the daily sweep's fewest accepted percent a tier.
 pub const GENERATOR_MIN_ACCEPT_RATE: u32 = 20;
 /// R8354002: Easy's rating band.
 pub const PUZZLE_BAND_EASY: (i32, i32) = (400, 1000);
 /// R8354002: Medium's rating band.
 pub const PUZZLE_BAND_MEDIUM: (i32, i32) = (1000, 1600);
-/// R8354002: Hard's rating band (the Hall of Fame's too).
+/// R8354002: Hard's rating band.
 pub const PUZZLE_BAND_HARD: (i32, i32) = (1600, 2200);
+/// R8365000: Extreme's rating band.
+pub const PUZZLE_BAND_EXTREME: (i32, i32) = (2200, 3000);
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_ACTION: i32 = 30;
 /// R8354002, a strawman.

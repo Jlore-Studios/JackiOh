@@ -26,6 +26,13 @@ export function cardName(content: RunContent, id: string): string {
   return content.pool.find((card) => card.id === id)?.name ?? id;
 }
 
+/** R9069000: the pool marks the faces no Buff changes; the run refuses to Buff a card on one. */
+export function noBuffChanges(content: RunContent, card: RunCard): boolean {
+  const def = content.pool.find((entry) => entry.id === card.id);
+  if (def === undefined) return false;
+  return card.radiant ? def.immutableRadiant : def.immutable;
+}
+
 function passiveDef(content: RunContent, id: string): RunPassiveDef | undefined {
   return content.passives.find((passive) => passive.id === id);
 }

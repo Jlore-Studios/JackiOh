@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #55 Shatterglass (R5865900). A Field Spell Crystal-Item; Spell Damage +3 (Radiant +6), no
-//! Durability. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Affected by
+//! Durability. Activate, once a turn (R384): `damage` to a declared Unit or hero, either side, Improved by
 //! Spell Damage (R5865219).
 
 use crate::scripts::series::crystal;

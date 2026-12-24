@@ -21,6 +21,7 @@
 //! writes its audit row (`api::admin::audit`) in its own transaction, and a grant of XP or Jlore is
 //! capped by `DEV_XP_PER_REQUEST_MAX` or `DEV_JLORE_PER_REQUEST_MAX`.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
@@ -41,8 +42,8 @@ use crate::db::store::{CollectionEntry, CollectionGrant, Profile, Tx};
 use crate::economy::grants::{Writing, counters_of, write_grants};
 use crate::economy::proficiency::{top_level, top_level_plays};
 use crate::economy::store::{
-    CardProficiency, CosmeticGrant, CounterGrant, EconomyReason, JloreGrant, JloreReason, SetTrack,
-    TrackGrant,
+    CardProficiency, CosmeticGrant, CounterGrant, EconomyReason, JloreGrant, JloreReason, OwnedCosmetics,
+    SetTrack, TrackGrant,
 };
 use jackioh_shared::economy::bars::{BarKind, fill_bar as fill_bar_for};
 use jackioh_shared::economy::math::level_for_xp;
@@ -295,7 +296,8 @@ pub async fn cosmetics(app: &Arc<App>, req: Req) -> ApiResult {
 /// R3335003); the Fleet track's rewards among them (R3335002), so a dev account wears each: a per-card
 /// cosmetic on every card it is offered (R2725001), a full art on the one card it names (R1313000), a
 /// version or an augment on each card its offer takes, an account kind once. Answers the rows written;
-/// one owned already writes none.
+/// one owned already writes none. What is held is read once, under the caller's lock (R1301003), and
+/// what is missing is written in one batch, in the registry's order, then the catalog's.
 async fn grant_every_cosmetic(
     tx: &mut Tx<'_>,
     profile_id: &str,
@@ -303,7 +305,11 @@ async fn grant_every_cosmetic(
     cosmetics: &[Cosmetic],
     at: i64,
 ) -> Result<usize, ApiError> {
-    let mut written = 0;
+    let owned = tx.economy_cosmetics_get(profile_id).await?;
+    // Missing means no row of its own: a starter, a default look or a level below one held is owned by
+    // rule, and the fill writes its row all the same.
+    let held: HashSet<(Option<&str>, &str)> = rows_of(&owned).collect();
+    let mut grants: Vec<CosmeticGrant> = Vec::new();
     for cosmetic in cosmetics
         .iter()
         .filter(|cosmetic| !cosmetic.default && !cosmetic.jlorious)
@@ -318,14 +324,32 @@ async fn grant_every_cosmetic(
         } else {
             vec![None]
         };
-        for card_id in targets {
-            let granted = tx
-                .economy_cosmetics_grant(&dev_cosmetic_grant(profile_id, card_id, &cosmetic.id, 1, at))
-                .await?;
-            written += usize::from(granted);
-        }
+        grants.extend(
+            targets
+                .into_iter()
+                .filter(|card_id| !held.contains(&(*card_id, cosmetic.id.as_str())))
+                .map(|card_id| dev_cosmetic_grant(profile_id, card_id, &cosmetic.id, 1, at)),
+        );
     }
-    Ok(written)
+    if !tx.economy_cosmetics_grant_all(&grants).await? {
+        // The account's lock is held: nothing else owned one of these since the read.
+        return Err(ApiError::internal("a cosmetic read as missing is owned already"));
+    }
+    Ok(grants.len())
+}
+
+/// The holding rows `owned` lists, each as a grant names it (its card, `None` for the account's, and
+/// the cosmetic): the cards', then the account's, in the store's order.
+fn rows_of(owned: &OwnedCosmetics) -> impl Iterator<Item = (Option<&str>, &str)> {
+    let on_cards = owned
+        .cards
+        .iter()
+        .map(|owned| (Some(owned.card_id.as_str()), owned.cosmetic_id.as_str()));
+    let on_account = owned
+        .account
+        .iter()
+        .map(|cosmetic_id| (None, cosmetic_id.as_str()));
+    on_cards.chain(on_account)
 }
 
 /// What a clear names (§14.10): each holding apart, or all of them.
@@ -469,25 +493,17 @@ async fn clear_cards(tx: &mut Tx<'_>, profile_id: &str, at: i64) -> Result<usize
     Ok(grants.len())
 }
 
-/// Every cosmetic owned, on a card or on the account, cleared.
+/// Every cosmetic owned, on a card or on the account, cleared, in one batch.
 async fn clear_cosmetics(tx: &mut Tx<'_>, profile_id: &str, at: i64) -> Result<usize, ApiError> {
     let owned = tx.economy_cosmetics_get(profile_id).await?;
-    let mut written = 0;
-    let on_cards = owned
-        .cards
-        .iter()
-        .map(|owned| (Some(owned.card_id.as_str()), owned.cosmetic_id.as_str()));
-    let on_account = owned
-        .account
-        .iter()
-        .map(|cosmetic_id| (None, cosmetic_id.as_str()));
-    for (card_id, cosmetic_id) in on_cards.chain(on_account) {
-        let cleared = tx
-            .economy_cosmetics_grant(&dev_cosmetic_grant(profile_id, card_id, cosmetic_id, -1, at))
-            .await?;
-        written += usize::from(cleared);
+    let grants: Vec<CosmeticGrant> = rows_of(&owned)
+        .map(|(card_id, cosmetic_id)| dev_cosmetic_grant(profile_id, card_id, cosmetic_id, -1, at))
+        .collect();
+    if !tx.economy_cosmetics_clear_all(&grants).await? {
+        // The account's lock is held: nothing else cleared one of these since the read.
+        return Err(ApiError::internal("a cosmetic read as owned is not owned"));
     }
-    Ok(written)
+    Ok(grants.len())
 }
 
 /// The wallet to 0.

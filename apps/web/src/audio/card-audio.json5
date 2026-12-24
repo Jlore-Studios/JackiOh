@@ -9218,6 +9218,74 @@
     "infiniteassault-240": { // Unpatched
       cast: { voice: "sapi-synth", effect: ["snapWind", "counterRelease", "ringTail"] }
     },
+    "puzzlebox-001": { // Practice Golem
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-002": { // Glass Pawn
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-003": { // Mirror Shard
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-004": { // Mana Key
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-005": { // Lever
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-006": { // Domino
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-007": { // Tripwire Tile
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-008": { // Counterweight
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-009": { // Fuse Box
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-010": { // Sigil Stone
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-011": { // Double Take
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-012": { // Rotator
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-013": { // Healing Fountain
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-014": { // Bulwark Totem
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-015": { // Copycat Construct
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-016": { // The Puzzle Box
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

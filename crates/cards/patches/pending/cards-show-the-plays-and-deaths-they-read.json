@@ -1,7 +1,7 @@
 {
   "title": "Patch: every card that reads what was played, cast or died earlier shows it in braces, as Autocomplete already does",
   "sources": "#9023",
-  "notes": "Display only (R9023000): 36 cards whose scripts read a player's record of earlier plays, deaths or turns get R2476000's preview. No card's own effects change; classify reads the new previews as playing differently, so the changed cards are claimed under plays, with the cards played on a step where a preview changed. The previews' code lines move five shipped cards a complexity level (R1846000, R5558000, R2173001) that a random pool reads: FvH #180 to Complicated, VG #38 and VG #106 to Busted, VG #212 and S+ #84 from Simple to Standard; so the cards that read those levels are claimed too.",
+  "notes": "Display only (R9023000): 37 cards whose scripts read a player's record of earlier plays, deaths or turns get R2476000's preview. No card's own effects change; classify reads the new previews as playing differently, so the changed cards are claimed under plays, with the cards played on a step where a preview changed. The previews' code lines move five shipped cards a complexity level (R1846000, R5558000, R2173001) that a random pool reads: FvH #180 to Complicated, VG #38 and VG #106 to Busted, VG #212 and S+ #84 from Simple to Standard; so the cards that read those levels are claimed too.",
   "player": {
     "title": "Cards show what they read from the game so far",
     "new": [],
@@ -26,7 +26,6 @@
     "classicplus-065",
     "classicplus-066",
     "core-039",
-    "core-083",
     "core-t-bread",
     "core-t-felinor",
     "felinorsvshumans-018",

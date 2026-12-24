@@ -82,12 +82,18 @@ rustls = { version = "0.23.45", default-features = false, features = ["aws_lc_rs
 # fuzz.rs's triage pin reads `scripts/failures.py`'s `FUZZ_INVARIANT` and applies it (#7606);
 # test-only, so no pure crate takes it (CLAUDE.md rule 4).
 regex = { version = "1.13.2" }
+# The `jackioh` binary's global allocator (#9063): a small C library, compiled by the tools' build alone.
+mimalloc = { version = "3.7.3" }
 
 # `cargo test` optimizes the rules and the cards (and the JSON they hash), keeping debug assertions
 # and overflow checks: the card, rules and tools tests play whole games through `reduce`, `legal_actions`,
 # `view_for` and `hash_state` (first set for SURFACE §13's 240 golden traces, retired in #2578).
 [profile.test.package.jackioh-engine]
 opt-level = 2
+
+# mimalloc's C code takes the profile's level, and every test of the `jackioh` binary allocates through it (#9063).
+[profile.test.package.libmimalloc-sys]
+opt-level = 3
 
 [profile.test.package.jackioh-cards]
 opt-level = 2

@@ -1,9 +1,10 @@
-//! Meditative+ #5 Spirit Lash (SPEC §8.9 row 5, §6.3, R81, R59, R1179000, R85, R346, R386).
-//! Flashback is the catalog keyword (§6.1, R783012), so the script is unchanged. From the graveyard it is
+//! Meditative+ #5 Spirit Lash (SPEC §8.9 row 5, §6.3, R81, R59, R1179000, R85, R346, R386, R8716002).
+//! Flashback is the catalog keyword (§6.1, R783012). From the graveyard it is
 //! offered once at both prices (R3138000), each at least (1) there (R4285000); either play spends the
 //! Flashback (R783013, R3039001).
 //! One `damage_all` over every Unit on both sides (no hero), all hits landing before the state check (R59,
-//! R1179000). Embiggened hits carry Lifesteal (R85) and Pierce (R346) on the effect. Radiant prints Echo 1
+//! R1179000). Embiggened it has the Pierce (R346) and Lifesteal (R85) keywords, as Core #56 has Equip
+//! (R8716002); its hits carry both on the effect too, so a repeat with no card left keeps them. Radiant prints Echo 1
 //! (`StaticFlags.echo`, §6.2); its repeat is Embiggened if the play was (R81). Damage read via `param` (R386).
 
 use jackioh_engine::effects::damage_all;
@@ -11,8 +12,14 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-005";
 
+/// Pierce and Lifesteal hold only on a card stamped Embiggened, as Core #56's Equip does (R8716002).
+fn paid_keywords(args: HookArgs<'_>) -> Vec<Keyword> {
+    if args.self_.embiggened == Some(true) { vec![Keyword::Pierce, Keyword::Lifesteal] } else { Vec::new() }
+}
+
 pub fn script() -> CardScripts {
     let base = Script {
+        conditional_keywords: Some(read_hook(paid_keywords)),
         cry: Some(hook(|ctx| {
             let embiggened = ctx.embiggened;
             vec![damage_all(json_as(json!({
@@ -189,6 +196,24 @@ mod tests {
         }
         assert_eq!(hits(&s), vec![1, 1, 1]);
         s.expect_health(P1, 30).expect_health(P2, 30);
+    }
+
+    /// Pierce and Lifesteal are the Embiggened card's keywords, and no other version's.
+    #[test]
+    fn r8716002_only_the_embiggened_version_has_pierce_and_lifesteal() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(LASH, radiant), FILLER] },
+                "p2": { "hand": [FILLER], "field": [BODY] },
+            }));
+            let id = s.hand(P1).into_iter().find(|card| card.def_id == LASH).expect("in hand").id;
+            for (stamp, holds) in [(None, false), (Some(false), false), (Some(true), true)] {
+                s.card_mut(id.as_str()).embiggened = stamp;
+                for kind in [KeywordKind::Pierce, KeywordKind::Lifesteal] {
+                    assert_eq!(has_keyword(&s, &id, kind), holds, "radiant {radiant}, {stamp:?}: {kind:?}");
+                }
+            }
+        }
     }
 
     #[test]

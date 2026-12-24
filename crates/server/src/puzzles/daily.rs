@@ -28,7 +28,7 @@ use crate::app::{App, now_ms};
 use crate::config::{DAILY_PUZZLE_GRACE_MS, MS_PER_DAY, PUZZLE_DAILY_TRIES, PUZZLE_DAILY_WAIT_MS};
 use crate::db::store::StoreResult;
 
-/// R8357000: the tiers each day has a puzzle of. Not the pool's `POOL_TIERS`, which leaves some out.
+/// R8357000: the tiers each day has a puzzle of.
 const DAILY_TIERS: [Tier; 3] = [Tier::Easy, Tier::Medium, Tier::Hard];
 
 /// `jackioh_run::puzzle::generate`'s shape as a closure, so a test can stand a cheap one in.

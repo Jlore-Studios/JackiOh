@@ -186,6 +186,7 @@ const SET_PIECE_PARTS: Readonly<Record<SetPieceShape, readonly string[]>> = {
   coda: ["dark", "staff", "fermata"],
   horizon: ["disk", "accretion", "lensing"],
   infusion: ["dark", "siphon", "crystal"],
+  unboxing: ["dark", "boxGlow", "box", "lid"],
 };
 
 /** R2801000: a Starship launch's layers, above its counts (fx.css). */

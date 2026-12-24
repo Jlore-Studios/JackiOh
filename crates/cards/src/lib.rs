@@ -597,6 +597,23 @@ pub(crate) fn remembering(
     id
 }
 
+/// R9022000: the quest line `viewer`'s view carries on backrow card `instance_id`.
+#[cfg(test)]
+pub(crate) fn quest_seen(
+    s: &jackioh_engine::testkit::Scenario,
+    viewer: jackioh_engine::PlayerId,
+    instance_id: &str,
+) -> jackioh_engine::wire::QuestView {
+    let view = serde_json::to_value(s.view(viewer)).expect("a view serializes");
+    let shown = ["you", "opponent"]
+        .iter()
+        .filter_map(|side| view[side]["backrow"].as_array())
+        .flatten()
+        .find(|entry| entry["instanceId"] == instance_id)
+        .expect("the card stands in a backrow");
+    serde_json::from_value(shown["quest"].clone()).expect("the card has a quest line")
+}
+
 /// R2476000: the preview `viewer`'s view carries on card `instance_id` wherever shown, as
 /// `[(label, value, display)]`; empty when none. Read off the view's JSON so every place is searched.
 #[cfg(test)]

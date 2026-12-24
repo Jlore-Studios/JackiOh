@@ -1,10 +1,10 @@
 // R3391000: every Stinkyscape card #3391's pass draws as a scene of its own (apps/web/src/cards/art/stinkyscapeRecipes.ts),
 // in a real browser at desktop size and at a phone's 390x844: each Epic, Legendary and Mythic at hand size, base
-// and Radiant, a screenshot per rarity, and a contact sheet of the Commons and Rares. apps/web's vitest suite proves
+// and Radiant, a page per rarity, and a contact sheet of the Commons and Rares. apps/web's vitest suite proves
 // each scene's parts, floors and colours (cards/art/stinkyscapeScenes.test.ts); here every face's window paints
 // (an Epic or rarer face in its depth planes, R3344000, whose farthest is the window's own art), each Radiant
-// picture differs from its base one pixel by pixel, no two base pictures are the same, and the screenshots are what
-// the pass was tuned against by eye, as scene-proofs.cy.tsx's were.
+// picture differs from its base one pixel by pixel, no two base pictures are the same, and the pictures `--expose
+// shots=1` takes are what the pass was tuned against by eye, as scene-proofs.cy.tsx's were.
 
 import { CATALOG } from "@jackioh/cards";
 import type { Rarity } from "@jackioh/shared";
@@ -12,11 +12,12 @@ import { STINKYSCAPE_RECIPES } from "../../../apps/web/src/cards/art/stinkyscape
 import { CardFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { proceduralCardArtUri } from "../../../apps/web/src/patches/cardArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { MIN_CHANGED_SHARE, changedShare, pixelsOf } from "../../support/pixels.ts";
 
 /** The pass's cards, by id. */
 const PASS: readonly string[] = Object.keys(STINKYSCAPE_RECIPES).sort();
-/** The rarities shown at hand size, one screenshot each, and those on the contact sheet. */
+/** The rarities shown at hand size, one page each, and those on the contact sheet. */
 const DEEP: readonly Rarity[] = ["Epic", "Legendary", "Mythic"];
 const SHEET: readonly Rarity[] = ["Common", "Rare"];
 
@@ -125,7 +126,7 @@ for (const viewport of VIEWPORTS) {
         const ids = idsOf([rarity]);
         expect(ids.length, rarity).to.be.greaterThan(0);
         settle(ids, hand, `${viewport.label} hand size`);
-        cy.screenshot(`stinkyscape-scenes-${viewport.label}-${rarity.toLowerCase()}`, { capture: "fullPage", overwrite: true });
+        evidenceShot(`stinkyscape-scenes-${viewport.label}-${rarity.toLowerCase()}`, { capture: "fullPage", overwrite: true });
         cy.wrap(null)
           .then(() => {
             for (const id of ids) {
@@ -145,7 +146,7 @@ for (const viewport of VIEWPORTS) {
       const ids = idsOf(SHEET);
       expect(ids.length).to.be.greaterThan(0);
       settle(ids, viewport.thumb, `${viewport.label} contact sheet`);
-      cy.screenshot(`stinkyscape-scenes-${viewport.label}-commons-and-rares`, { capture: "fullPage", overwrite: true });
+      evidenceShot(`stinkyscape-scenes-${viewport.label}-commons-and-rares`, { capture: "fullPage", overwrite: true });
     });
   });
 }

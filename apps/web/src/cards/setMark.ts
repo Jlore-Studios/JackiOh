@@ -6,7 +6,7 @@
 // Felinors vs Humans set a roundel split down a lightning seam, a Felinor's head on its orange half and
 // a Human's on its blue (R5235000), the Stinkyscape++ set Stinkyscape's planet with two pluses
 // (#5689, shipped by R5677000), the Vainglorious set (shipped by R8144000) a crimson heater shield under a gold crown with an item
-// shop's cyan crystal on it (R5865552); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
+// shop's cyan crystal on it (R5865552), the Puzzle Box set a closed wooden box with a jigsaw seam (R8363000); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
 // every card shows one.
 //
 // Presentation only: the set is public catalog data (§5.1) and no rule reads the mark (CLAUDE.md
@@ -32,6 +32,7 @@ export type SetMarkKind =
   | "felinors-vs-humans"
   | "stinkyscape-plus-plus"
   | "vainglorious"
+  | "puzzle-box"
   | "unknown";
 
 /** A set mark that is a set's own, not the fallback diamond: the sets that have a watermark (R2718000). */
@@ -172,6 +173,11 @@ const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
     `<path d='M12 8.4L15.2 12.6L12 17.6L8.8 12.6Z' fill='${VAIN_CRYSTAL}' stroke='${VAIN_CRYSTAL_INK}' stroke-width='0.8' stroke-linejoin='round'/>` +
     `<path d='M8.8 12.6H15.2M12 8.4V17.6' fill='none' stroke='#e8fbff' stroke-width='0.4'/>` +
     `<path d='M6.8 5.6L8.4 1.4L10.6 4L12 0.8L13.4 4L15.6 1.4L17.2 5.6Z' fill='${VAIN_GOLD}' stroke='${VAIN_GOLD_INK}' stroke-width='0.9' stroke-linejoin='round'/>`,
+  // R8363000: a closed wooden puzzle box, its lid a jigsaw seam.
+  "puzzle-box":
+    `<path d='M12 1.8L21.4 6.6V17.4L12 22.2L2.6 17.4V6.6Z' fill='#8a5a2b' stroke='#2a1a0c' stroke-width='1.4' stroke-linejoin='round'/>` +
+    `<path d='M12 1.8L21.4 6.6L12 11.4L2.6 6.6Z' fill='#d9a860' stroke='#2a1a0c' stroke-width='1' stroke-linejoin='round'/>` +
+    `<path d='M12 11.4V14.2A1.8 1.8 0 1 1 12 17.8V22.2' fill='none' stroke='#2a1a0c' stroke-width='1.2' stroke-linecap='round'/>`,
   unknown: `<path d='M12 1.6L22.4 12L12 22.4L1.6 12Z' fill='#bba8dc' stroke='#1d1530' stroke-width='1.6' stroke-linejoin='round'/><path d='M12 7.4L16.6 12L12 16.6L7.4 12Z' fill='#1d1530'/>`,
 };
 
@@ -193,6 +199,7 @@ const SRC: Readonly<Record<SetMarkKind, string>> = {
   "felinors-vs-humans": glyphUri(GLYPHS["felinors-vs-humans"]),
   "stinkyscape-plus-plus": glyphUri(GLYPHS["stinkyscape-plus-plus"]),
   vainglorious: glyphUri(GLYPHS.vainglorious),
+  "puzzle-box": glyphUri(GLYPHS["puzzle-box"]),
   unknown: glyphUri(GLYPHS.unknown),
 };
 
@@ -209,6 +216,7 @@ const KINDS: Readonly<Record<string, WatermarkKind>> = {
   "Felinors vs Humans": "felinors-vs-humans",
   "Stinkyscape++": "stinkyscape-plus-plus",
   Vainglorious: "vainglorious",
+  "Puzzle Box": "puzzle-box",
 };
 
 /** The mark a card of `set` wears, the diamond for a set with no glyph. */
@@ -252,6 +260,7 @@ const WATERMARKS: Readonly<Record<WatermarkKind, Watermark>> = {
   "felinors-vs-humans": watermark("felinors-vs-humans"),
   "stinkyscape-plus-plus": watermark("stinkyscape-plus-plus"),
   vainglorious: watermark("vainglorious"),
+  "puzzle-box": watermark("puzzle-box"),
 };
 
 /** R2718000: the watermark behind a card of `set`'s rules text; none for no set or a set with no symbol. */

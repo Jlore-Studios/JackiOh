@@ -28,7 +28,8 @@ async fn numbers(app: &Arc<App>, who: &Account, edit: impl FnOnce(&mut PuzzlePro
 async fn board(app: &Arc<App>, who: Option<&Account>, query: &str) -> Value {
     let token = who.map(|who| who.token.as_str());
     let (status, _, body) = call(app, "GET", &format!("{BOARDS}?{query}"), token, Value::Null).await;
-    assert_eq!(status, 200, "{query}: {body}");
+    // No query or body in the message: they carry a player's id, which CodeQL counts as logged in the clear.
+    assert_eq!(status, 200, "a board's page");
     body
 }
 

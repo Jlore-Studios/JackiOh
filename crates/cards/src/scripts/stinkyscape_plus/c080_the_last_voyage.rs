@@ -777,7 +777,7 @@ mod tests {
             let radiant: Vec<String> = names.iter().map(|name| format!("Radiant {name}")).collect();
             let def = crate::card_def(id);
             for (text, list) in [(&def.base.text, listed(names)), (&def.radiant.text, listed(radiant))] {
-                let wanted = format!("It comes holding {list}, and can't be launched by hand");
+                let wanted = format!("Dormant until launched, never by hand. Holds {list}.");
                 assert!(text.contains(&wanted), "{id}: {text:?} names {wanted:?}");
             }
         }

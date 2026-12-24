@@ -53,7 +53,7 @@ const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 101] = [
+const REMEMBERED: [&str; 102] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -162,6 +162,7 @@ const REMEMBERED: [&str; 101] = [
     "vainglorious-212",
     "vainglorious-213",
     "stinkyscapeplus-084",
+    "puzzlebox-015",
 ];
 /// R2476000: of `REMEMBERED`, the card whose base face alone previews and the one whose Radiant alone does.
 const BASE_FACE_ONLY: &str = "classicplus-034";

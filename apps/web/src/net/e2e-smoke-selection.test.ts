@@ -113,9 +113,20 @@ describe("e2e-smoke-selection", () => {
   let every: string[];
   const stubDirs: string[] = [];
 
+  /** The heaviest spec an edit could add, so no test names one that a WEIGHTS refresh can bring under the budget. */
+  let heavy: string;
+
   beforeAll(async () => {
     script = (await import(pathToFileURL(SCRIPT).href)) as Script;
     every = readdirSync(join(E2E, "cypress/e2e")).filter((name) => name.endsWith(".cy.ts"));
+    const smoke = script.smokeSpecs(every);
+    const [heaviest] = every
+      .filter((name) => !smoke.includes(name) && !["46", "47"].includes(name.slice(0, 2)))
+      .sort((a, b) => script.specWeight(b) - script.specWeight(a));
+    if (heaviest === undefined || script.specWeight(heaviest) <= script.SMOKE_EXTRA_BUDGET_S) {
+      throw new Error("no spec outweighs SMOKE_EXTRA_BUDGET_S, so the overweight rule has nothing to be tested on");
+    }
+    heavy = heaviest;
   });
 
   afterEach(() => {
@@ -458,8 +469,6 @@ describe("e2e-smoke-selection", () => {
   });
 
   it("#5562 an edited spec over the per-shard budget is left to the daily run", () => {
-    const heavy = "08-turn-cap-draw.cy.ts";
-    expect(script.specWeight(heavy)).toBeGreaterThan(script.SMOKE_EXTRA_BUDGET_S);
     const res = select([], [heavy]);
     expect(res.reached.get(heavy)?.how).toBe("edited");
     expect(res.added).not.toContain(heavy);
@@ -467,11 +476,14 @@ describe("e2e-smoke-selection", () => {
     expect(res.specs).toEqual(script.smokeSpecs(every));
   });
 
-  it("#5924 editing 08-reserves-a.json reaches spec 08 and leaves it to the daily run", () => {
-    const res = select([], [], 4, ["08-reserves-a.json"]);
-    expect(res.reached.get("08-turn-cap-draw.cy.ts")?.how).toBe("edited");
-    expect(res.left).toContain("08-turn-cap-draw.cy.ts");
-    expect(res.added).not.toContain("08-turn-cap-draw.cy.ts");
+  it("#5924 a fixture deck an overweight spec quotes reaches it and leaves it to the daily run", () => {
+    const base = script.readWorld(E2E, []);
+    const world: World = { ...base, sources: { ...base.sources, [heavy]: `${base.sources[heavy]}\n"zz-fixture-deck"` } };
+    const res = script.smokeSelection(every, [], [], 4, world, ["zz-fixture-deck.json"]);
+    expect(res.reached.get(heavy)?.how).toBe("edited");
+    expect(res.reached.get(heavy)?.decks).toEqual(["zz-fixture-deck"]);
+    expect(res.left).toContain(heavy);
+    expect(res.added).not.toContain(heavy);
     expect(res.specs).toEqual(script.smokeSpecs(every));
   });
 
@@ -643,7 +655,7 @@ describe("e2e-smoke-selection", () => {
   });
 
   it("#5562 CLI with an overweight edited spec stays SMOKE-only and names the daily run", () => {
-    const stub = makeStub(`#!/bin/sh\necho '{"ids":[],"notes":[],"warning":null,"specs":["08-turn-cap-draw.cy.ts"]}'\n`);
+    const stub = makeStub(`#!/bin/sh\necho '{"ids":[],"notes":[],"warning":null,"specs":["${heavy}"]}'\n`);
     const run = (k: number) =>
       spawnSync(process.execPath, [SCRIPT, "--smoke", String(k), "4"], {
         cwd: E2E,
@@ -653,7 +665,7 @@ describe("e2e-smoke-selection", () => {
 
     const res1 = run(1);
     expect(res1.status).toBe(0);
-    expect(res1.stderr).toContain("08-turn-cap-draw.cy.ts");
+    expect(res1.stderr).toContain(heavy);
     expect(res1.stderr).toContain("daily run");
     expect(res1.stderr).toContain("e2e: all");
 

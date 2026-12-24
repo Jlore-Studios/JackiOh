@@ -18,6 +18,7 @@ use jackioh_engine::prelude::{
     grant_keyword, hook, in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param,
     row_size, slot_of, tags_of,
 };
+use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
     CardDef, CardDefs, CardLists, CardScripts, FaceKind, ShippedCatalog, WinRateTable, fill_params,
@@ -4454,7 +4455,8 @@ pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
     )
 }
 
-/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively.
+/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively, and R8363004:
+/// every card of a held single-player set, which a pinned puzzle folds and no snapshot will ever hold.
 fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
     let refs_of = |id: &str| -> Vec<String> {
         let patch = delta.changed.get(id).map(|&at| &HISTORY.patches[at]);
@@ -4471,6 +4473,12 @@ fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
         .keys()
         .filter(|id| !delta.absent.contains(*id))
         .flat_map(|id| refs_of(id))
+        .chain(
+            CATALOG
+                .values()
+                .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+                .map(|def| def.id.clone()),
+        )
         .collect();
     let mut beside = IndexSet::new();
     while let Some(id) = todo.pop() {
@@ -4485,8 +4493,6 @@ fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
 /// patched back, and the scripts kept for it.
 fn build(delta: &VersionDelta) -> ShippedCatalog {
     let beside = carried_beside(delta);
-    let raw: Map<String, Value> = serde_json::from_str(catalog_json())
-        .unwrap_or_else(|error| panic!("crates/cards/catalog.json: {error}"));
     let mut defs = CardDefs::new();
     for (id, def) in CATALOG.iter() {
         if delta.absent.contains(id) && !beside.contains(id) {
@@ -4494,7 +4500,7 @@ fn build(delta: &VersionDelta) -> ShippedCatalog {
         }
         let def = match delta.changed.get(id) {
             None => def.clone(),
-            Some(&at) => patched(&delta.version, id, raw.get(id), &HISTORY.patches[at]),
+            Some(&at) => patched(&delta.version, id, RAW.get(id), &HISTORY.patches[at]),
         };
         defs.insert(id.clone(), def);
     }
@@ -5542,6 +5548,14 @@ mod tests {
         assert_eq!(card_lists_at("no-such-version"), None);
     }
 
+    /// The cards of `defs` its version's snapshot holds, without the held single-player sets' (R8363004).
+    fn snapshots_own(defs: &CardDefs) -> CardDefs {
+        let kept = defs
+            .iter()
+            .filter(|(_, def)| !HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+        kept.map(|(id, def)| (id.clone(), def.clone())).collect()
+    }
+
     #[test]
     fn r767000_the_build_carries_every_shipped_version_but_its_own() {
         let patches: Value =
@@ -5565,7 +5579,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest.defs()).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest.defs())).expect("serializes"),
             serde_json::to_value(&snapshot).expect("serializes")
         );
         assert!(
@@ -5618,6 +5632,32 @@ mod tests {
             "R388: `GET /api/catalog/:version` serves the snapshot alone"
         );
         assert!(snapshot_defs_at("v0.0.0-unknown").is_none());
+    }
+
+    /// R8363004: a puzzle pinned to any version this build carries can still name the Puzzle Box's cards.
+    #[test]
+    fn r8363004_every_carried_version_holds_the_puzzle_box_as_it_stands() {
+        let cards: Vec<&CardDef> = CATALOG
+            .values()
+            .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+            .collect();
+        assert!(!cards.is_empty());
+        for version in carried_versions() {
+            let defs = shipped_catalog(version).expect("carried").defs();
+            for card in &cards {
+                assert_eq!(
+                    defs.get(&card.id).and_then(|def| serde_json::to_string(def).ok()),
+                    serde_json::to_string(card).ok(),
+                    "{version} carries {} at the build's definition",
+                    card.id
+                );
+            }
+        }
+        let served = snapshot_defs_at("v0.7.0").expect("v0.7.0 is shipped");
+        assert!(
+            cards.iter().all(|card| !served.contains_key(&card.id)),
+            "R388: the snapshot alone is served"
+        );
     }
 
     #[test]
@@ -6205,7 +6245,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_1_0).expect("serializes")
         );
 
@@ -6221,7 +6261,7 @@ mod tests {
         )
         .expect("v0.3.1 reads as cards");
         assert_eq!(
-            serde_json::to_value(v0_3_7b).expect("serializes"),
+            serde_json::to_value(snapshots_own(v0_3_7b)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_3_7b).expect("serializes")
         );
 

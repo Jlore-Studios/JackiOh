@@ -20,12 +20,12 @@ type LocaleSpec = {
   name: string;
   short: string;
   load: () => Promise<Dictionary>;
-  day?: Intl.DateTimeFormatOptions;
+  day: Intl.DateTimeFormatOptions;
 };
 
 /** Every language the client reads, in the order the button cycles them. */
 export const LOCALES = {
-  en: { name: "English", short: "EN", load: () => Promise.resolve({}) },
+  en: { name: "English", short: "EN", load: () => Promise.resolve({}), day: { dateStyle: "medium" } },
   "zh-CN": {
     name: "简体中文",
     short: "中文",
@@ -572,13 +572,13 @@ export function formatMonthName(month: number, locale: string): string {
     .format(Date.UTC(MONTH_NAME_YEAR, month - 1, MONTH_NAME_DAY, MONTH_NAME_HOUR_UTC));
 }
 
+/** A calendar day (`YYYY-MM-DD`) as the reader writes dates, read as UTC so it never shifts; text that is no date comes back unchanged. */
 export function formatDay(iso: string): string {
-  const spec: LocaleSpec = LOCALES[state.locale];
   const at = new Date(`${iso}T00:00:00Z`);
-  if (spec.day === undefined || Number.isNaN(at.getTime())) return iso;
-  const options: Intl.DateTimeFormatOptions = { ...spec.day, timeZone: "UTC" };
-  const { locale } = state;
-  return dayFormats.get(formatKey(locale, options), () => new Intl.DateTimeFormat(locale, options)).format(at);
+  if (Number.isNaN(at.getTime())) return iso;
+  const options: Intl.DateTimeFormatOptions = { ...LOCALES[state.locale].day, timeZone: "UTC" };
+  const tag = formatTag();
+  return dayFormats.get(formatKey(tag, options), () => new Intl.DateTimeFormat(tag, options)).format(at);
 }
 
 /** Test-only: how many entries the translation memo currently holds (#7641). */

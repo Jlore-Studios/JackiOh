@@ -196,7 +196,9 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
         "Living Travertine's aura sets its own Attack and Armor from last turn's Float (R5039000)",
     ),
     ("felinorsvshumans-069", "Cosplayer's aura raises its own stats (R5039000)"),
+    ("vainglorious-052", "its aura raises its own stats (R5039000, R8716000)"),
     ("vainglorious-054", "Viola's guard is her Cry's Immune for a turn, on herself alone (R5865454)"),
+    ("vainglorious-162", "Joule's near Armor is her own (R5039000, R8716000)"),
     ("vainglorious-103", "Crystal Hoarder's aura raises its own stats (R7773001)"),
 ];
 
@@ -210,15 +212,9 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("felinorsvshumans-037", "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)"),
     ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
     ("vainglorious-043", "Shiversteel freezes by a field trigger on attacks (R5865658)"),
-    (
-        "vainglorious-081-3",
-        "R5865961: its printed Aura, \"After you play a card, refresh this\", is a trigger",
-    ),
     ("vainglorious-093", "Crystal Infusion copies a Spell by a field trigger on plays (R7773002)"),
     ("vainglorious-126", "R7777001: its Cry Locks the zones and its Death opens them"),
-    ("vainglorious-148", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-195", "R7772004: a Field Trap whose Aura is its trigger's later firings"),
-    ("vainglorious-215-6", "R7758000: a STUB (#7758) until its slice builds its aura"),
 ];
 
 fn flag_keys(script: &Script) -> Vec<String> {

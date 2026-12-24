@@ -348,6 +348,11 @@ export type MeResponse = {
   currentSeriesId?: string | null;
   /** R1566000: the live co-op match this profile is seated in, or null (it sets no `currentMatchId`). Optional. */
   currentDuosMatchId?: string | null;
+  /**
+   * R8982000: the player's bot is in an online game, by its token's name; `currentMatchId` and `currentSeriesId`
+   * are then null, since the player cannot join it. Missing when no bot of theirs plays.
+   */
+  botGame?: { name: string };
   /** So a player can see who they are signed in as. */
   email: string | null;
   /** R1435: the caller's username. Optional: an older server or a test stub omits it. */
@@ -1031,6 +1036,11 @@ export function forgetPaidReads(token: string): void {
   ]);
 }
 
+/** R3206000: the owned cosmetics, after a grant outside the shop and the games (R8366003). */
+export function forgetOwnedCosmetics(token: string): void {
+  forgetReads(token, [keptPaths.cosmetics]);
+}
+
 /** `POST /api/news/:id/claim` (R2875000): a spend, so it sends an `Idempotency-Key` (R2124000). */
 export async function claimNews(token: string, id: string): Promise<NewsResponse> {
   const answer = await spendRequest<NewsResponse>(`/api/news/${encodeURIComponent(id)}/claim`, token, {});
@@ -1553,6 +1563,8 @@ export type OnlineReplayListing = {
   /** Both empty for a seat a deleted account left. */
   opponent: { profileId: string; username: string };
   unavailable?: ReplayRefusal;
+  /** R8984000: by the seat each account began in, which seats a bot token drove; absent when neither did. */
+  automated?: unknown;
 };
 
 /** `GET /api/replays`: one page, newest first, and the cursor the next starts at (null on the last). */

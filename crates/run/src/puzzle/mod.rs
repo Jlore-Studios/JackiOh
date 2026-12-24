@@ -7,15 +7,27 @@
 //! The server never sends a puzzle's solution to a client: `Puzzle.solution` serializes only when set, and
 //! the generated TypeScript leaves it out.
 
+mod balance;
+mod bound;
 mod generate;
+mod hall;
+mod hits;
 mod judge;
+mod plain;
 mod rate;
 mod seed;
 mod serve;
 mod solve;
+mod tight;
 
 #[cfg(test)]
+mod bound_tests;
+#[cfg(test)]
 mod generate_tests;
+#[cfg(test)]
+mod hall_tests;
+#[cfg(test)]
+mod plain_tests;
 #[cfg(test)]
 mod rate_tests;
 #[cfg(test)]
@@ -26,19 +38,30 @@ mod solve_tests;
 mod tests;
 
 pub use generate::{Generated, GoalFamily, Refused, generate, is_niche, puzzle_pool};
+pub use hall::{HallPuzzle, hall_of_fame};
 pub use judge::judge;
 pub use rate::{RatingFeatures, band, rate};
 pub use seed::{puzzle_day_seed, puzzle_rush_seed, tier_name};
 pub use serve::{ServeCheck, revalidate};
 pub use solve::{
     FamilyValues, GoalReport, OrderShare, Solution, SolveReport, TreeSize, budget_for, end_state_key, solve,
-    solve_puzzle, transposition_key,
+    solve_bounded, solve_puzzle, transposition_key,
 };
 
+use jackioh_engine::catalog::{catalog_version, with_shipped};
 use jackioh_engine::position::GamePosition;
 use jackioh_engine::puzzle::{PuzzlePolicy, PuzzleStop};
-use jackioh_engine::wire::Action;
+use jackioh_engine::replay::catalog_for;
+use jackioh_engine::wire::{Action, ReplayRefusal};
 use serde::{Deserialize, Serialize};
+
+/// R767000: under `version`.
+fn under_version<T>(version: &str, run: impl FnOnce() -> T) -> Result<T, ReplayRefusal> {
+    if version == catalog_version() {
+        return Ok(run());
+    }
+    catalog_for(version, catalog_version()).map(|shipped| with_shipped(shipped, run))
+}
 
 /// R8352004: what a puzzle asks of its solver (§17.2), read on the state its log reaches.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

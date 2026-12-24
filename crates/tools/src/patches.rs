@@ -54,7 +54,7 @@ use self::patches_io::{
 use self::versions::name_by_tier;
 use crate::card_lists;
 use crate::classify::{self, Tier};
-use jackioh_engine::wire::{SetName, set_ships};
+use jackioh_engine::wire::{HELD_SINGLE_PLAYER_SETS, SetName, set_ships};
 
 /// The repository root, from this crate's own manifest directory (`crates/tools`), resolved at compile time.
 pub(crate) fn repo_root() -> PathBuf {
@@ -987,7 +987,31 @@ pub mod patches_io {
         current: Catalog,
     }
 
+    /// R5268000: one version of the walk as what it did to the catalog before it, so a caller costs only
+    /// the entries it changed.
+    pub struct Step {
+        pub version: String,
+        pub delta: Delta,
+        /// The entries `delta` names as they were before it, in that catalog's order; an id it sets or
+        /// drops that was not there has none.
+        pub was: Catalog,
+    }
+
     impl Snapshots {
+        /// The next version, its catalog left in `current` rather than cloned out of the walk.
+        pub fn advance(&mut self) -> Option<anyhow::Result<Step>> {
+            let version = self.versions.next()?;
+            Some(
+                self.step(&version)
+                    .map(|(delta, was)| Step { version, delta, was }),
+            )
+        }
+
+        /// The catalog as the last version `advance` gave left it.
+        pub fn current(&self) -> &Catalog {
+            &self.current
+        }
+
         pub fn until(mut self, version: &str) -> anyhow::Result<Catalog> {
             loop {
                 let Some(next) = self.versions.next() else {
@@ -1000,9 +1024,22 @@ pub mod patches_io {
             }
         }
 
-        fn step(&mut self, version: &str) -> anyhow::Result<()> {
+        fn step(&mut self, version: &str) -> anyhow::Result<(Delta, Catalog)> {
             let delta = read_delta(version, &self.dir)?;
-            apply_delta(&mut self.current, &delta, &self.order).with_context(|| format!("{version}'s delta"))
+            let mut named: Vec<(usize, &String, &Object)> = delta
+                .unset
+                .iter()
+                .chain(delta.set.keys())
+                .filter_map(|id| self.current.get_full(id))
+                .collect();
+            named.sort_by_key(|(at, ..)| *at);
+            let was: Catalog = named
+                .into_iter()
+                .map(|(_, id, entry)| (id.clone(), entry.clone()))
+                .collect();
+            apply_delta(&mut self.current, &delta, &self.order)
+                .with_context(|| format!("{version}'s delta"))?;
+            Ok((delta, was))
         }
     }
 
@@ -1010,8 +1047,7 @@ pub mod patches_io {
         type Item = anyhow::Result<(String, Catalog)>;
 
         fn next(&mut self) -> Option<Self::Item> {
-            let version = self.versions.next()?;
-            Some(self.step(&version).map(|()| (version, self.current.clone())))
+            Some(self.advance()?.map(|step| (step.version, self.current.clone())))
         }
     }
 
@@ -1324,33 +1360,53 @@ pub mod patches_io {
         fields
     }
 
-    pub fn diff_catalogs(before: Option<&Catalog>, after: &Catalog) -> Vec<PatchChange> {
-        let name_of = |def: Option<&Object>, id: &str| -> String {
-            def.and_then(|def| def.get("name"))
-                .and_then(Json::as_str)
-                .unwrap_or(id)
-                .to_string()
+    fn name_of(def: &Object, id: &str) -> String {
+        def.get("name").and_then(Json::as_str).unwrap_or(id).to_string()
+    }
+
+    /// One card's line for the entry `now`, whose entry before was `was`; none when no field moved.
+    fn entry_change(id: &str, was: Option<&Object>, now: &Object) -> Option<PatchChange> {
+        let Some(was) = was else {
+            return Some(PatchChange::added(id, &name_of(now, id)));
         };
-        let mut out = Vec::new();
-        for (id, def) in after {
-            match before.and_then(|before| before.get(id)) {
-                None => out.push(PatchChange::added(id, &name_of(Some(def), id))),
-                Some(prev) => {
-                    let fields = changed_fields(prev, def);
-                    if !fields.is_empty() {
-                        out.push(PatchChange::changed(id, &name_of(Some(def), id), fields));
-                    }
-                }
-            }
-        }
+        let fields = changed_fields(was, now);
+        (!fields.is_empty()).then(|| PatchChange::changed(id, &name_of(now, id), fields))
+    }
+
+    pub fn diff_catalogs(before: Option<&Catalog>, after: &Catalog) -> Vec<PatchChange> {
+        let mut out: Vec<PatchChange> = after
+            .iter()
+            .filter_map(|(id, def)| entry_change(id, before.and_then(|before| before.get(id)), def))
+            .collect();
         if let Some(before) = before {
             for (id, def) in before {
                 if !after.contains_key(id) {
-                    out.push(PatchChange::removed(id, &name_of(Some(def), id)));
+                    out.push(PatchChange::removed(id, &name_of(def, id)));
                 }
             }
         }
         out
+    }
+
+    /// `diff_catalogs` of the catalog before `step` and `current`, the one it left, read off the entries
+    /// its delta names alone: applying a delta touches no other, so no other can differ.
+    pub fn step_changes(step: &Step, current: &Catalog) -> Vec<PatchChange> {
+        let mut set: Vec<(usize, &String, &Object)> = step
+            .delta
+            .set
+            .keys()
+            .filter_map(|id| current.get_full(id))
+            .collect();
+        set.sort_by_key(|(at, ..)| *at);
+        let changed = set
+            .into_iter()
+            .filter_map(|(_, id, def)| entry_change(id, step.was.get(id), def));
+        let removed = step
+            .was
+            .iter()
+            .filter(|(id, _)| !current.contains_key(*id))
+            .map(|(id, def)| PatchChange::removed(id, &name_of(def, id)));
+        changed.chain(removed).collect()
     }
 
     pub fn build_index(patches: &[PatchEntry]) -> IndexMap<String, Vec<String>> {
@@ -1371,12 +1427,13 @@ pub mod patches_io {
 
     pub fn rebuild_derived(dir: &Path) -> anyhow::Result<Vec<PatchEntry>> {
         let patches = read_patches(&dir.join("patches.json"))?;
-        let mut previous: Option<Catalog> = None;
+        let mut walk = snapshots(dir)?;
         let mut next = Vec::with_capacity(patches.len());
-        for (patch, snapshot) in patches.into_iter().zip(snapshots(dir)?) {
-            let (_, snapshot) = snapshot?;
-            let changes = diff_catalogs(previous.as_ref(), &snapshot);
-            previous = Some(snapshot);
+        for patch in patches {
+            let Some(step) = walk.advance() else {
+                break;
+            };
+            let changes = step_changes(&step?, walk.current());
             next.push(PatchEntry { changes, ..patch });
         }
         write_records(
@@ -2133,19 +2190,31 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
     let simple_from = versions
         .iter()
         .position(|version| version == card_lists::SIMPLE_LISTS_FROM);
-    for (at, folded) in snapshots(&paths.dir)?.take(older.len()).enumerate() {
-        let (version, snapshot) = folded?;
-        let version = version.as_str();
-        let snapshot: jackioh_engine::CardDefs = serde_json::from_str(&snapshot_text(&snapshot))
+    let registered: IndexSet<&str> = jackioh_cards::REGISTRY.iter().map(|(id, _)| *id).collect();
+    let mut walk = snapshots(&paths.dir)?;
+    let mut snapshot = KeptDefs::default();
+    for at in 0..older.len() {
+        let Some(step) = walk.advance() else {
+            break;
+        };
+        let step = step?;
+        let version = step.version.as_str();
+        snapshot
+            .apply(&step.delta, walk.current())
+            .or_else(|error| {
+                // A failure reads as the whole text's does, its line and column included.
+                serde_json::from_str::<jackioh_engine::CardDefs>(&snapshot_text(walk.current()))?;
+                Err(error)
+            })
             .with_context(|| format!("{version}'s snapshot is not a catalog"))?;
-        let beside = carried_beside(&snapshot);
+        let beside = carried_beside(&snapshot.defs);
         let shipped = jackioh_cards::shipped_catalog(version);
         problems.extend(carried_problems(
             version,
             &snapshot,
             &beside,
             shipped.map(jackioh_engine::ShippedCatalog::defs),
-            |id| jackioh_cards::has_script_at(version, id),
+            |id| registered.contains(id) || jackioh_cards::has_script_at(version, id),
         ));
         if let Some(shipped) = shipped {
             let (_, table) = read_win_rates(&win_rates_path(version, &paths.dir)?)?;
@@ -2167,12 +2236,19 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
 }
 
 /// R5575000: the entries a carried version holds beside `snapshot`: every entry one of its cards' `refs`
-/// names that it lacks, and those their own `refs` name in turn, each at the build's definition. Read
-/// off the snapshot itself, so `check_carried` holds the build to it.
+/// names that it lacks, and those their own `refs` name in turn, and R8363004: every card of a held
+/// single-player set, each at the build's definition. Read off the snapshot itself, so `check_carried`
+/// holds the build to it.
 fn carried_beside(snapshot: &jackioh_engine::CardDefs) -> jackioh_engine::CardDefs {
     let mut todo: Vec<String> = snapshot
         .values()
         .flat_map(|def| def.refs.iter().flatten().cloned())
+        .chain(
+            jackioh_cards::CATALOG
+                .values()
+                .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+                .map(|def| def.id.clone()),
+        )
         .collect();
     let mut beside = jackioh_engine::CardDefs::new();
     while let Some(id) = todo.pop() {
@@ -2278,12 +2354,45 @@ fn carried_lists_problem(
     })
 }
 
+/// R767000: a snapshot's definitions in its order, each parsed and written once and kept along the walk,
+/// so a version reads only what its delta sets.
+#[derive(Default)]
+struct KeptDefs {
+    defs: jackioh_engine::CardDefs,
+    /// Each definition as `serde_json` writes it, which a carried one's bytes must equal.
+    written: IndexMap<String, String>,
+}
+
+impl KeptDefs {
+    fn insert(&mut self, id: &str, def: jackioh_engine::CardDef) -> bool {
+        self.written.insert(id.to_string(), js::stringify(&def));
+        self.defs.insert(id.to_string(), def).is_none()
+    }
+
+    /// Takes the version whose delta is `delta`, which left the catalog `current`.
+    fn apply(&mut self, delta: &patches_io::Delta, current: &Catalog) -> serde_json::Result<()> {
+        for id in &delta.unset {
+            self.defs.shift_remove(id);
+            self.written.shift_remove(id);
+        }
+        let mut added = false;
+        for (id, entry) in &delta.set {
+            added |= self.insert(id, serde_json::from_str(&js::stringify(entry))?);
+        }
+        if added {
+            self.defs
+                .sort_by(|a, _, b, _| current.get_index_of(a).cmp(&current.get_index_of(b)));
+        }
+        Ok(())
+    }
+}
+
 /// R767000: how `carried`, the definitions a build folds `version`'s games under, falls short of
 /// `snapshot` and `beside` (R5575000): not carried, a card missing or out of order, a definition that
 /// differs, or a card with no script on that version.
 fn carried_problems(
     version: &str,
-    snapshot: &jackioh_engine::CardDefs,
+    snapshot: &KeptDefs,
     beside: &jackioh_engine::CardDefs,
     carried: Option<&jackioh_engine::CardDefs>,
     has_script: impl Fn(&str) -> bool,
@@ -2293,6 +2402,10 @@ fn carried_problems(
             "{version} is shipped but not carried: its replays are refused (R767000)"
         )];
     };
+    let KeptDefs {
+        defs: snapshot,
+        written,
+    } = snapshot;
     let mut problems = Vec::new();
     for id in snapshot.keys().filter(|id| !carried.contains_key(*id)) {
         problems.push(format!(
@@ -2327,11 +2440,11 @@ fn carried_problems(
             "{version}: its cards are carried in another order than its snapshot's (R767000)"
         ));
     }
-    for (id, def) in snapshot {
+    for id in snapshot.keys() {
         let Some(held) = carried.get(id) else {
             continue;
         };
-        if serde_json::to_string(def).ok() != serde_json::to_string(held).ok() {
+        if serde_json::to_string(held).ok().as_ref() != written.get(id) {
             problems.push(format!(
                 "{version}: \"{id}\" is carried unlike its snapshot (R767000)"
             ));
@@ -6082,8 +6195,116 @@ mod tests {
         use indexmap::{IndexMap, IndexSet};
 
         use super::{object, strings};
-        use crate::patches::js::{Json, Object};
+        use crate::patches::js::{self, Json, Object};
         use crate::patches::patches_io::*;
+
+        /// R5268000: a catalog's snapshot text kept entry by entry, so a version rewrites only what its
+        /// delta sets.
+        #[derive(Default)]
+        struct KeptText {
+            entries: IndexMap<String, String>,
+        }
+
+        impl KeptText {
+            fn apply(&mut self, delta: &Delta) {
+                for id in &delta.unset {
+                    self.entries.swap_remove(id);
+                }
+                for (id, entry) in &delta.set {
+                    // The entry as the whole map's text holds it: what a map of it alone has in its braces.
+                    let one = js::stringify_pretty(&IndexMap::from([(id, entry)]));
+                    let inner = one.strip_prefix("{\n").and_then(|one| one.strip_suffix("\n}"));
+                    let inner = inner.expect("a map of one entry");
+                    self.entries.insert(id.clone(), inner.to_string());
+                }
+            }
+
+            /// `snapshot_text` of `current`, the catalog the last delta taken left.
+            fn text(&self, current: &Catalog) -> String {
+                if current.is_empty() {
+                    return "{}\n".to_string();
+                }
+                let entries: Vec<&str> = current.keys().map(|id| self.entries[id].as_str()).collect();
+                format!("{{\n{}\n}}\n", entries.join(",\n"))
+            }
+        }
+
+        /// R646 along the walk: the kept text, and its blob with and without the final newline, each
+        /// hashed when first asked for and dropped when a delta changes the bytes. Never a shipped blob:
+        /// an unchecked version's hashes other bytes.
+        #[derive(Default)]
+        struct SnapshotBlobs {
+            text: KeptText,
+            whole: Option<String>,
+            bare: Option<String>,
+        }
+
+        impl SnapshotBlobs {
+            /// Takes every version's delta, in order.
+            fn step(&mut self, delta: &Delta) {
+                if delta.set.is_empty() && delta.unset.is_empty() {
+                    return;
+                }
+                self.text.apply(delta);
+                self.whole = None;
+                self.bare = None;
+            }
+
+            /// Whether `blob` is git's hash of `current`'s snapshot text, its final newline kept or not.
+            fn holds(&mut self, blob: &str, current: &Catalog) -> bool {
+                let whole = self
+                    .whole
+                    .get_or_insert_with(|| git_blob_hash(&self.text.text(current)));
+                if blob == whole.as_str() {
+                    return true;
+                }
+                let bare = self.bare.get_or_insert_with(|| {
+                    let text = self.text.text(current);
+                    git_blob_hash(text.strip_suffix('\n').unwrap_or(&text))
+                });
+                blob == bare.as_str()
+            }
+        }
+
+        /// R5268000: what keeps `step`'s delta from the least one that folds to `current`, the catalog it
+        /// left: an entry it sets without changing a byte, an id it drops that was not there, twice or
+        /// while setting it, and either list out of its catalog's order. Nothing for the least.
+        fn not_least(step: &Step, current: &Catalog) -> Vec<String> {
+            let Step { delta, was, .. } = step;
+            let mut problems = Vec::new();
+            for (id, entry) in &delta.set {
+                if was
+                    .get(id)
+                    .is_some_and(|was| js::stringify(was) == js::stringify(entry))
+                {
+                    problems.push(format!("sets \"{id}\" unchanged"));
+                }
+            }
+            let mut dropped: IndexSet<&String> = IndexSet::new();
+            for id in &delta.unset {
+                if !was.contains_key(id) {
+                    problems.push(format!("unsets \"{id}\", which was not there"));
+                }
+                if !dropped.insert(id) {
+                    problems.push(format!("unsets \"{id}\" twice"));
+                }
+                if delta.set.contains_key(id) {
+                    problems.push(format!("both sets and unsets \"{id}\""));
+                }
+            }
+            if !delta.set.keys().map(|id| current.get_index_of(id)).is_sorted() {
+                problems.push("sets out of catalog order".to_string());
+            }
+            if !delta
+                .unset
+                .iter()
+                .filter_map(|id| was.get_index_of(id))
+                .is_sorted()
+            {
+                problems.push("unsets out of the catalog's order before it".to_string());
+            }
+            problems
+        }
 
         fn patches() -> Vec<PatchEntry> {
             read_patches(&patches_json()).expect("crates/cards/patches/patches.json")
@@ -6272,18 +6493,18 @@ mod tests {
             #[test]
             fn r5268000_the_real_history_keeps_each_version_as_the_least_delta_that_folds_to_it() {
                 let dir = patches_dir();
-                let mut previous: Option<Catalog> = None;
+                let mut walk = snapshots(&dir).unwrap();
                 let mut listed: IndexSet<String> = IndexSet::new();
-                for folded in snapshots(&dir).unwrap() {
-                    let (version, snapshot) = folded.unwrap();
-                    assert!(!snapshot_path(&version, &dir).unwrap().exists(), "{version}.json");
+                while let Some(step) = walk.advance() {
+                    let step = step.unwrap();
+                    let version = &step.version;
+                    assert!(!snapshot_path(version, &dir).unwrap().exists(), "{version}.json");
                     assert_eq!(
-                        read_delta(&version, &dir).unwrap(),
-                        delta_between(previous.as_ref(), &snapshot),
+                        not_least(&step, walk.current()),
+                        Vec::<String>::new(),
                         "{version}'s delta holds only what it changed"
                     );
-                    listed.extend(snapshot.keys().cloned());
-                    previous = Some(snapshot);
+                    listed.extend(step.delta.set.keys().cloned());
                 }
                 let order = read_order(&dir).unwrap();
                 assert_eq!(
@@ -6292,6 +6513,157 @@ mod tests {
                     "order.json places exactly the ids a version shipped"
                 );
                 assert!(listed.iter().all(|id| order.contains(id)));
+            }
+
+            /// Four versions: the base; one that puts new between aaa and bbb, changes bbb, removes ccc
+            /// and adds eee; one that only reorders aaa's keys; and an empty one.
+            fn four() -> [(&'static str, Catalog); 4] {
+                let v1: Catalog = [card("aaa", 1), card("bbb", 1), card("ccc", 1), card("ddd", 1)]
+                    .into_iter()
+                    .collect();
+                let v2: Catalog = [
+                    card("aaa", 1),
+                    card("new", 4),
+                    card("bbb", 2),
+                    card("ddd", 1),
+                    card("eee", 5),
+                ]
+                .into_iter()
+                .collect();
+                let mut v3 = v2.clone();
+                v3["aaa"] = object(vec![("cost", Json::from(1)), ("id", Json::from("aaa"))]);
+                let v4 = v3.clone();
+                [("v1", v1), ("v2", v2), ("v3", v3), ("v4", v4)]
+            }
+
+            #[test]
+            fn r5268000_the_kept_text_and_the_delta_compare_equal_the_full_ones_on_every_version() {
+                let temp = ScratchDir::new("jackioh-deltas-kept-");
+                let dir = temp.path();
+                fs::write(dir.join("patches.json"), list(&["v1", "v2", "v3", "v4"])).unwrap();
+                let mut previous: Option<Catalog> = None;
+                for (version, snapshot) in four() {
+                    write_snapshot(version, dir, previous.as_ref(), &snapshot).unwrap();
+                    previous = Some(snapshot);
+                }
+                let mut walk = snapshots(dir).unwrap();
+                let mut kept = KeptText::default();
+                let mut previous: Option<Catalog> = None;
+                for (version, snapshot) in four() {
+                    let step = walk.advance().unwrap().unwrap();
+                    assert_eq!(step.version, version);
+                    kept.apply(&step.delta);
+                    assert_eq!(kept.text(walk.current()), snapshot_text(&snapshot), "{version}");
+                    assert_eq!(
+                        step_changes(&step, walk.current()),
+                        diff_catalogs(previous.as_ref(), &snapshot),
+                        "{version}"
+                    );
+                    assert_eq!(
+                        not_least(&step, walk.current()),
+                        Vec::<String>::new(),
+                        "{version}"
+                    );
+                    previous = Some(snapshot);
+                }
+                assert!(walk.advance().is_none());
+            }
+
+            #[test]
+            fn r5268000_the_delta_compare_equals_the_full_one_on_a_delta_that_is_not_least() {
+                let temp = ScratchDir::new("jackioh-deltas-not-least-");
+                let dir = temp.path();
+                fs::write(dir.join("patches.json"), list(&["v1", "v2"])).unwrap();
+                let v1: Catalog = [
+                    card("aaa", 1),
+                    card("bbb", 1),
+                    card("ccc", 1),
+                    card("ddd", 1),
+                    card("eee", 1),
+                ]
+                .into_iter()
+                .collect();
+                write_snapshot("v1", dir, None, &v1).unwrap();
+                let delta = Delta {
+                    set: [card("ccc", 2), card("aaa", 1), card("bbb", 2)]
+                        .into_iter()
+                        .collect(),
+                    unset: strings(&["eee", "ddd", "zzz", "bbb", "ddd"]),
+                };
+                write_json(&delta_path("v2", dir).unwrap(), &delta).unwrap();
+
+                let mut walk = snapshots(dir).unwrap();
+                walk.advance().unwrap().unwrap();
+                let step = walk.advance().unwrap().unwrap();
+                let full = diff_catalogs(Some(&v1), walk.current());
+                assert_eq!(step_changes(&step, walk.current()), full);
+                let lines: Vec<(&str, ChangeKind)> = full
+                    .iter()
+                    .map(|change| (change.id.as_str(), change.kind))
+                    .collect();
+                assert_eq!(
+                    lines,
+                    [
+                        ("bbb", ChangeKind::Changed),
+                        ("ccc", ChangeKind::Changed),
+                        ("ddd", ChangeKind::Removed),
+                        ("eee", ChangeKind::Removed),
+                    ]
+                );
+                assert_eq!(
+                    not_least(&step, walk.current()),
+                    strings(&[
+                        "sets \"aaa\" unchanged",
+                        "unsets \"zzz\", which was not there",
+                        "both sets and unsets \"bbb\"",
+                        "unsets \"ddd\" twice",
+                        "sets out of catalog order",
+                        "unsets out of the catalog's order before it",
+                    ])
+                );
+            }
+
+            #[test]
+            fn r646_a_version_with_an_empty_delta_reuses_its_own_hash_and_a_wrong_blob_fails() {
+                let temp = ScratchDir::new("jackioh-deltas-blobs-");
+                let dir = temp.path();
+                fs::write(dir.join("patches.json"), list(&["v1", "v2", "v3", "v4"])).unwrap();
+                let [(_, first), ..] = three();
+                let changed: Catalog = [card("aaa", 1), card("bbb", 9), card("ccc", 1)]
+                    .into_iter()
+                    .collect();
+                write_snapshot("v1", dir, None, &first).unwrap();
+                write_snapshot("v2", dir, Some(&first), &first).unwrap();
+                write_snapshot("v3", dir, Some(&first), &changed).unwrap();
+                write_snapshot("v4", dir, Some(&changed), &changed).unwrap();
+                // What a snapshot file formatted by hand would have hashed to.
+                let by_hand = git_blob_hash(&js::stringify(&first));
+                let blob = |snapshot: &Catalog| git_blob_hash(&snapshot_text(snapshot));
+                let bare = |snapshot: &Catalog| git_blob_hash(&js::stringify_pretty(snapshot));
+
+                let mut walk = snapshots(dir).unwrap();
+                let mut blobs = SnapshotBlobs::default();
+                let mut next = |blobs: &mut SnapshotBlobs| {
+                    let step = walk.advance().unwrap().unwrap();
+                    blobs.step(&step.delta);
+                    walk.current().clone()
+                };
+                // v1 goes unchecked, as a hand-formatted version does; v2 changed nothing on it.
+                next(&mut blobs);
+                let current = next(&mut blobs);
+                assert!(!blobs.holds(&by_hand, &current));
+                assert!(blobs.holds(&blob(&first), &current));
+                assert!(blobs.holds(&bare(&first), &current));
+
+                let current = next(&mut blobs);
+                assert_eq!((&blobs.whole, &blobs.bare), (&None, &None), "v3 changed bbb");
+                assert!(!blobs.holds(&blob(&first), &current));
+                assert!(blobs.holds(&blob(&changed), &current));
+
+                let current = next(&mut blobs);
+                assert_eq!(blobs.whole, Some(blob(&changed)), "v4 reuses v3's");
+                assert!(!blobs.holds(&blob(&first), &current));
+                assert!(blobs.holds(&blob(&changed), &current));
             }
 
             #[test]
@@ -6487,18 +6859,23 @@ mod tests {
                     shipped_versions.iter().collect::<IndexSet<_>>().len(),
                     shipped.len()
                 );
-                for (entry, folded) in shipped.iter().zip(snapshots(&patches_dir()).unwrap()) {
+                let mut walk = snapshots(&patches_dir()).unwrap();
+                let mut blobs = SnapshotBlobs::default();
+                for entry in &shipped {
                     assert!(is_hex40(&entry.commit), "{} commit", entry.version);
                     assert!(is_hex40(&entry.blob), "{} blob", entry.version);
                     // The blob is the snapshot's bytes, as its deltas rebuild them (R5268000) and git hashes
                     // them; the three snapshots formatted by hand keep their original file's blob.
-                    let (version, snapshot) = folded.unwrap();
+                    let step = walk
+                        .advance()
+                        .unwrap_or_else(|| panic!("{} has no snapshot", entry.version))
+                        .unwrap_or_else(|error| panic!("{}: {error:#}", entry.version));
+                    let version = step.version.as_str();
                     assert_eq!(version, entry.version);
-                    if !HAND_FORMATTED.contains(&version.as_str()) {
-                        let text = snapshot_text(&snapshot);
-                        let bare = text.strip_suffix('\n').unwrap_or(&text);
+                    blobs.step(&step.delta);
+                    if !HAND_FORMATTED.contains(&version) {
                         assert!(
-                            entry.blob == git_blob_hash(&text) || entry.blob == git_blob_hash(bare),
+                            blobs.holds(&entry.blob, walk.current()),
                             "{version}: its blob is not its snapshot's bytes"
                         );
                     }
@@ -6542,6 +6919,8 @@ mod tests {
                         None => assert!(!records.exists(), "records/{}.json", entry.version),
                     }
                 }
+                // The blobs hashed the kept text, which a fault in the fold would set apart from the fold.
+                assert_eq!(blobs.text.text(walk.current()), snapshot_text(walk.current()));
             }
 
             // R5289000: a table shipped in the two-space form keeps that form's blob once laid out a row
@@ -6615,24 +6994,22 @@ mod tests {
             {
                 let patches = patches();
                 // One fold of the history (#8958): `snapshot(version)` refolds it from v0.1.0 each time.
-                let mut folded = snapshots(&patches_dir()).expect("crates/cards/patches");
-                let mut previous: Option<Catalog> = None;
+                let mut walk = snapshots(&patches_dir()).expect("crates/cards/patches");
                 for patch in &patches {
-                    let (version, snapshot) = folded
-                        .next()
+                    let step = walk
+                        .advance()
                         .unwrap_or_else(|| panic!("{} has no snapshot", patch.version))
                         .unwrap_or_else(|error| panic!("{}: {error:#}", patch.version));
-                    assert_eq!(version, patch.version);
+                    assert_eq!(step.version, patch.version);
                     assert_eq!(
                         patch.changes,
-                        diff_catalogs(previous.as_ref(), &snapshot),
+                        step_changes(&step, walk.current()),
                         "{} changes",
                         patch.version
                     );
-                    previous = Some(snapshot);
                 }
                 assert!(
-                    folded.next().is_none(),
+                    walk.advance().is_none(),
                     "the fold holds a version past the last patch"
                 );
                 let index: IndexMap<String, Vec<String>> =
@@ -7452,15 +7829,81 @@ mod tests {
 
     /// R767000: every older shipped version is carried, whole, for the replays of games played on it.
     mod r767000_carried {
+        use super::super::js::{self, Object};
+        use super::super::patches_io::{Catalog, snapshot_text, snapshots, write_snapshot};
         use super::super::{
-            carried_beside, carried_problems, carried_table_problem, check_carried, check_kept_keys,
-            kept_key_problems, patch_paths, repo_root,
+            KeptDefs, carried_beside, carried_problems, carried_table_problem, check_carried,
+            check_kept_keys, kept_key_problems, patch_paths, repo_root,
         };
 
         fn pick(ids: &[&str]) -> jackioh_engine::CardDefs {
             ids.iter()
                 .map(|id| ((*id).to_string(), jackioh_cards::CATALOG[*id].clone()))
                 .collect()
+        }
+
+        /// `defs` as the walk keeps them.
+        fn kept(defs: &jackioh_engine::CardDefs) -> KeptDefs {
+            let mut kept = KeptDefs::default();
+            for (id, def) in defs {
+                kept.insert(id, def.clone());
+            }
+            kept
+        }
+
+        #[test]
+        fn r767000_the_kept_definitions_equal_the_whole_snapshot_parsed() {
+            let entry = |id: &str| -> (String, Object) {
+                let text = js::stringify(&jackioh_cards::CATALOG[id]);
+                (id.to_string(), serde_json::from_str(&text).unwrap())
+            };
+            let first: Catalog = ["core-001", "core-003", "core-004"]
+                .map(entry)
+                .into_iter()
+                .collect();
+            // core-002 goes between, core-003 moves, core-004 goes and core-005 comes.
+            let mut second: Catalog = ["core-001", "core-002", "core-003", "core-005"]
+                .map(entry)
+                .into_iter()
+                .collect();
+            second["core-003"].insert("name".to_string(), "Old name".into());
+            // core-001's keys in another order, which the typed definition does not keep.
+            let mut third = second.clone();
+            third["core-001"].reverse();
+            let history = [first, second, third.clone(), third];
+
+            let temp = crate::scratch::ScratchDir::new("jackioh-carried-kept-");
+            let dir = temp.path();
+            let entries: Vec<String> = (1..=history.len())
+                .map(|n| {
+                    format!(
+                        "{{\"version\":\"v{n}\",\"date\":\"2026-12-24\",\"title\":\"t\",\"source\":\"s\",\"notes\":\"n\"}}"
+                    )
+                })
+                .collect();
+            std::fs::write(dir.join("patches.json"), format!("[{}]", entries.join(","))).unwrap();
+            for (at, snapshot) in history.iter().enumerate() {
+                let previous = at.checked_sub(1).map(|before| &history[before]);
+                write_snapshot(&format!("v{}", at + 1), dir, previous, snapshot).unwrap();
+            }
+
+            let mut walk = snapshots(dir).unwrap();
+            let mut snapshot = KeptDefs::default();
+            for expected in &history {
+                let step = walk.advance().unwrap().unwrap();
+                snapshot.apply(&step.delta, walk.current()).unwrap();
+                let whole: jackioh_engine::CardDefs = serde_json::from_str(&snapshot_text(expected)).unwrap();
+                assert_eq!(
+                    snapshot.defs.iter().collect::<Vec<_>>(),
+                    whole.iter().collect::<Vec<_>>(),
+                    "{}",
+                    step.version
+                );
+                assert_eq!(snapshot.written.len(), whole.len(), "{}", step.version);
+                for (id, def) in &whole {
+                    assert_eq!(snapshot.written[id], js::stringify(def), "{} {id}", step.version);
+                }
+            }
         }
 
         #[test]
@@ -7508,7 +7951,7 @@ mod tests {
             let named = |carried: Option<&jackioh_engine::CardDefs>, has_script: fn(&str) -> bool| {
                 carried_problems(
                     "v-old",
-                    &snapshot,
+                    &kept(&snapshot),
                     &jackioh_engine::CardDefs::new(),
                     carried,
                     has_script,
@@ -7561,23 +8004,53 @@ mod tests {
                 scriptless[0].contains("\"core-003\" has no script on it"),
                 "{scriptless:?}"
             );
+
+            // `grants` in another order is equal by `==` and unlike by its bytes.
+            let mut granting = snapshot.clone();
+            granting["core-002"].base.grants = Some(
+                [("a", "one"), ("b", "two")]
+                    .map(|(key, text)| (key.to_string(), text.to_string()))
+                    .into_iter()
+                    .collect(),
+            );
+            let mut reordered = granting.clone();
+            if let Some(grants) = &mut reordered["core-002"].base.grants {
+                grants.reverse();
+            }
+            assert_eq!(granting, reordered);
+            let differs = carried_problems(
+                "v-old",
+                &kept(&granting),
+                &jackioh_engine::CardDefs::new(),
+                Some(&reordered),
+                |_| true,
+            );
+            assert_eq!(differs.len(), 1, "{differs:?}");
+            assert!(
+                differs[0].contains("\"core-002\" is carried unlike its snapshot"),
+                "{differs:?}"
+            );
         }
 
         #[test]
         fn r5575000_a_card_carried_beside_its_snapshot_passes_only_when_its_cards_refs_name_it() {
             // FvH #178 makes a token of Infinite Assault, a single-player set no snapshot holds (R1420).
             let snapshot = pick(&["felinorsvshumans-178"]);
-            let beside = carried_beside(&snapshot);
+            let mut beside = carried_beside(&snapshot);
+            // R8363004: the Puzzle Box's cards are carried whatever the snapshot's cards name.
+            let held = beside.len();
+            beside.retain(|_, def| def.set != jackioh_engine::wire::SetName::PuzzleBox);
+            assert!(beside.len() < held, "the Puzzle Box is carried");
             assert_eq!(
                 beside.keys().collect::<Vec<_>>(),
                 ["infiniteassault-041-1"],
                 "{beside:?}"
             );
             let whole = pick(&["felinorsvshumans-178", "infiniteassault-041-1"]);
-            let problems = carried_problems("v-old", &snapshot, &beside, Some(&whole), |_| true);
+            let problems = carried_problems("v-old", &kept(&snapshot), &beside, Some(&whole), |_| true);
             assert!(problems.is_empty(), "{problems:?}");
 
-            let lacking = carried_problems("v-old", &snapshot, &beside, Some(&snapshot), |_| true);
+            let lacking = carried_problems("v-old", &kept(&snapshot), &beside, Some(&snapshot), |_| true);
             assert_eq!(lacking.len(), 1, "{lacking:?}");
             assert!(
                 lacking[0].contains("\"infiniteassault-041-1\", which its cards' refs name, is not carried")
@@ -7589,7 +8062,7 @@ mod tests {
             if let Some(def) = changed.get_mut("infiniteassault-041-1") {
                 def.name.push_str(" (old)");
             }
-            let differs = carried_problems("v-old", &snapshot, &beside, Some(&changed), |_| true);
+            let differs = carried_problems("v-old", &kept(&snapshot), &beside, Some(&changed), |_| true);
             assert_eq!(differs.len(), 1, "{differs:?}");
             assert!(
                 differs[0]
@@ -7599,7 +8072,7 @@ mod tests {
 
             let unnamed = carried_problems(
                 "v-old",
-                &snapshot,
+                &kept(&snapshot),
                 &jackioh_engine::CardDefs::new(),
                 Some(&whole),
                 |_| true,

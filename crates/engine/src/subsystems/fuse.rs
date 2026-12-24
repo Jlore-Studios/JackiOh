@@ -1580,7 +1580,7 @@ fn in_activation_ingredient(decl: &ActivationDecl, index: usize) -> ActivationDe
 
 /// R102: the card as ingredient `index`'s text reads it: at its price, with its own memory
 /// (`memory_of_part`).
-fn as_ingredient_text(instance: &CardInstance, index: usize) -> CardInstance {
+pub(crate) fn as_ingredient_text(instance: &CardInstance, index: usize) -> CardInstance {
     let mut card = crate::scripts::as_ingredient(instance, index);
     card.memory = crate::work::memory_of_part(&card.memory, index);
     card

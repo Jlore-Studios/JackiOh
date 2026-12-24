@@ -7,15 +7,15 @@ import { fileURLToPath } from "node:url";
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
+import { MATCH_FOUND_NAV_DELAY_MS, QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
 import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
-import { QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
+import { MATCH_FOUND_STATUS, QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { waitWords } from "../net/queueReadout.ts";
 import { currentPath, navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
@@ -315,6 +315,30 @@ describe("R3728002 the status row", () => {
       expect(row.parentElement).toHaveClass("screen-nav");
       expect(row.parentElement?.lastElementChild).toBe(row);
       expect(screen.getAllByTestId(gameBannerTestid.live)).toHaveLength(1);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R8982000 Play opened while the player's bot is in a game stays on Play and names the bot, with no Rejoin and no Abandon",
+    async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      signIn("tok-bot");
+      const server = serve({ currentSeriesId: null, botGame: { name: "runner" } });
+      at(paths.play);
+      render(<App />);
+      const notice = await screen.findByTestId(gameBannerTestid.bot, undefined, SLOW);
+      expect(notice).toHaveTextContent("Your bot runner is playing online.");
+      expect(server.to("GET", "/api/auth/me").length).toBeGreaterThan(0);
+      expect(screen.queryByTestId(gameBannerTestid.rejoin)).toBeNull();
+      expect(screen.queryByTestId(gameBannerTestid.abandon)).toBeNull();
+      expect(screen.queryByText(MATCH_FOUND_STATUS)).toBeNull();
+      // Longer than a found game waits before it moves the player.
+      await act(() => vi.advanceTimersByTimeAsync(MATCH_FOUND_NAV_DELAY_MS));
+      expect(currentPath()).toBe(paths.play);
     },
     TEST_MS,
   );
