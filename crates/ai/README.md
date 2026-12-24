@@ -960,6 +960,9 @@ record of source `dev` under the patch the run tests, id `dev:<patch>:<seed>` (`
 `forced_dev_game_config`, which `DevRunOptions.force` selects, deals the same game with one card in one
 seat's deck, p1's in odd games and p2's in even ones (R1284000). Both decks are dealt with the card
 banned, and the holder's card at the slot `${seed}:force` picks is replaced by it.
+`even_dev_game_config`, which `DevRunOptions.even` selects, deals both decks as an even sample of the
+pool (`AiDeckOptions.even`), the `new_cards` it names `DEV_NEW_CARD_WEIGHT` (2) times as often: the
+gather lane's deal (R9133000).
 `dev_run_config` deals game n of the run its options describe, so a record stays a pure function of
 its number.
 
