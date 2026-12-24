@@ -15,7 +15,7 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { getMe, type MeResponse } from "../net/api.ts";
 import { keptAccount, withSession } from "../net/gate.ts";
-import { bannerGameOf, type LiveGame } from "../net/liveGame.ts";
+import { bannerGameOf, type BannerGame } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { cachedFriends, getFriends, type PlayerRef } from "../net/social.ts";
 import { useCopied } from "../net/useCopied.ts";
@@ -33,11 +33,12 @@ import { useFriendActions } from "./useFriendActions.ts";
 import { ToastScope } from "../toast/Toast.tsx";
 import { UndoToast } from "../undo/UndoToast.tsx";
 
-/** What the server says to a challenge from a player in a game (`in_game`, `crates/server/src/api/decks.rs`), by kind of game. */
-const IN_GAME_WORDS: Readonly<Record<LiveGame["kind"], string>> = {
+/** What the server says to a challenge from a player in a game (`in_game`, `crates/server/src/api/decks.rs`), by kind of game; for a bot's (R8982000), why it would refuse. */
+const IN_GAME_WORDS: Readonly<Record<BannerGame["kind"], string>> = {
   match: "finish your current match first",
   series: "Finish your Conquest series first.",
   duos: "Finish your co-op match first.",
+  bot: "Your bot is playing online. You can challenge when its game ends.",
 };
 
 /**
