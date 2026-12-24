@@ -36514,6 +36514,7 @@
     "9065": {
       "action": "revise",
       "asks": [],
+      "died": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T03:41:03Z",
@@ -36531,7 +36532,7 @@
       "live": "resolving",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-24T07:06:27Z",
+      "queued_at": "2026-12-24T09:06:26Z",
       "run_id": "51534005989",
       "runs_on": "ubuntu-latest",
       "session": {
