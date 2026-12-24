@@ -95,29 +95,29 @@ fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
         .collect()
 }
 
-/// E15: the field's aura rules reaching `player`'s card, in R68's walk; Vanilla lays none (§6.3, R115).
-pub fn cost_auras_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<CostAura> {
-    let mut out: Vec<CostAura> = Vec::new();
-    for source in acting_permanents(state) {
+/// E15: the field's aura rules, bans among them, reaching what `player` would play, whatever the card, in R68's
+/// walk; Vanilla lays none (§6.3, R115). The AI prices a hidden hand by it (R9125000).
+pub fn cost_auras_over(state: &GameState, player: PlayerId) -> impl Iterator<Item = CostAura> {
+    acting_permanents(state).into_iter().flat_map(move |source| {
         let script = crate::scripts::script_of(state, source);
-        let Some(hook) = script.cost_aura.as_ref() else {
-            continue;
-        };
-        for aura in hook(HookArgs {
-            state,
-            self_: source,
-            radiant: source.radiant,
-        }) {
-            if !whose_reaches(aura.whose, source.controller, player) {
-                continue;
-            }
-            if !rule_reaches(state, &aura.rule, card) {
-                continue;
-            }
-            out.push(aura);
-        }
-    }
-    out
+        let laid = script.cost_aura.as_ref().map(|hook| {
+            hook(HookArgs {
+                state,
+                self_: source,
+                radiant: source.radiant,
+            })
+        });
+        laid.into_iter()
+            .flatten()
+            .filter(move |aura| whose_reaches(aura.whose, source.controller, player))
+    })
+}
+
+/// E15: `cost_auras_over` whose rule reaches `player`'s card.
+pub fn cost_auras_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<CostAura> {
+    cost_auras_over(state, player)
+        .filter(|aura| rule_reaches(state, &aura.rule, card))
+        .collect()
 }
 
 /// R455: a card's price rules, `player`'s live `costRule` modifiers and the field's auras; bans aside.

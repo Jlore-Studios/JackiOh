@@ -430,6 +430,7 @@ A passed line's Float counts toward the seat's own "Float reduces cost" cards (R
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
 `mana.max`, never the handicap's), in `passed_score` and `replied_score` alike; `GREEDY_EVAL` keeps 0.
 An unconditional price hike on the coming turn (IA #123 Cost Injection, IA #144 Total Compromise, IA #225 Root Kit, C+ T-AI-7 Alignment Tax) counts in `coming_refreshes` as harm against that player's next-turn crystals (`coming_cost_hike`, R5122000): each crystal of the hike is priced at `next_turn_mana` times `AI_TAXED_PLAYS` (1), weighted by `cost_hike` in `AI_EVAL` (1.0), and preserved across reply scoring in `replied_score`; `GREEDY_EVAL` keeps 0.
+An acting price Aura (`Script.cost_aura`: IA #58 Overclocked Core, IA #129 Signal Jammer, C #68 Small Card Lobbyist) and an "until used" price rule still waiting (C #2 The Trickster, Core #77 Professor Curvature) count at the end of `score_board`, the seat's side less its opponent's (`price_auras::price_rules_worth`, R9125000): the crystals they take off each side's next plays, at `next_turn_mana` times `price_aura` or `waiting_discount` (0.5 each in `AI_EVAL`, 0 in `GREEDY_EVAL`). The seat's hand is read card by card, over the `AI_AURA_PLAYS` (2) cards the Auras move most; the opponent's by its size alone, a rule that reaches only some cards at `AI_LIMITED_PRICE_SHARE` (0.5). It is no part of `coming_mana`, so a source the reply kills keeps no credit.
 A Lock on the opponent's empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts in `coming_refreshes` for the seat's opponent only, before its turn starts (`locked_unit_plays`, R5353000): of the `min(hand, AI_LOCKED_PLAYS)` (2) plays its coming turn is expected to make, those beyond its open unit zones are lost, each priced at `next_turn_mana` times `enemy_zone_lock` in `AI_EVAL` (2.0), and preserved across reply scoring in `replied_score`; the seat's own Locks are never read, and `GREEDY_EVAL` keeps 0.
 A Nerf on a card in the enemy's hand counts against that player in `material` at `enemy_hand_nerf` (0.5) a step
 (`hand_nerfs`, R5246000): a crystal its `costMod` made it dearer, a `TUNE_STAT_TOTAL` of stats below its face, a
@@ -1127,7 +1128,7 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
   cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,
   `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
-  `EvalWeights::hit_cap_hit`, R7980000).
+  `EvalWeights::hit_cap_hit`, R7980000; the price Auras', `price_auras.rs`, R9125000).
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
   off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
   at `keyword.lucky` a point (R7998003), the seat's own Disenchant watch at one Disenchant's mean Credits

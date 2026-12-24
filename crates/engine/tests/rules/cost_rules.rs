@@ -112,6 +112,35 @@ fn refusal(result: &ReduceResult) -> String {
 mod r455_e15_price_rules_from_auras {
     use super::*;
 
+    /// R9125000 reads a hidden hand by this: whose cards each aura reaches, never which.
+    #[test]
+    fn r455_cost_auras_over_lists_the_auras_reaching_a_player() {
+        let mut state = pb_playing("r455-over");
+        let over = |state: &GameState, player: PlayerId| -> Vec<CostAuraWhose> {
+            cost_auras_over(state, player).map(|aura| aura.whose).collect()
+        };
+        assert_eq!(over(&state, P1), []);
+        put_at(&mut state, &toe_cracker().id, slot(P1, Row::Units, 1));
+        let lobbyist_card = put_at(&mut state, &lobbyist().id, slot(P2, Row::Units, 1));
+        // The player on turn's side first (R68), each aura where it reaches; no card is asked for.
+        assert_eq!(over(&state, P1), [CostAuraWhose::Yours, CostAuraWhose::All]);
+        assert_eq!(over(&state, P2), [CostAuraWhose::All]);
+        // For a card, the same list less the rules that do not reach it.
+        let trap = hand_card(&mut state, &cast_trap().id, P1);
+        let spell = hand_card(&mut state, &grave_spell().id, P1);
+        assert_eq!(cost_auras_for(&state, P1, &trap).len(), 2);
+        assert_eq!(cost_auras_for(&state, P1, &spell).len(), 1);
+
+        // The Radiant face's ban is listed, for the enemy alone.
+        let radiant = find_instance_mut(&mut state, &lobbyist_card.id).expect("the Lobbyist");
+        radiant.radiant = true;
+        assert_eq!(over(&state, P1), [CostAuraWhose::Yours, CostAuraWhose::Opponents]);
+        assert_eq!(over(&state, P2), []);
+        let radiant = find_instance_mut(&mut state, &lobbyist_card.id).expect("the Lobbyist");
+        radiant.vanilla = true;
+        assert_eq!(over(&state, P1), [CostAuraWhose::Yours]);
+    }
+
     #[test]
     fn r455_classic_6s_aura_its_controllers_traps_and_field_traps_cost_0_no_other_card_and_nobody_elses() {
         let mut state = pb_playing("r455-traps");

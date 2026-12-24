@@ -72,6 +72,7 @@ use crate::config::{
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
+use crate::price_auras::price_rules_worth;
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
     AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, probe_fires_start,
@@ -1619,7 +1620,7 @@ const CRYSTALS_PER_TURN: i32 = 1;
 /// less `mana.perm_mod` and crystals stolen past the cap, R4331001) is below `MAX_MANA` plus the seat's cap
 /// raise (`mana_cap_bonus`, FvH #18, R5223000), moved by `rider_crystals`. Temporary mana and §2.3's floor at
 /// 0 are not counted.
-fn next_turn_crystals(side: &PlayerState) -> i32 {
+pub(crate) fn next_turn_crystals(side: &PlayerState) -> i32 {
     let max = side.mana.max;
     let capped = max - side.mana.perm_mod - stolen_mana_crystals_of(side);
     let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
@@ -1918,7 +1919,7 @@ fn marked_enemy_worth(auras: &AuraTable<'_>, player: PlayerId, w: &EvalWeights, 
 
 /// B5 E27 (Classic #37 Last Hurrah): whether a delayed discard of `player`'s hand waits
 /// (`DELAYED_DISCARD_HAND_HOOK`, run as its owner). Every delayed entry `redact` keeps is public (R185).
-fn discards_hand(state: &GameState, player: PlayerId) -> bool {
+pub(crate) fn discards_hand(state: &GameState, player: PlayerId) -> bool {
     state
         .delayed
         .iter()
@@ -6792,6 +6793,7 @@ fn score_board(
         + pressure
         + closing
         - race
+        + price_rules_worth(state, seat, w)
 }
 
 #[cfg(test)]

@@ -95,6 +95,7 @@ pub mod play_triggers;
 pub mod plays_per_turn;
 pub mod pools_and_conversion;
 pub mod position_model;
+pub mod price_auras;
 pub mod prompts_v020;
 pub mod puzzles;
 pub mod ranged_flying;
