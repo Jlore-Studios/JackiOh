@@ -68088,7 +68088,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9181": {
+        "at": "2026-12-24T21:16:51Z",
+        "why": "Reproduced with both real scripts: failures.py:234 keeps 12 seeds a signature but writes more:0, so findings.py cleared seed 500 in run 4 while it still failed. The first shown block also reads 41 listed for 45. Keep it to fuzz(), keys_document and triage.rs cases."
+      }
+    },
     "auto_approved": [
       "2026-12-24T01:22:55Z",
       "2026-12-24T01:22:55Z",
