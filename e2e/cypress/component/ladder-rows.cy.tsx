@@ -2,12 +2,27 @@
 // nothing. Both pages are mounted with their reads served from fixtures, at the narrowest phone, at a phone
 // and at a desktop: one right-hand edge per list, the longest automated name cut rather than overflowing, no
 // list markers, the viewer's row drawn apart, and the leaderboard still on one screen (R1581000).
+//
+// #9174: the two other lists a long name stands in, at both phones: the puzzle leaderboards, drawn with the
+// same row, and the daily games list, whose time left the name must not push off the screen.
 
 import ArenaPage from "../../../apps/web/src/bots/ArenaPage.tsx";
 import { arenaTestid, automatedTestid } from "../../../apps/web/src/bots/testids.ts";
+import DailyRoute from "../../../apps/web/src/daily/DailyRoute.tsx";
+import { dailyTestid } from "../../../apps/web/src/daily/testids.ts";
+import type { DailyGameSummary, DailyList } from "../../../apps/web/src/net/daily.ts";
+import type { PuzzleBoard } from "../../../apps/web/src/net/puzzles.ts";
+import { clearReadCache } from "../../../apps/web/src/net/readCache.ts";
+import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
+import { LeaderboardsScreen } from "../../../apps/web/src/puzzles/LeaderboardsScreen.tsx";
+import { puzzlesTestid } from "../../../apps/web/src/puzzles/testids.ts";
 import LeaderboardRoute, { leaderboardTestid } from "../../../apps/web/src/routes/leaderboard.tsx";
 import { BOT_TOKEN_NAME_MAX_CHARS, USERNAME_MAX_LENGTH } from "../../../apps/web/src/wire/serverConfig.ts";
 import { ts as byTestid } from "../../support/testids.ts";
+
+// The app's own sheets the two screens draw under, which their routes import: the shell's clip among them.
+import "../../../apps/web/src/auth/tavern.css";
+import "../../../apps/web/src/puzzles/puzzles.css";
 
 const NARROW = { label: "narrow-phone-320x640", width: 320, height: 640 };
 const PHONE = { label: "phone-390x844", width: 390, height: 844 };
@@ -54,7 +69,67 @@ const ARENA = {
   })),
 };
 
-const BODIES: Record<string, unknown> = { "/api/leaderboard": BOARD, "/api/arena/leaderboard": ARENA };
+/** The same at a tag of four digits, on the puzzle leaderboards and the daily games list. */
+const WIDE_NAME = `${"W".repeat(USERNAME_MAX_LENGTH)}#1234`;
+
+/** Ranks of four digits, one of them yours, and a short name to line the long ones up against. */
+const PUZZLES: PuzzleBoard = {
+  board: "rating",
+  tab: "all",
+  rows: [
+    { profileId: "p1", username: WIDE_NAME, rank: 1, value: 9_999, you: false },
+    { profileId: "p2", username: "Ann#1", rank: 9_998, value: 1_220, you: false },
+    { profileId: "p3", username: WIDE_NAME, rank: 9_999, value: 1_220, you: true },
+  ],
+  nextAfter: null,
+  you: { username: WIDE_NAME, rank: 9_999, value: 1_220, needed: 0 },
+};
+
+const DAY_MS = 86_400_000;
+
+function dailyGame(matchId: string, hasMove: boolean): DailyGameSummary {
+  return {
+    matchId,
+    mode: "random",
+    perMoveDays: 3,
+    seat: "p1",
+    opponent: { profileId: `${matchId}-them`, username: WIDE_NAME },
+    portraits: { me: "vanilla", them: "gary" },
+    turn: 4,
+    life: { me: 30, them: 22 },
+    hasMove,
+    theirMove: !hasMove,
+    deadline: Date.now() + 2 * DAY_MS,
+    over: false,
+    result: null,
+    endedAt: null,
+    createdAt: Date.now() - DAY_MS,
+  };
+}
+
+const DAILY: DailyList = {
+  games: [dailyGame("mine", true), dailyGame("theirs", false)],
+  challenges: { incoming: [], outgoing: [] },
+  seeks: [],
+  waiting: 1,
+};
+
+const BODIES: Record<string, unknown> = {
+  "/api/leaderboard": BOARD,
+  "/api/arena/leaderboard": ARENA,
+  "/api/puzzles/leaderboards": PUZZLES,
+  "/api/daily": DAILY,
+  "/api/daily/settings": { emailOn: true, hasEmail: true, vapidPublicKey: null, pushDevices: 0 },
+  "/api/auth/me": {
+    profile: { id: "p-me", status: "active" },
+    needsInviteCode: false,
+    emailVerified: true,
+    currentMatchId: null,
+    email: "me@example.test",
+    username: { name: "Max#3", nextChangeAt: null, promptOwed: false },
+  },
+  "/api/social": { incoming: [], outgoing: [], unread: {} },
+};
 
 /** Answers each read a page makes; other requests go on to the network. */
 function serveFixtures(): void {
@@ -83,7 +158,33 @@ function mountArena(size: Size): void {
   cy.get(byTestid(arenaTestid.row)).should("have.length", ARENA.entries.length);
 }
 
+function mountPuzzles(size: Size): void {
+  cy.viewport(size.width, size.height);
+  cy.mount(<LeaderboardsScreen who="guest" search="" />);
+  cy.get(byTestid(puzzlesTestid.boardRow)).should("have.length", PUZZLES.rows.length);
+}
+
+function mountDaily(size: Size): void {
+  cy.viewport(size.width, size.height);
+  cy.window({ log: false }).then((win) => {
+    win.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "token-1" }));
+  });
+  cy.mount(<DailyRoute />);
+  cy.get(byTestid(dailyTestid.gameRow)).should("have.length", DAILY.games.length);
+}
+
 const rect = (el: Element): DOMRect => el.getBoundingClientRect();
+
+/** A wide name's base is cut with its dots, and its `#n` is drawn whole inside `within`. */
+function expectCutWithTag(name: Element, within: Element): void {
+  const base = name.querySelector(".username__base") as HTMLElement;
+  const tag = name.querySelector(".username__tag") as HTMLElement;
+  expect(rect(base).width, "the name keeps a visible width").to.be.at.least(NAME_MIN_PX);
+  expect(base.scrollWidth, "the name is cut, not spilled").to.be.greaterThan(base.clientWidth);
+  expect(tag.textContent, "its tag").to.eq("#1234");
+  expect(rect(tag).width, "the tag is drawn").to.be.greaterThan(0);
+  expect(rect(tag).right, "the tag ends inside").to.be.at.most(rect(within).right + 0.5);
+}
 
 /** Every row of every list on the page that has a figure ends it at the same edge. */
 function expectOneRightEdge(list: string): void {
@@ -226,6 +327,77 @@ describe("#8997 the rows of the leaderboard and the Bot Arena", () => {
     });
     cy.window().should((win) => {
       expect(win.document.documentElement.scrollHeight, "the page does not scroll").to.be.at.most(win.innerHeight);
+    });
+  });
+});
+
+describe("#9174 a long name on the puzzle leaderboards and the daily games list", () => {
+  beforeEach(() => {
+    clearReadCache();
+    serveFixtures();
+  });
+
+  for (const size of [NARROW, PHONE]) {
+    it(`#9174 a long name keeps every puzzle score inside the panel (${size.label})`, () => {
+      mountPuzzles(size);
+      cy.get(".ladder--puzzles .ladder-row").should(($rows) => {
+        const rows = [...$rows];
+        const panel = rows[0]?.closest(".puzzles-panel") as HTMLElement;
+        for (const row of rows) {
+          const figure = row.querySelector(".ladder-row__figure") as HTMLElement;
+          expect(rect(figure).width, "the score is drawn").to.be.greaterThan(0);
+          expect(rect(figure).right, "the score ends inside the panel").to.be.at.most(rect(panel).right);
+          expect(rect(figure).right, "the score ends on the screen").to.be.at.most(size.width);
+          const place = row.querySelector(".ladder-row__place") as HTMLElement;
+          expect(place.scrollWidth, `the place ${String(place.textContent)} fits its column`).to.be.at.most(place.clientWidth);
+          const name = row.querySelector(".ladder-row__name") as HTMLElement;
+          if (name.textContent === WIDE_NAME) expectCutWithTag(name, row);
+        }
+        const starts = rows.map((row) => rect(row.querySelector(".ladder-row__name") as Element).left);
+        expect(Math.max(...starts) - Math.min(...starts), "every name starts at the same edge, yours too").to.be.at.most(0.5);
+      });
+      expectOneRightEdge(".ladder--puzzles");
+      expectInsideRows();
+    });
+
+    it(`#9174 a long name keeps a daily game's time left on the screen (${size.label})`, () => {
+      mountDaily(size);
+      cy.get(byTestid(dailyTestid.gameRow)).should(($rows) => {
+        for (const row of $rows) {
+          const card = row.closest(".lobby-card") as HTMLElement;
+          // The row too: one that grows with the name holds the time while both are off the screen, where the
+          // shell clips them.
+          expect(rect(row).right, "the row ends inside its card").to.be.at.most(rect(card).right + 0.5);
+          expect(rect(row).right, "the row ends on the screen").to.be.at.most(size.width);
+          const time = row.querySelector(byTestid(dailyTestid.timeLeft)) as HTMLElement;
+          expect(time.textContent, "the time left").to.contain("left");
+          expect(rect(time).width, "the time left is drawn").to.be.greaterThan(0);
+          expect(rect(time).right, "the time left ends inside its row").to.be.at.most(rect(row).right + 0.5);
+          expectCutWithTag(row.querySelector(".daily-row__name") as Element, row);
+        }
+      });
+    });
+  }
+
+  it("#9174 a tap on a shortened puzzle name shows it in full", () => {
+    mountPuzzles(NARROW);
+    cy.get(".ladder--puzzles .username").first().click();
+    cy.get(byTestid("badge-bubble")).should("be.visible").and("have.text", WIDE_NAME);
+  });
+
+  it("#9174 your puzzle row is marked as on /leaderboard", () => {
+    const markOf = (row: HTMLElement): string[] => {
+      const style = getComputedStyle(row);
+      return [style.backgroundColor, style.borderInlineStartColor, style.borderInlineStartWidth, style.fontWeight];
+    };
+    let ladder: string[] = [];
+    mountLeaderboard(NARROW);
+    cy.get('.ladder-row[data-you="you"]').then(($mine) => {
+      ladder = markOf($mine[0] as HTMLElement);
+    });
+    mountPuzzles(NARROW);
+    cy.get('.ladder--puzzles .ladder-row[data-you="you"]').should(($mine) => {
+      expect(markOf($mine[0] as HTMLElement)).to.deep.eq(ladder);
     });
   });
 });

@@ -9,6 +9,7 @@ import { moreRatedBattlesWord, moreRatedPuzzlesWord } from "../game/countWords.t
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getPuzzleBoard, type PuzzleBoard, type PuzzleBoardKind, type PuzzleBoardTab, type Puzzler } from "../net/puzzles.ts";
+import { LadderRow } from "../rank/LadderRow.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Segmented } from "../tabs/Segmented.tsx";
@@ -76,27 +77,18 @@ function OwnPlace({ board, you }: { board: PuzzleBoardKind; you: NonNullable<Puz
 function Rows({ board }: { board: PuzzleBoard }): ReactElement {
   if (board.rows.length === 0) return <p data-testid={puzzlesTestid.boardEmpty}>{t("Nobody here yet.")}</p>;
   return (
-    <table className="puzzle-boards__rows" data-testid={puzzlesTestid.boardRows}>
-      <thead>
-        <tr>
-          <th scope="col">{t("Place")}</th>
-          <th scope="col">{t("Player")}</th>
-          <th scope="col">{boardName(board.board)}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {board.rows.map((row) => (
-          <tr key={row.profileId} data-testid={puzzlesTestid.boardRow} data-you={row.you ? "you" : undefined}>
-            <td>{formatNumber(row.rank)}</td>
-            <td>
-              <Username name={row.username} />
-              {row.you ? ` ${t("(you)")}` : ""}
-            </td>
-            <td>{formatNumber(row.value)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ol className="ladder ladder--puzzles" data-testid={puzzlesTestid.boardRows}>
+      {board.rows.map((row) => (
+        <LadderRow
+          key={row.profileId}
+          testId={puzzlesTestid.boardRow}
+          place={formatNumber(row.rank)}
+          name={<Username name={row.username} />}
+          figure={[formatNumber(row.value)]}
+          you={row.you}
+        />
+      ))}
+    </ol>
   );
 }
 

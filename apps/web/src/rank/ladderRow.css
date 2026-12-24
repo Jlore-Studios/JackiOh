@@ -1,6 +1,6 @@
-/* A ladder's list and its rows (LadderRow.tsx, #8997): `/leaderboard` and `/arena`. Each row is a grid of
-   its own, so the whole ladder is never measured: a left column of one width per list, the name in what
-   is left, and the figure at the end. */
+/* A ladder's list and its rows (LadderRow.tsx, #8997): `/leaderboard`, `/arena` and the puzzle
+   leaderboards (#9174). Each row is a grid of its own, so the whole ladder is never measured: a left column
+   of one width per list, the name in what is left, and the figure at the end. */
 
 .ladder {
   margin: var(--space-4) 0;
@@ -9,7 +9,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The left column: a Jlorious crest with "#100", a tier's small crest, or an Arena place of three digits. */
+/* The left column: a Jlorious crest with "#100", a tier's small crest, an Arena place of three digits, or a
+   puzzle rank of four with its separator. The last is in `em`: your row is bold, and `ch` would be measured
+   in each row's own face, moving your name out of the column. */
 .ladder--jlorious {
   --ladder-place: 4.5em;
 }
@@ -20,6 +22,10 @@
 
 .ladder--arena {
   --ladder-place: 3ch;
+}
+
+.ladder--puzzles {
+  --ladder-place: 3em;
 }
 
 .ladder-row {
@@ -39,7 +45,8 @@
   font-weight: 700;
 }
 
-.ladder--arena .ladder-row__place {
+.ladder--arena .ladder-row__place,
+.ladder--puzzles .ladder-row__place {
   text-align: end;
 }
 

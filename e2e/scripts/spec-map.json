@@ -1272,8 +1272,12 @@
       "e2e/support/evidence.ts"
     ],
     "ladder-rows.cy.tsx": [
+      "apps/web/src/auth/",
       "apps/web/src/bots/",
+      "apps/web/src/daily/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/net/",
+      "apps/web/src/puzzles/",
       "apps/web/src/rank/",
       "apps/web/src/routes/",
       "apps/web/src/wire/",

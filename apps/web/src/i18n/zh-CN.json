@@ -5180,7 +5180,6 @@
   "Battle rating": "对决评分",
   "You are {rank}, with {value}": "你排在{rank}，成绩为 {value}",
   "You aren't on this list yet.": "你还没有上榜。",
-  "Place": "名次",
   "Loading the leaderboard…": "正在加载排行榜…",
   "The leaderboard didn't load.": "排行榜加载失败。",
   "Sign in to see your own place.": "登录后即可查看你的名次。",

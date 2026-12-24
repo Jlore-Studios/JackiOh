@@ -70,12 +70,30 @@ describe("the puzzle leaderboards", () => {
     const server = serve();
     open("/puzzles/leaderboards");
     const rows = await screen.findAllByTestId(puzzlesTestid.boardRow);
-    expect(rows.map((row) => row.textContent)).toEqual(["1Ann#11,640", "2Me#2 (you)1,220"]);
+    expect(rows.map((row) => row.textContent)).toEqual(["1Ann#11,640", "2Me#2(you)1,220"]);
     expect(rows.map((row) => row.dataset.you)).toEqual([undefined, "you"]);
     expect(screen.getByTestId(puzzlesTestid.boardOwn)).toHaveTextContent("You are #2, with 1,220");
     expect(asked(server)).toEqual(["board=rating&tab=all"]);
     expect(screen.queryByTestId(puzzlesTestid.boardTabs)).toBeNull();
     expect(screen.queryByTestId(puzzlesTestid.boardNext)).toBeNull();
+  });
+
+  it("#9174 draws the rows as a ladder, with the server's places and the own row marked", async () => {
+    // Tied players share the server's place (R8362000), so the place is never the row's position.
+    const tied = [
+      { profileId: "p-1", username: "Ann#1", rank: 1, value: 1_640, you: false },
+      { profileId: "p-2", username: "Bea#4", rank: 7, value: 1_220, you: false },
+      { profileId: "p-3", username: "Me#2", rank: 7, value: 1_220, you: true },
+    ];
+    serve((call) => ({ status: 200, body: page(call, { rows: tied }) }));
+    open("/puzzles/leaderboards");
+    const list = await screen.findByTestId(puzzlesTestid.boardRows);
+    expect(list.tagName).toBe("OL");
+    expect(list).toHaveClass("ladder", "ladder--puzzles");
+    const rows = within(list).getAllByTestId(puzzlesTestid.boardRow);
+    expect(rows.map((row) => row.querySelector(".ladder-row__place")?.textContent)).toEqual(["1", "7", "7"]);
+    expect(rows.map((row) => row.querySelector(".ladder-row__you")?.textContent)).toEqual([undefined, undefined, "(you)"]);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("carries the board and its tab in the address, both ways", async () => {
