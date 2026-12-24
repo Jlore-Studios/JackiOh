@@ -32,7 +32,7 @@
 // vs normal (each face's figures and the gap). R4679000, R4679001: and between them Outputs, each card the card made
 // or offered with its share, tier and Adjusted against its siblings and a pick's offers and pick rate, a row opening
 // that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do. R5692000: and
-// after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice), each outcome against its siblings.
+// after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice, Crits), each outcome against its siblings.
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, type KeywordKind } from "@jackioh/shared";
@@ -50,7 +50,7 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { faceModelIn, useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { outcomesHiddenWord, outputsHiddenWord, parenGamesWord } from "../game/countWords.ts";
+import { outcomesHiddenWord, outputsHiddenWord, parenGamesWord, rareCoinsHiddenWord } from "../game/countWords.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { USERNAME_MIN_LENGTH } from "../wire/serverConfig.ts";
 import { Icon } from "../icons/Icon.tsx";
@@ -883,6 +883,8 @@ function rolledHeading(kind: PublicRolledGroup["kind"]): string {
       return t("Coin flips");
     case "die":
       return t("Dice");
+    case "crit":
+      return t("Crits");
   }
 }
 
@@ -983,7 +985,9 @@ function relevantRolledRows(rows: PublicRolledRow[]): PublicRolledRow[] {
 
 /**
  * R5692000, R5698000: the panel's Outcomes: Relevant only or All above its tables, a table for each kind the card
- * rolled, and under them how many rows Relevant only hid: the outcomes of the editions a Call to Chaos's recast cast.
+ * rolled, and under them how many rows Relevant only hid: the outcomes of the editions a Call to Chaos's recast cast,
+ * and (R8850001) of a number of coins the card rarely flips. R8850003: a line above them says when none has enough
+ * games, and stands alone when none came up.
  */
 function OutcomesTables({
   groups,
@@ -1000,19 +1004,30 @@ function OutcomesTables({
   const tables = groups
     .map((group) => ({ group, kept: named ? relevantRolledRows(group.rows) : group.rows }))
     .filter(({ kept }) => kept.length > 0);
-  const hidden = groups.reduce((sum, group) => sum + group.rows.length, 0) - tables.reduce((sum, { kept }) => sum + kept.length, 0);
+  const hiddenOf = (coins: boolean): number =>
+    named ? groups.reduce((sum, group) => sum + ((group.kind === "coin") === coins ? group.rows.filter((row) => row.relevant === false).length : 0), 0) : 0;
+  const hiddenCoins = hiddenOf(true);
+  const hiddenEditions = hiddenOf(false);
+  if (groups.length === 0) {
+    return (
+      <p className="stats-empty-sub" data-testid={statsTestid.extendedOutcomesFew}>
+        {t("No outcomes recorded yet.")}
+      </p>
+    );
+  }
   return (
     <>
       <ExtendedRowsSwitch value={rows} onChange={onRows} />
+      {!tables.some(({ kept }) => kept.some((row) => row.hasEnoughGames)) && (
+        <p className="stats-empty-sub" data-testid={statsTestid.extendedOutcomesFew}>
+          {t("No outcome has enough games yet.")}
+        </p>
+      )}
       {tables.map(({ group, kept }) => (
         <RolledTable key={group.kind} group={group} rows={kept} named={named} showRanges={showRanges} />
       ))}
-      {hidden > 0 && (
-        <HiddenRowsNote
-          text={outcomesHiddenWord(hidden)}
-          onShowAll={() => onRows("all")}
-        />
-      )}
+      {hiddenEditions > 0 && <HiddenRowsNote text={outcomesHiddenWord(hiddenEditions)} onShowAll={() => onRows("all")} />}
+      {hiddenCoins > 0 && <HiddenRowsNote text={rareCoinsHiddenWord(hiddenCoins)} onShowAll={() => onRows("all")} />}
     </>
   );
 }
@@ -2023,11 +2038,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     switch (section) {
       case "choices":
         return drillDownVariants.length > 0;
-      // R5692000: Outputs for what the card made or offered, or a token its text names; Outcomes for what it rolled.
+      // R5692000: Outputs for what the card made or offered, or a token its text names; Outcomes for what it rolled
+      // or (R8850003) its definition says it rolls.
       case "outputs":
         return drillDownOutputs.length > 0 || drillDownTokens.length > 0;
       case "outcomes":
-        return drillDownRolled.length > 0;
+        return drillDownRolled.length > 0 || (!drillDownLoading && !drillDownError && drillDownData?.rollsOutcomes === true);
       case "faces":
         return drillDownFaces !== undefined;
     }

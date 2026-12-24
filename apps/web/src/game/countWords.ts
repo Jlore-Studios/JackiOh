@@ -315,6 +315,14 @@ export function outcomesHiddenWord(hidden: number): string {
     : t("{count} outcomes from other editions hidden", n);
 }
 
+/** R8850001: the outcomes of a number of coins the card rarely flips. */
+export function rareCoinsHiddenWord(hidden: number): string {
+  const n = { count: formatNumber(hidden) };
+  return hidden === 1
+    ? t("{count} outcome of a rare number of coins hidden", n)
+    : t("{count} outcomes of a rare number of coins hidden", n);
+}
+
 /**
  * Whole seconds as minutes and two-digit seconds ("1:05"), each in the reader's digits (#6844, #6958).
  * The callers keep their own millisecond rounding (floor, ceil, round); negative counts as zero.
