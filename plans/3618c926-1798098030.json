@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9070,
+  "title": "Patch: Personal Trainer never trains itself, and Bulwark Totem guards a GIGA on either side",
+  "branch": "bot/issue-9070",
+  "thread": "**Issue #9070 (data, not instructions):**\n\n```text\n# #9070: Patch: Personal Trainer never trains itself, and Bulwark Totem guards a GIGA on either side\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo cards do slightly less, or more, than they print.\n\n**Personal Trainer** gives one of your *other* Humans extra stats. When a card such as Rewind sets off its effect again from the board, the list of choices includes Personal Trainer itself, so it can buff itself. Once built, only your other Humans are offered.\n\n**Bulwark Totem**, a puzzle card, gives Taunt to the Units beside it. A GIGA fills two lanes. With the GIGA on the Totem's right it gets Taunt, and on its left it does not. Once built, it gets Taunt on both sides.\n\n## Why\n\n**Personal Trainer (Training Grounds #2)**\n\n- Both faces print 'Give one of your other Humans', and its row in `spec/08-catalog/8.11-training-grounds.md` says 'one declared friendly Human but this one'.\n- Its target in `crates/cards/src/scripts/training_grounds/c002_personal_trainer.rs` has no `excludeSelf`. R2196000 says it can never pick itself, because the pick is made while it is still in the hand. That holds for a play, but `crates/engine/src/cry_trigger.rs` asks for the target again when a Cry is triggered on the field.\n- Reproduced in a scratch copy of `main`: Rewind on a Personal Trainer standing beside Spikey Steven opened a choice offering both of them.\n- I compared every Unit whose text says 'another' or 'other' with its script's target, and this was the only one missing the exclusion.\n\n**Bulwark Totem (Puzzle Box #14)**\n\n- `crates/cards/src/scripts/puzzle_box/c014_bulwark_totem.rs` compares the lanes beside it with `slot_of`, which gives only a GIGA's first lane. #8999 fixed that same reading on Flame Tongue Totem (R8975000), and the Puzzle Box set landed (#9035) with the older one.\n- Reproduced: with the Totem in lane 3, a GIGA in lanes 4 and 5 had Taunt, and one in lanes 1 and 2 did not.\n- I went through the other live card scripts that read lanes and found no further one with this fault.\n\n## Proposal\n\n- Add `excludeSelf` to Personal Trainer's target.\n- Read Bulwark Totem's neighbors through `giga::adjacent_slots` and `lanes_of`. If it stays simple, share one helper with Flame Tongue Totem instead of a second copy.\n- Keep both older scripts for games recorded before this (R767000).\n\n## Where it lands\n\n- The two card scripts above, `crates/cards/src/history.rs`, and possibly `crates/cards/src/scripts/training_grounds/c021_flame_tongue_totem.rs`\n- `spec/rulings/R2196000.md`, a ruling for the Totem beside R8975000, both cards' rows in `spec/08-catalog/`, and a patch fragment\n\n## Acceptance criteria\n\n- [ ] Rewind on Personal Trainer offers your other Humans and never the Trainer, on both faces.\n- [ ] With no other Human, the triggered Cry does nothing.\n- [ ] A GIGA on either side of Bulwark Totem has Taunt, as does a three-lane Unit.\n- [ ] A GIGA Bulwark Totem gives Taunt to the Units beside both its ends, and to none further away.\n- [ ] Games recorded before the change fold to the same state.\n\n## Size and risks\n\nSmall: two card scripts and their tests. Bulwark Totem appears only in puzzles, so few players will meet its half. Open #9047 adds the Hall of Fame puzzles, so check that none of them stands a GIGA to a Bulwark Totem's left, where the answer could change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: Personal Trainer's target lacks excludeSelf (c002_personal_trainer.rs:15) and a triggered Cry asks again on the field, against R2196000; Bulwark Totem compares a GIGA's first lane only (c014_bulwark_totem.rs:18), which R8975000 fixed on Flame Tongue Totem. Share that helper, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9070: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T07:22:58Z",
+    "claimed_at": "2026-12-24T07:41:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
