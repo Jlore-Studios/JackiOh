@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { t, useLocale } from "../i18n/i18n.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { useShortcutHints } from "../shortcuts/Kbd.tsx";
 import { ariaKeyshortcuts, SHORTCUTS, shortcutTitle } from "../shortcuts/shortcuts.ts";
 
@@ -96,7 +97,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         disabled={atStart}
         onClick={() => onGoTo(0)}
       >
-        ⏮
+        <Icon name="skipBack" />
       </button>
       <button
         type="button"
@@ -107,7 +108,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         disabled={atStart}
         onClick={() => onTurn(-1)}
       >
-        ⏪
+        <Icon name="turnBack" />
       </button>
       <button
         type="button"
@@ -118,7 +119,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         disabled={atStart}
         onClick={() => onGoTo(at - 1)}
       >
-        ‹
+        <Icon name="stepBack" />
       </button>
       <button
         type="button"
@@ -129,7 +130,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         disabled={atEnd}
         onClick={() => onPlaying(!playing)}
       >
-        {playing ? "⏸" : "▶"}
+        <Icon name={playing ? "pause" : "play"} />
       </button>
       <button
         type="button"
@@ -140,7 +141,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         disabled={atEnd}
         onClick={() => onGoTo(at + 1)}
       >
-        ›
+        <Icon name="stepForward" />
       </button>
       <button
         type="button"
@@ -151,7 +152,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         disabled={atEnd}
         onClick={() => onTurn(1)}
       >
-        ⏩
+        <Icon name="turnForward" />
       </button>
       <button
         type="button"
@@ -161,7 +162,7 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
         disabled={atEnd}
         onClick={() => onGoTo(last)}
       >
-        ⏭
+        <Icon name="skipForward" />
       </button>
       <input
         type="range"
