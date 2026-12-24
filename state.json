@@ -40770,6 +40770,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9145": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67240,13 +67243,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -68636,6 +68632,13 @@
         "at": "2026-12-24T15:58:46Z",
         "number": 9144,
         "title": "Patch: a daily game's notices go away once you have opened that game",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T15:58:55Z",
+        "number": 9145,
+        "title": "Patch: a Rush battle rematch takes the challenger to the new battle",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
