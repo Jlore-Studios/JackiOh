@@ -46,7 +46,8 @@ keeps the report-only issue's table by. A fuzz finding's key is its wave, seed a
 fused pair's its two card ids, a carried era's its version and card); a
 test's its full name and binary; the pool probe's the suite's package and the test that leans on a
 roll, at the probe's one rotation; a gate's its matchup and the wins it needs. At most KEYS_BYTES,
-in its own file so the block above keeps its 4 KB.
+in its own file so the block above keeps its 4 KB. `more` counts the keys that did not fit and a fuzz
+signature's seeds past its twelfth, so scripts/findings.py knows the list was cut.
 """
 
 from __future__ import annotations
@@ -68,7 +69,7 @@ TEXT_BYTES = 3600
 DETAIL_CHARS = 900
 #: The most lines of one failure's detail.
 DETAIL_LINES = 12
-#: The seeds one fuzz signature lists before it says how many more.
+#: The seeds one fuzz signature lists, and keys, before it says how many there are.
 FUZZ_SEEDS_SHOWN = 12
 #: `job.status` of a job that ran out of time, or that a person stopped.
 CANCELLED = "cancelled"
@@ -110,10 +111,12 @@ def key(text: str) -> str:
     return flat if len(flat) <= KEY_CHARS else flat[: KEY_CHARS - 1].rstrip() + "…"
 
 
-def failure(test: str, lines: list[str], replay: str, keys: list[str] | None = None) -> dict:
+def failure(test: str, lines: list[str], replay: str, keys: list[str] | None = None, unkeyed: int = 0) -> dict:
     """One failure of the block; `keys` are its findings' keys (#6077), none for one with no name
-    of its own (a build that does not compile, a job out of time), which the job's name stands for."""
-    return {"test": test.strip(), "detail": detail(lines), "replay": replay, "keys": [key(k) for k in keys or []]}
+    of its own (a build that does not compile, a job out of time), which the job's name stands for.
+    `unkeyed` counts the findings of this failure that were given no key."""
+    return {"test": test.strip(), "detail": detail(lines), "replay": replay, "keys": [key(k) for k in keys or []],
+            "unkeyed": unkeyed}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -135,6 +138,8 @@ CARRIED = re.compile(r"^carried (\S+) (\S+?)(?: \(its era through \S+\))?: (.*)$
 FUZZ_INVARIANT = re.compile(r"^(I\d+)\b")
 #: How much of any other signature a key holds.
 FUZZ_SIGNATURE_CHARS = 60
+#: The tail of a `seeds:` line that fuzz.rs `report` cut short, with the signature's true count.
+FUZZ_SEEDS_TOTAL = re.compile(r"^… \((\d+) total\)$")
 
 
 #: A forced rotation bucket's own replay (fuzz.rs `report` and duos_fuzz.rs `failure_report`
@@ -220,7 +225,9 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
                     reproduce = body[len("reproduce: "):]
                 j += 1
             shown = [s for s in seeds if s.isdigit()]
-            more = f", … ({len(seeds)} listed)" if len(shown) > FUZZ_SEEDS_SHOWN else ""
+            total = next((int(m.group(1)) for s in seeds if (m := FUZZ_SEEDS_TOTAL.match(s))), len(shown))
+            keyed = shown[:FUZZ_SEEDS_SHOWN]
+            more = f", … ({len(shown)} listed)" if len(shown) > FUZZ_SEEDS_SHOWN else ""
             if shown:
                 invariant = FUZZ_INVARIANT.match(message)
                 what = invariant.group(1) if invariant else signature[:FUZZ_SIGNATURE_CHARS]
@@ -228,10 +235,11 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
                 if reproduce.startswith(REPRODUCE_1V1) and f"--from {shown[0]} " in reproduce:
                     replay = reproduce
                 found.append(failure(
-                    f"{wave} wave, seed(s) {', '.join(shown[:FUZZ_SEEDS_SHOWN])}{more}",
+                    f"{wave} wave, seed(s) {', '.join(keyed)}{more}",
                     [signature, message.split("\n")[0]],
                     replay,
-                    [f"fuzz {wave} seed {seed} ({what})" for seed in shown[:FUZZ_SEEDS_SHOWN]]))
+                    [f"fuzz {wave} seed {seed} ({what})" for seed in keyed],
+                    total - len(keyed)))
             i = j
             continue
         if changed := changed_failure(lines, i):
@@ -567,13 +575,15 @@ def document(job: str, found: list[dict], count: int | None = None) -> str:
 
 
 def keys_document(job: str, found: list[dict]) -> str:
-    """findings.json: every finding's key, in the order found, as many as KEYS_BYTES hold."""
+    """findings.json: every finding's key, in the order found, as many as KEYS_BYTES hold; `more`
+    counts those left out, with the findings that were given no key."""
     keys: list[str] = []
     for f in found:
         keys += [k for k in f["keys"] if k not in keys]
+    unkeyed = sum(f["unkeyed"] for f in found)
     kept = list(keys)
     while True:
-        doc = json.dumps({"job": job, "keys": kept, "more": len(keys) - len(kept)}, ensure_ascii=False)
+        doc = json.dumps({"job": job, "keys": kept, "more": len(keys) - len(kept) + unkeyed}, ensure_ascii=False)
         if len(doc.encode()) <= KEYS_BYTES:
             return doc
         kept.pop()

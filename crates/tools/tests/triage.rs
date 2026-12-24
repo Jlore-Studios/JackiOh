@@ -1,6 +1,8 @@
 //! The failure triage's rotation replays (#8304, #8815): `scripts/failures.py`
 //! files a changed card's failure under its own `reproduce:` line, and keeps the
-//! synthesized replay when a 1v1 bucket or a Duos wave carries no usable one.
+//! synthesized replay when a 1v1 bucket or a Duos wave carries no usable one. A signature
+//! with more seeds than it keys marks its list cut (#9181), so `scripts/findings.py`
+//! clears nothing on it.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -439,4 +441,117 @@ fn a_line_without_its_own_command_is_no_failure() {
         ["cargo jackioh fuzz --from 5 --seeds 1"]
     );
     assert_eq!(keys_of(&findings), ["fuzz plain seed 5 (I7)"]);
+}
+
+/// The `seeds:` line's list of these seeds (fuzz.rs `report`).
+fn listed(seeds: impl IntoIterator<Item = u32>) -> String {
+    seeds
+        .into_iter()
+        .map(|seed| seed.to_string())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// A plain wave's report with one signature for each `(invariant, seeds)`, the seeds as its
+/// `seeds:` line lists them.
+fn seeds_log(signatures: &[(&str, &str)]) -> String {
+    let mut log =
+        "M4 fuzz gate: 13 of 5000 seeds failed (1 distinct failure signature(s), 410s).\n".to_string();
+    for (invariant, seeds) in signatures {
+        log += &format!(
+            "--- signature 1/1 \u{2014} 1 seed(s) ---\n  invariant: {invariant}\n  \
+             message: {invariant}: broken\n  seeds: {seeds}\n"
+        );
+    }
+    log
+}
+
+#[test]
+fn a_signature_past_twelve_seeds_counts_the_ones_with_no_key() {
+    let (thirteen, twelve) = (listed(1..=13), listed(1..=12));
+    for (signatures, keys, more) in [
+        (vec![("I21", thirteen.as_str())], 12, 1),
+        (vec![("I21", twelve.as_str())], 12, 0),
+        (vec![("I21", thirteen.as_str()), ("I7", thirteen.as_str())], 24, 2),
+    ] {
+        let log = seeds_log(&signatures);
+        let (_, findings) = triage(&[("fuzz-plain.log", &log)], "past-twelve");
+        assert_eq!(keys_of(&findings).len(), keys, "{log}");
+        assert_eq!(findings["more"], more, "{log}");
+    }
+}
+
+#[test]
+fn a_signature_the_report_itself_cut_counts_its_total() {
+    let seeds = format!("{}, \u{2026} (45 total)", listed(1..=40));
+    let log = seeds_log(&[("I21", &seeds)]);
+    let (failures, findings) = triage(&[("fuzz-plain.log", &log)], "report-cut");
+    assert_eq!(keys_of(&findings).len(), 12);
+    assert_eq!(findings["more"], 33);
+    let text = text_of(&failures);
+    assert!(
+        text.contains("(40 listed)"),
+        "the report's tail is no seed: {text}"
+    );
+}
+
+/// Run `scripts/findings.py update` on one run whose only job, `t`, failed and left `findings`, with
+/// `body` as the report issue's, and return what it wrote.
+fn update(dir: &Path, run: u32, findings: &serde_json::Value, body: &str) -> serde_json::Value {
+    let dir = dir.join(format!("run{run}"));
+    let artifact = dir.join("failures/failures-t");
+    fs::create_dir_all(&artifact).expect("the run's artifact folder");
+    fs::write(artifact.join("findings.json"), findings.to_string()).expect("write findings.json");
+    for (name, text) in [("jobs", "failure\tt\n"), ("failed", "t\n"), ("body", body)] {
+        fs::write(dir.join(name), text).expect("write findings.py's input");
+    }
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/findings.py");
+    let out = dir.join("out.json");
+    let done = Command::new("python3")
+        .arg(&script)
+        .arg("update")
+        .arg("--body")
+        .arg(dir.join("body"))
+        .arg("--failures")
+        .arg(dir.join("failures"))
+        .arg("--jobs")
+        .arg(dir.join("jobs"))
+        .arg("--failed")
+        .arg(dir.join("failed"))
+        .args(["--run-id", &run.to_string()])
+        .args(["--date", &format!("2026-12-{run:02}")])
+        .args(["--runs-url", "https://example.invalid/runs"])
+        .arg("--out")
+        .arg(&out)
+        .output()
+        .expect("python3 must be on PATH: scripts/findings.py needs it");
+    assert!(
+        done.status.success(),
+        "findings.py updates the table: {}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+    serde_json::from_slice(&fs::read(&out).expect("--out is written")).expect("--out parses")
+}
+
+#[test]
+fn a_seed_past_the_twelfth_stays_in_the_table_until_it_stops() {
+    const KEY: &str = "fuzz plain seed 500 (I21)";
+    let dir = scratch("kept-table");
+    let alone = listed([500]);
+    let cut = listed((1..=12).chain([500]));
+    let whole = listed(1..=12);
+    // Seed 500 fails alone, then as the thirteenth of its signature, then stops.
+    let runs = [&alone, &cut, &cut, &cut, &cut, &whole, &whole, &whole];
+    let mut body = String::new();
+    for (run, seeds) in (1u32..).zip(runs) {
+        let log = seeds_log(&[("I21", seeds)]);
+        let (_, findings) = triage(&[("fuzz-plain.log", &log)], "kept-run");
+        let after = update(&dir, run, &findings, &body);
+        body = after["section"].as_str().expect("a section").to_string();
+        // The three whole lists without it are runs 6 to 8: the cut ones count for nothing.
+        let stops = run == 8;
+        let cleared: &[&str] = if stops { &[KEY] } else { &[] };
+        assert_eq!(after["cleared"], serde_json::json!(cleared), "run {run}");
+        assert_eq!(body.contains(KEY), !stops, "run {run}: {body}");
+    }
 }
