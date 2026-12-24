@@ -61228,6 +61228,10 @@
       "9020": {
         "at": "2026-12-24T01:22:49Z",
         "why": "Confirmed: evaluate.rs:2276 adds a flat 3.0 per held effect, while R7319000 already counts Field Spells over the turns left. Hard already casts VG #139 on an open turn (vg_k.rs:256), so first find a scene that fails on main, such as beside a rival play. Keep one firing at 1.5."
+      },
+      "9021": {
+        "at": "2026-12-24T01:22:52Z",
+        "why": "Confirmed: lasting_mods_worth (evaluate.rs:1865) sends PlayWatch to 0, and sweeps show Hard at -1.2 to -1.8 for S+ #133. The watch never names the last rung (c133:50), so one card listed still means one to come: tell Songbird apart by its maker, not the count. Own side only."
       }
     },
     "auto_approved": [
