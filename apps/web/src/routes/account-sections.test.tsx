@@ -255,7 +255,7 @@ describe("R3733000 the account screen's sections", () => {
 });
 
 describe("R3733000 match history", () => {
-  it("R3733000 match history lists recent games with Watch replay linking to /replays", async () => {
+  it("R3733000 match history lists recent games, each with Watch replay, and All replays", async () => {
     vi.mocked(getReplays).mockResolvedValue({
       replays: [game("m1"), game("m2", { result: "loss", mode: "random" }), game("m3", { mode: null, result: "draw" })],
       nextBefore: null,
@@ -267,11 +267,25 @@ describe("R3733000 match history", () => {
     expect(first).toHaveTextContent("vs Grape#12");
     expect(first).toHaveTextContent("Best of 1");
     expect(first).toHaveTextContent(formatDateTime(Date.UTC(2026, 10, 1, 18), { dateStyle: "medium", timeStyle: "short" }));
-    expect(within(first).getByRole("link", { name: "Watch replay" })).toHaveAttribute("href", "/replays");
+    expect(within(first).getByRole("link", { name: "Watch replay" })).toHaveAttribute("href", "/replays?match=m1");
     expect(screen.getByTestId(accountTestid.historyRow("m2"))).toHaveTextContent("Loss");
     expect(screen.getByTestId(accountTestid.historyRow("m2"))).toHaveTextContent("All random");
     expect(screen.getByTestId(accountTestid.historyRow("m3"))).toHaveTextContent("Draw");
     expect(screen.getByTestId(accountTestid.historyAll)).toHaveAttribute("href", "/replays");
+  });
+
+  it("R9056000 each row's Watch replay names that row's match, and All replays the plain list", async () => {
+    vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1"), game("m2")], nextBefore: null });
+    openAt("history");
+
+    for (const matchId of ["m1", "m2"]) {
+      const row = await screen.findByTestId(accountTestid.historyRow(matchId));
+      expect(within(row).getByRole("link", { name: "Watch replay" })).toHaveAttribute("href", `/replays?match=${matchId}`);
+    }
+    expect(screen.getByTestId(accountTestid.historyAll)).toHaveAttribute("href", paths.replays);
+
+    await userEvent.click(within(screen.getByTestId(accountTestid.historyRow("m2"))).getByRole("link", { name: "Watch replay" }));
+    expect(window.location.pathname + window.location.search).toBe("/replays?match=m2");
   });
 
   it("R3957000 a history row's date is one element the stylesheet keeps on one line", async () => {
