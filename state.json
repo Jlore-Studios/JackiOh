@@ -41354,6 +41354,13 @@
     "9175": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T21:11:07Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: line 3 (design across crates) is the nearest, but this is one optional field in the shape other reads already use, plus a badge and a filter; no engine, AI or migration change, about 16 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
