@@ -128,7 +128,8 @@ export function hasLook(id: string, cardId: string | null): boolean {
 
 export function CosmeticLook({ id, cardId }: { id: string; cardId: string | null }): ReactElement | null {
   const { rarityFoil } = useCardSettings();
-  // A card's look is a face, which the module works out; the shop draws one before the module may be in (#778).
+  // A card's look is a face, which the module works out, and a Starship's is drawn by a painter that loads beside it
+  // (#9112); the shop draws one before either may be in (#778).
   const engine = useEngineLoad();
   const cosmetic = entryOf(id);
   if (cosmetic === undefined || !hasLook(id, cardId)) return null;
@@ -136,9 +137,9 @@ export function CosmeticLook({ id, cardId }: { id: string; cardId: string | null
   const portrait = portraitOfCosmetic(id);
   // A portrait fills the face in its card's place (R1827000).
   if (kind === "portrait" && portrait !== null) return <PortraitArt portrait={portrait} className="pack-slot__portrait" />;
+  if ((isCardSlot(kind) || isStarshipSlot(kind)) && !engine.ready) return engine.failed ? <EngineFailedNotice retry={engine.retry} /> : null;
   let look: ReactElement | null = null;
   if (isCardSlot(kind) && cardId !== null) {
-    if (!engine.ready) return engine.failed ? <EngineFailedNotice retry={engine.retry} /> : null;
     const face = faceModel({ defId: cardId, def: CATALOG[cardId], radiant: false });
     // What the card wears in a game with this pick and the defaults: a Mythic face wearing its
     // rarity foil (R2721000) keeps its own foil.

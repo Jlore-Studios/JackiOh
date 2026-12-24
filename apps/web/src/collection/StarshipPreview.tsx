@@ -1,12 +1,12 @@
-// R3335000: a Starship look as the painter draws it on a launched Starship (cards/art/starshipHulls.ts
+// R3335000: a Starship look as the painter draws it on a launched Starship (cards/art/starshipParts.ts
 // `starshipArtOf`): six real pieces under The Ninth Life, its base face, wearing `look`. The Collection's tiles and a
 // Fleet reward's preview draw it. Presentation only (CLAUDE.md rule 7): it names no card and decides nothing.
 
 import type { ReactElement } from "react";
 
 import type { StarshipPieceRef } from "../wire/generated/StarshipPieceRef.ts";
-import { starshipArtOf } from "../cards/art/starshipHulls.ts";
 import type { StarshipLook } from "../cards/art/starshipLooks.ts";
+import { starshipArtOf } from "../cards/art/starshipParts.ts";
 import { starshipArtUri } from "../cards/art/svg.ts";
 
 export const STARSHIP_PREVIEW_PIECES: readonly StarshipPieceRef[] = [

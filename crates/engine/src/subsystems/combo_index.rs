@@ -12,6 +12,7 @@ use crate::effects::cost::set_cost_mod;
 use crate::effects::damage::damage;
 use crate::effects::move_::exile;
 use crate::effects::radiant::set_radiant_random;
+use crate::effects::stamp::numbers_of;
 use crate::prelude::json_as;
 use crate::query::cards_played_this_turn;
 use crate::script::{Effect, EffectContext, EngineSink};
@@ -191,7 +192,8 @@ fn naming(ctx: &mut EffectContext<'_>, card_id: &str, effect: &Effect) {
     ctx.targets = held;
 }
 
-/// Grade E: radiant flag kept (R27, R57), picked as it runs, so an S cascade's second E re-reads the log.
+/// Grade E: radiant flag (R27, R57) and printed numbers (R8973000) kept, picked as it runs, so an S cascade's
+/// second E re-reads the log.
 pub fn step_e() -> Effect {
     Effect::new("comboIndexStepE", |ctx| {
         let picked = {
@@ -199,13 +201,13 @@ pub fn step_e() -> Effect {
             ctx.sink
                 .rng
                 .pick(&played)
-                .map(|card| (card.def_id.clone(), card.radiant))
+                .map(|card| (card.def_id.clone(), card.radiant, numbers_of(card)))
         };
-        let Some((def_id, radiant)) = picked else {
+        let Some((def_id, radiant, numbers)) = picked else {
             return;
         };
         let copy = add_to_hand(json_as(
-            json!({ "defId": def_id, "player": "self", "radiant": radiant }),
+            json!({ "defId": def_id, "player": "self", "radiant": radiant, "copiedStamp": numbers }),
         ));
         (copy.apply)(ctx);
     })

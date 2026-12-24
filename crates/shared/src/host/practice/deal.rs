@@ -81,6 +81,7 @@ fn human_deck(
                     strength: None,
                     win_rates: None,
                     format,
+                    even: false,
                 },
             ))
         }

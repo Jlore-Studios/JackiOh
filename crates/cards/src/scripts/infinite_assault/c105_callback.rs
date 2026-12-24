@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #105 Callback (R4577000).
 //! The Death takes the newest Spell in the controller's `played_this_game` log (R4589000; a Field
 //! Spell is none, R4589002) and adds it on the face it was played with; no entry, nothing (R129).
+//! R8973000: with the numbers printed on it.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -25,6 +26,7 @@ fn callback(copies: i32) -> Script {
                     add_to_hand(json_as(json!({
                         "defId": last.def_id.clone(),
                         "radiant": last.radiant,
+                        "copiedStamp": last.stamped,
                     })))
                 })
                 .collect()
@@ -107,6 +109,32 @@ mod tests {
         fn r4589002_adds_two_copies_of_the_last_spell() {
             let s = called_back(true);
             assert_eq!(spells_back(&s), 2);
+        }
+    }
+
+    #[test]
+    fn r8973000_the_copies_keep_the_numbers_of_the_spell_played() {
+        crate::register_all();
+        for (radiant, copies) in [(false, 1), (true, 2)] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [crate::JOLT, card_spec(ID, radiant)],
+                    "library": ["infiniteassault-097", FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [HIT_JOB], "library": crate::filler(3), "mana": 10 },
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            s.play(ID, json!({ "zone": 1 }));
+            s.end_turn();
+            let callback = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&callback)));
+            let back: Vec<_> = s.hand(P1).into_iter().filter(|card| card.def_id == crate::JOLT).collect();
+            assert_eq!(back.len(), copies);
+            for copy in &back {
+                crate::expect_numbers(copy, Some(4));
+            }
         }
     }
 }

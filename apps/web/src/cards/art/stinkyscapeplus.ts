@@ -13,13 +13,15 @@ import { fmt, hashId, seededRandom } from "./hash.ts";
 import { CENTER_ORIGIN, motionStyle, moving, particleMarkup, type ArtMotion } from "./motion.ts";
 import { partDraws, partHolds, type ArtPart } from "./pictures.ts";
 import { hullMarkup, liveryPaint, STARSHIP_DESIGNS, starshipClassOf, type HullPaint, type Livery, type StarshipDesignId } from "./starshipHulls.ts";
-import { FAMILY_PAINTS, stinkyscapeSvg, stinkySubject } from "./stinkyscape.ts";
+import { FAMILY_PAINTS, stinkyscapeSvg } from "./stinkyscape.ts";
 import {
   at, between, circle, DEGREES, ellipse, FULL_TURN, group, line, path, poly, rect, twinkle, whole, type Paint, type Rng,
 } from "./stinkyDraw.ts";
+import { isStinkyscapePlusArt, stinkySubject } from "./stinkySubject.ts";
 import { mixHex, RADIANT_PALETTE } from "./themes.ts";
 
-export const STINKYSCAPE_PLUS_PREFIX = "stinkyscapeplus-";
+// #9112: what the first load reads without drawing lives in stinkySubject.ts.
+export { STINKYSCAPE_PLUS_PREFIX, isStinkyscapePlusArt, STINKYSCAPE_PLUS_FAMILY } from "./stinkySubject.ts";
 
 /**
  * R5382015: the cards whose painter subject is read off another card's name, the owner's call: S+ #108 Swarmer is
@@ -32,14 +34,6 @@ export const SUBJECT_AS: Readonly<Record<string, string>> = { "stinkyscapeplus-1
 export function subjectName(defId: string, name: string | undefined): string | undefined {
   return Object.hasOwn(SUBJECT_AS, defId) ? SUBJECT_AS[defId] : name;
 }
-
-/** Whether an id draws the set's own art: every entry of the held set, its tokens included. */
-export function isStinkyscapePlusArt(defId: string): boolean {
-  return defId.startsWith(STINKYSCAPE_PLUS_PREFIX);
-}
-
-/** What a face of the set carries as its `data-art-family`: all of them draw one family of art. */
-export const STINKYSCAPE_PLUS_FAMILY = "stinkyscapeplus";
 
 // The Terminus Starships (SP6): each a named hull of the starship painter in a dying star's livery
 

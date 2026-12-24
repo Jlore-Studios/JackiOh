@@ -370,6 +370,7 @@ pub fn next_seats(
                 strength: Some(0.0),
                 win_rates: None,
                 format,
+                even: false,
             },
         )
     };
