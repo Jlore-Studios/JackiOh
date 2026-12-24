@@ -36514,6 +36514,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9065": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-24T03:41:03Z",
+      "issue": 9023,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
