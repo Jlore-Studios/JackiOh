@@ -67172,24 +67172,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9143": {
-        "at": "2026-12-24T15:58:22Z",
-        "why": "Confirmed: practice.tsx:228 stores the deck as its place in the list and PracticeSetup.tsx:230 accepts any playable deck there, so deleting an older deck picks another. The plan must also cover onStart's in-page copy (practice.tsx:743), which keeps the place too."
-      },
-      "9144": {
-        "at": "2026-12-24T15:58:24Z",
-        "why": "Confirmed: the server pushes dailyMove even with the board open (daily/games.rs:359), toast/stack.ts:67 holds it, and DailyBoard never drops it, so a stale notice shows after. Build the daily board first; keep the shared replay part small and clear of PR #9105."
-      },
-      "9145": {
-        "at": "2026-12-24T15:58:28Z",
-        "why": "Confirmed: RushChallenges.tsx:39 and :120 compare the path alone, so a challenger on an old battle's result is neither moved nor shown the notice, against R8361002. BattleScreen.tsx does not watch for the new battle either. One client file and its tests."
-      },
-      "9146": {
-        "at": "2026-12-24T15:58:31Z",
-        "why": "Confirmed: granting() (net/puzzles.ts:81) drops only net/api.ts's kept read and never calls ownedFullArt.ts:121, so the Collection keeps the old answer. Test builds count everything as owned, so the test must mount the provider with gated set, or it proves nothing."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-23T16:07:45Z",
       "2026-12-23T16:07:45Z",
@@ -67258,7 +67241,11 @@
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
-      "2026-12-24T14:36:57Z"
+      "2026-12-24T14:36:57Z",
+      "2026-12-24T15:58:34Z",
+      "2026-12-24T15:58:34Z",
+      "2026-12-24T15:58:34Z",
+      "2026-12-24T15:58:34Z"
     ],
     "decided": [
       {
