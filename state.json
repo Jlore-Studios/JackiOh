@@ -34864,6 +34864,13 @@
       "action": "plan",
       "asks": [],
       "died": 1,
+      "difficulty_by": {
+        "at": "2026-12-24T03:21:49Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 1 and line 5: it changes crates/engine/src (preview, script, fuse, effects) and touches about 56 files, tests and spec included"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
