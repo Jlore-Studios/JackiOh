@@ -39927,7 +39927,7 @@
       }
     },
     "9129": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -39949,12 +39949,12 @@
       "interruptions": 0,
       "issue": 9091,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-24T17:05:49Z",
-      "run_id": "51607752230",
+      "run_id": "pending:e7c44a0e-1798132172",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -39974,16 +39974,9 @@
         "run": "51595742111"
       },
       "source": "conflict",
-      "started_at": "2026-12-24T14:46:09Z",
+      "started_at": "2026-12-24T17:10:18Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-24T17:05:49Z",
-        "until": "2026-12-24T17:35:49Z",
-        "why": "#9120, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -41198,9 +41191,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T17:06:39Z",
+    "at": "2026-12-24T17:10:18Z",
     "url": "",
-    "what": "review #9158 on claude-1"
+    "what": "revise #9129 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T16:56:07Z",
