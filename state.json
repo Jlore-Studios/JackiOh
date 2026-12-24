@@ -64752,24 +64752,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9097": {
-        "at": "2026-12-24T11:16:29Z",
-        "why": "Confirmed: chat Join only calls navigate (ChatPanel.tsx:357), and FriendsButton keeps the open chat in its own state inside a shell that stays mounted. Also cover the Daily tab's 'Build a deck first' (DailyFields.tsx:262, drawn at ChallengeDialog.tsx:225), which the issue misses."
-      },
-      "9098": {
-        "at": "2026-12-24T11:16:32Z",
-        "why": "Confirmed: a failed track stops at music.ts:479 and only a new track or a turn change clears it (:697, :707); the menus have neither. Build the online, focus and settings retries first; keep timed tries few, for failed downloads only, and keep music.test.ts:429 (no retry at idle) as is."
-      },
-      "9099": {
-        "at": "2026-12-24T11:16:34Z",
-        "why": "Confirmed: SharedTab reads once per mount (TogetherPanels.tsx:272, null interval) and returns quietly when the match is missing (:285), while Open and Watch only change the query. Keep it to one extra read per missing match; the test that an unheld match opens nothing must stay green."
-      },
-      "9100": {
-        "at": "2026-12-24T11:16:37Z",
-        "why": "Confirmed: HallScreen.tsx:81-94 passes no onAnswered and re-reads only in leave (:76-79), so Back shows old marks; DailyScreen.tsx:114 has the fix (R9032000). It is the last puzzle list with the fault. Check first that open PR #9077 does not already change this screen."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
@@ -64829,7 +64812,11 @@
       "2026-12-24T10:49:53Z",
       "2026-12-24T11:05:58Z",
       "2026-12-24T11:05:58Z",
-      "2026-12-24T11:05:58Z"
+      "2026-12-24T11:05:58Z",
+      "2026-12-24T11:16:40Z",
+      "2026-12-24T11:16:40Z",
+      "2026-12-24T11:16:40Z",
+      "2026-12-24T11:16:40Z"
     ],
     "decided": [
       {
