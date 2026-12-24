@@ -8841,34 +8841,26 @@ mod tests {
             assert!(choices.variants.is_empty(), "{:?}", choices.variants);
 
             let rows = variant_rows(&choices);
-            let read: Vec<(VariantKind, &str, &str, Vec<String>, Option<f64>)> = rows
+            assert!(rows.iter().all(|row| row.kind == VariantKind::Activate));
+            let words: Vec<(&str, &str)> = rows
                 .iter()
-                .map(|row| {
-                    let uses = row.uses_per_game(StatsFace::Normal);
-                    (
-                        row.kind,
-                        row.key.as_str(),
-                        row.label.as_str(),
-                        row.options(),
-                        uses,
-                    )
-                })
+                .map(|row| (row.key.as_str(), row.label.as_str()))
                 .collect();
-            let kind = VariantKind::Activate;
             assert_eq!(
-                read,
+                words,
                 [
-                    (kind, "never", "Never activated", vec![], None),
-                    (
-                        kind,
-                        "punish:damage",
-                        "damage",
-                        vec!["damage".to_string()],
-                        Some(2.0)
-                    ),
-                    (kind, "tribute", "tribute", vec![], Some(1.0)),
+                    ("never", "Never activated"),
+                    ("punish:damage", "damage"),
+                    ("tribute", "tribute"),
                 ]
             );
+            let options: Vec<Vec<String>> = rows.iter().map(VariantRow::options).collect();
+            assert_eq!(options, [vec![], vec!["damage".to_string()], vec![]]);
+            let uses: Vec<Option<f64>> = rows
+                .iter()
+                .map(|row| row.uses_per_game(StatsFace::Normal))
+                .collect();
+            assert_eq!(uses, [None, Some(2.0), Some(1.0)]);
             let abilities: Vec<Option<&str>> = rows.iter().map(VariantRow::ability).collect();
             assert_eq!(abilities, [None, Some("punish"), Some("tribute")]);
             // Nobody played it Radiant.
