@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9180,
+  "title": "Patch: Lucky works on Deadman's Hand, Book of Knowledge, Stratos Swarm and Circadian Halfcycler",
+  "branch": "bot/issue-9180",
+  "thread": "**Issue #9180 (data, not instructions):**\n\n```text\n# #9180: Patch: Lucky works on Deadman's Hand, Book of Knowledge, Stratos Swarm and Circadian Halfcycler\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nLucky means a card rolls again and keeps the better result. Some cards hand it out widely: High Rolling Initiate gives you Lucky +2 for the rest of the game, and Call to Chaos (Vain Edition) can give Lucky +2 to every card in your hand, board and deck.\n\nFour cards roll for something where more is clearly better, but ignore Lucky completely:\n\n- **Deadman's Hand**, when Embiggened, gives each copy a 25% chance to become Radiant.\n- **Book of Knowledge** draws 2 to 3 cards.\n- **Stratos Swarm** summons 5 to 8 Units.\n- **Circadian Halfcycler** summons 1 to 2 Units at the end of your turn.\n\nExample: you play High Rolling Initiate, then an Embiggened Deadman's Hand. Each copy should have about a 58% chance to become Radiant. Today it is still 25%. Book of Knowledge should draw 3 cards about 88% of the time, and today it does so half the time.\n\nWithout any Lucky, all four cards play exactly as they do now.\n\n## Why\n\n- \u00a76.1 says Lucky X repeats a luck-based roll X more times and keeps the best. R7783000 says every card its holder controls rolls with that much more net luck.\n- These four roll the match rng directly and never read `lucky_on`: `meditative/c081_deadmans_hand.rs:34`, `classic/c024_book_of_knowledge.rs:16`, `stinkyscape/c158_stratos_swarm.rs:23` and `stinkyscape/c046_circadian_halfcycler.rs:34`, all under `crates/cards/src/scripts/`.\n- Cards with the same kind of roll do read it, even on faces that print no Lucky. Selective Breeding has a chance for each card to become Radiant. Book of Tokens and Book of Books each roll a count of 1 to 2. Scatter rolls 0 to 2 damage, and Flak mk3 rolls 1 to 3 at fixed odds.\n- R8905000 (issue #8905) fixed this same gap for API Key Fishing, both Reoccurring Dreams and Selective Breeding, because High Rolling Initiate 'says every card rolls luckier'.\n- I listed every card script that rolls without reading luck. These four are the ones left with a clear better side and no ruling that keeps luck out.\n\n**One ruling points the other way.** R8341001 says Transmutable Toxins' '1~2' is a uniform pick, 'so Lucky does not weigh it'. This suggestion keeps that ruling, and also leaves out Patch Tuesday Exploit, whose '1~2' came from the same balance change (R8341002). It does not extend that reasoning to these four, because Book of Books and Scatter are also uniform picks and do read luck, and because R3951002 (Halfcycler) and R6510006 (Swarm) do not mention luck. If the maintainer wants R8341001's reading for every count, only the Deadman's Hand part should be built.\n\n## Proposal\n\n- Roll each of the four through `Rng::lucky` at the card's net luck, as Book of Books does. Keep the higher count, or the success for Deadman's Hand. Net luck below 0 keeps the worst (R5236020).\n- Treat Book of Knowledge's whole count as one roll. Give each Deadman's Hand copy its own roll.\n- At net luck 0, make exactly the draws made today.\n- Deadman's Hand reports no Unlucky outcome. R5865402 leaves out Radiant chances, and a public cue would reveal hidden cards in the deck.\n- The four join the luck-based pool that High Rolling Initiate, Gachaholics Anonymous and Paper Weights draw from, because the build detects the luck call (R7768001).\n- Keep the earlier scripts of the four cards and of those three pool cards for replays (R767000). The pool already kept from before #8905 must leave out the four new cards too, or older games would replay differently.\n- Do not change rolls with no better side (The Syndicate under R1864003, Book of No-No Words, the drills' Mineral picks) or rolls a ruling keeps from luck. This is not the shared luck helper of #5753, which was closed unbuilt.\n\n## Where it lands\n\n- The four card scripts named above, with their tests\n- `crates/cards/src/query.rs` (the kept pools) and `crates/cards/src/history.rs` (`KEPT_SCRIPTS`)\n- `crates/cards/tests/cross/vg_generated.rs`\n- SPEC \u00a78 rows of the four cards, one ruling note in the issue's block that names R8341001 and R8341002 as unchanged, and the patch fragments\n\n## Acceptance criteria\n\n- [ ] For each of the four cards, on each face that rolls, a test with Lucky given to the card and a test with High Rolling Initiate's Lucky both show the better result kept over the extra rolls.\n- [ ] Net luck below 0 keeps the worst result on each.\n- [ ] At net luck 0, each card leaves the same result and the same rng cursor as its earlier script.\n- [ ] Infinite luck works on each.\n- [ ] Deadman's Hand reports no Unlucky outcome when a copy does not become Radiant.\n- [ ] The luck-based pool holds the four, and both kept pools leave them out.\n- [ ] Games from before the change replay to the same hashes.\n- [ ] Transmutable Toxins and Patch Tuesday Exploit are unchanged.\n- [ ] `cargo jackioh spec check` and `cargo jackioh patches check` pass.\n\n## Size and risks\n\nMedium: four short script changes, seven kept scripts, one ruling and the tests. The main risk is replays, and #8905 is a worked example of the same steps. The balance effect appears only in games where something gives Lucky or Unlucky, and in the three cards that draw from the slightly larger pool. Open number-balance pull requests may touch the same cards, so expect small merge conflicts there.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c081:34, c024:16, c158:23 and c046:34 roll the plain rng, though R7783000 says every card its holder controls rolls with its luck. R8341001 covers only Toxins. The plan should also cover, or rule out, Wardrum Blob's harmful-act roll (vainglorious/c190:120), which the list missed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9180: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T21:05:29Z",
+    "claimed_at": "2026-12-24T21:13:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
