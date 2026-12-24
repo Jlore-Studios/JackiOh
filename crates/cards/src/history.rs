@@ -66,9 +66,8 @@ use crate::scripts::meditative::{
     c102_catboy_maid_ssr,
 };
 use crate::scripts::meditative_plus::{
-    c001_5_star_chart, c001_bobs_plan, c002_na_tech, c003_wondrous_wand, c005_spirit_lash,
-    c009_magic_amplifier, c012_living_armor_potion, c019_grubby_gloves, c022_mountaintop_garden,
-    c023_enormous_elderberry,
+    c001_5_star_chart, c001_bobs_plan, c002_na_tech, c003_wondrous_wand, c009_magic_amplifier,
+    c012_living_armor_potion, c019_grubby_gloves, c022_mountaintop_garden, c023_enormous_elderberry,
 };
 use crate::scripts::stinkyscape::{
     c004_olivian_expanse, c007_the_greatest_heist, c009_ticketed, c010_1_inner_fire, c010_2_divine_spirit,
@@ -3517,11 +3516,6 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::vainglorious::c202_paper_weights::ID,
         "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
         paper_weights_before_8905,
-    ),
-    (
-        c005_spirit_lash::ID,
-        "fragment:one-wording-for-the-same-effect-on-every-card",
-        c005_spirit_lash::script_before_8716,
     ),
 ];
 
