@@ -22,7 +22,7 @@ use crate::support::store::{fake_lock, q};
 /// More passes than filling every bucket takes, so a pool that never fills fails rather than hangs.
 const MAX_PASSES: usize = 400;
 
-/// The test app outside its end-to-end mode, which fills no pool.
+/// The test app out of end-to-end mode, which fills no pool.
 async fn live_app() -> Arc<App> {
     let mut app = Arc::try_unwrap(empty_test_app().await).unwrap_or_else(|_| panic!("the only reference"));
     app.env.e2e = false;
@@ -224,7 +224,6 @@ static ENDED: AtomicBool = AtomicBool::new(false);
 const HELD_FOR: Duration = Duration::from_secs(20);
 
 /// A generation that runs past the shutdown, as a real Medium or Hard one does.
-/// The end-to-end specs share the server's cores, and stock their own puzzles (`POST /api/e2e/puzzles`).
 #[tokio::test(start_paused = true)]
 async fn end_to_end_mode_fills_no_pool() {
     let app = empty_test_app().await;

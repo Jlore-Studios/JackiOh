@@ -22,9 +22,8 @@ pub const E2E_PUZZLES_PATH: &str = "/api/e2e/puzzles";
 pub const E2E_PUZZLES: usize = 8;
 /// The seeds tried for them, `e2e-puzzle-0` on, before the hook gives up.
 const E2E_PUZZLE_SEEDS: usize = 200;
-/// The seeds tried at once.
 const E2E_PUZZLE_JOBS: usize = 4;
-/// Their goals. A Survive seed takes the generator over a minute, some ten times any other's.
+/// Their goals. A Survive seed takes over a minute.
 const E2E_PUZZLE_FAMILIES: [GoalFamily; 5] = [
     GoalFamily::Lethal,
     GoalFamily::Mirror,
@@ -32,7 +31,6 @@ const E2E_PUZZLE_FAMILIES: [GoalFamily; 5] = [
     GoalFamily::ReachHealth,
     GoalFamily::Win,
 ];
-/// Why the hook retires a puzzle it did not stock.
 const E2E_RETIRED: &str = "e2e";
 
 #[derive(Serialize)]
@@ -43,7 +41,7 @@ struct Stocked {
     rush_ms: i64,
 }
 
-/// The fixed puzzles, made once a process: by a task of its own, so a client that hangs up loses none of the work.
+/// The fixed puzzles, made once a process, by a task a client that hangs up does not end.
 async fn fixed(app: &Arc<App>) -> Result<Vec<PuzzleRow>, ApiError> {
     let app = Arc::clone(app);
     tokio::spawn(async move {
@@ -57,7 +55,7 @@ async fn fixed(app: &Arc<App>) -> Result<Vec<PuzzleRow>, ApiError> {
     .map_err(|error| ApiError::internal(error.to_string()))?
 }
 
-/// The first puzzles to come of the seeds, `E2E_PUZZLE_JOBS` at once: a slow seed holds up no other.
+/// The first puzzles the seeds make: a slow seed holds up no other.
 async fn make(app: &Arc<App>) -> Result<Vec<PuzzleRow>, ApiError> {
     let jobs = (0..E2E_PUZZLE_SEEDS).map(|k| {
         let seed = format!("e2e-puzzle-{k}");
@@ -87,11 +85,8 @@ async fn make(app: &Arc<App>) -> Result<Vec<PuzzleRow>, ApiError> {
     Ok(rows)
 }
 
-/// `POST /api/e2e/puzzles` `{profileId, rushMs?}` (`AuthLevel::None`): the pool, which end-to-end mode never fills,
-/// holds the fixed puzzles alone; today's Easy Daily is a fixed one unless the day has one; the player is one rated attempt and
-/// one battle short of the rating boards; the boards' kept pages are dropped; and a Rush or battle started from
-/// here lasts `rushMs`, the real time when it is left out. Asked again, it puts back only what is missing. Outside
-/// end-to-end mode it answers as a path nobody serves.
+/// `POST /api/e2e/puzzles` `{profileId, rushMs?}` (`AuthLevel::None`), as the README's route table says. Asked
+/// again, it puts back only what is missing.
 pub async fn post_puzzles(app: &Arc<App>, req: Req) -> ApiResult {
     if !app.env.e2e {
         return Err(ApiError::new(ApiErrorCode::NotFound, "no such endpoint"));

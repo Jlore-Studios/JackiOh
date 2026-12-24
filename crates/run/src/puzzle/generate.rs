@@ -19,7 +19,7 @@ use jackioh_engine::wire::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::judge::{is_solver_move, unit_row};
+use super::judge::{is_solver_move, read_goal, unit_row};
 use super::rate::{RatingFeatures, rate};
 use super::seed::tier_name;
 use super::{Goal, Puzzle, PuzzleSolution, SolveReport, Tier, judge, solve, solve_bounded, tight};
@@ -510,6 +510,7 @@ pub(super) fn check(
                 .is_some_and(|(max, order)| order.won * PERCENT.unsigned_abs() > max * order.tried),
             "the line's order share is over its tier's cap",
         ),
+        (submit_alone(position, goal)?, "Submit alone reaches the goal"),
         (
             used.cards < profile.cards.0,
             "the line uses too few of the solution's cards",
@@ -1013,6 +1014,17 @@ fn reachable_row(position: &GamePosition, rng: &mut Rng) -> Result<Vec<FieldSetu
 struct LineUse {
     cards: usize,
     niche: u32,
+}
+
+/// R8367002: whether Submit with no move made reaches the goal.
+pub(super) fn submit_alone(position: &GamePosition, goal: Goal) -> Result<bool, Vec<&'static str>> {
+    let state = build_puzzle_game(position, goal.stop(PuzzlePolicy::V1))
+        .map_err(|_| vec!["the dealt position is refused"])?;
+    let result = reduce(
+        &state,
+        &Action::new(ActionBody::EndTurn, position.active, "submit"),
+    );
+    Ok(result.error.is_none() && read_goal(&result.state, position.active, goal).0)
 }
 
 /// R8354000: the cards the line uses, and its niche ones.

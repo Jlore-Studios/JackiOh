@@ -8,6 +8,7 @@ use jackioh_engine::state::find_instance;
 use jackioh_engine::wire::{CardDef, SetName};
 use serde_json::Value;
 
+use super::generate::submit_alone;
 use super::*;
 use crate::config::SOLVER_NODES_EXTREME;
 
@@ -147,6 +148,20 @@ fn r8365002_the_ramp_the_goals_and_the_cards_are_as_the_spec_says() {
     for entry in &hall {
         assert_eq!(entry.puzzle.tier, Tier::HallOfFame);
         assert_eq!(entry.puzzle.policy_version, PuzzlePolicy::V1);
+    }
+}
+
+#[test]
+fn r8367002_no_puzzle_is_solved_by_submit_alone() {
+    jackioh_cards::register_all();
+    for entry in hall_of_fame() {
+        let puzzle = &entry.puzzle;
+        assert_eq!(
+            submit_alone(&puzzle.position, puzzle.goal),
+            Ok(false),
+            "{}",
+            puzzle.id
+        );
     }
 }
 

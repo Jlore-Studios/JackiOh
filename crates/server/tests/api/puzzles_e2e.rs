@@ -60,7 +60,6 @@ async fn the_fixed_puzzles_replace_the_pool_s_and_come_with_their_lines() {
     assert_eq!(player.battle_games, RUSH_BOARD_MIN_BATTLES - 1);
 }
 
-/// How long a seed held by a test waits to be let go.
 const HELD_FOR: Duration = Duration::from_secs(20);
 
 fn held_until(let_go: &AtomicBool) {
@@ -70,7 +69,6 @@ fn held_until(let_go: &AtomicBool) {
     }
 }
 
-/// A runner took longer over the puzzles than the spec waited, and each ask began them again.
 #[tokio::test]
 async fn an_ask_whose_caller_hangs_up_leaves_its_puzzles_to_the_next() {
     let (app, who) = stocked().await;
