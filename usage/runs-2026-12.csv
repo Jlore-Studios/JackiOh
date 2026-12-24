@@ -5713,3 +5713,6 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-23T23:35:05Z,51461159104,claude-6,opus,review,9002,hard,approved,,17.6,12,5675,524604,1.0024,10,11,,,1.2,claude-6,none,,1,,,
 2026-12-23T23:40:31Z,51435410049,claude-4,opus,build,8974,hard,built,,138.1,12,3615,1484596,6.4305,1,13,,,163.6,claude-3,fresh,other,1,,,
 2026-12-23T23:48:32Z,51431146643,claude-7,opus,build,8973,hard,built,,133.4,124,76226,17731029,7.87,33,7,,,141.6,claude-3,fresh,other,1,,,
+2026-12-23T23:51:05Z,51464460481,claude-3,sonnet+opus,review,8992,medium,approved,,15.7,12,7711,436907,0.828,14,16,,,1.1,claude-3,none,,1,,,
+2026-12-24T00:20:22Z,51464597702,claude-8,sonnet+opus,revise,9005,medium,built,,37.3,38,6374,848876,0.3212,10,12,,,55.1,claude-6,fresh,other,1,,,
+2026-12-24T00:22:22Z,51455267517,claude-3,sonnet+opus,build,8984,medium,built,,69.5,194,92607,21448642,4.4242,4,17,,,204.6,claude-3,fresh,,1,,,
