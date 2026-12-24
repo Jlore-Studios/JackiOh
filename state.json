@@ -34957,6 +34957,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9028": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61411,13 +61414,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:37Z",
-        "number": 4646,
-        "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:18Z",
         "number": 4645,
         "title": "Patch: a fuzz rotation offers and answers draws",
@@ -62807,6 +62803,13 @@
         "at": "2026-12-24T01:30:30Z",
         "number": 9027,
         "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:44:41Z",
+        "number": 9028,
+        "title": "Patch: a player's bot that stopped leaves the queue even while its owner is browsing the site",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
