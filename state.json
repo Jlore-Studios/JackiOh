@@ -35823,7 +35823,7 @@
     "9046": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "ci_early": true,
       "ci_fixed_head": "a2598c566820872448b3c2309eed1bc112e2ba48",
       "ci_fixes": 1,
@@ -35842,7 +35842,7 @@
         "by": "`claude` (strong)",
         "sha": "a2598c566820872448b3c2309eed1bc112e2ba48"
       },
-      "cross_rounds": 0,
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -35859,14 +35859,21 @@
       },
       "interruptions": 0,
       "issue": 8996,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The last commit (0756c36c9, fix pass 2) made rematch-buttons.cy.tsx import ../../support/evidence.ts without adding \"e2e/support/evidence.ts\" to that spec's list, so the test '#6013 each spec's list holds the folders and support files its imports name' fails and the required `web` check goes red. Fix: add \"e2e/support/evidence.ts\" to the \"rematch-buttons.cy.tsx\" list, before \"e2e/support/testids.ts\".",
+          "evidence": "e2e/cypress/component/rematch-buttons.cy.tsx:13 imports evidenceShot from ../../support/evidence.ts. The spec's list holds only e2e/support/testids.ts and e2e/support/types.ts under support/. apps/web/src/net/e2e-smoke-selection.test.ts:162 expects the imported paths missing from the list to equal []. I followed the spec's imports with a small read-only script modelled on that test's importedPaths, and it printed: missing [ 'e2e/support/evidence.ts' ]. A scan of every e2e and component spec that imports evidence.ts found this is the only one whose list lacks it. The builder's green web run and spec-map check are described for the first build, before this commit added the import.",
+          "severity": "blocking",
+          "where": "e2e/scripts/spec-map.json:1405"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-24T08:54:16Z",
+      "queued_at": "2026-12-24T09:01:22Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -35890,7 +35897,7 @@
         "provider": "claude-6",
         "run": "51541732117"
       },
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-24T08:55:50Z",
       "stop_requested": false,
       "taken_asks": [],
