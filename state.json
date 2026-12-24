@@ -34754,6 +34754,8 @@
       }
     },
     "9016": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-23T23:37:47Z",
@@ -34767,8 +34769,11 @@
         "trail": "p']+list(D['extra'])\\nt=[(x,f\\\"{r['f']}:{r['l']}\\\") for r in \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; show(){ sed -n \\\"$2,$3p\\\" \\\"$1\\\" | cut -c1-170; echo ---; }; show apps/web/src/duos/DuosBoard.test.tsx 1645 1651; show apps/web/src/game/animat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; sed -n 125,160p crates/cards/src/scripts/meditative_plus/c004_supply_drop.rs; grep -rn \\\"DelayedCountdown\\\\|in {turns} turn\\\\|in {} turn\\\\|\\\\\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; grep -rn \\\"delayed\\\\|countdown\\\\|in_turns\\\\|turn{}\\\" crates/engine/src/view_for.rs | grep -i \\\"format\\\\|label\\\" | head; grep -rn '{label} in \\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; for s in \\\"At least 3 of the cards\\\" \\\"a fusion of 0-cost cards\\\" \\\"gave one of its two cards\\\" \\\"played none of its dealt cards\\\" \\\"each gaine\u2026\n- Bash: {\"command\": \"cd /tmp/s8988; python3 - <<'EOF'\\nimport json,re\\nres=json.load(open('res.json'))\\nS=json.load(open('cand_s.json'))\\nfor k in S:\\n lit,p,loc=res[k]['m'][0]\\n rx=re.compile('^'+'(.*?)'.jo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; grep -rn \\\"Deal X\\\\|Deal {}X\\\\|Heal X\\\\|Gain X\\\\|\\\\\\\"Heal {\\\" crates/cards/src/scripts/core/c024*.rs crates/engine/src crates/cards/src/scripts\u2026\n- said: No current source produces `Deal X damage`, so it goes too. One more path to rule out: if quest titles are stored as text in the database, an old title could still reach a reader.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; grep -rn \\\"title\\\" crates/server/src/api/quests.rs | head -8; grep -rn \\\"quest\\\" crates/server/migrations/*.sql | grep -i \\\"title\\\\|create tabl\u2026\n- said: Quest titles are read from the definitions by id, so none are stored as text. Building the final dictionary and re-running the comparison on it:\n- Bash: {\"command\": \"cd /tmp/s8988; python3 - <<'EOF'\\nimport json,re\\nexec(open('decide.py').read())\\ndrop=[k for k in c if k not in KEEP]\\nextra={\\\"{passed} of {finished}\\\":\\\"Daily runs tab on /stats\\\",\\\"{\u2026\n- Bash: {\"command\": \"cd /tmp/s8988; python3 - <<'EOF'\\nimport json\\nexec(open('decide.py').read())\\nD=json.load(open('drop.json'))\\nh=json.load(open('hist.json')); h.update(json.load(open('hist_s.json')))\\nf\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; FILES=$(git grep -lE 'zh-CN' -- 'apps/web/src/*.test.ts' 'apps/web/src/*.test.tsx' | tr '\\\\n' ' '); echo $FILES | wc -w; timeout 590 pnpm exec \u2026\n- said: One real failure: `HandHints.test.tsx` expects the pip label \"Target\" to read in Chinese. Checking whether production code produces that label or only the test does:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; sed -n 105,137p apps/web/src/game/HandHints.test.tsx; grep -rn '\\\"Target\\\"\\\\|Target\\\\b' apps/web/src/game/handHints.ts apps/web/src/game/HandHi\u2026\n- Bash: {\"command\": \"cd /tmp/s8988; cat >> decide.py <<'EOF'\\nkeep(\\\"HandHints.test.tsx (#2267) looks it up as its sample pip label; restored rather than edit the test\\\", \\\"Target\\\")\\nEOF\\npython3 - <<'EOF'\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; pnpm exec vitest run --project web > /tmp/s8988/web.log 2>&1; echo exit $?; grep -E \\\"Test Files|Tests |\\u2717|\\u00d7|FAIL \\\" /tmp/s8988/web.lo\u2026\n- said: While the full suite runs, I'm building the \"after\" chunk with the same command and WebAssembly module as the baseline:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; pnpm --dir apps/web exec vite build --mode development --outDir /tmp/s8988/dist-after --emptyOutDir >/tmp/s8988/build-after.log 2>&1; echo $?; \u2026\n- said: The built chunk goes from 140,318 to 124,066 bytes gzipped (`gzip -9`), about 11.6% smaller. While the suite runs, I'm grouping the removed keys by the screen they belonged to, for the report.\n- Bash: {\"command\": \"cd /tmp/s8988; cat > group.py <<'EOF'\\nimport json,re\\nD=json.load(open('drop.json'))\\nh=json.load(open('hist.json')); h.update(json.load(open('hist_s.json')))\\ngone=D['drop']+list(D['ex\u2026\n- Bash: {\"command\": \"cd /tmp/s8988; python3 - <<'EOF'\\ns=open('group.py').read()\\ns=s.replace(\\\"print(' \\u00b7 '.join(json.dumps(k,ensure_ascii=False) for k in ks))\\\",\\n\\\"print(' \\u00b7 '.join('`'+(k if len(\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/s8988/web.log | grep -E \\\"Test Files|Tests |\\u2717|\\u00d7|FAIL \\\" | head -20\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 280; grep -E \\\"Test Files|Tests |\\u2717|\\u00d7|FAIL \\\" /tmp/s8988/web.log | head -20; tail -3 /tmp/s8988/web.log | cut -c1-200\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 290; grep -E \\\"Test Files|Tests |\\u2717|\\u00d7|FAIL \\\" /tmp/s8988/web.log | head -20\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 290; grep -E \\\"Test Files|Tests |\\u2717|\\u00d7|FAIL \\\" /tmp/s8988/web.log | head -20; wc -l /tmp/s8988/web.log\", \"timeout\": 300000}\n- said: The full web suite is still running and hasn't reported any failure so far. Checking that it's actually making progress:\n- Bash: {\"command\": \"ps -eo pid,etime,pcpu,args --sort=-pcpu | grep -i vitest | grep -v grep | head -6 | cut -c1-200; nproc; cat /tmp/s8988/web.log | cut -c1-150; grep -n '\\\"test\\\"' -A2 /home/runner/work/_te\u2026\n- said: It's progressing: the workers are cycling, and the whole suite is simply slow on 4 cores (CI shards it). I'll let it finish.\n- Bash: {\"command\": \"sleep 595; grep -E \\\"Test Files|Tests |\\u2717|\\u00d7|FAIL |::error\\\" /tmp/s8988/web.log | head -20 | cut -c1-300\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8988; sed -i 's/^- next: full web suite, chunk size after, report\\\\./- DONE: full web suite 976 files passed; chunk gz9 140318 -> 124066; nothing lef\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Chinese dictionary drops the hundreds of sentences the game no longer says\"} --> This deletes 471 unused lines from `apps/web/src/i18n/zh-CN.json` (5,596 keys down to 5,125). It adds no lines and touches no other file. There is no new check, ruling \u2026"
       },
       "issue": 8988,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T01:01:30Z",
         "from_run": "51465210148",
         "gates": [
           {
@@ -34887,7 +34892,11 @@
         "source": "build",
         "until": "2026-12-24T01:30:17Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-24T01:00:17Z",
+      "run_id": "pending:c54ea295-1798074057",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17722679302,
@@ -34905,6 +34914,9 @@
         "provider": "claude-6",
         "run": "51465210148"
       },
+      "started_at": "2026-12-24T01:01:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34918,9 +34930,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T00:57:01Z",
+    "at": "2026-12-24T01:01:30Z",
     "url": "",
-    "what": "revise #9004 on claude-8"
+    "what": "review #9016 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T00:51:12Z",
