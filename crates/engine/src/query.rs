@@ -1,9 +1,8 @@
 //! The read-only board queries a card script asks with (BUILD M3-T1, SPEC §10.9), beside `zones.rs` and
 //! `layers.rs` (§10.4).
 //!
-//! §10.9 forbids a hook writing state, and BUILD M3-T1 bars card files from `state.players[…]`, so
-//! `PlayerState` can change shape without editing cards. Every function returns numbers, booleans or a fresh
-//! copy, never a reference to write through. `catalog::query` asks §5.1's card pool, this module the board.
+//! §10.9 forbids a hook writing state, and BUILD M3-T1 bars card files from `state.players[…]`: every
+//! function returns a value or a fresh copy. `catalog::query` asks §5.1's card pool, this module the board.
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
