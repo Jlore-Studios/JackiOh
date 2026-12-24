@@ -3321,12 +3321,23 @@ pub fn hidden_information_violations(
     view: &PlayerView,
     legal: &[ActionBody],
 ) -> Vec<String> {
+    information_violations_against(state, viewer, view, legal, &hidden_from(state, viewer))
+}
+
+/// `hidden_information_violations` against a hidden set the caller made.
+fn information_violations_against(
+    state: &GameState,
+    viewer: PlayerId,
+    view: &PlayerView,
+    legal: &[ActionBody],
+    hidden: &HiddenSet,
+) -> Vec<String> {
     let HiddenSet {
         ids,
         defs,
         bare,
         offered_bare,
-    } = hidden_from(state, viewer);
+    } = hidden;
 
     // The view's events, the log's tail less R2652000's withheld rolls, are lined up to find a `stolen`.
     let withheld = crate::view_for::withheld_rolls(state, viewer);
@@ -3422,7 +3433,7 @@ pub fn hidden_information_violations(
             if into == "legalActions" { ", R177" } else { "" }
         ));
     };
-    for (id, where_) in &ids {
+    for (id, where_) in ids {
         if let Some(at) = named.get(id) {
             report("card", "the view", id, at, where_);
         }
@@ -3432,7 +3443,7 @@ pub fn hidden_information_violations(
             report("card", "legalActions", id, offer, where_);
         }
     }
-    for (def, where_) in &defs {
+    for (def, where_) in defs {
         if let Some(at) = named.get(def) {
             report("definition", "the view", def, at, where_);
         }
@@ -3467,6 +3478,7 @@ pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<Strin
         state,
         viewer,
         &crate::subsystems::scorer::concealed_copy(state, viewer),
+        &hidden_from(state, viewer),
     )
 }
 
@@ -3539,10 +3551,15 @@ pub fn hold_branch_listing_tamper(tamper: ListingTamper) -> BranchListingTamperH
     BranchListingTamperHold(BRANCH_LISTING_TAMPER.with(|cell| cell.replace(Some(tamper))))
 }
 
-/// `concealed_copy_findings` over a `copy` the caller made.
-fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameState) -> Vec<String> {
+/// `concealed_copy_findings` over a `copy` and a hidden set the caller made.
+fn concealed_copy_findings_of(
+    state: &GameState,
+    viewer: PlayerId,
+    copy: &GameState,
+    hidden: &HiddenSet,
+) -> Vec<String> {
     use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID};
-    let hidden = hidden_from(state, viewer).ids;
+    let hidden = &hidden.ids;
     let mut found: Vec<String> = Vec::new();
     // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
     // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
@@ -7614,8 +7631,10 @@ impl InvariantMonitor {
             let checked = catch_unwind(AssertUnwindSafe(|| {
                 let view = crate::view_for::view_for(state, viewer);
                 let legal = crate::reduce::legal_actions(state, viewer);
+                // One hidden set a seat, for both checks that read it.
+                let hidden = hidden_from(state, viewer);
                 // I13 and I15 read the same view and listing (R2975000, R3061000).
-                let mut violations = hidden_information_violations(state, viewer, &view, &legal);
+                let mut violations = information_violations_against(state, viewer, &view, &legal, &hidden);
                 violations.extend(play_reason_violations(state, viewer, &view, &legal));
                 violations.extend(activation_reason_violations(state, viewer, &view, &legal));
                 violations.extend(hole_play_findings(state, viewer, &legal));
@@ -7626,7 +7645,7 @@ impl InvariantMonitor {
                 if let Some(tamper) = COPY_TAMPER.with(Cell::get) {
                     tamper(&mut copy);
                 }
-                violations.extend(concealed_copy_findings_of(state, viewer, &copy));
+                violations.extend(concealed_copy_findings_of(state, viewer, &copy, &hidden));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
                 // I32: and no Mighty a shut terms lists (R5865401).
