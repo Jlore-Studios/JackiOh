@@ -36822,23 +36822,22 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9083,
           9012,
           9011,
-          9025,
-          9069
+          9025
         ],
         "building": [
-          9025,
-          9069
+          9025
         ],
         "ends": "2026-12-24T09:56:47Z",
         "paths": [
+          "apps/web/src/i18n/zh-CN.json",
           "crates/cards/src/history.rs",
           "crates/engine/src/state.rs",
           "spec/08-catalog/8.16-vainglorious.md",
           "spec/10-engine-guide/10.1-state-model.md",
-          "crates/engine/src/view_for.rs",
-          "apps/web/src/i18n/zh-CN.json"
+          "crates/engine/src/view_for.rs"
         ],
         "since": "2026-12-24T07:56:47Z"
       },
