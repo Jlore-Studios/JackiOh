@@ -1,33 +1,28 @@
 //! R8356003: the puzzle pool loop (`src/puzzles/pool.rs`) on a paused clock and the fake store, with a cheap
-//! generator standing in for `jackioh_run::puzzle::generate`, whose runs take seconds.
+//! generator standing in for `jackioh_run::puzzle::generate`, whose runs take seconds (R9092000 too).
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use jackioh_run::config::SOLVER_NODES_EASY;
 use jackioh_run::puzzle::{Generated, GoalFamily, RatingFeatures, Refused, Tier, band, solve_puzzle};
 use jackioh_server::app::{App, run_to_end, serve_until};
 use jackioh_server::config::{
-    PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS,
-    PUZZLE_POOL_TIER_MAX,
+    PUZZLE_DAILY_TRIES, PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER,
+    PUZZLE_POOL_PASS_MS, PUZZLE_POOL_TIER_MAX,
 };
+use jackioh_server::db::store::StoreError;
+use jackioh_server::puzzles::PuzzleKind;
 use jackioh_server::puzzles::pool::{POOL_TIERS, pass, run_pool_with};
 use serde_json::Value;
 
-use crate::support::deps::{TEST_PUZZLE_REFUSAL, call, empty_test_app, record_logs};
-use crate::support::puzzles::solved_puzzle;
-use crate::support::store::{fake_lock, q};
+use crate::support::deps::{TEST_PUZZLE_REFUSAL, call, empty_test_app, live_app, record_logs};
+use crate::support::puzzles::{daily_stub, solved_puzzle};
+use crate::support::store::{fail_on, fake_lock, q, stop_failing};
 
 /// More passes than filling every bucket takes, so a pool that never fills fails rather than hangs.
 const MAX_PASSES: usize = 400;
-
-/// The test app out of end-to-end mode, which fills no pool.
-async fn live_app() -> Arc<App> {
-    let mut app = Arc::try_unwrap(empty_test_app().await).unwrap_or_else(|_| panic!("the only reference"));
-    app.env.e2e = false;
-    Arc::new(app)
-}
 
 /// A puzzle of `tier` rated where its seed's hash lands in the band, as the generator's rating lands where
 /// the deal does.
@@ -223,7 +218,6 @@ static ENDED: AtomicBool = AtomicBool::new(false);
 /// How long a held generation lasts unreleased, so a server that waits for it fails rather than hangs.
 const HELD_FOR: Duration = Duration::from_secs(20);
 
-/// A generation that runs past the shutdown, as a real Medium or Hard one does.
 #[tokio::test(start_paused = true)]
 async fn end_to_end_mode_fills_no_pool() {
     let app = empty_test_app().await;
@@ -235,6 +229,7 @@ async fn end_to_end_mode_fills_no_pool() {
     assert_eq!(stored(&app).await, 0);
 }
 
+/// A generation that runs past the shutdown, as a real Medium or Hard one does.
 fn held(_seed: &str, _tier: Tier, _family: GoalFamily, _version: &str) -> Result<Generated, Refused> {
     HELD.store(true, Ordering::SeqCst);
     let started = std::time::Instant::now();
@@ -310,4 +305,87 @@ fn r8356003_a_test_app_never_runs_the_real_generator() {
         assert!(reasons.len() >= PUZZLE_GENERATE_PER_PASS, "{event}: {reasons:?}");
         assert!(reasons.iter().all(|reason| reason == TEST_PUZZLE_REFUSAL), "{event}: {reasons:?}");
     }
+}
+
+async fn dailies_and_pooled(app: &App) -> (usize, usize) {
+    let fake = fake_lock(app).await;
+    let puzzles = &fake.tables.puzzles.puzzles;
+    let dailies = puzzles.iter().filter(|row| row.kind == PuzzleKind::Daily).count();
+    (dailies, puzzles.len() - dailies)
+}
+
+async fn after_turn() {
+    tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS + 1)).await;
+}
+
+#[tokio::test]
+async fn r9092000_a_refused_or_failed_day_never_stops_the_pool_pass() {
+    tokio::time::pause();
+    let seeds = PUZZLE_GENERATE_PER_PASS * POOL_TIERS.len();
+
+    // Every Daily candidate refused.
+    let app = live_app().await;
+    let (generator, asked) = daily_stub(|_, _| false);
+    app.puzzles.daily.set_generator(generator);
+    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), stub));
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    assert_eq!(dailies_and_pooled(&app).await, (0, seeds));
+    after_turn().await;
+    assert_eq!(dailies_and_pooled(&app).await, (0, 2 * seeds));
+    let easy: Vec<String> = asked
+        .lock()
+        .expect("asked")
+        .iter()
+        .filter(|(_, tier, _)| *tier == Tier::Easy)
+        .filter_map(|(seed, _, _)| seed.rsplit('-').next().map(str::to_string))
+        .collect();
+    let walked: Vec<String> = (0..2 * PUZZLE_DAILY_TRIES).map(|k| k.to_string()).collect();
+    assert_eq!(easy, walked);
+    looping.abort();
+
+    // The loop's read of the day fails.
+    let app = live_app().await;
+    let (generator, asked) = daily_stub(|_, _| true);
+    app.puzzles.daily.set_generator(generator);
+    fail_on(&app, "puzzles.ofDay", "down").await;
+    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), stub));
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    assert_eq!(dailies_and_pooled(&app).await, (0, seeds));
+    // Each walk's read fails, the loop's does not.
+    let reads = AtomicUsize::new(0);
+    fake_lock(&app).await.on_call = Some(Arc::new(move |called: &str| {
+        if called == "puzzles.ofDay" && reads.fetch_add(1, Ordering::SeqCst) > 0 {
+            Err(StoreError::Other("down".to_string()))
+        } else {
+            Ok(())
+        }
+    }));
+    let logs = record_logs();
+    after_turn().await;
+    assert_eq!(dailies_and_pooled(&app).await, (0, 2 * seeds));
+    assert!(asked.lock().expect("asked").is_empty());
+    assert_eq!(logs.named("puzzles.daily.failed").len(), 3, "a failed walk a tier");
+    stop_failing(&app).await;
+    after_turn().await;
+    assert_eq!(dailies_and_pooled(&app).await.0, 3);
+    looping.abort();
+}
+
+#[tokio::test]
+async fn r9092000_the_loop_makes_no_daily_while_closed() {
+    tokio::time::pause();
+    let app = live_app().await;
+    let (generator, asked) = daily_stub(|_, _| true);
+    app.puzzles.daily.set_generator(generator);
+    app.puzzles.set_open(false);
+    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), stub));
+    for _ in 0..3 {
+        after_turn().await;
+    }
+    assert!(asked.lock().expect("asked").is_empty());
+    assert_eq!(dailies_and_pooled(&app).await, (0, 0));
+    app.puzzles.set_open(true);
+    after_turn().await;
+    assert_eq!(dailies_and_pooled(&app).await.0, 3);
+    looping.abort();
 }

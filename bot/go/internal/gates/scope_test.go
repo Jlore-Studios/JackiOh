@@ -462,3 +462,77 @@ func TestRestMinutesLeavesTheUntouchedGroupsToCIAfterTheirShare(t *testing.T) {
 		t.Errorf("a touched group was rested: %+v", touched)
 	}
 }
+
+// #8277: of the groups the change does not touch, those a touched group's build compiled are warm and
+// come first, on the committed rust-test.toml.
+func TestOrderPutsTheGroupsOnATouchedBuildBeforeTheOthers(t *testing.T) {
+	for _, c := range []struct {
+		file          string
+		touched, warm []string
+	}{
+		{"crates/cards/src/scripts/core/c001_x.rs", []string{"cards lib", "cards"}, []string{"engine rules", "engine golden", "ai", "ai slow"}},
+		{"crates/ai/src/search.rs", []string{"ai", "ai slow"}, nil},
+		{"crates/server/src/app.rs", []string{"server", "server api", "server practice", "server practice rulings"}, nil},
+		{"apps/web/src/audio/card-audio.json5", nil, nil}, // the tools' tests read it
+	} {
+		change, _ := readChange(t, c.file)
+		var touched, warm []string
+		cold := false
+		for _, g := range change.Groups {
+			switch {
+			case g.Touched:
+				touched = append(touched, g.Name)
+			case g.Warm:
+				if cold {
+					t.Errorf("%s: %s comes after a group that compiles first", c.file, g.Name)
+				}
+				if !strings.HasPrefix(g.Name, "engine rules ") { // the numbered parts of `engine rules`
+					warm = append(warm, g.Name)
+				}
+			default:
+				cold = true
+			}
+		}
+		if !slices.Equal(touched, c.touched) || !slices.Equal(warm, c.warm) || (len(change.Groups) == 0) {
+			t.Errorf("%s: touched %q, warm %q, want %q, %q", c.file, touched, warm, c.touched, c.warm)
+		}
+	}
+}
+
+// #8277: the server's groups run the tests CI runs, in one build at Cargo.toml's opt-levels; no other
+// crate's group changes.
+func TestTheServersGroupsCompileOnce(t *testing.T) {
+	cmd := exec.Command("python3", ".github/ci/matrix.py", "matrix")
+	cmd.Dir = config.RepoRoot
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups, err := ParseMatrix(string(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := 0
+	for _, g := range groups {
+		if !g.Tests("jackioh-server") || strings.Contains(g.Test, Workspace) {
+			continue
+		}
+		server++
+		if strings.Contains(g.Test, "opt-level") || g.Build != "jackioh-server" || !strings.HasPrefix(g.Test, "-p jackioh-server ") {
+			t.Errorf("%s: %q in the build %q", g.Name, g.Test, g.Build)
+		}
+	}
+	if server < 4 {
+		t.Errorf("%d server groups", server)
+	}
+	for _, c := range [][2]string{
+		{"-p jackioh-server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 -- --skip api::",
+			"-p jackioh-server -- --skip api::"},
+		{"-p jackioh-server --test server -- api::practice::r", "-p jackioh-server --test server -- api::practice::r"},
+		{"-p jackioh-cards --lib --config profile.test.package.jackioh-cards.opt-level=0", "-p jackioh-cards --lib --config profile.test.package.jackioh-cards.opt-level=0"},
+	} {
+		if got := oneBuild(Group{Test: c[0]}).Test; got != c[1] {
+			t.Errorf("%q compiles as %q, want %q", c[0], got, c[1])
+		}
+	}
+}

@@ -1022,7 +1022,11 @@ pub(super) fn submit_alone(position: &GamePosition, goal: Goal) -> Result<bool, 
         .map_err(|_| vec!["the dealt position is refused"])?;
     let result = reduce(
         &state,
-        &Action::new(ActionBody::EndTurn, position.active, "submit"),
+        &Action::new(
+            ActionBody::EndTurn,
+            position.active,
+            format!("submit-{}", position.turn),
+        ),
     );
     Ok(result.error.is_none() && read_goal(&result.state, position.active, goal).0)
 }

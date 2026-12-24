@@ -2,6 +2,7 @@
 //! Its extra effect is stamped once under `effect` (R5865304): as it enters a hand, else at resolution.
 //! `damage` to the declared enemy, then, past the state check, the effect: Freeze, Nerf, Allure pass a hero
 //! by and a Unit the hit destroyed takes nothing (R5865935, R59).
+//! R8973000: a copy keeps the effect the original shows.
 
 use jackioh_engine::effects::{after_state_check, degrade};
 use jackioh_engine::prelude::*;
@@ -306,6 +307,29 @@ mod tests {
             s.expect_in_zone(unit.as_str(), "graveyard");
             assert_eq!(jackioh_engine::afflictions::burn_on(s.card(unit.as_str())), 0, "no Burn on it");
             assert_eq!(s.state().players[P1].hero.health, healed_from, "no Lifesteal off it");
+        }
+    }
+
+    #[test]
+    fn r8973000_a_copy_has_the_effect_the_original_showed_and_draws_none() {
+        for radiant in [false, true] {
+            for shuffled in [false, true] {
+                let mut s = potion(radiant, NERF);
+                let original = s.card(ID).id.clone();
+                let before = s.state().rng_cursor;
+                let numbers = copied_numbers(s.state(), &original, ID);
+                let copy = json!({ "defId": ID, "radiant": radiant, "copiedStamp": numbers });
+                let made = if shuffled {
+                    let args = json!({ "defId": ID, "count": 1, "position": "top", "copyOf": original });
+                    crate::run_as(&mut s, shuffle_into(json_as(args)), P1);
+                    s.pile(P1, "library").into_iter().find(|card| card.def_id == ID)
+                } else {
+                    crate::run_as(&mut s, jackioh_engine::effects::add_to_hand(json_as(copy)), P1);
+                    s.hand(P1).into_iter().find(|card| card.def_id == ID && card.id != original)
+                };
+                assert_eq!(stamped_number(&made.expect("the copy"), EFFECT), Some(NERF));
+                assert_eq!(s.state().rng_cursor, before, "no effect drawn");
+            }
         }
     }
 }

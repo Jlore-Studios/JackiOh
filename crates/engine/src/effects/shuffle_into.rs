@@ -12,10 +12,12 @@ use crate::state::{CardInstance, GameState, find_instance, find_instance_mut, ne
 use crate::tuning::copy_tuning;
 use crate::wire::{AttackHealth, Enchantment, Zone};
 
+use super::stamp::{StampedNumbers, numbers_of, print_on_copy};
 use super::targets::{PlayerSpec, player_of};
 
-/// R57 (B3.4 rule 4, R443): `tuning`, enchantments and `chinese` (ME-CN, R1300) carry; Brittle does not.
-fn carry_from(copy: &mut CardInstance, source: Option<&CardInstance>) {
+/// R57 (B3.4 rule 4, R443): `tuning`, enchantments, `chinese` (ME-CN, R1300) and printed numbers (R8973000)
+/// carry; Brittle does not.
+fn carry_from(state: &GameState, copy: &mut CardInstance, source: Option<&CardInstance>) {
     let Some(source) = source else {
         return;
     };
@@ -31,6 +33,7 @@ fn carry_from(copy: &mut CardInstance, source: Option<&CardInstance>) {
     if let Some(enchantments) = united_enchantments(std::slice::from_ref(source)) {
         copy.enchantments = Some(enchantments);
     }
+    print_on_copy(state, copy, numbers_of(source));
 }
 
 fn source_of<'a>(state: &'a GameState, id: Option<&str>) -> Option<&'a CardInstance> {
@@ -79,6 +82,9 @@ pub struct ShuffleIntoArgs {
     pub stats_override: Option<AttackHealth>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub armor_override: Option<i32>,
+    /// R8973000: without `copyOf`, the numbers printed on the card these copy (`copied_numbers`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copied_stamp: Option<StampedNumbers>,
 }
 
 /// Shuffle fresh copies into a library; a refused one is judged by `copy_of` (R316), maybe a Trap just set
@@ -92,7 +98,8 @@ pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
                 card.radiant = true;
             }
             let source = source_of(ctx.state, args.copy_of.as_deref()).cloned();
-            carry_from(&mut card, source.as_ref());
+            carry_from(ctx.state, &mut card, source.as_ref());
+            print_on_copy(ctx.state, &mut card, args.copied_stamp.clone());
             card.stats_override = args.stats_override.or(card.stats_override);
             card.armor_override = args.armor_override.or(card.armor_override);
             // R5238004: after `carry_from` writes enchantments whole.

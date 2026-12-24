@@ -1889,7 +1889,7 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
             "admin.daily",
             loops::spawn_supervised("admin.daily", app.clone(), crate::admin::daily::run_builds),
         ),
-        // R8356003: keeps Easy's rating buckets stocked, up to a ceiling; runs nothing while closed.
+        // R8356003, R9092000: stocks the pool and makes the day's puzzles; runs nothing while closed.
         (
             "puzzles.pool",
             loops::spawn_supervised("puzzles.pool", app.clone(), crate::puzzles::pool::run_pool),
@@ -2019,6 +2019,8 @@ where
         actor::ws_server::all_closed(&app).await;
         // R2422000: a claim's check and pay outlive its request, so they are waited for apart.
         crate::api::practice::all_settled(&app).await;
+        // R8852000: and so does what an answered daily move tells.
+        app.daily.told.idle().await;
         // R5296000: so do own-task starts; one landing after `matches.drain` drains its actor.
         all_started(&app).await;
         if let Err(error) = crate::admin::daily::store_peaks(&app, now_ms()).await {

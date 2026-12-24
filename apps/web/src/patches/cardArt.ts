@@ -7,11 +7,10 @@
 import type { CardDef } from "@jackioh/shared";
 
 import { motifFor } from "../cards/art/motifs.ts";
-import { isStinkyscapeArt } from "../cards/art/stinkyscape.ts";
-import { isStinkyscapePlusArt } from "../cards/art/stinkyscapeplus.ts";
+import { isStinkyscapeArt, isStinkyscapePlusArt } from "../cards/art/stinkySubject.ts";
 import { legacyArtUri, proceduralArtUri, stinkyscapeArtUri, stinkyscapePlusArtUri, trainingGroundsArtUri } from "../cards/art/svg.ts";
 import { compositionOf, themeFor } from "../cards/art/themes.ts";
-import { isTrainingGroundsArt, LEGACY_PREFIX, snapshotArtOf } from "../cards/art/traininggrounds.ts";
+import { isTrainingGroundsArt, LEGACY_PREFIX, snapshotArtOf } from "../cards/art/yardSubject.ts";
 
 export function proceduralCardArtUri(def: Pick<CardDef, "id" | "name" | "tags" | "type">, radiant: boolean): string {
   const theme = themeFor(def.tags, def.type);

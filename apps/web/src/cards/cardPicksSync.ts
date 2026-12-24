@@ -274,8 +274,7 @@ function attach(profileId: string, token: () => string, api: () => CardPicksAcco
     mine.users -= 1;
     if (mine.users > 0 || shared !== mine) return;
     mine.stopTimer = setTimeout(() => {
-      // A page gone by then has no listener left to remove (#1969, as `settings/accountSync.ts`).
-      if (typeof window === "undefined" || shared !== mine || mine.users > 0) return;
+      if (shared !== mine || mine.users > 0) return;
       mine.sync.stop();
       shared = null;
     }, SETTINGS_SYNC_GRACE_MS);
