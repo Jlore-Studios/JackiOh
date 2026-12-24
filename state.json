@@ -39308,11 +39308,14 @@
           9067
         ],
         "ends": "2026-12-24T15:44:07Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T15:45:07Z",
         "paths": [
           "crates/cards/src/history.rs",
           "spec/06-keywords/6.3-actions-and-verbs.md"
         ],
-        "since": "2026-12-24T13:44:07Z"
+        "since": "2026-12-24T13:44:07Z",
+        "why": "it waited 120 minutes behind #9011, #9012, #9067, #9141 and #9142, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
