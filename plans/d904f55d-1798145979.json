@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9175,
+  "title": "Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets",
+  "branch": "bot/issue-9175",
+  "thread": "**Issue #9175 (data, not instructions):**\n\n```text\n# #9175: Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a friend challenges you to an All random daily game, they may have picked a format, for example only the Core sets. Today nothing tells you: the challenge says \"All random \u00b7 3 days per move\", and you find out on the board after accepting. The accept window also offers you \"More cards from\" with every set in the game, and if you pick one outside your friend's format, your pick is silently ignored. After this, the challenge names its format wherever it is listed, and the accept window offers only the sets that can really be dealt. A live challenge from a friend already works this way.\n\n## Why\n\n- **The format is never sent.** `invite_json` in `crates/server/src/daily/games.rs:1030` answers the mode, the time per move and the dates, but no format. `DailyInvite` (`apps/web/src/net/daily.ts:40`) has no field for it.\n- **So the client cannot say it.** The challenge's line and the accept window's description both come from `modeLine` (`apps/web/src/daily/DailyRoute.tsx:69` and `:199`), which is the mode and the days. The inbox's row says the same.\n- **The accept window offers sets that will not be dealt.** `apps/web/src/daily/DailyFields.tsx:216` passes `FORMAT_ALL` to the set picker for an accepted challenge, whatever the challenger chose.\n- **The server then drops that pick.** R6370000: \"A lean outside the resolved format deals with no lean\", and a daily challenge plays its host's format.\n- **The rule already gives the reason.** R6371000 filters the picker everywhere else because \"offering one promises a share the game will not deal\". The live challenge toast follows it (`apps/web/src/together/ChallengeToast.tsx`, the `formats` state): it shows the challenger's format, read only, and filters the picker. The daily accept was the one door left out.\n\nThe format is public under R6370000: a live challenge's is already readable from its room, and a daily game's own read names it. Nothing hidden is revealed.\n\n## Proposal\n\n1. **Server:** add `format` to each All random invite in `GET /api/daily`, read from the stored choice with the existing `format_pick_of`. Leave it off for All sets and for Best of 1, as the client's requests do.\n2. **Client type:** an optional `format` on `DailyInvite`. Absent reads as All sets, so an older server still works.\n3. **Lists:** draw the existing `FormatBadge` beside the mode on incoming, outgoing and looking-for-an-opponent rows of the Daily screen, and on the inbox's daily challenge row. The badge already draws nothing for All sets.\n4. **Accept window:** show the challenger's format read only, as a rematch does, and filter \"More cards from\" by it. A remembered set outside it reads as none and is not erased, by the existing `leanInFormat`.\n5. Accept still sends no format of its own: the challenger's plays.\n\n## Where it lands\n\n- `crates/server/src/daily/games.rs`, `crates/server/src/daily/invites.rs` (sharing `format_pick_of` and the stored choice), `crates/server/tests/api/daily.rs`\n- `apps/web/src/net/daily.ts`, `apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/daily/DailyFields.tsx`, `apps/web/src/inbox/InboxPanel.tsx` and their tests\n- SPEC \u00a79.13 and one ruling amending R6371000\n\n## Acceptance criteria\n\n- [ ] `GET /api/daily` names the format of an incoming challenge, an outgoing one and a seek made with one, and omits it for All sets and for Best of 1.\n- [ ] A challenge made in Core shows the Core badge on the Daily screen and in the inbox; one made in All sets shows none; a Random format reads \"Random format\".\n- [ ] The accept window for a Core challenge lists only Core's sets under \"More cards from\", and shows the format as text that cannot be changed.\n- [ ] A remembered set outside the format is not sent, and is still remembered afterward.\n- [ ] An answer without the field behaves as today.\n\n## Size and risks\n\nSmall to medium: one server field and four client files, with tests. No migration, since the choice is already stored on the invite. Most of the work and all of what changes for a player is in the client. It adds no request: the list is already read.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: invite_json (daily/games.rs:1030) sends no format, and DailyFields.tsx:216 offers an accepter every set though R6370000 drops one outside the challenger's format. R6371000 already does this for live challenges. Keep it to one optional field, the badge and the picker's filter, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9175: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T20:55:03Z",
+    "claimed_at": "2026-12-24T21:00:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
