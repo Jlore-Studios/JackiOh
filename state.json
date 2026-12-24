@@ -61260,7 +61260,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9022": {
+        "at": "2026-12-24T01:24:11Z",
+        "why": "Confirmed: quest_goal_of returns 1 for byEffect (quests.rs:64), so Cull's cullKills never reach the view, and face/quest.rs:302 appends a second quest line. Keep the count in the view only: `complete` (quests.rs:988) reads the same goal. Build after PR #9011."
+      }
+    },
     "auto_approved": [
       "2026-12-23T04:23:18Z",
       "2026-12-23T04:23:18Z",
