@@ -39140,6 +39140,9 @@
         "sha": "4992c6cd8973a62189999220ae0e65ba2b09e781",
         "tiers": {}
       }
+    },
+    "9110": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65608,13 +65611,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -67006,6 +67002,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-24T12:35:06Z",
+        "number": 9110,
+        "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
