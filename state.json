@@ -40298,11 +40298,14 @@
         ],
         "building": [],
         "ends": "2026-12-24T22:39:18Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T22:40:20Z",
         "paths": [
           "apps/web/src/puzzles/BattleScreen.tsx",
           "apps/web/src/puzzles/Rush.test.tsx"
         ],
-        "since": "2026-12-24T20:39:18Z"
+        "since": "2026-12-24T20:39:18Z",
+        "why": "it waited 120 minutes behind #9121 and #9191, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
