@@ -64256,6 +64256,10 @@
       "9090": {
         "at": "2026-12-24T10:49:47Z",
         "why": "Confirmed: a library counts by size only, capped at 10 (evaluate.rs:2485), and signs by size, so Forced Propagation's choices tie. Pricing only cards new since the root avoids what R5455000 rejected. Skip cards with no knownAs record, keep it to the seat's own deck, and measure Death prices first."
+      },
+      "9091": {
+        "at": "2026-12-24T10:49:50Z",
+        "why": "Confirmed: lasting_mods_worth's last arm gives 0 (crates/ai/src/evaluate.rs:1919), and none of the five kinds is named in crates/ai/src. Build the seat's own hand, infinite luck and the named arms; leave out the enemy's assumed Units unless a scene needs them, and leave PlayWatch to #9066."
       }
     },
     "auto_approved": [
