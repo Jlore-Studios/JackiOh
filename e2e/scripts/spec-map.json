@@ -1370,6 +1370,7 @@
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
+      "apps/web/src/rank/",
       "apps/web/src/routes/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
