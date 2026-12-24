@@ -931,13 +931,19 @@ mod tests {
         assert_eq!(hulls.len(), 20, "twenty different hulls");
     }
 
-    /// R8846001: a lighter loadout is its hull's with (1) less mana of shipped Starship Pieces.
+    /// R8846001, R9131005: a lighter loadout is its hull's with (1), (2) or (3) less mana of shipped Starship Pieces.
     #[test]
-    fn r8846001_each_lighter_loadout_holds_1_less_mana_of_starship_pieces() {
+    fn r8846001_r9131005_each_lighter_loadout_holds_1_2_or_3_less_mana_of_starship_pieces() {
+        for (table, less) in [(&LIGHTER_LOADOUTS, 1), (&LOADOUTS_2_LIGHTER, 2), (&LOADOUTS_3_LIGHTER, 3)] {
+            loadouts_hold_less(table, less);
+        }
+    }
+
+    fn loadouts_hold_less(table: &[(&str, &[&str]); 20], less: i32) {
         crate::register_all();
-        for ((id, full), (light_id, light)) in TERMINUS_STARSHIPS.iter().zip(LIGHTER_LOADOUTS) {
+        for ((id, full), (light_id, light)) in TERMINUS_STARSHIPS.iter().zip(table.iter().copied()) {
             assert_eq!(*id, light_id, "the same hulls in the same order");
-            assert_eq!(loadout_mana(light), loadout_mana(full) - 1, "{id}");
+            assert_eq!(loadout_mana(light), loadout_mana(full) - less, "{id}");
             assert!(light.len() >= 2, "{id}: still a fleet's ship, not one Piece");
             for piece in light {
                 let def = crate::card_def(piece);
@@ -967,7 +973,44 @@ mod tests {
     }
 
     #[test]
-    fn r8846001_the_three_weakest_come_lighter_and_launch_first() {
+    fn r9131005_the_three_weakest_come_3_2_and_1_lighter_and_launch_in_that_order() {
+        for radiant in [false, true] {
+            let (mut s, ..) = voyaging(radiant);
+            s.play(VOYAGE, json!({}));
+            let fleet = ships(&s);
+            assert_eq!(fleet.len(), 10);
+            // R6216004: weakest first by full loadout, the one summoned first among those tied.
+            let mut order: Vec<&CardInstance> = fleet.iter().collect();
+            order.sort_by_key(|ship| loadout_mana(loadout_in(&TERMINUS_STARSHIPS, &s, ship)));
+            for (at, ship) in order.iter().enumerate() {
+                let table = match at {
+                    0 => &LOADOUTS_3_LIGHTER,
+                    1 => &LOADOUTS_2_LIGHTER,
+                    2 => &LIGHTER_LOADOUTS,
+                    _ => &TERMINUS_STARSHIPS,
+                };
+                assert_eq!(held(ship), loadout_in(table, &s, ship), "radiant {radiant}: launch {at}");
+            }
+            let first: Vec<String> = order.iter().take(3).map(|ship| ship.id.clone()).collect();
+            for launched in 1..=3 {
+                while launched_count(&s) < launched {
+                    s.end_turn();
+                }
+                let flown = ships(&s)
+                    .into_iter()
+                    .filter(|ship| first[..launched].contains(&ship.id) && is_launched_starship(ship))
+                    .count();
+                assert_eq!(flown, launched, "radiant {radiant}");
+            }
+        }
+    }
+
+    #[test]
+    fn r8846001_r767000_the_kept_scripts_three_weakest_come_1_lighter_and_launch_first() {
+        crate::under_kept(ID, script_before_9131(), three_weakest_1_lighter);
+    }
+
+    fn three_weakest_1_lighter() {
         for radiant in [false, true] {
             let (mut s, ..) = voyaging(radiant);
             s.play(VOYAGE, json!({}));

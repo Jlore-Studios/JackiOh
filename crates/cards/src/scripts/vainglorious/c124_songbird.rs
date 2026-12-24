@@ -135,7 +135,7 @@ mod tests {
     use crate::mark_mighty;
     use crate::testing::*;
 
-    use super::{DISCORD, DISCORD_NOTE, HARMONY_NOTE, ID, VIOLA};
+    use super::{DISCORD, DISCORD_NOTE, HARMONY_NOTE, ID, VIOLA, script_before_9131};
 
     fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
@@ -146,7 +146,8 @@ mod tests {
         }))
     }
 
-    fn casts_a_note_and_the_next_viola_starts_with_it(radiant: bool) {
+    /// `casts`: before #9131 the Note was cast; since, it is added to hand.
+    fn takes_a_note_and_the_next_viola_starts_with_it(radiant: bool, casts: bool) {
         let mut s = board(radiant, vec![]);
         s.play(ID, json!({}));
         let viola = s.hand(P1).into_iter().find(|card| card.def_id == VIOLA).expect("Viola added");
@@ -157,8 +158,16 @@ mod tests {
             .into_iter()
             .filter(|event| js(event)["defId"] == DISCORD_NOTE)
             .collect();
-        assert_eq!(cast.len(), 1, "the Discord Note was cast");
-        assert_eq!(js(&cast[0])["radiant"] == true, radiant);
+        let held: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == DISCORD_NOTE).collect();
+        if casts {
+            assert_eq!((cast.len(), held.len()), (1, 0), "the Discord Note was cast");
+            assert_eq!(js(&cast[0])["radiant"] == true, radiant);
+        } else {
+            assert_eq!((cast.len(), held.len()), (0, 1), "the Discord Note was added to hand");
+            assert_eq!(held[0].radiant, radiant);
+            let cost = jackioh_engine::mana::effective_cost(s.state(), &held[0], Default::default());
+            assert_eq!(cost, crate::card_def(DISCORD_NOTE).cost, "at its own cost");
+        }
         // Viola costs 4; 10 mana covers both plays. Her mode prompt takes her first option.
         s.play(&viola.id, json!({ "modes": ["melodiousTune"] }));
         let played = s.unit_at(P1, 2).id.clone();
@@ -208,8 +217,17 @@ mod tests {
         }
 
         #[test]
-        fn r7782004_casts_the_chosen_note_and_the_next_viola_starts_with_it() {
-            casts_a_note_and_the_next_viola_starts_with_it(false);
+        fn r9131009_r7782004_adds_the_chosen_note_to_hand_and_the_next_viola_starts_with_it() {
+            takes_a_note_and_the_next_viola_starts_with_it(false, false);
+        }
+
+        #[test]
+        fn r767000_the_kept_script_casts_the_chosen_note() {
+            crate::under_kept(ID, script_before_9131(), || {
+                for radiant in [false, true] {
+                    takes_a_note_and_the_next_viola_starts_with_it(radiant, true);
+                }
+            });
         }
 
         #[test]
@@ -227,8 +245,8 @@ mod tests {
         }
 
         #[test]
-        fn r7782004_casts_the_radiant_note_and_the_next_viola_starts_with_it() {
-            casts_a_note_and_the_next_viola_starts_with_it(true);
+        fn r9131009_r7782004_adds_the_radiant_note_to_hand_and_the_next_viola_starts_with_it() {
+            takes_a_note_and_the_next_viola_starts_with_it(true, false);
         }
 
         #[test]

@@ -96,14 +96,30 @@ mod tests {
         }))
     }
 
-    /// Over a few seeds, the Variant is itself through the opponent's start of turn and a random (4) Unit after its own.
-    fn becomes_a_4_cost_unit(radiant: bool) {
+    /// Its controller's next start of turn: the Units offered, and the one of them picked.
+    fn discover(s: &mut Scenario, at: usize) -> (Vec<String>, String) {
+        s.end_turn();
+        assert_eq!(s.unit_at(P1, 1).def_id, ID, "the opponent's start of turn leaves it be");
+        s.end_turn();
+        let offered = s.prompt_modes();
+        assert_eq!(offered.len(), 3, "{offered:?}");
+        assert_eq!(s.unit_at(P1, 1).def_id, ID, "itself until the pick");
+        let picked = offered[at].clone();
+        s.answer(pick::mode(&picked));
+        (offered, picked)
+    }
+
+    /// Over a few seeds, the Variant offers three different (4) Units and becomes the one picked.
+    fn becomes_the_4_cost_unit_picked(radiant: bool) {
         for seed in 0..6 {
             let seed = format!("dangerous-variant-{radiant}-{seed}");
             let mut s = board(radiant, &seed);
-            s.end_turn();
-            assert_eq!(s.unit_at(P1, 1).def_id, ID, "{seed}: the opponent's start of turn leaves it be");
-            s.end_turn();
+            let (offered, picked) = discover(&mut s, 1);
+            assert_eq!(offered.iter().collect::<IndexSet<_>>().len(), 3, "{seed}: {offered:?}");
+            for id in &offered {
+                assert_eq!(query_cost(def_of(Some(s.state()), id)), NEW_COST, "{id}");
+            }
+            assert_eq!(s.unit_at(P1, 1).def_id, picked, "{seed}");
             let ours = s.unit_at(P1, 1);
             assert_ne!(ours.def_id, ID, "{seed}: it transformed at the start of its controller's turn");
             let def = def_of(Some(s.state()), &ours.def_id);
@@ -121,6 +137,8 @@ mod tests {
         s.end_turn();
         let variant = s.unit_at(P1, 1);
         s.end_turn();
+        let picked = s.prompt_modes()[0].clone();
+        s.answer(pick::mode(&picked));
         let ours = s.unit_at(P1, 1);
         assert_ne!(ours.id, variant.id, "a new instance");
         assert_eq!(ours.summoned_turn, Some(s.state().turn), "it entered this turn");
@@ -136,8 +154,23 @@ mod tests {
         }
 
         #[test]
-        fn at_the_start_of_your_turn_it_transforms_into_a_random_4_cost_unit() {
-            becomes_a_4_cost_unit(false);
+        fn r9131013_at_the_start_of_your_turn_it_transforms_into_the_4_cost_unit_discovered() {
+            becomes_the_4_cost_unit_picked(false);
+        }
+
+        #[test]
+        fn r767000_the_kept_script_takes_a_random_4_cost_unit_and_asks_nothing() {
+            crate::under_kept(ID, script_before_9131(), || {
+                for radiant in [false, true] {
+                    let mut s = board(radiant, "dangerous-variant-kept");
+                    s.end_turn().end_turn();
+                    assert!(s.state().pending.is_none(), "no choice");
+                    let ours = s.unit_at(P1, 1);
+                    assert_ne!(ours.def_id, ID);
+                    assert_eq!(query_cost(def_of(Some(s.state()), &ours.def_id)), NEW_COST, "{}", ours.def_id);
+                    assert_eq!(ours.radiant, radiant);
+                }
+            });
         }
 
         #[test]
@@ -156,8 +189,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn at_the_start_of_your_turn_it_transforms_into_a_random_radiant_4_cost_unit() {
-            becomes_a_4_cost_unit(true);
+        fn r9131013_at_the_start_of_your_turn_it_transforms_into_the_radiant_4_cost_unit_discovered() {
+            becomes_the_4_cost_unit_picked(true);
         }
 
         #[test]

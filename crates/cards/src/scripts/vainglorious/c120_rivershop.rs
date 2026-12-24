@@ -102,7 +102,7 @@ pub fn script_before_balance_vg_ii() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, ITEM_PRICE_PERCENT, script_before_balance_vg_ii};
+    use super::{ID, ITEM_PRICE_PERCENT, script_before_9131, script_before_balance_vg_ii};
     use crate::testing::*;
     use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits};
     use jackioh_engine::market_auras::{is_item, market_shape_for};
@@ -183,13 +183,42 @@ mod tests {
     }
 
     #[test]
-    fn r7769001_base_each_player_gains_10_credits_at_their_turn_start_and_7_for_a_kill() {
-        assert_eq!(credits(false), [17, 10]);
+    fn r9131003_r7769001_you_gain_20_percent_more_of_its_10_a_turn_and_7_a_death_and_radiant_100() {
+        assert_eq!(credits(false), [12 + 8, 10], "7 and 20% is 8, rounded down");
+        assert_eq!(credits(true), [20 + 14, 10]);
     }
 
     #[test]
-    fn r7769000_radiant_you_gain_40_percent_more_credits() {
-        assert_eq!(credits(true), [23, 10]);
+    fn r9131003_it_raises_no_other_credits() {
+        for radiant in [false, true] {
+            let mut s = shop(radiant);
+            let before = market_credits_of(s.state(), P1);
+            run_as(&mut s, gain_market_credits(GainMarketCreditsArgs { amount: 10, player: None }), P1);
+            assert_eq!(market_credits_of(s.state(), P1) - before, 10, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r7769000_r767000_the_kept_script_raises_every_credit_40_percent_on_its_radiant_face_alone() {
+        crate::under_kept(ID, script_before_9131(), || {
+            assert_eq!(credits(false), [17, 10]);
+            assert_eq!(credits(true), [23, 10]);
+            let mut s = shop(true);
+            run_as(&mut s, gain_market_credits(GainMarketCreditsArgs { amount: 10, player: None }), P1);
+            assert_eq!(market_credits_of(s.state(), P1), 14);
+        });
+    }
+
+    #[test]
+    fn r9131000_it_is_immutable_without_the_word() {
+        crate::register_all();
+        for face in [&card_def(ID).base, &card_def(ID).radiant] {
+            assert!(!has_keyword(&face.keywords, KeywordKind::Immutable) && !face.text.contains("Immutable"));
+        }
+        for radiant in [false, true] {
+            let s = shop(radiant);
+            assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(ID)), "radiant {radiant}");
+        }
     }
 
     fn own_unit_destroyed() -> [i32; 2] {
@@ -231,7 +260,7 @@ mod tests {
         let mine = s.unit_at(P1, 1).id;
         s.attack(&mine, s.unit_at(P2, 1));
         s.expect_in_zone(&mine, "graveyard");
-        assert_eq!([P1, P2].map(|seat| market_credits_of(s.state(), seat)), [7, 7]);
+        assert_eq!([P1, P2].map(|seat| market_credits_of(s.state(), seat)), [8, 7], "its controller's 7 and 20% more (R9131003)");
     }
 
     #[test]

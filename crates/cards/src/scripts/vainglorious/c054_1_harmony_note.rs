@@ -88,7 +88,7 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::damage::hero_armor_of;
 
-    use super::ID;
+    use super::{ID, script_before_9131};
 
     /// Arch Mage: Spell Damage +3.
     const ARCH_MAGE: &str = "meditativeplus-008";
@@ -107,22 +107,44 @@ mod tests {
         }).sum()
     }
 
-    /// R5865450: the hero and each friendly Unit healed 3 and given 3 Armor until p1's next turn starts.
+    /// R9131010: the hero and each friendly Unit healed 2 and given 2 Armor for good.
     #[test]
-    fn r5865450_heals_allies_and_armors_them_until_your_next_turn() {
+    fn r9131010_heals_allies_and_armors_them_for_good() {
         let mut s = board(false, json!([{ "def": VANILLA, "damage": 3 }]));
         let (mine, theirs) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
         s.state_mut().players[P2].hero.health = 20;
         s.play(ID, json!({}));
-        s.expect_health(P1, 23);
+        s.expect_health(P1, 22);
         s.expect_health(P2, 20);
-        assert_eq!(s.card(&mine).damage, 0);
-        assert_eq!(armor_of_unit(&s, &mine), 3);
+        assert_eq!(s.card(&mine).damage, 1);
         assert_eq!(armor_of_unit(&s, &theirs), 0);
-        assert_eq!(hero_armor_of(s.state(), P1), 3);
+        for _ in 0..4 {
+            assert_eq!(armor_of_unit(&s, &mine), 2);
+            assert_eq!(hero_armor_of(s.state(), P1), 2);
+            s.end_turn();
+        }
+    }
+
+    /// R5865450, R767000: before #9131 the Armor lasted until p1's next turn started.
+    #[test]
+    fn r5865450_r767000_the_kept_scripts_armor_ends_as_your_next_turn_starts() {
+        crate::under_kept(ID, script_before_9131(), armor_until_your_next_turn);
+    }
+
+    fn armor_until_your_next_turn() {
+        let mut s = board(false, json!([{ "def": VANILLA, "damage": 3 }]));
+        let (mine, theirs) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
+        s.state_mut().players[P2].hero.health = 20;
+        s.play(ID, json!({}));
+        s.expect_health(P1, 22);
+        s.expect_health(P2, 20);
+        assert_eq!(s.card(&mine).damage, 1);
+        assert_eq!(armor_of_unit(&s, &mine), 2);
+        assert_eq!(armor_of_unit(&s, &theirs), 0);
+        assert_eq!(hero_armor_of(s.state(), P1), 2);
         s.end_turn();
-        assert_eq!(hero_armor_of(s.state(), P1), 3, "it holds through the opponent's turn");
-        assert_eq!(armor_of_unit(&s, &mine), 3);
+        assert_eq!(hero_armor_of(s.state(), P1), 2, "it holds through the opponent's turn");
+        assert_eq!(armor_of_unit(&s, &mine), 2);
         s.end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(hero_armor_of(s.state(), P1), 0, "gone as p1's next turn starts");
@@ -135,16 +157,16 @@ mod tests {
         let mut s = board(false, json!([ARCH_MAGE]));
         let mage = s.unit_at(P1, 1);
         s.play(ID, json!({}));
-        s.expect_health(P1, 26);
-        assert_eq!(armor_of_unit(&s, &mage), 6);
-        assert_eq!(hero_armor_of(s.state(), P1), 6);
+        s.expect_health(P1, 25);
+        assert_eq!(armor_of_unit(&s, &mage), 5);
+        assert_eq!(hero_armor_of(s.state(), P1), 5);
     }
 
     #[test]
     fn radiant_resolves_three_times() {
         let mut s = board(true, json!([]));
         s.play(ID, json!({}));
-        s.expect_health(P1, 29);
-        assert_eq!(hero_armor_of(s.state(), P1), 9);
+        s.expect_health(P1, 26);
+        assert_eq!(hero_armor_of(s.state(), P1), 6, "the Armor adds up");
     }
 }

@@ -54,7 +54,11 @@ fn r9131020_alternate_fate_is_traded_beside_a_field_spell_or_when_the_enemy_show
         (vec![TRAP], vec![FIELD_SPELL], false),
     ] {
         let state = fate_board(&mine, &theirs);
-        assert_eq!(dead_in_hand(&state, AI, &fate_of(&state)), traded, "{mine:?} against {theirs:?}");
+        assert_eq!(
+            dead_in_hand(&state, AI, &fate_of(&state)),
+            traded,
+            "{mine:?} against {theirs:?}"
+        );
         assert_eq!(offers_the_trade(&state), traded, "{mine:?} against {theirs:?}");
     }
 }
@@ -80,18 +84,29 @@ fn devil_board(health: i32) -> Scenario {
 
 #[test]
 fn r9131020_each_deal_taken_counts_for_its_taker_alone_and_a_discarded_card_none() {
-    let read = |state: &GameState, seat: PlayerId, w: &EvalWeights| evaluate(state, seat, NextSwing::Enemy, w);
+    let read =
+        |state: &GameState, seat: PlayerId, w: &EvalWeights| evaluate(state, seat, NextSwing::Enemy, w);
     for deal in DEALS {
         let mut s = devil_board(30);
         s.play(DEVIL, json!({ "modes": [deal] }));
         let state = s.state();
         assert_eq!(deals_taken(&state.players[AI]), 1, "{deal}");
-        close(read(state, AI, &AI_EVAL) - read(state, AI, &UNREAD), AI_EVAL.deal_taken);
-        close(read(state, HUMAN, &AI_EVAL) - read(state, HUMAN, &UNREAD), -AI_EVAL.deal_taken);
+        close(
+            read(state, AI, &AI_EVAL) - read(state, AI, &UNREAD),
+            AI_EVAL.deal_taken,
+        );
+        close(
+            read(state, HUMAN, &AI_EVAL) - read(state, HUMAN, &UNREAD),
+            -AI_EVAL.deal_taken,
+        );
     }
     let mut s = devil_board(30);
     let side = &mut s.state_mut().players[AI];
-    let at = side.hand.iter().position(|card| card.def_id == DEVIL).expect("held");
+    let at = side
+        .hand
+        .iter()
+        .position(|card| card.def_id == DEVIL)
+        .expect("held");
     let unplayed = side.hand.remove(at);
     side.graveyard.push(unplayed);
     assert_eq!(deals_taken(side), 0);

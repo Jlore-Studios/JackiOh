@@ -77,7 +77,7 @@ pub fn script_before_9131() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_9131};
     use crate::testing::*;
     use jackioh_engine::brittle_count::active_brittle_count;
     use jackioh_engine::subsystems::pareto::scouted_ids;
@@ -105,6 +105,10 @@ mod tests {
 
     fn set(s: &Scenario) -> bool {
         s.backrow(P1, 1).is_some_and(|card| card.def_id == ID && card.face_up != Some(true))
+    }
+
+    fn frozen_at(s: &Scenario, lane: i32) -> bool {
+        s.backrow(P2, lane).is_some_and(|card| card.frozen.is_some())
     }
 
     fn brittle_at(s: &Scenario, lane: i32) -> Option<i32> {
@@ -154,6 +158,29 @@ mod tests {
             assert_eq!(brittle_at(&s, 3), Some(super::super::BRITTLE));
         }
 
+        /// R9131001: Frozen where it lies until its controller's next turn has ended, for both seats to see.
+        #[test]
+        fn r9131001_the_optimal_backrow_card_played_is_frozen() {
+            let mut s = mined(false, json!([STANDING]));
+            s.play(STANDING, json!({ "zone": 3 }));
+            assert!(frozen_at(&s, 3));
+            assert!(!frozen_at(&s, 1), "only the card played");
+            s.end_turn();
+            assert!(frozen_at(&s, 3), "through the turn it was played on");
+        }
+
+        #[test]
+        fn r767000_the_kept_script_freezes_nothing() {
+            crate::under_kept(ID, script_before_9131(), || {
+                for radiant in [false, true] {
+                    let mut s = mined(radiant, json!([FIELD_SPELL]));
+                    s.play(FIELD_SPELL, json!({ "zone": 2 }));
+                    assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+                    assert!((1..=BACKROW_ZONES).all(|lane| !frozen_at(&s, lane)));
+                }
+            });
+        }
+
         #[test]
         fn r61_a_unit_played_leaves_it_armed() {
             let mut s = mined(false, json!([VANILLA]));
@@ -164,6 +191,13 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r9131001_every_backrow_card_of_theirs_is_frozen() {
+            let mut s = mined(true, json!([FIELD_SPELL]));
+            s.play(FIELD_SPELL, json!({ "zone": 2 }));
+            assert!(frozen_at(&s, 1) && frozen_at(&s, 2));
+        }
 
         #[test]
         fn r7774010_r385_every_backrow_card_of_theirs_is_given_brittle_1() {

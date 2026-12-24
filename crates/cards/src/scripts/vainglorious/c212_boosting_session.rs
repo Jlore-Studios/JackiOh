@@ -82,24 +82,34 @@ pub(crate) mod tests {
     const FIRST: &str = "stand-in (1) 2/2";
     const SECOND: &str = "stand-in (1) 1/1";
 
-    pub(crate) fn second_is_radiant(id: &str, radiant: bool, second: i32) -> bool {
+    /// `player` plays a card of rank 5, then one of rank `second`, over p1's `id`.
+    fn played(id: &str, radiant: bool, player: PlayerId, second: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": "boosting",
-            "active": "p1",
-            "p1": {
-                "hand": [FIRST, SECOND],
-                "backrow": [{ "def": id, "faceUp": true, "radiant": radiant }],
-                "mana": 10,
-                "library": filler(4),
-            },
+            "active": player,
+            "p1": { "backrow": [{ "def": id, "faceUp": true, "radiant": radiant }], "library": filler(4) },
             "p2": { "library": filler(4) },
         }));
-        s.state_mut().players[P1].auto_end_turn = Some(false);
-        s.card_mut(FIRST).rank = Some(5);
-        s.card_mut(SECOND).rank = Some(second);
+        let side = &mut s.state_mut().players[player];
+        side.auto_end_turn = Some(false);
+        side.mana.current = 10;
+        for (def, rank) in [(FIRST, 5), (SECOND, second)] {
+            let mut card = new_instance(s.state_mut(), def, player, Zone::Hand { player });
+            card.rank = Some(rank);
+            s.state_mut().players[player].hand.push(card);
+        }
         s.play(FIRST, json!({}));
         s.play(SECOND, json!({}));
-        s.card(SECOND).radiant
+        s
+    }
+
+    pub(crate) fn second_is_radiant(id: &str, radiant: bool, second: i32) -> bool {
+        played(id, radiant, P1, second).card(SECOND).radiant
+    }
+
+    /// R9131004: the opponent's plays, each against their own last.
+    pub(crate) fn their_second_is_radiant(id: &str, radiant: bool, second: i32) -> bool {
+        played(id, radiant, P2, second).card(SECOND).radiant
     }
 
     #[test]
@@ -113,6 +123,46 @@ pub(crate) mod tests {
     fn r7771005_radiant_makes_lower_or_equal_radiant() {
         assert!(second_is_radiant(ID, true, 5));
         assert!(!second_is_radiant(ID, true, 7));
+    }
+
+    #[test]
+    fn r9131004_it_makes_the_opponents_lower_card_radiant_too() {
+        assert!(their_second_is_radiant(ID, false, 3));
+        assert!(!their_second_is_radiant(ID, false, 5), "equal: not on the base face");
+        assert!(their_second_is_radiant(ID, true, 5));
+        assert!(!their_second_is_radiant(ID, true, 7));
+    }
+
+    #[test]
+    fn r9131004_its_last_line_shows_both_last_ranks() {
+        let shown = |s: &Scenario, viewer: PlayerId| crate::preview_seen(s, viewer, &s.card(ID).id);
+        let none = Some(NO_RANK_SHOWN.to_string());
+        let s = ranked_board(ID, false);
+        for viewer in [P1, P2] {
+            assert_eq!(
+                shown(&s, viewer),
+                vec![(YOUR_LAST.to_string(), 0, none.clone()), (THEIR_LAST.to_string(), 0, none.clone())]
+            );
+        }
+        let s = played(ID, false, P2, 3);
+        for viewer in [P1, P2] {
+            assert_eq!(
+                shown(&s, viewer),
+                vec![(YOUR_LAST.to_string(), 0, none.clone()), (THEIR_LAST.to_string(), 3, None)]
+            );
+        }
+        let text = &crate::card_def(ID).base.text;
+        assert!(text.contains(YOUR_LAST) && text.contains(THEIR_LAST), "R280: {text}");
+    }
+
+    #[test]
+    fn r767000_the_kept_script_judges_its_controllers_plays_alone() {
+        crate::under_kept(ID, script_before_9131(), || {
+            assert!(second_is_radiant(ID, false, 3));
+            assert!(!their_second_is_radiant(ID, false, 3));
+            let s = ranked_board(ID, false);
+            assert!(crate::preview_seen(&s, P1, &s.card(ID).id).is_empty());
+        });
     }
 
     #[test]

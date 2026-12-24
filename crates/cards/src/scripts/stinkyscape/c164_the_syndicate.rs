@@ -198,11 +198,24 @@ mod tests {
         s.expect_in_zone(&token, "hand");
     }
 
+    /// A base Syndicate whose two chances are `chance` percent.
+    fn syndicate_at(seed: &str, chance: i32) -> Scenario {
+        let mut s = syndicate(seed, false);
+        let id = s.backrow(P1, 1).expect("The Syndicate").id;
+        for key in ["exileChance", "radiantChance"] {
+            set_param(s.card_mut(&id), key, chance);
+        }
+        s
+    }
+
     #[test]
     fn r1864003_one_roll_exiles_makes_radiant_or_leaves_the_card() {
         for wanted in [Outcome::Exiled, Outcome::Radiant, Outcome::Left] {
-            let seed = seed_where(&format!("syndicate-{wanted:?}"), |seed| outcome_on(seed, false) == wanted);
-            let mut s = syndicate(&seed, false);
+            // Its printed 50% and 50% leave nothing over; Nerfed to 30% each, a card may be left as it was.
+            let seed = seed_where(&format!("syndicate-{wanted:?}"), |seed| {
+                traded(&mut syndicate_at(seed, 30)).1 == wanted
+            });
+            let mut s = syndicate_at(&seed, 30);
             let hand = s.hand(P1).len();
             let (id, became) = traded(&mut s);
             assert_eq!(became, wanted);
@@ -228,24 +241,37 @@ mod tests {
         }
     }
 
-    #[test]
-    fn r1864003_over_200_seeds_about_30_percent_each() {
-        let mut counts: IndexMap<&str, usize> = IndexMap::new();
+    /// The share of 200 seeds' Trades that made the card Radiant; every other one exiled it.
+    fn radiant_share(radiant: bool) -> f64 {
+        let mut made = 0_u32;
+        let mut rolled = 0_u32;
         for i in 0..200 {
-            let key = match outcome_on(&format!("syndicate-odds-{i}"), false) {
-                Outcome::Exiled => "exiled",
-                Outcome::Radiant => "radiant",
-                Outcome::Left => "left",
+            match outcome_on(&format!("syndicate-odds-{i}"), radiant) {
+                Outcome::Radiant => made += 1,
+                Outcome::Exiled => {}
+                Outcome::Left => panic!("seed {i}: 50% and 50% leave nothing over"),
                 Outcome::DrawnBack => continue,
-            };
-            *counts.entry(key).or_default() += 1;
+            }
+            rolled += 1;
         }
-        let rolled: usize = counts.values().sum();
-        for key in ["exiled", "radiant"] {
-            let share = counts.get(key).copied().unwrap_or(0) as f64 / rolled as f64;
-            assert!((0.15..=0.45).contains(&share), "{key}: {share} of {rolled} ({counts:?})");
-        }
-        assert!(counts.get("left").copied().unwrap_or(0) > 0, "{counts:?}");
+        f64::from(made) / f64::from(rolled)
+    }
+
+    #[test]
+    fn r9131014_r1864003_half_are_exiled_and_half_made_radiant_and_lucky_2_keeps_the_better() {
+        let base = radiant_share(false);
+        assert!((0.38..=0.62).contains(&base), "{base}");
+        // Three rolls, Radiant kept: 1 - 0.5^3.
+        let lucky = radiant_share(true);
+        assert!((0.79..=0.96).contains(&lucky), "{lucky}");
+    }
+
+    #[test]
+    fn r767000_the_kept_script_rolls_once_whatever_its_lucky() {
+        crate::under_kept(ID, script_before_9131(), || {
+            let share = radiant_share(true);
+            assert!((0.38..=0.62).contains(&share), "{share}");
+        });
     }
 
     #[test]
@@ -253,7 +279,7 @@ mod tests {
         let mut seen: Vec<Outcome> = Vec::new();
         for i in 0..40 {
             let became = outcome_on(&format!("syndicate-radiant-{i}"), true);
-            assert_ne!(became, Outcome::Left, "seed {i}: 30% exiled, else 70% Radiant");
+            assert_ne!(became, Outcome::Left, "seed {i}: exiled, else Radiant");
             if !seen.contains(&became) {
                 seen.push(became);
             }
@@ -295,8 +321,7 @@ mod tests {
     }
 
     #[test]
-    fn r1864003_r987_lucky_rolls_it_no_more_times() {
-        // The roll is a pick from a table, not a best-of (R32): Lucky X given to it (R1438) adds no roll (R3140000).
+    fn r9131014_r987_each_lucky_given_to_it_rolls_it_once_more() {
         let kept = seed_where("syndicate-luck", |seed| {
             let mut s = with(seed, ID, false, &[]);
             crate::give_lucky(&mut s, ID, 3);
@@ -304,8 +329,8 @@ mod tests {
         });
         assert_eq!(
             cursor_after_lucky(&kept, ID),
-            cursor_after_lucky(&kept, TRADE_UNION) + 1,
-            "one roll, Lucky or not"
+            cursor_after_lucky(&kept, TRADE_UNION) + 1 + 3,
+            "Lucky 3: three rolls more"
         );
     }
 

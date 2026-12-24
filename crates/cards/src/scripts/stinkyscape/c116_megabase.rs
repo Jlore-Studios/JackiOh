@@ -111,7 +111,7 @@ mod tests {
     use jackioh_engine::effects::{destroy, summon};
     use crate::testing::*;
 
-    use super::{CREDITS, ID, script};
+    use super::{CREDITS, ID, script, script_before_9131};
 
     const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
 
@@ -129,7 +129,12 @@ mod tests {
         (market_credits_of(s.state(), P1), market_credits_of(s.state(), P2))
     }
 
-    fn activate(s: &mut Scenario, mode: &str) {
+    fn activate(s: &mut Scenario) {
+        s.activate(ID, json!({ "ability": CREDITS }));
+    }
+
+    /// The Activate of before #9131, with its choice.
+    fn activate_for(s: &mut Scenario, mode: &str) {
         s.activate(ID, json!({ "ability": CREDITS, "modes": [mode] }));
     }
 
@@ -214,21 +219,41 @@ mod tests {
     }
 
     #[test]
-    fn activate_gives_both_the_chosen_credits_once_a_turn() {
-        let mut s = landed(false, json!({}));
-        activate(&mut s, "10 Credits");
-        assert_eq!(credits(&s), (10, 10));
-        assert!(
-            s.view(P1).marketplace.is_some(),
-            "the first gain opens the Marketplace"
-        );
-        s.expect_refused(|s| s.activate(ID, json!({ "ability": CREDITS, "modes": ["5 Credits"] })));
-        s.end_turn().end_turn();
-        activate(&mut s, "15 Credits");
-        assert_eq!(credits(&s), (25, 25));
-        s.end_turn().end_turn();
-        activate(&mut s, "5 Credits");
-        assert_eq!(credits(&s), (30, 30));
+    fn r9131015_its_activate_gives_you_15_and_radiant_30_and_your_opponent_10_once_a_turn() {
+        for (radiant, own) in [(false, 15), (true, 30)] {
+            let mut s = landed(radiant, json!({}));
+            activate(&mut s);
+            assert_eq!(credits(&s), (own, 10), "radiant {radiant}");
+            assert!(s.view(P1).marketplace.is_some(), "the first gain opens the Marketplace");
+            s.expect_refused(|s| s.activate(ID, json!({ "ability": CREDITS })));
+            s.end_turn().end_turn();
+            activate(&mut s);
+            assert_eq!(credits(&s), (2 * own, 20), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r767000_the_kept_script_gives_both_the_chosen_credits_once_a_turn() {
+        crate::under_kept(ID, script_before_9131(), || {
+            let mut s = landed(false, json!({}));
+            activate_for(&mut s, "10 Credits");
+            assert_eq!(credits(&s), (10, 10));
+            s.expect_refused(|s| s.activate(ID, json!({ "ability": CREDITS, "modes": ["5 Credits"] })));
+            s.end_turn().end_turn();
+            activate_for(&mut s, "15 Credits");
+            assert_eq!(credits(&s), (25, 25));
+            s.end_turn().end_turn();
+            activate_for(&mut s, "5 Credits");
+            assert_eq!(credits(&s), (30, 30));
+            // The Radiant face's opponent gains 5 fewer.
+            let mut s = landed(true, json!({}));
+            activate_for(&mut s, "5 Credits");
+            assert_eq!(credits(&s), (5, 0));
+            s.end_turn().end_turn();
+            activate_for(&mut s, "15 Credits");
+            assert_eq!(credits(&s), (20, 10));
+            assert_eq!([false, true].map(death_credits), [(100, 100), (200, 200)]);
+        });
     }
 
     /// R767000, R2657000: the kept v0.5.9f script is today's with the `never_defense` flag for its Can't Defend:
@@ -241,14 +266,13 @@ mod tests {
         }
         crate::under_kept(ID, kept, || {
             let mut s = landed(false, json!({}));
-            activate(&mut s, "10 Credits");
+            activate_for(&mut s, "10 Credits");
             assert_eq!(credits(&s), (10, 10));
         });
     }
 
-    #[test]
-    fn death_gives_both_100() {
-        let mut s = landed(false, json!({}));
+    fn death_credits(radiant: bool) -> (i32, i32) {
+        let mut s = landed(radiant, json!({}));
         let base = s.unit_at(P1, 2);
         run_as(
             &mut s,
@@ -259,7 +283,12 @@ mod tests {
         );
         s.play(FILLER, json!({}));
         s.expect_in_zone(&base, "graveyard");
-        assert_eq!(credits(&s), (100, 100));
+        credits(&s)
+    }
+
+    #[test]
+    fn r9131015_its_death_gives_both_10000_on_both_faces() {
+        assert_eq!([false, true].map(death_credits), [(10_000, 10_000); 2]);
     }
 
     #[test]
@@ -298,29 +327,10 @@ mod tests {
     }
 
     #[test]
-    fn radiant_opponent_gains_5_fewer() {
-        let mut s = landed(true, json!({}));
-        activate(&mut s, "5 Credits");
-        assert_eq!(credits(&s), (5, 0));
-        s.end_turn().end_turn();
-        activate(&mut s, "15 Credits");
-        assert_eq!(credits(&s), (20, 10));
-    }
-
-    #[test]
-    fn radiant_armor_30_and_death_gives_200() {
-        let mut s = landed(true, json!({}));
+    fn radiant_has_armor_30() {
+        let s = landed(true, json!({}));
         let base = s.unit_at(P1, 2);
         let stats = s.stats(&base);
         assert_eq!((stats.attack, stats.health, stats.armor), (0, 40, 30));
-        run_as(
-            &mut s,
-            destroy(json_as(
-                json!({ "target": { "of": "instance", "instanceId": base.id } }),
-            )),
-            P2,
-        );
-        s.play(FILLER, json!({}));
-        assert_eq!(credits(&s), (200, 200));
     }
 }

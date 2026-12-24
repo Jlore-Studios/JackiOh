@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #126 Entrench (R5865100, R380, R384, R688, R7777001, R9131016).
+//! SPEC §8.16 VG #126 Entrench (R5865100, R380, R384, R386, R688, R7777001, R9131016).
 //! The Cry Locks its controller's unlocked unit zones and remembers them; its Death Unlocks them (R7777001).
 //! The Activate's cost is `price` mana and Tributing it (R384, R9131016). Before #9131 (`script_before_9131`,
 //! R767000) the base one `delay`ed the Tribute to its next turn and neither cost mana.
@@ -163,7 +163,7 @@ pub fn script_before_9131() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_9131};
     use crate::testing::*;
     use jackioh_engine::zones::is_locked;
 
@@ -214,12 +214,12 @@ mod tests {
             .collect()
     }
 
-    fn cry_summons_two_defense_items_and_locks_the_unit_row(radiant: bool) {
+    fn cry_summons_three_defense_items_and_locks_the_unit_row(radiant: bool) {
         // The Defense-Items are Vainglorious cards, in no pool until the set ships.
         let mut s = board(radiant);
         s.play(ID, json!({ "zone": 1 }));
         let items = defense_items(&s);
-        assert_eq!(items.len(), 2);
+        assert_eq!(items.len(), 3);
         for item in items {
             assert!(crate::card_def(&item.def_id).tags.contains(&Tag::DefenseItem));
             assert_eq!(item.radiant, radiant);
@@ -230,17 +230,68 @@ mod tests {
     }
 
     #[test]
-    fn base_cry_summons_two_defense_items_and_locks_its_unit_row() {
-        cry_summons_two_defense_items_and_locks_the_unit_row(false);
+    fn base_cry_summons_three_defense_items_and_locks_its_unit_row() {
+        cry_summons_three_defense_items_and_locks_the_unit_row(false);
     }
 
     #[test]
-    fn radiant_cry_summons_two_radiant_defense_items_and_locks_its_unit_row() {
-        cry_summons_two_defense_items_and_locks_the_unit_row(true);
+    fn radiant_cry_summons_three_radiant_defense_items_and_locks_its_unit_row() {
+        cry_summons_three_defense_items_and_locks_the_unit_row(true);
     }
 
     #[test]
-    fn base_its_activate_tributes_it_at_the_start_of_the_next_turn_and_the_row_opens() {
+    fn r9131016_its_activate_spends_2_and_radiant_1_to_tribute_it_and_the_row_opens() {
+        for (radiant, price) in [(false, 2), (true, 1)] {
+            let mut s = board(radiant);
+            s.play(ID, json!({ "zone": 1 }));
+            let me = entrench_of(&s).expect("Entrench stands").id;
+            let mana = s.state().players[P1].mana.current;
+            s.activate(me.as_str(), json!({ "ability": "tribute" }));
+            assert_eq!(s.state().players[P1].mana.current, mana - price, "radiant {radiant}");
+            s.expect_in_zone(me.as_str(), "graveyard");
+            assert_eq!(unit_row_locked(&s, P1), vec![false; 5]);
+            s.play(UNIT, json!({ "zone": 1 }));
+        }
+    }
+
+    #[test]
+    fn r9131016_without_the_mana_it_cannot_be_used() {
+        for (radiant, price) in [(false, 2), (true, 1)] {
+            let mut s = board(radiant);
+            s.play(ID, json!({ "zone": 1 }));
+            let me = entrench_of(&s).expect("Entrench stands").id;
+            s.state_mut().players[P1].mana.current = price - 1;
+            s.expect_refused(|s| s.activate(me.as_str(), json!({ "ability": "tribute" })));
+            assert!(entrench_of(&s).is_some());
+        }
+    }
+
+    #[test]
+    fn r386_the_price_reads_through_param() {
+        let mut s = board(false);
+        s.play(ID, json!({ "zone": 1 }));
+        let me = entrench_of(&s).expect("Entrench stands").id;
+        step_param(s.card_mut(&me), "price", 1);
+        let mana = s.state().players[P1].mana.current;
+        s.activate(me.as_str(), json!({ "ability": "tribute" }));
+        assert_eq!(s.state().players[P1].mana.current, mana - 3);
+    }
+
+    #[test]
+    fn r767000_the_kept_scripts_activate_costs_no_mana_and_the_base_ones_waits_a_turn() {
+        crate::under_kept(ID, script_before_9131(), || {
+            tributes_at_the_start_of_the_next_turn();
+            let mut s = board(true);
+            s.play(ID, json!({ "zone": 1 }));
+            let me = entrench_of(&s).expect("Entrench stands").id;
+            let mana = s.state().players[P1].mana.current;
+            s.activate(me.as_str(), json!({ "ability": "tribute" }));
+            assert_eq!(s.state().players[P1].mana.current, mana);
+            s.expect_in_zone(me.as_str(), "graveyard");
+        });
+    }
+
+    fn tributes_at_the_start_of_the_next_turn() {
         let mut s = board(false);
         s.play(ID, json!({ "zone": 1 }));
         let me = entrench_of(&s).expect("Entrench stands").id;
@@ -256,17 +307,6 @@ mod tests {
             "the opponent's turn is not the next one"
         );
         s.end_turn();
-        s.expect_in_zone(me.as_str(), "graveyard");
-        assert_eq!(unit_row_locked(&s, P1), vec![false; 5]);
-        s.play(UNIT, json!({ "zone": 1 }));
-    }
-
-    #[test]
-    fn radiant_its_activate_tributes_it_now_and_the_row_opens() {
-        let mut s = board(true);
-        s.play(ID, json!({ "zone": 1 }));
-        let me = entrench_of(&s).expect("Entrench stands").id;
-        s.activate(me.as_str(), json!({ "ability": "tribute" }));
         s.expect_in_zone(me.as_str(), "graveyard");
         assert_eq!(unit_row_locked(&s, P1), vec![false; 5]);
         s.play(UNIT, json!({ "zone": 1 }));

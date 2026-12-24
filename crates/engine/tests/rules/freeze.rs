@@ -536,3 +536,117 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
         assert_eq!(thaw_of(&s, &immune), Some(10), "a Unit's Cry reaches it");
     }
 }
+
+// R9131001 (#9131): a Frozen backrow card uses no Activate and, as a Trap, doesn't reveal, until the cleanup of
+// its controller's next turn.
+mod r9131001_a_frozen_backrow_card_neither_activates_nor_reveals {
+    use jackioh_engine::config::FROZEN_MARK;
+    use jackioh_engine::testkit::PlayerId::{P1, P2};
+    use jackioh_engine::testkit::*;
+
+    use crate::rules::fixtures::combat::plain;
+    use crate::rules::fixtures::freeze::{breeze, hush, ice_trap, lamp, register_freeze_fixtures, rime};
+
+    /// p1's turn 9: its lamp stands across from p2's lamp and face-down trap.
+    fn board(spell: &CardDef) -> Scenario {
+        register_freeze_fixtures();
+        let library = [&plain.id, &plain.id, &plain.id, &plain.id];
+        scenario(json!({
+            "seed": "r9131001",
+            "active": "p1",
+            "p1": {
+                "hand": [spell.id, hush.id, plain.id],
+                "field": [{ "def": plain.id, "lane": 1 }, { "def": plain.id, "lane": 2 }],
+                "backrow": [{ "def": lamp.id, "lane": 1 }],
+                "library": library,
+            },
+            "p2": {
+                "hand": [plain.id, plain.id],
+                "backrow": [{ "def": ice_trap.id, "lane": 1, "faceUp": false }, { "def": lamp.id, "lane": 2 }],
+                "library": library,
+            },
+        }))
+    }
+
+    fn at(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
+        s.backrow(player, lane).expect("a backrow card")
+    }
+
+    /// p1's Unit in `lane` attacks; whether p2's trap fired and Froze it.
+    fn trapped(s: &mut Scenario, lane: i32) -> bool {
+        let unit = s.unit(P1, lane).expect("a Unit").id;
+        s.attack(unit.as_str(), "hero");
+        !s.events_of("trapFired").is_empty()
+    }
+
+    #[test]
+    fn r9131001_a_frozen_trap_does_not_reveal_until_it_thaws_at_its_controllers_cleanup() {
+        let mut s = board(&rime);
+        s.play(rime.id.as_str(), json!({}));
+        assert_eq!(at(&s, P2, 1).frozen, Some(10), "through its controller's turn 10");
+        assert!(!trapped(&mut s, 1), "Frozen");
+        assert_eq!(at(&s, P2, 1).face_up, Some(false));
+        s.end_turn();
+        assert_eq!(at(&s, P2, 1).frozen, Some(10));
+        s.end_turn();
+        assert_eq!(at(&s, P2, 1).frozen, None, "thawed at that turn's cleanup");
+        assert!(trapped(&mut s, 1), "and it reveals again");
+    }
+
+    #[test]
+    fn r9131001_a_frozen_field_spell_uses_no_activate_through_its_controllers_next_turn() {
+        let mut s = board(&rime);
+        let (mine, theirs) = (at(&s, P1, 1), at(&s, P2, 2));
+        assert!(!s.activations_of(&mine).is_empty());
+        s.play(rime.id.as_str(), json!({}));
+        assert!(s.activations_of(&mine).is_empty(), "p1's own, on p1's turn");
+        s.expect_refused(|s| s.activate(&mine, json!({ "ability": "light" })));
+        s.end_turn();
+        assert!(s.activations_of(&theirs).is_empty(), "p2's, on the turn it loses");
+        s.end_turn();
+        assert!(
+            at(&s, P1, 1).frozen.is_some(),
+            "Frozen on p1's turn, it stays so through p1's next"
+        );
+        assert!(s.activations_of(&mine).is_empty());
+        s.end_turn();
+        assert!(!s.activations_of(&theirs).is_empty(), "thawed");
+        s.end_turn();
+        assert!(!s.activations_of(&mine).is_empty(), "thawed");
+    }
+
+    #[test]
+    fn r9131001_a_freeze_that_names_no_backrow_passes_it_by() {
+        let mut s = board(&breeze);
+        s.play(breeze.id.as_str(), json!({}));
+        assert_eq!(
+            [at(&s, P1, 1).frozen, at(&s, P2, 1).frozen, at(&s, P2, 2).frozen],
+            [None; 3]
+        );
+        assert!(trapped(&mut s, 1));
+    }
+
+    #[test]
+    fn r9131001_r437_both_seats_see_it_frozen_and_a_face_down_one_shows_no_more() {
+        let mut s = board(&rime);
+        let trap = at(&s, P2, 1);
+        s.play(rime.id.as_str(), json!({}));
+        for viewer in [P1, P2] {
+            let view = serde_json::to_value(s.view(viewer)).expect("a view");
+            let side = if viewer == P2 { "you" } else { "opponent" };
+            for lane in [0, 1] {
+                assert_eq!(
+                    view[side]["backrow"][lane]["marks"],
+                    json!([{ "mark": FROZEN_MARK.mark, "color": FROZEN_MARK.color }]),
+                    "{viewer:?}, lane {}",
+                    lane + 1
+                );
+            }
+            assert_eq!(
+                view[side]["backrow"][0]["defId"] == json!(trap.def_id),
+                viewer == P2,
+                "R33"
+            );
+        }
+    }
+}

@@ -190,7 +190,7 @@ mod tests {
     }
 
     #[test]
-    fn r7784008_a_vain_crystal_at_its_40_percent_level_and_no_health_lost() {
+    fn r7784008_r9131011_a_vain_crystal_at_its_50_percent_level_and_no_health_lost() {
         assert_eq!(CHAOS_VAIN_INFUSION_KEY, crate::infusion::INFUSION, "VG #191's key");
         assert_eq!(usize::try_from(CHAOS_VAIN_INFUSION_LEVEL).ok(), Some(crate::infusion::HALF));
         let health = scenario(json!({})).state().players[P1].hero.health;
@@ -198,6 +198,19 @@ mod tests {
         let crystal = must(units(&s).into_iter().find(|card| card.def_id == "vainglorious-191"), "the Crystal");
         assert_eq!(crystal.memory.get(CHAOS_VAIN_INFUSION_KEY), Some(&json!(CHAOS_VAIN_INFUSION_LEVEL)));
         assert_eq!(s.state().players[P1].hero.health, health, "without its Cry");
+        assert!(rolled_clause(&s).contains("infused with 50% of your life"));
+        crate::under_kept(ID, script_before_9131(), || {
+            let s = chaos("crystal", json!({}));
+            assert!(rolled_clause(&s).contains("infused with 40% of your life"), "R767000");
+        });
+    }
+
+    fn rolled_clause(s: &Scenario) -> String {
+        let rolled = s.events().iter().find_map(|event| match event {
+            GameEvent::ChaosRolled { effects, .. } => effects.first().cloned(),
+            _ => None,
+        });
+        must(rolled, "a roll announced")
     }
 
     #[test]

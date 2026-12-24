@@ -34,22 +34,21 @@ use jackioh_engine::{
     SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
     active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
     attack_restriction_in, attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals,
-    brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of, card_type_of_face, cast_card,
-    converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or,
-    effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
-    first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
-    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
+    brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of,
+    card_type_of_face, cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of,
+    declare_attack, declared_or, effective_cost, effective_life, exit_mark, face_of, find_def, find_instance,
+    find_instance_mut, first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga,
+    has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole,
+    is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
     is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
     lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
     modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
     param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
     printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
     slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in, times_played_of,
-    toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in,
+    times_played_of, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
+    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -64,10 +63,10 @@ use crate::config::{
     AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
     AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
     AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES,
-    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS,
-    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS,
+    AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE,
+    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::HIDDEN_DEF_ID;
@@ -1581,7 +1580,10 @@ fn traded_by_field_cards(state: &GameState, seat: PlayerId, card: &CardInstance)
     let holds = |player: PlayerId| {
         state.players[player].backrow.iter().flatten().any(|held| {
             readable_by(state, held, seat)
-                && matches!(card_type_of(state, held), CardType::FieldSpell | CardType::FieldTrap)
+                && matches!(
+                    card_type_of(state, held),
+                    CardType::FieldSpell | CardType::FieldTrap
+                )
         })
     };
     AI_TRADED_BY_FIELD_CARDS.contains(&card.def_id.as_str()) && (holds(seat) || !holds(seat.opponent()))

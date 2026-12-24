@@ -280,15 +280,16 @@ mod tests {
     }
 
     #[test]
-    fn r3135001_r5700058_the_tuned_modes_name_their_new_numbers() {
+    fn r3135001_r5700058_r9131006_the_tuned_modes_name_their_new_numbers() {
         crate::register_all();
         let labels: Vec<&str> = CHAOS_SCAPE_EFFECTS.iter().map(|entry| entry.label).collect();
-        assert_eq!(labels[1], "Summon a Drone Corvette and 2 Drone Interceptors");
+        assert_eq!(labels[1], "Summon a Drone Corvette and a Drone Interceptor");
+        assert_eq!(labels[5], "Summon 8 Drone Interceptors across your zones, on top of any card there");
         assert_eq!(labels[6], "Fuse 2 random Starship Pieces into your Dormant Starship, then launch it");
         assert_eq!(labels[7], "Add 3 random Weapons to your hand, which cost (0)");
         assert_eq!(
             (CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_CORVETTE_INTERCEPTORS, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_FUSED_PIECES),
-            (1, 2, 3, 2)
+            (1, 1, 3, 2)
         );
         assert_eq!(
             (CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS, CHAOS_SCAPE_LOT_PRICE, CHAOS_SCAPE_CREDITS),
@@ -321,6 +322,33 @@ mod tests {
             s.end_turn();
             s.end_turn();
             assert_eq!(s.state().players.p1.market_credits, before);
+        });
+    }
+
+    #[test]
+    fn r767000_r9131006_the_kept_script_rolls_the_three_results_of_then() {
+        crate::under_kept(ID, script_before_9131(), || {
+            let s = chaos("corvettes", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert_eq!(
+                events_of(&s, "chaosRolled")[0]["effects"],
+                json!(["Summon a Drone Corvette and 2 Drone Interceptors"])
+            );
+            for lane in 2..=3 {
+                assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
+            }
+            let s = chaos("interceptors", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            for lane in 1..=BACKROW_ZONES {
+                assert_eq!(s.backrow(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
+            }
+            let s = chaos("systems", side(false, json!([])), json!({ "hand": [VANILLA] }));
+            assert!(added_to(&s, P1).iter().all(|card| !SYSTEMS.contains(&card.def_id.as_str())), "none in hand");
+            let cast = events_of(&s, "cardResolved").into_iter().filter(|event| event["defId"] != json!(ID));
+            let cast: Vec<Value> = cast.collect();
+            assert_eq!(cast.len() as i32, CHAOS_SCAPE_SYSTEMS, "{cast:?}");
+            for event in cast {
+                assert!(SYSTEMS.contains(&event["defId"].as_str().unwrap_or("")), "{event:?}");
+                assert_eq!(event["radiant"], json!(true));
+            }
         });
     }
 
@@ -429,13 +457,11 @@ mod tests {
         }
 
         #[test]
-        fn r5700058_entry_corvettes_summons_a_corvette_and_two_interceptors() {
+        fn r5700058_r9131006_entry_corvettes_summons_a_corvette_and_an_interceptor() {
             let s = chaos("corvettes", side(false, json!([])), json!({ "hand": [VANILLA] }));
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(CORVETTE.to_string()));
-            for lane in 2..=3 {
-                assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
-            }
-            assert!(s.unit(P1, 4).is_none());
+            assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
+            assert!(s.unit(P1, 3).is_none());
         }
 
         #[test]
@@ -456,7 +482,7 @@ mod tests {
         }
 
         #[test]
-        fn r1882006_entry_systems_casts_two_different_systems() {
+        fn r1882006_r9131006_entry_systems_adds_two_different_radiant_systems_at_zero() {
             let mut pairs: Vec<Vec<String>> = Vec::new();
             for n in 0..12 {
                 let seed = format!("{SEED}-systems-{n}");
@@ -466,26 +492,19 @@ mod tests {
                     side(false, json!([])),
                     json!({ "hand": [VANILLA], "field": [{ "def": VANILLA, "lane": 1 }] }),
                 );
-                let cast: Vec<String> = events_of(&s, "cardPlayed")
-                    .iter()
-                    .skip(1)
-                    .filter_map(|event| event["defId"].as_str().map(str::to_string))
-                    .collect();
-                assert_eq!(cast.len() as i32, CHAOS_SCAPE_SYSTEMS, "{cast:?}");
-                assert_ne!(cast[0], cast[1]);
-                for def_id in &cast {
-                    assert!(SYSTEMS.contains(&def_id.as_str()), "{def_id}");
+                assert_eq!(events_of(&s, "cardPlayed").len(), 1, "none is cast");
+                let added = added_to(&s, P1);
+                assert_eq!(added.len() as i32, CHAOS_SCAPE_SYSTEMS, "{added:?}");
+                assert_ne!(added[0].def_id, added[1].def_id);
+                for card in &added {
+                    assert!(SYSTEMS.contains(&card.def_id.as_str()), "{}", card.def_id);
+                    assert!(card.radiant, "{}", card.def_id);
+                    assert_eq!(cost_of(&s, card), CHAOS_STINKYSCAPE_COST);
                 }
-                for event in events_of(&s, "cardPlayed").iter().skip(1) {
-                    assert_eq!(event["player"], json!("p1"));
-                    assert_eq!(event["costPaid"], json!(0));
-                }
-                let systems = events_of(&s, "cardResolved").into_iter().filter(|event| event["defId"] != json!(ID));
-                assert!(systems.into_iter().all(|event| event["radiant"] == json!(true)), "R5700058: Radiant");
-                pairs.push(cast);
+                pairs.push(added.into_iter().map(|card| card.def_id).collect());
             }
             for system in SYSTEMS {
-                assert!(pairs.iter().flatten().any(|id| id == system), "{system} never cast");
+                assert!(pairs.iter().flatten().any(|id| id == system), "{system} never added");
             }
         }
 
@@ -501,14 +520,18 @@ mod tests {
         }
 
         #[test]
-        fn r1882007_r5700059_entry_interceptors_tops_all_ten_zones_a_card_beneath_inert_until_it_leaves() {
+        fn r1882007_r5700059_r9131006_entry_interceptors_tops_eight_zones_a_card_beneath_inert_until_it_leaves() {
             let mut p1 = side(false, json!([HIT_JOB]));
             p1["field"] = json!([{ "def": MENACE, "lane": 2 }]);
             p1["backrow"] = json!([{ "def": SHEEPISH, "faceUp": false }, MANA_WELL]);
             let mut s = chaos("interceptors", p1, json!({ "hand": [VANILLA] }));
             for lane in 1..=UNIT_ZONES {
                 assert_eq!(s.unit(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
-                assert_eq!(s.backrow(P1, lane).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
+            }
+            // Eight in all: the five unit zones, then the three leftmost backrow ones.
+            for lane in 1..=BACKROW_ZONES {
+                let topped = (lane <= 3).then(|| INTERCEPTOR.to_string());
+                assert_eq!(s.backrow(P1, lane).map(|unit| unit.def_id), topped, "backrow {lane}");
             }
             assert_eq!(pile_defs(&s, P1, 2), vec![MENACE.to_string(), INTERCEPTOR.to_string()]);
             assert!(s.unit(P2, 1).is_none());
@@ -650,9 +673,10 @@ mod tests {
             );
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(CORVETTE.to_string()));
             let added = added_to(&s, P1);
-            // Three Pieces, then three Weapons; a Corvette and two Interceptors (R5700058).
+            // Three Pieces, then three Weapons; a Corvette and an Interceptor (R9131006).
             assert_eq!(added.len(), 3 + 3);
-            assert_eq!(s.unit(P1, 3).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
+            assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(INTERCEPTOR.to_string()));
+            assert!(s.unit(P1, 3).is_none());
             let order: Vec<&str> = CHAOS_SCAPE_EFFECTS.iter().map(|entry| entry.name).collect();
             for at in 0..SWEEP {
                 let names = rolled_names(SEED, at, true);

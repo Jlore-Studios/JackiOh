@@ -42,7 +42,7 @@ pub fn script_before_9131() -> CardScripts {
 mod tests {
     use super::*;
     use crate::scripts::vainglorious::c211_unbalanced_5_stack::tests::check_five_stack;
-    use crate::scripts::vainglorious::c212_boosting_session::tests::second_is_radiant;
+    use crate::scripts::vainglorious::c212_boosting_session::tests::{second_is_radiant, their_second_is_radiant};
     use crate::testing::*;
 
     #[test]
@@ -67,5 +67,16 @@ mod tests {
         assert!(second_is_radiant(ID, false, 3));
         assert!(!second_is_radiant(ID, false, 5));
         assert!(second_is_radiant(ID, true, 5));
+    }
+
+    #[test]
+    fn r9131004_its_memory_judges_the_opponents_plays_too() {
+        assert!(their_second_is_radiant(ID, false, 3));
+        assert!(!their_second_is_radiant(ID, false, 5));
+        assert!(their_second_is_radiant(ID, true, 5));
+        crate::under_kept(ID, script_before_9131(), || {
+            assert!(second_is_radiant(ID, false, 3));
+            assert!(!their_second_is_radiant(ID, false, 3), "its controller's alone before #9131");
+        });
     }
 }

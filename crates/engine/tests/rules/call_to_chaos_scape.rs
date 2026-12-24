@@ -1,16 +1,19 @@
 //! Stinkyscape #151's entry builders (`subsystems/call_to_chaos_scape.rs`; the table is the cards crate's
 //! data) summoning or adding the set's cards, on `fixtures::call_to_chaos_stinkyscape`: the Corvettes, the
 //! Drone Battleship's pile (R1842000), the Interceptor in every zone (R1882007), the Starship Pieces
-//! (R1878000), the Weapons, numbers tuned (R3135001, R5700058); each `_before_5700` builder as before #5700.
+//! (R1878000), the Weapons, numbers tuned (R3135001, R5700058, R9131006); each `_before_5700` or `_before_9131`
+//! builder as before that issue.
 
 use jackioh_engine::config::{
     BACKROW_ZONES, CHAOS_SCAPE_CORVETTE_INTERCEPTORS, CHAOS_SCAPE_CORVETTES, CHAOS_SCAPE_CREDITS,
-    CHAOS_SCAPE_FUSED_PIECES, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_LOT_PRICE, CHAOS_SCAPE_SYSTEMS,
-    CHAOS_SCAPE_WEAPONS, CHAOS_STINKYSCAPE_COST, UNIT_ZONES,
+    CHAOS_SCAPE_FUSED_PIECES, CHAOS_SCAPE_HAND_PIECES, CHAOS_SCAPE_LOT_PRICE,
+    CHAOS_SCAPE_STACKED_INTERCEPTORS, CHAOS_SCAPE_SYSTEMS, CHAOS_SCAPE_WEAPONS, CHAOS_STINKYSCAPE_COST,
+    UNIT_ZONES,
 };
 use jackioh_engine::subsystems::call_to_chaos_scape::{
-    scape_battleship, scape_corvettes, scape_corvettes_before_5700, scape_interceptors,
-    scape_interceptors_before_5700, scape_pieces, scape_weapons, scape_weapons_before_5700,
+    scape_battleship, scape_corvettes, scape_corvettes_before_5700, scape_corvettes_before_9131,
+    scape_interceptors, scape_interceptors_before_5700, scape_interceptors_before_9131, scape_pieces,
+    scape_weapons, scape_weapons_before_5700,
 };
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
@@ -67,7 +70,7 @@ fn r3135001_r5700058_the_tuned_numbers_and_the_modes_left_alone() {
             CHAOS_SCAPE_HAND_PIECES,
             CHAOS_SCAPE_FUSED_PIECES
         ),
-        (1, 2, 3, 2)
+        (1, 1, 3, 2)
     );
     assert_eq!(
         (
@@ -81,11 +84,14 @@ fn r3135001_r5700058_the_tuned_numbers_and_the_modes_left_alone() {
 }
 
 #[test]
-fn r5700058_the_corvettes_entry_summons_a_drone_corvette_and_two_interceptors_before_5700_two_corvettes() {
+fn r5700058_r9131006_the_corvettes_entry_summons_a_drone_corvette_and_an_interceptor_and_as_before() {
     let mut state = game("scape-corvettes");
     run(&mut state, scape_corvettes());
     let drones = piles(&state).concat();
-    assert_eq!(drones, vec![CORVETTE, INTERCEPTOR, INTERCEPTOR]);
+    assert_eq!(drones, vec![CORVETTE, INTERCEPTOR]);
+    let mut state = game("scape-corvettes");
+    run(&mut state, scape_corvettes_before_9131());
+    assert_eq!(piles(&state).concat(), vec![CORVETTE, INTERCEPTOR, INTERCEPTOR]);
     let mut state = game("scape-corvettes");
     run(&mut state, scape_corvettes_before_5700());
     assert_eq!(piles(&state).concat(), vec![CORVETTE.to_string(); 2]);
@@ -110,19 +116,27 @@ fn r1842000_the_battleship_entry_summons_its_three_layers_as_one_pile_the_shield
 }
 
 #[test]
-fn r5700059_the_interceptors_entry_tops_every_backrow_zone_too_before_5700_only_the_unit_zones() {
+fn r5700059_r9131006_the_interceptors_entry_tops_three_backrow_zones_before_9131_all_before_5700_none() {
     let mut state = game("scape-interceptors-backrow");
     put_at(&mut state, INTERCEPTOR, slot(P1, Row::Backrow, 2));
     run(&mut state, scape_interceptors());
-    assert_eq!(
-        backrow_tops(&state),
-        vec![Some(INTERCEPTOR.to_string()); BACKROW_ZONES as usize]
-    );
+    let topped = CHAOS_SCAPE_STACKED_INTERCEPTORS - UNIT_ZONES;
+    assert_eq!(topped, 3, "eight in all, the unit zones first");
+    let expected: Vec<Option<String>> = (1..=BACKROW_ZONES)
+        .map(|lane| (lane <= topped).then(|| INTERCEPTOR.to_string()))
+        .collect();
+    assert_eq!(backrow_tops(&state), expected);
     let beneath: Vec<&str> = beneath_at(&state, slot(P1, Row::Backrow, 2))
         .iter()
         .map(|card| card.def_id.as_str())
         .collect();
     assert_eq!(beneath, vec![INTERCEPTOR]);
+    let mut state = game("scape-interceptors-backrow");
+    run(&mut state, scape_interceptors_before_9131());
+    assert_eq!(
+        backrow_tops(&state),
+        vec![Some(INTERCEPTOR.to_string()); BACKROW_ZONES as usize]
+    );
     let mut state = game("scape-interceptors-backrow");
     run(&mut state, scape_interceptors_before_5700());
     assert_eq!(backrow_tops(&state), vec![None; BACKROW_ZONES as usize]);

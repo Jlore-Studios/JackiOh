@@ -102,6 +102,28 @@ mod tests {
         s.card(&card.id).frozen.is_some()
     }
 
+    /// R1841000: used on one turn it rests the next, and is back the turn after; before #9131 it never rested (R767000).
+    #[test]
+    fn r1841000_r767000_a_used_activate_rests_its_controllers_next_turn_and_the_kept_script_never() {
+        let freezes = |radiant: bool, rests: bool| {
+            let mut s = pauldron(radiant);
+            let target = json!({ "ability": "freeze", "targets": pick::instance(&s.unit_at(P2, 1)) });
+            for (turn, used) in [(0, true), (1, !rests), (2, true)] {
+                if used {
+                    s.activate(super::ID, target.clone());
+                } else {
+                    s.expect_refused(|s| s.activate(super::ID, target.clone()));
+                }
+                s.end_turn().end_turn();
+                assert_eq!(s.state().active, P1, "turn {turn}");
+            }
+        };
+        for radiant in [false, true] {
+            freezes(radiant, true);
+            crate::under_kept(super::ID, super::script_before_9131(), || freezes(radiant, false));
+        }
+    }
+
     /// R5865653: "a Unit" is either side's, its controller's own included, on both faces.
     #[test]
     fn r5865653_its_activate_freezes_its_controllers_own_unit() {

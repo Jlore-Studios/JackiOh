@@ -68,6 +68,34 @@ pub static rally: LazyLock<CardDef> = LazyLock::new(|| def(11750, "rally", "Spel
 pub static warded: LazyLock<CardDef> =
     LazyLock::new(|| def(11751, "warded", "Unit", json!([{ "kind": "Immune to Spells" }])));
 
+/// Spell: "Freeze every backrow card", either side's, as VG #115 Scout Mine does (R9131001).
+pub static rime: LazyLock<CardDef> = LazyLock::new(|| def(11752, "rime", "Spell", json!([])));
+/// `rime` through a Freeze that names no backrow, so it passes each by.
+pub static breeze: LazyLock<CardDef> = LazyLock::new(|| def(11753, "breeze", "Spell", json!([])));
+/// Field Spell: "Activate: draw a card".
+pub static lamp: LazyLock<CardDef> = LazyLock::new(|| def(11754, "lamp", "Field Spell", json!([])));
+
+/// Freezes each card on top of a backrow pile, `backrow` as `FreezeArgs` has it.
+fn freeze_backrows(backrow: Option<bool>) -> Script {
+    Script {
+        cry: Some(hook(move |ctx| {
+            [PlayerId::P1, PlayerId::P2]
+                .into_iter()
+                .flat_map(|player| slots_of(player, Row::Backrow))
+                .filter_map(|slot| card_at(ctx.state, slot))
+                .map(|card| {
+                    freeze(effects::FreezeArgs {
+                        target: json_as(json!({ "of": "instance", "instanceId": card.id })),
+                        forever: None,
+                        backrow,
+                    })
+                })
+                .collect()
+        })),
+        ..Script::default()
+    }
+}
+
 /// Picks one Unit, either side.
 fn a_unit() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))]
@@ -183,6 +211,25 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
                 ..Script::default()
             }),
         ),
+        (rime.id.clone(), both(freeze_backrows(Some(true)))),
+        (breeze.id.clone(), both(freeze_backrows(None))),
+        (
+            lamp.id.clone(),
+            both(Script {
+                activations: vec![ActivationDecl {
+                    id: "light".to_string(),
+                    label: "Draw a card".to_string(),
+                    uses: ActivationUses::Count(1),
+                    cost: None,
+                    targets: vec![],
+                    modes: vec![],
+                    can_activate: None,
+                    has: None,
+                    run: hook(|_ctx| vec![effects::draw(json_as(json!({ "count": 1 })))]),
+                }],
+                ..Script::default()
+            }),
+        ),
     ])
 });
 
@@ -200,6 +247,9 @@ pub static FREEZE_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         goad.clone(),
         rally.clone(),
         warded.clone(),
+        rime.clone(),
+        breeze.clone(),
+        lamp.clone(),
     ]
 });
 

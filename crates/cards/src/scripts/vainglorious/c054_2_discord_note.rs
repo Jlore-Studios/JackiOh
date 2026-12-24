@@ -46,9 +46,9 @@ pub fn script_before_9131() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_9131};
 
-    const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
+    const ARMORED: &str = "stand-in (4) 7/7 Armor 1";
 
     fn board(radiant: bool, theirs: Value) -> Scenario {
         scenario(json!({
@@ -58,16 +58,16 @@ mod tests {
     }
 
     #[test]
-    fn two_damage_to_each_enemy_through_armor_and_none_to_allies() {
+    fn two_damage_to_each_enemy_less_its_armor_and_none_to_allies() {
         let mut s = board(false, json!([ARMORED, VANILLA]));
         let (armored, plain, mine) = (s.unit_at(P2, 1), s.unit_at(P2, 2), s.unit_at(P1, 1));
-        s.state_mut().players[P2].hero.armor = 5;
+        s.state_mut().players[P2].hero.armor = 1;
         s.play(ID, json!({}));
-        assert_eq!(s.card(&armored).damage, 2);
+        assert_eq!(s.card(&armored).damage, 1);
         assert_eq!(s.card(&plain).damage, 2);
         assert_eq!(s.card(&mine).damage, 0);
-        assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH - 2);
-        assert_eq!(s.state().players[P2].hero.armor, 5);
+        assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH - 1);
+        assert_eq!(s.state().players[P2].hero.armor, 1);
         assert_eq!(s.state().players[P1].hero.health, HERO_HEALTH);
     }
 
@@ -76,7 +76,20 @@ mod tests {
         let mut s = board(true, json!([ARMORED]));
         let armored = s.unit_at(P2, 1);
         s.play(ID, json!({}));
-        assert_eq!(s.card(&armored).damage, 6);
+        assert_eq!(s.card(&armored).damage, 3, "Armor 1 off each of the three");
         assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH - 6);
+    }
+
+    /// R346, R767000: it had Pierce before #9131.
+    #[test]
+    fn r767000_the_kept_script_pierces_armor() {
+        crate::under_kept(ID, script_before_9131(), || {
+            let mut s = board(false, json!([ARMORED]));
+            let armored = s.unit_at(P2, 1);
+            s.state_mut().players[P2].hero.armor = 5;
+            s.play(ID, json!({}));
+            assert_eq!(s.card(&armored).damage, 2);
+            assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH - 2);
+        });
     }
 }

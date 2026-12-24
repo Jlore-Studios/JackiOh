@@ -146,7 +146,7 @@ pub fn script_before_9131() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::{DISCARD_NARCOR, ID, NARCOR, RED_NARCOR};
+    use super::{DISCARD_NARCOR, ID, NARCOR, RED_CHANCE, RED_NARCOR, script_before_9131};
 
     const REKNITE: &str = "stinkyscape-t-reknite";
 
@@ -183,9 +183,72 @@ mod tests {
             .count = 1;
     }
 
+    /// `project` with its Red Narcor chance set to `percent`.
+    fn project_at(radiant: bool, percent: i32) -> Scenario {
+        let mut s = project(radiant, json!([]));
+        set_param(s.card_mut(ID), RED_CHANCE, percent);
+        s
+    }
+
+    fn crumble(s: &mut Scenario) {
+        at_one(s);
+        s.card_mut(ID).brittle.as_mut().expect("in force").since = 0;
+        s.start_turn();
+        s.expect_in_zone(ID, "graveyard");
+    }
+
+    /// Of 200 seeds' ends of turn, how many gave a Red Narcor.
+    fn reds(radiant: bool) -> usize {
+        (0..200)
+            .filter(|seed| {
+                let mut s = scenario(json!({
+                    "seed": format!("narcor-odds-{seed}"),
+                    "p1": { "hand": [FILLER], "library": filler(6), "backrow": [card_spec(ID, radiant)] },
+                    "p2": { "hand": [FILLER], "library": filler(6) },
+                }));
+                s.end_turn();
+                let gained = in_hand(&s);
+                assert!(gained == [NARCOR] || gained == [RED_NARCOR], "{gained:?}");
+                gained == [RED_NARCOR]
+            })
+            .count()
+    }
+
+    #[test]
+    fn r9131019_one_narcor_in_five_is_red_and_lucky_2_rolls_twice_more_for_it() {
+        let base = reds(false);
+        assert!((22..=60).contains(&base), "about 40 of 200: {base}");
+        // Three rolls, Red kept: 1 - 0.8^3 is 48.8%.
+        let radiant = reds(true);
+        assert!((72..=124).contains(&radiant), "about 98 of 200: {radiant}");
+    }
+
+    #[test]
+    fn r9131019_the_two_a_turn_after_brittle_destroys_it_keep_its_chance() {
+        for (percent, kind) in [(100, RED_NARCOR), (0, NARCOR)] {
+            for radiant in [false, true] {
+                let mut s = project_at(radiant, percent);
+                crumble(&mut s);
+                s.end_turn();
+                assert_eq!(in_hand(&s), vec![kind; 2], "radiant {radiant}, {percent}%");
+                s.end_turn().end_turn();
+                assert_eq!(in_hand(&s), vec![kind; 4], "two more a turn");
+            }
+        }
+    }
+
+    #[test]
+    fn r9131019_it_has_no_activate() {
+        for radiant in [false, true] {
+            let mut s = project(radiant, json!([NARCOR, RED_NARCOR]));
+            assert!(s.activations_of(ID).is_empty());
+            s.expect_refused(activate);
+        }
+    }
+
     #[test]
     fn end_of_turn_gains_a_narcor_into_the_hand() {
-        let mut s = project(false, json!([]));
+        let mut s = project_at(false, 0);
         let hand = s.hand(P1).len();
         s.end_turn();
         assert_eq!(in_hand(&s), vec![NARCOR], "its controller's end of turn");
@@ -195,7 +258,12 @@ mod tests {
         assert!(crate::resources_in_hand(&s, P2).is_empty());
     }
 
+    /// R767000: the Activate of before #9131.
     #[test]
+    fn r767000_the_kept_scripts_activate_discards_the_oldest_narcor() {
+        crate::under_kept(ID, script_before_9131(), the_activate_needs_a_narcor_and_discards_the_oldest);
+    }
+
     fn the_activate_needs_a_narcor_and_discards_the_oldest() {
         let mut s = project(false, json!([REKNITE]));
         assert_eq!(s.activations_of(ID).len(), 0, "no Narcor in the hand");
@@ -214,8 +282,13 @@ mod tests {
         s.expect_refused(activate);
     }
 
+    /// R767000: before #9131, every one a Narcor.
     #[test]
-    fn r1861001_r1861002_lowered_to_0_it_crumbles_then_two_narcors_each_of_its_ends() {
+    fn r1861001_r1861002_r767000_the_kept_script_lowered_to_0_crumbles_and_pays_two_narcors() {
+        crate::under_kept(ID, script_before_9131(), lowered_to_0_it_crumbles_then_two_narcors_each_of_its_ends);
+    }
+
+    fn lowered_to_0_it_crumbles_then_two_narcors_each_of_its_ends() {
         let mut s = project(false, json!([NARCOR]));
         at_one(&mut s);
         activate(&mut s);
@@ -226,15 +299,7 @@ mod tests {
         );
         s.expect_in_zone(ID, "graveyard");
         assert!(in_hand(&s).is_empty());
-        let label = "Death: If Brittle destroyed this, for the rest of the game, gain two Narcors at the end of each of your turns.";
-        for (viewer, side) in [(P1, "you"), (P2, "opponent")] {
-            let view = js(&s.view(viewer));
-            let labels: Vec<&str> = view[side]["modifiers"]
-                .as_array()
-                .map(|mods| mods.iter().filter_map(|entry| entry["label"].as_str()).collect())
-                .unwrap_or_default();
-            assert!(labels.contains(&label), "a badge in {viewer}'s view: {labels:?}");
-        }
+        badge_seen_by_both(&s);
 
         s.end_turn();
         assert_eq!(
@@ -252,13 +317,24 @@ mod tests {
         );
     }
 
+    /// R169: the rest-of-game gain's badge is the Death line of the catalog the game runs under.
+    fn badge_seen_by_both(s: &Scenario) {
+        let label = "Death: If Brittle destroyed this, for the rest of the game, gain two at the end of each of your turns, with the same chance.";
+        for (viewer, side) in [(P1, "you"), (P2, "opponent")] {
+            let view = js(&s.view(viewer));
+            let labels: Vec<&str> = view[side]["modifiers"]
+                .as_array()
+                .map(|mods| mods.iter().filter_map(|entry| entry["label"].as_str()).collect())
+                .unwrap_or_default();
+            assert!(labels.contains(&label), "a badge in {viewer}'s view: {labels:?}");
+        }
+    }
+
     #[test]
-    fn r1861001_ticked_to_0_it_crumbles_and_pays_too() {
-        let mut s = project(false, json!([]));
-        at_one(&mut s);
-        s.card_mut(ID).brittle.as_mut().expect("in force").since = 0;
-        s.start_turn();
-        s.expect_in_zone(ID, "graveyard");
+    fn r1861001_r1861002_ticked_to_0_it_crumbles_and_pays_two_a_turn() {
+        let mut s = project_at(false, 0);
+        crumble(&mut s);
+        badge_seen_by_both(&s);
         s.end_turn();
         assert_eq!(in_hand(&s), vec![NARCOR, NARCOR]);
     }
@@ -277,7 +353,12 @@ mod tests {
         assert!(in_hand(&s).is_empty());
     }
 
+    /// R767000: before #9131, every one a Red Narcor.
     #[test]
+    fn r767000_the_kept_radiant_script_gives_red_narcors_and_takes_one() {
+        crate::under_kept(ID, script_before_9131(), radiant_red_narcors_and_the_activate_takes_a_red_narcor);
+    }
+
     fn radiant_red_narcors_and_the_activate_takes_a_red_narcor() {
         let mut s = project(true, json!([]));
         s.end_turn();

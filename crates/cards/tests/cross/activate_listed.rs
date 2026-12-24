@@ -104,7 +104,6 @@ const ACTIVATE_CARDS: [&str; 193] = [
     "stinkyscape-018-1",
     "stinkyscape-018-2",
     "stinkyscape-018-3",
-    "stinkyscape-039",
     "stinkyscape-050",
     "stinkyscape-051",
     "stinkyscape-052",
@@ -124,7 +123,6 @@ const ACTIVATE_CARDS: [&str; 193] = [
     "stinkyscape-066",
     "stinkyscape-112",
     "stinkyscape-116",
-    "stinkyscape-125",
     "stinkyscape-140",
     "stinkyscape-141",
     "stinkyscape-142",
@@ -2101,24 +2099,6 @@ mod stinkyscape {
         assert!(s.card(MENACE).frozen.is_some(), "the Menace is Frozen");
     });
 
-    both_faces!(s_n125_jlockeeds_spacerace_propaganda, |radiant: bool| {
-        let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-125", radiant)], "hand": [STOCKPILE], "library": [X, X] },
-            "p2": { "hand": [FILLER], "library": [X, X] },
-        }));
-        activate_listed(&mut s, "stinkyscape-125", any);
-        let added: Vec<CardInstance> =
-            s.hand(P1).into_iter().filter(|card| card.def_id != STOCKPILE).collect();
-        assert_eq!(added.len(), 1);
-        let piece = &jackioh_cards::CATALOG[&added[0].def_id];
-        assert!(
-            piece.base.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::StarshipPiece),
-            "{} is a Starship Piece",
-            piece.id
-        );
-        assert_eq!(added[0].radiant, radiant);
-    });
-
     both_faces!(s_t_propagation_layer, |radiant: bool| {
         let mut s = scenario(json!({
             "p1": { "field": [on("stinkyscape-t-propagation-layer", radiant)], "hand": [STOCKPILE], "library": [X, X] },
@@ -2341,21 +2321,8 @@ mod stinkyscape {
         }));
         activate_listed(&mut s, "stinkyscape-116", any);
         let credits = |player: PlayerId| s.state().players[player].market_credits.unwrap_or(0);
-        assert!(credits(P1) > 0, "its controller gains Credits");
-        assert_eq!(credits(P2), if radiant { credits(P1) - 5 } else { credits(P1) });
-    });
-
-    both_faces!(s_n39_the_narcor_project, |radiant: bool| {
-        let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-039", radiant)], "hand": [STOCKPILE], "library": [X, X, X, X] },
-            "p2": { "hand": [FILLER], "library": [X, X, X, X] },
-        }));
-        assert!(listed(&s, &s.card("stinkyscape-039").id).is_empty());
-        s.end_turn().end_turn();
-        let held = tray_len(&s);
-        assert!(held >= 1, "its end of turn gained a Narcor");
-        activate_listed(&mut s, "stinkyscape-039", any);
-        assert_eq!(tray_len(&s), held - 1, "a Narcor discarded");
+        // R9131015: the opponent's, then its controller's.
+        assert_eq!((credits(P2), credits(P1)), (10, if radiant { 30 } else { 15 }));
     });
 
     mod plus {

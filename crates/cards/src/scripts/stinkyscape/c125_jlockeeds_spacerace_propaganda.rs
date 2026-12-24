@@ -1,4 +1,4 @@
-//! Stinkyscape #125 Jlockeed's Spacerace Propaganda (SPEC §8.10 row 125; §2.4, §6.2, ST8, R384, R482, R1857001,
+//! Stinkyscape #125 Jlockeed's Spacerace Propaganda (SPEC §8.10 row 125; §2.4, §6.2, ST8, R384, R386, R482, R1857001,
 //! R1878000, R9131008, R767000).
 //! Start of turn (R9131008): one random Starship Piece of its controller's hand that can cost less does, by
 //! `discount`; with no Piece in hand, a card of S #124's pool (`query::starship_pieces()`) is added, a full
@@ -95,22 +95,38 @@ pub fn script_before_9131() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::testing::*;
 
     const PROPAGANDA: &str = "stinkyscape-125";
     const ABILITY: &str = "propaganda";
+    const DEAR: &str = "stinkyscapeplus-152"; // Venomous Rounds: a Starship Piece at (2)
+    const CHEAP: &str = "stinkyscapeplus-149"; // Flaming Rounds: a Starship Piece at (1)
+    const FULL_HAND: usize = 10;
 
-    fn standing(radiant: bool, fillers: usize) -> Scenario {
+    fn holding(seed: &str, radiant: bool, hand: Vec<&str>) -> Scenario {
         scenario(json!({
-            "seed": "propaganda",
+            "seed": seed,
             "p1": {
-                "hand": (0..fillers).map(|_| json!(FILLER)).collect::<Vec<_>>(),
+                "hand": hand,
                 "backrow": [{ "def": PROPAGANDA, "lane": 1, "radiant": radiant }],
                 "library": filler(6),
                 "mana": 10,
             },
             "p2": { "hand": [FILLER], "library": filler(6) },
         }))
+    }
+
+    fn standing(radiant: bool, fillers: usize) -> Scenario {
+        holding("propaganda", radiant, vec![FILLER; fillers])
+    }
+
+    /// Through the opponent's turn to the start of its controller's.
+    fn next_start(s: &mut Scenario) {
+        s.end_turn();
+        assert!(added(s).is_empty(), "nothing at the opponent's start of turn");
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
     }
 
     fn added(s: &Scenario) -> Vec<(String, bool)> {
@@ -130,30 +146,76 @@ mod tests {
         has_keyword(&crate::card_def(def_id).base.keywords, KeywordKind::StarshipPiece)
     }
 
+    fn cost_in_hand(s: &Scenario, def_id: &str) -> i32 {
+        let card = s.hand(P1).into_iter().find(|card| card.def_id == def_id).expect("the Piece in hand");
+        effective_cost(s.state(), &card, CostOptions::default())
+    }
+
     #[test]
-    fn r384_its_activate_adds_one_random_starship_piece_once_a_turn() {
-        let mut s = standing(false, 1);
-        s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
-        let first = added(&s);
-        assert_eq!(first.len(), 1, "{first:?}");
-        assert!(prints_piece(&first[0].0), "{first:?}");
-        assert!(!first[0].1);
-        s.expect_refused(|s| s.activate(PROPAGANDA, json!({ "ability": ABILITY })));
-        s.end_turn().end_turn();
-        s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
-        assert_eq!(added(&s).len(), 1);
+    fn r9131008_with_no_piece_in_hand_its_start_of_turn_adds_one() {
+        for radiant in [false, true] {
+            let mut s = standing(radiant, 1);
+            next_start(&mut s);
+            let first = added(&s);
+            assert_eq!(first.len(), 1, "{first:?}");
+            assert!(prints_piece(&first[0].0), "{first:?}");
+            assert_eq!(first[0].1, radiant, "Radiant on the Radiant face");
+            assert!(s.activations_of(PROPAGANDA).is_empty(), "it has no Activate");
+        }
+    }
+
+    #[test]
+    fn r9131008_with_a_piece_in_hand_it_costs_less_each_start_and_none_is_added() {
+        for (radiant, costs) in [(false, [1, 0]), (true, [0, 0])] {
+            let mut s = holding("propaganda", radiant, vec![DEAR, FILLER]);
+            assert_eq!(cost_in_hand(&s, DEAR), 2);
+            for cost in costs {
+                next_start(&mut s);
+                assert_eq!(cost_in_hand(&s, DEAR), cost, "radiant {radiant}");
+                assert!(added(&s).is_empty(), "radiant {radiant}");
+            }
+            next_start(&mut s);
+            assert!(added(&s).is_empty(), "a Piece at (0) is still a Piece in hand");
+            assert_eq!(cost_in_hand(&s, DEAR), 0);
+        }
+    }
+
+    #[test]
+    fn r9131008_the_piece_that_costs_less_is_picked_at_random_and_never_one_at_0() {
+        let mut dear = 0;
+        let mut cheap = 0;
+        for seed in 0..20 {
+            let mut s = holding(&format!("propaganda-pick-{seed}"), false, vec![DEAR, CHEAP, FILLER]);
+            next_start(&mut s);
+            let costs = (cost_in_hand(&s, DEAR), cost_in_hand(&s, CHEAP));
+            match costs {
+                (1, 1) => dear += 1,
+                (2, 0) => {
+                    cheap += 1;
+                    next_start(&mut s);
+                    assert_eq!((cost_in_hand(&s, DEAR), cost_in_hand(&s, CHEAP)), (1, 0), "the one that can fall");
+                }
+                other => panic!("one Piece, by one: {other:?}"),
+            }
+        }
+        assert!(dear > 0 && cheap > 0, "{dear} and {cheap}");
+    }
+
+    #[test]
+    fn r386_the_discount_reads_through_param() {
+        let mut s = holding("propaganda", false, vec![DEAR, FILLER]);
+        let id = s.card(PROPAGANDA).id.clone();
+        set_param(s.card_mut(&id), "discount", 2);
+        next_start(&mut s);
+        assert_eq!(cost_in_hand(&s, DEAR), 0);
     }
 
     #[test]
     fn r1878000_the_piece_is_drawn_from_the_starship_piece_pool() {
         let mut seen: IndexSet<String> = IndexSet::new();
         for i in 0..10 {
-            let mut s = scenario(json!({
-                "seed": format!("propaganda-{i}"),
-                "p1": { "hand": [FILLER], "backrow": [{ "def": PROPAGANDA, "lane": 1 }], "library": filler(4) },
-                "p2": idle(),
-            }));
-            s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
+            let mut s = holding(&format!("propaganda-{i}"), false, vec![FILLER]);
+            next_start(&mut s);
             for (def_id, _) in added(&s) {
                 assert!(prints_piece(&def_id), "{def_id}");
                 assert_ne!(def_id, DORMANT_STARSHIP_DEF_ID);
@@ -163,25 +225,41 @@ mod tests {
         assert!(seen.len() > 1, "{seen:?}");
     }
 
-    #[test]
-    fn s2_4_a_full_hand_burns_the_piece() {
-        let mut s = standing(false, 10);
-        s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
-        assert!(added(&s).is_empty());
-        let burned: Vec<&GameEvent> = s
-            .last_events()
+    fn pieces_burned(s: &Scenario) -> usize {
+        s.last_events()
             .iter()
             .filter(|event| matches!(event, GameEvent::Burned { def_id, .. } if prints_piece(def_id)))
-            .collect();
-        assert_eq!(burned.len(), 1, "{burned:?}");
+            .count()
     }
 
     #[test]
-    fn radiant_adds_a_radiant_piece() {
-        let mut s = standing(true, 1);
-        s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
-        let added = added(&s);
-        assert_eq!(added.len(), 1, "{added:?}");
-        assert!(added[0].1, "Radiant");
+    fn s2_4_a_full_hand_burns_the_piece() {
+        let mut s = standing(false, FULL_HAND);
+        next_start(&mut s);
+        assert!(added(&s).is_empty());
+        assert_eq!(pieces_burned(&s), 1);
+    }
+
+    /// R767000: before #9131 an Activate, once a turn, added the Piece.
+    #[test]
+    fn r384_r767000_the_kept_script_adds_a_piece_with_its_activate_once_a_turn() {
+        crate::under_kept(PROPAGANDA, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = standing(radiant, 1);
+                s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
+                let first = added(&s);
+                assert_eq!(first.len(), 1, "{first:?}");
+                assert!(prints_piece(&first[0].0), "{first:?}");
+                assert_eq!(first[0].1, radiant);
+                s.expect_refused(|s| s.activate(PROPAGANDA, json!({ "ability": ABILITY })));
+                next_start(&mut s);
+                assert!(added(&s).is_empty(), "none at the start of the turn");
+                s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
+                assert_eq!(added(&s).len(), 1);
+            }
+            let mut s = standing(false, FULL_HAND);
+            s.activate(PROPAGANDA, json!({ "ability": ABILITY }));
+            assert_eq!(pieces_burned(&s), 1);
+        });
     }
 }

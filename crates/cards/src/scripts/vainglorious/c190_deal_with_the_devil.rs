@@ -340,8 +340,13 @@ mod tests {
         s.expect_refused(|s| s.play(ID, json!({})));
     }
 
+    /// R767000: the discard cast of before #9131.
     #[test]
-    fn r8389003_r7784010_its_discard_cast_rolls_a_deal_and_names_it() {
+    fn r8389003_r7784010_r767000_the_kept_scripts_discard_cast_rolls_a_deal_and_names_it() {
+        crate::under_kept(ID, script_before_9131(), discard_cast_rolls);
+    }
+
+    fn discard_cast_rolls() {
         for i in 0..6 {
             let mut s = scenario(json!({
                 "seed": format!("devil-discard-roll-{i}"),
@@ -369,8 +374,23 @@ mod tests {
     }
 
     #[test]
-    fn r5865010_it_has_cast_on_discard_and_discards_itself_at_its_end_of_turn() {
-        assert_eq!(script().base.flags().cast_on_discard, Some(true));
+    fn r9131012_it_is_neither_cast_on_discard_nor_discarded_at_its_end_of_turn() {
+        for face in [script().base, script().radiant] {
+            assert_eq!(face.flags().cast_on_discard, None);
+            assert!(face.hand_triggers.is_empty());
+        }
+        let s = discarded_at_end_of_turn("devil-stays");
+        assert!(s.hand(P1).iter().any(|card| card.def_id == ID), "still in hand");
+        assert!(deals_taken(s.events()).is_empty());
+    }
+
+    #[test]
+    fn r5865010_r767000_the_kept_script_discards_itself_at_its_end_of_turn_and_is_cast() {
+        crate::under_kept(ID, script_before_9131(), discards_itself);
+    }
+
+    fn discards_itself() {
+        assert_eq!(script_before_9131().base.flags().cast_on_discard, Some(true));
         let seed = seed_where("devil-discard", |seed| {
             deals_taken(discarded_at_end_of_turn(seed).events()) == vec![(DEAL_NAMES[METAL_FLESH as usize].to_string(), true)]
         });
@@ -393,14 +413,14 @@ mod tests {
     fn r7784010_metal_flesh_sets_its_heros_health_to_1_with_armor() {
         let s = devil(false, METAL_FLESH);
         assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
-        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 15);
+        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 20);
     }
 
     #[test]
-    fn r7784010_radiant_metal_flesh_sets_its_heros_health_to_1_with_armor_30() {
+    fn r7784010_radiant_metal_flesh_sets_its_heros_health_to_1_with_armor_40() {
         let s = devil(true, METAL_FLESH);
         assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
-        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 30);
+        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 40);
     }
 
     #[test]
@@ -417,6 +437,43 @@ mod tests {
             s.hand(P1).iter().all(|card| !card.radiant),
             "the base face: its Units alone"
         );
+    }
+
+    fn brittle_of(card: &CardInstance) -> Option<i32> {
+        jackioh_engine::brittle_count::active_brittle_count(card)
+    }
+
+    #[test]
+    fn r9131012_midas_gives_its_units_brittle_2_those_played_later_too_and_no_other_card() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "devil-midas-brittle",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, VANILLA, SPELL],
+                    "field": [WALL],
+                    "library": filler(4),
+                    "mana": 10,
+                },
+                "p2": { "field": [WALL], "library": filler(4) },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+            s.play(VANILLA, json!({ "zone": 2 }));
+            for lane in [1, 2] {
+                assert_eq!(brittle_of(&s.unit_at(P1, lane)), Some(2), "radiant {radiant}, lane {lane}");
+            }
+            assert_eq!(brittle_of(&s.unit_at(P2, 1)), None, "not an enemy's");
+            assert!(s.hand(P1).iter().all(|card| card.brittle.is_none()), "radiant {radiant}: no Spell");
+        }
+    }
+
+    #[test]
+    fn r767000_the_kept_scripts_midas_gives_no_brittle() {
+        crate::under_kept(ID, script_before_9131(), || {
+            let s = devil(false, MIDAS);
+            assert!(s.unit_at(P1, 1).radiant);
+            assert_eq!(brittle_of(&s.unit_at(P1, 1)), None);
+        });
     }
 
     #[test]

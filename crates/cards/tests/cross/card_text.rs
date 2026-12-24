@@ -2396,7 +2396,9 @@ mod r8716000_one_wording_for_each_clause {
         ("unit of yours", "\"friendly Unit\""),
         ("units of yours", "\"your Units\""),
         ("one of your units", "\"a friendly Unit\""),
-        ("damage dealt also", "\"Damage also Burns that much.\""),
+        ("damage dealt also", "\"Damage Burns.\""),
+        ("damage also burns", "\"Damage Burns.\""),
+        ("damage also applies", "\"Damage applies Toxic.\""),
         ("split randomly", "\"randomly split among\""),
         (", two times", "\", twice\""),
     ];
@@ -2582,35 +2584,28 @@ mod r8716000_one_wording_for_each_clause {
         }
     }
 
-    /// The four rider lines a face may print, each with whether `script` runs that rider: a rider as large as
-    /// the damage (R4783001, R5239007), or a fixed one.
-    fn riders(script: &Script) -> [(&'static str, bool); 4] {
+    /// The two rider lines a face may print, each with whether `script` runs that rider, as large as the
+    /// damage (R4783001, R5239007, R9131007).
+    fn riders(script: &Script) -> [(&'static str, bool); 2] {
         let flags = script.flags();
         [
-            ("Damage also Burns that much.", flags.damage_also_burns == Some(true)),
-            ("Damage also applies that much Toxic.", flags.damage_also_toxic == Some(true)),
-            ("Damage also Burns N.", flags.burns_on_damage.is_some()),
-            ("Damage also applies Toxic N.", flags.toxic_on_damage.is_some()),
+            ("Damage Burns.", flags.damage_also_burns == Some(true)),
+            ("Damage applies Toxic.", flags.damage_also_toxic == Some(true)),
         ]
     }
 
-    fn prints_rider(text: &str, rider: &str) -> bool {
-        let Some(head) = rider.strip_suffix("N.") else {
-            return text.contains(rider);
-        };
-        every_start(text, head)
-            .into_iter()
-            .any(|at| text.as_bytes().get(at + head.len()).is_some_and(u8::is_ascii_digit))
-    }
-
     #[test]
-    fn r8716000_a_damage_sized_rider_never_reads_as_a_fixed_one() {
+    fn r8716000_r9131007_a_rider_prints_the_one_line_of_the_rider_its_script_runs() {
         let mut wrong = Vec::new();
-        let mut seen = [0; 4];
+        let mut seen = [0; 2];
         for (face, script) in script_faces() {
+            let flags = script.flags();
+            if flags.burns_on_damage.is_some() || flags.toxic_on_damage.is_some() {
+                wrong.push(format!("{} {}: no wording stands for a fixed rider", face.card.id, face.face));
+            }
             for (n, (rider, runs)) in riders(&script).into_iter().enumerate() {
                 seen[n] += usize::from(runs);
-                if prints_rider(&face.text, rider) != runs {
+                if face.text.contains(rider) != runs {
                     let id = &face.card.id;
                     wrong.push(format!(
                         "{id} {}: its script runs \"{rider}\" ({runs}): {}",
@@ -2621,8 +2616,6 @@ mod r8716000_one_wording_for_each_clause {
         }
         assert_eq!(wrong, Vec::<String>::new());
         assert!(seen.iter().all(|n| *n > 0), "PREMISE: a card runs each rider: {seen:?}");
-        assert!(prints_rider("Damage also Burns 2.", "Damage also Burns N."));
-        assert!(!prints_rider("Damage also Burns that much.", "Damage also Burns N."));
     }
 }
 
