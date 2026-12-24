@@ -40597,14 +40597,10 @@
     "what": "suggestions (client) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-24T15:29:31Z",
+    "at": "2026-12-24T15:41:17Z",
     "notes": [
-      "delivered build #9070 on claude-8 (run 51585786954): built",
-      "started review #9141 on claude-8 (run 51615620297)",
-      "started build #9113 on claude-1 (run 51615816194)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9116 behind #9011, #9012, #9065, #9067 (being built now) and #9141 (`crates/cards/src/history.rs`, `crates/cards/catalog.json`, `spec/08-catalog/8.11-training-grounds.md` and 1 more), until 10:20 at most; #9117 behind #9011, #9012, #9067 (being built now) and #9141 (`crates/cards/src/history.rs`, `spec/06-keywords/6.3-actions-and-verbs.md`), until 09:44 at most; #9119 behind #9011, #9012, #9067 (being built now) and #9141 (`crates/cards/src/history.rs`), until 10:20 at most; #9124 behind #9120 and #9129 (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md` and 1 more), until 10:52 at most; #9125 behind #9011, #9120 and #9129 (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md` and 4 more), until 11:33 at most; #9127 behind #9065, #9120 and #9129 (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md` and 3 more), until 11:33 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 20 waiting run(s); 20 wait for room (104 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered build #9113 on claude-1 (run 51615816194): interrupted",
+      "runner gate: started 0 of 23 waiting run(s); 23 wait for room (111 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -41308,7 +41304,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T15:29:31Z",
+  "loop_tick": "2026-12-24T15:41:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
