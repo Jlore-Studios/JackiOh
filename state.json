@@ -41699,6 +41699,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9181": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68164,13 +68167,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:26Z",
-        "number": 4688,
-        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:52Z",
         "number": 4687,
         "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
@@ -69560,6 +69556,13 @@
         "at": "2026-12-24T21:05:26Z",
         "number": 9180,
         "title": "Patch: Lucky works on Deadman's Hand, Book of Knowledge, Stratos Swarm and Circadian Halfcycler",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T21:17:02Z",
+        "number": 9181,
+        "title": "Patch: a fuzz seed that still fails is no longer reported as cleared when more than twelve seeds fail the same way",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
