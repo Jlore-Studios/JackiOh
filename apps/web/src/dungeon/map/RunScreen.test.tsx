@@ -1135,6 +1135,39 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     expect(screen.queryByTestId(dungeonMapTestid.shopLevel(0))).not.toBeInTheDocument();
   });
 
+  it("R9179000 a relic at the keep limit shows Highest level and no Level up button", () => {
+    const content: RunContent = {
+      ...CONTENT,
+      passives: [
+        ...CONTENT.passives,
+        {
+          id: "temp-greedy",
+          name: "Temp Greedy",
+          kind: "economic",
+          text: "Keep 1 more card from each pack for each level, up to 5.",
+          tier: "gold",
+          effect: { type: "keepMore", n: 1 },
+          starter: true,
+          unobtainable: false,
+          god: null,
+        },
+      ],
+    };
+    const shopAt = (level: number): void => {
+      const run = shopRun({ coins: 900, tickets: 90, artifacts: [{ id: "temp-greedy", level }] });
+      const { dungeon } = fakeDungeon(run);
+      render(<RunScreen dungeon={{ ...dungeon, content }} />);
+    };
+
+    shopAt(1);
+    expect(screen.getByTestId(dungeonMapTestid.shopLevel(0))).toBeEnabled();
+    cleanup();
+
+    shopAt(2);
+    expect(screen.getByTestId(dungeonMapTestid.shopLevelMax(0))).toHaveTextContent("Highest level");
+    expect(screen.queryByTestId(dungeonMapTestid.shopLevel(0))).not.toBeInTheDocument();
+  });
+
   it("R711000 the campfire's counts print in the reader's digits", () => {
     const restore = writeArabicDigits();
     try {

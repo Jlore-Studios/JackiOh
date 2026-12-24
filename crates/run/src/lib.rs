@@ -1467,7 +1467,8 @@ pub struct RunShopPrices {
     pub radiant_tickets: i32,
     pub buff_tickets: i32,
     /// Tickets for each held relic's next level in `state.artifacts`' order (`RUN_LEVEL_TICKETS` times its
-    /// level); `None` at `RUN_ARTIFACT_LEVEL_MAX`.
+    /// level); `None` at `RUN_ARTIFACT_LEVEL_MAX`, and where the next level would change nothing
+    /// (R9179000).
     pub level_tickets: Vec<Option<i32>>,
     /// Coins per shop item after the discount, in stock order; empty outside a shop.
     pub stock_coins: Vec<i32>,
@@ -1481,7 +1482,11 @@ pub fn run_shop_prices(state: &RunState, content: &RunContent) -> RunShopPrices 
         level_tickets: state
             .artifacts
             .iter()
-            .map(|a| (a.level < RUN_ARTIFACT_LEVEL_MAX).then_some(RUN_LEVEL_TICKETS * a.level))
+            .enumerate()
+            .map(|(index, a)| {
+                (a.level < RUN_ARTIFACT_LEVEL_MAX && !level_changes_nothing(state, content, index))
+                    .then_some(RUN_LEVEL_TICKETS * a.level)
+            })
             .collect(),
         stock_coins: match &state.phase {
             RunPhase::Shop { stock } => stock
@@ -1505,8 +1510,20 @@ pub(crate) fn no_buff_changes(content: &RunContent, card: &RunCard) -> bool {
     })
 }
 
-/// The run after one action a player takes now. R9069000: only here is a Buff that would change nothing
-/// refused, so a log from before that refusal still folds (`run_fold`).
+/// R9179000: whether the next level of the held relic at `index` would change nothing: it only keeps more
+/// cards and what is held already reaches `RUN_KEEP_MAX`. A limit that can pass, a small pack or a nearly full
+/// deck, does not count. No relic is held past the end.
+pub(crate) fn level_changes_nothing(state: &RunState, content: &RunContent, index: usize) -> bool {
+    state
+        .artifacts
+        .get(index)
+        .and_then(|a| passive_def(content, &a.id))
+        .is_some_and(|p| matches!(p.effect, Some(RunEffect::KeepMore { .. })) && p.fight_effect.is_none())
+        && keep_limit(state, content) >= RUN_KEEP_MAX
+}
+
+/// The run after one action a player takes now. Only here is a purchase that would change nothing refused, a
+/// Buff (R9069000) or a relic's level (R9179000), so a log from before those refusals still folds (`run_fold`).
 pub fn run_reduce(state: &RunState, content: &RunContent, action: &RunAction) -> Result<RunState, String> {
     if let (RunPhase::Shop { .. } | RunPhase::Campfire, RunAction::Buff { index }) = (&state.phase, action)
         && state
@@ -1516,10 +1533,15 @@ pub fn run_reduce(state: &RunState, content: &RunContent, action: &RunAction) ->
     {
         return Err("a Buff cannot change this card".into());
     }
+    if let (RunPhase::Shop { .. }, RunAction::LevelArtifact { index }) = (&state.phase, action)
+        && level_changes_nothing(state, content, *index)
+    {
+        return Err("that relic is at its highest level".into());
+    }
     step(state, content, action)
 }
 
-/// `run_reduce` without R9069000's refusal.
+/// `run_reduce` without the refusals of R9069000 and R9179000.
 fn step(state: &RunState, content: &RunContent, action: &RunAction) -> Result<RunState, String> {
     let mut next = state.clone();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -1528,8 +1550,8 @@ fn step(state: &RunState, content: &RunContent, action: &RunAction) -> Result<Ru
     Ok(next)
 }
 
-/// The file's run replayed from its start. R9069000: a recorded Buff of an Immutable card folds as it was
-/// played, its price spent; every other refusal is `run_reduce`'s.
+/// The file's run replayed from its start. A recorded Buff of an Immutable card (R9069000) or a level that
+/// changed nothing (R9179000) folds as it was played, its price spent; every other refusal is `run_reduce`'s.
 pub fn run_fold(file: &RunFile, content: &RunContent) -> Result<RunState, String> {
     let mut state = run_create(&file.setup, &file.unlocks, content)?;
     for (at, action) in file.log.iter().enumerate() {
@@ -1682,15 +1704,17 @@ fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &m
     rng.shuffle(&candidates).into_iter().take(size).collect()
 }
 
-fn keep_count(state: &RunState, content: &RunContent, shown: usize) -> usize {
+/// The most cards a pack keeps with everything held (§15.4), before the pack's size and the deck's room.
+fn keep_limit(state: &RunState, content: &RunContent) -> usize {
     let more = passive_total(state, content, |e| match e {
         RunEffect::KeepMore { n } => Some(n),
         _ => None,
     });
-    (RUN_KEEP + usize::try_from(more).unwrap_or(0))
-        .min(RUN_KEEP_MAX)
-        .min(shown)
-        .min(deck_room(state))
+    (RUN_KEEP + usize::try_from(more).unwrap_or(0)).min(RUN_KEEP_MAX)
+}
+
+fn keep_count(state: &RunState, content: &RunContent, shown: usize) -> usize {
+    keep_limit(state, content).min(shown).min(deck_room(state))
 }
 
 fn roll_shop(state: &RunState, content: &RunContent, rng: &mut Rng) -> Vec<RunShopItem> {

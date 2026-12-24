@@ -136,7 +136,7 @@ A player's artifact has a tier, Bronze to Diamond, which sets its strength, its 
 
 Those points are what the starting deck's limits count ([[§15.3]]): at most `RUN_STARTER_ARTIFACTS_MAX` artifacts, worth at most `RUN_STARTER_ARTIFACT_POINTS`.
 
-Artifacts start at level 1, and a shop raises them, at `RUN_LEVEL_TICKETS` times the level, up to `RUN_ARTIFACT_LEVEL_MAX` ([[§15.8]]). An artifact's map or fight effect counts once per level; a blessing's counts once.
+Artifacts start at level 1, and a shop raises them, at `RUN_LEVEL_TICKETS` times the level, up to `RUN_ARTIFACT_LEVEL_MAX` ([[§15.8]]); a level that would keep no more cards is not sold ([[R9179000]]). An artifact's map or fight effect counts once per level; a blessing's counts once.
 
 **Effects:**
 
@@ -227,7 +227,7 @@ What is extracted leaves the run at once and is unlocked for future starting dec
 - remove a card for `RUN_REMOVE_PRICE` Coins, never the last;
 - make a card Radiant for `RUN_RADIANT_TICKETS`;
 - buff a card for `RUN_BUFF_TICKETS`, never one on an Immutable face ([[R9069000]]);
-- level an artifact for `RUN_LEVEL_TICKETS` times its level, up to `RUN_ARTIFACT_LEVEL_MAX`.
+- level an artifact for `RUN_LEVEL_TICKETS` times its level, up to `RUN_ARTIFACT_LEVEL_MAX`, never a level that would change nothing ([[R9179000]]).
 
 Discounts cut Coin prices only, and a price the run cannot pay is refused.
 

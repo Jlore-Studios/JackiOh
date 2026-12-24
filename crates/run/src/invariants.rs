@@ -614,6 +614,11 @@ fn check_level_artifact(
             "walk: leveling {id} at its highest level {RUN_ARTIFACT_LEVEL_MAX}"
         ));
     }
+    if level_changes_nothing(prior, content, index) {
+        return Err(format!(
+            "walk: leveling {id}, whose next level keeps no more cards"
+        ));
+    }
     let price = RUN_LEVEL_TICKETS * level;
     if next.tickets != prior.tickets - price || next.stats.tickets_spent != prior.stats.tickets_spent + price
     {
@@ -2075,6 +2080,16 @@ mod tests {
         card.immutable = true;
         let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
         assert!(err.contains("Immutable"), "{err}");
+    }
+
+    #[test]
+    fn r9179000_step_a_level_up_that_keeps_no_more_fails() {
+        let (mut prior, content) = shopping();
+        prior.artifacts[0].level = 2;
+        let action = RunAction::LevelArtifact { index: 0 };
+        let next = step(&prior, &content, &action).unwrap();
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("keeps no more"), "{err}");
     }
 
     #[test]
