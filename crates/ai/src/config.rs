@@ -2806,6 +2806,10 @@ const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura
 /// Test-pinned: a Spell.
 pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 
+/// R9131021: while a Scout judges a hand after each step (R8000001), a decision's probes (`decision_prices`)
+/// spend at most its nodes over this, so the search keeps the rest.
+pub const AI_SCOUTED_PROBE_SHARE: usize = 2;
+
 /// R2424000, R2687000: the most nodes a decision's Death probes (`evaluate::death_prices`) spend: two
 /// per field unit or readable backrow card with a Death, three per own hand Field Spell with one, three
 /// or four per own hand Unit with one; R5678001: two more per Dormant Starship a launch answer leaves.

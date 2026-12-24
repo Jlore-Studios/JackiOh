@@ -31,8 +31,8 @@ use jackioh_engine::{
 use crate::candidates::{candidate_actions, lethal_candidate_actions};
 use crate::config::{
     AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
-    AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH,
-    AI_STYLE_EXACT, AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
+    AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY,
+    AI_SCOUTED_PROBE_SHARE, AI_SEARCH, AI_STYLE_EXACT, AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
 };
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
@@ -48,7 +48,7 @@ use crate::reply::{hidden_card_ids, reply_score};
 use crate::search::{Line, ReplayFill, beam_search, open_in_main, replay_line};
 use crate::simulate::{
     CountingNodeCounter, LineStatus, create_beam_counter, create_node_counter, create_sub_counter,
-    line_status, note_sim_panic, simulate,
+    line_status, note_sim_panic, scouted_state_nodes, simulate,
 };
 use crate::types::{
     AiOptions, AiStyle, Decision, DecisionReason, NodeCounter, SearchBudget, SearchStats, StoppedBy,
@@ -672,10 +672,17 @@ fn plan(
     let budget = scaled;
     let counter: &dyn NodeCounter = &narrow;
 
-    // From the searched section's nodes; R4188000: with the pool's coming loss.
+    // From the searched section's nodes, R9131021: a share of them where a Scout makes each step dear;
+    // R4188000: with the pool's coming loss.
+    let scouted_slice = create_sub_counter(counter, scaled.nodes / AI_SCOUTED_PROBE_SHARE);
+    let probing: &dyn NodeCounter = if scouted_state_nodes(&probe) > 0 {
+        &scouted_slice
+    } else {
+        counter
+    };
     let prices = Prices {
         pool_loss: pool_loss.map(|loss| (seat, loss)),
-        ..decision_prices(&probe, seat, counter)
+        ..decision_prices(&probe, seat, probing)
     };
 
     // These draws, R7066000's extra worlds and a style's two (passing over lethal, picking a finalist) are

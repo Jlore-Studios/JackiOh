@@ -686,7 +686,8 @@ play the other side's Pareto Optimality judges, per card held; #1240),
 and once a step has run, for each such card it cast without playing it, from a graveyard or at random
 (`announced_surcharge_nodes`, read off its `cardAnnounced` events; #1347).
 While a Scout (VG #114, #115) stands face-down, any step that leaves a main phase open pays
-`judged_card_nodes` for each card in the hand it judged, once it has run (`scouted_surcharge_nodes`, R8000001).
+`judged_card_nodes` for each card in the hand it judged, once it has run (`scouted_surcharge_nodes`, R8000001), and the decision's
+probes spend at most half its nodes (`AI_SCOUTED_PROBE_SHARE`, R9131021).
 Once it has run, a step also pays `AI_SEARCH.catalog_discover_nodes` for each whole-catalog Discover of a
 `catalog_discover_def_ids` card (Half-True Craft a Card) it ran: once for a Discover it left open, and
 `catalog_cast_discovers` times for each cast of one it announced without playing it (R8127000).

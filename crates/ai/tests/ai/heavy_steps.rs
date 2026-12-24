@@ -636,3 +636,41 @@ fn r8000001_a_face_up_scout_charges_nothing() {
     let (stepped, _, used) = charged(&state, &attack, "r8000001:face-up");
     assert_eq!((scouted_surcharge_nodes(&stepped), used), (0, 1));
 }
+
+/// R9131021: a wide board under a Scout Mine (VG #115), where every step pays for the enemy's four cards: at
+/// the least nodes a fat state gets, the probes leave the search enough to close a line.
+#[test]
+fn r9131021_probes_under_a_scout_leave_the_search_its_share() {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r9131021", "active": AI, "turn": 16,
+        "p1": {
+            "hand": ["stinkyscapeplus-106", "core-051", "classicplus-001", "classic-072", "meditative-038",
+                "stinkyscapeplusplus-019"],
+            "field": [{ "def": "vainglorious-188", "lane": 1 }, { "def": "meditative-087", "lane": 3 }],
+            "backrow": ["stinkyscape-131", "vainglorious-059", "vainglorious-115"],
+            "mana": 7,
+        },
+        "p2": {
+            "hand": ["vainglorious-114", "vainglorious-006", "traininggrounds-011", "vainglorious-023"],
+            "field": [{ "def": "traininggrounds-004", "lane": 2 }, { "def": "traininggrounds-022", "lane": 3 },
+                { "def": "stinkyscapeplus-112", "lane": 5, "radiant": true }],
+            "backrow": ["vainglorious-120", "core-014", "vainglorious-027", "traininggrounds-020"],
+        },
+    }));
+    s.state_mut().players[AI].auto_end_turn = Some(false);
+    let budget = SearchBudget {
+        nodes: AI_SEARCH.fat_min_nodes as usize,
+        lethal_nodes: AI_SEARCH.fat_min_lethal as usize,
+        determinizations: 1,
+        ..AI_BUDGET
+    };
+    let decision = decide(
+        s.state(),
+        AI,
+        &mut AiOptions::with_budget(create_rng("r9131021", 0), budget),
+    )
+    .expect("the AI acts");
+    assert_ne!(decision.reason, DecisionReason::Fallback, "{:?}", decision.stats);
+    assert!(decision.stats.lines > 0, "{:?}", decision.stats);
+}

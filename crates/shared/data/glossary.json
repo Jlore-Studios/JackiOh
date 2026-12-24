@@ -354,7 +354,7 @@
     {
       "id": "Frozen",
       "label": "Frozen",
-      "rule": "Can't attack, switch position or use its Activate until it thaws: it loses its next chance to attack or switch, and thaws at the end of the turn it could have done it",
+      "rule": "Can't attack, switch position, use its Activate or, as a Trap, reveal until it thaws: it loses its next chance to attack or switch, and thaws at the end of the turn it could have done it",
       "section": "§6.1",
       "aliases": []
     },
