@@ -202,6 +202,7 @@ on this list during Waves 1–3.
 | tracing | 0.1.44 | — | server |
 | tracing-subscriber | 0.3.23 | json, env-filter | server |
 | anyhow | 1.0.104 | — | server (main and CLIs only), tools |
+| mimalloc | 3.7.3 | — (none by default; never `override`, which would replace C's `malloc` too) | tools (the `jackioh` binary's global allocator, #9063) |
 | thiserror | 2.0.21 | — | server |
 | clap | 4.6.7 | derive | server (main), tools |
 | rayon | 1.12.0 | — | tools (parallel games) |

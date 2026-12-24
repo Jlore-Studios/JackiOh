@@ -565,8 +565,8 @@ describe("a face in play is the card as the view says it stands; the collection'
       const f = face("stinkyscape-t-anomaly-found", radiant, { inPlay: { label: code } });
       expect(legacyText(f.text)).toEqual({ full: code, marks: [] });
     }
-    expect(face("stinkyscape-t-anomaly-found", false).text.full).toContain("Replace your side of the field");
-    expect(face("stinkyscape-t-anomaly-found", false, { inPlay: {} }).text.full).toContain("Replace your side of the field");
+    expect(face("stinkyscape-t-anomaly-found", false).text.full).toContain("lay a random Anomaly's board in its place");
+    expect(face("stinkyscape-t-anomaly-found", false, { inPlay: {} }).text.full).toContain("lay a random Anomaly's board in its place");
   });
 
   it("R754 Steady Shot's {shot} prints the card's number as the view gives it", () => {

@@ -8,19 +8,23 @@
 // and, while shown, the daily list, the friends list and the shared replays (`store.ts`). It is hidden when no
 // session is held, the server refused the session, or the first social read has not answered, as the Friends
 // button is, and the panel is portalled to the page as the Friends panel is, so the bar's layout cannot clip it.
+// #9059: the panel arrives lazily through `inboxPanelChunk.ts`, prefetched on bell intent and shown behind a
+// rows skeleton while it loads; a failed download reaches the route's boundary (`main.tsx`). The sheet's
+// stylesheets stay imported here, as the bell's own rules are among them.
 //
 // Rule 7: nothing here is a rule; the badge is a count of what the server said is waiting.
 
-import { useCallback, useId, useRef, useState, type ReactElement } from "react";
+import { Suspense, useCallback, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { readSession } from "../net/session.ts";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { INBOX_TICK_MS } from "./config.ts";
 import { useInvites } from "./invites.ts";
-import { InboxPanel } from "./InboxPanel.tsx";
+import { inboxPanelChunk, prefetchInboxPanel } from "./inboxPanelChunk.ts";
 import { inboxBadge, inboxItems } from "./order.ts";
 import { inboxStatus, useInboxPoll, useInboxReads } from "./store.ts";
 import { inboxTestid } from "./testids.ts";
@@ -95,6 +99,9 @@ export function InboxBell(): ReactElement | null {
         onClick={() => {
           setOpen(true);
         }}
+        onPointerEnter={prefetchInboxPanel}
+        onFocus={prefetchInboxPanel}
+        onTouchStart={prefetchInboxPanel}
       >
         <span aria-hidden="true" className="inbox-bell__icon">
           <InboxIcon />
@@ -108,9 +115,11 @@ export function InboxBell(): ReactElement | null {
       </button>
       {open
         ? createPortal(
-            <div className="tavern lobby together-screen inbox-layer">
-              <InboxPanel id={panelId} items={items} now={now} status={inboxStatus(inbox)} onClose={closePanel} />
-            </div>,
+            <Suspense fallback={<Skeleton variant="rows" label={t("Loading…")} />}>
+              <div className="tavern lobby together-screen inbox-layer">
+                <inboxPanelChunk.Screen id={panelId} items={items} now={now} status={inboxStatus(inbox)} onClose={closePanel} />
+              </div>
+            </Suspense>,
             document.body,
           )
         : null}

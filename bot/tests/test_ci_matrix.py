@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 #: The repository's root, two directories above this file (bot/tests/).
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -39,11 +40,15 @@ BUILDS = ["engine rules, cards lib", "engine", "cards, ai", "server", "server pr
 #: group again, ran these groups' parts; `server api` runs in two shards and `tools, wasm` in three
 #: (scripts/ci-shards.toml, #6284, #7612), and assault_sim's tests in two jobs of their own (#7788, #8044).
 JOBS = [
-    "engine rules, cards lib", "engine", "cards, ai", "server",
-    "server api 1/2", "server api 2/2", "server practice", "ai slow", "tools", "tools assault 1/2",
+    "engine rules, cards lib", "cards, ai", "server",
+    "server api 1/2", "server api 2/2", "ai slow", "tools", "tools assault 1/2",
     "tools assault 2/2",
     "tools, wasm 1/3", "tools, wasm 2/3", "tools, wasm 3/3",
 ]
+
+#: The parts the build that compiles them runs itself (rust-test.toml's `run = true`, #8349), in no job
+#: of JOBS.
+IN_BUILD = ["engine", "server practice", "server practice rulings"]
 
 #: The `rust_<scope>` lines of scripts/ci-scope.sh, one per scope of .github/ci/rust-test.toml.
 RUST_LINES = ("rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow "
@@ -119,8 +124,13 @@ class MatrixTests(unittest.TestCase):
         selection = parts["tools, wasm"]["test"].split(" -- ")[0]
         for name in ("tools fuzz", "tools duos, selfplay", "tools assault"):
             self.assertEqual(parts[name]["test"].split(" -- ")[0], f"{selection} --bin jackioh", name)
-        # Every part runs: once in a job of count 1, or in each of its shards.
+        # Every part runs: once in its build or in a job of count 1, or in each of its shards.
         ran = {}
+        for build in out["rust_test_build"]:
+            for part in build["parts"]:
+                if part.get("run"):
+                    ran.setdefault(part["name"], []).append((part["shard"], part["shards"]))
+        self.assertEqual(sorted(ran), IN_BUILD)
         for job in out["rust_test"]:
             build = next(b for b in out["rust_test_build"] if b["build"] == job["build"])
             self.assertEqual(job["artifact"], build["artifact"])
@@ -141,6 +151,31 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(self.jobs()["engine rules, cards lib"]["lines"], "rust_engine_rules rust_cards_lib")
         self.assertEqual(self.jobs()["cards, ai"]["lines"], "rust_engine rust_cards rust_ai")
         self.assertEqual(self.jobs()["ai slow"]["lines"], "rust_ai_slow")
+
+    def test_a_build_that_runs_its_groups_starts_no_job_for_them_until_a_count_splits_one(self):
+        # #8349: the count lives outside .github/, so the night bot can still split such a group.
+        self.repo.edit(matrix.COUNTS, '"server practice" = 1', '"server practice" = 2')
+        out = self.repo.outputs()
+        parts = {part["name"]: part for build in out["rust_test_build"] for part in build["parts"]}
+        self.assertEqual([name for name in PARTS if parts[name].get("run")], ["engine", "server practice rulings"])
+        jobs = {job["group"]: job for job in out["rust_test"]}
+        self.assertEqual([(jobs[f"server practice {k}/2"]["artifact"], jobs[f"server practice {k}/2"]["parts"])
+                          for k in (1, 2)],
+                         [("server-practice", [{"name": "server practice", "scope": "server",
+                                                "test": parts["server practice"]["test"], "shard": k, "shards": 2}])
+                          for k in (1, 2)])
+        self.assertEqual(sorted(jobs), sorted([*JOBS, "server practice 1/2", "server practice 2/2"]))
+        for old, new, says in (
+            ('cache = "engine"\nrun = true', 'cache = "engine"\nrun = "yes"', "`run` is true or false"),
+            ('group = "engine"\nbuild = "engine"', 'group = "engine"\nbuild = "engine"\njob = "x"', "`job` names nothing"),
+        ):
+            repo = Repo()
+            try:
+                repo.edit(matrix.GROUPS, old, new)
+                with self.assertRaisesRegex(matrix.Bad, says):
+                    repo.outputs()
+            finally:
+                repo.close()
 
     def test_a_builds_groups_are_compiled_alike(self):
         # #6040: "alike" is by a group's own flags, not by crate and not by a cache key. The engine is
@@ -281,9 +316,9 @@ class MatrixTests(unittest.TestCase):
 
     def test_a_count_on_a_fanned_out_group_shards_each_of_its_parts(self):
         self.repo.edit(matrix.COUNTS, '"engine rules" = 1', '"engine rules" = 2')
-        names = [job["group"] for job in self.repo.outputs()["rust_test"]][:7]
+        names = [job["group"] for job in self.repo.outputs()["rust_test"]][:6]
         self.assertEqual(names, ["engine rules 1/2", "engine rules 2/2", "engine rules 2 1/2", "engine rules 2 2/2",
-                                 "engine rules 3 1/2", "engine rules 3 2/2", "engine"])
+                                 "engine rules 3 1/2", "engine rules 3 2/2"])
         self.assertEqual([part["name"] for part in self.jobs()["engine rules, cards lib"]["parts"]], ["cards lib"])
 
     def test_a_job_runs_one_builds_parts(self):
@@ -442,6 +477,20 @@ print(json.dumps({"reason": "compiler-artifact", "package_id": "e#jackioh-engine
                   "executable": None}))
 """
 
+#: Another, for a build that runs its tests: `test --no-run --test <name>` names the binary
+#: target/debug/deps/<name> of the package `a`.
+FAKE_TEST_CARGO = """#!/usr/bin/env python3
+import json, os, sys
+root, args = os.environ["FAKE_ROOT"], sys.argv[1:]
+if args[0] == "metadata":
+    print(json.dumps({"packages": [{"id": "a", "name": "a", "version": "0.5.0", "targets": []}]}))
+    sys.exit(0)
+name = args[args.index("--test") + 1]
+print(json.dumps({"reason": "compiler-artifact", "package_id": "a", "features": [], "manifest_path": f"{root}/Cargo.toml",
+                  "target": {"name": name, "kind": ["test"]}, "profile": {"test": True},
+                  "executable": f"{root}/target/debug/deps/{name}"}))
+"""
+
 FAKE_TEST = """#!/usr/bin/env python3
 import json, os, sys
 names = [f"zone_{n}::r{n}_moves" for n in range(40)]
@@ -453,8 +502,10 @@ if "--list" in args:
             print(f"{name}: test")
     sys.exit(0)
 with open(os.environ["FAKE_LOG"], "a") as log:
-    log.write(json.dumps({"args": args, "cwd": os.getcwd(),
+    log.write(json.dumps({"name": os.path.basename(sys.argv[0]), "args": args, "cwd": os.getcwd(),
                           "env": {k: v for k, v in os.environ.items() if k.startswith("CARGO_")}}) + "\\n")
+if os.environ.get("FAKE_WRITES"):
+    open(os.environ["FAKE_WRITES"], "a").write("changed")
 sys.exit(1 if os.environ.get("FAKE_FAIL") == os.path.basename(sys.argv[0]) else 0)
 """
 
@@ -549,6 +600,55 @@ class RunnerTests(unittest.TestCase):
             self.assertNotIn("::error::one", out.getvalue())
         finally:
             shutil.rmtree(root)
+
+    def build_parts(self, parts, fail="", writes=False):
+        """`rust_tests.py build` in a git workspace of two test binaries, `here` and `there`, one a part:
+        whether it passed, the binaries it ran, the archive's files (None for no archive) and `built`."""
+        root = Path(tempfile.mkdtemp(prefix="ci-build-"))
+        try:
+            deps = root / "target" / "debug" / "deps"
+            wire = root / rust_tests.WIRE
+            for path in (deps, wire, root / "bin"):
+                path.mkdir(parents=True)
+            (wire / "engineConfig.ts").write_text("export const A = 1;\n", encoding="utf-8")
+            for name in ("here", "there"):
+                (deps / name).write_text(FAKE_TEST, encoding="utf-8")
+                (deps / name).chmod(0o755)
+            # A stand-in for zstd too, which a developer's machine may lack: the tar as it is.
+            for name, text in (("cargo", FAKE_TEST_CARGO), ("zstd", '#!/bin/sh\nfor out; do :; done\ncat > "$out"\n')):
+                (root / "bin" / name).write_text(text, encoding="utf-8")
+                (root / "bin" / name).chmod(0o755)
+            for args in (["init", "-q"], ["add", rust_tests.WIRE],
+                         ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "t"]):
+                subprocess.run(["git", *args], cwd=root, check=True)
+            output, log, archive = root / "output", root / "log", root / "tests.tar.zst"
+            env = {"PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_ROOT": str(root),
+                   "FAKE_LOG": str(log), "FAKE_FAIL": fail, "GITHUB_OUTPUT": str(output),
+                   "FAKE_WRITES": str(wire / "engineConfig.ts") if writes else ""}
+            with mock.patch.dict(os.environ, env), mock.patch.object(rust_tests, "ROOT", root), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                ok = rust_tests.build(str(archive), parts, {})
+            ran = [json.loads(line)["name"] for line in log.read_text().splitlines()] if log.exists() else []
+            files = None
+            if archive.exists():
+                files = subprocess.run(["tar", "-tf", str(archive)], check=True, capture_output=True,
+                                       text=True).stdout.split()
+            return ok, ran, files, output.read_text() if output.exists() else ""
+        finally:
+            shutil.rmtree(root)
+
+    def test_a_build_runs_its_own_groups_and_packs_the_others(self):
+        # #8349: rust-test.toml's `run = true`.
+        here = {"name": "here", "scope": "a", "test": "-p a --test here", "doc": "", "binaries": "",
+                "run": True, "shard": 1, "shards": 1}
+        there = {"name": "there", "scope": "a", "test": "-p a --test there", "doc": "", "binaries": ""}
+        self.assertEqual(self.build_parts([here]), (True, ["here"], None, "built=false\n"))
+        ok, ran, files, built = self.build_parts([here, there])
+        self.assertEqual((ok, ran, built), (True, ["here"], "built=true\n"))
+        self.assertEqual(sorted(files), ["target/ci-tests/manifest.json", "target/debug/deps/there"])
+        # A failing test fails the build, and so does one that leaves the web's generated types changed (V20).
+        self.assertEqual(self.build_parts([here, there], fail="here"), (False, ["here"], None, ""))
+        self.assertEqual(self.build_parts([here], writes=True), (False, ["here"], None, ""))
 
     def test_a_packed_integration_test_has_its_packages_bins(self):
         # #6040: `env!("CARGO_BIN_EXE_jackioh")` is a path from compile time, so the archive must
@@ -666,7 +766,7 @@ class JobsTests(unittest.TestCase):
 
     def test_a_full_pull_request_holds_every_job_and_a_docs_one_few(self):
         full = matrix.expected_jobs(self.lines(), "pull_request")
-        # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their 12
+        # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their
         # test jobs, the base build and the classifier; wasm, the client; the web's check, 6
         # units and the left-out tests' one job (#6325); 3 e2e shards and the changed component specs;
         # 2 db suites; the deploy rehearsal's 4.
