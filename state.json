@@ -61338,6 +61338,10 @@
       "9028": {
         "at": "2026-12-24T01:44:30Z",
         "why": "Confirmed: http.rs:1480 touches the owner's profile id and queue.rs:857 judges a token's ticket by that same id, so an owner's browsing keeps a dead bot queued. No ruling chose this. The plan should also update docs/implicit-states.md row Z20, which describes it."
+      },
+      "9029": {
+        "at": "2026-12-24T01:44:33Z",
+        "why": "Confirmed: results.rs:428 tests only ProfileKind::Bot, so a token's seat passes as a person's, while R7769025 grants only between two people and never with a bot seat; token_drove (results.rs:92) is the right test. The plan should name the exception beside \u00a79.14's ranked pay line."
       }
     },
     "auto_approved": [
