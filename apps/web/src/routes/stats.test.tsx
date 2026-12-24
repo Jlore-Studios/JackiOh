@@ -870,6 +870,35 @@ describe("R654 public statistics route", () => {
     expect([...item.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Games"]);
   });
 
+  it("R9151000 marks a card whose figures are from before its last update, in the table and the grid", async () => {
+    const [pup, ...others] = MOCK_CARD_STATS_PROVISIONAL.cards;
+    const body = {
+      ...MOCK_CARD_STATS_PROVISIONAL,
+      cards: [
+        { ...pup, window: { from: "0.2.0b", liveGames: 0, source: "previousProvisional", counted: ["0.2.0"] } },
+        ...others.map((card) => ({ ...card, window: { from: "0.2.0", liveGames: 412, source: "provisional", counted: ["0.2.0"] } })),
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(new Response(JSON.stringify(String(input).includes("/api/stats/cards") ? body : {}), { status: 200 })),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    const table = await screen.findByTestId(statsTestid.cardsTable);
+    const marks = within(table).getAllByTestId(statsTestid.fromBefore);
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveTextContent("From before its last update");
+    expect(marks[0]!.closest("[data-card-id]")).toHaveAttribute("data-card-id", "core-001");
+
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    expect(within(grid).getAllByTestId(statsTestid.fromBefore)).toHaveLength(1);
+  });
+
   it("R654 keyword filter", async () => {
     vi.stubGlobal(
       "fetch",

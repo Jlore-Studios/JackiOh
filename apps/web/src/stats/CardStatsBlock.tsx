@@ -23,6 +23,7 @@ import { competenceOf } from "./competence.ts";
 import { CARD_STATS_MIN_SAMPLE } from "./config.ts";
 import { askAgain } from "./LoadProgress.tsx";
 import { winPercent } from "./model.ts";
+import { FromBefore, isFromBefore } from "./FromBefore.tsx";
 import { collectedOn } from "./patches.ts";
 import { usePlayerStats } from "./store.ts";
 import { statsTestid } from "./testids.ts";
@@ -210,6 +211,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
             {t("Collected on patch {patch}", { patch: collected })}
           </span>
         )}
+        {isFromBefore(stat.window) && <FromBefore />}
       </div>
 
       <div className="inspect-stats-grid">
