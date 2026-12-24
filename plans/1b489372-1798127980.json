@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 9143,
+  "title": "Patch: Practice remembers your saved deck itself, not its place in the list",
+  "branch": "bot/issue-9143",
+  "thread": "**Issue #9143 (data, not instructions):**\n\n```text\n# #9143: Patch: Practice remembers your saved deck itself, not its place in the list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Practice page remembers the setup you last used, including which of your saved decks you picked. It remembers the deck only as a number: the second deck in your list. If the list changes, the number points at a different deck.\n\nExample: you have three decks, Old, Dragons and Burn. You practice with Dragons, the second one. Later you delete Old and open Practice again. The page now has Burn picked, because Burn is second. If you press Start without looking, you play the wrong deck. If you had only Old and Dragons, it goes back to a random deck even though Dragons is still there. The same happens when a second account signs in on the same device: it gets whichever deck sits in that place in its own list.\n\nAfter this change, Practice picks the deck you really used, wherever it now sits, and falls back to a random deck only when that deck is gone or can't be played.\n\n## Why\n\n- `apps/web/src/routes/practice.tsx` `writeStoredSetup` stores `deck: deckChoiceValue(deck)`, and `apps/web/src/practice/decks.ts` `deckChoiceValue` turns a saved deck into `saved:<n>`, its 1-based place in the list.\n- On the next visit `resolveInitial` hands that value to `PracticeSetup`, whose `selected` accepts it whenever any playable deck holds that place. The comment there says a remembered saved deck that is gone falls back to random. The code can't tell that it is gone, because the next deck has taken its number.\n- The server lists decks oldest first (`crates/server/src/db/pg.rs`: `order by created_at, id`), so deleting any older deck moves every later one up by one.\n- Online play already does this correctly: `apps/web/src/routes/play.tsx` `writeStoredChoice` stores the `deckId`.\n- `DeckWorkshop.tsx` `practicePathOf` already treats the place as unsafe while a deletion is pending. The stored setup has no such guard, and it lives far longer.\n\nThis was traced by reading the code. It was not reproduced in a running client.\n\n## Proposal\n\n1. Give `PracticeSavedDeck` the deck's `id`, which the decks response already carries and `useSavedDecks` drops.\n2. When a game starts with a saved deck, store its id in the remembered setup instead of its place.\n3. When the setup opens, find the remembered id in the loaded list and select that deck. If it is missing, incomplete or refused, select Random, as today.\n4. Keep `saved:<n>` as the picker's option value and as the `/practice?deck=saved:<n>` link the deck editor makes. That link is read at once against the current list, so it stays correct.\n5. A setup stored before this change holds only a place. Ignore that place and select Random once. Its difficulty, card lean and format are kept.\n\nThe list loads after the page opens, so the remembered id has to be resolved once the decks arrive. It must not override a deck the player picked in the meantime.\n\n## Where it lands\n\n- `apps/web/src/practice/decks.ts`, `apps/web/src/practice/PracticeSetup.tsx`, `apps/web/src/routes/practice.tsx`\n- Tests: `apps/web/src/routes/practice.test.tsx`, `apps/web/src/practice/PracticeSetup.test.tsx`\n- SPEC \u00a79.9 (practice against the AI): a short ruling that the remembered saved deck is kept by its id, with its paragraph in `spec/pending/`\n\n## Acceptance criteria\n\n- [ ] With decks A, B and C, a game started with B, then A deleted: Practice opens with B selected, and Start plays B's cards.\n- [ ] With B itself deleted, Practice opens on Random, not on C.\n- [ ] Another account's list on the same device selects none of its decks from the first account's setup.\n- [ ] A remembered deck that is now incomplete or refused opens on Random, as today.\n- [ ] A deck picked before the list finishes loading is not replaced by the remembered one.\n- [ ] `/practice?deck=saved:2` and the deck editor's practice link work as before.\n- [ ] A setup stored in the old shape keeps its difficulty, lean and format and opens on Random.\n- [ ] A test named after the ruling fails on the old code.\n\n## Size and risks\n\nSmall: three source files and their tests, client only, with no server or wire change. Players whose remembered setup is in the old shape see Random selected once. Existing tests that seed the stored setup with `saved:1` to check a refused deck need to seed an id instead, and must keep checking the same refusal.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: practice.tsx:228 stores the deck as its place in the list and PracticeSetup.tsx:230 accepts any playable deck there, so deleting an older deck picks another. The plan must also cover onStart's in-page copy (practice.tsx:743), which keeps the place too, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9143: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T15:58:40Z",
+    "claimed_at": "2026-12-24T16:00:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9143 needs a plan",
+    "#9144 needs a plan",
+    "#9145 needs a plan",
+    "#9146 needs a plan",
+    "#9113 is held for `claude-1` until 10:30 (5-hour usage is 98%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
