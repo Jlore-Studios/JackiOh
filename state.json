@@ -38044,6 +38044,23 @@
         "why": "Line 2 (the AI): it changes what the evaluation in crates/ai/src/evaluate.rs scores at every search node, and so which cards Hard plays"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9090
+        ],
+        "building": [
+          9090
+        ],
+        "ends": "2026-12-24T13:20:47Z",
+        "paths": [
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/tests/ai/mod.rs",
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-24T11:20:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T10:58:53Z",
