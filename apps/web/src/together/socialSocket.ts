@@ -24,7 +24,7 @@ import {
 } from "../game/net.ts";
 import { serverSocketUrl } from "../net/api.ts";
 import { isFeedNotification, type FeedKind, type FeedNotification } from "../net/notifications.ts";
-import type { Challenge, PlayerRef, SocialRead } from "../net/social.ts";
+import type { Challenge, PlayerRef, SocialRead, SocialRush } from "../net/social.ts";
 import { socketProtocols } from "../net/socketProtocols.ts";
 import { isRecord } from "../wire/json.ts";
 
@@ -76,13 +76,15 @@ export function parseSocialPush(data: unknown): SocialPush | null {
   if (!isRecord(parsed)) return null;
   switch (parsed.type) {
     case "social": {
-      const { incoming, outgoing, unread, dailyWaiting, notificationsUnread } = parsed;
+      const { incoming, outgoing, unread, dailyWaiting, notificationsUnread, rush } = parsed;
       if (!Array.isArray(incoming) || !Array.isArray(outgoing) || !isRecord(unread)) return null;
       let read: SocialRead = { incoming: incoming as Challenge[], outgoing: outgoing as Challenge[], unread: unread as Record<string, number> };
       // #3727: the daily games waiting on the player; a frame without it (an older server) says none.
       if (typeof dailyWaiting === "number") read = { ...read, dailyWaiting };
       // R4039000: the feed's unread rows; a frame without it says none.
       if (typeof notificationsUnread === "number") read = { ...read, notificationsUnread };
+      // R8359002: a frame without it says no Rush battle.
+      if (isRecord(rush)) read = { ...read, rush: rush as SocialRush };
       return { kind: "social", read };
     }
     case "chat":

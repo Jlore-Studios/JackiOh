@@ -101,7 +101,7 @@ import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
-import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
+import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, cardsPerRow, sideOf, testid } from "./contract.ts";
 import { plagueCounterWord, readyBackWord } from "./countWords.ts";
 import {
   backrowPlace,
@@ -1396,6 +1396,7 @@ function CardChoice(props: {
         className="prompt-cards"
         data-testid="prompt-cards"
         data-choice={picker.chrome}
+        data-per-row={cardsPerRow(picker.items.length)}
         {...(props.label === undefined ? {} : { role: "group", "aria-label": props.label })}
         onPointerOver={(event) => hoverAt(event.target)}
         onPointerLeave={() => props.onHover?.(null)}

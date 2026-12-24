@@ -1,5 +1,6 @@
 // The Puzzles screens' client numbers (rule 9); the mode's own come from the server and the engine.
 
+import type { RushKind } from "../net/puzzles.ts";
 import type { PuzzleTier } from "../wire/generated/PuzzleTier.ts";
 
 /** #8351: off until part 16 opens the mode; a dev or e2e build serves the route whatever this says. */
@@ -20,3 +21,14 @@ export const PUZZLE_DAILY_REREAD_MS = 5_000;
 export const PUZZLE_DAILY_REREADS = 12;
 /** The dialog waits this long after the board settles on a won or lost game, for Victory or Defeat to play. */
 export const PUZZLE_RESULT_DELAY_MS = 2_600;
+
+/** The tiers of a Puzzle Rush, in its picker's order; Mixed is a battle's too. */
+export const RUSH_KINDS: readonly RushKind[] = ["easy", "medium", "hard", "mixed"];
+/** How often a Rush's countdown redraws. */
+export const RUSH_TICK_MS = 250;
+/** The clock turns urgent with this much left. */
+export const RUSH_URGENT_MS = 30_000;
+/** R8361000: past the server's grace, before a run whose time is up is read for its end. */
+export const RUSH_SETTLE_MARGIN_MS = 500;
+/** How often a run with no puzzle to play is read again. */
+export const RUSH_REREAD_MS = 2_000;

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { ApiRequestError, ApiUnreachableError } from "../net/api.ts";
 import { readFailureOf } from "../net/gate.ts";
 import { bodyless, expectLoadFailed } from "../test/failed.ts";
@@ -15,6 +16,7 @@ import { LoadFailed, loadFailedTestid } from "./LoadFailed.tsx";
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  resetLocaleForTests();
 });
 
 describe("R7364000 a failed read", () => {
@@ -31,6 +33,13 @@ describe("R7364000 a failed read", () => {
     const failure = readFailureOf(new ApiRequestError(500, { code: "internal", message: "something went wrong" }));
     render(<LoadFailed what="Your decks didn't load." failure={failure} onRetry={() => undefined} />);
     expect(screen.getByTestId(loadFailedTestid.detail)).toHaveTextContent("Error 500 · something went wrong");
+  });
+
+  it("R7364000 R711000 the server's own words on the quiet line read in the reader's language", async () => {
+    await setLocale("zh-CN");
+    const failure = readFailureOf(new ApiRequestError(404, { code: "not_found", message: "that lobby is not open" }));
+    render(<LoadFailed what="x" failure={failure} onRetry={() => undefined} />);
+    expect(screen.getByTestId(loadFailedTestid.detail)).toHaveTextContent(/^错误 404 · 该大厅未开放$/);
   });
 
   it("R7364000 a lost connection says to check it, and has no technical line", () => {

@@ -58,7 +58,8 @@ function reasonWords(why: Why, wait: number): string {
 function detailWords(failure: ReadFailure | null | undefined): string | null {
   if (failure === null || failure === undefined) return null;
   const status = failure.status === undefined ? null : t("Error {status}", { status: String(failure.status) });
-  const words = failure.detail ?? null;
+  // R711000: the server's refusal is English on the wire, so it is looked up where it is displayed.
+  const words = failure.detail === undefined ? null : t(failure.detail);
   if (status !== null && words !== null) return `${status} · ${words}`;
   return status ?? words;
 }

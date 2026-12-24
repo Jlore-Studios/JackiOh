@@ -150,7 +150,14 @@ export type SocialRead = {
   unread: Record<string, number>;
   dailyWaiting?: number;
   notificationsUnread?: number;
+  rush?: SocialRush;
 };
+
+/** A friend's challenge to a Rush battle (R8359002). */
+export type RushChallenge = { challengeId: string; from: PlayerRef; to: PlayerRef; expiresAt: string };
+
+/** `battle`: the id of the Rush battle the player is in. Absent from an older server. */
+export type SocialRush = { incoming: RushChallenge[]; outgoing: RushChallenge[]; battle: string | null };
 
 export function getSocial(): Promise<SocialRead> {
   return sessionRequest<SocialRead>("/api/social");
@@ -172,6 +179,24 @@ export async function declineChallenge(challengeId: string): Promise<void> {
 /** The server frees the room. */
 export async function cancelChallenge(challengeId: string): Promise<void> {
   await sessionRequest<null>(`/api/challenges/${part(challengeId)}`, { method: "DELETE" });
+}
+
+// Challenges to a Rush battle (R8359002): no room and no deck, so accepting answers the battle.
+
+export function createRushChallenge(friendId: string): Promise<{ challengeId: string; expiresAt: string }> {
+  return sessionRequest<{ challengeId: string; expiresAt: string }>("/api/puzzles/battles/challenges", { method: "POST", body: { friendId } });
+}
+
+export function acceptRushChallenge(challengeId: string): Promise<{ battleId: string }> {
+  return sessionRequest<{ battleId: string }>(`/api/puzzles/battles/challenges/${part(challengeId)}/accept`, { method: "POST" });
+}
+
+export async function declineRushChallenge(challengeId: string): Promise<void> {
+  await sessionRequest<null>(`/api/puzzles/battles/challenges/${part(challengeId)}/decline`, { method: "POST" });
+}
+
+export async function cancelRushChallenge(challengeId: string): Promise<void> {
+  await sessionRequest<null>(`/api/puzzles/battles/challenges/${part(challengeId)}`, { method: "DELETE" });
 }
 
 // Chat (B53)

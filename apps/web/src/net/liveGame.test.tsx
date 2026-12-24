@@ -37,7 +37,8 @@ import {
   type QueueTicketRead,
 } from "./liveGame.ts";
 import { navigate, paths } from "./navigate.ts";
-import { signIn } from "../test/stubServer.ts";
+import { fakeWorkers } from "../test/fakeWorker.ts";
+import { must, signIn } from "../test/stubServer.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 
 vi.mock("./navigate.ts", async (importOriginal) => {
@@ -544,6 +545,36 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     expect(read).toHaveBeenCalledTimes(2);
     await advance(POLL_MS);
     expect(read).toHaveBeenCalledTimes(3);
+  });
+
+  it("R8986000 the queue wait reads on the worker's ticks while the page's timers are held", async () => {
+    // The page's interval is faked and never advanced: a long-hidden tab's, as good as stopped.
+    vi.useFakeTimers();
+    const made = fakeWorkers();
+    try {
+      signIn();
+      rememberQueued("bo1");
+      const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me(null));
+      render(<Follower path={paths.decks} read={read} />);
+      await flush();
+      expect(read).toHaveBeenCalledTimes(1);
+      const worker = must(made[0], "the wait's worker");
+      expect([...worker.waits().values()]).toEqual([POLL_MS]);
+
+      setVisibility("hidden");
+      for (let reads = 2; reads <= 4; reads += 1) {
+        worker.tick();
+        await flush();
+        expect(read).toHaveBeenCalledTimes(reads);
+      }
+
+      cleanup();
+      expect(worker.terminated, "no wait, no worker").toBe(true);
+      expect(made).toHaveLength(1);
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("R3207001 the queue follow keeps SERIES_POLL_SECONDS", async () => {

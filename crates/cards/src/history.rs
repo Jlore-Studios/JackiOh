@@ -360,6 +360,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         miho_before_8513,
     ),
     (
+        crate::scripts::vainglorious::c038_miho::ID,
+        "fragment:miho-counts-a-failed-chance-roll-as-unlucky",
+        miho_before_8907,
+    ),
+    (
         crate::scripts::vainglorious::c069_yates::ID,
         "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
         crate::scripts::vainglorious::c069_yates::script_before_8513,
@@ -3657,7 +3662,14 @@ fn twinspell_before_durability() -> CardScripts {
 /// above: in its file the kept function would carry the script across the BUSTED line, and every pool
 /// that reads that list with it (R1846000).
 pub(crate) fn miho_before_8513() -> CardScripts {
-    jackioh_engine::heroic::optional_mighty(crate::scripts::vainglorious::c038_miho::script())
+    jackioh_engine::heroic::optional_mighty(miho_before_8907())
+}
+
+/// R767000, R8907000: VG #38 Miho before failed chance rolls counted, only coins, checked dice and crits. Built
+/// here as `miho_before_8513` is. It covers the cards that roll too: their scripts note a failure, and the game
+/// counts it only under a Miho without this mark.
+pub(crate) fn miho_before_8907() -> CardScripts {
+    jackioh_engine::heroic::rolled_only_mighty(crate::scripts::vainglorious::c038_miho::script())
 }
 
 /// R767000, R5865659: VG #56 Healing Flask before its Activate declared the Book's target (#8684), built

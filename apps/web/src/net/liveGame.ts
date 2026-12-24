@@ -15,6 +15,7 @@ import { pageWake, pollWhileVisible } from "../game/net.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
 import { paths } from "./navigate.ts";
 import { useFoundNavigation } from "./useFoundNavigation.ts";
+import { steadyInterval } from "./steadyInterval.ts";
 import { readSession } from "./session.ts";
 import { getStored, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 import { attempt } from "./errors.ts";
@@ -224,7 +225,7 @@ export type QueueTicketRead = "gone" | "live" | "ignore";
 
 /**
  * R765, R897000, R3205000: the ticket-keeping wait both queue screens share. Polls `tick` every
- * `SERIES_POLL_SECONDS`, in a hidden tab too (its reads keep the ticket alive against
+ * `SERIES_POLL_SECONDS` (R8986000: on a worker's ticks), in a hidden tab too (its reads keep the ticket alive against
  * `QUEUE_TICKET_STALE_MS`, R897000), counts explicit `gone` reads in a row, and calls `onEnded`
  * once `QUEUE_ENDED_AFTER_READS` of them meet. A `live` read starts the row over; an `ignore`
  * read leaves it, so a failed read between two gone ones does not break the row. The count belongs
@@ -284,12 +285,13 @@ export function useQueueTicketWait(
     };
     check();
     // R3205000: the wait keeps running in a hidden tab; its reads keep the ticket alive (R897000).
-    const handle = setInterval(check, SERIES_POLL_SECONDS * MS_PER_SECOND);
+    // R8986000: on a worker's ticks, which hiding the tab does not slow.
+    const stopTicks = steadyInterval(check, SERIES_POLL_SECONDS * MS_PER_SECOND);
     const stopWake = pageWake(check);
     return () => {
       canceled = true;
       stopWake();
-      clearInterval(handle);
+      stopTicks();
     };
   }, [active]);
 }

@@ -1,11 +1,11 @@
 //! C #11 Mind Melt (SPEC §8.6 row 11, §10.6, §10.8; R65, R81, R177, R386, R1838000, R1431, R7599000).
 //! Tradable is catalog data the engine reads in the hand (`trade.rs`, R1838000); the shipped catalogs keep it
 //! off through v0.6.9n (R767000). The look is the prompt itself: `chooseFromHand` offers their hand to you, and
-//! `viewFor` shows its options to you alone, their owner reading only that a prompt is open (R177); the cards
-//! it showed stay face up for you (R7599000); exile is public. A shorter hand offers what it holds, an empty
-//! one asks nothing (`openPrompt`). The Radiant cost is each card's play cost now (R65, `effectiveCost`):
-//! `chooseCostInHand` groups the hand by it for a `number` prompt and `exileMatching` sweeps by the same cost,
-//! so the group chosen is the group exiled.
+//! `viewFor` shows its options to you alone, their owner reading only that a prompt is open (R177) and how many
+//! costs it offers (R2739000); the cards it showed stay face up for you (R7599000); exile is public. A shorter
+//! hand offers what it holds, an empty one asks nothing (`openPrompt`). The Radiant cost is each card's play
+//! cost now (R65, `effectiveCost`): `chooseCostInHand` groups the hand by it for a `mode` prompt and
+//! `exileMatching` sweeps by the same cost, so the group chosen is the group exiled.
 
 use jackioh_engine::prelude::*;
 
@@ -324,7 +324,11 @@ mod tests {
         fn r177_the_opponent_s_view_shows_a_prompt_open_for_you_and_names_none_of_its_options() {
             let mut s = melt(true, json!(THEIR_HAND));
             s.play(MELT, json!({}));
-            assert_eq!(js(&s.view(P2))["pending"], json!({ "forYou": false, "pendingFor": "p1" }));
+            // R2739000, R7962000: five costs are five backs, a count its viewer can read off their own hand.
+            assert_eq!(
+                js(&s.view(P2))["pending"],
+                json!({ "forYou": false, "pendingFor": "p1", "optionCount": 5 })
+            );
             assert!(js(&s.view(P1))["pending"].to_string().contains("Midrange Menace"));
         }
 

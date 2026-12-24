@@ -15,6 +15,7 @@ import type { ActionBody, ActivationView, MulliganView, PendingView, PlayerView 
 
 import type { Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
+import { DISCOVER_OPTION_LIMIT } from "./contract.ts";
 import Prompt from "./Prompt.tsx";
 import { baseView, card, emptySide, faceUpBackrow, pendingFor } from "../test/fixtures.ts";
 
@@ -525,7 +526,7 @@ describe("#2738 a picker that needs more than a tap keeps its controls", () => {
 });
 
 describe("#2738 non-card, folded, read-only and lesson pickers keep the panel", () => {
-  it("#2738 a target, a five-option mode list and a number pad keep the panel and their words", () => {
+  it("#2738 a target, a mode list past the limit and a number pad keep the panel and their words", () => {
     const cases: PendingView[] = [
       pendingFor("target", [
         { key: "instance:e1", label: "Enemy unit", instanceId: "e1" },
@@ -533,7 +534,7 @@ describe("#2738 non-card, folded, read-only and lesson pickers keep the panel", 
       ]),
       pendingFor(
         "mode",
-        Array.from({ length: 5 }, (_, at) => ({ key: `mode:m${String(at)}`, label: `Mode ${String(at)}` })),
+        Array.from({ length: DISCOVER_OPTION_LIMIT + 1 }, (_, at) => ({ key: `mode:m${String(at)}`, label: `Mode ${String(at)}` })),
       ),
       pendingFor("number", Array.from({ length: 11 }, (_, n) => ({ key: `mode:${String(n)}`, label: String(n) }))),
     ];

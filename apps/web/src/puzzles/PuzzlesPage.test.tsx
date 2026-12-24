@@ -109,8 +109,8 @@ describe("the hub", () => {
     open("/puzzles");
     expect(await screen.findByTestId(puzzlesTestid.rating)).toHaveTextContent("1,040");
     expect(screen.getByTestId(puzzlesTestid.streak)).toHaveTextContent("2 days");
-    for (const card of [puzzlesTestid.infinite, puzzlesTestid.daily]) expect(screen.getByTestId(card)).toBeEnabled();
-    for (const card of [puzzlesTestid.rush, puzzlesTestid.hall, puzzlesTestid.leaderboards]) expect(screen.getByTestId(card)).toBeDisabled();
+    for (const card of [puzzlesTestid.infinite, puzzlesTestid.rush, puzzlesTestid.daily]) expect(screen.getByTestId(card)).toBeEnabled();
+    for (const card of [puzzlesTestid.hall, puzzlesTestid.leaderboards]) expect(screen.getByTestId(card)).toBeDisabled();
     await waitFor(() => {
       expect(screen.getByTestId(puzzlesTestid.daily)).toHaveTextContent("Solved today: 1 of 3");
     });

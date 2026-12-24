@@ -2,7 +2,7 @@
 // time in, items out. Nothing here is a rule (rule 7): a challenge's lapse, a daily game's move and a request's
 // standing are the server's; the client only drops what its own clock says has lapsed.
 //
-// The kinds come in the order of how soon each lapses or needs an answer: a live challenge (minutes), a lobby
+// The kinds come in the order of how soon each lapses or needs an answer: a live challenge or a Rush battle's (minutes), a lobby
 // invite, a daily game on the player's move, a daily challenge, a friend request, a shared replay. Within a kind
 // the order is its own screen's, or the soonest to lapse, or the newest.
 
@@ -11,12 +11,13 @@ import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { minuteSecondText } from "../game/countWords.ts";
 import { t } from "../i18n/i18n.ts";
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
-import type { Challenge, FriendRequest, SharedReplay } from "../net/social.ts";
+import type { Challenge, FriendRequest, RushChallenge, SharedReplay } from "../net/social.ts";
 import { INBOX_INVITE_KEEP_MS } from "./config.ts";
 import type { InboxInvite } from "./invites.ts";
 
 export type InboxItem =
   | { kind: "challenge"; key: string; challenge: Challenge; expiresAt: number }
+  | { kind: "rushChallenge"; key: string; challenge: RushChallenge; expiresAt: number }
   | { kind: "invite"; key: string; invite: InboxInvite }
   | { kind: "dailyMove"; key: string; game: DailyGameSummary }
   | { kind: "dailyChallenge"; key: string; invite: DailyInvite }
@@ -25,6 +26,8 @@ export type InboxItem =
 
 export type InboxInput = {
   challenges: readonly Challenge[];
+  /** R8361002 */
+  rush?: readonly RushChallenge[];
   invites: readonly InboxInvite[];
   daily: DailyList | null;
   requests: readonly FriendRequest[];
@@ -60,6 +63,12 @@ export function inboxItems(input: InboxInput, now: number): InboxItem[] {
     .sort((a, b) => compare(a.expiresAt, b.expiresAt))
     .map(({ challenge, expiresAt }) => ({ kind: "challenge", key: `challenge:${challenge.challengeId}`, challenge, expiresAt }));
 
+  const rush: InboxItem[] = (input.rush ?? [])
+    .map((challenge) => ({ challenge, expiresAt: millisOf(challenge.expiresAt) }))
+    .filter(({ expiresAt }) => expiresAt > now)
+    .sort((a, b) => compare(a.expiresAt, b.expiresAt))
+    .map(({ challenge, expiresAt }) => ({ kind: "rushChallenge", key: `rush:${challenge.challengeId}`, challenge, expiresAt }));
+
   const invites: InboxItem[] = input.invites
     .filter((invite) => now - invite.receivedAt < INBOX_INVITE_KEEP_MS)
     .sort((a, b) => b.receivedAt - a.receivedAt)
@@ -81,7 +90,7 @@ export function inboxItems(input: InboxInput, now: number): InboxItem[] {
     .sort((a, b) => compare(sortTime(b.createdAt), sortTime(a.createdAt)))
     .map((replay) => ({ kind: "replay", key: replayKey(replay), replay }));
 
-  return [...challenges, ...invites, ...dailyMoves, ...dailyChallenges, ...requests, ...replays];
+  return [...challenges, ...rush, ...invites, ...dailyMoves, ...dailyChallenges, ...requests, ...replays];
 }
 
 /**
