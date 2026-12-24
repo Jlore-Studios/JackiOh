@@ -44,6 +44,7 @@ pub fn track_play(args: TrackPlayArgs) -> Effect {
             radiant: args.radiant,
             type_,
             chinese: None,
+            stamped: None,
             turn,
         });
         let from = plays.len().saturating_sub(keep);

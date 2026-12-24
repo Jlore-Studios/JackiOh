@@ -8,9 +8,12 @@
 // its sender took back (the same kind and subject), shown or held behind a board; a desktop notification stays.
 // R5659000: the player's own accept or decline of that request or challenge in this tab (`notificationAnswered`)
 // takes it the same way. Rule 7: Open goes where the row names; the screen there reads its own state.
+// R9144000: so does opening the daily game or shared replay a row is about. While a board is shown, the rows a push
+// replaces are kept, so dropping the newest leaves the one before; Dismiss, Open and the timeout clear them all.
 
 import { useEffect, useState, type ReactElement } from "react";
 
+import { boardShownNow } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { navigate } from "../net/navigate.ts";
 import type { FeedNotification } from "../net/notifications.ts";
@@ -19,20 +22,23 @@ import { Toast } from "../toast/Toast.tsx";
 import { onNotificationGonePush, onNotificationPush } from "../together/socialPoll.ts";
 import { Named } from "../together/words.tsx";
 import { notifyDesktop } from "./desktop.ts";
-import { feedHasActor, feedLine, feedName, feedPath, feedSentence } from "./feed.ts";
+import { feedHasActor, feedIsAbout, feedLine, feedName, feedPath, feedSentence } from "./feed.ts";
 import { inboxTestid } from "./testids.ts";
 
 export function NotificationToast(): ReactElement | null {
   useLocale();
-  const [pending, setPending] = useState<FeedNotification | null>(null);
+  // Newest first; only the first shows (R4039001).
+  const [rows, setRows] = useState<readonly FeedNotification[]>([]);
 
   useEffect(() => {
     const offRow = onNotificationPush((row) => {
       notifyDesktop(row);
-      if (row.kind !== "lobbyInvite") setPending(row);
+      if (row.kind === "lobbyInvite") return;
+      const keeping = boardShownNow();
+      setRows((held) => [row, ...(keeping ? held.filter((older) => older.kind !== row.kind || older.subject !== row.subject) : [])]);
     });
-    const offGone = onNotificationGonePush((kind, subject) => {
-      setPending((held) => (held !== null && held.kind === kind && held.subject === subject ? null : held));
+    const offGone = onNotificationGonePush((kind, id) => {
+      setRows((held) => held.filter((row) => !feedIsAbout(row, kind, id)));
     });
     return () => {
       offRow();
@@ -40,7 +46,8 @@ export function NotificationToast(): ReactElement | null {
     };
   }, []);
 
-  if (pending === null) return null;
+  const pending = rows[0];
+  if (pending === undefined) return null;
   const path = feedPath(pending);
   return (
     <Toast
@@ -57,7 +64,7 @@ export function NotificationToast(): ReactElement | null {
             className="button-primary"
             data-testid={inboxTestid.toastOpen}
             onClick={() => {
-              if (navigate(path)) setPending(null);
+              if (navigate(path)) setRows([]);
             }}
           >
             {t("Open")}
@@ -67,7 +74,7 @@ export function NotificationToast(): ReactElement | null {
       timeoutMs={TOAST_INFO_MS}
       dismissTestid={inboxTestid.toastDismiss}
       onDismiss={() => {
-        setPending(null);
+        setRows([]);
       }}
     />
   );

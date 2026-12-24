@@ -8,4 +8,8 @@ export type FaceUpRecord = { defId: string, radiant: boolean, type: CardType,
 /**
  * R1300: the played card was Chinese (T-AI-5's copy is too). Only ever `Some(true)`.
  */
-chinese?: true, };
+chinese?: true, 
+/**
+ * R8973000: the numbers printed on the played card (`CardInstance.stamped`), which a copy of it keeps.
+ */
+stamped?: { [key in string]: number }, };

@@ -1,7 +1,7 @@
-//! R8356003: the pool loop. Each pass, a tier of `POOL_TIERS` with a rating bucket under
-//! `PUZZLE_POOL_LOW_WATER`, and fewer than `PUZZLE_POOL_TIER_MAX` puzzles in all, generates
-//! `PUZZLE_GENERATE_PER_PASS` seeds off the runtime, `PUZZLE_GENERATE_CONCURRENCY` at once, under the
-//! server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, it
+//! R8356003: the pool loop, which first makes the day's puzzles (R9092000). Each pass, a tier of `POOL_TIERS`
+//! with a rating bucket under `PUZZLE_POOL_LOW_WATER`, and fewer than `PUZZLE_POOL_TIER_MAX` puzzles in all,
+//! generates `PUZZLE_GENERATE_PER_PASS` seeds off the runtime, `PUZZLE_GENERATE_CONCURRENCY` at once, under
+//! the server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, it
 //! generates nothing.
 
 use std::sync::Arc;
@@ -10,7 +10,7 @@ use std::time::Duration;
 use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier, band};
 use serde_json::json;
 
-use super::PuzzleRow;
+use super::{PuzzleRow, daily};
 use crate::actor::engine;
 use crate::api::http::log_info;
 use crate::app::{App, now_ms};
@@ -37,6 +37,8 @@ pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
     let mut passes = FailingStreak::new("puzzles.pool");
     loop {
         if app.puzzles.is_open() {
+            // R9092000: waited for, never run alongside the pass.
+            daily::make_today(&app).await;
             let _ = passes.track(pass(&app, generator).await);
         }
         tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS)).await;

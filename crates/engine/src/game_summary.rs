@@ -21,16 +21,23 @@
 //! face or by face up to `ROLL_SPLIT_MAX_SIDES`) whenever they come; a Recursion's Call to Chaos joins its
 //! chain's first play (R28). R8850001: an effect's summon keeps its rolls too; a copied, fused or stolen
 //! card's join none.
+//!
+//! R9123000: a play's variant keeps the side it was played on, if its card may go on either (off the `play`
+//! action), and each use of its Activates by the seat that played it (off the `activate` action), with the
+//! options answered while the use resolves.
 
 use indexmap::{IndexMap, IndexSet};
 
 use crate::config::ROLL_SPLIT_MAX_SIDES;
 use crate::reduce::{begin_game, reduce};
 use crate::replay::FoldArgs;
+use crate::script::activation_decls;
+use crate::scripts::registered_entry;
 use crate::state::{CardInstance, CreateGameOptions, GameState, create_recorded_game, find_instance};
 use crate::wire::{
-    Action, ActionBody, CardPick, CounteredTo, CreatedUse, GameEvent, GameSummary, MadeBy, PLAYER_IDS,
-    PerPlayer, PlayVariant, PlayerId, PromptKind, RollKind, RolledOutcome, SeatSummary, Selection, Tag, Zone,
+    AbilityUse, Action, ActionBody, CardPick, CounteredTo, CreatedUse, GameEvent, GameSummary, MadeBy,
+    PLAYER_IDS, PerPlayer, PlayVariant, PlayerId, PromptKind, RollKind, RolledOutcome, SeatSummary,
+    Selection, Tag, Zone,
 };
 
 /// Instance id → catalog id, in hand order.
@@ -86,6 +93,12 @@ struct Reading {
     rollers: IndexMap<String, Slot>,
     /// R4707000: a Recursion's Call to Chaos → its chain's first play.
     chains: IndexMap<String, String>,
+    /// R9123000: cards a `play` named, by the id they had in hand, and whether onto the other side.
+    sides: IndexMap<String, bool>,
+    /// R9123000: the options of the `activate` being read.
+    activating: Vec<String>,
+    /// R9123000: a use still resolving, across its prompts: its card's id, its seat and its play's entry.
+    using: Option<(String, PlayerId, Slot)>,
     /// R4672002: Discover-like picks.
     picks: PerPlayer<Vec<CardPick>>,
     /// R1256000: per-seat counts off public events.
@@ -132,6 +145,9 @@ impl Reading {
             open: IndexMap::new(),
             rollers: IndexMap::new(),
             chains: IndexMap::new(),
+            sides: IndexMap::new(),
+            activating: Vec::new(),
+            using: None,
             picks: per_seat(),
             fatigue_draws: zero(),
             fatigue_damage: zero(),
@@ -286,10 +302,8 @@ fn open(reading: &mut Reading, instance_id: &str, player: PlayerId, def_id: &str
     if crate::subsystems::copies_text_by_id(def_id) {
         slots.clear();
     }
-    match slots.last() {
-        Some(slot) => {
-            reading.rollers.insert(instance_id.to_string(), *slot);
-        }
+    match slots.last().copied() {
+        Some(slot) => rolls_for(reading, instance_id, slot),
         None => {
             reading.rollers.shift_remove(instance_id);
         }
@@ -389,9 +403,81 @@ fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll:
     rolled.push(roll);
 }
 
-/// R8850001: a card an effect summoned or set rolls for its entry.
+/// R8850001: a card an effect summoned or set rolls for its entry; R9123000: so do its Activates, none used
+/// yet.
 fn rolls_for(reading: &mut Reading, instance_id: &str, slot: Slot) {
     reading.rollers.insert(instance_id.to_string(), slot);
+    if slot_card(reading, slot).is_some_and(|(_, card)| has_activates(card, slot_radiant(reading, slot)))
+        && let Some(variant) = variant_mut(reading, slot)
+    {
+        variant
+            .get_or_insert_with(PlayVariant::default)
+            .activated
+            .get_or_insert_default();
+    }
+}
+
+fn slot_radiant(reading: &Reading, slot: Slot) -> bool {
+    let radiant = match slot {
+        Slot::Played(player, at) => reading.played_radiant[player].get(at).copied(),
+        Slot::Cast(player, at) => reading.cast_or_summoned[player].get(at).map(|cast| cast.radiant),
+        Slot::CreatedUsed(player, at) => reading.created_used[player].get(at).map(|used| used.radiant),
+        Slot::CreatedPlayed(player, at) => reading.created_played[player]
+            .get(at)
+            .map(|played| played.radiant),
+    };
+    radiant == Some(true)
+}
+
+/// R9123000: whether the card's own script on that face has an Activate ability.
+fn has_activates(def_id: &str, radiant: bool) -> bool {
+    registered_entry(def_id).is_some_and(|entry| {
+        let face = if radiant { &entry.radiant } else { &entry.base };
+        !face.activations.is_empty()
+    })
+}
+
+/// R9123000: whether `ability` is one the card's own script has, on either face: not the engine's (a Cloaked
+/// Reveal, a Starship's launch, a pile's rotor).
+fn is_own_ability(def_id: &str, ability: &str) -> bool {
+    registered_entry(def_id).is_some_and(|entry| {
+        [&entry.base, &entry.radiant]
+            .iter()
+            .flat_map(|face| activation_decls(face))
+            .any(|decl| decl.id == ability)
+    })
+}
+
+/// R9123000: an Activate use joins its card's play when the seat that played it used an ability of the card's
+/// own, not a copied text's (R1850000).
+fn credit_use(
+    reading: &mut Reading,
+    before: &GameState,
+    player: PlayerId,
+    instance_id: &str,
+    def_id: &str,
+    ability: &str,
+) {
+    let Some(slot) = reading.rollers.get(instance_id).copied() else {
+        return;
+    };
+    let copied = find_instance(before, instance_id)
+        .is_some_and(|card| crate::subsystems::unit_text::text_def_of(card).0 != def_id);
+    if copied || slot_card(reading, slot) != Some((player, def_id)) || !is_own_ability(def_id, ability) {
+        return;
+    }
+    let modes = std::mem::take(&mut reading.activating);
+    if let Some(variant) = variant_mut(reading, slot) {
+        variant
+            .get_or_insert_with(PlayVariant::default)
+            .activated
+            .get_or_insert_default()
+            .push(AbilityUse {
+                ability: ability.to_string(),
+                modes,
+            });
+        reading.using = Some((instance_id.to_string(), player, slot));
+    }
 }
 
 /// R4707000: a `rolled` batch's outcome: coins' heads, dice by checked face, else by face up to
@@ -429,6 +515,53 @@ fn rolled_outcome(
     }
 }
 
+fn modes_of(chosen: &[&Selection]) -> Vec<String> {
+    chosen
+        .iter()
+        .filter_map(|option| match option {
+            Selection::Mode { option } => Some(option.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// R9123000: an option its seat answers while an Activate use resolves is that use's.
+fn answer_use(reading: &mut Reading, asker: Option<&str>, player: PlayerId, chosen: &[&Selection]) {
+    let Some((instance_id, seat, slot)) = reading.using.clone() else {
+        return;
+    };
+    if asker != Some(instance_id.as_str()) || seat != player {
+        return;
+    }
+    if let Some(Some(variant)) = variant_mut(reading, slot)
+        && let Some(used) = variant.activated.as_mut().and_then(|uses| uses.last_mut())
+    {
+        used.modes.extend(modes_of(chosen));
+    }
+}
+
+/// R9123000: what the step's action chose, read before its events: the side a card that goes on either was
+/// played on, and an Activate's options.
+fn choose(reading: &mut Reading, before: &GameState, action: &Action) {
+    match &action.body {
+        ActionBody::Play {
+            instance_id, zone, ..
+        } => {
+            if let Some(card) = find_instance(before, instance_id)
+                && crate::play_choices::plays_on_either_side(before, card)
+                && let Some(zone) = zone
+            {
+                let other = zone.player.is_some_and(|side| side != action.player_id);
+                reading.sides.insert(instance_id.clone(), other);
+            }
+        }
+        ActionBody::Activate { modes, .. } => {
+            reading.activating = modes.clone().unwrap_or_default();
+        }
+        _ => {}
+    }
+}
+
 /// R4672000, R4672002: an answer to a card script's own prompt (`prompts::RESUME_HOOK`), read before the
 /// step's events: its player's `mode` or `number` joins the resolving play's variant once per step; an
 /// all-card `discover` or `pick` is the step seat's pick.
@@ -457,6 +590,7 @@ fn answer(reading: &mut Reading, before: &GameState, action: &Action) {
                 .as_ref()
                 .and_then(|id| reading.open.get_mut(id))
             else {
+                answer_use(reading, resume.instance_id.as_deref(), pending.player_id, &chosen);
                 return;
             };
             // Classic #8 Pickle's question is another seat's, not the play's.
@@ -466,13 +600,7 @@ fn answer(reading: &mut Reading, before: &GameState, action: &Action) {
             if !play.answered.insert(resume.step.clone()) {
                 return;
             }
-            let modes: Vec<String> = chosen
-                .iter()
-                .filter_map(|option| match option {
-                    Selection::Mode { option } => Some(option.clone()),
-                    _ => None,
-                })
-                .collect();
+            let modes = modes_of(&chosen);
             if modes.is_empty() {
                 return;
             }
@@ -795,7 +923,11 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 // R8850001: as in `open`.
                 let copier = crate::subsystems::copies_text_by_id(def_id);
                 // R4672000: its own prompts extend it.
-                let variant = play_variant(modes.as_deref(), *x, *embiggened).filter(|_| !copier);
+                let mut variant = play_variant(modes.as_deref(), *x, *embiggened).filter(|_| !copier);
+                // R9123000: the side its `play` named.
+                if let Some(other) = reading.sides.shift_remove(id) {
+                    variant.get_or_insert_with(PlayVariant::default).other_side = Some(other);
+                }
                 let mut slots: Vec<Slot> = Vec::new();
                 if created {
                     // R2089000: any play or cast uses it; one no event named was made this step.
@@ -864,6 +996,15 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 }
                 reading.hands[*player].shift_remove(id);
                 open(reading, instance_id, *player, def_id, slots);
+            }
+            // R9123000: a countered use (R3550005) is one too: it was chosen and paid.
+            GameEvent::Activated {
+                player,
+                instance_id,
+                def_id,
+                ability,
+            } => {
+                credit_use(reading, before, *player, instance_id, def_id, ability);
             }
             // R4672000: later prompts are not the play's.
             GameEvent::CardResolved { instance_id, .. } => {
@@ -981,6 +1122,9 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
     // R831001: finishes in the answering step.
     if after.pending.is_some() {
         reading.stolen = stolen;
+    } else {
+        reading.using = None;
+        reading.sides.clear();
     }
 }
 
@@ -1070,6 +1214,7 @@ impl SummaryReader {
         self.reading.decks = decks_of(before, Some(&self.reading.decks));
         self.reading.radiant = radiant_of(before, &self.reading.hands);
         if let Some(action) = action {
+            choose(&mut self.reading, before, action);
             answer(&mut self.reading, before, action);
         }
         read(&mut self.reading, events, before, after);

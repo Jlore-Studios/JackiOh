@@ -189,7 +189,7 @@ func TestWork_TheCommittedChecks(t *testing.T) {
 	// One `cargo test` a group of .github/ci/rust-test.toml that the change turns on (#6045).
 	assertTrue(t, strings.HasPrefix(runs["cargo tests"], "cargo test "+gates.GroupSlot+" && "))
 	assertIn(t, "git status --porcelain -- apps/web/src/wire", runs["cargo tests"]) // V20
-	assertTrue(t, strings.HasPrefix(runs["web tests"], "sh scripts/build-wasm.sh && "))
+	assertEqual(t, runs["web tests"], "node bot/web-gate.mjs origin/main")          // #8277
 	assertEqual(t, cfg.Install.Run, "rustup toolchain install && pnpm install --frozen-lockfile")
 	banned := regexp.MustCompile(`\b(packages/|apps/server|tsc|pnpm lint|pnpm typecheck)`)
 	for _, gate := range cfg.Gates {
