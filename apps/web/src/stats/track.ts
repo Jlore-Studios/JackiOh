@@ -390,7 +390,7 @@ export function countDoubleAttacks(log: GameLog, view: PlayerView, fresh: readon
 
 /**
  * R2649000: `marked` with `frozen` is a freeze when `added`, else a thaw (R1174000). A freeze on an opposing
- * Unit counts for the viewer's source card (R2648000, Cold Snap); on the viewer's Unit, for it (Brain Freeze);
+ * Unit counts for the viewer's source card (R2648000, Cold Snap); on the viewer's Unit, for it (Brain freeze);
  * a thaw of the viewer's Unit still on the field, for it (Spring Thaw).
  */
 export function countFreezes(log: GameLog, view: PlayerView, fresh: readonly GameEvent[], before: PlayerView | null): GameLog {

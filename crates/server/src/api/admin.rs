@@ -779,7 +779,7 @@ pub async fn get_duos_replay(app: &Arc<App>, req: Req) -> ApiResult {
     if row.ended_at.is_none() {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
-            "this co-op match has not finished",
+            "this co-op match hasn't finished",
         ));
     }
     tx.commit().await?;

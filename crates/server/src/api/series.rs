@@ -729,7 +729,7 @@ pub async fn run_sweeper(app: Arc<App>) {
 
 /// One answer for a missing series and one the caller is not in, so an id reveals nothing.
 fn series_not_found() -> ApiError {
-    ApiError::new(ApiErrorCode::NotFound, "This series could not be found.")
+    ApiError::new(ApiErrorCode::NotFound, "This series couldn't be found.")
 }
 
 fn refusal_to_api(refusal: &SeriesRefusal) -> ApiError {

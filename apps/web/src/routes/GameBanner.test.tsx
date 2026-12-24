@@ -192,13 +192,13 @@ describe("R5381000 Abandon beside Rejoin", () => {
   });
 
   it("R5381000 when it could not be given up the banner stays, with Rejoin, and says the game is still on", async () => {
-    const abandon = vi.fn(() => Promise.reject(new Error("The server did not end the match in time.")));
+    const abandon = vi.fn(() => Promise.reject(new Error("The server didn't end the match in time.")));
     render(<LiveGameBanner game={MATCH} abandon={abandon} />);
     fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
     fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
     const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
     expect(failed).toHaveAttribute("role", "alert");
-    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(failed).toHaveTextContent("It couldn't be abandoned, and it's still on.");
     expect(screen.getByTestId(gameBannerTestid.rejoin)).toHaveAttribute("href", "/match/m-1");
     expect(screen.getByTestId(gameBannerTestid.abandon)).toBeEnabled();
   });
@@ -281,7 +281,7 @@ describe("R5489000 Abandon pays onto the menus", () => {
 
   it("R5489000 a failed Abandon announces nothing", async () => {
     serve();
-    const abandon = vi.fn(() => Promise.reject(new Error("The server did not end the match in time.")));
+    const abandon = vi.fn(() => Promise.reject(new Error("The server didn't end the match in time.")));
     render(<Menus answer={me("m-1")} abandon={abandon} />);
     expect(await screen.findByTestId(jlorePillTestid)).toBeInTheDocument();
 
@@ -294,7 +294,7 @@ describe("R5489000 Abandon pays onto the menus", () => {
       fireEvent.click(screen.getByTestId(gameBannerTestid.abandon));
       fireEvent.click(screen.getByTestId(gameBannerTestid.abandonConfirm));
       expect(await screen.findByTestId(gameBannerTestid.abandonFailed)).toHaveTextContent(
-        "It could not be abandoned, and it is still on.",
+        "It couldn't be abandoned, and it's still on.",
       );
       await settle();
       expect(announced).toBe(0);
@@ -421,7 +421,7 @@ describe("abandon states 6533", () => {
         new Promise<void>((resolve, reject) => {
           outcomes.push({
             resolve,
-            reject: () => reject(new Error("The server did not end the match in time.")),
+            reject: () => reject(new Error("The server didn't end the match in time.")),
             rejectWith: reject,
           });
         }),
@@ -513,7 +513,7 @@ describe("abandon states 6533", () => {
     render(<LiveGameBanner game={MATCH} abandon={abandon} />);
     confirmAbandon();
     const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
-    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(failed).toHaveTextContent("It couldn't be abandoned, and it's still on.");
     expect(failed).toHaveTextContent(ABANDON_REFUSED_REASON);
     expect(failed).not.toHaveTextContent(ABANDON_TIMEOUT_REASON);
   });
@@ -523,7 +523,7 @@ describe("abandon states 6533", () => {
     render(<LiveGameBanner game={MATCH} abandon={abandon} />);
     confirmAbandon();
     const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
-    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(failed).toHaveTextContent("It couldn't be abandoned, and it's still on.");
     expect(failed).toHaveTextContent(ABANDON_TIMEOUT_REASON);
     expect(failed).not.toHaveTextContent(ABANDON_REFUSED_REASON);
   });
@@ -533,9 +533,9 @@ describe("abandon states 6533", () => {
     render(<LiveGameBanner game={MATCH} abandon={abandon} />);
     confirmAbandon();
     const failed = await screen.findByTestId(gameBannerTestid.abandonFailed);
-    expect(failed).toHaveTextContent("It could not be abandoned, and it is still on.");
+    expect(failed).toHaveTextContent("It couldn't be abandoned, and it's still on.");
     expect(failed).not.toHaveTextContent("not your match");
-    expect(failed.textContent).toBe("It could not be abandoned, and it is still on.");
+    expect(failed.textContent).toBe("It couldn't be abandoned, and it's still on.");
   });
 
   it("R5381000 the reason goes while Abandon asks again, and the next failure names its own", async () => {

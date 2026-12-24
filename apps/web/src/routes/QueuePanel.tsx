@@ -55,7 +55,7 @@ function DeckSummary({ deck }: { deck: SavedDeck }): ReactElement {
   const full = deck.cards.length === DECK_SIZE;
   return (
     <p className="play-pick-summary" data-full={full ? "true" : "false"}>
-      {t("{count} / {size} cards", { count: formatNumber(deck.cards.length), size: formatNumber(DECK_SIZE) })}
+      {t("{count}/{size} cards", { count: formatNumber(deck.cards.length), size: formatNumber(DECK_SIZE) })}
     </p>
   );
 }

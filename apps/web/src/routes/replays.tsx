@@ -371,7 +371,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
         <section className="replays__section" aria-labelledby="replays-practice-heading">
           <h2 id="replays-practice-heading" className="section-heading">{t("Practice games on this device")}</h2>
           {practice.kind === "loading" ? (
-            <Skeleton variant="rows" label={t("Reading the games kept on this device…")} />
+            <Skeleton variant="rows" label={t("Loading the games kept on this device…")} />
           ) : null}
           {practice.kind === "failed" ? (
             <LoadFailed
@@ -389,7 +389,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
             <EmptyState
               text={t("Finish a practice game and it is kept here.")}
               testId={replaysTestid.noPractice}
-              action={{ label: t("Play vs AI"), to: paths.practice }}
+              action={{ label: t("Play against the AI"), to: paths.practice }}
             />
           ) : null}
           {practice.kind === "ready" && practice.rows.length > 0 ? (
@@ -448,7 +448,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
           ) : null}
           {consentOwed ? (
             <p data-testid={replaysTestid.consent}>
-              {t("Agree to the Terms and the Privacy Policy to see your online games.")}{" "}
+              {t("Agree to the Terms of service and the Privacy policy to see your online games.")}{" "}
               <button type="button" onClick={() => setAgreeing(true)}>
                 {t("Continue")}
               </button>
@@ -464,7 +464,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
             </p>
           )}
           {token !== null && online.kind === "loading" ? (
-            <Skeleton variant="rows" label={t("Reading your online games…")} />
+            <Skeleton variant="rows" label={t("Loading your online games…")} />
           ) : null}
           {token !== null && online.kind === "failed" ? (
             <LoadFailed

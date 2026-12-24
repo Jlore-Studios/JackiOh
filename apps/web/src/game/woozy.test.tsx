@@ -26,7 +26,7 @@ describe("R3548000 the Woozy stein", () => {
       expect(tray).not.toBeNull();
       const badge = tray?.querySelector(".hero-woozy");
       expect(badge?.getAttribute("data-woozy")).toBe(side === "you" ? "4" : "2");
-      expect(badge?.getAttribute("title")).toBe("Woozy counter");
+      expect(badge?.getAttribute("title")).toBe("Woozy Counter");
       expect(badge?.textContent).toBe(side === "you" ? "Woozy 4" : "Woozy 2");
       expect(badge?.getAttribute("aria-label")).toBe(side === "you" ? "Woozy 4" : "Woozy 2");
       expect(badge?.querySelector("img.cf-icon")).not.toBeNull();
@@ -85,7 +85,7 @@ describe("R3548001 the Woozy blur", () => {
     );
     expect(board.querySelector("[data-woozy-blur]")).toBeNull();
     expect(board.querySelector(".woozy-blur")).toBeNull();
-    expect(screen.queryByTitle("Woozy counter")).toBeNull();
+    expect(screen.queryByTitle("Woozy Counter")).toBeNull();
   });
 });
 

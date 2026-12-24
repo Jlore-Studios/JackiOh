@@ -1796,7 +1796,7 @@ describe("#1308 the card packs panel", () => {
     packsServer();
     render(<PackOpening token={TOKEN} />);
     await screen.findByTestId(T.trayEntry);
-    expect(screen.getByTestId(T.trayEntry)).toHaveTextContent("Held packs: 3");
+    expect(screen.getByTestId(T.trayEntry)).toHaveTextContent("Unopened packs: 3");
     expect(screen.queryByTestId(T.tray), "closed, the shelf is not drawn").toBeNull();
     expect(screen.queryByTestId(T.stack("Core"))).toBeNull();
 

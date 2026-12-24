@@ -74,18 +74,18 @@ describe("Log: a line never prints an id or the sentinel (integration QA)", () =
         ])}
       />,
     );
-    expect(lines()).toEqual(["The opponent's face-down trap fired"]);
+    expect(lines()).toEqual(["The opponent's face-down Trap fired"]);
   });
 
   it("R370 a card set face down reads as a face-down trap, with the cost its back shows while it stands there", () => {
     const set: GameEvent = { type: "summoned", player: "p2", instanceId: "hidden", defId: "hidden", row: "backrow", lane: 3 };
     const withCost = baseView({ opponent: { ...baseView().opponent, backrow: [null, null, { faceDown: true, cost: 2 }, null, null] } });
     render(<Log view={withEvents(withCost, [set])} />);
-    expect(lines()).toEqual(["The opponent's backrow lane 3: a face-down trap was set, (2) Cost"]);
+    expect(lines()).toEqual(["The opponent's backrow lane 3: a face-down Trap was set, (2) Cost"]);
     cleanup();
     // Gone from the zone (it fired), or a back with no cost: the line claims none.
     render(<Log view={withEvents(baseView(), [set])} />);
-    expect(lines()).toEqual(["The opponent's backrow lane 3: a face-down trap was set"]);
+    expect(lines()).toEqual(["The opponent's backrow lane 3: a face-down Trap was set"]);
     expect(lines().join("\n")).not.toContain("hidden");
   });
 
@@ -125,7 +125,7 @@ describe("Log: a line never prints an id or the sentinel (integration QA)", () =
     expect(text[1]).toBe(`${catalogName("core-002")} attacked your hero`);
     expect(text[2]).toBe(`${catalogName("core-002")} took 12 damage in combat`);
     // Nothing public ever named c99 or c98: they read as units, not as ids.
-    expect(text[3]).toBe("A unit attacked a unit");
+    expect(text[3]).toBe("A Unit attacked a Unit");
     expect(text.join("\n")).not.toMatch(/\bc\d+\b/);
   });
 
@@ -341,7 +341,7 @@ describe("Log: a line about a card opens that card", () => {
     );
     const lines = cardLines();
     expect(lines.map((line) => line.getAttribute("data-def-id"))).toEqual(["core-002", "core-002"]);
-    expect(screen.getByText("A unit attacked a unit").querySelector(`[data-testid="${LOG_CARD_TESTID}"]`)).toBeNull();
+    expect(screen.getByText("A Unit attacked a Unit").querySelector(`[data-testid="${LOG_CARD_TESTID}"]`)).toBeNull();
   });
 
   it("a line about a card on the board opens the face the board shows it with, and a radiantSet the radiant one", () => {
@@ -476,7 +476,7 @@ describe("R745 the log keeps the whole game, not only the view's window", () => 
     expect(lines()).toEqual(saidRange(1, 20));
 
     rerender(<Log view={withEvents(p2View, [{ type: "healthLost", player: "p1", amount: 500 }])} />);
-    expect(lines()).toEqual(["Opponent lost 500 health"]);
+    expect(lines()).toEqual(["Opponent lost 500 Health"]);
 
     rerender(<Log view={withEvents(baseView(), windowOf(events, 40))} />);
     expect(lines()).toEqual(saidRange(1, 40));
@@ -622,8 +622,8 @@ describe("#552 the log reads as English on the Meditative cards' events", () => 
     ).toEqual([
       "Your lane 2 was locked",
       "Your backrow lane 1 was unlocked",
-      `Your trap ${nameOf("core-005")} fired`,
-      "Your hero's health was set to 10",
+      `Your Trap ${nameOf("core-005")} fired`,
+      "Your hero's Health was set to 10",
     ]);
   });
 
@@ -637,7 +637,7 @@ describe("#552 the log reads as English on the Meditative cards' events", () => 
           { type: "trapFired", instanceId: "c9", defId: "classic-005", controller: "p2", row: "backrow", lane: 3, again: true },
         ]),
       ),
-    ).toEqual([`Your trap ${nameOf("core-018")} fired`, `Your ${nameOf("core-018")} triggered`, `The opponent's ${nameOf("classic-005")} triggered`]);
+    ).toEqual([`Your Trap ${nameOf("core-018")} fired`, `Your ${nameOf("core-018")} triggered`, `The opponent's ${nameOf("classic-005")} triggered`]);
   });
 
   it("R2734000 an opponent's trap the view names is logged by its name", () => {
@@ -645,7 +645,7 @@ describe("#552 the log reads as English on the Meditative cards' events", () => 
       lines(
         withEvents(baseView(), [{ type: "trapFired", instanceId: "b41", defId: "core-041", controller: "p2", row: "backrow", lane: 2 }]),
       ),
-    ).toEqual([`The opponent's trap ${nameOf("core-041")} fired`]);
+    ).toEqual([`The opponent's Trap ${nameOf("core-041")} fired`]);
   });
 
   it("R880 a craft prompt reads as a card to craft", () => {
@@ -940,7 +940,7 @@ describe("#4140 the log speaks its newest line to screen readers", () => {
     const { rerender } = render(<Log view={withEvents(baseView(), [])} />);
     expect(announcer().textContent).toBe("");
     rerender(<Log view={withEvents(baseView(), [trap])} />);
-    expect(announcer().textContent).toBe("The opponent's face-down trap fired");
+    expect(announcer().textContent).toBe("The opponent's face-down Trap fired");
     expect(announcer().textContent).not.toMatch(/hidden|core-\d+|\bc\d+\b/);
   });
 

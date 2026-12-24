@@ -184,7 +184,7 @@ describe("the series screen", () => {
     expect(screen.getByTestId(seriesTestid.opponentDeck(1))).toHaveAttribute("data-won", "false");
     const status = screen.getByTestId(seriesTestid.opponentStatus);
     expect(status).toHaveAttribute("data-picked", "false");
-    expect(status).toHaveTextContent("Opponent is choosing…");
+    expect(status).toHaveTextContent("Your opponent is choosing…");
     for (const name of THEIR_SECRET_NAMES) expect(screen.queryByText(new RegExp(name))).toBeNull();
 
     const game = screen.getByTestId(seriesTestid.game(1));
@@ -246,7 +246,7 @@ describe("the series screen", () => {
 
     const status = screen.getByTestId(seriesTestid.opponentStatus);
     expect(status).toHaveAttribute("data-picked", "true");
-    expect(status).toHaveTextContent("Opponent has picked");
+    expect(status).toHaveTextContent("Your opponent has picked");
   });
 
   it("R331 a deck is chosen, then locked in: only the lock-in sends it, and then the panel waits, sealed", async () => {

@@ -59,10 +59,10 @@ export function dailySections(list: DailyList, now: number): DailySections {
 export function timeLeftText(ms: number): string {
   const { MS_PER_DAY, MS_PER_HOUR } = dailyConstants();
   if (ms <= 0) return t("Out of time");
-  if (ms < MS_PER_HOUR) return t("Under {hours}h left", { hours: formatNumber(1) });
+  if (ms < MS_PER_HOUR) return t("Under {hours} h left", { hours: formatNumber(1) });
   const days = Math.floor(ms / MS_PER_DAY);
   const hours = Math.floor((ms % MS_PER_DAY) / MS_PER_HOUR);
-  return days === 0 ? t("{hours}h left", { hours: formatNumber(hours) }) : t("{days}d {hours}h left", { days: formatNumber(days), hours: formatNumber(hours) });
+  return days === 0 ? t("{hours} h left", { hours: formatNumber(hours) }) : t("{days} d {hours} h left", { days: formatNumber(days), hours: formatNumber(hours) });
 }
 
 /** Under `DAILY_URGENT_HOURS`. */

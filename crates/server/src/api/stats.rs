@@ -440,7 +440,7 @@ impl PublicStatsMode {
             PublicStatsMode::All => "All modes",
             PublicStatsMode::Bo1 => "Best of 1",
             PublicStatsMode::Bo3 => "Conquest",
-            PublicStatsMode::Random => "All Random",
+            PublicStatsMode::Random => "All random",
             PublicStatsMode::Constructed => "Constructed",
         }
     }

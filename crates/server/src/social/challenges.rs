@@ -77,7 +77,7 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
     };
     let open = tx.challenges_open_of(&me, now).await?;
     let Some(friend) = friend else {
-        return Err(not_found("that player is not your friend"));
+        return Err(not_found("that player isn't your friend"));
     };
     if open
         .iter()
@@ -114,7 +114,7 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
     if !are_friends(&mut tx, &me, &friend.id).await? {
         release_room(&mut tx, &room.code).await?;
         tx.commit().await?;
-        return Err(not_found("that player is not your friend"));
+        return Err(not_found("that player isn't your friend"));
     }
     if !tx.challenges_create(&challenge, now_ms()).await? {
         release_room(&mut tx, &room.code).await?;
@@ -279,7 +279,7 @@ pub async fn assert_may_join(app: &App, code: &str, joiner: &str) -> Result<(), 
     if may_join {
         Ok(())
     } else {
-        Err(not_found("that room code is not open"))
+        Err(not_found("that lobby code isn't open"))
     }
 }
 

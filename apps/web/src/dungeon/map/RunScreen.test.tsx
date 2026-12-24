@@ -1102,7 +1102,7 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
       const { dungeon } = fakeDungeon(runWith({ phase: "campfire" }));
       render(<RunScreen dungeon={dungeon} />);
       expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent(
-        `Gain ${arabicDigits(campfireMaxHp)} max HP`,
+        `Gain ${arabicDigits(campfireMaxHp)} max Health`,
       );
       expect(screen.getByRole("heading", { name: `Remove ${arabicDigits(campfireRemove)} cards` })).toBeInTheDocument();
       expect(screen.getAllByText(`Buffs: ${arabicDigits(2)}`).length).toBeGreaterThan(0);
@@ -1114,7 +1114,7 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
   it("B30 the campfire offers max HP, Radiants, buffs and removes the toggled cards", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "campfire" }));
     render(<RunScreen dungeon={dungeon} />);
-    expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent("Gain 5 max HP");
+    expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent("Gain 5 max Health");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireMaxHp));
     expect(act).toHaveBeenCalledWith({ type: "gainMaxHp" });
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRadiant(1)));

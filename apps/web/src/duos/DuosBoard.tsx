@@ -361,7 +361,7 @@ function ResultPanel({
         )}
         {onLeave === undefined ? null : (
           <button type="button" data-testid={duosTestid.resultBack} data-route={leaveRoute} onClick={onLeave}>
-            {t("Back to Play together")}
+            {t("Back to Friends")}
           </button>
         )}
         {/* #4742, R4742000: after the way back to the hub, out to the Play menu; /dev/duos has no route to leave for. */}
@@ -522,7 +522,7 @@ export function DuosBoard({
         {view.round === 0 ? t("Mulligan") : t("Round {n}", { n: formatNumber(view.round) })}
         {view.round === 0 || over ? null : <> · {ourTurn ? t("Your team's turn") : t("Enemy team's turn")}</>}
         {" · "}
-        {t("You are {seat}", { seat: seatLabel(seat) })}
+        {t("You're {seat}", { seat: seatLabel(seat) })}
         {replay && view.result !== null ? <> · {resultWords(view.result, view).heading}</> : null}
       </p>
       <LifeStrip view={view} />

@@ -455,12 +455,12 @@ describe("R3729001 the queue banner", () => {
     expect(readQueued()).toBe("bo3");
     // The refusal is worded next to the banner, wherever the player is.
     const failed = await screen.findByTestId(menuShellTestid.queueFailed, undefined, SLOW);
-    expect(failed).toHaveTextContent("Leaving the queue did not go through. Not now.");
+    expect(failed).toHaveTextContent("Leaving the queue didn't go through. Not now.");
     expect(failed).toHaveAttribute("role", "alert");
   });
 
   it.each([
-    ["en", "Leaving the queue did not go through.", API_UNREACHABLE_MESSAGE],
+    ["en", "Leaving the queue didn't go through.", API_UNREACHABLE_MESSAGE],
     ["zh-CN", "未能退出排队。", "无法连接 JackiOh。请检查网络连接后重试。"],
   ] as const)(
     "R3729001 an unreachable server on Cancel says so in %s and keeps the search",

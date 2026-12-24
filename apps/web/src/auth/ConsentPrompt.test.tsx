@@ -201,7 +201,7 @@ describe("R757001 the terms at the gate", () => {
 
     const prompt = await screen.findByTestId(consentTestid.prompt, undefined, SLOW);
     expect(within(prompt).getByTestId(consentTestid.changed)).toHaveTextContent(
-      "The Terms or the Privacy Policy changed since you last agreed to them.",
+      "The Terms of service or the Privacy policy changed since you last agreed to them.",
     );
     expect(within(prompt).queryByTestId(consentTestid.birthYear), "an active account is not asked its age").toBeNull();
     fireEvent.click(screen.getByTestId(consentTestid.agree));

@@ -63,7 +63,7 @@ function OwnPlace({ board, you }: { board: PuzzleBoardKind; you: NonNullable<Puz
   return (
     <p className="puzzle-boards__own" data-testid={puzzlesTestid.boardOwn}>
       {you.rank !== null
-        ? t("You are {rank}, with {value}", { rank: `#${formatNumber(you.rank)}`, value: formatNumber(you.value) })
+        ? t("You're {rank}, with {value}", { rank: `#${formatNumber(you.rank)}`, value: formatNumber(you.value) })
         : you.needed > 0
           ? board === "battle"
             ? moreRatedBattlesWord(you.needed)

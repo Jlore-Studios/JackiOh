@@ -98,16 +98,60 @@ const MARKS: readonly { word: string; pattern: RegExp }[] = [
 
 /** WRITING.md, Consistent: American spelling (#2445). "optimism" and "optimistic" are American too. */
 const BRITISH =
-  /colour|behaviour|centre|honour|favour|armour|licence|defence|catalogue|labell(ed|ing)|cancell(ed|ing)|modell(ed|ing)|travell(ed|ing)|(serial|normal|recogn|optim|organ)is[eai]/i;
+  /colour|behaviour|centre|honour|favour|armour|licence|defence|catalogue|neighbour|rumour|apologis|sceptre|any more[.!?]|\btick(ed)? the box|labell(ed|ing)|cancell(ed|ing)|modell(ed|ing)|travell(ed|ing)|(serial|normal|recogn|optim|organ)is[eai]/i;
 
 /**
  * BRITISH and the words only a card's flavour line has used (#8005). A flavour line is prose with no
  * name on the wire or in storage, so it needs no shipped spelling, which some client keys keep.
  */
 const BRITISH_FLAVOUR = new RegExp(
-  `${BRITISH.source}|neighbour|rumour|apologis|sceptre|flavours?\\b|travell(ed|ing|ers?)|\\bgrey`,
+  `${BRITISH.source}|flavours?\\b|travell(ed|ing|ers?)|\\bgrey`,
   "i",
 );
+
+/**
+ * R8857000: WRITING.md's rules on how one thing is said, by the pattern that breaks each. Held over the
+ * client's own sentences alone (`playerTexts`): the engine's, the server's and the cards' are not reworded here.
+ */
+const SAID_ONE_WAY: readonly { rule: string; pattern: RegExp }[] = [
+  {
+    rule: "a contraction",
+    pattern: /\b(could|did|does|do|is|was|were|are|has|have|had|will|would|should) not\b|\bcannot\b|\byou (are(?! here\b)|will)\b/i,
+  },
+  // "Unit zone" is a place on the board, which the cards print as "unit zone".
+  { rule: "a game term's capital", pattern: /\b(units?(?! zones?\b)|spells?|traps?|tributes?|health)\b(?![^{]*\})/ },
+  { rule: "a counter's capitals", pattern: /\b(Plague|Grade|Brittle|Burn|Toxic|Woozy) counters?\b/ },
+  { rule: "tap or press, never click", pattern: /\bclick/i },
+  { rule: "a space before a unit of time", pattern: /[\d}](s|m|min|h|d)\b/ },
+  { rule: "the count first: {count} × {thing}", pattern: /\} × \{(count|stacks|n)\}/ },
+  { rule: "… didn't load", pattern: /couldn't load|couldn't be loaded|^Reading / },
+];
+
+/** R8857000: a name that gave way to the one the page, the mode or the rules print. */
+const OLD_NAMES: readonly { was: RegExp; now: string }[] = [
+  { was: /\bPlay together\b/, now: "Friends" },
+  { was: /\bvs AI\b/, now: "against the AI" },
+  { was: /\b(room code|co-op room|'s room|(this|that) room)\b/i, now: "lobby" },
+  { was: /\bHeld packs\b/i, now: "Unopened packs" },
+  { was: /\bHP\b/, now: "Health" },
+  { was: /\bRetry\b/, now: "Try again" },
+  { was: /\bWin %/, now: "Win rate" },
+  { was: /^(Exit|Exit \w+)$/, now: "Leave" },
+  { was: /\bin (Almanac|Collection)\b/, now: "the Almanac, the Collection" },
+  { was: /\b(run|player|full|extended|loading) stats\b/i, now: "statistics" },
+];
+
+/** A lowercase word alone ("units", "trap") is a machine's: a zone, a kind, a test id. */
+const MACHINE_WORD = /^[a-z]+$/;
+
+function saidWrong(text: string): string[] {
+  if (MACHINE_WORD.test(text)) return [];
+  return SAID_ONE_WAY.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
+}
+
+function oldNamesIn(text: string): string[] {
+  return OLD_NAMES.filter(({ was }) => was.test(text)).map(({ now }) => now);
+}
 
 let cachedTexts: { at: string; text: string }[] | undefined;
 
@@ -205,6 +249,50 @@ describe("WRITING.md the client's words for players", () => {
     expect(marksIn("“not enough games”")).toEqual([]);
   });
 
+  it("R8857000 the client says one thing one way: contractions, the game's capitals, tap and press, times, counts and failed loads", () => {
+    const found = playerTexts()
+      // The cards' own words, which `modeText.ts` holds, are the catalog's.
+      .filter(({ at }) => !at.startsWith("game/modeText.ts:"))
+      .flatMap(({ at, text }) => saidWrong(text).map((rule) => `${at}: ${rule}: ${JSON.stringify(text)}`))
+      .sort();
+    expect(found).toEqual([]);
+  });
+
+  it("R8857000 no sentence the client shows a player uses a name the site has retired", () => {
+    const found = playerTexts()
+      .flatMap(({ at, text }) => oldNamesIn(text).map((now) => `${at}: say ${now}: ${JSON.stringify(text)}`))
+      .sort();
+    expect(found).toEqual([]);
+  });
+
+  it("R8857000 the guards flag the old ways and names and pass the new ones", () => {
+    const wrong = [
+      "This device could not keep your run.",
+      "You are reconnecting",
+      "Your enemy units",
+      "Plague counters",
+      "+{more} more · click to see them all",
+      "{days}d {hours}h left",
+      "{item} × {count}",
+      "Your collection couldn't be loaded.",
+    ];
+    for (const text of wrong) expect(saidWrong(text), text).not.toEqual([]);
+    const right = [
+      "You are here",
+      "This {type} stands in a unit zone",
+      "{health} Health",
+      "Plague Counters",
+      "{days} d {hours} h left",
+      "{count} × {item}",
+      "Your collection didn't load.",
+    ];
+    for (const text of right) expect(saidWrong(text), text).toEqual([]);
+    expect(oldNamesIn("Back to Play together")).toEqual(["Friends"]);
+    expect(oldNamesIn("Dungeon run stats")).toEqual(["statistics"]);
+    expect(oldNamesIn("Radiant stats")).toEqual([]);
+    expect(oldNamesIn("Collection")).toEqual([]);
+  });
+
   it("R3230000 no label has a capital past its first word outside the allowlist", () => {
     const hits: { key: string; flagged: string[] }[] = [];
     for (const key of Object.keys(zhCN)) {
@@ -223,7 +311,7 @@ describe("WRITING.md the client's words for players", () => {
     expect(strayCapitals("Dungeon Run")).toEqual(["Run"]);
     expect(strayCapitals("Most Toppled")).toEqual(["Toppled"]);
     expect(strayCapitals("Dungeon run")).toEqual([]);
-    expect(strayCapitals("Back to Play together")).toEqual([]);
+    expect(strayCapitals("Back to Friends")).toEqual([]);
     expect(strayCapitals("Gain Armor")).toEqual([]);
     expect(strayCapitals("Choose Tributes")).toEqual([]);
     expect(strayCapitals("Field Spells and Traps")).toEqual([]);
@@ -260,7 +348,6 @@ describe("WRITING.md the client's words for players", () => {
       "Most Toppled",
       "Never Tried It",
       "Field Guide",
-      "Field Spells and Traps",
       "Keep playing",
       "Leave game",
       "Leave fight",
@@ -348,7 +435,7 @@ const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
   ...content.commanders.map((commander) => commander.name),
 ])(assaultContent());
-const PHRASES_TO_REMOVE = [...cardNames, "Play together", ...PROPER_NAMES, ...ASSAULT_NAMES].sort((a, b) => b.length - a.length);
+const PHRASES_TO_REMOVE = [...cardNames, "Friends", "Shop", ...PROPER_NAMES, ...ASSAULT_NAMES].sort((a, b) => b.length - a.length);
 
 const cardTypes = Object.values(CATALOG).flatMap((c) => (c.type ? c.type.split(/\s+/) : []));
 const cardTags = Object.values(CATALOG).flatMap((c) => (c.tags ?? []).flatMap((t) => t.split(/\s+/)));
@@ -674,7 +761,7 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "the disconnect grace is 60 seconds",
   },
   { key: "seen {n} of {m} cards", reason: "the noun agrees with {m}, the pool's card count" },
-  { key: "{count} / {size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
+  { key: "{count}/{size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
   { key: "{count} packs", reason: "the pity thresholds are 10, 20 and 30 packs" },
   { key: "{count}/{size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
   { key: "{count}/{size} decks", reason: "the noun agrees with {size}, the trio's 3 slots" },

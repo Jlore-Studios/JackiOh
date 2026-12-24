@@ -72,7 +72,7 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
         <>
           {" "}
           <span className="game-banner__failed" data-testid={menuShellTestid.queueFailed} role="alert">
-            {t("Leaving the queue did not go through.")} {t(failure)}
+            {t("Leaving the queue didn't go through.")} {t(failure)}
           </span>
         </>
       )}

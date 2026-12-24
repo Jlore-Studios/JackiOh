@@ -589,8 +589,8 @@ function pickerForPending(
     ...(pending.kind === "mulligan" && lesson ? { worded: true } : {}),
     title: turnOrder
       ? view.active === view.viewer
-        ? t("You are going first")
-        : t("You are going second")
+        ? t("You're going first")
+        : t("You're going second")
       : t(pending.kind === "reward" ? pending.prompt.replace(QUEST_COMPLETE_PREFIX, "") : pending.prompt),
     // #2646: a reward's choice card is named for its place, as an answer is, and says the reward.
     items: pending.kind === "reward" && cards ? items.map((item, at) => ({ ...item, label: t("Reward {letter}", { letter: ANSWER_LETTERS[at] ?? String(at + 1) }), detail: item.label })) : items,
@@ -823,7 +823,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
         items: need.values.map((value) => ({
           key: String(value),
           label: value ? t("Equip") : t("Stack"),
-          ...(cards ? { detail: value ? t("Fuse it into the unit in this zone.") : t("Play it on top of the unit in this zone.") } : {}),
+          ...(cards ? { detail: value ? t("Fuse it into the Unit in this zone.") : t("Play it on top of the Unit in this zone.") } : {}),
         })),
         submit: (keys) => (keys[0] === undefined ? {} : play({ equip: keys[0] === "true" })),
       };
@@ -1311,7 +1311,7 @@ function useAskLabel(picker: Picker): string {
 const BOARD_HINTS: Partial<Record<PromptKind, string>> = {
   zone: "Tap a highlighted zone on the board.",
   target: "Tap a highlighted target on the board.",
-  tribute: "Tap a highlighted unit on the board.",
+  tribute: "Tap a highlighted Unit on the board.",
 };
 
 function BoardHint(props: { chrome: PromptKind; lane?: boolean }) {
@@ -2075,7 +2075,7 @@ function OpponentMulliganStatus(props: { mulligan: MulliganView }) {
       data-ready={ready ? "true" : "false"}
       role="status"
     >
-      {ready ? <span data-testid={testid.mulliganOpponentReady}>{t("Opponent is ready")}</span> : t("Opponent is choosing…")}
+      {ready ? <span data-testid={testid.mulliganOpponentReady}>{t("Your opponent is ready")}</span> : t("Your opponent is choosing…")}
     </p>
   );
 }

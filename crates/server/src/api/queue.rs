@@ -333,7 +333,7 @@ pub(crate) async fn enqueue_ticket(
     if let Some(open) = open {
         return Err(ApiError::with_details(
             ApiErrorCode::AlreadyQueued,
-            "you are already in the queue",
+            "you're already in the queue",
             json!({ "ticketId": open.id }),
         ));
     }
@@ -416,7 +416,7 @@ pub(crate) async fn enqueue_ticket(
         if let Some(existing) = existing {
             return Err(ApiError::with_details(
                 ApiErrorCode::AlreadyQueued,
-                "you are already in the queue",
+                "you're already in the queue",
                 json!({ "ticketId": existing.id }),
             ));
         }

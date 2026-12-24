@@ -18,9 +18,9 @@ type ModeText = { label: string; detail: string };
 export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText>>>> = {
   // #17 Flood (radiant).
   "core-017": {
-    "bounce all units": { label: "Bounce all units", detail: "Every unit returns to its controller's hand. Then draw 1." },
-    "bounce all enemy units": { label: "Bounce enemy units", detail: "Your opponent's units return to their hand. Then draw 1." },
-    "destroy all enemy units": { label: "Destroy enemy units", detail: "Destroy every enemy unit. Then draw 1." },
+    "bounce all units": { label: "Bounce all Units", detail: "Every Unit returns to its controller's hand. Then draw 1." },
+    "bounce all enemy units": { label: "Bounce enemy Units", detail: "Your opponent's Units return to their hand. Then draw 1." },
+    "destroy all enemy units": { label: "Destroy enemy Units", detail: "Destroy every enemy Unit. Then draw 1." },
   },
   // #24 Efficiency Dividend.
   "core-024": {
@@ -35,8 +35,8 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   },
   // #48 5pek Controller (radiant).
   "core-048": {
-    enemy: { label: "Enemy units", detail: "Switch the position of every enemy unit." },
-    all: { label: "All units", detail: "Switch the position of every unit." },
+    enemy: { label: "Enemy Units", detail: "Switch the position of every enemy Unit." },
+    all: { label: "All Units", detail: "Switch the position of every Unit." },
   },
   // #87 Pocket Chaos; radiant: "You may skip adding it".
   "core-087": {
@@ -163,7 +163,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // #65 Anguish Amulet (radiant: choose twice). "Lose" is not damage.
   "core-065": {
     "exile bottom": { label: "Exile bottom", detail: "Exile the bottom card of your deck." },
-    "lose 3": { label: "Lose 3", detail: "Lose that much Health. It is not damage." },
+    "lose 3": { label: "Lose 3", detail: "Lose that much Health. It isn't damage." },
     "summon Spikey Pillow": { label: "Spikey Pillow", detail: "Summon a Spikey Pillow." },
     nothing: { label: "Nothing", detail: "Nothing happens." },
   },

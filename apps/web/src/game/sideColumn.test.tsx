@@ -64,7 +64,7 @@ describe("R7329000 the side column", () => {
         view={fullBoardView()}
         highlight={LEGAL}
         matchStatus={<span data-testid="route-status">Modifiers</span>}
-        turnNote={<span data-testid="route-note">AI is thinking…</span>}
+        turnNote={<span data-testid="route-note">The AI is thinking…</span>}
       />,
     );
 
@@ -99,7 +99,7 @@ describe("R7329000 the side column", () => {
         view={fullBoardView()}
         highlight={LEGAL}
         matchStatus={<span data-testid="route-status">Modifiers</span>}
-        turnNote={<span data-testid="route-note">AI is thinking…</span>}
+        turnNote={<span data-testid="route-note">The AI is thinking…</span>}
       />,
     );
 
@@ -123,7 +123,7 @@ describe("R7329000 the side column", () => {
         highlight={LEGAL}
         matchStatus={<span data-testid="route-status">Watching a friend</span>}
         matchStatusStays
-        turnNote={<span data-testid="route-note">AI is thinking…</span>}
+        turnNote={<span data-testid="route-note">The AI is thinking…</span>}
       />,
     );
     const board = screen.getByTestId(testid.board);
@@ -263,7 +263,7 @@ describe("R7329001 End turn names no turn where the turn plate does", () => {
     expect(plate).toMatch(/\.turn-plate\s*\{\s*display:\s*flex;/);
     expect(plate).toMatch(/\.turn-plate-number\s*\{\s*display:\s*block;/);
     expect(plate).toMatch(/\.turn-plate-whose\s*\{\s*display:\s*block;/);
-    // practice.css quiets "AI is thinking…" inside the plate at the same query.
+    // practice.css quiets "The AI is thinking…" inside the plate at the same query.
     expect(block(readSheet("src/practice/practice.css"), TURN_PLATE_QUERY)).toMatch(/\.turn-plate \.practice-thinking\s*\{/);
   });
 });

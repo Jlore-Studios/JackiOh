@@ -25,14 +25,14 @@ export const script: LessonScript = {
       title: "Another one",
       text: "Seance copies a card on the field. Which one is worth having twice?",
       discovers: ["copying"],
-      hints: ["The copy keeps any changes the card has had.", "Play Seance on your strongest unit, or on the AI's."],
+      hints: ["The copy keeps any changes the card has had.", "Play Seance on your strongest Unit, or on the AI's."],
       pick: either(playOf([SEANCE], { target: "own" }), playOf([SEANCE])),
     }),
     finishOf({
       id: "finish",
       title: "The final test",
       text: "This is everything you've learned. Can you finish the enemy hero?",
-      hints: ["Spend your mana every turn, and use your rarest cards well.", "Send every ready unit at the hero."],
+      hints: ["Spend your mana every turn, and use your rarest cards well.", "Send every ready Unit at the hero."],
     }),
   ],
 };

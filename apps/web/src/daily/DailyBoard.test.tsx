@@ -125,7 +125,7 @@ describe("#3727 a daily game's board", () => {
 
     const endTurn = await screen.findByTestId("end-turn", undefined, SLOW);
     expect(endTurn).toHaveTextContent("End turn and send");
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1d 4h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1 d 4 h left");
     expect(screen.getByTestId(dailyTestid.clock)).toHaveAttribute("data-holder", "you");
     fireEvent.click(endTurn);
 

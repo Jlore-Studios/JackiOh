@@ -63,7 +63,7 @@ fn asked(body: &Value, timed: bool) -> Result<Result<Asked, ApiResult>, ApiError
         return Ok(Err(refused(
             422,
             "bad_mode",
-            "A daily game is Best of 1 or All Random.",
+            "A daily game is Best of 1 or All random.",
         )));
     };
     let days = if timed {
@@ -189,7 +189,7 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
         let friends = are_friends(&mut tx, &me, &friend_id).await?;
         tx.commit().await?;
         if !friends {
-            return Err(not_found("that player is not your friend"));
+            return Err(not_found("that player isn't your friend"));
         }
     }
     if !has_room(app, &me, now).await? {
@@ -214,7 +214,7 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
     // R1689000, R3727007: read again where it is written, so a block made meanwhile leaves none open.
     if !are_friends(&mut tx, &me, &friend_id).await? {
         tx.commit().await?;
-        return Err(not_found("that player is not your friend"));
+        return Err(not_found("that player isn't your friend"));
     }
     // R3727004, #3842: as `has_room_locked`.
     if !has_room_locked(&mut tx, &me, now).await? {

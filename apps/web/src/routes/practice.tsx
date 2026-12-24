@@ -775,7 +775,7 @@ function PracticeScreen({
     setGame(savedGame);
   }, [savedGame]);
 
-  /** "New game" or "Menu" mid-game asks first; the question belongs to its game, so no other inherits it. */
+  /** "New game" or "Main menu" mid-game asks first; the question belongs to its game, so no other inherits it. */
   const [leaveAskedFor, setLeaveAskedFor] = useState<{ game: PracticeStartConfig; to: PracticeLeaveTo } | null>(null);
   const onAskNewGame = useCallback(() => {
     if (game !== null) setLeaveAskedFor({ game, to: "setup" });
@@ -852,7 +852,7 @@ function PracticeScreen({
     keepAsSaved(game);
   }, [game, onNewGame, keepAsSaved]);
 
-  /** "Exit tutorial" in the middle of a lesson asks first, as "New game" does. */
+  /** "Leave tutorial" in the middle of a lesson asks first, as "New game" does. */
   const onAskExitLesson = useCallback(() => {
     if (game !== null) setLeaveAskedFor({ game, to: "lessons" });
   }, [game]);
@@ -1081,17 +1081,17 @@ function PracticeScreen({
               )}
               {saveUnkept ? (
                 <p className="notice" data-testid={practiceTestid.resumeUnkept} role="status">
-                  {t("This device could not keep the saved game, so Resume lasts only until you reload.")}
+                  {t("This device couldn't keep the saved game, so Resume lasts only until you reload.")}
                 </p>
               ) : null}
               {resumeLost ? (
                 <p className="notice" data-testid={practiceTestid.resumeLost} role="status">
-                  {t("Your saved game could not be picked up again, so it has been dropped.")}
+                  {t("Your saved game couldn't be picked up again, so it has been dropped.")}
                 </p>
               ) : null}
               {resumeUnopened ? (
                 <p className="notice" data-testid={practiceTestid.resumeUnopened} role="status">
-                  {t("Your saved game could not be opened just now. Try Resume again.")}
+                  {t("Your saved game couldn't be opened just now. Try Resume again.")}
                 </p>
               ) : null}
               <LiveGameBanner game={liveGame} />
@@ -1208,12 +1208,12 @@ function PracticeScreen({
         title={t("Main menu")}
         onClick={result === null ? onAskMenu : onMenu}
       >
-        {t("Menu")}
+        {t("Main menu")}
       </button>
     </>
   );
   const modifierCount = (snapshot.view.you.modifiers?.length ?? 0) + (snapshot.view.opponent.modifiers?.length ?? 0);
-  // R7329000: "AI is thinking…" is the turn plate's, so the status line is the modifiers' alone.
+  // R7329000: "The AI is thinking…" is the turn plate's, so the status line is the modifiers' alone.
   const showStatus = modifierCount > 0;
   const unearned =
     earning !== null && earning.game === game && earning.earning.kind === "unearned" && unearnedAckedFor !== game
@@ -1256,7 +1256,7 @@ function PracticeScreen({
             <>
               {startUnkept ? (
                 <p className="notice" data-testid={practiceTestid.startUnkept} role="status">
-                  {t("This device could not keep this game, so a reload will lose it.")}
+                  {t("This device couldn't keep this game, so a reload will lose it.")}
                 </p>
               ) : null}
               {unearned === null ? null : (

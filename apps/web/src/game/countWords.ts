@@ -42,8 +42,8 @@ export function reconnectGraceWord(side: "you" | "opponent", seconds: number): s
   const n = { count: formatNumber(seconds) };
   if (side === "you") {
     return seconds === 1
-      ? t("You are reconnecting, {count} second left", n)
-      : t("You are reconnecting, {count} seconds left", n);
+      ? t("You're reconnecting, {count} second left", n)
+      : t("You're reconnecting, {count} seconds left", n);
   }
   return seconds === 1
     ? t("Opponent reconnecting, {count} second left", n)

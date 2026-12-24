@@ -948,7 +948,7 @@ export default function Board({
           {/* Whose turn, above End turn wherever the controls have a column of their own (board.css
               hides it on a phone held upright, where the shell's banner says it). The banner is the
               live region, so the turn's words stay out of the accessibility tree. R7329000: the
-              route's note (practice's "AI is thinking…", its own live region) is the plate's last
+              route's note (practice's "The AI is thinking…", its own live region) is the plate's last
               line, and on a phone held upright it floats over the opponent's hand (`.board-float`, #7906). */}
           <div
             className="turn-plate"

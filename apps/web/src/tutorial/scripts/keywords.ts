@@ -26,9 +26,9 @@ export const script: LessonScript = {
     momentOf({
       id: "cry",
       title: "A battle cry",
-      text: "Some units do something the moment they arrive. Which of yours says so?",
+      text: "Some Units do something the moment they arrive. Which of yours says so?",
       discovers: ["cry"],
-      hints: ["Look for the word Cry on a card in your hand.", "Play a unit whose text starts with Cry, and watch what happens as it lands."],
+      hints: ["Look for the word Cry on a card in your hand.", "Play a Unit whose text starts with Cry, and watch what happens as it lands."],
       pick: playOf([DUPLICATING_FELINORS, QUADRUPLING_FELINORS, GUERILLA_FELINOR, PERSONAL_TRAINER, FLAMING_FELINOR]),
     }),
     momentOf({
@@ -36,7 +36,7 @@ export const script: LessonScript = {
       title: "A wall in the way",
       text: "That wall of Taunt is in your way. Is there a way around it, or through it?",
       discovers: ["taunt", "armor"],
-      hints: ["Try to attack the hero. Where are your units allowed to go?", "Attack the Taunt unit itself, and watch its Armor take part of the hit."],
+      hints: ["Try to attack the hero. Where are your Units allowed to go?", "Attack the Taunt Unit itself, and watch its Armor take part of the hit."],
       pick: either(attackBy(any, isCard(MOON)), attackBy(any, keyworded("Taunt"))),
     }),
     momentOf({
@@ -51,24 +51,24 @@ export const script: LessonScript = {
     momentOf({
       id: "rush",
       title: "In a rush",
-      text: "Some units look eager. Must they rest the turn they arrive, like the others?",
+      text: "Some Units look eager. Must they rest the turn they arrive, like the others?",
       discovers: ["rush"],
-      hints: ["Read the keyword Rush on Boulder Fist Ogre or Ravager.", "Play a Rush unit, then drag it straight onto an enemy unit."],
+      hints: ["Read the keyword Rush on Boulder Fist Ogre or Ravager.", "Play a Rush Unit, then drag it straight onto an enemy Unit."],
       pick: either(playOf([OGRE, RAVAGER]), attackBy(isCard(OGRE)), attackBy(isCard(RAVAGER))),
     }),
     momentOf({
       id: "pierce",
       title: "Through the Armor",
-      text: "Armor takes some of every hit. Does any of your units hit straight through it?",
+      text: "Armor takes some of every hit. Does any of your Units hit straight through it?",
       discovers: ["pierce"],
-      hints: ["Look for the word Pierce.", "Play Knife Juggler, then play more units and watch its knives."],
+      hints: ["Look for the word Pierce.", "Play Knife Juggler, then play more Units and watch its knives."],
       pick: playOf([KNIFE_JUGGLER]),
     }),
     finishOf({
       id: "finish",
       title: "Finish it",
-      text: "You know your units now. How do you finish the enemy hero?",
-      hints: ["Clear the Taunts first with a trade.", "Then send every ready unit at the hero."],
+      text: "You know your Units now. How do you finish the enemy hero?",
+      hints: ["Clear the Taunts first with a trade.", "Then send every ready Unit at the hero."],
     }),
   ],
 };

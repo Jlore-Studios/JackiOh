@@ -908,9 +908,9 @@ describe("reconnect", () => {
   it("does not retry a refusal: 4401/4403/4404 are settled answers", () => {
     for (const code of [4401, 4403, 4404]) {
       const h = connected();
-      h.socket().drop(code, "you are not in that match");
+      h.socket().drop(code, "you're not in that match");
       expect(h.client.snapshot().connection).toBe("refused");
-      expect(h.client.snapshot().error).toBe("you are not in that match");
+      expect(h.client.snapshot().error).toBe("you're not in that match");
       expect(h.pending()).toBe(0);
     }
   });

@@ -64,7 +64,7 @@ describe("#8219 the log's mounted rows keep their identity", () => {
   it("#8219 a locale switch redraws the rows in the new language", async () => {
     const view = withEvents(baseView(), [lost(1), lost(2)]);
     const { rerender } = render(<Log view={view} />);
-    expect(screen.getByTestId(testid.log).textContent).toContain("You lost 1 health");
+    expect(screen.getByTestId(testid.log).textContent).toContain("You lost 1 Health");
 
     await act(async () => {
       await setLocale("zh-CN");

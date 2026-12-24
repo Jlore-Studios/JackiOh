@@ -88,7 +88,7 @@ export default function HeldPacksTray({
 }): ReactElement {
   if (info.unopened.length === 0) {
     return (
-      <section className="packs-tray" data-testid={packTestid.tray} aria-label={t("Held packs")}>
+      <section className="packs-tray" data-testid={packTestid.tray} aria-label={t("Unopened packs")}>
         <EmptyState text={t("No unopened packs.")} testId={packTestid.none} />
       </section>
     );
@@ -104,13 +104,13 @@ export default function HeldPacksTray({
           openTray();
         }}
       >
-        {t("Held packs: {total}", { total: formatNumber(total) })}
+        {t("Unopened packs: {total}", { total: formatNumber(total) })}
       </button>
     );
   }
   const chosen = selected === null ? null : (info.unopened.find((entry) => entry.pack === selected) ?? null);
   return (
-    <section className="packs-tray" data-testid={packTestid.tray} aria-label={t("Held packs")}>
+    <section className="packs-tray" data-testid={packTestid.tray} aria-label={t("Unopened packs")}>
       <div className="packs-tray__shelf">
         {info.unopened.map(({ pack, count }) => (
           <button

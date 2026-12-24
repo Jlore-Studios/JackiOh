@@ -50,8 +50,8 @@ afterEach(() => {
 
 describe("R5381000 the reasons the banner names", () => {
   it("R5381000 the two client-composed reasons are the sentences the dictionary and the banner hold", () => {
-    expect(ABANDON_REFUSED_REASON).toBe("The server did not let this tab into the match.");
-    expect(ABANDON_TIMEOUT_REASON).toBe("The server did not end the match in time.");
+    expect(ABANDON_REFUSED_REASON).toBe("The server didn't let this tab into the match.");
+    expect(ABANDON_TIMEOUT_REASON).toBe("The server didn't end the match in time.");
   });
 });
 

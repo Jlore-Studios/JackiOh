@@ -53,7 +53,7 @@ function refusalText(reason: string): string {
     case "does_not_fold":
       return t("we couldn't check how it was played");
     case "not_finished":
-      return t("it did not finish");
+      return t("it didn't finish");
     case "voided":
       return t("a Glitch voided it");
     case "result_mismatch":
@@ -77,7 +77,7 @@ export function earningText(earning: PracticeEarning): string {
       if (earning.retried === true && earning.reason === "already_claimed") return t("This game was already counted.");
       return t("This game earned nothing ({reason}).", { reason: refusalText(earning.reason) });
     case "unreachable":
-      return t("The server could not check this game.");
+      return t("The server couldn't check this game.");
     case "unearned":
       return earning.reason === null
         ? t("This game won't earn anything.")

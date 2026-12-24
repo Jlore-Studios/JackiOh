@@ -350,7 +350,7 @@ export const OFFLINE_MESSAGE = "Offline. Your changes are kept on this device.";
  * latest snapshot (storage missing or refusing writes): nothing is kept, so a
  * reload loses the changes. Kept beside `OFFLINE_MESSAGE`, not in its place.
  */
-export const OFFLINE_UNKEPT_MESSAGE = "Offline. This device could not keep your changes, so a reload will lose them.";
+export const OFFLINE_UNKEPT_MESSAGE = "Offline. This device couldn't keep your changes, so a reload will lose them.";
 
 /**
  * #7340, R7340000: what the status line and the reload banner say while the server's catalog is newer than

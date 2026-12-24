@@ -130,9 +130,9 @@ fn mint_code() -> String {
 
 fn mode_refusal(mode: QueueMode) -> &'static str {
     match mode {
-        QueueMode::Bo1 => "This room plays Best of 1: pick one of your decks.",
-        QueueMode::Bo3 => "This room plays Conquest: pick one of your trios.",
-        QueueMode::Random => "This room plays All Random: join it without a deck.",
+        QueueMode::Bo1 => "This lobby plays Best of 1: pick one of your decks.",
+        QueueMode::Bo3 => "This lobby plays Conquest: pick one of your trios.",
+        QueueMode::Random => "This lobby plays All random: join it without a deck.",
     }
 }
 
@@ -153,7 +153,7 @@ fn wiring_fault(message: String) -> ApiError {
 /// "wrong" from "too late" (§9.4).
 async fn joinable_room(app: &App, typed: &str) -> Result<Room, ApiError> {
     let code = normalize_code(typed);
-    let miss = || ApiError::new(ApiErrorCode::NotFound, "that room code is not open");
+    let miss = || ApiError::new(ApiErrorCode::NotFound, "that lobby code isn't open");
     if !is_well_formed_code(&code, ROOM_CODE_LENGTH) {
         return Err(miss());
     }
@@ -170,7 +170,7 @@ async fn joinable_room(app: &App, typed: &str) -> Result<Room, ApiError> {
     if room.guest_profile_id.is_some() {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
-            "someone already joined that room",
+            "someone already joined that lobby",
         ));
     }
     // R3730006: the room a private lobby's Start opens under its code is that Start's to claim.
@@ -408,7 +408,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         if open >= MAX_OPEN_ROOMS_PER_HOST {
             return Err(ApiError::new(
                 ApiErrorCode::Conflict,
-                "you have too many rooms open; wait for someone to join or let one expire",
+                "you have too many lobbies open; wait for someone to join or let one expire",
             ));
         }
     }
@@ -445,7 +445,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
     tracing::error!(event = "room.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
     Err(ApiError::new(
         ApiErrorCode::Unavailable,
-        "could not allocate a room code; try again",
+        "we couldn't make a lobby code; try again",
     ))
 }
 
@@ -473,7 +473,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     if room.host_profile_id == profile_id {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
-            "you created that room; wait for someone to join",
+            "you made that lobby; wait for someone to join",
         ));
     }
     // B49: a challenge's room is the challenged friend's to join.
@@ -589,7 +589,7 @@ pub(crate) async fn claim_and_start(
     let Some(claimed) = claimed else {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
-            "someone already joined that room",
+            "someone already joined that lobby",
         ));
     };
     let (seed_held, host_pin, guest_pin) = take_seed_for_room(&claimed.code, joiner_seed, joiner_seat);
@@ -833,7 +833,7 @@ pub(crate) async fn start_lobby_room(
         tracing::error!(event = "lobby.room_code_held", code = %code);
         return Err(ApiError::new(
             ApiErrorCode::Unavailable,
-            "could not start the game; try again",
+            "we couldn't start the game; try again",
         ));
     }
     let started = claim_and_start(app, &room, guest_id, guest, None, None, refusal).await;
@@ -867,7 +867,7 @@ pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
         app.code_guesses.claim(&req, &profile_id, false)?;
         return Err(ApiError::new(
             ApiErrorCode::NotFound,
-            "that room code is not open",
+            "that lobby code isn't open",
         ));
     }
     if tx.challenges_open_for_room(&code, now_ms()).await?.is_some() {

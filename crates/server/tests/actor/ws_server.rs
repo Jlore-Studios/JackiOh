@@ -622,7 +622,7 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         let mut client = open_as(listening.port, "match-reopened", &p2).await.open();
         let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
-        assert_eq!(refusal["message"], "you are not in that match");
+        assert_eq!(refusal["message"], "you're not in that match");
         assert_eq!(client.close_code().await, 4403);
         assert!(!app.matches.has("match-reopened"));
         assert!(app.bug_reports.recorded().is_empty());

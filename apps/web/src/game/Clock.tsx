@@ -258,7 +258,7 @@ const SIDE_LABEL: Readonly<Record<ClockSide, string>> = { you: "You", opponent: 
 
 /** §9.5: whose disconnect grace a grace line counts down. English; `t()` is called at render. */
 const GRACE_LABEL: Readonly<Record<ClockSide, string>> = {
-  you: "You are reconnecting",
+  you: "You're reconnecting",
   opponent: "Opponent reconnecting",
 };
 

@@ -56,7 +56,7 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
   if (cards !== null && defs === null) {
     body = defsFailed ? (
       <p className="deck-preview__status">
-        {t("The card list could not be loaded; the deck still plays.")}
+        {t("The card list didn't load; the deck still plays.")}
         {onRetry !== undefined ? (
           <>
             {" "}

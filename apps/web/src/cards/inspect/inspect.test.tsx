@@ -429,7 +429,7 @@ describe("hover preview (B22)", () => {
     hover(back);
     const preview = screen.getByTestId(INSPECT_FACE_DOWN);
     expect(preview.querySelector(".cf")).toBeNull();
-    expect(preview.textContent).toContain("Face-down trap");
+    expect(preview.textContent).toContain("Face-down Trap");
     leave(back);
     expect(openOverlays()).toEqual([]);
   });
@@ -1157,7 +1157,7 @@ describe("a touch hold is the hover (R2617000)", () => {
       press(back, "touch");
       advance(LONG_PRESS_MS);
       const preview = screen.getByTestId(INSPECT_FACE_DOWN);
-      expect(preview.textContent).toContain("Face-down trap");
+      expect(preview.textContent).toContain("Face-down Trap");
       expect(preview.closest('[role="dialog"]'), "a preview, not the modal sheet").toBeNull();
       lift(back, "touch");
       expect(screen.queryByTestId(INSPECT_FACE_DOWN)).toBeNull();

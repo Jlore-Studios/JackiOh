@@ -105,12 +105,12 @@ export function TutorialHud({
         className="tutorial-hud__exit"
         data-testid={tutorialTestid.exit}
         aria-haspopup={over ? undefined : "dialog"}
-        aria-label={t("Exit tutorial")}
+        aria-label={t("Leave tutorial")}
         onClick={onExit}
       >
-        <span className="tutorial-hud__long">{t("Exit tutorial")}</span>
+        <span className="tutorial-hud__long">{t("Leave tutorial")}</span>
         <span className="tutorial-hud__short" aria-hidden="true">
-          {t("Exit")}
+          {t("Leave")}
         </span>
       </button>
     </header>

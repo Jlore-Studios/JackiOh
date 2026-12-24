@@ -204,7 +204,7 @@ pub async fn buy_chase_once(
     let choice = choice_of(cosmetic, card_id, &owned, &cosmetics);
     next_level_only(registry, cosmetic, card_id, &cosmetics)?;
     if bar < CHASE_SHARD_PACKS {
-        return Err(conflict("the Chase Shard bar is not full"));
+        return Err(conflict("the Chase Shard bar isn't full"));
     }
     // The registry's chase mark, a Legendary or Mythic cosmetic's but a Jlorious one's, which only
     // reaching Jlorious grants (R2755000).

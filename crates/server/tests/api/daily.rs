@@ -1645,7 +1645,7 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
         )
     };
     let not_ours = page_of(
-        "<p>That link is not one of ours any more. You can turn daily game emails off from the Daily screen.</p>",
+        "<p>That link is not one of ours anymore. You can turn daily game emails off on the Daily games page.</p>",
     );
     for token in [String::new(), "not-a-uuid".to_string(), "%3Cscript%3Ealert(1)%3C%2Fscript%3E".to_string()]
     {

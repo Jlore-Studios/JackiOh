@@ -8,7 +8,7 @@ use jackioh_engine::game_over::{SeatOutcome, seat_outcome};
 use jackioh_engine::wire::{
     CounterKind, FengShuiOutcome, GameEvent, GameOverReason, GlitchOutcome, KeywordKind,
     LibraryOverflowOutcome, PlayerId, PlayerView, PredictOutcome, PromptKind, RedirectWhat,
-    RotationDirection, Row, SecretChoice, Winner, ZoneName,
+    RotationDirection, Row, SecretChoice, SwapWhat, Winner, ZoneName,
 };
 
 use crate::face::chinese::{list_separator, reader_keyword};
@@ -366,10 +366,10 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             ];
             if hidden(def_id) && *row == Row::Backrow {
                 return Some(cap(match names.face_down_cost(*player, *lane) {
-                    None => s("{whose} {zone}: a face-down trap was set", parts),
+                    None => s("{whose} {zone}: a face-down Trap was set", parts),
                     Some(cost) => {
                         parts.push(p("cost", cost));
-                        s("{whose} {zone}: a face-down trap was set, ({cost}) Cost", parts)
+                        s("{whose} {zone}: a face-down Trap was set, ({cost}) Cost", parts)
                     }
                 }));
             }
@@ -518,7 +518,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             ],
         ),
         GameEvent::HealthLost { player, amount } => s(
-            "{seat} lost {amount} health",
+            "{seat} lost {amount} Health",
             vec![p("seat", seat(*player)), p("amount", *amount)],
         ),
         GameEvent::Healed {
@@ -669,12 +669,12 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             ..
         } => {
             let english = match counter {
-                CounterKind::Plague => "{target} plague counters: {value}",
-                CounterKind::Grade => "{target} grade counters: {value}",
-                CounterKind::Brittle => "{target} brittle counters: {value}",
-                CounterKind::Burn => "{target} burn counters: {value}",
-                CounterKind::Toxic => "{target} toxic counters: {value}",
-                CounterKind::Woozy => "{target} Woozy counter: {value}",
+                CounterKind::Plague => "{target} Plague Counters: {value}",
+                CounterKind::Grade => "{target} Grade Counters: {value}",
+                CounterKind::Brittle => "{target} Brittle Counters: {value}",
+                CounterKind::Burn => "{target} Burn Counters: {value}",
+                CounterKind::Toxic => "{target} Toxic Counters: {value}",
+                CounterKind::Woozy => "{target} Woozy Counter: {value}",
                 CounterKind::Warhero => "Warhero Tokens are worth {value} Credits",
                 // R5236000
                 CounterKind::Durability => "{target} Durability left: {value}",
@@ -818,7 +818,11 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             RotationDirection::Right => s("The board rotated right", vec![]),
         },
         GameEvent::Swapped { what } => vec![Span::Text {
-            text: names.say(&format!("Both players swapped {}", what.as_str())),
+            text: names.say(match what {
+                SwapWhat::Health => "Both players swapped hero Health",
+                SwapWhat::Board => "Both players swapped boards",
+                SwapWhat::Library => "Both players swapped decks",
+            }),
         }],
         GameEvent::Locked { player, row, lane } => s(
             "{whose} {zone} was locked",
@@ -836,7 +840,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             let whose = capitalised(&whose(*controller));
             // R2734000: named on both seats where public; the sentinel (R763) is no name.
             if hidden(def_id) {
-                s("{whose} face-down trap fired", vec![p("whose", whose)])
+                s("{whose} face-down Trap fired", vec![p("whose", whose)])
             } else if *again == Some(true) {
                 // R2657001: a face-up Field Trap firing again reveals nothing.
                 s(
@@ -845,7 +849,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 )
             } else {
                 s(
-                    "{whose} trap {card} fired",
+                    "{whose} Trap {card} fired",
                     vec![p("whose", whose), p("card", names.def(def_id))],
                 )
             }
@@ -1054,7 +1058,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             ],
         ),
         GameEvent::HealthSet { player, health, .. } => s(
-            "{whose} hero's health was set to {health}",
+            "{whose} hero's Health was set to {health}",
             vec![p("whose", capitalised(&whose(*player))), p("health", *health)],
         ),
         // R404

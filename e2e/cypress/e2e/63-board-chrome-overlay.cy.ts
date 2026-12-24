@@ -1,5 +1,5 @@
 // Spec 63 — in-game chrome takes no board space (issue #7906, after #3868's notices, spec 56).
-// The result chip, the opponent's revealed hand (R434), a card mid-resolution, "AI is thinking…", the board's status
+// The result chip, the opponent's revealed hand (R434), a card mid-resolution, "The AI is thinking…", the board's status
 // line, the route's board rail and a hero's aside each come and go, and the board never resizes for them: the field,
 // both seats, both hands and End turn stay put to within a pixel, at every size the board is laid out for.
 //
@@ -118,7 +118,7 @@ const CHROME: readonly Chrome[] = [
   resolvingChrome("opponent"),
   {
     // Item 4: practice's turn note, the turn plate's last line. A route whose note comes and goes keeps the line, empty.
-    name: '"AI is thinking…" in the turn plate',
+    name: '"The AI is thinking…" in the turn plate',
     selector: ".turn-plate-note .practice-thinking",
     offHeroes: true,
     overlay: isPhonePortrait,
@@ -127,7 +127,7 @@ const CHROME: readonly Chrome[] = [
       (isPhonePortrait(viewport) ? floatLayer(doc) : doc.querySelector(".turn-plate")!).append(el(doc, '<span class="turn-plate-note"></span>'));
     },
     show(doc) {
-      doc.querySelector(".turn-plate-note")!.append(el(doc, '<span class="practice-thinking" role="status">AI is thinking…</span>'));
+      doc.querySelector(".turn-plate-note")!.append(el(doc, '<span class="practice-thinking" role="status">The AI is thinking…</span>'));
     },
     hide(doc) {
       doc.querySelector(".turn-plate-note .practice-thinking")?.remove();

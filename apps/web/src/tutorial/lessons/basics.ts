@@ -10,7 +10,7 @@ export const lesson: TutorialLesson = {
   id: "basics",
   number: 1,
   title: "First steps",
-  summary: "Play units, attack, and bring the enemy hero down to 0.",
+  summary: "Play Units, attack, and bring the enemy hero down to 0.",
   discoveries: ["mana", "play-unit", "attack-hero", "trade", "winning"],
   seed: "tg-basics-2",
   humanSeat: "p1",
@@ -51,5 +51,5 @@ export const lesson: TutorialLesson = {
     "traininggrounds-004", // Boulder Fist Ogre
     "traininggrounds-022", // Right-Hand Felinor
   ],
-  retryTip: "Play a unit every turn, trade only when your unit survives the hit, and send everything else at the enemy hero.",
+  retryTip: "Play a Unit every turn, trade only when your Unit survives the hit, and send everything else at the enemy hero.",
 };

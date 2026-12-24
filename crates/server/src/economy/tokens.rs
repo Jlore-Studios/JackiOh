@@ -145,7 +145,7 @@ pub(crate) fn unsold(cosmetic: &Cosmetic, card_id: Option<&str>) -> Option<&'sta
     } else if cosmetic.is_retired() {
         Some("that cosmetic is retired")
     } else if cosmetic.kind.is_offered() && !offered(cosmetic, card_id) {
-        Some("that cosmetic is not offered on that card")
+        Some("that cosmetic isn't offered on that card")
     } else {
         None
     }

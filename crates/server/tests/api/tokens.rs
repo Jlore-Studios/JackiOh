@@ -1280,7 +1280,7 @@ async fn r3343000_a_token_refuses_a_default_look_and_buys_the_level_above_it_wit
     let (status, answer) = redeem("Epic", VERSION_EXTENDED_ART_ID).await;
     assert_eq!(
         (status, answer["error"]["message"].clone()),
-        (400, json!("that cosmetic is not offered on that card")),
+        (400, json!("that cosmetic isn't offered on that card")),
         "{answer}"
     );
     assert_eq!(everything(&app).await, before);

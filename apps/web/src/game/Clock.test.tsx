@@ -254,9 +254,9 @@ describe("the rendered clock", () => {
 
     const you = screen.getByTestId("grace-you");
     expect(you).toHaveAttribute("role", "timer");
-    expect(you).toHaveTextContent("You are reconnecting");
+    expect(you).toHaveTextContent("You're reconnecting");
     expect(you).toHaveTextContent(formatClock(DISCONNECT_GRACE_MS));
-    expect(you).toHaveAttribute("aria-label", `You are reconnecting, ${String(DISCONNECT_GRACE_MS / 1000)} seconds left`);
+    expect(you).toHaveAttribute("aria-label", `You're reconnecting, ${String(DISCONNECT_GRACE_MS / 1000)} seconds left`);
 
     const opponent = screen.getByTestId("grace-opponent");
     expect(opponent).toHaveTextContent("Opponent reconnecting");

@@ -846,7 +846,7 @@ pub async fn post_challenge(app: &Arc<App>, req: Req) -> ApiResult {
     } else {
         None
     };
-    let friend = friend.ok_or_else(|| not_found("that player is not your friend"))?;
+    let friend = friend.ok_or_else(|| not_found("that player isn't your friend"))?;
     if let Some(refusal) = not_free(app, &mut tx, &me, &friend).await? {
         return refusal;
     }

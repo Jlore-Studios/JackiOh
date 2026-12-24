@@ -278,7 +278,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
     ...counted(stats, "played", { key: "faithful", title: () => t("Old faithful"), animation: "entrance", side: "you" }, (n) =>
       t("played {n}×", grouped({ n })),
     ),
-    ...counted(stats, "playedAgainst", { key: "nemesis", title: () => t("Arch-Nemesis"), animation: "lunge", side: "opponent" }, (n) =>
+    ...counted(stats, "playedAgainst", { key: "nemesis", title: () => t("Arch-nemesis"), animation: "lunge", side: "opponent" }, (n) =>
       t("played against you {n}×", grouped({ n })),
     ),
     ...counted(stats, "destroyed", { key: "fallen", title: () => t("Fallen hero"), animation: "death", side: "you" }, (n) =>
@@ -333,7 +333,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
     ),
     ...shared(
       topShare(stats, (c) => c.sprung, (c) => c.played),
-      { key: "hairTrigger", title: () => t("Hair Trigger"), animation: "trap", side: "you" },
+      { key: "hairTrigger", title: () => t("Hair trigger"), animation: "trap", side: "you" },
       (n, m) => t("sprung {n} of the {m} times you set it", grouped({ n, m })),
     ),
     ...shared(
@@ -442,7 +442,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       enemiesDownWord(n),
     ),
     ...counted(stats, "biggestKill", { key: "giantSlayer", title: () => t("Giant slayer"), animation: "lunge", side: "you" }, (n) =>
-      t("felled a {n}-health giant", grouped({ n })),
+      t("felled a {n}-Health giant", grouped({ n })),
     ),
     ...counted(stats, "reborn", { key: "secondWind", title: () => t("Second Wind"), animation: "reborn", side: "you" }, (n) =>
       t("rose again {n}×", grouped({ n })),
@@ -460,7 +460,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       t("attacked twice in a turn {n}×", grouped({ n })),
     ),
     ...counted(stats, "lifesteal", { key: "vampire", title: () => t("Vampire"), animation: "heal", side: "you" }, (n) =>
-      t("drained {n} health", grouped({ n })),
+      t("drained {n} Health", grouped({ n })),
     ),
     ...counted(stats, "sacrificed", { key: "martyr", title: () => t("Martyr"), animation: "doom", side: "you" }, (n) =>
       t("gave itself up {n}×", grouped({ n })),
@@ -468,7 +468,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
     ...counted(stats, "froze", { key: "coldSnap", title: () => t("Cold snap"), animation: "lunge", side: "you" }, (n) =>
       enemiesFrozenWord(n),
     ),
-    ...counted(stats, "frozen", { key: "brainFreeze", title: () => t("Brain Freeze"), animation: "freeze", side: "you" }, (n) =>
+    ...counted(stats, "frozen", { key: "brainFreeze", title: () => t("Brain freeze"), animation: "freeze", side: "you" }, (n) =>
       t("frozen {n}×", grouped({ n })),
     ),
     ...counted(stats, "thawed", { key: "springThaw", title: () => t("Spring thaw"), animation: "thaw", side: "you" }, (n) =>

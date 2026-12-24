@@ -125,7 +125,7 @@ describe("the co-op route before its first view", () => {
     expect(screen.queryByTestId("gate-loading")).toBeNull();
     expect(screen.queryByTestId(duosTestid.refused)).toBeNull();
     expect(screen.queryByTestId(duosTestid.reconnect)).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to Play together" })).toHaveAttribute("href", "/together");
+    expect(screen.getByRole("link", { name: "Back to Friends" })).toHaveAttribute("href", "/together");
     expect(sockets).toHaveLength(1);
   });
 

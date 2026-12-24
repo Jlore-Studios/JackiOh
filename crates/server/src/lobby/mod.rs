@@ -59,7 +59,7 @@ use store::{Lobby, LobbyMember, LobbyPick, LobbySettings};
 
 /// Missing, expired, blocked and (to anyone not in it) started or full are one answer (§9.4).
 fn not_open() -> ApiError {
-    ApiError::new(ApiErrorCode::NotFound, "that lobby is not open")
+    ApiError::new(ApiErrorCode::NotFound, "that lobby isn't open")
 }
 
 fn conflict(reason: &str, message: &str) -> ApiError {
@@ -258,7 +258,7 @@ fn mode_refusal(mode: QueueMode) -> ApiError {
     let message = match mode {
         QueueMode::Bo1 => "This lobby plays Best of 1: pick one of your decks.",
         QueueMode::Bo3 => "This lobby plays Conquest: pick one of your trios.",
-        QueueMode::Random => "This lobby plays All Random: take a random deck.",
+        QueueMode::Random => "This lobby plays All random: take a random deck.",
     };
     ApiError::with_details(
         ApiErrorCode::Conflict,
@@ -667,7 +667,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     tracing::error!(event = "lobby.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
     Err(ApiError::new(
         ApiErrorCode::Unavailable,
-        "could not allocate a lobby code; try again",
+        "we couldn't make a lobby code; try again",
     ))
 }
 
@@ -808,7 +808,7 @@ pub async fn remove(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_host());
     }
     let Some(place) = place_of(&lobby, &removed).filter(|place| *place != Place::Host) else {
-        return Err(not_found("that player is not in this lobby"));
+        return Err(not_found("that player isn't in this lobby"));
     };
     let mut next = lobby.clone();
     set_at(&mut next, place, LobbyMember::default());
@@ -976,7 +976,7 @@ pub async fn move_member(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(bad_request(r#""seat" must be "guest", "guest2" or "guest3""#));
     };
     let Some(from) = place_of(&lobby, &moved).filter(|place| *place != Place::Host) else {
-        return Err(not_found("that player is not in this lobby"));
+        return Err(not_found("that player isn't in this lobby"));
     };
     if from == to {
         return Ok(no_content());
@@ -1037,7 +1037,7 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
         unblocked
     })?;
     if !friends {
-        return Err(not_found("that player is not your friend"));
+        return Err(not_found("that player isn't your friend"));
     }
     if is_member(&lobby, &friend_id) {
         return Err(conflict("already_in", "They're already in this lobby."));

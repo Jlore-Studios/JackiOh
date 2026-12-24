@@ -448,7 +448,7 @@ pub async fn app_with_accounts<const N: usize>(names: [&str; N]) -> (Arc<App>, [
 pub fn not_offered(status: u16, answer: &Value, cosmetic: &dyn std::fmt::Display) {
     assert_eq!(
         (status, answer["error"]["message"].clone()),
-        (400, json!("that cosmetic is not offered on that card")),
+        (400, json!("that cosmetic isn't offered on that card")),
         "{cosmetic}: {answer}"
     );
 }

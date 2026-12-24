@@ -2942,7 +2942,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               <Skeleton variant="table" label={t("Loading players…")} />
             ) : playersError ? (
               <LoadFailed
-                what={t("The player stats didn't load.")}
+                what={t("The player statistics didn't load.")}
                 failure={failures.players}
                 testId={statsTestid.playersFailed}
                 onRetry={() => setPlayersAttempt((n) => n + 1)}
@@ -3267,7 +3267,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         aria-pressed={extended !== null}
                         onClick={() => setExtended((open) => (open === null ? (extendedSections[0] ?? "choices") : null))}
                       >
-                        {t("Extended stats")}
+                        {t("Extended statistics")}
                       </button>
                       <a
                         className="stats-drilldown-action button-secondary"
@@ -3275,7 +3275,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         href={paths.almanacCard(drillDownDef.id)}
                         onClick={followInApp(paths.almanacCard(drillDownDef.id))}
                       >
-                        {t("View in Almanac")}
+                        {t("View in the Almanac")}
                       </a>
                       {/* R3939000: the dialog covers the header's Show card text, so it holds one of its own below View in Almanac, the same choice */}
                       <CardTextButton
@@ -3342,7 +3342,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                   onClick={followInApp(paths.almanacCard(named.id))}
                                   aria-label={t("View {name} in the Almanac", { name: readerName(named) })}
                                 >
-                                  {t("View in Almanac")}
+                                  {t("View in the Almanac")}
                                 </a>
                               </li>
                             ))}
@@ -3363,10 +3363,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     />
                   ) : drillDownData && extended !== null ? (
                     <div className="stats-extended" data-testid={statsTestid.extendedPanel}>
-                      <h3 className="stats-extended-title">{t("Extended stats")}</h3>
+                      <h3 className="stats-extended-title">{t("Extended statistics")}</h3>
                       {extendedSections.length > 1 && extendedShown !== undefined && (
                         <Segmented
-                          label={t("Extended stats")}
+                          label={t("Extended statistics")}
                           value={extendedShown}
                           onChange={setExtended}
                           options={extendedSections.map((section) => ({

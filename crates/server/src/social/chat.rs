@@ -56,7 +56,7 @@ impl ChatMessage {
 
 /// The answer for a conversation the caller may not reach: not friends, or blocked either way.
 fn not_a_friend() -> crate::api::http::ApiError {
-    not_found("that player is not your friend")
+    not_found("that player isn't your friend")
 }
 
 pub(crate) fn cursor_text(cursor: &ChatCursor) -> String {

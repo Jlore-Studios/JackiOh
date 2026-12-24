@@ -232,7 +232,7 @@ export function PuzzleBoard({
       )}
       {problem === null || problem.over !== over ? null : (
         <p className="notice" role="alert">
-          {t("The puzzle's result could not be read: {reason}", { reason: t(problem.message) })}
+          {t("The puzzle's result couldn't be read: {reason}", { reason: t(problem.message) })}
         </p>
       )}
     </div>

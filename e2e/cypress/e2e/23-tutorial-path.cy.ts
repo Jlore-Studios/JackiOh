@@ -307,7 +307,7 @@ describe("23 — the tutorial's lesson path: progress, no Skip step and Exit, a 
       stepCounter().then((counter) => {
         expect(counter.of, "the HUD counts the lesson's steps").to.be.greaterThan(0);
       });
-      cy.get(ts(tutorialTestid.hud)).find(ts(tutorialTestid.exit)).should("be.visible").and("have.attr", "aria-label", "Exit tutorial");
+      cy.get(ts(tutorialTestid.hud)).find(ts(tutorialTestid.exit)).should("be.visible").and("have.attr", "aria-label", "Leave tutorial");
       cy.document().should((doc) => {
         expectNoSkip(doc);
       });

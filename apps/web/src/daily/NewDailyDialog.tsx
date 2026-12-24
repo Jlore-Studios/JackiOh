@@ -145,7 +145,7 @@ export function NewDailyDialog({
         <p className="lobby-note" data-testid={dailyTestid.noFriends}>
           {t("No friends yet.")}{" "}
           <a href={paths.together} onClick={followInApp(paths.together)}>
-            {t("Add a friend in Play together")}
+            {t("Add a friend")}
           </a>
         </p>
       ) : null}

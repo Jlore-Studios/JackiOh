@@ -556,7 +556,7 @@ mod r264_rooms_carry_a_mode {
             let (status, refused) = join_with(&h, &code, body).await;
             assert_eq!(status, 409);
             assert_eq!(refused["error"]["code"], "conflict");
-            assert_eq!(refused["error"]["message"], "This room plays Conquest: pick one of your trios.");
+            assert_eq!(refused["error"]["message"], "This lobby plays Conquest: pick one of your trios.");
             assert_eq!(refused["error"]["details"], json!({ "mode": "bo3" }));
         }
         // Refused before any claim: the room stays open.

@@ -53,7 +53,7 @@ export function upgradeLine(kind: AssaultUpgradeKind): string {
     case "manaCap":
       return t("A higher cap on its max mana.");
     case "heroHealth":
-      return t("More health on its hero.");
+      return t("More Health on its hero.");
     case "heroArmor":
       return t("Its hero starts with Armor.");
     case "extraDraw":

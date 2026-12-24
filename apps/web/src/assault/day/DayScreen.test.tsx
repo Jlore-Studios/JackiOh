@@ -338,7 +338,7 @@ it("R7047000 the day screen says an open attempt is not being kept", () => {
   const { rerender } = render(<DayScreen assault={assault({ state, unkept: true })} saved={NO_SAVED} onResume={vi.fn()} />);
 
   const notice = screen.getByTestId(assaultTestid.attemptUnkept);
-  expect(notice).toHaveTextContent("This device could not keep your attempt, so a reload will lose it.");
+  expect(notice).toHaveTextContent("This device couldn't keep your attempt, so a reload will lose it.");
   expect(notice).toHaveAttribute("role", "status");
 
   // Working storage, and no open attempt, say nothing.

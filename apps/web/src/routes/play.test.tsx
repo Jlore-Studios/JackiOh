@@ -444,7 +444,7 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
       await renderLobby("bo1");
       const panel = await screen.findByTestId(playTestid.queuePanel);
       await within(panel).findByTestId(playTestid.deckSelect);
-      expect(panel.querySelector(".play-pick-summary")).toHaveTextContent(`${arabicDigits(DECK_SIZE)} / ${arabicDigits(DECK_SIZE)} cards`);
+      expect(panel.querySelector(".play-pick-summary")).toHaveTextContent(`${arabicDigits(DECK_SIZE)}/${arabicDigits(DECK_SIZE)} cards`);
     } finally {
       restore();
     }

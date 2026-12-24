@@ -116,7 +116,7 @@ function savedHint(saved: SavedDecks): ReactElement | null {
     case "unavailable":
       return (
         <>
-          {t("Your saved decks could not be loaded just now. The decks above still play.")}
+          {t("Your saved decks didn't load. The decks above still play.")}
           {saved.retry === undefined ? null : (
             <>
               {" "}

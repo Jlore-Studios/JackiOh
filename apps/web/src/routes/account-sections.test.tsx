@@ -267,7 +267,7 @@ describe("R3733000 match history", () => {
     expect(first).toHaveTextContent("vs Grape#12");
     expect(first).toHaveTextContent("Best of 1");
     expect(first).toHaveTextContent(formatDateTime(Date.UTC(2026, 10, 1, 18), { dateStyle: "medium", timeStyle: "short" }));
-    expect(within(first).getByRole("link", { name: "Watch replay" })).toHaveAttribute("href", "/replays");
+    expect(within(first).getByRole("link", { name: "Watch the replay" })).toHaveAttribute("href", "/replays");
     expect(screen.getByTestId(accountTestid.historyRow("m2"))).toHaveTextContent("Loss");
     expect(screen.getByTestId(accountTestid.historyRow("m2"))).toHaveTextContent("All random");
     expect(screen.getByTestId(accountTestid.historyRow("m3"))).toHaveTextContent("Draw");
@@ -322,7 +322,7 @@ describe("R3733000 match history", () => {
     vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1", { unavailable: "earlier_patch" })], nextBefore: null });
     openAt("history");
     const row = await screen.findByTestId(accountTestid.historyRow("m1"));
-    expect(within(row).queryByRole("link", { name: "Watch replay" })).toBeNull();
+    expect(within(row).queryByRole("link", { name: "Watch the replay" })).toBeNull();
     cleanup();
 
     vi.mocked(getReplays).mockResolvedValue({ replays: [], nextBefore: null });

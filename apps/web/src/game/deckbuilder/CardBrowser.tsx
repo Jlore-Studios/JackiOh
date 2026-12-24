@@ -54,7 +54,7 @@ export type CardBrowserProps = {
   onCloseDetail: () => void;
   /** SPEC §9.11, R654: render the compact card statistics block in the detail view. */
   showStats?: boolean;
-  /** The screen's `useCardWinRates`: while the "Win %" sort's rates load, or after they failed, a
+  /** The screen's `useCardWinRates`: while the "Win rate" sort's rates load, or after they failed, a
    *  notice over the pool says the cards are in cost order (a retry after a failure); once they are in,
    *  with that sort, each pool card wears its rate (R6124000). */
   winRates?: CardWinRates;
@@ -88,7 +88,7 @@ export default function CardBrowser(props: CardBrowserProps): ReactElement {
           role={winRates.status === "failed" ? "alert" : "status"}
         >
           {winRates.status === "failed"
-            ? t("Win rates couldn't be loaded, so the cards are in cost order.")
+            ? t("Win rates didn't load, so the cards are in cost order.")
             : t("Loading win rates… Until they arrive, the cards are in cost order.")}
           {winRates.status === "failed" ? (
             <>

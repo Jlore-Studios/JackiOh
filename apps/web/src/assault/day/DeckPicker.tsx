@@ -116,10 +116,10 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
     case "unavailable":
       body =
         saved.retry === undefined ? (
-          <p>{t("Your saved decks could not be loaded just now. The other decks still play.")}</p>
+          <p>{t("Your saved decks didn't load. The other decks still play.")}</p>
         ) : (
           <p>
-            {t("Your saved decks could not be loaded just now. The other decks still play.")}{" "}
+            {t("Your saved decks didn't load. The other decks still play.")}{" "}
             <TryAgainButton
               retryAfterMs={saved.retryAfterMs}
               onRetry={saved.retry}

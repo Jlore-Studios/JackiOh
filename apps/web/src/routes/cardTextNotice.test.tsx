@@ -48,7 +48,7 @@ describe("R6984000 the Show card text buttons say when the device refused to kee
     expect(screen.getByTestId(cardTextTestid.dialog)).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId(cardTextTestid.toggle)).toHaveAttribute("aria-pressed", "true");
     expect(isCardTextUnsaved()).toBe(true);
-    expect(screen.getByTestId(noticeId(cardTextTestid.dialog))).toHaveTextContent("This device could not keep this setting");
+    expect(screen.getByTestId(noticeId(cardTextTestid.dialog))).toHaveTextContent("This device couldn't keep this setting");
     expect(screen.getByTestId(retryId(cardTextTestid.dialog))).toBeInTheDocument();
     expect(screen.queryByTestId(noticeId(cardTextTestid.toggle))).toBeNull();
     // Try again with storage still refusing keeps the notice.

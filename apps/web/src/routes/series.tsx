@@ -99,7 +99,7 @@ export function endReasonWords(
     case "forfeit":
       return result.outcome === "win" ? t("Your opponent forfeited the series.") : t("You forfeited the series.");
     case "abandoned":
-      return t("The series ended without a winner: nobody picked a deck in time, or a game could not be started.");
+      return t("The series ended without a winner: nobody picked a deck in time, or a game couldn't be started.");
   }
 }
 

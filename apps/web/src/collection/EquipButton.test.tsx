@@ -96,7 +96,7 @@ describe("R6984000 a preference the device refused to keep", () => {
       fireEvent.click(screen.getByTestId(TESTID));
       expect(readCardPicks(CUBE)).toEqual({ fullArt: VERSION_FULL_ART_SIGNED_ID });
       expect(isCardPicksUnsaved()).toBe(true);
-      expect(screen.getByTestId(`${TESTID}-storage-notice`)).toHaveTextContent("This device could not keep this setting");
+      expect(screen.getByTestId(`${TESTID}-storage-notice`)).toHaveTextContent("This device couldn't keep this setting");
       expect(window.localStorage.getItem(CARD_PICKS_SETTINGS_KEY)).toBeNull();
     } finally {
       setItem.mockRestore();

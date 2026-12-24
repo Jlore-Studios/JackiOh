@@ -79,7 +79,7 @@ describe("R1584000 showcaseStats", () => {
       "Most coveted",
       "Pocket pick",
       "Old faithful",
-      "Arch-Nemesis",
+      "Arch-nemesis",
       "Fallen hero",
       "The record",
       "Last laugh",
@@ -348,7 +348,7 @@ describe("R1743000 the new stats", () => {
       "Never tried it",
       "Easy target",
       "The closer",
-      "Hair Trigger",
+      "Hair trigger",
       "Ride or die",
       "Familiar face",
       "One-hit wonder",
@@ -375,7 +375,7 @@ describe("R1743000 the new stats", () => {
       ["lunge", "opponent"], // Never Tried It
       ["death", "opponent"], // Easy Target
       ["lunge", "you"], // The Closer
-      ["trap", "you"], // Hair Trigger
+      ["trap", "you"], // Hair trigger
       ["shield", "you"], // Ride or Die
       ["radiant", "you"], // Familiar Face
       ["entrance", "you"], // One-Hit Wonder
@@ -415,7 +415,7 @@ describe("R1743000 the new stats", () => {
       "Vampire",
       "Martyr",
       "Cold snap",
-      "Brain Freeze",
+      "Brain freeze",
       "Spring thaw",
       "Shatter",
       "Encore",
@@ -447,7 +447,7 @@ describe("R1743000 the new stats", () => {
       ["heal", "you"], // Vampire
       ["doom", "you"], // Martyr
       ["lunge", "you"], // Cold Snap
-      ["freeze", "you"], // Brain Freeze
+      ["freeze", "you"], // Brain freeze
       ["thaw", "you"], // Spring Thaw
       ["lunge", "you"], // Shatter
       ["reborn", "you"], // Encore
@@ -523,7 +523,7 @@ describe("R1743000 the new stats", () => {
     expect(statOf(tally({ "core-004": { played: 9 } }), "closer")).toBeUndefined();
   });
 
-  it("R1743000 Hair Trigger is the Trap that sprang most per play, at least SHOWCASE_MIN_PLAYS", () => {
+  it("R1743000 Hair trigger is the Trap that sprang most per play, at least SHOWCASE_MIN_PLAYS", () => {
     const base = { "core-060": { played: 7, sprung: 6 }, "core-041": { played: 7, sprung: 6 }, "core-085": { played: SHOWCASE_MIN_PLAYS - 1, sprung: SHOWCASE_MIN_PLAYS - 1 } };
     const found = statOf(tally(base), "hairTrigger");
     expect([found?.cardId, found?.line(), found?.animation]).toEqual(["core-041", "sprung 6 of the 7 times you set it", "trap"]);
@@ -788,7 +788,7 @@ describe("R2649000 the game's own mechanics", () => {
     ["tradeInValue", "tradeDrawn", "Trade-in value", 6, (n) => `pulled from a trade ${String(n)}×`, "entrance", "you"],
     ["massProduced", "created", "Mass produced", 8, (n) => `created ${String(n)}×`, "stamp", "you"],
     ["executioner", "kills", "Executioner", 12, (n) => (n === 1 ? "took down 1 enemy" : `took down ${String(n)} enemies`), "lunge", "you"],
-    ["giantSlayer", "biggestKill", "Giant slayer", 9, (n) => `felled a ${String(n)}-health giant`, "lunge", "you"],
+    ["giantSlayer", "biggestKill", "Giant slayer", 9, (n) => `felled a ${String(n)}-Health giant`, "lunge", "you"],
     ["secondWind", "reborn", "Second Wind", 3, (n) => `rose again ${String(n)}×`, "reborn", "you"],
     ["bubbleWrap", "shieldsLost", "Bubble wrap", 7, (n) => `shield popped ${String(n)}×`, "shield", "you"],
     ["ironWall", "armorAbsorbed", "Iron wall", 21, (n) => `shrugged off ${String(n)} damage`, "armor", "you"],
@@ -797,7 +797,7 @@ describe("R2649000 the game's own mechanics", () => {
     ["vampire", "lifesteal", "Vampire", 17, (n) => `drained ${String(n)} health`, "heal", "you"],
     ["martyr", "sacrificed", "Martyr", 4, (n) => `gave itself up ${String(n)}×`, "doom", "you"],
     ["coldSnap", "froze", "Cold snap", 6, (n) => (n === 1 ? "froze 1 enemy" : `froze ${String(n)} enemies`), "lunge", "you"],
-    ["brainFreeze", "frozen", "Brain Freeze", 5, (n) => `frozen ${String(n)}×`, "freeze", "you"],
+    ["brainFreeze", "frozen", "Brain freeze", 5, (n) => `frozen ${String(n)}×`, "freeze", "you"],
     ["springThaw", "thawed", "Spring thaw", 4, (n) => `thawed out ${String(n)}×`, "thaw", "you"],
     ["shatter", "shattered", "Shatter", 3, (n) => (n === 1 ? "shattered 1 frozen enemy" : `shattered ${String(n)} frozen enemies`), "lunge", "you"],
     ["encore", "flashback", "Encore", 2, (n) => `played from the graveyard ${String(n)}×`, "reborn", "you"],

@@ -73,7 +73,7 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
                 key={upgrade.kind}
                 data-new={newUpgrades.has(upgrade.kind) ? "true" : undefined}
               >
-                {t("{name} × {stacks}", { name: upgradeName(upgrade.kind), stacks: formatNumber(upgrade.stacks) })}
+                {t("{stacks} × {name}", { name: upgradeName(upgrade.kind), stacks: formatNumber(upgrade.stacks) })}
                 {newUpgrades.has(upgrade.kind) ? ` ${t("New this level")}` : null}
                 <p className="assault-upgrades__effect">{upgradeLine(upgrade.kind)}</p>
               </li>

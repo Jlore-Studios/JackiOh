@@ -540,7 +540,7 @@ describe("opening a co-op replay", () => {
       waits.push(ms);
       return Promise.resolve();
     };
-    const notYet = new ApiRequestError(409, { code: "conflict", message: "this co-op match has not finished" });
+    const notYet = new ApiRequestError(409, { code: "conflict", message: "this co-op match hasn't finished" });
     serve();
     vi.mocked(getDuosReplay).mockRejectedValueOnce(notYet).mockRejectedValueOnce(notYet);
     const opened = await openDuosReplay(MATCH, wait);

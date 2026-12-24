@@ -357,7 +357,7 @@ function useWatch(
 function BackToTogether(): ReactElement {
   return (
     <a className="button-secondary" href={paths.together} data-testid={watchTestid.back} onClick={followInApp(paths.together)}>
-      {t("Back to Play together")}
+      {t("Back to Friends")}
     </a>
   );
 }
@@ -483,7 +483,7 @@ export function WatchRoute({
     screen = (
       <div className="app-shell app-shell--wide watch-screen">
         <CatalogContext.Provider value={lookup}>
-          <DuosChromeContext.Provider value={{ back: <BackLink to={paths.together} label="Back to Play together" showSettings={false} />, status, statusStays: true, clock: turnClock }}>
+          <DuosChromeContext.Provider value={{ back: <BackLink to={paths.together} label="Back to Friends" showSettings={false} />, status, statusStays: true, clock: turnClock }}>
             <DuosBoard view={coopView} legal={NO_COOP_ACTIONS} onAction={IGNORE} pings={NO_PINGS} onPing={IGNORE} jloreCapped={false} replay drainWhenHidden sideline={sideline} />
           </DuosChromeContext.Provider>
         </CatalogContext.Provider>
@@ -510,7 +510,7 @@ export function WatchRoute({
             turnClock={turnClock}
             boardRail={
               <>
-                <BackLink to={paths.together} label="Back to Play together" showSettings={false} />
+                <BackLink to={paths.together} label="Back to Friends" showSettings={false} />
                 {/* R169: the friend's seat's live modifiers, from the newest view. */}
                 <ModifierList view={view} opponentLabel={t("Opponent")} />
                 {/* #7863: each seat a bot token drives, as the server marked it. */}

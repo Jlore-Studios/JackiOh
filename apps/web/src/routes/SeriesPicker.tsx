@@ -49,7 +49,7 @@ function OpponentStatus({ picked }: { picked: boolean }): ReactElement {
       data-picked={picked ? "true" : "false"}
       role="status"
     >
-      {picked ? t("Opponent has picked") : t("Opponent is choosing…")}
+      {picked ? t("Your opponent has picked") : t("Your opponent is choosing…")}
     </p>
   );
 }

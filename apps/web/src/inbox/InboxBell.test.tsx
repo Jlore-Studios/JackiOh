@@ -51,7 +51,7 @@ function challenge(challengeId: string, over: Partial<Challenge> = {}): Challeng
   };
 }
 
-/** A day and six hours and a half, so the move's time left reads "1d 6h left" for a while whatever the test's pace. */
+/** A day and six hours and a half, so the move's time left reads "1 d 6 h left" for a while whatever the test's pace. */
 const DAILY_LEFT_MS = (24 + 6) * 60 * 60 * 1000 + 30 * 60 * 1000;
 
 const REQUEST: FriendRequest = { requestId: "rq-1", from: BOB, to: ME, createdAt: "2026-10-14T09:00:00.000Z" };
@@ -503,7 +503,7 @@ describe("R3729002 a live challenge in the inbox", () => {
       shell();
       const panel = await openPanel();
       const notice = await within(panel).findByTestId(inboxTestid.decksFailed, undefined, SOON);
-      expect(notice).toHaveTextContent(/^Your decks could not be loaded: /);
+      expect(notice).toHaveTextContent(/^Your decks didn't load: /);
       expect(within(panel).getByTestId(inboxTestid.decksRetry)).toBeEnabled();
       expect(within(panel).queryByTestId(inboxTestid.accept)).toBeNull();
       expect(within(panel).getByTestId(inboxTestid.lobby)).toBeInTheDocument();
@@ -733,7 +733,7 @@ describe("R3729002 the other kinds in the inbox", () => {
 
       const move = row(panel, "dailyMove");
       expect(move).toHaveTextContent("Bob#3");
-      expect(move).toHaveTextContent(/Your move · 1d 6h left/);
+      expect(move).toHaveTextContent(/Your move · 1 d 6 h left/);
       const play = within(move).getByTestId(inboxTestid.play);
       expect(play).toHaveAttribute("href", "/daily/g-1");
 

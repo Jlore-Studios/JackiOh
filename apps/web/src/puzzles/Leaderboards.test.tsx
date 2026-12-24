@@ -72,7 +72,7 @@ describe("the puzzle leaderboards", () => {
     const rows = await screen.findAllByTestId(puzzlesTestid.boardRow);
     expect(rows.map((row) => row.textContent)).toEqual(["1Ann#11,640", "2Me#2 (you)1,220"]);
     expect(rows.map((row) => row.dataset.you)).toEqual([undefined, "you"]);
-    expect(screen.getByTestId(puzzlesTestid.boardOwn)).toHaveTextContent("You are #2, with 1,220");
+    expect(screen.getByTestId(puzzlesTestid.boardOwn)).toHaveTextContent("You're #2, with 1,220");
     expect(asked(server)).toEqual(["board=rating&tab=all"]);
     expect(screen.queryByTestId(puzzlesTestid.boardTabs)).toBeNull();
     expect(screen.queryByTestId(puzzlesTestid.boardNext)).toBeNull();
@@ -115,7 +115,7 @@ describe("the puzzle leaderboards", () => {
     expect(await screen.findByTestId(puzzlesTestid.boardFirst)).toBeDisabled();
     fireEvent.click(screen.getByTestId(puzzlesTestid.boardNext));
     await waitFor(() => expect(screen.getByTestId(puzzlesTestid.boardRows)).toHaveTextContent("51Cat#3900"));
-    expect(screen.getByTestId(puzzlesTestid.boardOwn)).toHaveTextContent("You are #2");
+    expect(screen.getByTestId(puzzlesTestid.boardOwn)).toHaveTextContent("You're #2");
     expect(screen.getByTestId(puzzlesTestid.boardNext)).toBeDisabled();
     fireEvent.click(screen.getByTestId(puzzlesTestid.boardFirst));
     await waitFor(() => expect(screen.getByTestId(puzzlesTestid.boardRows)).toHaveTextContent("1Ann#1"));

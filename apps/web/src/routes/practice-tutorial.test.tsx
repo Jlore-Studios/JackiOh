@@ -363,7 +363,7 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
       expect(within(hud).queryAllByText(/skip/i)).toEqual([]);
       expect(within(coach()).queryAllByText(/skip/i)).toEqual([]);
     };
-    const exit = within(hud).getByRole("button", { name: "Exit tutorial" });
+    const exit = within(hud).getByRole("button", { name: "Leave tutorial" });
     expect(exit).toBe(screen.getByTestId(tutorialTestid.exit));
     noSkip();
 
@@ -377,7 +377,7 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     // "End your turn" asks for an action: no button in the bubble, and still no Skip, but Exit.
     expect(within(coach()).queryAllByRole("button")).toEqual([]);
     noSkip();
-    expect(within(hud).getByRole("button", { name: "Exit tutorial" })).toBe(exit);
+    expect(within(hud).getByRole("button", { name: "Leave tutorial" })).toBe(exit);
   });
 
   it("a holdAi step holds the AI until Got it", async () => {

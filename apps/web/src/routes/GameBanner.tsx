@@ -156,8 +156,8 @@ export function LiveGameBanner({ game, abandon = abandonLiveGame }: LiveGameBann
  * Literal `t()` calls, so the dictionary scan (`i18n.test.ts`) holds both.
  */
 function failureReason(message: string | null): string | null {
-  if (message === ABANDON_REFUSED_REASON) return t("The server did not let this tab into the match.");
-  if (message === ABANDON_TIMEOUT_REASON) return t("The server did not end the match in time.");
+  if (message === ABANDON_REFUSED_REASON) return t("The server didn't let this tab into the match.");
+  if (message === ABANDON_TIMEOUT_REASON) return t("The server didn't end the match in time.");
   return null;
 }
 
@@ -214,7 +214,7 @@ function LiveBanner({ game, abandon }: { game: LiveGame; abandon: Abandon }): Re
           <>
             {" "}
             <span className="game-banner__failed" data-testid={gameBannerTestid.abandonFailed} role="alert">
-              {t("It could not be abandoned, and it is still on.")}
+              {t("It couldn't be abandoned, and it's still on.")}
               {reason === null ? null : ` ${reason}`}
             </span>
           </>

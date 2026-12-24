@@ -56,12 +56,12 @@ export const MULTICAST_TEXT = {
 /** Issue #1493: `{whose}` is the reader's seat. */
 export const TRAP_REVEAL_TEXT = {
   caption: "Trap revealed",
-  hidden: "{whose} face-down trap fired",
-  hiddenNumbered: "{whose} face-down trap fired ({ordinal})",
-  unnamed: "{whose} trap fired",
-  unnamedNumbered: "{whose} trap fired ({ordinal})",
-  named: "{whose} trap {card} fired",
-  namedNumbered: "{whose} trap {card} fired ({ordinal})",
+  hidden: "{whose} face-down Trap fired",
+  hiddenNumbered: "{whose} face-down Trap fired ({ordinal})",
+  unnamed: "{whose} Trap fired",
+  unnamedNumbered: "{whose} Trap fired ({ordinal})",
+  named: "{whose} Trap {card} fired",
+  namedNumbered: "{whose} Trap {card} fired ({ordinal})",
 } as const;
 
 export const CHAOS_TEXT = { title: "Call to Chaos", said: "Call to Chaos rolled" } as const;

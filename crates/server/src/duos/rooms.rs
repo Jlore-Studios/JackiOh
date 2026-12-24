@@ -171,7 +171,7 @@ pub(crate) fn code_of(req: &Req) -> Option<String> {
 }
 
 fn not_open() -> ApiError {
-    ApiError::new(ApiErrorCode::NotFound, "that co-op room is not open")
+    ApiError::new(ApiErrorCode::NotFound, "that co-op lobby isn't open")
 }
 
 /// A room `caller` may read or join: joined, or unjoined and unexpired (B34), and unblocked (§13.9).
@@ -252,7 +252,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     );
     Err(ApiError::new(
         ApiErrorCode::Unavailable,
-        "could not allocate a room code; try again",
+        "we couldn't make a lobby code; try again",
     ))
 }
 
@@ -509,11 +509,11 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
         return refused(
             409,
             "own_room",
-            "you made that room; wait for your teammate to join",
+            "you made that lobby; wait for your teammate to join",
         );
     }
     if room.guest.is_some() {
-        return refused(409, "full", "someone already joined that room");
+        return refused(409, "full", "someone already joined that lobby");
     }
     // §9.4: a stale catalog is refused at every door into a match; the host's deck was checked against the
     // catalog it was frozen under.
@@ -554,7 +554,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
         CoopStartOutcome::Started => {}
         CoopStartOutcome::Blocked => return Err(not_open()),
         CoopStartOutcome::Unavailable => {
-            return refused(409, "full", "someone already joined that room");
+            return refused(409, "full", "someone already joined that lobby");
         }
     }
     tracing::info!(
@@ -581,12 +581,12 @@ pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_open());
     };
     if room.guest.is_some() {
-        return refused(409, "full", "someone already joined that room");
+        return refused(409, "full", "someone already joined that lobby");
     }
     let deleted = one_tx!(app.db, |t| t.duos_rooms_delete(&code, &profile.id).await?)?;
     if !deleted {
         // A guest's claim landed between the read and the delete.
-        return refused(409, "full", "someone already joined that room");
+        return refused(409, "full", "someone already joined that lobby");
     }
     forget_seed(&code);
     tracing::info!(event = "duos.room.cancelled", code = %code);

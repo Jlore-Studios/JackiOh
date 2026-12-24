@@ -176,8 +176,8 @@ export default function Hero(props: HeroProps): ReactElement {
             aria-expanded={menu !== null}
             title={
               side === "you"
-                ? t("{name}: click for emotes, hold to inspect", { name: portraitName })
-                : t("{name}: click for the mute, hold to inspect", { name: portraitName })
+                ? t("{name}: tap for emotes, hold to inspect", { name: portraitName })
+                : t("{name}: tap for the mute, hold to inspect", { name: portraitName })
             }
             // A legal hero is the one tab stop (its own tabIndex), the button reached only by a pointer.
             tabIndex={legal ? -1 : undefined}

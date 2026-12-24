@@ -161,10 +161,10 @@ export function TutorialResult({
   if (!won) {
     title = conceded ? t("Lesson lost") : t("Not quite");
     line = notQuiteLine(outcome, result.reason);
-    primary = { label: t("Retry"), kind: "primary", onClick: onRetry, testid: tutorialTestid.retry };
+    primary = { label: t("Try again"), kind: "primary", onClick: onRetry, testid: tutorialTestid.retry };
   } else if (next === undefined) {
     title = t("Tutorial complete");
-    line = t("You have finished every lesson. The whole game is yours: try it against the AI.");
+    line = t("You've finished every lesson. The whole game is yours: try it against the AI.");
     primary = { label: t("Play a practice game"), kind: "primary", onClick: onPlayPractice, testid: tutorialTestid.playPractice };
   } else {
     title = t("Lesson complete");

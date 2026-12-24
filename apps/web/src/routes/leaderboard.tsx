@@ -141,8 +141,8 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
               <p data-testid={leaderboardTestid.you}>
                 <RankCrest rank={board.you} size="large" />{" "}
                 {board.jlorious.some((row) => row.you) || board.tiers.some((tier) => tier.players.some((row) => row.you))
-                  ? t("You are {rank}", { rank: rankCaption(board.you) })
-                  : t("You are {rank} — play rated games to climb", { rank: rankCaption(board.you) })}
+                  ? t("You're {rank}", { rank: rankCaption(board.you) })
+                  : t("You're {rank} — play rated games to climb", { rank: rankCaption(board.you) })}
               </p>
 
               <h2 className="section-heading leaderboard-heading">{t("Jlorious")}</h2>

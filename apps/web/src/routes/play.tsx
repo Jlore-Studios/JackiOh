@@ -446,7 +446,7 @@ export type PlayRouteProps = {
 /** R505 queue status carries no count. */
 export function queuedStatus(mode: QueueMode): string {
   return t(
-    "In the {mode} queue. You will be taken to the game as soon as someone is found. You can leave this screen while you wait.",
+    "In the {mode} queue. You'll be taken to the game as soon as someone is found. You can leave this screen while you wait.",
     { mode: t(MODE_LABEL[mode]) },
   );
 }

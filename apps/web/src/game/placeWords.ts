@@ -8,8 +8,8 @@
 // own, "opponent" for the other's), never "Opponent's": the board's piles and hero were the outliers
 // and the majority client seat word is "Enemy".
 //
-// An instance's place reads singular ("Your unit, lane {lane}": the unit standing there) while its zone
-// reads plural ("Your units, lane {lane}": the zone itself), as the picker and `Zone.tsx` already did;
+// An instance's place reads singular ("Your Unit, lane {lane}": the unit standing there) while its zone
+// reads plural ("Your Units, lane {lane}": the zone itself), as the picker and `Zone.tsx` already did;
 // a zone with no lane to name reads bare ("Lane {lane}"). Call at render: `t()` looks the language up
 // per call, so a locale switch still shows. The keys stay the same ones each caller used before.
 
@@ -20,10 +20,10 @@ import { formatNumber, t } from "../i18n/i18n.ts";
 /** Whose side of the board the reader is naming: their own, or the other's. */
 export type PlaceSide = "you" | "opponent";
 
-/** An instance's place on its side's unit row ("Your unit, lane {lane}" / "Enemy unit, lane {lane}"). */
+/** An instance's place on its side's unit row ("Your Unit, lane {lane}" / "Enemy Unit, lane {lane}"). */
 export function unitPlace(side: PlaceSide, lane: number): string {
   const n = { lane: formatNumber(lane) };
-  return side === "you" ? t("Your unit, lane {lane}", n) : t("Enemy unit, lane {lane}", n);
+  return side === "you" ? t("Your Unit, lane {lane}", n) : t("Enemy Unit, lane {lane}", n);
 }
 
 /** An instance's place on its side's backrow ("Your backrow, lane {lane}" / "Enemy backrow, lane {lane}"). */
@@ -32,16 +32,16 @@ export function backrowPlace(side: PlaceSide, lane: number): string {
   return side === "you" ? t("Your backrow, lane {lane}", n) : t("Enemy backrow, lane {lane}", n);
 }
 
-/** A zone of a side's board ("Your units, lane {lane}" / "Enemy backrow, lane {lane}", and so on). */
+/** A zone of a side's board ("Your Units, lane {lane}" / "Enemy backrow, lane {lane}", and so on). */
 export function zonePlace(side: PlaceSide, row: Row, lane: number): string {
   const n = { lane: formatNumber(lane) };
-  if (row === "units") return side === "you" ? t("Your units, lane {lane}", n) : t("Enemy units, lane {lane}", n);
+  if (row === "units") return side === "you" ? t("Your Units, lane {lane}", n) : t("Enemy Units, lane {lane}", n);
   return side === "you" ? t("Your backrow, lane {lane}", n) : t("Enemy backrow, lane {lane}", n);
 }
 
-/** A side's row as a group header ("Your units" / "Enemy backrow", and so on). */
+/** A side's row as a group header ("Your Units" / "Enemy backrow", and so on). */
 export function rowGroup(side: PlaceSide, row: Row): string {
-  if (row === "units") return side === "you" ? t("Your units") : t("Enemy units");
+  if (row === "units") return side === "you" ? t("Your Units") : t("Enemy Units");
   return side === "you" ? t("Your backrow") : t("Enemy backrow");
 }
 

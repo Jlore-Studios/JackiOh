@@ -110,7 +110,7 @@ function ChallengeRow({
         {challenge.mode !== "random" && saved === null ? <span className="inbox-row__meta">{t("Loading your decks…")}</span> : null}
         {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
           <span className="inbox-row__meta" data-testid={inboxTestid.decksFailed} role="alert">
-            {t("Your decks could not be loaded: {message}", { message: t(decksFailure.message) })}
+            {t("Your decks didn't load: {message}", { message: t(decksFailure.message) })}
           </span>
         ) : null}
       </span>
@@ -427,7 +427,7 @@ function UncheckedNotice({ unchecked }: { unchecked: readonly InboxSource[] }): 
     <LoadFailed
       compact
       alert
-      what={t("Could not check {lists}.", { lists })}
+      what={t("Couldn't check {lists}.", { lists })}
       testId={inboxTestid.unchecked}
       retryTestId={inboxTestid.retry}
       onRetry={() => {

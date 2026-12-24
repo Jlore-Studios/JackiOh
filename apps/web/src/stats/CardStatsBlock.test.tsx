@@ -137,10 +137,10 @@ describe("R3185000 CardStatsBlock", () => {
 
     // Right after render the read has not answered: the block keeps its frame and its title.
     const block = screen.getByTestId(INSPECT_STATS);
-    expectSkeleton(within(block).getByText("Loading stats…"), "panel");
+    expectSkeleton(within(block).getByText("Loading statistics…"), "panel");
 
     expect(await screen.findByText("Adjusted win rate", undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText("Loading stats…")).toBeNull();
+    expect(screen.queryByText("Loading statistics…")).toBeNull();
     expect(screen.queryByTestId("skeleton")).toBeNull();
   });
 
@@ -345,7 +345,7 @@ describe("CardStatsBlock after a load that failed", () => {
 
     await waitFor(() => expect(cardReads).toBe(2), SLOW);
     const block = screen.getByTestId(INSPECT_STATS);
-    expectSkeleton(within(block).getByText("Loading stats…"), "panel");
+    expectSkeleton(within(block).getByText("Loading statistics…"), "panel");
     expect(within(block).queryByText("Statistics unavailable")).toBeNull();
     expect(within(block).queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -454,7 +454,7 @@ describe("R6823000 AI competence", () => {
     render(<CardStatsBlock cardId="core-008" />);
 
     // Loading: no server figure yet, the AI crate's already.
-    expect(screen.getByText("Loading stats…")).toBeInTheDocument();
+    expect(screen.getByText("Loading statistics…")).toBeInTheDocument();
     expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent("100%");
 
     // The server has no row for the card: Statistics unavailable, AI competence still.
@@ -511,7 +511,7 @@ describe("#7841 a tap on either label opens its hover title", () => {
     render(<CardStatsBlock cardId="core-008" />);
 
     // Loading: no server figure yet, the AI crate's label already.
-    expect(screen.getByText("Loading stats…")).toBeInTheDocument();
+    expect(screen.getByText("Loading statistics…")).toBeInTheDocument();
     const loadingLabel = screen.getByText("AI competence");
     const loadingTitle = loadingLabel.getAttribute("title") ?? "";
     expect(loadingTitle).toContain("100% for a plain unit");

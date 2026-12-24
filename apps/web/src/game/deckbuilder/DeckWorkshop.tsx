@@ -136,7 +136,7 @@ export function syncWords(status: SyncStatus, leftMs?: number | null): string {
       return t("Saving…");
     case "offline":
       if (status.message === OFFLINE_UNKEPT_MESSAGE) {
-        return t("Offline. This device could not keep your changes, so a reload will lose them.");
+        return t("Offline. This device couldn't keep your changes, so a reload will lose them.");
       }
       return t("Offline. Kept on this device.");
     case "error":

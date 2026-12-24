@@ -560,7 +560,7 @@ describe("R654 public statistics route", () => {
       held[0]!.answer({ error: "boom" }, 500);
     });
     const retry = await screen.findByRole("button", { name: "Try again" }, SLOW);
-    expect(screen.getByText("The player stats didn't load.")).toBeInTheDocument();
+    expect(screen.getByText("The player statistics didn't load.")).toBeInTheDocument();
 
     fireEvent.click(retry);
     expectSkeleton(await screen.findByText("Loading players…", undefined, SLOW), "table");
@@ -569,7 +569,7 @@ describe("R654 public statistics route", () => {
       held[1]!.answer(MOCK_PLAYERS);
     });
     expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText("The player stats didn't load.")).toBeNull();
+    expect(screen.queryByText("The player statistics didn't load.")).toBeNull();
   });
 
   it("R1436 players tab shows usernames, isolated, never a profile id nor any slice of one, and searches by username", async () => {
@@ -1606,7 +1606,7 @@ describe("card statistics requests", () => {
     await vi.waitFor(() => expect(reads).toBe(2), SLOW);
     await waitOn(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
-    await vi.waitFor(() => expect(screen.getByText(/^Step 2 of 3: Reading the card totals · /u)).toBeInTheDocument(), SLOW);
+    await vi.waitFor(() => expect(screen.getByText(/^Step 2 of 3: Loading the card totals · /u)).toBeInTheDocument(), SLOW);
     expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
 
     await act(async () => {
@@ -3270,7 +3270,7 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
       // The pressed switch says so itself: the shared device-phrased notice beside it, with Try again.
       const notice = screen.getByRole("status");
       expect(notice).toHaveAttribute("data-testid", `storage-notice-${cardTextTestid.toggle}`);
-      expect(notice).toHaveTextContent("This device could not keep this setting");
+      expect(notice).toHaveTextContent("This device couldn't keep this setting");
       expect(toggle.closest(".segmented")?.nextElementSibling).toContainElement(notice);
       expect(screen.getByTestId(`storage-retry-${cardTextTestid.toggle}`)).toBeInTheDocument();
     } finally {
@@ -3313,7 +3313,7 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
       // The pressed switch says so itself: the shared device-phrased notice beside it, with Try again.
       const notice = screen.getByRole("status");
       expect(notice).toHaveAttribute("data-testid", `storage-notice-${statsTestid.plainTextToggle}`);
-      expect(notice).toHaveTextContent("This device could not keep this setting");
+      expect(notice).toHaveTextContent("This device couldn't keep this setting");
       expect(toggle.nextElementSibling).toContainElement(notice);
       expect(screen.getByTestId(`storage-retry-${statsTestid.plainTextToggle}`)).toBeInTheDocument();
     } finally {

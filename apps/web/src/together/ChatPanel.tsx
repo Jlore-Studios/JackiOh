@@ -437,7 +437,7 @@ export function ChatPanel({
                     retry(send.key, send.body);
                   }}
                 >
-                  {t("Retry")}
+                  {t("Try again")}
                 </button>
                 {" · "}
                 <button

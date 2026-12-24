@@ -68,7 +68,7 @@ describe("B3.1 rule 6, R64: a held zone's icon says what it is held for", () => 
         reserved: { units: [false, true, false, false, false], backrow: NONE },
       }),
     });
-    expect(heldTitle(unitZone, "you", "units", 2)).toBe("Held for a Reborn unit");
+    expect(heldTitle(unitZone, "you", "units", 2)).toBe("Held for a Reborn Unit");
     cleanup();
 
     // (b) The animated card's home is a different lane.
@@ -78,7 +78,7 @@ describe("B3.1 rule 6, R64: a held zone's icon says what it is held for", () => 
         reserved: { units: NONE, backrow: [false, false, true, false, false] },
       }),
     });
-    expect(heldTitle(otherLane, "you", "backrow", 3)).toBe("Held for a Reborn unit");
+    expect(heldTitle(otherLane, "you", "backrow", 3)).toBe("Held for a Reborn Unit");
     cleanup();
 
     // (c) An animated card on the other seat does not name this seat's zone.
@@ -86,7 +86,7 @@ describe("B3.1 rule 6, R64: a held zone's icon says what it is held for", () => 
       you: emptySide("p1", { reserved: HELD_LANE_2 }),
       opponent: emptySide("p2", { hand: { count: 4 }, units: [animated("p2"), null, null, null, null] }),
     });
-    expect(heldTitle(otherSeat, "you", "backrow", 2)).toBe("Held for a Reborn unit");
+    expect(heldTitle(otherSeat, "you", "backrow", 2)).toBe("Held for a Reborn Unit");
   });
 });
 
@@ -117,7 +117,7 @@ describe("#2015 a zone the player cannot pick draws no tap feedback", () => {
     try {
       const { zone } = renderZone({ legal: new Set(), selected: new Set() });
       expect(zone.getAttribute("data-lane")).toBe("1");
-      expect(zone.getAttribute("aria-label")).toBe(`Your units, lane ${arabicDigits(1)}`);
+      expect(zone.getAttribute("aria-label")).toBe(`Your Units, lane ${arabicDigits(1)}`);
     } finally {
       restore();
     }
@@ -149,9 +149,9 @@ describe("#6988 the reserved lock opens its held-for text on a tap", () => {
     const zone = screen.getByTestId(zoneId);
     const lock = must(zone.querySelector<HTMLElement>(".reserved-icon"), "the lock");
     expect(lock).not.toHaveAttribute("tabindex");
-    expect(lock).toHaveAttribute("title", "Held for a Reborn unit");
+    expect(lock).toHaveAttribute("title", "Held for a Reborn Unit");
     fireEvent.click(lock);
-    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Held for a Reborn unit");
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Held for a Reborn Unit");
     // The tap reaches the zone's own click as it did.
     expect(onClick).toHaveBeenCalledTimes(1);
     fireEvent.pointerDown(zone);

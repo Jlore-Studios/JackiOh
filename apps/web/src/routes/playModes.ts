@@ -205,7 +205,7 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
       id: "lobby",
       group: "friends",
       name: t("Private lobby"),
-      line: t("Make a lobby, share its code, and start when you are both ready."),
+      line: t("Make a lobby, share its code, and start when you're both ready."),
       time: minutesText(GAME_MINUTES.lobby),
       needs: t("A friend"),
       testid: PLAY_CARD_TESTID.lobby,

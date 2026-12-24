@@ -141,7 +141,7 @@ function InfiniteAssault(): ReactElement {
     kind = "briefing";
     const level = assault.day.levels.find((candidate) => candidate.level === state.level);
     screen = level === undefined ? (
-      <p role="alert">{t("This Assault level could not be found. Reload to try again.")}</p>
+      <p role="alert">{t("This Assault level didn't load. Reload to try again.")}</p>
     ) : (
       <Briefing
         content={assault.content}

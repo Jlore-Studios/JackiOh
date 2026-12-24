@@ -117,7 +117,7 @@ describe("the leaderboard screen", () => {
     // The crest between the name and the division is empty text, which toHaveTextContent folds away.
     expect(tiers[1]).toHaveTextContent("Lena#7 · Division I · 2 pips");
     expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent("3 players are still playing placements.");
-    expect(screen.getByTestId("leaderboard-you")).toHaveTextContent("You are Jlorious");
+    expect(screen.getByTestId("leaderboard-you")).toHaveTextContent("You're Jlorious");
   });
 
   it("#6844 writes the tier count, the pips and the placements count in the reader's digits", async () => {
@@ -166,7 +166,7 @@ describe("the leaderboard screen", () => {
     expect(await screen.findByText(/no jlorious players yet/i)).toBeInTheDocument();
     expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent("Nobody is playing placements right now.");
     const you = screen.getByTestId("leaderboard-you");
-    expect(you).toHaveTextContent("You are Raisin — play rated games to climb");
+    expect(you).toHaveTextContent("You're Raisin — play rated games to climb");
     expect(within(you).getByRole("img", { name: "Raisin · 1/5 placements" })).toBeInTheDocument();
   });
 

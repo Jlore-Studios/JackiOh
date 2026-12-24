@@ -151,12 +151,12 @@ describe("#3727 the Daily screen", () => {
     expect(within(yourMove).getAllByTestId(dailyTestid.gameRow).map((row) => row.getAttribute("data-match-id"))).toEqual(["soon", "late"]);
 
     const late = within(rowOf("late")).getByTestId(dailyTestid.timeLeft);
-    expect(late).toHaveTextContent("Your move · 1d 4h left");
+    expect(late).toHaveTextContent("Your move · 1 d 4 h left");
     expect(late).toHaveAttribute("data-urgent", "false");
     const soon = within(rowOf("soon")).getByTestId(dailyTestid.timeLeft);
     expect(soon).toHaveTextContent("Your move · 1h left");
     expect(soon).toHaveAttribute("data-urgent", "true");
-    expect(within(rowOf("theirs")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Their move · 2d 0h left");
+    expect(within(rowOf("theirs")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Their move · 2 d 0 h left");
     expect(within(rowOf("done")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Lost on time");
 
     const row = rowOf("late");

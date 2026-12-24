@@ -68,7 +68,7 @@ function heldFor(
 ): string {
   const returning = row === "backrow" ? (sideView(view, side).units.find((unit) => unit?.animated?.home === lane) ?? null) : null;
   const face = returning === null ? null : listedFace(lookup, view, returning, locale);
-  return face === null ? t("Held for a Reborn unit") : t("Held for {name} to return", { name: face.name });
+  return face === null ? t("Held for a Reborn Unit") : t("Held for {name} to return", { name: face.name });
 }
 
 export default function Zone(props: ZoneProps): ReactElement {

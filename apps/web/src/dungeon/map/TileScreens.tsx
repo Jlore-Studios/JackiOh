@@ -170,7 +170,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
             send({ type: "gainMaxHp" });
           }}
         >
-          {t("Gain {n} max HP", { n: formatNumber(campfireMaxHp) })}
+          {t("Gain {n} max Health", { n: formatNumber(campfireMaxHp) })}
         </button>
       </div>
       <TileSection title={t("Make a card Radiant")}>

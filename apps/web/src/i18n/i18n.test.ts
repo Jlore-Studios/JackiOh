@@ -215,7 +215,7 @@ describe("R711000 internationalisation and reader language", () => {
       `用你的 ${String(SERIES_WINS_NEEDED)} 套卡组各赢一局即可拿下系列赛（先拿到 ${String(SERIES_WINS_NEEDED)} 场胜利者获胜）。`,
     );
     // A finished sentence from the engine or the server matches the key its values were filled into
-    expect(t("Your decks could not be loaded: offline")).toBe("无法加载卡组：offline");
+    expect(t("Your decks didn't load: offline")).toBe("无法加载卡组：offline");
     // ...and a token in parentheses matches only what stands inside them ("({cost}) Cost")
     expect(t("(3) Cost")).toBe("(3)费");
     // ...and the values it holds are looked up in turn, as the engine nests its sentences
@@ -251,7 +251,7 @@ describe("R711000 internationalisation and reader language", () => {
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
     // Exact and pattern-matched entries still translate after the churn.
     expect(t("Your turn")).toBe("你的回合");
-    expect(t("Your decks could not be loaded: offline")).toBe("无法加载卡组：offline");
+    expect(t("Your decks didn't load: offline")).toBe("无法加载卡组：offline");
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
   });
 
@@ -573,7 +573,7 @@ describe("R711000 internationalisation and reader language", () => {
       ],
       "social/challenges.rs": [
         "too many challenges; try again later",
-        "that player is not your friend",
+        "that player isn't your friend",
         "You've already challenged them.",
         "They're playing a game right now.",
         "They're not online.",
@@ -582,19 +582,19 @@ describe("R711000 internationalisation and reader language", () => {
       "social/chat.rs": ["Write a message first.", "A message holds at most 500 characters.", "too many messages; slow down", "no such message"],
       "social/shares.rs": ["no such replay or friend", "too many replay shares; try again later"],
       "lobby/mod.rs": [
-        "that lobby is not open",
+        "that lobby isn't open",
         "This lobby's game has started.",
         "Only the host can do that.",
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
-        "This lobby plays All Random: take a random deck.",
+        "This lobby plays All random: take a random deck.",
         "The lobby changed; try again.",
         "you have too many lobbies open; close one or let one expire",
-        "could not allocate a lobby code; try again",
+        "we couldn't make a lobby code; try again",
         "This is your lobby.",
         "This lobby is full.",
         "update required",
-        "that player is not in this lobby",
+        "that player isn't in this lobby",
         "Pick a deck first.",
         "The host stays on their own team.",
         "The other team is full.",
@@ -606,15 +606,15 @@ describe("R711000 internationalisation and reader language", () => {
         "A player is playing another game right now.",
       ],
       "actor/rooms.rs": [
-        "This room plays Best of 1: pick one of your decks.",
-        "This room plays Conquest: pick one of your trios.",
-        "This room plays All Random: join it without a deck.",
-        "that room code is not open",
-        "someone already joined that room",
-        "you have too many rooms open; wait for someone to join or let one expire",
-        "could not allocate a room code; try again",
-        "you created that room; wait for someone to join",
-        "could not start the game; try again",
+        "This lobby plays Best of 1: pick one of your decks.",
+        "This lobby plays Conquest: pick one of your trios.",
+        "This lobby plays All random: join it without a deck.",
+        "that lobby code isn't open",
+        "someone already joined that lobby",
+        "you have too many lobbies open; wait for someone to join or let one expire",
+        "we couldn't make a lobby code; try again",
+        "you made that lobby; wait for someone to join",
+        "we couldn't start the game; try again",
       ],
       "daily/games.rs": [
         "no such daily game",
@@ -632,7 +632,7 @@ describe("R711000 internationalisation and reader language", () => {
       ],
       "api/quests.rs": [
         "Quests can't be replaced yet.",
-        "That quest is not held.",
+        "You don't hold that quest.",
         "You've already replaced a quest today. You can replace another tomorrow.",
         "There's no other quest to swap in.",
       ],
@@ -645,12 +645,12 @@ describe("R711000 internationalisation and reader language", () => {
         "offer a rematch once the match is over",
         "A daily game's rematch is a new daily challenge.",
       ],
-      "duos/again.rs": ["no such co-op match", "this co-op match has not finished", "that co-op game cannot be played again"],
-      "duos/rooms.rs": ["that co-op room is not open", "you made that room; wait for your teammate to join"],
-      "api/decks.rs": ["The host of that room is playing another game right now."],
+      "duos/again.rs": ["no such co-op match", "this co-op match hasn't finished", "that co-op game can't be played again"],
+      "duos/rooms.rs": ["that co-op lobby isn't open", "you made that lobby; wait for your teammate to join"],
+      "api/decks.rs": ["The host of that lobby is playing another game right now."],
       "api/practice.rs": [
         "Practice games earn nothing yet.",
-        "This game's cards are from a version the server cannot check; reload the page.",
+        "This game's cards are from a version the server can't check; reload the page.",
         "Claim one of your open practice games before starting another.",
       ],
       "economy/tokens.rs": [
@@ -658,7 +658,7 @@ describe("R711000 internationalisation and reader language", () => {
         "that card is already owned",
         "no card token is held",
         "that cosmetic is retired",
-        "that cosmetic is not offered on that card",
+        "that cosmetic isn't offered on that card",
         "that cosmetic is earned only, never bought",
         "that level needs every level below it owned first",
         "no cosmetic token of that tier is held",
@@ -668,7 +668,7 @@ describe("R711000 internationalisation and reader language", () => {
       ],
       "economy/cosmetic_packs.rs": [
         "no unopened cosmetic pack",
-        "the Chase Shard bar is not full",
+        "the Chase Shard bar isn't full",
         "the Chase Shard bar buys only a chase: a Legendary or Mythic cosmetic, but the Jlorious one",
       ],
       "economy/packs.rs": ["no unopened pack of that kind", "not enough Jlore for a card pack", "Packs can't be opened all at once yet."],
@@ -774,7 +774,7 @@ describe("R711000 internationalisation and reader language", () => {
   });
 
   // An engine sentence with no exact entry can match a `{name}` key written for another screen and come out half Chinese, half English (`Add {card} to {deck}`,
-  // `You are {rank}`, the fatigue-immunity badge). A wholly English result is the documented fallback; the fix is one exact entry, which `t()` checks first.
+  // `You're {rank}`, the fatigue-immunity badge). A wholly English result is the documented fallback; the fix is one exact entry, which `t()` checks first.
   it("R711000 no engine sentence the board shows is half translated by a key written for another screen", async () => {
     await setLocale("zh-CN");
     // The banner shows a clause's short name when `chaos-names.json` has one, and a short name has its own entry.
@@ -789,7 +789,7 @@ describe("R711000 internationalisation and reader language", () => {
     });
     expect(half).toEqual([]);
     // The keys that caught them read as before when the client calls them with params.
-    expect(t("You are {rank}", { rank: "Gold" })).toBe("你的段位是Gold");
+    expect(t("You're {rank}", { rank: "Gold" })).toBe("你的段位是Gold");
     expect(t("Add {card} to {deck}", { card: "X", deck: "Y" })).toBe("将X加入Y");
   });
 

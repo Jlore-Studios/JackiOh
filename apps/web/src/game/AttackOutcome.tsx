@@ -36,7 +36,7 @@ import { testid } from "./contract.ts";
 import "./attackOutcome.css";
 
 /** What each marker's title and accessible name end on: the forecast is no promise. */
-export const ATTACK_OUTCOME_NOTE = "What the face-up board predicts. A face-down trap can still change it.";
+export const ATTACK_OUTCOME_NOTE = "What the face-up board predicts. A face-down Trap can still change it.";
 
 /**
  * The attributes both tentative markers share: the title is the note alone, the accessible name is the

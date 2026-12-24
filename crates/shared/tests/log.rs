@@ -212,7 +212,7 @@ fn an_opponents_trap_the_viewer_may_not_read_fires_as_a_face_down_trap() {
     let view = bare(json!([
         { "type": "trapFired", "instanceId": "hidden", "defId": "hidden", "controller": "p2", "row": "backrow", "lane": 2 }
     ]));
-    assert_eq!(english(&view), ["The opponent's face-down trap fired"]);
+    assert_eq!(english(&view), ["The opponent's face-down Trap fired"]);
     assert!(cards(&view).is_empty(), "the sentinel opens no card");
 }
 
@@ -227,9 +227,9 @@ fn a_card_set_face_down_reads_as_a_trap_with_the_cost_its_back_shows_while_it_st
         ),
         json!([set]),
     );
-    assert_eq!(english(&with_cost), ["The opponent's backrow lane 3: a face-down trap was set, (2) Cost"]);
+    assert_eq!(english(&with_cost), ["The opponent's backrow lane 3: a face-down Trap was set, (2) Cost"]);
     let gone = english(&bare(json!([set])));
-    assert_eq!(gone, ["The opponent's backrow lane 3: a face-down trap was set"]);
+    assert_eq!(gone, ["The opponent's backrow lane 3: a face-down Trap was set"]);
     assert!(!gone.join("\n").contains("hidden"));
 }
 
@@ -265,7 +265,7 @@ fn a_unit_that_has_left_the_board_is_named_from_the_windows_own_public_events_an
     let lines = english(&view);
     assert_eq!(lines[1], format!("{name} attacked your hero"));
     assert_eq!(lines[2], format!("{name} took 12 damage in combat"));
-    assert_eq!(lines[3], "A unit attacked a unit");
+    assert_eq!(lines[3], "A Unit attacked a Unit");
     assert!(!lines.join("\n").contains("c46") && !lines.join("\n").contains("c99"));
     assert_eq!(
         cards(&view),
@@ -530,12 +530,12 @@ fn a_line_that_opens_on_the_viewers_own_seat_opens_with_a_capital() {
         [
             "Your lane 2 was locked".to_string(),
             "Your backrow lane 1 was unlocked".to_string(),
-            format!("Your trap {} fired", name_of("core-005")),
-            "Your hero's health was set to 10".to_string(),
-            format!("Your trap {} fired", name_of("core-018")),
+            format!("Your Trap {} fired", name_of("core-005")),
+            "Your hero's Health was set to 10".to_string(),
+            format!("Your Trap {} fired", name_of("core-018")),
             format!("Your {} triggered", name_of("core-018")),
             format!("The opponent's {} triggered", name_of("classic-005")),
-            format!("The opponent's trap {} fired", name_of("core-041")),
+            format!("The opponent's Trap {} fired", name_of("core-041")),
         ]
     );
 }
@@ -1271,7 +1271,7 @@ fn glitch_marks_and_the_rest_of_the_late_sets_read_as_one_sentence_each() {
             "The opponent's play was auspicious (吉)",
             "A card was marked (Steal)",
             "A card was marked (Mark)",
-            "Both players swapped health",
+            "Both players swapped hero Health",
             "The board rotated left",
             "A hit was redirected to your hero",
             "A hidden card voted to remove your opponent (1 of 3)",
@@ -1280,7 +1280,7 @@ fn glitch_marks_and_the_rest_of_the_late_sets_read_as_one_sentence_each() {
             "Opponent bought a card for 4 Credits",
             "Opponent stole a card from your deck",
             "A card could not go into your deck: it ceased to exist",
-            "A unit plague counters: 2",
+            "A Unit Plague Counters: 2",
             "Opponent emoted",
         ]
         .map(String::from)
@@ -1544,15 +1544,7 @@ fn sentences() -> Vec<String> {
     out
 }
 
-const BUILT: &[&str] = &[
-    "Both players swapped health",
-    "Both players swapped board",
-    "Both players swapped library",
-    "Some events may be missing here",
-    "Unknown effect",
-    "ATK",
-    "DEF",
-];
+const BUILT: &[&str] = &["Some events may be missing here", "Unknown effect", "ATK", "DEF"];
 
 /// The sentences with no entry on purpose: the web's dictionary has none either, so they read as written.
 const READ_AS_WRITTEN: &[&str] = &["X", "Duo", "Mark", "Unknown effect"];

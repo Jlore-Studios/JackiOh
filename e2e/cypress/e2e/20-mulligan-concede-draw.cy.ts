@@ -312,7 +312,7 @@ describe("20 — both seats mulligan at once, Concede asks first, and a draw off
       .find(ts(gameTestid.mulliganOpponentStatus))
       .should("have.attr", "data-ready", "true")
       .find(ts(gameTestid.mulliganOpponentReady))
-      .should("have.text", "Opponent is ready");
+      .should("have.text", "Your opponent is ready");
     cy.get(ts(gameTestid.mulliganWaiting)).should("not.exist");
     browserShowsMulliganClock();
     cy.then(() => {

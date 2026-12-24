@@ -31,7 +31,7 @@ async function advance(ms: number): Promise<void> {
   });
 }
 
-/** A minute past the hour boundary: "1h left" until one tick passes, "Under 1h left" after. */
+/** A minute past the hour boundary: "1h left" until one tick passes, "Under 1 h left" after. */
 function hourBoundary(): number {
   const { MS_PER_HOUR } = dailyConstants();
   return Date.now() + MS_PER_HOUR + 30_000;
@@ -44,7 +44,7 @@ describe("R3205000 the daily clock's tick", () => {
     await advance(0);
     expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1h left");
     await advance(DAILY_TICK_MS);
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · Under 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · Under 1 h left");
   });
 
   it("R3205000 a hidden tab's minute tick updates the pill zero times", async () => {
@@ -67,15 +67,15 @@ describe("R3205000 the daily clock's tick", () => {
     act(() => {
       setVisibility("hidden");
     });
-    // Past the hour boundary while hidden: continuous ticking would read "Under 1h left" by now.
+    // Past the hour boundary while hidden: continuous ticking would read "Under 1 h left" by now.
     await advance(3 * DAILY_TICK_MS);
     expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · 1h left");
     act(() => {
       setVisibility("visible");
     });
     // The wake draws at once from `Date.now()`, with no further tick.
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · Under 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · Under 1 h left");
     await advance(DAILY_TICK_MS);
-    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · Under 1h left");
+    expect(screen.getByTestId(dailyTestid.clock)).toHaveTextContent("Your move · Under 1 h left");
   });
 });

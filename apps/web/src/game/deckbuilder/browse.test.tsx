@@ -1476,7 +1476,7 @@ describe("the filter bar's Collection groups (issue #3734)", () => {
     const options = within(screen.getByTestId(DB_SORT)).getAllByRole("option").map((option) => option.textContent);
     expect(options).toContain("Set");
     expect(options).toContain("Newest");
-    expect(options).toContain("Win %");
+    expect(options).toContain("Win rate");
     cleanup();
     bar({ sorts: ["cost", "newest"] });
     expect(within(screen.getByTestId(DB_SORT)).getAllByRole("option").map((option) => option.textContent)).toEqual(["Cost", "Newest"]);

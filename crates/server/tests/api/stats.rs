@@ -2997,7 +2997,7 @@ mod r377_public_stats_match_type {
         let (_, _, random) = get_public(&app, "/api/stats/cards?source=live&mode=random").await;
         assert_eq!(random["totalGames"], json!(25));
         assert_eq!(random["mode"], json!("random"));
-        assert_eq!(random["modeLabel"], json!("All Random"));
+        assert_eq!(random["modeLabel"], json!("All random"));
         let random_card = find(&random["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(random_card["games"], json!(25));
     }

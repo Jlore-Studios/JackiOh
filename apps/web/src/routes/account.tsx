@@ -653,7 +653,7 @@ function MatchHistory({ history, onRetry }: { history: History | null; onRetry: 
               </span>
               {why === null ? (
                 <a className="button-secondary" href={paths.replays} onClick={followInApp(paths.replays)}>
-                  {t("Watch replay")}
+                  {t("Watch the replay")}
                 </a>
               ) : (
                 <span className="account-history__why">{why}</span>

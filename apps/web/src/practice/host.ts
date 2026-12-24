@@ -62,12 +62,12 @@ function createWorkerHost(): PracticeHost {
     broken =
       typeof message === "string" && message !== ""
         ? `the practice worker failed: ${message}`
-        : "the practice worker could not start: reload the page (the site may have just been updated)";
+        : "the practice worker couldn't start: reload the page (the site may have just been updated)";
     failAll(broken);
   };
 
   worker.onmessageerror = () => {
-    broken = "the practice worker sent a message the page could not read";
+    broken = "the practice worker sent a message the page couldn't read";
     failAll(broken);
   };
 

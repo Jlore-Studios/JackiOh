@@ -33,7 +33,7 @@ export function clockOf(ms: number): string {
 }
 
 function stepWords(step: number): string {
-  const words = [t("Reading the games played"), t("Reading the card totals"), t("Working out the figures")];
+  const words = [t("Loading the games played"), t("Loading the card totals"), t("Working out the figures")];
   return words[Math.min(words.length, Math.max(1, step)) - 1] ?? "";
 }
 

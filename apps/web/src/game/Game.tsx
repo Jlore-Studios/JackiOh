@@ -221,7 +221,7 @@ export type GameProps = {
   /** Route connection status, rendered on the board rail rather than above it. */
   matchStatus?: ReactNode;
   matchStatusStays?: boolean;
-  /** R7329000: a line of the turn plate under whose turn it is (practice's "AI is thinking…"), passed to Board. */
+  /** R7329000: a line of the turn plate under whose turn it is (practice's "The AI is thinking…"), passed to Board. */
   turnNote?: ReactNode;
   /** Route navigation and match-series information, mounted in the board rail. */
   boardRail?: ReactNode;

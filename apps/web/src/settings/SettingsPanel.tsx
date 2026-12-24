@@ -58,7 +58,7 @@ function sectionsFor(botApi: boolean): readonly SectionSpec[] {
 const CONTROLS: Readonly<Record<SettingKey, { label: string; hint: string }>> = {
   dragToPlay: {
     label: "Drag to play",
-    hint: "Drag a card onto the board, or a unit onto an enemy. Off: tap to select, then choose.",
+    hint: "Drag a card onto the board, or a Unit onto an enemy. Off: tap to select, then choose.",
   },
   confirmEndTurn: {
     label: "Confirm end turn",
@@ -80,7 +80,7 @@ const CONTROLS: Readonly<Record<SettingKey, { label: string; hint: string }>> = 
   // R3477000: the engine's forecast for each target of an aimed attack; it reads the face-up board alone.
   attackOutcomes: {
     label: "Show attack outcomes",
-    hint: "While you aim an attack, show the damage each target takes, the damage your Unit takes back and whether either is destroyed. A face-down trap can still change it.",
+    hint: "While you aim an attack, show the damage each target takes, the damage your Unit takes back and whether either is destroyed. A face-down Trap can still change it.",
   },
   reduceMotion: {
     label: "Reduce motion",

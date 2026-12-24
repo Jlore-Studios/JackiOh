@@ -918,7 +918,7 @@ function InviteList({
           onRetry={reload}
         />
       ) : listed.length === 0 ? (
-        <p className="lobby-note">{t("Add friends on Play together to invite them here, or share the code.")}</p>
+        <p className="lobby-note">{t("Add friends on the Friends page to invite them here, or share the code.")}</p>
       ) : (
         <ul className="lobby__friends">
           {listed.map((friend) => (
@@ -1034,10 +1034,10 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
     <form className="lobby-card lobby-join-card" data-testid={lobbyTestid.joinCard} onSubmit={join}>
       <h2 className="lobby__title">
         {room.kind === "room"
-          ? t("{name}'s room · {mode}", { name: room.host.username, mode: t(MODE_LABEL[mode]) })
-          : t("{name}'s co-op room · {difficulty}", { name: room.host.username, difficulty: t(DIFFICULTY_LABEL[room.difficulty]) })}
+          ? t("{name}'s lobby · {mode}", { name: room.host.username, mode: t(MODE_LABEL[mode]) })
+          : t("{name}'s co-op lobby · {difficulty}", { name: room.host.username, difficulty: t(DIFFICULTY_LABEL[room.difficulty]) })}
       </h2>
-      <p className="lobby-note">{t("This room starts the moment you join it.")}</p>
+      <p className="lobby-note">{t("This lobby starts the moment you join it.")}</p>
       {room.kind === "room" && mode === "bo3" ? (
         <>
           <label htmlFor={id}>{t("Your trio")}</label>

@@ -95,21 +95,21 @@ describe("R3218000 BackLink's slots", () => {
     expect(back.querySelector("svg.arrow-icon--back[aria-hidden='true']")).not.toBeNull();
 
     unmount();
-    render(<BackLink showSettings={false} label="Back to Play together" />);
+    render(<BackLink showSettings={false} label="Back to Friends" />);
     const custom = screen.getByTestId(navTestid.back);
-    expect(custom.textContent).toBe("Back to Play together");
+    expect(custom.textContent).toBe("Back to Friends");
     expect(custom.querySelector("svg.arrow-icon--back[aria-hidden='true']")).not.toBeNull();
   });
 });
 
 describe("R7362000 Back on a 320 px phone", () => {
   it("R7362000 Back is compact: its word in a span of its own, which top-bar.css hides under 360 px as its name", () => {
-    render(<BackLink showSettings={false} label="Back to Play together" />);
+    render(<BackLink showSettings={false} label="Back to Friends" />);
     const back = screen.getByTestId(navTestid.back);
     expect(back).toHaveClass("top-bar-button--compact");
     const word = back.querySelector(".top-bar-button__word");
-    expect(word?.textContent).toBe("Back to Play together");
-    expect(screen.getByRole("button", { name: "Back to Play together" })).toBe(back);
+    expect(word?.textContent).toBe("Back to Friends");
+    expect(screen.getByRole("button", { name: "Back to Friends" })).toBe(back);
     expect(back.querySelector("svg.arrow-icon--back[aria-hidden='true']")).not.toBeNull();
   });
 });

@@ -680,7 +680,7 @@ export const SOCKET_REFUSED_ERROR = "the server refused this match socket";
  * no connection. Its `errorCode` stays "offline". Shared with `duos/socket.ts` so the sentence,
  * its code and its translation stay in step.
  */
-export const NOT_CONNECTED_ERROR = "You are not connected to the match, so your move was not sent.";
+export const NOT_CONNECTED_ERROR = "You're not connected to the match, so your move wasn't sent.";
 
 /**
  * R6914000: the nonce of the last action sent that no ack or error frame has answered; null when

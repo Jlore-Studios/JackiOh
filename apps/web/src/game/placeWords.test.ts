@@ -21,19 +21,19 @@ import {
 
 describe("place words (#8028)", () => {
   it("names a unit place with side and lane", () => {
-    expect(unitPlace("you", 1)).toBe("Your unit, lane 1");
-    expect(unitPlace("opponent", 3)).toBe("Enemy unit, lane 3");
+    expect(unitPlace("you", 1)).toBe("Your Unit, lane 1");
+    expect(unitPlace("opponent", 3)).toBe("Enemy Unit, lane 3");
     expect(backrowPlace("you", 2)).toBe("Your backrow, lane 2");
     expect(backrowPlace("opponent", 4)).toBe("Enemy backrow, lane 4");
   });
 
   it("names a zone with side, row and lane", () => {
-    expect(zonePlace("you", "units", 1)).toBe("Your units, lane 1");
-    expect(zonePlace("opponent", "units", 3)).toBe("Enemy units, lane 3");
+    expect(zonePlace("you", "units", 1)).toBe("Your Units, lane 1");
+    expect(zonePlace("opponent", "units", 3)).toBe("Enemy Units, lane 3");
     expect(zonePlace("you", "backrow", 2)).toBe("Your backrow, lane 2");
     expect(zonePlace("opponent", "backrow", 5)).toBe("Enemy backrow, lane 5");
-    expect(rowGroup("you", "units")).toBe("Your units");
-    expect(rowGroup("opponent", "units")).toBe("Enemy units");
+    expect(rowGroup("you", "units")).toBe("Your Units");
+    expect(rowGroup("opponent", "units")).toBe("Enemy Units");
     expect(rowGroup("you", "backrow")).toBe("Your backrow");
     expect(rowGroup("opponent", "backrow")).toBe("Enemy backrow");
     expect(lanePlace(3)).toBe("Lane 3");
@@ -53,8 +53,8 @@ describe("place words (#8028)", () => {
   it("reads the reader's digits", () => {
     const restore = writeArabicDigits();
     try {
-      expect(unitPlace("you", 1)).toBe(`Your unit, lane ${arabicDigits(1)}`);
-      expect(zonePlace("opponent", "units", 12)).toBe(`Enemy units, lane ${arabicDigits(12)}`);
+      expect(unitPlace("you", 1)).toBe(`Your Unit, lane ${arabicDigits(1)}`);
+      expect(zonePlace("opponent", "units", 12)).toBe(`Enemy Units, lane ${arabicDigits(12)}`);
       expect(backrowPlace("you", 2)).toBe(`Your backrow, lane ${arabicDigits(2)}`);
       expect(lanePlace(3)).toBe(`Lane ${arabicDigits(3)}`);
     } finally {
@@ -86,7 +86,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "routes/easterEggs.ts", text: "Each play of a “… in the System” card raises the chance that a card generated into a hand or a deck is Glitch instead; this is the chance per play.", why: "an easter egg's rule, as its ruling words it, in a dev account's Almanac (R8656000)" },
   { file: "routes/easterEggs.ts", text: "A Warhero Token added to a hand is a Warhero Token Tag instead.", why: "an easter egg's rule, as its ruling words it, in a dev account's Almanac (R8656000)" },
   { file: "assault/fight/UpgradeTray.tsx", text: "More cards in its opening hand.", why: "an upgrade's description, not a place the player picks" },
-  { file: "assault/fight/UpgradeTray.tsx", text: "More health on its hero.", why: "an upgrade's description, not a place the player picks" },
+  { file: "assault/fight/UpgradeTray.tsx", text: "More Health on its hero.", why: "an upgrade's description, not a place the player picks" },
   { file: "assault/fight/UpgradeTray.tsx", text: "Its hero starts with Armor.", why: "an upgrade's description, not a place the player picks" },
   { file: "auth/TwoStepSettings.tsx", text: "Scan this code with an authenticator app (such as Google Authenticator, 1Password or Authy), or type the key into it by hand. Then type the {count}-digit code it shows.", why: "'by hand' is the idiom for typing, not the hand zone" },
   { file: "game/Hero.tsx", text: "Emotes for {name}, your hero; hold, or Shift+F10, to inspect", why: "the emote menu's own label, naming whose emotes they are" },

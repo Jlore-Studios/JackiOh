@@ -421,9 +421,9 @@ describe("R768000 /replays", () => {
 
   it("R2108000 the device's games wait behind a skeleton, and none kept offers Play vs AI", async () => {
     renderRoute(memorySaveStore());
-    expectSkeleton(screen.getByText("Reading the games kept on this device…"), "rows");
+    expectSkeleton(screen.getByText("Loading the games kept on this device…"), "rows");
     const root = expectEmptyState(await screen.findByTestId(replaysTestid.noPractice));
-    const link = within(root).getByText("Play vs AI");
+    const link = within(root).getByText("Play against the AI");
     expect(link).toHaveAttribute("href", paths.practice);
   });
 
@@ -584,7 +584,7 @@ describe("R970000 /replays and the consent screen", () => {
 
     expect(await screen.findByTestId(replaysTestid.practice(1))).toBeInTheDocument();
     const owed = await screen.findByTestId(replaysTestid.consent);
-    expect(owed).toHaveTextContent("Agree to the Terms and the Privacy Policy to see your online games.");
+    expect(owed).toHaveTextContent("Agree to the Terms of service and the Privacy policy to see your online games.");
     expect(getReplays).not.toHaveBeenCalled();
     expect(screen.queryByTestId(replaysTestid.sharedWithMe)).toBeNull();
     expect(screen.queryByTestId(replaysTestid.online("m-1"))).toBeNull();
@@ -900,7 +900,7 @@ describe("R1141000 Open replay JSON", () => {
     const input = await openInput();
     choose(input, new File(["{ not json"], "replay.json"));
 
-    expect(await screen.findByTestId(replaysTestid.openFailed)).toHaveTextContent("This file is not a JackiOh replay file.");
+    expect(await screen.findByTestId(replaysTestid.openFailed)).toHaveTextContent("This file isn't a JackiOh replay file.");
     await setLocale("zh-CN");
     expect(screen.getByTestId(replaysTestid.openFailed)).toHaveTextContent("这个文件不是 JackiOh 回放文件。");
   });
@@ -914,11 +914,11 @@ describe("R1141000 Open replay JSON", () => {
       );
     const gap = [steps[0], steps[2]];
     const refused: [File, string][] = [
-      [new File(["{ not json"], "replay.json"), "This file is not a JackiOh replay file."],
+      [new File(["{ not json"], "replay.json"), "This file isn't a JackiOh replay file."],
       [file({ format: "jackioh-deck" }), "This replay file uses an unsupported format."],
       [file({ version: 999 }), "This replay file uses an unsupported format."],
-      [file({ catalogVersion: "v0.0.0" }), "This replay file is from another patch and cannot be opened here."],
-      [file({ steps: gap }), "This file is not a JackiOh replay file."],
+      [file({ catalogVersion: "v0.0.0" }), "This replay file is from another patch and can't be opened here."],
+      [file({ steps: gap }), "This file isn't a JackiOh replay file."],
       [file({ steps: Array.from({ length: REPLAY_JSON_MAX_STEPS + 1 }, (_, step) => ({ step, turn: 0, view: {} })) }), "This replay file is too big to open."],
       [new File(["x".repeat(REPLAY_JSON_MAX_BYTES + 1)], "replay.json"), "This replay file is too big to open."],
     ];
@@ -1006,11 +1006,11 @@ describe("R1141000 Open replay JSON", () => {
     const file = (over: Record<string, unknown>): File =>
       new File([JSON.stringify({ ...base, ...over })], "jackioh-duos-replay.json");
     const refused: [File, string][] = [
-      [new File(["{ not json"], "jackioh-duos-replay.json"), "This file is not a JackiOh replay file."],
+      [new File(["{ not json"], "jackioh-duos-replay.json"), "This file isn't a JackiOh replay file."],
       [file({ version: 999 }), "This replay file uses an unsupported format."],
-      [file({ catalogVersion: "v0.0.0" }), "This replay file is from another patch and cannot be opened here."],
-      [file({ seat: "p1" }), "This file is not a JackiOh replay file."],
-      [file({ steps: base.steps.filter((_, index) => index !== 1) }), "This file is not a JackiOh replay file."],
+      [file({ catalogVersion: "v0.0.0" }), "This replay file is from another patch and can't be opened here."],
+      [file({ seat: "p1" }), "This file isn't a JackiOh replay file."],
+      [file({ steps: base.steps.filter((_, index) => index !== 1) }), "This file isn't a JackiOh replay file."],
       [
         file({
           steps: Array.from({ length: REPLAY_JSON_MAX_STEPS + 1 }, (_, step) => ({ step, round: 0, view: { seat: "a1", round: 0 } })),
@@ -1169,13 +1169,13 @@ describe("recent games states 6533", () => {
     vi.mocked(getReplays).mockReturnValueOnce(first.promise);
     renderRoute(memorySaveStore());
 
-    expectSkeleton(await screen.findByText("Reading your online games…"), "rows");
+    expectSkeleton(await screen.findByText("Loading your online games…"), "rows");
     expect(screen.queryByTestId(replaysTestid.more)).toBeNull();
     expect(screen.queryByTestId(replaysTestid.noOnline)).toBeNull();
 
     first.resolve({ replays: [listing()], nextBefore: null });
     expect(await screen.findByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
-    expect(screen.queryByText("Reading your online games…")).toBeNull();
+    expect(screen.queryByText("Loading your online games…")).toBeNull();
     expect(screen.queryByTestId(replaysTestid.more)).toBeNull();
   });
 

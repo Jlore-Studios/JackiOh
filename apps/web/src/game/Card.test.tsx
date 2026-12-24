@@ -179,7 +179,7 @@ describe("B16: a face-down card is a back and nothing else", () => {
     const container = renderBoard(fullBoardView());
     for (const back of backs(container)) {
       if (back.closest(".zone") === null) expect(back.hasAttribute("title")).toBe(false);
-      else expect(back.getAttribute("title")).toBe("Face-down trap");
+      else expect(back.getAttribute("title")).toBe("Face-down Trap");
     }
   });
 
@@ -544,8 +544,8 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
     expect(inside(counted, '.counter.counter-burn[data-counter="burn"]')).toHaveTextContent("5");
     expect(inside(counted, '.counter.counter-toxic[data-counter="toxic"]')).toHaveTextContent("2");
     expect(inside(counted, '.counter.counter-plague[data-counter="plague"]')).toHaveTextContent("2");
-    expect(inside(counted, ".counter-burn").getAttribute("title")).toBe("Burn counters");
-    expect(inside(counted, ".counter-toxic").getAttribute("title")).toBe("Toxic counters");
+    expect(inside(counted, ".counter-burn").getAttribute("title")).toBe("Burn Counters");
+    expect(inside(counted, ".counter-toxic").getAttribute("title")).toBe("Toxic Counters");
     // A unit with neither draws neither.
     const plain = cardRoot(yourUnit(view, 1).instanceId);
     expect(plain.querySelector(".counter-burn")).toBeNull();
@@ -1296,10 +1296,10 @@ describe("#6988 each title-only badge on a card opens its explanation on a tap",
     unit.counters = { ...unit.counters, burn: 5, toxic: 2 };
     renderBoard(view);
     const counted = cardRoot(unit.instanceId);
-    expect(tap(inside(counted, ".counter-plague"))).toBe("Plague counters");
+    expect(tap(inside(counted, ".counter-plague"))).toBe("Plague Counters");
     expect(tap(inside(counted, ".counter-grade"))).toMatch(/^Grade /);
-    expect(tap(inside(counted, ".counter-burn"))).toBe("Burn counters");
-    expect(tap(inside(counted, ".counter-toxic"))).toBe("Toxic counters");
+    expect(tap(inside(counted, ".counter-burn"))).toBe("Burn Counters");
+    expect(tap(inside(counted, ".counter-toxic"))).toBe("Toxic Counters");
   });
 
   it("#6988 the spent Zz opens its note", () => {
@@ -1326,7 +1326,7 @@ describe("#6988 each title-only badge on a card opens its explanation on a tap",
     view.opponent.backrow = [{ faceDown: true, cost: 2, plague: 3 }, null, null, null, null];
     renderBoard(view);
     const back = screen.getByTestId(testid.zone("opponent", "backrow", 1)).querySelector<HTMLElement>(".card-back");
-    expect(tap(inside(must(back, "the back"), '[data-counter="plague"]'))).toBe("Plague counters");
+    expect(tap(inside(must(back, "the back"), '[data-counter="plague"]'))).toBe("Plague Counters");
   });
 
   it("#6988 the countered warning and the choices-cut dots open their notes, and a tap on them still reports the hand card", () => {

@@ -1590,7 +1590,7 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     expect(anyShows(ID.ownHp, OWN_HP)).toBe(true);
     expect(screen.getAllByTestId(ID.pool).map((each) => each.getAttribute("data-team"))).toEqual(["b", "a"]);
     expect(screen.getByTestId(ID.round)).toHaveTextContent(/your team's turn/i);
-    expect(screen.getByTestId(ID.round)).toHaveTextContent("You are B1");
+    expect(screen.getByTestId(ID.round)).toHaveTextContent("You're B1");
     expect(screen.getByTestId(ID.teammateStrip)).toHaveAttribute("data-seat", "b2");
     expect(screen.getByTestId(ID.teammateStrip)).toHaveAttribute("data-hand", String(TEAMMATE_HAND));
 

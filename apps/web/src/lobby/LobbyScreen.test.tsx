@@ -584,7 +584,7 @@ describe("the lobby screen", () => {
     vi.useFakeTimers();
     const made = fakeWorkers();
     try {
-      serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+      serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby isn't open" } } }]);
       show();
       await settle({ advance: 0 });
       expect(screen.getByTestId(lobbyTestid.closed)).toBeInTheDocument();
@@ -608,7 +608,7 @@ describe("the lobby screen", () => {
   });
 
   it("R3730004 a closed lobby says so, and a member who reads it as a visitor was removed", async () => {
-    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby isn't open" } } }]);
     show();
     expect(await screen.findByTestId(lobbyTestid.closed, undefined, SLOW)).toHaveTextContent("This lobby is closed.");
     cleanup();

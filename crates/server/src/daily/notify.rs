@@ -835,7 +835,7 @@ async fn unsubscribe(app: &App, req: &Req) -> Result<bool, ApiError> {
 }
 
 const NOT_OURS: &str =
-    "That link is not one of ours any more. You can turn daily game emails off from the Daily screen.";
+    "That link is not one of ours anymore. You can turn daily game emails off on the Daily games page.";
 
 fn html_page(body: &str) -> ApiResult {
     let page = format!(
@@ -869,7 +869,7 @@ pub async fn unsubscribe_page(_app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn unsubscribe_post(app: &Arc<App>, req: Req) -> ApiResult {
     if unsubscribe(app, &req).await? {
         html_page(
-            "<p>You won't get emails about your daily games any more. You can turn them back on from the Daily screen.</p>",
+            "<p>You won't get emails about your daily games anymore. You can turn them on again on the Daily games page.</p>",
         )
     } else {
         html_page(&format!("<p>{NOT_OURS}</p>"))

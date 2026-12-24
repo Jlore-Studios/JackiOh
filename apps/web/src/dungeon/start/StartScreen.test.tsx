@@ -549,7 +549,7 @@ describe("B19 a run in progress", () => {
     // R2972000: Abandon asks first; only Confirm gives the run up.
     fireEvent.click(byId(dungeonTestid.abandonRun));
     expect(abandon).not.toHaveBeenCalled();
-    expect(byId(dungeonTestid.abandonAsk)).toHaveTextContent("Abandon this run? It ends here and cannot be undone.");
+    expect(byId(dungeonTestid.abandonAsk)).toHaveTextContent("Abandon this run? It ends here and can't be undone.");
     fireEvent.click(byId(dungeonTestid.abandonConfirm));
     expect(abandon).toHaveBeenCalledTimes(1);
     expect(onEnter).toHaveBeenCalledTimes(1);
@@ -612,7 +612,7 @@ describe("R7047000 a run the device could not keep", () => {
     show(dungeonOf({ notice: "runUnkept" }));
 
     const notice = byId(dungeonTestid.notice);
-    expect(notice).toHaveTextContent("This device could not keep your run, so a reload will lose it.");
+    expect(notice).toHaveTextContent("This device couldn't keep your run, so a reload will lose it.");
     expect(notice).toHaveAttribute("role", "status");
   });
 

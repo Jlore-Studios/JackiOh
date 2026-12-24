@@ -162,7 +162,7 @@ export function FxControls(): ReactElement {
       />
       <SelectRow
         label={t("Big moments")}
-        hint={held ? heldHint : t("The biggest moments hold the board for a beat; a tap, a click or Space skips one. Short holds them briefly, Off not at all.")}
+        hint={held ? heldHint : t("The biggest moments hold the board for a beat; a tap or Space skips one. Short holds them briefly, Off not at all.")}
         testId="setting-fxBigMoments"
         value={settings.bigMoments}
         options={BIG_MOMENTS}
@@ -388,7 +388,7 @@ export function VibrationSwitch(): ReactElement {
       <p className="settings-hint" id={hintId}>
         {supported
           ? t("A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.")
-          : t("This device cannot vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.")}
+          : t("This device can't vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.")}
       </p>
       {kept.notice}
     </div>
