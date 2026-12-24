@@ -35203,8 +35203,11 @@
     "what": "plan #9032 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-24T02:29:57Z",
-    "notes": [],
+    "at": "2026-12-24T02:44:52Z",
+    "notes": [
+      "#9031 left the Needs plan stage",
+      "started a night run, as a lane was free: #9033 (medium) is queued to build, for `claude-3`: plan on `claude-3` (claude, `opus`, strong)"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
