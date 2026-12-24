@@ -65500,6 +65500,10 @@
       "9116": {
         "at": "2026-12-24T13:25:31Z",
         "why": "Confirmed: c041_sheepish.rs:46, c014_explosive_trap.rs:29, c043_cognitive_dissonance.rs:14 and c188_overfitting.rs:45 never call cast_on_draw_event, while c135_sacked.rs:20, with the same text, does (R2179002, R5865010). Build only those four; ordinary casts must still spring them (R70)."
+      },
+      "9117": {
+        "at": "2026-12-24T13:25:34Z",
+        "why": "Confirmed: c082_the_last_meow.rs:36 looks the dead card up with find_instance, but a dead Unit token is gone (zones.rs:1626), so a last #82.1 that leaves no body never ends the game, against R5260000 and R6510008. Plan: keep recorded games' hashes when defId joins the watch's data."
       }
     },
     "auto_approved": [
