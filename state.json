@@ -37032,7 +37032,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T06:37:27Z",
       "issue": 9057,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a1ec0ff948d0ff3995afaf0e5d9584d52323a812",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
