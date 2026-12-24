@@ -444,12 +444,12 @@ fn spell_damage_auras_for(state: &GameState, player: PlayerId) -> i32 {
     let mut total = 0;
     for side in crate::wire::PLAYER_IDS {
         for card in acting_texts_of(state, side) {
-            for text in crate::scripts::texts_of(state, &card) {
+            for text in crate::scripts::texts_of(state, card) {
                 let Some(aura) = text.flags.spell_damage_aura else {
                     continue;
                 };
                 if side == player || aura.both == Some(true) {
-                    total += crate::params::declared_or(state, &card, "spellDamage", aura.amount).max(0);
+                    total += crate::params::declared_or(state, card, "spellDamage", aura.amount).max(0);
                 }
             }
         }
@@ -1326,12 +1326,12 @@ fn pool_soak(state: &GameState, player: PlayerId, amount: i32) -> Vec<PoolSoak> 
         if rest <= 0 {
             break;
         }
-        let Some(pool) = crate::scripts::flags_of(state, &card).damage_pool else {
+        let Some(pool) = crate::scripts::flags_of(state, card).damage_pool else {
             continue;
         };
         // R386: the card's declared `pool` where it has one.
-        let cap = crate::params::declared_or(state, &card, "pool", pool).max(0);
-        let used = damage_pool_used(state, &card);
+        let cap = crate::params::declared_or(state, card, "pool", pool).max(0);
+        let used = damage_pool_used(state, card);
         let take = rest.min(cap - used);
         if take <= 0 {
             continue;

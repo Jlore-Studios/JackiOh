@@ -60,7 +60,7 @@ pub enum AuraReach {
 pub fn aura_reach(state: &GameState, player: PlayerId) -> Option<AuraReach> {
     let mut most: Option<i32> = None;
     for card in crate::damage::acting_texts_of(state, player) {
-        for text in crate::scripts::texts_of(state, &card) {
+        for text in crate::scripts::texts_of(state, card) {
             if text.flags.pilots_turn == Some(true) {
                 return Some(AuraReach::Turn);
             }

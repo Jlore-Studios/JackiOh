@@ -885,11 +885,11 @@ pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
     }
     let mut sum = 0;
     for card in crate::damage::acting_texts_of(state, player) {
-        for text in crate::scripts::texts_of(state, &card) {
+        for text in crate::scripts::texts_of(state, card) {
             let Some(printed) = text.flags.luck else {
                 continue;
             };
-            sum += crate::params::declared_or(state, &card, "luck", printed);
+            sum += crate::params::declared_or(state, card, "luck", printed);
         }
     }
     sum
@@ -900,7 +900,7 @@ pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
 pub fn heal_multiplier_of(state: &GameState, player: PlayerId) -> i32 {
     let mut multiple: i32 = 1;
     for card in crate::damage::acting_texts_of(state, player) {
-        for text in crate::scripts::texts_of(state, &card) {
+        for text in crate::scripts::texts_of(state, card) {
             if text.flags.doubles_healing == Some(true) {
                 multiple = multiple.saturating_mul(crate::config::HEAL_MULTIPLIER);
             }

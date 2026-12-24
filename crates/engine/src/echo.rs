@@ -229,12 +229,12 @@ pub fn aura_echo(state: &GameState, player: PlayerId, card: &CardInstance) -> i3
     let mut total = 0;
     for side in crate::wire::PLAYER_IDS {
         for acting in crate::damage::acting_texts_of(state, side) {
-            for text in crate::scripts::texts_of(state, &acting) {
+            for text in crate::scripts::texts_of(state, acting) {
                 let Some(aura) = text.flags.spell_echo_aura else {
                     continue;
                 };
                 if side == player || aura.both == Some(true) {
-                    total += crate::params::declared_or(state, &acting, SPELL_ECHO_PARAM, aura.amount).max(0);
+                    total += crate::params::declared_or(state, acting, SPELL_ECHO_PARAM, aura.amount).max(0);
                 }
             }
         }

@@ -407,11 +407,11 @@ pub fn garden_premium(state: &GameState) -> Option<i32> {
     let mut least: Option<i32> = None;
     for side in PLAYER_IDS {
         for card in crate::damage::acting_texts_of(state, side) {
-            for text in crate::scripts::texts_of(state, &card) {
+            for text in crate::scripts::texts_of(state, card) {
                 let Some(flag) = text.flags.embiggen_garden else {
                     continue;
                 };
-                let premium = crate::params::declared_or(state, &card, "premium", flag).max(0);
+                let premium = crate::params::declared_or(state, card, "premium", flag).max(0);
                 least = Some(least.map_or(premium, |held| held.min(premium)));
             }
         }
