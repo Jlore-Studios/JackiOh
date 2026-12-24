@@ -62835,7 +62835,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9062": {
+        "at": "2026-12-24T06:52:26Z",
+        "why": "Confirmed at CI's opt-level: replay_steps.rs:80 and :261 refold every prefix, and the five tests doing it use 85 of rules_2's 199 CPU seconds. fold (replay.rs:881) is the same reduce loop, so nothing is lost. Keep one whole-log fold per game, and measure before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-23T06:52:13Z",
       "2026-12-23T06:52:13Z",
