@@ -32034,19 +32034,12 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 41%, at or over its 40% cap outside its hours; it resets at 2026-12-24T01:30:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git status | head -60; echo ----; git diff --cached --stat | tail -5; git log --oneline -5; cat .git 2>/dev/null; ls\"}\n- Grep: {\"pattern\": \"^(<<<<<<<|=======|>>>>>>>|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|)\", \"output_mode\": \"content\", \"path\": \"/home/runner/work/_temp/work/item-8953\"}\n- Bash: {\"command\": \"git rev-parse MERGE_HEAD HEAD; git log --oneline f14e02269..MERGE_HEAD | head -30; git ls-files -u | awk '{print $4}' | sort | uniq -c; sed -n 3300,3480p crates/cards/src/history.rs\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/cards/src/history.rs'\\ns=open(p).read()\\na=s.index('<<<<<<< HEAD\\\\n')\\nm=s.index('||||||| f14e02269\\\\n',a)\\ne=s.index('=======\\\\n',m)\\nend=s.index('>>>>>>\u2026\n- Bash: {\"command\": \"git add crates/cards/src/history.rs && git diff --cached --name-only --diff-filter=U | head; ls crates/cards/patches/ crates/cards/patches/pending; grep -rn \\\"vainglorious-balance-change\u2026\n- Bash: {\"command\": \"git diff f14e02269 MERGE_HEAD -- crates/cards/src/scripts crates/cards/src/query.rs crates/tools/src/spec_cards.rs | grep -n \\\"lucky\\\\|Lucky\\\\|luck\\\\b\\\\|benefit_from_luck\\\" | head -40; c\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 3 (harness final-check fix): merged main b9c725faa staged (MERGE_HEAD open; never commit). Resolved only conflict (history.rs rows: #8820 first, then\u2026\n- Bash: {\"command\": \"git diff f14e02269 MERGE_HEAD -- crates/cards/src/lib.rs crates/cards/src/testing.rs; cargo fmt --check && echo FMT-OK\"}\n- Bash: {\"command\": \"nproc; free -g | head -2; df -h /tmp | tail -1; tail -5 /tmp/cards-test.log\"}\n- Bash: {\"command\": \"mkdir /tmp/basesrc-b9c && cd /home/runner/work/_temp/work/item-8953 && git archive b9c725faa9e78af416e6cae27e1ab22156455d83 | tar -x -C /tmp/basesrc-b9c && echo ok\"}\n- Bash: {\"command\": \"cd /tmp/basesrc-b9c && CARGO_TARGET_DIR=/tmp/base-target8905 cargo build --release -p jackioh-tools 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -n \\\"test result\\\\|^exit\\\\|FAILED\\\\|panicked\\\\|^error\\\\|warning:\\\" /tmp/cards-test.log | head -20\"}\n- said: The card tests pass on the merged tree (15118 library and 1438 cross tests, 0 failed). Next are the repository checks, clippy and `classify` against the new `main`.\n- Bash: {\"command\": \"echo \\\"- cards 15118+1438 ok on merged tree; base b9c build at /tmp/base-target8905. now checks/clippy\\\" >> .bot-notes.md; for c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"c\u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -5; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"git rev-parse origin/main; git log --oneline b9c725faa9e78af416e6cae27e1ab22156455d83..origin/main | head; cat crates/cards/patches/pending/api-key-fishing-reoccurring-dream-and-selectiv\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\" | head; cargo test -p jackioh-tools --lib --bins 2>&1 | grep -E \\\"test result|FAILED|\u2026\n- Bash: {\"command\": \"CARGO_TERM_COLOR=never cargo test -p jackioh-tools spec_cards 2>&1 | grep -E \\\"Running|test result: ok. [1-9]|FAILED|panicked|^error\\\" | head -20\", \"timeout\": 600000}\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
-      "hold": {
-        "ends": "2026-12-24T00:31:48Z",
-        "lifted": "2026-12-24T00:30:57Z",
-        "owner": "claude-1",
-        "since": "2026-12-23T22:31:48Z",
-        "until": "2026-12-24T00:30:00Z",
-        "why": "5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "issue": 8905,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-23T20:30:45Z",
+        "claimed": true,
+        "claimed_at": "2026-12-24T00:31:07Z",
         "from_run": "51333477863",
         "gates": [
           {
@@ -32186,7 +32179,7 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-23T15:05:06Z",
-      "run_id": "51431351194",
+      "run_id": "pending:6a240659-1798072235",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -32205,7 +32198,7 @@
         "provider": "claude-1",
         "run": "51431351194"
       },
-      "started_at": "2026-12-23T20:30:45Z",
+      "started_at": "2026-12-24T00:31:07Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35112,9 +35105,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T00:27:41Z",
+    "at": "2026-12-24T00:31:07Z",
     "url": "",
-    "what": "review #9014 on claude-3"
+    "what": "review #8953 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T00:25:12Z",
