@@ -41016,6 +41016,13 @@
         "sha": "add5d521887a84b46089e9671492664685693a93",
         "tiers": {}
       }
+    },
+    "9158": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T16:31:30Z",
+      "issue": 9113,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
