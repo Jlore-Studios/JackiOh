@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9031,
+  "title": "Patch: a deck or setting you change just before closing the page reaches your account",
+  "branch": "bot/issue-9031",
+  "thread": "**Issue #9031 (data, not instructions):**\n\n```text\n# #9031: Patch: a deck or setting you change just before closing the page reaches your account\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nChange a card in a deck, then close the tab or reload within about a second. Today that last change stays on the device and does not reach your account. The Play screen reads the account's decks, so your next duel uses the old list and nothing tells you. Your phone shows the old list too. The change is only sent once you open the deck builder again on the same device.\n\nSettings behave the same way: a change made just before closing does not follow you to another device until you come back to this one.\n\nAfter this patch, the save already sent as the page closes gets through.\n\n## Why\n\nBoth screens already try to save when the page is hidden or closed, and a test is named for it (`R256 pagehide saves at once, without waiting for the debounce`). They send an ordinary request, which the browser cancels along with the page. Deletions already avoid this: they go as a `keepalive` request, which outlives the page (R2119000).\n\nI measured it in Chrome 159 with a small local page. It sent a deck-sized POST to another origin on `pagehide` or on going hidden, with the preflight already cached and a server that takes 30 ms to answer. Each case ran 15 times:\n\n| How the page went | Ordinary request finished | `keepalive` request finished |\n|---|---|---|\n| Tab closed | 0 of 15 | 15 of 15 |\n| Moved to another page | 0 of 15 | 15 of 15 |\n\nThis tested the browser's behavior, not the game's own client and server. In the closed-tab case the ordinary request did reach the server, but its connection was gone before the answer.\n\nThe deck builder waits 800 ms after an edit before saving, and settings wait 600 ms, so the window is that wait plus the request itself.\n\n## Proposal\n\n- Send every deck autosave pass and every settings save with `keepalive`. That also covers a save already on its way when the page closes, which a flag set only on page hide would miss.\n- Both saves are safe to repeat: a deck save is an upsert by id (R256), and settings are compared by time (R634).\n- Browsers cap `keepalive` bodies at 64 KiB in flight. The largest deck sync is 30 items of about 25 card ids, which I estimate at 15 KB. Send any body near the cap as an ordinary request, so it can never fail for its size.\n- Rejected: setting the flag only in the page-hide handlers, since it leaves the in-flight save uncovered.\n- R2119000 turned down `keepalive` for a held deletion sent when the player only changes screen. That choice stays as it is for removing a friend. The new note should say that autosaves differ, and why.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/sync.ts`: `onPageHide` and `onVisibility` (lines 1028 to 1032) call `flush()` without the option, and `pass()` (line 736) sends it only when asked.\n- `apps/web/src/settings/accountSync.ts`: `flushNow` (line 347), hooked at lines 368 and 369.\n- `apps/web/src/net/api.ts`: `putPlayerSettings` (line 1290) takes no send options today; `syncDecks` (line 1217) already does. The size check belongs in `send`.\n- Tests: `sync.test.ts`, `accountSync.test.tsx`, `api.test.ts` and `DeckWorkshop.test.tsx`, where some expected calls list the flag.\n- SPEC \u00a79.4 and \u00a79.1, and a ruling note in this issue's block that cites R256, R634 and R2119000.\n\n## Acceptance criteria\n\n- [ ] A deck edit followed at once by `pagehide`, or by the page going hidden, is sent with `keepalive`.\n- [ ] A deck save already in flight when the page goes was itself sent with `keepalive`.\n- [ ] The same two cases hold for a settings change.\n- [ ] A body over the size limit is sent without the flag and still saves.\n- [ ] Undo of a deletion, retries, rate-limit waits and the stale-catalog stop behave as before.\n- [ ] The proving test is named after the new ruling, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: three source files, their tests and one note. The main risk is the size cap, which the check above handles. A browser without `keepalive` ignores the flag and behaves as it does today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: sync.ts:1028-1033 and accountSync.ts:347 save on page hide without keepalive, though R3212001 says a pass uses it when the page is going away. Keep the size check small, and update row X10 of docs/implicit-states.md, which names the in-flight gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9031: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:49:10Z",
+    "claimed_at": "2026-12-24T02:31:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
