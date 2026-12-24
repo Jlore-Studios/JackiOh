@@ -33176,8 +33176,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-23T19:20:06Z",
-      "owner_why": "it plans it",
+      "owner_since": "2026-12-24T04:40:56Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9002, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-23T19:37:12Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -34428,12 +34428,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8984,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-24T00:26:34Z",
+      "queued_at": "2026-12-24T04:40:56Z",
       "run_id": "51473164676",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -34453,9 +34453,17 @@
         "provider": "claude-3",
         "run": "51473164676"
       },
+      "source": "conflict",
       "started_at": "2026-12-24T00:27:41Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-24T04:40:56Z",
+        "until": "2026-12-24T05:10:56Z",
+        "why": "it waited 120 minutes for #9002, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -34475,17 +34483,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9002
-        ],
-        "ends": "2026-12-24T04:40:37Z",
-        "from_run": "51473164676",
-        "head": "3f8555d88d294648ddbe642b18f1e2b53650218a",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-24T02:40:37Z"
       }
     },
     "9016": {
