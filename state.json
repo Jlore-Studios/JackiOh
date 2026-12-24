@@ -34398,6 +34398,7 @@
     "9014": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -34413,16 +34414,19 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-23T22:39:01Z",
+      "feedback_since": "2026-12-24T04:44:04Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8984,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-24T04:40:56Z",
+      "round_tier": "medium",
       "run_id": "51511571459",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -34442,10 +34446,11 @@
         "provider": "claude-3",
         "run": "51473164676"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-24T04:44:04Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
