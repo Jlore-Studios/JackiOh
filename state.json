@@ -33579,6 +33579,17 @@
         "why": "No hard line holds: a client-only presentation change in apps/web (about 10 files with tests), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9002
+        ],
+        "building": [],
+        "ends": "2026-12-24T02:51:53Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-24T00:51:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-23T20:32:14Z",
