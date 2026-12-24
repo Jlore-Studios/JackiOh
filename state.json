@@ -63897,15 +63897,6 @@
         "run_id": "51478767399",
         "taken_asks": []
       },
-      "3": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-24T01:12:06Z",
-        "provider": "claude-7",
-        "rejudge": [],
-        "run_id": "51480156718",
-        "taken_asks": []
-      },
       "4": {
         "area": "server",
         "count": 4,
