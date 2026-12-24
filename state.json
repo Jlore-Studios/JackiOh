@@ -40099,6 +40099,7 @@
       "queued_at": "2026-12-24T15:36:43Z",
       "run_id": "51616565131",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1505,
       "started_at": "2026-12-24T15:38:12Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67396,9 +67397,33 @@
         "title": "Patch: Watch replay in your match history opens that game's replay, not the list of all replays",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "6603e9b44a4cda70db4da913b63e4cf334fb1b10",
+        "issue": 9118,
+        "merged_at": "2026-12-24T19:02:21Z",
+        "n": 1505,
+        "pr": 9142,
+        "queued_at": "2026-12-24T19:02:21Z",
+        "sha": "30e111e0d795d50c4f8913343e103db0d5ee1a29",
+        "status": "queued",
+        "title": "Patch: Astrophage gains only the stats it really steals, so an Immutable or Indestructible Unit gives it nothing",
+        "tries": 0
       }
     ],
-    "count": 1504
+    "count": 1505
   },
   "statistics": {
     "at": "2026-12-24T18:55:37Z"
