@@ -4,7 +4,7 @@
 //! Felinors vs Humans #37 Old Grum, a 20/20 that never defends and is summoning sick until Reborn, is a
 //! candidate only while a card of the AI's hand would give a Unit Taunt or more stats, or the AI has no
 //! other play. R5888008: a hand or field card that would vanilla it or make it attack lifts R5691021's hold
-//! too; Old Grum has no Trade (R7867003).
+//! too. Old Grum is Tradable (issue #9131), and that hold never drops its Trade (R7403000).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -171,7 +171,7 @@ fn r5691021_the_ai_may_play_old_grum_holding_a_card_that_gives_a_unit_taunt_or_s
             json!([]),
         ));
         assert!(offered(&state, GRUM), "{support}");
-        // R7867003: Old Grum has no Trade, so the AI plays it.
+        // Its Trade beside it takes no play away.
         let tradable = scene(
             "ai-grum-support",
             3,
@@ -289,14 +289,14 @@ fn trades_grum(state: &GameState) -> bool {
 }
 
 #[test]
-fn r5888008_r7867003_old_grum_is_never_traded_and_a_card_of_the_ais_that_frees_it_lifts_its_hold() {
+fn r5888008_r7867003_r7403000_old_grum_may_be_traded_and_a_card_of_the_ais_that_frees_it_lifts_its_hold() {
     let state = scene("ai-grum-dead", 3, json!([GRUM, VANILLA]), json!([]), json!([]));
     assert!(
         !dead_in_hand(&state, AI, &grum_of(&state)),
-        "R7867003: no Trade to count it dead for"
+        "the crystals pay for it, so it is no dead card"
     );
-    assert!(!trades_grum(&state));
     assert!(!offered(&state, GRUM), "R5691021's hold: another play stands");
+    assert!(trades_grum(&state), "R7403000: the hold leaves its Trade");
     let freed = scene(
         "ai-grum-silence",
         3,
@@ -304,7 +304,7 @@ fn r5888008_r7867003_old_grum_is_never_traded_and_a_card_of_the_ais_that_frees_i
         json!([]),
         json!([]),
     );
-    assert!(!trades_grum(&freed));
+    assert!(!trades_grum(&freed), "R7403000: a freed one is kept for its play");
     assert!(offered(&freed, GRUM));
     let mutate = scene(
         "ai-grum-mutate",

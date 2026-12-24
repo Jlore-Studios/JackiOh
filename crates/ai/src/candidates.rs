@@ -2684,15 +2684,15 @@ mod tests {
         assert_eq!(s.state().players[PlayerId::P2].hero.health, LIFE - 1);
     }
 
-    /// S+ #37 Scorch, a 1/5 Ranged Pierce attacking only the Unit across from it: "Damage also Burns 5."
+    /// S+ #37 Scorch, a 3/5 Ranged Pierce attacking only the Unit across from it: "Damage Burns." (R9131007)
     const SCORCH: &str = "stinkyscapeplus-037";
-    /// S+ #111 Mace, a 2/2 Ranged Pierce: "Damage also Burns 1."
+    /// S+ #111 Mace, a 2/2 Ranged: "Damage Burns."
     const MACE: &str = "stinkyscapeplus-111";
-    /// S+ #114 Reign, a 12/8 Ranged Windfury Pierce Cleave with Armor 4: "Damage also Burns 4."
+    /// S+ #114 Reign, a 12/8 Ranged Windfury Cleave with Armor 5: "Damage Burns."
     const REIGN: &str = "stinkyscapeplus-114";
-    /// S+ #151 Volcanic Rounds: "Damage also Burns that much." (R4783001)
+    /// S+ #151 Volcanic Rounds: "Damage Burns." (R4783001)
     const VOLCANIC: &str = "stinkyscapeplus-151";
-    /// S+ #152 Venomous Rounds: "Damage also applies Toxic 2."
+    /// S+ #152 Venomous Rounds: "Damage applies Toxic." (R9131007)
     const VENOMOUS: &str = "stinkyscapeplus-152";
     /// An 8/8 with no text.
     const EIGHT_EIGHT: &str = "stand-in (1) 8/8";
@@ -2714,12 +2714,12 @@ mod tests {
             - unit_worth(state, &afflicted, &AI_EVAL, Prices::NONE)
     }
 
-    /// R5229000, §4.4 step 7, as in the engine: Scorch's 1 on Mr. Vanilla Burns 5, a 6/2 Volcanic Rounds' 6
-    /// on an 8/8 Burns 6, a 6/2 Venomous Rounds' applies Toxic 2, a body with no rider none.
+    /// R5229000, §4.4 step 7, as in the engine: Scorch's 3 on Mr. Vanilla Burns 3, a 6/2 Volcanic Rounds' 6
+    /// on an 8/8 Burns 6, a 6/2 Venomous Rounds' applies Toxic 6, a body with no rider none.
     #[test]
     fn r5229000_blow_reads_the_riders_a_hit_leaves_on_a_survivor() {
         let cases = [
-            ("Scorch", json!(SCORCH), json!(VANILLA), (1, false, 5, 0)),
+            ("Scorch", json!(SCORCH), json!(VANILLA), (3, false, 3, 0)),
             (
                 "Volcanic Rounds",
                 rounds_six_two(VOLCANIC),
@@ -2730,7 +2730,7 @@ mod tests {
                 "Venomous Rounds",
                 rounds_six_two(VENOMOUS),
                 json!(EIGHT_EIGHT),
-                (6, false, 0, 2),
+                (6, false, 0, 6),
             ),
             (
                 "Mr. Vanilla",
@@ -2782,7 +2782,7 @@ mod tests {
         let out = fight(s.state(), s.card(attacker.as_str()), s.card(target.as_str())).out;
         assert_eq!(
             (out.dealt, out.kills, out.rider_burn, out.rider_toxic),
-            (1, true, 0, 0)
+            (3, true, 0, 0)
         );
         s.attack(attacker.as_str(), target.as_str());
         s.expect_in_zone(target.as_str(), "graveyard");
@@ -2810,7 +2810,7 @@ mod tests {
             side_of(s.state(), s.card(attacker.as_str())),
             side_of(s.state(), s.card(target.as_str())),
         );
-        assert_eq!(from.riders.burn, 5);
+        assert!(from.riders.burn_dealt);
         let nothing = blow(&from, 0, false, &to);
         assert_eq!(
             (nothing.dealt, nothing.rider_burn, nothing.rider_toxic),
@@ -2826,9 +2826,9 @@ mod tests {
         assert_eq!((struck.damage, jackioh_engine::burn_on(struck)), (0, 0));
     }
 
-    /// R5229000: Scorch's chip on Mr. Vanilla adds its Burn 5, lethal at the end of its turn (R7203000); a
-    /// 6/2 Volcanic Rounds' 6 on an 8/8 Burn 6, a 6/2 Venomous Rounds' Toxic 2, Volcanic Rounds' kill of a 6/6
-    /// none. Mr. Vanilla's kill of a Mace costs its Burn 1.
+    /// R5229000: Scorch's chip on Mr. Vanilla adds its Burn 3, lethal at the end of its turn (R7203000); a
+    /// 6/2 Volcanic Rounds' 6 on an 8/8 Burn 6, a 6/2 Venomous Rounds' Toxic 6, Volcanic Rounds' kill of a 6/6
+    /// none. Mr. Vanilla's kill of a Mace costs its Burn 2.
     #[test]
     fn r5229000_trade_value_prices_a_rider_on_the_survivor_and_the_strike_back() {
         let chip = AI_REPLY.chip_per_damage;
@@ -2838,11 +2838,11 @@ mod tests {
 
         let (mut s, attacker, target) = armed(json!(SCORCH), &[], json!(VANILLA), &[], (false, false));
         let (state, a, t) = (s.state(), s.card(attacker.as_str()), s.card(target.as_str()));
-        let burn = rider_cost(state, t, 1, 5, 0);
+        let burn = rider_cost(state, t, 3, 3, 0);
         assert!(burn > 0.0, "{burn}");
         close(
             trade_value(state, a, &target, Prices::NONE).value,
-            chip + burn,
+            chip * 3.0 + burn,
             "Scorch",
         );
         s.attack(attacker.as_str(), target.as_str());
@@ -2851,7 +2851,7 @@ mod tests {
 
         for (name, rounds, burn, toxic) in [
             ("Volcanic Rounds", VOLCANIC, 6, 0),
-            ("Venomous Rounds", VENOMOUS, 0, 2),
+            ("Venomous Rounds", VENOMOUS, 0, 6),
         ] {
             let (s, attacker, target) = armed(
                 rounds_six_two(rounds),
@@ -2882,8 +2882,8 @@ mod tests {
         let (s, attacker, target) = armed(json!(VANILLA), &[], json!(MACE), &[], (false, false));
         let (state, a, t) = (s.state(), s.card(attacker.as_str()), s.card(target.as_str()));
         let back = fight(state, a, t).back;
-        assert_eq!((back.dealt, back.kills, back.rider_burn), (2, false, 1));
-        let burn = rider_cost(state, a, 2, 1, 0);
+        assert_eq!((back.dealt, back.kills, back.rider_burn), (2, false, 2));
+        let burn = rider_cost(state, a, 2, 2, 0);
         assert!(burn > 0.0, "{burn}");
         close(
             trade_value(state, a, &target, Prices::NONE).value,
@@ -2892,7 +2892,7 @@ mod tests {
         );
     }
 
-    /// R5229000: a Reign hit on a hero at 30 is a plain 12 plus its Burn 4's tick (`hero_ticks_added`), as
+    /// R5229000: a Reign hit on a hero at 30 is a plain 12 plus its Burn 12's ticks (`hero_ticks_added`), as
     /// the engine adds it; on a hero at 12 the win alone.
     #[test]
     fn r5229000_face_value_adds_the_ticks_of_a_riders_burn() {
@@ -2904,7 +2904,8 @@ mod tests {
         let twelve = json!({ "def": VANILLA, "statsOverride": { "attack": 12, "health": 4 } });
         let (s, reign) = at(json!(REIGN), 30);
         let (p, plain) = at(twelve, 30);
-        let ticks = crate::evaluate::hero_ticks_added(s.state(), PlayerId::P2, Affliction::Burn, 4, &AI_EVAL);
+        let ticks =
+            crate::evaluate::hero_ticks_added(s.state(), PlayerId::P2, Affliction::Burn, 12, &AI_EVAL);
         let added = AI_REPLY.face_per_damage * AI_EVAL.hero_affliction * f64::from(ticks);
         assert!(added > 0.0, "{added}");
         let read = face_value(s.state(), s.card(reign.as_str()), PlayerId::P2, false);
@@ -2925,7 +2926,7 @@ mod tests {
         let (mut s, reign) = at(json!(REIGN), 30);
         s.attack(reign.as_str(), "hero");
         assert_eq!(s.state().players[PlayerId::P2].hero.health, 18);
-        assert_eq!(jackioh_engine::hero_burn_of(s.state(), PlayerId::P2), 4);
+        assert_eq!(jackioh_engine::hero_burn_of(s.state(), PlayerId::P2), 12);
     }
 
     /// R5229000: the greedy yardstick stays frozen.

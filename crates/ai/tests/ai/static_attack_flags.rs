@@ -57,11 +57,11 @@ fn walls(state: &GameState) -> Vec<ActionBody> {
     wall_switches(state, AI, &candidate_actions(state, AI, Prices::NONE))
 }
 
-/// A lone Scorch, with nothing across from it, reaches no hero on either side: its swing of 1 (Radiant 2)
+/// A lone Scorch, with nothing across from it, reaches no hero on either side: its swing of 3 (Radiant 6)
 /// counts none, where the old reading and the greedy yardstick count it.
 #[test]
 fn scorch_swings_at_no_hero_so_it_adds_no_face_threat() {
-    for (radiant, before) in [(false, 1), (true, 2)] {
+    for (radiant, before) in [(false, 3), (true, 6)] {
         let scorch = json!({ "field": [{ "def": SCORCH, "lane": 3, "radiant": radiant }] });
 
         let s = duel(json!({}), scorch.clone());
@@ -86,8 +86,8 @@ fn scorch_costs_the_rest_of_the_board_nothing() {
         json!({ "field": [{ "def": SCORCH, "lane": 3 }, { "def": VANILLA, "lane": 1 }] }),
     );
     assert_eq!(face_threat(&s, HUMAN), 4);
-    assert_eq!(face_threat_with(&s, HUMAN, &OFF), 5);
-    assert_eq!(face_threat_with(&s, HUMAN, &GREEDY_EVAL), 5);
+    assert_eq!(face_threat_with(&s, HUMAN, &OFF), 7);
+    assert_eq!(face_threat_with(&s, HUMAN, &GREEDY_EVAL), 7);
 }
 
 /// At 1 life a lone Scorch read as a face hit looked lethal and the 7/7's Taunt would have walled it; read as
@@ -99,7 +99,7 @@ fn a_lone_scorch_calls_for_no_wall() {
         json!({ "field": [{ "def": SCORCH, "lane": 3 }] }),
     );
     assert_eq!(face_threat(&s, HUMAN), 0);
-    assert_eq!(face_threat_with(&s, HUMAN, &OFF), 1);
+    assert_eq!(face_threat_with(&s, HUMAN, &OFF), 3);
     assert!(walls(&s).is_empty(), "{:?}", walls(&s));
     assert_eq!(face_threat_with(&act(&s, AI, wall(&s)), HUMAN, &OFF), 0);
 
@@ -175,7 +175,7 @@ fn a_toxopid_makes_a_defense_switch_pointless() {
 #[test]
 fn the_evaluation_drops_the_lethal_threat_and_pressure_these_flags_wall_off() {
     let s = duel(
-        json!({ "health": 1 }),
+        json!({ "health": 3 }),
         json!({ "field": [{ "def": SCORCH, "lane": 3 }] }),
     );
     close(
@@ -185,7 +185,7 @@ fn the_evaluation_drops_the_lethal_threat_and_pressure_these_flags_wall_off() {
 
     let s = duel(
         json!({ "field": [{ "def": SCORCH, "lane": 3 }] }),
-        json!({ "health": 1 }),
+        json!({ "health": 3 }),
     );
     close(
         evaluate(&s, AI, NextSwing::Enemy, &OFF) - evaluate(&s, AI, NextSwing::Enemy, &AI_EVAL),

@@ -97,8 +97,8 @@ The same pool holds back two more plays (`hold_back` runs the holds in this orde
 other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
 while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
 script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
-Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) is not Tradable (R7867003), so the AI keeps
-it until it may play it: only while a card of the seat's hand or field frees it, by vanillaing a Unit or
+Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) may be traded while it is held (R7403000)
+and is played only while a card of the seat's hand or field frees it, by vanillaing a Unit or
 making one attack by its running face's text (`FREEING_PHRASES`, `frees_held`, R5888008), a card of the
 seat's hand gives a Unit Taunt or more stats by its running face's text (`SUPPORT_PHRASES`,
 `supports_in_hand`) or no other card can be played, at any point of the turn.

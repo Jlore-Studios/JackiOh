@@ -641,6 +641,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-067", NO_RANKING),
     ("stinkyscape-107", NO_RANKING),
     ("stinkyscape-112", NO_RANKING),
+    ("stinkyscape-125", NO_RANKING),
     ("stinkyscapeplus-006", NO_RANKING),
     ("stinkyscapeplus-055", NO_RANKING),
     ("stinkyscapeplus-058", NO_RANKING),
@@ -2325,6 +2326,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-004-5", DISCOUNT_OFF_PLAY),
     ("stinkyscape-021", LISTING_CANDIDATE),
     ("stinkyscape-112", DISCOUNT_OFF_PLAY),
+    ("stinkyscape-121", DISCOUNT_UNFOUND),
+    ("stinkyscape-125", DISCOUNT_OFF_PLAY),
     ("stinkyscape-126", DISCOUNT_OFF_PLAY),
     ("stinkyscape-130", LISTING_CANDIDATE),
     ("stinkyscape-137-4", DISCOUNT_UNFOUND),
@@ -2537,6 +2540,11 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-137-3", CLEAR_UNLISTED),
     ("stinkyscape-146", CLEAR_NO_REMOVAL),
     ("stinkyscape-150", LISTING_CANDIDATE),
+    (
+        "stinkyscape-151",
+        "it clears no enemy Unit: of its ten random effects, two replace or exile its own side and one lands its \
+         Interceptors on top of cards, so the beam has no sure clear to keep",
+    ),
     ("stinkyscape-t-anomaly-found", CLEAR_UNLISTED),
     ("stinkyscape-t-korrelite", CLEAR_UNLISTED),
     ("stinkyscapeplus-020", CLEAR_UNLISTED),
@@ -2678,6 +2686,13 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
          ruling of its own",
     ),
     (
+        "vainglorious-054",
+        "listing candidate: only its Mighty play discards the deck, and the search counts the fatigue after at \
+         nothing (AI_EVAL.fatigue_draw), but it is played for all four Heroic options at once, a play \
+         `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it is a ruling \
+         of its own",
+    ),
+    (
         "vainglorious-096-1",
         "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
          the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
@@ -2754,6 +2769,11 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-171", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-172", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-173", UNSUPPORTED_ACTIVATE),
+    (
+        "stinkyscapeplus-121-1",
+        "a token Stinkyscape+ #121 Toxopid's Cry summons into its Legs' zones: it reaches no hand, so no hold can \
+         reach it, and its worth is the Toxopid it keeps Indestructible",
+    ),
     ("stinkyscapeplus-122", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
