@@ -36375,6 +36375,13 @@
     "9058": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T06:35:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only wording change of 18 files (web screens, dictionary, docs, tests, ruling notes), with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
