@@ -91,6 +91,8 @@ type GameResultProps = {
   form: ResultForm;
   /** The route's ways on, shown in the panel form. */
   actions?: ReactNode;
+  /** The route's news of the game, drawn in the panel form under the reason (a ranked match's rank moves, R2388000). */
+  underReason?: ReactNode;
   /** #3727: why the game ended in the route's words, already translated, over `resultReason`'s. */
   reasonText?: string;
   /** The animation-runner marker (BUILD M5-T4). */
@@ -116,6 +118,7 @@ export function GameResult({
   viewer,
   form,
   actions,
+  underReason,
   reasonText,
   animating,
   theirHand = null,
@@ -171,6 +174,7 @@ export function GameResult({
     >
       <strong className="result-overlay__word">{result.reason === "puzzle-submitted" ? t("Submitted") : t(RESULT_WORD[outcome])}</strong>
       <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
+      {shownForm === "panel" ? underReason : null}
       {shownForm === "panel" && theirHand !== null ? <TheirHand view={theirHand.view} cards={theirHand.cards} /> : null}
       {shownForm === "panel" ? (
         <div className="result-overlay__actions" ref={firstAction}>

@@ -198,6 +198,8 @@ export type GameProps = {
   forecast?: CombatForecast;
   /** The route's ways on from a finished game, drawn in the result panel (Result.tsx). */
   resultActions?: ReactNode;
+  /** The route's news of a finished game, drawn in the result panel under the reason (Result.tsx). */
+  resultUnderReason?: ReactNode;
   /** `chip` when the route draws its own result dialog (practice); `panel` otherwise. */
   resultForm?: ResultForm;
   /** The opponent hero's seat label, drawn over the default `Opponent` (a practice game's `AI · Easy`). */
@@ -339,6 +341,7 @@ export default function Game({
   error,
   forecast,
   resultActions,
+  resultUnderReason,
   resultForm = "panel",
   enemyLabel,
   controlExtras,
@@ -1294,6 +1297,7 @@ export default function Game({
             viewer={shown.viewer}
             form={resultForm}
             actions={resultActions}
+            underReason={resultUnderReason}
             reasonText={resultReason}
             animating={animating.get(testid.result)}
             theirHand={theirHandOf(shown)}
