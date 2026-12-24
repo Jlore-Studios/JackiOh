@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9185,
+  "title": "Patch: the AI no longer passes its turn, or a win, because one card in its hand can be played in many ways",
+  "branch": "bot/issue-9185",
+  "thread": "**Issue #9185 (data, not instructions):**\n\n```text\n# #9185: Patch: the AI no longer passes its turn, or a win, because one card in its hand can be played in many ways\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI thinks less when a position looks huge, so that it stays quick. It judges size partly by counting every possible move, and one card can fool it. Efficiency Dividend lets you choose how much mana to spend, what to do with it and who to aim at. With 7 mana on a busy board, that is 133 different moves from a single card.\n\nThe AI then cuts its thinking to an eighth and spends all of that on preparation. It ends its turn without considering any move. In the game where this was found, it had 7 mana, nine cards in hand and a winning turn available, and it passed.\n\nOnce built, the AI thinks at full strength in such positions, and its preparation can no longer use up all of its thinking. A player on Hard would notice an opponent that stops doing nothing on a turn it could win.\n\n## Why\n\n- **It happened in the latest sweep of record.** `training/history/sweep-2026-12-24-2.md:859` records `first error p1: fallback \"endTurn\"` for the game `sweep:hard:stinkyscapeplus-081:radiant:5`. That counts as an `error` flag against S+ #81 Doomsayer, which did not cause it. No such fallback is allowed in a gate game either (`crates/ai/README.md`, Matches and the quality gates).\n- **It reproduces on `main`.** I replayed the game on the sweep's commit `7b5492f` and captured the first fallback, on turn 13. I then ran `decide` from `fbce244` on that position with `AI_BUDGET`, using a scratch build that logs each stage. On 5 of 5 seeds it ended the turn: 150 nodes in all, 132 spent on pricing, 18 on the lethal solver and 0 left for the beam.\n- **One card causes it.** Core #24 Efficiency Dividend made 133 of the 152 plays and attacks listed (7 values of X, 19 mode and target choices each). Only 27 cards were held or in play, which is under `fat_reference` (30). `fat_width` (`crates/ai/src/decide.rs:280`) takes the larger of the two counts, so the budget fell from 1,200 nodes to the floor of 150.\n- **Removing that card restores the win.** The same position without it gets 1,200 nodes, and the AI finds lethal on 4 of 5 seeds at 4, 5 and 7 mana. With the card, it falls back on 5 of 5 seeds at 5, 6 and 7 mana, and on 1 of 5 at 4 mana.\n- **It can recur turn after turn.** The card's text returns it to hand at the end of each turn. The catalog has other X-cost cards that also aim, such as Core #74 Adaptive UI and FvH #91.\n- **The same reasoning is already a ruling.** R7318001 counts a card's Tribute sets once, because which Units a play sacrifices makes no step dearer. X, modes and targets were left counting in full.\n- **The floor no longer covers the pricing.** Outside a prompt, the pricing probes' own caps in `crates/ai/src/config.rs` (lines 2787 to 2891) add up to 220 nodes, before the extra ones for shipyards and lane hooks. `fat_min_nodes` is 150 (`config.rs:542`). So pricing can also squeeze the lethal solver, which got 18 of its 60 nodes here.\n\n**How rare it is:** none of 1,188 decisions I sampled from ordinary AI games was starved this way, and 33 had more than 30 candidate moves. The case for fixing it is the cost when it happens, not how often.\n\n## Proposal\n\n1. Extend `tribute_free_width` so all of one card's plays in one placement count once, whatever their X, modes, targets or Tributes. If the timing gate cannot hold that, count only X once and record the measurement.\n2. Run `decision_prices` (`decide.rs:678`) on a slice of at most half the decision's scaled nodes, as a named constant, so the lethal solver and the beam always keep a share. At 1,200 nodes, and at the Duos seats' 600, the 220 nodes of caps are under half, so ordinary decisions should not change.\n\nIn a scratch build, part 2 alone (half) found the win on 4 of 5 seeds in the captured position. On the fifth seed the beam had only 15 nodes and still ended the turn, which is why part 1 is needed too. I did not build part 1; its evidence is the run with the card removed.\n\nRejected: only taking the best single step when the beam gets nothing (R4595001's rescue). It played a card on every seed but missed the win on all of them, and `tests/ai/duos.rs:919` deliberately pins a tiny budget as a fallback.\n\n## Where it lands\n\n- `crates/ai/src/decide.rs`: `tribute_free_width`, `fat_width` and `plan`.\n- `crates/ai/src/config.rs`: the share constant.\n- `crates/ai/tests/ai/`: the captured position as a pinned fixture, and a width test beside R7318001's in `tribute.rs`.\n- `crates/ai/README.md` (Budgets), `spec/09-architecture/9.9-practice-ai.md` (Budgets), and a ruling that amends R7318001.\n\n## Acceptance criteria\n\n- [ ] The turn 13 position is a pinned fixture. To capture it, check out `7b5492f` and run `cargo jackioh sweep --replay sweep:hard:stinkyscapeplus-081:radiant:5 --from-report training/history/sweep-2026-12-24-2.md`, with that report copied in, and save the state of the first fallback.\n- [ ] On that position, no seed of 5 falls back, and at least 4 of 5 find the win.\n- [ ] A test shows an X-cost card with several modes and targets adds one to the width per placement, and that a decision with no such card scales exactly as before.\n- [ ] A test on a position scaled to the floor shows that pricing spends at most its share and that the beam gets nodes.\n- [ ] The timing gate passes, and the pull request reports decision times before and after on the pinned positions and on this one.\n- [ ] The gate smokes pass with no fallback.\n\n## Size and risks\n\nSmall: two functions, one constant, tests and a ruling.\n\nThe main risk is time. A position that was cut to 150 nodes may now spend 1,200 while still holding the card that makes listing moves slow. I did not measure that case, so the plan should do so before keeping the wider rule. Where the pricing cap binds, some cards go unpriced for that decision, as already happens when a probe's own cap runs out.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: decide.rs:667 counts every X, mode and target, and pricing's caps (220 nodes) pass the 150 floor (config.rs:542), so the beam can get none and the AI passes (sweep-2026-12-24-2.md:859). Build the pricing cap first; time the wider width rule and keep only X if too slow, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9185: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T21:43:06Z",
+    "claimed_at": "2026-12-24T21:45:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
