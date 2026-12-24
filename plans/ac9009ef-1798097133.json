@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9069,
+  "title": "Patch: the dungeon no longer takes your Tickets or your campfire to Buff a card that cannot be Buffed",
+  "branch": "bot/issue-9069",
+  "thread": "**Issue #9069 (data, not instructions):**\n\n```text\n# #9069: Patch: the dungeon no longer takes your Tickets or your campfire to Buff a card that cannot be Buffed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the dungeon you can Buff a card at a shop for Tickets, or at a campfire as your one free choice. Immutable cards such as Aluneth cannot be changed by a Buff, yet the dungeon offers them anyway. You pay, the deck list marks the card as Buffed, and it is exactly the same in every fight.\n\nOnce built, those cards are greyed out in the two Buff lists, and the run refuses the choice, so nothing is spent. A campfire already refuses to make a Radiant card Radiant again in the same way.\n\n## Why\n\n- `buff` in `crates/run/src/lib.rs:1576` adds one to the card's `buffs` for any card in the deck. The shop's `RunAction::Buff` spends `RUN_BUFF_TICKETS` first, and the campfire's ends the campfire. Neither asks whether the card can change.\n- In the fight, each buff is applied as one Buff, and `menu_of` in `crates/engine/src/effects/tune.rs` gives an Immutable card no possible change. R2702000 says such a card is left alone. In a scratch copy of `main`, Aluneth in hand had 0 possible Buffs, while an ordinary card had 3.\n- `spec/15-dungeon-run.md` \u00a715.8 offers 'buff a card' in both places, and no ruling says the price is taken for nothing.\n- The screens do not warn. `apps/web/src/dungeon/map/TileScreens.tsx:96` disables a card only when Tickets are short, and the campfire list at line 187 disables none.\n- 12 non-token cards print Immutable on their normal face, among them Aluneth, State of the Game, Phase Wall, Paragon-X and Rivershop.\n\n## Proposal\n\n- Record on each `RunPoolCard` which faces are Immutable, filled from the catalog in `run_catalog_content` (`crates/run/src/fight.rs`), with a default so older content still reads.\n- Refuse `RunAction::Buff` for a card whose current face is Immutable, with a plain reason and the state unchanged.\n- Grey those cards out in both Buff lists, using the same data.\n- Leave a card already marked as Buffed in a run under way as it is.\n\nThis leaves out event options that give less than they say when the deck is full: R2701000 decided that one on purpose.\n\n## Where it lands\n\n- `crates/run/src/lib.rs`, `crates/run/src/fight.rs`, `crates/run/README.md` and the generated `RunPoolCard` type\n- `apps/web/src/dungeon/map/TileScreens.tsx` and its test\n- `spec/15-dungeon-run.md` \u00a715.8 and a new ruling\n\n## Acceptance criteria\n\n- [ ] Buffing an Immutable card at a shop is refused and the Tickets are unchanged.\n- [ ] The same at a campfire is refused and the campfire is still open for another choice.\n- [ ] A card that is Immutable on only one face is judged by the face the run holds.\n- [ ] Both lists show such a card disabled, and every other card as today.\n- [ ] Any other card can still be Buffed, more than once.\n\n## Size and risks\n\nSmall. The part to check is a recorded run: `run_fold` replays a run's actions, so one that already Buffed an Immutable card would now be refused partway. The plan should confirm whether any stored run is folded again, and if so let old recordings keep the choice. The random walks in `crates/run/src/walk_tests.rs` pick Buffs too and must skip such cards.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the shop spends Tickets and the campfire ends on any card (crates/run/src/lib.rs:1979, 2003), while menu_of gives an Immutable card no Buff (tune.rs:768). A saved run is refolded on load and lost if refused (dungeon/store.ts:298), so logs already holding such a Buff must still fold, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9069: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T07:22:50Z",
+    "claimed_at": "2026-12-24T07:26:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
