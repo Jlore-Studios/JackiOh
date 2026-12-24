@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 9181,
+  "title": "Patch: a fuzz seed that still fails is no longer reported as cleared when more than twelve seeds fail the same way",
+  "branch": "bot/issue-9181",
+  "thread": "**Issue #9181 (data, not instructions):**\n\n```text\n# #9181: Patch: a fuzz seed that still fails is no longer reported as cleared when more than twelve seeds fail the same way\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe daily test run keeps a table of the failures that are still standing, so nobody has to re-discover them each morning. When more than twelve random games fail for the same reason in one job, only the first twelve are written down, and nothing says the list was cut short. The table then takes the missing ones for fixed and, after three runs, removes them, although they still fail every day. When such a failure shows up in the list again it counts as brand new, and the night bot is handed the issue a second time.\n\nOnce this is built, a shortened list says that it is shortened, and a failure leaves the table only when it has really stopped. The maintainer and the bots notice; players do not.\n\n## Why\n\n- `scripts/failures.py:234` writes keys for `shown[:FUZZ_SEEDS_SHOWN]` only, the first 12 seeds of a signature (`:72`). `keys_document` (`:569`) counts `more` from the keys it was given, so it writes `more: 0` for a list that was cut.\n- `scripts/findings.py` treats a failed job's list as whole unless `more` is set (`seen_in`, `not_seen`), and clears a finding after `CLEAR_AFTER_RUNS = 3` runs without it. Its own header says a cut list \"says nothing\" about a missing finding, so today's behaviour breaks its written rule.\n- Reproduced on `main` with both real scripts and made-up logs: seed 500 fails alone in run 1, then fails in runs 2 to 5 beside seeds 1 to 12. Every run wrote `more=0`; run 4 reported `cleared ['fuzz plain seed 500 (I21)']` and dropped it from the table while it was still failing.\n- It needs 13 or more seeds of one signature in one wave of one shard. I did not find a past run where a finding was lost this way. Large breaks do happen: ci.yml's comment on `rust-fuzz-full` records a new invariant failing 50 seeds of a daily run (#4599).\n- A cleared finding that returns counts as new and so as `unhanded`, which hands the issue to the night bot again: the repeat planning runs #6077 built this table to stop.\n\n## Proposal\n\nKeep the 12 keys a signature, so the table stays short, and report the cut truthfully:\n\n- `fuzz()` records on the failure how many seeds of its signature got no key: those past the twelfth, and those the fuzz report itself only counts (`fuzz.rs` lists 40 seeds, then `\u2026 (N total)`).\n- `keys_document` adds that number to `more`.\n- While there, the block's `(N listed)` stops counting the `\u2026 (N total)` tail as a seed: a report of 45 seeds reads as 41 listed today.\n\n`findings.py` needs no change: it already does the right thing when `more` is set.\n\n## Where it lands\n\n- `scripts/failures.py` (`fuzz`, `keys_document`, the header's line on `more`).\n- `crates/tools/tests/triage.rs`, which already runs `failures.py` on canned logs. `bot/tests/` is outside what the bot may edit, and nothing there pins the cap.\n- No SPEC section and no ruling.\n\n## Acceptance criteria\n\n- [ ] A canned log with 13 seeds in one signature gives 12 keys and `more: 1`; one with 12 seeds gives 12 keys and `more: 0`.\n- [ ] A signature whose report ends `\u2026 (45 total)` gives 12 keys and `more: 33`.\n- [ ] A test runs `failures.py` and then `findings.py update` over five runs as above, and the thirteenth seed stays in the table throughout.\n- [ ] The same test shows that a seed which really stops failing, in a list that was not cut, still leaves after three runs.\n- [ ] The failure block's text stays within its 4 KB, and the existing `triage.rs` and `bot/tests` cases pass unchanged.\n\n## Size and risks\n\nSmall: a few lines in one script and two or three cases in an existing test file.\n\nWhile a job's list is cut, none of that job's missing findings can clear, so a fixed one may stay in the table until the large break is over. That is the rule `findings.py` already states, and the safe direction to be wrong in.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Reproduced with both real scripts: failures.py:234 keeps 12 seeds a signature but writes more:0, so findings.py cleared seed 500 in run 4 while it still failed. The first shown block also reads 41 listed for 45. Keep it to fuzz(), keys_document and triage.rs cases, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9181: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T21:17:04Z",
+    "claimed_at": "2026-12-24T21:19:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9181 needs a plan",
+    "#9182 needs a plan",
+    "#9183 needs a plan",
+    "#9176: not built yet, waits behind #9121 and #9143 (being built now), which edit the same files (`apps/web/README.md`), until 17:19 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
