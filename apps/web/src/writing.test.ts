@@ -341,6 +341,11 @@ const PROPER_NAMES = [
   "Shadow Tendrils",
   "Royal Amnesty",
   "Wicked Escapade",
+  // The Vainglorious Quests' stages that no card is named after (VG #96, VG #200), as the inspect panel names them (R9022000).
+  "The First Trial",
+  "The Second Trial",
+  "The Last Trial",
+  "Arcane Dust",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
