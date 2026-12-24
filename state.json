@@ -62031,41 +62031,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T16:53:43Z",
-        "every": 5,
-        "findings": 0,
-        "head": "4aea33dc6aad435b92e54404aa5b8f56c18cbf79",
-        "issue": 7502,
-        "merged_at": "2026-12-15T16:46:34Z",
-        "n": 990,
-        "pr": 7505,
-        "queued_at": "2026-12-15T16:46:34Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49594264736",
-        "sha": "8c1bc8a6e97f7ec5f1084b7ca6d147d38e71dab0",
-        "started_at": "2026-12-15T16:49:21Z",
-        "status": "done",
-        "title": "Patch: the drag ghost follows the pointer with translate, not left/top",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
@@ -65548,7 +65513,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-24T13:31:35Z",
         "every": 5,
+        "findings": 0,
         "head": "079d605ef59b783a59c1f56990bfbab30b7cd5b7",
         "issue": 9030,
         "merged_at": "2026-12-24T13:08:57Z",
@@ -65561,12 +65528,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:dc7073a6-1798118806",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51594696854",
         "sha": "241273f8c666e172d3188764f437b544018f36f8",
         "started_at": "2026-12-24T13:27:38Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1491
