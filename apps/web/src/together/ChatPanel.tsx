@@ -66,10 +66,13 @@ type Outgoing = { key: string; body: string } & ({ state: "sending" } | { state:
 export function ChatPanel({
   friend,
   onClose,
+  onLeave,
   drawer = false,
 }: {
   friend: PlayerRef;
   onClose: () => void;
+  /** R9097000: closes the panel as a link inside it moves; a page that unmounts with it passes none. */
+  onLeave?: () => void;
   /** R3732002: down the right edge, beside the screen over 1024 px (R3728001); a sheet otherwise. */
   drawer?: boolean;
 }): ReactElement {
@@ -354,6 +357,7 @@ export function ChatPanel({
                   data-testid={chatTestid.join}
                   data-route={link.path}
                   onClick={() => {
+                    onLeave?.();
                     navigate(link.path);
                   }}
                 >

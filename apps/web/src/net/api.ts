@@ -1867,9 +1867,11 @@ export type CardDrillDownResponse = {
 export type PublicVariantRow = {
   key: string;
   label: string;
-  /** A `mode` row's options as recorded, for the page to name in the card's own words; absent for the other kinds. */
+  /** A `mode` or `activate` row's options as recorded, for the page to name in the card's own words; absent for the other kinds. */
   options?: string[];
   games: number;
+  /** R9123001: how many times an `activate` row's ability was used in each game that used it; absent for the other rows. */
+  uses?: number;
   /** Its games over the card's played games on the face, 0..1. */
   share: number;
   adjustedWinRate: number | null;

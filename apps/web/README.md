@@ -1199,7 +1199,8 @@ together/FriendsButton.tsx  the Friends button on every signed-in screen (the me
                          one primary button and a ⋯ menu, the rows of FriendRows.tsx, shared with
                          /together) and a link to /together; the friends list is read only while the
                          panel is open, ChatPanel (the drawer too, from the shell) and ChallengeDialog
-                         open from it without leaving the screen
+                         open from it without leaving the screen; a link inside any of the three closes
+                         it and then moves (R9097000)
 together/socialPoll.ts   the one SOCIAL_POLL_MS read per tab (challenges and unread counts, one
                          GET /api/social, R3210000) the toast,
                          the button and /together share, and the badge's count (paused while the tab is
