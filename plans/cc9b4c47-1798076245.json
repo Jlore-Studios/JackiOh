@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9025,
+  "title": "Patch: the patch-history checks rewrite only the cards each version changed, not the whole catalog for every version",
+  "branch": "bot/issue-9025",
+  "thread": "**Issue #9025 (data, not instructions):**\n\n```text\n# #9025: Patch: the patch-history checks rewrite only the cards each version changed, not the whole catalog for every version\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game keeps a record of every version it ever shipped, so an old replay still plays under the cards of its day. Before a change can merge, checks rebuild each of those versions in turn and compare it with what was shipped. For every version they write out the full card list again and read it back, although most versions changed nothing on it.\n\nThere are 456 versions now. Of those, 308 changed no card's printed data at all, and all 456 together changed 4,435 entries. The checks still write about 447,000 entries. Every new version adds one more full pass, and 146 have shipped so far this month, so these checks get slower by themselves.\n\nAfter this, each version costs only the cards it changed. Everyone who waits for a pull request's checks notices, and so does the job that ships new versions. For example, a day that ships 14 small fixes adds 14 full rewrites of the card list to each of these checks today, and would add almost nothing afterwards.\n\n## Why\n\n- **Measured on this commit** (four cores, `cargo test`'s profile, each test alone on one thread). Four tests in `crates/tools/src/patches.rs` walk the whole history and take 123.8 s together:\n  - `r767000_every_shipped_version_but_the_newest_is_carried_with_every_script`: 43.7 s\n  - `r646_lists_every_shipped_patch_once_\u2026`: 32.4 s\n  - `r388_derives_each_patchs_card_by_card_changes_\u2026`: 29.5 s\n  - `r5268000_the_real_history_keeps_each_version_as_the_least_delta_\u2026`: 18.2 s\n- **Where it goes.** I copied the repository's own fold, writer, hash and delta functions into a scratch program at the test profile's optimization levels and walked the real history once:\n\n| Step, over all 456 versions | Seconds |\n| --- | --- |\n| Reading and applying the deltas | 0.22 |\n| Cloning the catalog | 3.80 |\n| `snapshot_text` (446,963 entries, 371 MB) | 11.22 |\n| `git_blob_hash` of that text | 15.07 |\n| `delta_between` | 18.86 |\n| The same text, rewriting only each delta's entries | **0.49** |\n\n- The last row's text was **byte-identical to `snapshot_text` on all 456 versions**, and so was its hash.\n- The fold is already cheap. The cost is what each caller does with a whole catalog it has mostly seen before.\n- **The real command pays too.** `patches check`, built the way `ci.yml` builds it (the tools crate at opt-level 0), took 25.1 to 25.4 s over three runs on the same machine. `rust (checks, fuzz 200)` runs it on every full pull request and merge-queue build, and `r767000_\u2026` repeats the same compare in the unit tests. The `catalog check` beside it takes 0.1 s. The plan should first split those 25 s between this walk and the build of the carried catalogs.\n- **It grows by itself:** 84 versions shipped in October, 220 in November and 146 by December 23.\n- **What #8958 left.** It stopped one of these four tests from refolding the history from the start for every version. It did not touch the full rewrite and compare at each step, which all four still do.\n\n## Proposal\n\n1. Let the history walk (`Snapshots`) hand each caller the version's delta beside its catalog, and add a small helper that keeps each entry's written text and rewrites only the entries the delta sets or drops.\n2. `r646_\u2026` hashes that text. A version with an empty delta has the bytes of the version before it, so its hash is reused.\n3. `r388_\u2026` and `rebuild_derived` compare only the delta's ids. Applying a delta touches no other entry, so no other entry can differ.\n4. `r5268000_\u2026` checks \"least delta\" directly: every entry a delta sets differs in bytes from the version before, every id it drops was there, and both lists are in catalog order.\n5. `check_carried` parses only the delta's entries, keeps the rest parsed and written, and looks scripts up in a set built once instead of scanning the registry for each card. It still reads **every** definition the build carries for **every** version, because that is what it checks.\n\nKeep it small: no change to a file under `crates/cards/patches/`, to any message, or to what is compared. `crates/cards/src/history.rs` parses the whole catalog once per carried version while building it. Leave that alone unless the plan's measurement shows it is a large share of what remains.\n\n## Where it lands\n\n- `crates/tools/src/patches.rs`: `Snapshots`, `snapshot_text`, `delta_between`, `diff_catalogs`, `rebuild_derived`, `check_carried`, `carried_problems` and the four tests\n- SPEC \u00a79.4 and R388, R646, R767000 and R5268000 are read, not changed. No new ruling is needed.\n\n## Acceptance criteria\n\n- [ ] On a scratch history with an added card, a changed card, a removed card, a card inserted between two others and an empty version, the kept text equals `snapshot_text` for each version, and the delta-only comparison equals `diff_catalogs`.\n- [ ] On the real history, the kept text of the newest version equals `snapshot_text` of its catalog.\n- [ ] The four tests keep their names and still fail on planted faults: a wrong blob, a delta that sets an unchanged entry, a carried definition that differs, a missing script and a card out of order.\n- [ ] `cargo jackioh patches check` prints the same line on this tree and the same problems on each planted fault.\n- [ ] The pull request gives the four tests' times and `patches check`'s time before and after, measured the same way.\n\n## Size and risks\n\nSmall to medium: one file, about 150 to 250 lines with tests.\n\n- **Main risk:** a shortcut that trusts the delta could hide a fault the full compare would catch. The planted-fault tests guard against that, and the carried side is still read in full.\n- **Memory:** one catalog's text stays in memory during the walk, about 1 MB.\n- `patches ship` and `patches retcon` use the same walk, so their existing tests must pass unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: 308 of 456 deltas are empty, yet check_carried (crates/tools/src/patches.rs:2139) and r646 (:6498) rewrite the whole catalog per version. Split patches check's 25 s first, and still read every carried definition in full, as R767000 asks, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9025: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:30:17Z",
+    "claimed_at": "2026-12-24T01:38:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
