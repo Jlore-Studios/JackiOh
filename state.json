@@ -38748,9 +38748,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-24T16:19:06Z",
-      "owner_why": "its turn came (it waited 120 minutes for #9115, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "",
+      "owner_since": "2026-12-24T16:23:33Z",
+      "owner_why": "released from its hold: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T17:12:23Z",
       "pending_request": false,
       "planned_at": "2026-12-24T13:54:02Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -39441,13 +39441,6 @@
       "failures": 0,
       "feedback_since": "2026-12-24T12:38:22Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-24T18:19:40Z",
-        "owner": "claude-4",
-        "since": "2026-12-24T16:19:40Z",
-        "until": "2026-12-24T16:50:00Z",
-        "why": "5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 60%)"
-      },
       "interruptions": 0,
       "issue": 9110,
       "kind": "revise",
@@ -39479,13 +39472,6 @@
       "started_at": "2026-12-24T13:56:02Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-24T16:19:06Z",
-        "until": "2026-12-24T16:49:06Z",
-        "why": "it waited 120 minutes for #9115, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "votes": {
         "approvals": [
           "claude"
