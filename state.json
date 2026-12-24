@@ -37376,6 +37376,8 @@
       }
     },
     "9081": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T08:25:58Z",
@@ -37389,8 +37391,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short\", \"description\": \"Read the bot notes and tree status\"}\n- Bash: {\"command\": \"sed -n 60,520p crates/server/src/api/results.rs\", \"description\": \"View the results writer\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9029/crates/server/tests/api/game_packs.rs\"}\n- Bash: {\"command\": \"cat crates/server/src/economy/game_packs.rs; cat spec/rulings/R7769025.md; cat spec/09-architecture/9.14-bot-api.md; ls spec/pending | head; grep -n \\\"R8924000\\\" crates/server/README.md\"\u2026\n- Bash: {\"command\": \"cat .bot-journal.md; cat spec/pending/8905.md; sed -n 505,535p crates/server/README.md; grep -n \\\"fn freeze_automated\\\" -B5 -A30 crates/server/tests/api/results.rs; grep -n \\\"fn series_g\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn series_by_match\\\" -A20 crates/server/tests/support/store*.rs crates/server/tests/support/ 2>/dev/null | head -40; grep -n \\\"fn series_insert\\\\|fn series_create\\\\|fn series_\u2026\n- Bash: {\"command\": \"sed -n 690,735p crates/server/tests/api/rewards.rs; grep -n \\\"fn ledger_of\\\\|fn jlore_of\\\\|fn tracks_of\\\" -A20 crates/server/tests/api/rewards.rs; grep -rn \\\"JLORE_LADDER_WIN\\\\|JLORE_CON\u2026\n- Bash: {\"command\": \"grep -n \\\"pub async fn start_series\\\" -A80 crates/server/src/api/series.rs; grep -n \\\"pub async fn ensure_series_game\\\" -A30 crates/server/src/api/series.rs\", \"description\": \"View series\u2026\n- Bash: {\"command\": \"sed -n 2465,2490p crates/server/src/db/fake.rs; grep -n \\\"pub struct SeriesRow\\\" -r -A45 crates/shared/src/series.rs crates/server/src/db/store.rs | head -60; grep -n \\\"pub fn pick_deck\\\u2026\n- Bash: {\"command\": \"grep -rn \\\"struct EconomyLedger\\\" -A20 crates/shared/src/economy/ crates/server/src/db/store.rs; grep -rn \\\"struct JloreGrant\\\\b\\\\|struct InventoryGrant\\\\|struct CounterGrant\\\\|struct Le\u2026\n- Bash: {\"command\": \"grep -rn \\\"struct EconomyLedger\\\" crates/ -A22; grep -rn \\\"pub reference\\\\|rename = \\\\\\\"ref\\\\\\\"\\\" crates/server/src/db/store.rs | head; grep -n \\\"rows.*ref\\\\|\\\\\\\"ref\\\\\\\"\\\" crates/server/\u2026\n- Bash: {\"command\": \"sed -n 820,875p crates/server/tests/api/packs.rs; grep -n \\\"pub struct InventoryGrant\\\" -B4 -A10 crates/server/src/economy/store.rs; grep -rn \\\"reference\\\" crates/shared/src/economy/ledg\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/server/tests/api/game_packs.rs'\\ns=open(p).read()\\ns=s.replace('''//! VG #98 ICE's \\\"You keep them if you win the game\\\" (#7769; R7769025, R7769026): afte\u2026\n- Bash: {\"command\": \"grep -n \\\"JloreReason\\\\|Loadout\\\" crates/server/tests/api/rewards.rs crates/server/tests/api/results.rs | grep \\\"^.*use\\\\b\\\" ; grep -rn \\\"pub enum JloreReason\\\" crates/\", \"description\": \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/server/tests/api/game_packs.rs'\\ns=open(p).read()\\ns=s.replace('use jackioh_server::db::store::{CollectionEntry, Loadout, MatchActionRow, MatchRow, MatchS\u2026\n- said: The three new tests fail on today's code as expected: a token's ranked game granted 2 pack cards in the ladder cases and in Conquest. Now the fix, the docs and the ruling.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new):\\n s = open(p).read()\\n assert s.count(old) == 1, (p, old)\\n open(p, 'w').write(s.replace(old, new))\\n\\np='crates/server/src/api/results.rs'\\ns\u2026\n- Bash: {\"command\": \"grep -rn \\\"R7769025\\\" --include=*.md --include=*.rs --include=*.ts --include=*.tsx --include=*.json . 2>/dev/null | grep -v \\\"node_modules\\\\|target/\\\\|\\\\.bot-\\\\|spec/history\\\\|spec/INDEX\u2026\n- said: Fix is in and passing: all 8 `r7769025` tests, the token pay and last-board tests, `spec check`, fmt, clippy and the comments check. Last, the whole server suite and the change classifier.\n- Bash: {\"command\": \"timeout 900 cargo test -p jackioh-server --test server 2>&1 | grep \\\"test result\\\\|FAILED\\\\|panicked\\\" | tail -10\\ntimeout 600 cargo jackioh patches check 2>&1 | tail -3\\ntimeout 600 car\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('\\\\n## State (build pass, sonnet)')\\ns=s[:i]+'''\\n## State (build pass, sonnet)\\n- DONE. Plan implemented; nothing le\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none\"} --> A ranked game with a player's bot in it now grants neither side any ICE pack cards, as a ladder bot's game already did. The ICE grant in `api/r\u2026"
       },
       "issue": 9029,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T09:23:00Z",
         "from_run": "51545294819",
         "gates": [
           {
@@ -37515,7 +37520,11 @@
         "source": "build",
         "until": "2026-12-24T09:51:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-24T09:21:30Z",
+      "run_id": "pending:6f8807fc-1798104134",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17753758268,
@@ -37533,6 +37542,9 @@
         "provider": "claude-3",
         "run": "51545294819"
       },
+      "started_at": "2026-12-24T09:23:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37546,9 +37558,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T09:08:54Z",
+    "at": "2026-12-24T09:23:00Z",
     "url": "",
-    "what": "review #9080 on claude-7"
+    "what": "review #9081 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T09:16:45Z",
