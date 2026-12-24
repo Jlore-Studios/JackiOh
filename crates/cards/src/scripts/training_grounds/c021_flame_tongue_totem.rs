@@ -13,22 +13,26 @@ pub const ID: &str = "traininggrounds-021";
 type Beside = fn(&GameState, &CardInstance) -> Vec<ZoneSlot>;
 type Lanes = fn(&CardInstance) -> Vec<i32>;
 
+/// Whether a card is beside `a`'s Totem, whose zones beside are `zones`. TG #21's and PB #14's auras.
+pub(crate) fn reach<'a>(a: HookArgs<'a>, zones: Beside, lanes: Lanes) -> impl Fn(&CardInstance) -> bool + 'a {
+    let (totem, beside) = (a.self_, zones(a.state, a.self_));
+    move |unit: &CardInstance| {
+        unit.id != totem.id
+            // The side and row first: auras run on every stat read, and `lanes` allocates.
+            && slot_of(a.state, unit).is_some_and(|at| {
+                beside.iter().any(|zone| {
+                    (zone.player, zone.row) == (at.player, at.row) && lanes(unit).contains(&zone.lane)
+                })
+            })
+            && in_units_row_or_standing(a.state, unit)
+            && is_adjacent_card(a.state, totem, unit)
+    }
+}
+
 fn totem_aura(beside: Beside, lanes: Lanes) -> AuraHook {
     aura_hook(move |a| {
-        let totem = a.self_;
-        let beside = beside(a.state, totem);
         vec![AuraEntry {
-            applies: Box::new(move |unit: &CardInstance| {
-                unit.id != totem.id
-                    // The side and row first: auras run on every stat read, and `lanes` allocates.
-                    && slot_of(a.state, unit).is_some_and(|at| {
-                        beside.iter().any(|zone| {
-                            (zone.player, zone.row) == (at.player, at.row) && lanes(unit).contains(&zone.lane)
-                        })
-                    })
-                    && in_units_row_or_standing(a.state, unit)
-                    && is_adjacent_card(a.state, totem, unit)
-            }),
+            applies: Box::new(reach(a, beside, lanes)),
             mod_: StatMod {
                 attack: Some(param(&a, "attack")),
                 ..StatMod::default()

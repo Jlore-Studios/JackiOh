@@ -3518,6 +3518,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
         paper_weights_before_8905,
     ),
+    // R767000, R2196000, R9070000: TG #2 offered itself to a triggered Cry, PB #14 read a GIGA in one lane.
+    (
+        crate::scripts::training_grounds::c002_personal_trainer::ID,
+        "fragment:personal-trainer-and-bulwark-totem",
+        personal_trainer_before_9070,
+    ),
+    (
+        crate::scripts::puzzle_box::c014_bulwark_totem::ID,
+        "fragment:personal-trainer-and-bulwark-totem",
+        bulwark_totem_before_9070,
+    ),
 ];
 
 /// R767000, R8972000: `scripts` with each aura reaching every card of its controller, as before #8972. Built
@@ -3622,6 +3633,23 @@ pub(crate) fn manifestor_before_8975() -> CardScripts {
 
 pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
     crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
+
+/// R767000, R2196000: TG #2 before #9070, its target not leaving the Trainer out, built here to keep its
+/// code level (R5558000).
+pub(crate) fn personal_trainer_before_9070() -> CardScripts {
+    let mut scripts = crate::scripts::training_grounds::c002_personal_trainer::script();
+    for face in [&mut scripts.base, &mut scripts.radiant] {
+        for filter in face.targets.iter_mut().filter_map(|decl| decl.filter.as_mut()) {
+            filter.exclude_self = None;
+        }
+    }
+    scripts
+}
+
+/// R767000, R9070000: PB #14 before #9070, reading a card's anchor lane alone.
+pub(crate) fn bulwark_totem_before_9070() -> CardScripts {
+    crate::scripts::puzzle_box::c014_bulwark_totem::guards(beside_anchor, anchor_lane)
 }
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -6627,6 +6655,46 @@ mod tests {
             (
                 crate::scripts::vainglorious::c196_certified_throwcon::ID,
                 certified_throwcon_before_8975,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r9070000_r767000_games_before_it_fold_both_cards_under_their_kept_scripts() {
+        const KEY: &str = "fragment:personal-trainer-and-bulwark-totem";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 2] = [
+            (
+                crate::scripts::training_grounds::c002_personal_trainer::ID,
+                personal_trainer_before_9070,
+            ),
+            (
+                crate::scripts::puzzle_box::c014_bulwark_totem::ID,
+                bulwark_totem_before_9070,
             ),
         ];
         let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");

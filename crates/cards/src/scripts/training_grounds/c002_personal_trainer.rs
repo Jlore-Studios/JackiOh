@@ -1,7 +1,7 @@
 //! SPEC §8.11 TG #2 Personal Trainer (R1420, R2194000).
-//! Friendly Human target (granted tag counts, R923; Help aim, R656; §10.4 layer 4 buff). Pick made in hand
-//! (R81, R90; R2196000 cannot pick itself); with no target the Cry fizzles and the unit enters (R90).
-//! A Cry (R1): the pick is made in hand and the Cry fizzles with no target.
+//! Another friendly Human as target (granted tag counts, R923; Help aim, R656; §10.4 layer 4 buff).
+//! A Cry (R1): a play picks in hand (R81, R90), a Cry triggered on the field asks again, and neither offers
+//! the Trainer itself (R2196000); with no other Human the Cry fizzles (R90). R767000 keeps the older script.
 //! R386: its stats read through `param`, so an upgrade or a degrade moves them.
 
 use jackioh_engine::effects::buff;
@@ -12,7 +12,7 @@ pub const ID: &str = "traininggrounds-002";
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl {
         aim: Some(TargetAim::Help),
-        ..TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit"], "tags": ["Human"] }))
+        ..TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit"], "tags": ["Human"], "excludeSelf": true }))
     }]
 }
 
@@ -37,6 +37,7 @@ mod tests {
     const TRAINER: &str = super::ID;
     const HUMAN: &str = "traininggrounds-001"; // Spikey Steven: Human
     const BEAST: &str = "core-012"; // Duplicating Felinors: Felinor: no Human
+    const REWIND: &str = "classic-054"; // triggers a Cry on the field
 
     /// p1 holds the Trainer, a Human in lane 1 and a Felinor in lane 2; p2 a Human in lane 1.
     fn trainer(radiant: bool) -> Scenario {
@@ -156,5 +157,80 @@ mod tests {
             s.expect_stats(TRAINER, json!({ "attack": 6, "health": 4, "maxHealth": 4 }));
             assert_eq!(buffed_count(&s), 0);
         }
+    }
+
+    /// p1's Trainer already on the field in lane 3 beside `others`, Rewind in hand; p2 a Human.
+    fn on_the_field(radiant: bool, others: Value) -> Scenario {
+        let mut field = vec![json!({ "def": TRAINER, "radiant": radiant, "lane": 3 })];
+        field.extend(others.as_array().cloned().unwrap_or_default());
+        crate::scenario(json!({
+            "p1": { "field": field, "hand": [REWIND, FILLER] },
+            "p2": { "field": [HUMAN], "hand": [FILLER] },
+        }))
+    }
+
+    fn rewind_the_trainer(s: &mut Scenario) {
+        let me = s.card(TRAINER).id.clone();
+        s.play(REWIND, json!({ "targets": pick::id(&me) }));
+    }
+
+    /// The instance ids the open prompt offers, sorted.
+    fn prompted(s: &Scenario) -> Vec<String> {
+        let pending = js(&s.state().pending);
+        let mut ids: Vec<String> = pending["options"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|option| option["selection"]["instanceId"].as_str().map(str::to_string))
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    fn sorted(mut ids: Vec<String>) -> Vec<String> {
+        ids.sort();
+        ids
+    }
+
+    #[test]
+    fn r2196000_a_cry_triggered_on_the_field_offers_your_other_humans_and_never_the_trainer() {
+        for (radiant, gain) in [(false, 2), (true, 4)] {
+            let others = json!([{ "def": HUMAN, "lane": 1 }, { "def": HUMAN, "lane": 2 }]);
+            let mut s = on_the_field(radiant, others);
+            let (first, second) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
+            let mine = s.stats(TRAINER).attack;
+            rewind_the_trainer(&mut s);
+            assert_eq!(prompted(&s), sorted(vec![first.id.clone(), second.id.clone()]));
+            let before = s.stats(&second).attack;
+            s.answer(json!(second.id));
+            assert_eq!(s.stats(&second).attack, before + gain, "radiant {radiant}");
+            assert_eq!(s.stats(&first).attack, before, "the other is left alone");
+            assert_eq!(s.stats(TRAINER).attack, mine);
+        }
+    }
+
+    #[test]
+    fn r2196000_a_triggered_cry_with_no_other_human_does_nothing() {
+        for radiant in [false, true] {
+            let mut s = on_the_field(radiant, json!([{ "def": BEAST, "lane": 1 }]));
+            let mine = s.stats(TRAINER);
+            rewind_the_trainer(&mut s);
+            assert!(s.state().pending.is_none(), "radiant {radiant}");
+            assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Buffed { .. })));
+            let after = s.stats(TRAINER);
+            assert_eq!((after.attack, after.max_health), (mine.attack, mine.max_health));
+        }
+    }
+
+    #[test]
+    fn r2196000_r767000_the_script_kept_from_before_9070_offers_the_trainer_too() {
+        crate::under_kept(TRAINER, crate::history::personal_trainer_before_9070(), || {
+            for radiant in [false, true] {
+                let mut s = on_the_field(radiant, json!([{ "def": HUMAN, "lane": 1 }]));
+                let (me, other) = (s.card(TRAINER).id.clone(), s.unit_at(P1, 1).id);
+                rewind_the_trainer(&mut s);
+                assert_eq!(prompted(&s), sorted(vec![me, other]), "radiant {radiant}");
+            }
+        });
     }
 }
