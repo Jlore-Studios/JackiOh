@@ -11,6 +11,7 @@ import { API_REQUEST_TIMEOUT_SECONDS, GLOBAL_PACK_NAME } from "@jackioh/server-c
 import {
   ApiRequestError,
   ApiUnreachableError,
+  KEEPALIVE_BODY_MAX_BYTES,
   apiRequest,
   buyChase,
   buyPack,
@@ -23,6 +24,7 @@ import {
   openAllPacks,
   openCosmeticPack,
   openPack,
+  putPlayerSettings,
   redeemCardToken,
   redeemCode,
   redeemCosmeticToken,
@@ -32,6 +34,7 @@ import {
   type DeckSyncInput,
   type DecksResponse,
   type PacksResponse,
+  type PlayerSettingsGroup,
   type SavedDeck,
   type SavedTrio,
   type TrioSlots,
@@ -327,6 +330,41 @@ describe("R3212001 the deck workshop's sync", () => {
     expect(kept?.decks.map((entry) => `${entry.id}:${entry.name}`), "a refused deck is not kept").toEqual(["d-1:Renamed", "d-3:Three"]);
     expect(kept?.trios.map((entry) => entry.id)).toEqual(["t-1", "t-3"]);
     expect(kept?.trios[0]?.deckIds, "the deleted deck's slot empties (R252)").toEqual(["d-1", null, null]);
+  });
+});
+
+describe("R9031000 a save outlives its page", () => {
+  const saved = { status: 200, body: { settings: { groups: {} } } };
+  const groupsNamed = (name: string): Record<string, PlayerSettingsGroup> => ({ audio: { at: 1, values: { name } } });
+  /** The bytes of a settings save's body beside the name's own. */
+  const frame = JSON.stringify({ groups: groupsNamed("") }).length;
+
+  it("R9031000 putPlayerSettings sends keepalive when asked", async () => {
+    const sent = stubFetch([saved, saved]);
+    const groups = groupsNamed("a");
+
+    await putPlayerSettings(TOKEN, groups, { keepalive: true });
+    await putPlayerSettings(TOKEN, groups);
+
+    expect(sent).toEqual([
+      { path: "/api/settings", key: undefined, method: "PUT", body: { groups }, keepalive: true },
+      { path: "/api/settings", key: undefined, method: "PUT", body: { groups }, keepalive: false },
+    ]);
+  });
+
+  it("R9031000 a body over KEEPALIVE_BODY_MAX_BYTES goes without keepalive and still saves", async () => {
+    const atLimit = "a".repeat(KEEPALIVE_BODY_MAX_BYTES - frame);
+    // Two bytes a character: under the limit in characters, over it in bytes.
+    const wide = "é".repeat(Math.ceil((KEEPALIVE_BODY_MAX_BYTES - frame + 1) / 2));
+    expect(frame + wide.length).toBeLessThan(KEEPALIVE_BODY_MAX_BYTES);
+    const sent = stubFetch([saved, saved, saved]);
+
+    for (const name of [atLimit, `${atLimit}a`, wide]) {
+      await expect(putPlayerSettings(TOKEN, groupsNamed(name), { keepalive: true })).resolves.toEqual({ groups: {} });
+    }
+
+    expect(sent.map((call) => call.keepalive)).toEqual([true, false, false]);
+    expect(sent.map((call) => call.body)).toEqual([atLimit, `${atLimit}a`, wide].map((name) => ({ groups: groupsNamed(name) })));
   });
 });
 

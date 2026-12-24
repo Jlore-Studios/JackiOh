@@ -818,7 +818,9 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         new deck with its cards, portrait and picks, named "<name> (copy)", #2096), and
                         autosave with a local mirror of unsaved edits (sync.ts, R256): one POST
                         /api/decks/sync a pass of at most `DECK_SYNC_ITEMS_MAX` items, decks, then trios,
-                        then trio and deck deletions, each item judged alone (R3212001); a trio import is
+                        then trio and deck deletions, each item judged alone (R3212001), and every pass
+                        with `keepalive`, as every settings save, so one out as the page closes gets
+                        through (R9031000, `net/api.ts`'s `KEEPALIVE_BODY_MAX_BYTES`); a trio import is
                         one POST /api/trios/import, never the autosave (R341); the open deck's History
                         popover in the editor's head (DeckHistory.tsx, R2100000): the versions the server
                         kept, newest first, each with its date and the cards in and out since the one
@@ -1099,7 +1101,8 @@ Remove on a friend's row take the item off the screen at once and show a toast, 
 deleted" with Undo and the like, for `UNDO_WINDOW_MS` (`undo/hold.ts`'s `useUndoHold`, drawn by
 `UndoToast.tsx` as a card of the one toast stack, R7325000: a status that takes no focus, inside the
 safe-area insets, with no slide under Reduce motion; its ✕ sends the request at once). The request waits for the window to close and goes at once when a second deletion takes the
-toast, when the page hides (the pass's sync as a `keepalive` request, `net/api.ts`'s `SendOptions`) or when the screen
+toast, when the page hides (as a `keepalive` request, `net/api.ts`'s `SendOptions`; the workshop's autosave
+always goes that way, R9031000) or when the screen
 goes away; the workshop also sends it before a new deck or trio, a duplicate or an import, since the item
 counts against the server's caps until then.
 A deletion within `UNDO_REPEAT_MS` of the one taken is a double click's second press: `hold` refuses it
