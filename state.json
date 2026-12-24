@@ -36992,11 +36992,14 @@
           9067
         ],
         "ends": "2026-12-24T12:27:28Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T12:28:07Z",
         "paths": [
           "crates/cards/src/history.rs",
           "crates/cards/catalog.json"
         ],
-        "since": "2026-12-24T10:27:28Z"
+        "since": "2026-12-24T10:27:28Z",
+        "why": "it waited 120 minutes behind #9011, #9012, #9065, #9067 and #9085, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
