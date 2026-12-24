@@ -558,9 +558,9 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - name: line coverage, held to the floor in .github/coverage-floor.txt
-        # Run 51361291716 lost its runner 14 minutes into this build (#8286): with the counters and full debug
-        # info, four of the engine's, cards' and AI's test binaries compile at once and outgrow its memory.
-        # The report reads neither the debug info nor the order, so it goes without the one and builds two at a time.
+        # Run 51361291716 lost its runner 14 minutes into this build, with nothing in its log (#8286). A lost
+        # runner is what running out of memory looks like, and with the counters, full debug info and four jobs
+        # the engine's, cards' and AI's test binaries compile at once. The report reads no debug info.
         env:
           CARGO_PROFILE_DEV_DEBUG: 0
           CARGO_PROFILE_TEST_DEBUG: 0
