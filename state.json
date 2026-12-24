@@ -35149,8 +35149,13 @@
     "what": "revise #9002 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-24T02:13:11Z",
-    "notes": [],
+    "at": "2026-12-24T02:19:52Z",
+    "notes": [
+      "delivered revise #9004 on claude-8 (run 51477790436): approved",
+      "started revise #9002 on claude-8 (run 51490863990)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8996 behind #9002 (`apps/web/README.md`), until 20:51 at most; #8997 behind #9002 (`apps/web/README.md`), until 20:52 at most; #8998 behind #9002 (`apps/web/README.md`), until 20:52 at most",
+      "pruned 3 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -35855,7 +35860,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T02:13:11Z",
+  "loop_tick": "2026-12-24T02:19:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
