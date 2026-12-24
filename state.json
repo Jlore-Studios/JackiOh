@@ -63061,7 +63061,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9067": {
+        "at": "2026-12-24T07:22:23Z",
+        "why": "Confirmed: Radiant midas (c190_deal_with_the_devil.rs:67) reaches Units, hand and library but never the backrow, and its watch answers only permanents (triggers.rs:1141), so a later Spell stays normal, against R8566016's 'each card'. Keep the engine change to one modifier beside radiantNextPlay."
+      }
+    },
     "auto_approved": [
       "2026-12-23T06:57:34Z",
       "2026-12-23T06:57:34Z",
