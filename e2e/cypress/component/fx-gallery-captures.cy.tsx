@@ -1,5 +1,5 @@
 // R2803000: the audit's gallery capture spec. Through the real board's effects layer, every drawn
-// motif renders mid-flight, and every set piece renders mid-flight and at rest.
+// motif renders mid-flight, and every set piece renders mid-flight and at rest; `--expose shots=1` pictures each.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-gallery-captures.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -25,6 +25,7 @@ import {
   unit,
   withEvents,
 } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { LAYER, waitLitByFrame } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
@@ -147,7 +148,7 @@ describe("R2803000 the gallery captures every motif mid-flight", () => {
         cy.window().should((win) => {
           expect(ghostsSeen(win), "the ghosts of the moved cards mount").to.be.greaterThan(0);
         });
-        cy.screenshot(`gallery-motif-shift-mid`, { capture: "viewport", overwrite: true });
+        evidenceShot(`gallery-motif-shift-mid`, { capture: "viewport", overwrite: true });
       });
       continue;
     }
@@ -166,7 +167,7 @@ describe("R2803000 the gallery captures every motif mid-flight", () => {
       waitLitByFrame().then((lit) => {
         expect(lit, `${motif} by ${defId} draws`).to.eq(true);
       });
-      cy.screenshot(`gallery-motif-${motif}-mid`, { capture: "viewport", overwrite: true });
+      evidenceShot(`gallery-motif-${motif}-mid`, { capture: "viewport", overwrite: true });
     });
   }
 });
@@ -255,12 +256,12 @@ describe("R2803000 the gallery captures every set piece mid-flight and at rest",
       cy.get(GAME, { timeout: 4_000 }).should("have.attr", "data-set-piece", key);
       cy.get(`${FX_DOM} [data-fx="setPiece"]`).should("have.attr", "data-shape", shape);
       cy.get(`${BOARD} [data-fx-pulled]`).should("have.length.greaterThan", 0);
-      cy.screenshot(`gallery-set-piece-${key}-mid`, { capture: "viewport", overwrite: true });
+      evidenceShot(`gallery-set-piece-${key}-mid`, { capture: "viewport", overwrite: true });
       // At rest: nothing animating, the hold over, and every layer of the set piece gone.
       cy.get("[data-animating]", { timeout: 10_000 }).should("not.exist");
       cy.get(GAME).should("not.have.attr", "data-set-piece");
       cy.get(`${FX_DOM} [data-fx="setPiece"]`, { timeout: 4_000 }).should("not.exist");
-      cy.screenshot(`gallery-set-piece-${key}-rest`, { capture: "viewport", overwrite: true });
+      evidenceShot(`gallery-set-piece-${key}-rest`, { capture: "viewport", overwrite: true });
     });
   }
 
@@ -272,10 +273,10 @@ describe("R2803000 the gallery captures every set piece mid-flight and at rest",
     // R3334001: the launch's 3-2-1 countdown is gone; its flame lights the ship's tile.
     cy.get(`${FX_DOM} [data-fx="launch"] .fx-launch-flame`).should("have.length", 1);
     cy.get(`${FX_DOM} [data-fx="launch"] .fx-launch-count`).should("not.exist");
-    cy.screenshot("gallery-set-piece-starship-mid", { capture: "viewport", overwrite: true });
+    evidenceShot("gallery-set-piece-starship-mid", { capture: "viewport", overwrite: true });
     cy.get("[data-animating]", { timeout: 10_000 }).should("not.exist");
     cy.get(GAME).should("not.have.attr", "data-set-piece");
     cy.get(`${FX_DOM} [data-fx="launch"]`, { timeout: 4_000 }).should("not.exist");
-    cy.screenshot("gallery-set-piece-starship-rest", { capture: "viewport", overwrite: true });
+    evidenceShot("gallery-set-piece-starship-rest", { capture: "viewport", overwrite: true });
   });
 });

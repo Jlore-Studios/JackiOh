@@ -3,7 +3,8 @@
 // Mythic's own takeover draws its card's own picture over the dark, the rest draw on the canvas or as the
 // effects layer's DOM cues. apps/web's
 // vitest suite proves the cues, their budgets and R202 (fx/cards/stinkyscape/*.test.ts, fx/cards/tiers.test.ts);
-// what only a browser can say is that each scene draws, captured here.
+// what only a browser can say is that each scene draws, checked here; `--expose shots=1`
+// pictures each.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-signature-stinkyscape.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -17,6 +18,7 @@ import { galleryBoardOf, galleryCardEvents, galleryFieldView, galleryPlayOf } fr
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import { takeoverLookOf, TAKEOVER_ART_LOOKS } from "../../../apps/web/src/fx/takeover.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { LAYER, LIT_WAIT_MS, canvasLit } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
@@ -119,7 +121,7 @@ describe("R3407000 Stinkyscape part two's signatures in a real browser", () => {
             expect(drawn, `${name}'s signature draws`).to.eq(true);
           });
         }
-        cy.screenshot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
       });
     }
   }

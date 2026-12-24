@@ -3,6 +3,7 @@
 // The flow stays generic so lesson content may change if following the coach still wins.
 
 import { TUTORIAL_PROGRESS_KEY, TUTORIAL_PROGRESS_VERSION, timeouts } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { ACTION_ERROR, ts } from "../../support/testids.ts";
 import type { TutorialData } from "../../support/tasks/lessons.ts";
 import {
@@ -67,7 +68,7 @@ function followCoach(run: Run, remaining: number): void {
       afterPickUp: () => {
         if (run.playShot) return;
         run.playShot = true;
-        cy.screenshot("22-tutorial-lesson-one/2-a-play-in-flight", { capture: "viewport" });
+        evidenceShot("22-tutorial-lesson-one/2-a-play-in-flight", { capture: "viewport" });
       },
     }).then((taken) => {
       run.taken[taken] += 1;
@@ -113,7 +114,7 @@ describe("22 — tutorial lesson 1, played to a win by following the coach (§9.
           "nothing has been done yet",
         ).to.deep.eq([]);
       });
-      cy.screenshot("22-tutorial-lesson-one/1-first-coach-step", { capture: "viewport" });
+      evidenceShot("22-tutorial-lesson-one/1-first-coach-step", { capture: "viewport" });
 
       const run: Run = { counters: [], taken: { ack: 0, coach: 0, fallback: 0 }, playShot: false, outcome: null };
       followCoach(run, MOVE_BUDGET);
@@ -123,7 +124,7 @@ describe("22 — tutorial lesson 1, played to a win by following the coach (§9.
         .and("have.attr", "data-outcome", "win")
         .and("have.attr", "data-lesson", LESSON_ID);
       cy.get(ts(tutorialTestid.next)).should("be.visible");
-      cy.screenshot("22-tutorial-lesson-one/3-result", { capture: "viewport" });
+      evidenceShot("22-tutorial-lesson-one/3-result", { capture: "viewport" });
 
       cy.then(() => {
         expect(run.outcome, "the lesson's outcome").to.eq("win");

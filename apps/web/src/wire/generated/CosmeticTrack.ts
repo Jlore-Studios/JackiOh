@@ -3,4 +3,4 @@
 /**
  * R3335002: an earned track that alone pays a cosmetic (`Cosmetic::track`).
  */
-export type CosmeticTrack = "fleet";
+export type CosmeticTrack = "fleet" | "hallOfFame";

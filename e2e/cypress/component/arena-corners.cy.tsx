@@ -2,15 +2,16 @@
 // tests prove what the layer writes (game/arena/CornerProps.test.tsx) and what the sheet states
 // (arena/arenaCss.test.ts); what only a style engine can say is measured here: the props are 44 px or
 // more each way, none covers a tile, a hand, a seat or the controls, and an escalated and a rare outcome
-// are captured beside each mat's corners. At 390x844 the field keeps a strip of mat above and below its
-// lanes for them (arena.css); a shorter phone has no height to spare and its props are hidden by the fit
-// check, which the unit tests prove (R3348001, "Where they sit").
+// are played beside each mat's corners (`--expose shots=1` pictures each). At 390x844 the field keeps a strip of
+// mat above and below its lanes for them (arena.css); a shorter phone has no height to spare and its props are
+// hidden by the fit check, which the unit tests prove (R3348001, "Where they sit").
 
 import { cosmeticsOf } from "../../../apps/web/src/cards/cosmetics.ts";
 import { setArenaRandomForTests } from "../../../apps/web/src/game/arena/play.ts";
 import { CORNER_OBSTACLES } from "../../../apps/web/src/game/arena/config.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 
 const VIEWPORTS = [
   { label: "desktop", width: 1280, height: 720 },
@@ -87,14 +88,14 @@ for (const viewport of VIEWPORTS) {
           expect(doc.documentElement.scrollWidth, "the page does not scroll sideways").to.be.at.most(viewport.width);
           cy.wrap(props[0]?.dataset.prop ?? "", { log: false }).as("tapped");
         });
-        cy.screenshot(`arena-${table}-${viewport.label}`, { capture, overwrite: true });
+        evidenceShot(`arena-${table}-${viewport.label}`, { capture, overwrite: true });
 
         cy.get<string>("@tapped").then((id) => {
           expect(id, `${table}: a prop to tap at ${viewport.label}`).to.not.equal("");
           // The longest streak is 7 taps: the seventh is the payoff.
           for (let tap = 0; tap < 7; tap += 1) cy.get(`${YOURS}[data-prop="${id}"]`).click();
           cy.get(`${YOURS}[data-prop="${id}"]`).should("have.attr", "data-state", "escalate");
-          cy.screenshot(`arena-${table}-${viewport.label}-escalated`, { capture, overwrite: true });
+          evidenceShot(`arena-${table}-${viewport.label}-escalated`, { capture, overwrite: true });
 
           // A command, not a bare call: Cypress queues the clicks above, and a call here would run before them.
           cy.then(() => {
@@ -102,7 +103,7 @@ for (const viewport of VIEWPORTS) {
           });
           cy.get(`${YOURS}[data-prop="${id}"]`).click();
           cy.get(`${YOURS}[data-prop="${id}"]`).should("have.attr", "data-state", "rare");
-          cy.screenshot(`arena-${table}-${viewport.label}-rare`, { capture, overwrite: true });
+          evidenceShot(`arena-${table}-${viewport.label}-rare`, { capture, overwrite: true });
         });
       });
     }

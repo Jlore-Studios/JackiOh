@@ -2,8 +2,8 @@
 // at a desktop size (1280x720) and a phone's (390x844). apps/web's vitest suite proves each scene's recipe, floor,
 // ceiling, colours and geometry (cards/art/coreScenes.test.ts); here every Epic, Legendary and Mythic Core scene is
 // drawn at hand size and every other Core scene on a contact sheet at board size, base and Radiant, each picture
-// paints, each Radiant face's differs from its base face's, and the screenshots are what the scenes were tuned
-// against by eye. Each set of faces is shown a page at a time, each page fitting the viewport (as
+// paints, each Radiant face's differs from its base face's, and the pictures `--expose shots=1` takes are what the
+// scenes were tuned against by eye. Each set of faces is shown a page at a time, each page fitting the viewport (as
 // classicplus-scenes.cy.tsx's are), and the faces draw flat (Reduce motion), as scene-proofs.cy.tsx's do.
 // Run: E2E_COMPONENT_PORT=5291 pnpm --dir e2e test:component --spec cypress/component/core-scenes.cy.tsx
 
@@ -14,6 +14,7 @@ import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/se
 import { unit } from "../../../apps/web/src/test/fixtures.ts";
 import { GAP_PX } from "../../support/artPages.tsx";
 import { Hand, VIEWPORTS, nameOf, radiantDiffers, settle, viewportPagesOf } from "../../support/artPages.tsx";
+import { evidenceShot } from "../../support/evidence.ts";
 
 /** Ceaseless Void, whose picture #3338 owns. */
 const VOID = "core-100";
@@ -70,7 +71,7 @@ for (const viewport of VIEWPORTS) {
         cy.mount(<Hand ids={page} width={viewport.face} />);
         settle(page, `${viewport.label} hand size`, viewport);
         radiantDiffers(page);
-        cy.screenshot(`core-scenes-${viewport.label}-deep-${String(n + 1)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`core-scenes-${viewport.label}-deep-${String(n + 1)}`, { capture: "viewport", overwrite: true });
       });
     });
 
@@ -80,7 +81,7 @@ for (const viewport of VIEWPORTS) {
         cy.mount(<Sheet ids={page} />);
         settle(page, `${viewport.label} board size`, viewport);
         radiantDiffers(page);
-        cy.screenshot(`core-scenes-${viewport.label}-sheet-${String(n + 1)}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`core-scenes-${viewport.label}-sheet-${String(n + 1)}`, { capture: "viewport", overwrite: true });
       });
     });
   });

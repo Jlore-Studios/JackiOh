@@ -2,12 +2,14 @@
 // one panel from the hub to Find a match, and the search shows in the shell's banner on every menu screen
 // until it is cancelled, from Play or from Collection. At 1440x900 and 820x1180 (a desktop and an iPad held
 // upright) the spec queues All random from the card, follows the banner to Collection and cancels there,
-// then queues again and cancels on Play. Every one of `MENU_SIZES` shoots the hub, and its panel open, for
-// the pull request (`3729-play-<size>.png`, `3729-play-panel-<size>.png`; a whole shot wants a window larger
-// than the size, `E2E_WINDOW_SIZE` in e2e/README.md). Networked: it needs `E2E=1 cargo run --release -p jackioh-server`.
+// then queues again and cancels on Play. With `--expose shots=1` every one of `MENU_SIZES`
+// shoots the hub, and its panel open (`3729-play-<size>.png`, `3729-play-panel-<size>.png`; a whole shot wants a
+// window larger than the size, `E2E_WINDOW_SIZE` in e2e/README.md). Networked: it needs `E2E=1 cargo run --release
+// -p jackioh-server`.
 
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { MENU_SIZES, accounts, apiUrl, bearerHeaders, routes, timeouts } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { openQueuePanel } from "../../support/play.ts";
 import { PLAY_HUB, PLAY_QUEUE, PLAY_QUEUE_PANEL, PLAY_STATUS, playGroupId, ts } from "../../support/testids.ts";
 import { navItem } from "../../support/shell.ts";
@@ -89,9 +91,9 @@ describe("56 — the Play hub (issue #3729)", () => {
       it("R3729000 the hub and its panel", () => {
         cy.visitAs(ACCOUNT(), routes.play());
         cy.get(ts(PLAY_HUB), { timeout: timeouts.view }).should("be.visible");
-        cy.screenshot(`3729-play-${size.label}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`3729-play-${size.label}`, { capture: "viewport", overwrite: true });
         openQueuePanel("bo1");
-        cy.screenshot(`3729-play-panel-${size.label}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`3729-play-panel-${size.label}`, { capture: "viewport", overwrite: true });
       });
 
       // #3958: a hub whose last cards are cut at the window's foot says so; one that fits needs no cue.

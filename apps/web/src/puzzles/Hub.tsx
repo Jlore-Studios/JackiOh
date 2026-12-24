@@ -1,5 +1,4 @@
 // `/puzzles` (#8360, #8351): the three sub-modes, the difficulty Infinite opens on, and the player's own numbers.
-// The Hall of Fame is drawn closed until its part builds it.
 
 import { useState, type ReactElement } from "react";
 
@@ -13,7 +12,7 @@ import { puzzlesTestid } from "./testids.ts";
 import { TierPicker } from "./TierPicker.tsx";
 import { useRead } from "./useRead.ts";
 
-type HubCard = { testid: string; name: string; line: string; note?: string | null; href: string | null };
+type HubCard = { testid: string; name: string; line: string; note?: string | null; href: string };
 
 function Card({ card }: { card: HubCard }): ReactElement {
   const { href } = card;
@@ -23,11 +22,8 @@ function Card({ card }: { card: HubCard }): ReactElement {
         type="button"
         className="puzzles-card"
         data-testid={card.testid}
-        data-route={href ?? undefined}
-        disabled={href === null}
-        onClick={() => {
-          if (href !== null) navigate(href);
-        }}
+        data-route={href}
+        onClick={() => navigate(href)}
       >
         <span className="puzzles-card__name">{card.name}</span>
         <span className="puzzles-card__line">{card.line}</span>
@@ -43,7 +39,6 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
   const own = useRead(who === "account" ? "own" : null, getOwnPuzzles);
   const daily = useRead(`daily ${who}`, () => getDailyPuzzles(who, null));
   const solvedToday = daily.kind === "ready" ? daily.value.puzzles.filter((slot) => slot.state === "solved").length : null;
-  const soon = t("Coming soon");
   const modes: HubCard[] = [
     {
       testid: puzzlesTestid.infinite,
@@ -64,7 +59,13 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
     },
   ];
   const more: HubCard[] = [
-    { testid: puzzlesTestid.hall, name: t("Puzzle hall of fame"), line: t("Hand-made puzzles, each with one answer."), note: soon, href: null },
+    {
+      testid: puzzlesTestid.hall,
+      name: t("Puzzle hall of fame"),
+      line: t("Hand-made puzzles, each with one answer."),
+      note: own.kind === "ready" && own.value.hallSolved > 0 ? t("Solved: {score}", { score: formatNumber(own.value.hallSolved) }) : null,
+      href: paths.puzzlesHall,
+    },
     { testid: puzzlesTestid.leaderboards, name: t("Leaderboards"), line: t("The best solvers, by rating, Rush score and more."), href: paths.puzzlesLeaderboards },
   ];
   return (

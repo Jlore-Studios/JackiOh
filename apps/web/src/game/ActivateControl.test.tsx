@@ -143,6 +143,8 @@ describe("R510 the Activate control on the card", () => {
     expect(control.getAttribute("title")).not.toMatch(/[{}]/);
     expect(el(testid.activateUses("act1"))).toHaveTextContent("1");
     expect(el(testid.activateUses("act1"))).toHaveAttribute("data-uses", "1");
+    // #8998: only a cooling badge draws the hourglass.
+    expect(el(testid.activateUses("act1")).querySelector(".icon")).toBeNull();
     expect(el(testid.card("act1")).contains(control)).toBe(true);
   });
 
@@ -331,7 +333,8 @@ describe("R3550003 a cooling-down ability shows its turns left", () => {
       renderActivate([], { view: activateView({ fs1: [cooling] }) });
       const control = el(testid.activate("fs1"));
       expect(control).toHaveAttribute("data-cooldown", "3");
-      expect(el(testid.activateUses("fs1"))).toHaveTextContent(`⏳${arabicDigits(3)}`);
+      expect(el(testid.activateUses("fs1")).textContent).toBe(arabicDigits(3));
+      expect(el(testid.activateUses("fs1")).querySelector(".icon--hourglass")).not.toBeNull();
       expect(control.getAttribute("title")).toContain(`cooling down: ${arabicDigits(3)} more turns`);
       expect(control.getAttribute("aria-label")).toContain(`cooling down: ${arabicDigits(3)} more turns`);
     } finally {
@@ -367,7 +370,8 @@ describe("R3550003 a cooling-down ability shows its turns left", () => {
     renderActivate([], { view: activateView({ fs1: [cooling] }) });
     const control = el(testid.activate("fs1"));
     expect(control).toHaveAttribute("data-cooldown", "2");
-    expect(el(testid.activateUses("fs1"))).toHaveTextContent("⏳2");
+    expect(el(testid.activateUses("fs1")).textContent).toBe("2");
+    expect(el(testid.activateUses("fs1")).querySelector(".icon--hourglass")).not.toBeNull();
     expect(control.getAttribute("title")).toContain("cooling down: 2 more turns");
     expect(control.getAttribute("aria-label")).toContain("cooling down: 2 more turns");
   });

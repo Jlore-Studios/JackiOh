@@ -2,10 +2,10 @@
 // layer, as the /dev/fx gallery plays them: each card over its gallery board, its entrance or its own cast
 // and its text's beat drawing on the canvas, at desktop size and on a phone. apps/web's vitest suite proves
 // the cues (fx/cards/classic/signatures.test.ts) and their budget (fx/cards/tiers.test.ts); what only a
-// browser can say is that each scene draws, and a Mythic's takeover its own art, captured here. Every
-// scene is checked to draw before any is captured: once a spec has taken a screenshot, the page's frames
-// run about once a second for the rest of it, and a burst due after a takeover's hold (In Too Deep's)
-// would fire already spent.
+// browser can say is that each scene draws, and a Mythic's takeover its own art, checked here. With `--expose
+// shots=1` each is pictured too; every scene is checked to draw before any is captured: once a spec has taken a
+// screenshot, the page's frames run about once a second for the rest of it, and a burst due after a takeover's hold
+// (In Too Deep's) would fire already spent.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-signature-classic.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -16,6 +16,7 @@ import { takeoverLookOf } from "../../../apps/web/src/fx/takeover.ts";
 import { galleryBoardOf, galleryCardEvents, galleryFieldView, galleryPlayOf } from "../../../apps/web/src/fx/motifs/gallery.ts";
 import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/settings.ts";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { SHOTS, evidenceShot } from "../../support/evidence.ts";
 import { mountShown, waitLit } from "../../support/fxLayer.tsx";
 
 
@@ -80,14 +81,16 @@ describe("R3389001 Classic's signatures in a real browser", () => {
     }
   }
 
-  // Then each is captured mid-flight.
-  for (const defId of CLASSIC_SIGNATURES) {
-    const name = CATALOG[defId]?.name ?? defId;
-    for (const { width: w, height: h } of VIEWPORTS) {
-      it(`R3389001 ${name}'s signature at ${String(w)}x${String(h)}`, () => {
-        playOut(defId, name, w, h);
-        cy.screenshot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
-      });
+  // Then, with `--expose shots=1`, each is captured mid-flight.
+  if (SHOTS) {
+    for (const defId of CLASSIC_SIGNATURES) {
+      const name = CATALOG[defId]?.name ?? defId;
+      for (const { width: w, height: h } of VIEWPORTS) {
+        it(`R3389001 ${name}'s signature at ${String(w)}x${String(h)}`, () => {
+          playOut(defId, name, w, h);
+          evidenceShot(`fx-signature-${defId}-${String(w)}x${String(h)}`, { capture: "viewport", overwrite: true });
+        });
+      }
     }
   }
 });

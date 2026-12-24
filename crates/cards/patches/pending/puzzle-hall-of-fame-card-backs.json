@@ -1,0 +1,17 @@
+{
+  "title": "Puzzle hall of fame card backs",
+  "sources": "#8366",
+  "notes": "Two earned card backs, Proof by Construction and Q.E.D. (R8366003), for 10 and all 20 Hall of Fame solves. They can be earned once the Puzzles mode opens (#8367). Presentation only.",
+  "player": {
+    "title": "Two card backs to earn",
+    "new": [
+      "Two new card backs, Proof by Construction and Q.E.D. You earn them by solving puzzles in the Puzzle hall of fame, which opens with the Puzzles mode."
+    ],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
