@@ -39585,12 +39585,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-1",
       "queued_at": "2026-12-24T14:06:54Z",
-      "run_id": "51601390454",
+      "run_id": "pending:2dfe1b51-1798144211",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1510,
-      "started_at": "2026-12-24T14:08:27Z",
+      "started_at": "2026-12-24T20:30:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41640,9 +41641,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T20:29:57Z",
+    "at": "2026-12-24T20:30:38Z",
     "url": "",
-    "what": "review #9075 on claude-4"
+    "what": "spot-check #9122 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T20:23:21Z",
@@ -68032,7 +68033,15 @@
         "n": 1510,
         "pr": 9122,
         "queued_at": "2026-12-24T20:24:39Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:2dfe1b51-1798144211",
         "sha": "890487a559b53fe8c2ee24e61433b36f50bcbc95",
+        "started_at": "2026-12-24T20:30:38Z",
         "status": "queued",
         "title": "Patch: the AI deals itself again the cards still banned over one slow decision, or as never played under a rule since replaced",
         "tries": 0
