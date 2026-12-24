@@ -34260,7 +34260,9 @@
     },
     "9011": {
       "action": "revise",
-      "asks": [],
+      "asks": [
+        "c:8048589835"
+      ],
       "cleared": {
         "approver": {
           "family": "claude",
@@ -34285,7 +34287,10 @@
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-24T07:50:21Z",
+      "queued_at": "2026-12-24T22:47:28Z",
+      "requested_by": "jgoetzmann",
+      "review_floor": "strong",
+      "review_notes": "The conflicts with main are resolved and every required check is green on e74e6116. Beyond those merges, cdcc254a changes three fuzz invariants (I4, I16 and I32) that flagged lawful games, seeds 6316, 8047 and 21212, each with a test and a corpus record. Please check that each invariant still catches a real fault.",
       "run_id": "51521233516",
       "runs_on": "ubuntu-latest",
       "session": {
