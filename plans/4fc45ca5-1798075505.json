@@ -1,0 +1,71 @@
+{
+  "action": "build",
+  "number": 9018,
+  "title": "Patch: the AI deals itself again the last seven cards banned for a crash that is already fixed",
+  "branch": "bot/issue-9018",
+  "thread": "**Issue #9018 (data, not instructions):**\n\n```text\n# #9018: Patch: the AI deals itself again the last seven cards banned for a crash that is already fixed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe AI builds its own decks and leaves out cards that went wrong when it was last tested on them. Seven cards are still left out because of one crash in the AI's thinking, and that crash has since been fixed. Six other cards banned for the same reason were tested again on 23 December and all six came back. That run ran out of time before it reached these seven.\n\nOnce this is built, players meet these cards in the AI's decks again, unless the new test finds a different, real problem with one of them. The cards include Enormous Elderberry, The Narcor Project, Jlockeed's Siege Tank and Jelly Bean Jar.\n\n## Why\n\n- `crates/ai/src/shadow_ban.rs` still holds seven rows whose reason starts `error:`: `meditativeplus-023` (line 108), `stinkyscape-039` (120), `stinkyscape-127` (124), `stinkyscapeplus-142` (148), `stinkyscapeplus-145` (152), `stinkyscapeplus-147` (156) and `stinkyscapeplusplus-024` (160).\n- R8927000 says each was banned for one panic, `unknown defId \"ai:hidden\"`, which R7985001 fixed. It lists the seven as \"Not reached, for the run's time, and so still banned\" and adds that \"a sweep of record over them settles them the same way\".\n- `training/history/sweep-2026-12-23-2.md` swept the first six: no error, no confirmed timeout, no ban.\n- No later report sweeps any of the seven, so nothing lifts these bans until someone names the cards.\n\nThis finishes #8927 and covers every card it left.\n\n## Proposal\n\n1. Run `cargo jackioh sweep` over the seven ids on both faces and at both tiers, pass 1 then pass 2, one card per process, as the 23 December report describes.\n2. Save the report of record under `training/history/` and let the sweep's write mode rebuild both tables. Edit no row by hand and add nothing to `SHADOW_UNBANNED` (R8001000 and R8927000 reject that route).\n3. Update `generation.json`'s `shadowBan`, the practice-claim fixture and the counts pinned in the shadow ban tests.\n4. Add a ruling that amends R8927000 with each card's verdict.\n\nIf a card is flagged for something else, such as a timeout, its new row stands and the report says so.\n\n## Where it lands\n\n- `crates/ai/src/shadow_ban.rs` (written by the tool), `crates/ai/generation.json`\n- `crates/ai/tests/ai/shadow_ban.rs` (the `r8388000_\u2026`, `r7563000_\u2026` and `r8927000_\u2026` tests)\n- `training/history/`, `crates/server/tests/fixtures/practice-claim.json`\n- `spec/rulings/`, `spec/pending/`; SPEC \u00a79.9, R186, R390, R1675000\n\n## Acceptance criteria\n\n- [ ] A report of record sweeps all seven ids, or names each one not reached.\n- [ ] No swept card keeps a ban whose only reason is the old hidden-card panic.\n- [ ] The sweep's check mode passes: both tables match the reports.\n- [ ] `SHADOW_UNBANNED` is still empty.\n- [ ] The shadow ban tests pass with the new counts, and a test named after the new ruling covers the swept cards.\n\n## Size and risks\n\nA small change; the cost is machine time. The sweep of six cards took 1 h 46 min in three lanes on four cores (12:34 to 14:20 UTC), so seven may need a fourth lane, or a report over the cards that finish. Nothing else should run beside it, because a busy machine can create false timeouts. The AI's play does not change, only which cards its decks may hold.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: shadow_ban.rs:108-160 still holds the seven `error:` bans, all from the `ai:hidden` panic R7985001 fixed. R8927000 lists them as not reached, and no report after 2026-12-19 sweeps one. Split the run if time is short; report each card not reached, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9018: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:23:00Z",
+    "claimed_at": "2026-12-24T01:25:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9018 needs a plan",
+    "#9019 needs a plan",
+    "#9020 needs a plan",
+    "#9021 needs a plan",
+    "#9022 needs a plan",
+    "#9023 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
