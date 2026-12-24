@@ -302,7 +302,7 @@ mod r1303_the_chinese_tables {
             for key in unused {
                 let chinese = previews[key.as_str()].as_str().unwrap_or("");
                 let faithful = FACES.iter().any(|&face| {
-                    card.face(face).text.contains(&filled(card, key, face))
+                    fill_params(card, face, None).contains(&filled(card, key, face))
                         && chinese_face(card, entry, face).contains(&filled(card, chinese, face))
                 });
                 if !faithful {

@@ -469,8 +469,10 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 };
                 assert!(!shows(&s, &plain), "{} {}", card.id, param.key);
                 assert_eq!(shows(&s, &shining), !immutable(card), "{} {}", card.id, param.key);
+                // A number printed at its cap (IA #211's two neighbors) steps down.
+                let by = if param.max == Some(param.radiant) { -1 } else { 1 };
                 for card_id in [&shining, &plain] {
-                    step_param(s.card_mut(card_id.as_str()), &param.key, 1);
+                    step_param(s.card_mut(card_id.as_str()), &param.key, by);
                 }
                 let read = |s: &jackioh_engine::testkit::Scenario, at: &str| {
                     param_value(s.state(), Some(s.card(at)), &param.key, Default::default())

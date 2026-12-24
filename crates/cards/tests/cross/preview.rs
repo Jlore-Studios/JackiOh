@@ -357,7 +357,7 @@ mod r280_the_core_cards_that_declare_preview {
         assert_eq!(labels(QUICKSTRIKER, FaceKind::Base), vec!["X = cards you played earlier this turn"]);
         assert_eq!(labels(QUICKSTRIKER, FaceKind::Radiant), vec!["X = cards you played earlier this turn"]);
         assert_eq!(labels(ECHOES, FaceKind::Base), vec!["the cards in your exile"]);
-        assert_eq!(labels(ECHOES, FaceKind::Radiant), vec!["twice the cards in your exile"]);
+        assert_eq!(labels(ECHOES, FaceKind::Radiant), vec!["2 times the cards in your exile"]);
         let damage_line =
             |face: FaceKind| text_of(SPITEFUL_STAB, face).rsplit('\n').next().unwrap_or_default().to_string();
         assert_eq!(labels(SPITEFUL_STAB, FaceKind::Base), vec![damage_line(FaceKind::Base)]);

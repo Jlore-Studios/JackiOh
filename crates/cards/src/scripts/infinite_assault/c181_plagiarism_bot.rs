@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #181 Plagiarism Bot (R4577000, R4592000, R4592002, R783005, R2476000, R8686001).
+//! SPEC §8.13 IA #181 Plagiarism Bot (R4577000, R4592000, R4592002, R783005, R2476000, R8686001, R8854001).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::{RememberArgs, add_to_hand, remember};
@@ -28,16 +28,16 @@ fn copies_in(remembered: Option<&Value>, turn: i32) -> i64 {
 }
 
 /// R8686001: this turn's copies of its cap.
-fn preview(cap: i32) -> PreviewHook {
+fn preview(printed: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        let cap = param_or(&ctx, "times", cap);
+        let cap = param_or(&ctx, "times", printed);
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
         let copies = copies_in(ctx.self_.memory.get(MEMORY_KEY), ctx.state.turn);
-        let label = match cap { ONCE => "Once per turn", TWICE => "Twice per turn", _ => "Each turn" };
+        let label = match (printed, cap) { (ONCE, _) => "Once per turn".to_string(), (_, 1) => "1 time per turn".to_string(), (_, n) => format!("{n} times per turn") };
         vec![PreviewValue {
-            label: label.to_string(),
+            label,
             value: copies as i32,
             display: Some(format!("{copies}/{cap}")),
             ids: None,
@@ -69,7 +69,7 @@ fn plagiarism(cap: i32) -> Script {
                     if played_type_of(&*ctx.state, event) != Some(CardType::Spell) {
                         return false;
                     }
-                    copies_this_turn(ctx) < i64::from(cap)
+                    copies_this_turn(ctx) < i64::from(param_or(ctx, "times", cap))
                 }
                 _ => false,
             }),
@@ -250,6 +250,16 @@ mod tests {
         }
 
         #[test]
+        fn r8854001_a_buffed_cap_copies_a_third_spell() {
+            let mut s = board(true);
+            step_param(s.card_mut(ID), "times", 1);
+            for _ in 0..4 {
+                s.play(SPELL, json!({}));
+            }
+            assert_eq!(copies(&s), 3);
+        }
+
+        #[test]
         fn answers_twice_again_on_the_opponents_next_turn() {
             let mut s = board(true);
             s.play(SPELL, json!({}));
@@ -281,7 +291,7 @@ mod tests {
 
         #[test]
         fn r8686001_it_shows_this_turns_uses_of_its_cap_and_forgets_an_earlier_turns() {
-            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "Twice per turn", 2)] {
+            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "2 times per turn", 2)] {
                 let mut s = board(json!({ "def": super::super::ID, "lane": 1, "radiant": radiant }));
                 let id = s.card(super::super::ID).id.clone();
                 assert_eq!(crate::preview_seen(&s, P1, &id), shown(label, 0, cap));

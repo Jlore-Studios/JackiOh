@@ -117,6 +117,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "extra",
             "heroArmor",
             "lucky",
+            "mostLucky",
             "nearArmor",
             "paidArmor",
             "spellDamage",

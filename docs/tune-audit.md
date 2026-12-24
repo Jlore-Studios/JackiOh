@@ -547,7 +547,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | vainglorious-136 | Shoe Seller | `discount` ↑ |
 | vainglorious-138 | Big Haul | `temporary` ↑ |
 | vainglorious-148 | Gold Miner | `turn` ↓ |
-| vainglorious-170 | Gachaholics Anonymous | `lucky` ↑ |
+| vainglorious-170 | Gachaholics Anonymous | `lucky` ↑, `mostLucky` ↑ |
 | vainglorious-173 | One Trick | `setCost` ↓ |
 | vainglorious-174 | Two Trick | `setCost` ↓ |
 | vainglorious-180 | Minion Miner | `lucky` ↑ |

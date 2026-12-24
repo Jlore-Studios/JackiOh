@@ -843,7 +843,15 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
             "vainglorious-151-1",
         ],
     ),
-    ("damage.rs", &["core-073", "core-084"]),
+    (
+        "damage.rs",
+        &[
+            "core-073",
+            "core-084",
+            "stinkyscapeplus-042",
+            "stinkyscapeplus-123",
+        ],
+    ),
     ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
     ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
     ("effects/burn_toxic.rs", &["stinkyscapeplus-152"]),
@@ -907,11 +915,24 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
     ("subsystems/twice_forward.rs", &["classicplus-074"]),
 ];
 
-/// `text` above its tests, without its comment lines: what a number's key counts as read in.
+/// `text` above its tests, without its comment lines and the functions that build a `PreviewHook`: what a
+/// number's key counts as read in. A preview only shows a number (Plagiarism Bot's cap moved there alone).
 fn read_code(text: &str) -> String {
     let code = text.split("#[cfg(test)]").next().unwrap_or(text);
-    let lines = code.lines().filter(|line| !line.trim_start().starts_with("//"));
-    lines.collect::<Vec<_>>().join("\n")
+    let mut kept = Vec::new();
+    let mut in_preview = false;
+    for line in code.lines().filter(|line| !line.trim_start().starts_with("//")) {
+        let opens = line.starts_with("fn ") || line.starts_with("pub");
+        in_preview = if opens {
+            line.contains("-> PreviewHook")
+        } else {
+            in_preview
+        };
+        if !in_preview {
+            kept.push(line);
+        }
+    }
+    kept.join("\n")
 }
 
 /// The words of `code` that a module's name could be: what a script uses is one of them.
@@ -1017,6 +1038,8 @@ fn r8854001_the_read_scan_finds_a_number_nothing_reads() {
         read_code("// \"draw\"\nlet a = 1;\n#[cfg(test)]\n\"draw\""),
         "let a = 1;"
     );
+    let shown = "fn preview() -> PreviewHook {\n    param(ctx, \"draw\")\n}\nfn script() {}";
+    assert_eq!(read_code(shown), "fn script() {}");
 }
 
 #[test]

@@ -34,15 +34,15 @@ fn draws_in(remembered: Option<&Value>, turn: i32) -> i32 {
 }
 
 /// R8686001: this turn's draws of its cap.
-fn preview(cap: i32) -> PreviewHook {
+fn preview(printed: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        let cap = param_or(&ctx, "times", cap);
+        let cap = param_or(&ctx, "times", printed);
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
         let drawn = draws_in(ctx.self_.memory.get(DRAWN_KEY), ctx.state.turn);
-        let label = match cap { ONCE => "Once per turn", TWICE => "Twice per turn", _ => "Each turn" };
-        vec![PreviewValue { label: label.to_string(), value: drawn, display: Some(format!("{drawn}/{cap}")), ids: None }]
+        let label = match (printed, cap) { (ONCE, _) => "Once per turn".to_string(), (_, 1) => "1 time per turn".to_string(), (_, n) => format!("{n} times per turn") };
+        vec![PreviewValue { label, value: drawn, display: Some(format!("{drawn}/{cap}")), ids: None }]
     })
 }
 
@@ -178,7 +178,7 @@ mod tests {
 
         #[test]
         fn r8686001_it_shows_this_turns_uses_of_its_cap_and_forgets_an_earlier_turns() {
-            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "Twice per turn", 2)] {
+            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "2 times per turn", 2)] {
                 let mut s = board(json!({ "def": super::super::ID, "lane": 1, "radiant": radiant }));
                 let id = s.card(super::super::ID).id.clone();
                 assert_eq!(crate::preview_seen(&s, P1, &id), shown(label, 0, cap));

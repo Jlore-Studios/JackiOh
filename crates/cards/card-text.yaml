@@ -15061,7 +15061,7 @@ vainglorious-170: # Gachaholics Anonymous
   zh:
     name: "抽卡成瘾者互助会"
     base: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+{lucky}。"
-    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+1至+{lucky}。"
+    radiant: "激活：将一张随机的运气类牌置入你的手牌。使其获得分解，并抛硬币决定是否再获得幸运+1至+{mostLucky}。"
 vainglorious-171: # Swear Roll
   flavour: Pick a role for life. Life lasts one match.
   voice:
@@ -16623,7 +16623,7 @@ infiniteassault-084: # Distributed Mind
     radiant: 每回合{times}次，当另一个友方单位死亡时，抽{draw}张牌。
     previews:
       "Once per turn": "每回合一次"
-      "Twice per turn": "每回合两次"
+      "{times|time|times} per turn": "每回合{times}次"
 infiniteassault-085: # Merge Conflict
   flavour: Two branches entered. One file left. Git blame says you.
   voice:
@@ -17695,7 +17695,7 @@ infiniteassault-181: # Plagiarism Bot
     radiant: 每回合{times}次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
     previews:
       "Once per turn": "每回合一次"
-      "Twice per turn": "每回合两次"
+      "{times|time|times} per turn": "每回合{times}次"
 infiniteassault-182: # Model Theft
   flavour: Asset migration finished overnight. No ticket was filed.
   voice:

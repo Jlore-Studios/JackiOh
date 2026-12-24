@@ -17,13 +17,12 @@ fn pull(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Hook {
     hook(move |ctx| {
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
         let coin = flip_coin(ctx, lucky);
-        let most = param_or(&*ctx, "lucky", radiant_most.unwrap_or(LUCKY));
-        let given = coin.heads().then(|| {
-            if radiant_most.is_some() {
+        let given = coin.heads().then(|| match radiant_most {
+            Some(most) => {
+                let most = param_or(&*ctx, "mostLucky", most);
                 LUCKY + ctx.rng.int(most)
-            } else {
-                most
             }
+            None => param_or(&*ctx, "lucky", LUCKY),
         });
         vec![
             report_rolls(RollKind::Coin, ROLL_COIN_SIDES, vec![coin]),
