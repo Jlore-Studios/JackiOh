@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9020,
+  "title": "Patch: the AI weighs an effect that repeats every turn by the turns left, not as the same 3 points on turn 2 and on the last turn",
+  "branch": "bot/issue-9020",
+  "thread": "**Issue #9020 (data, not instructions):**\n\n```text\n# #9020: Patch: the AI weighs an effect that repeats every turn by the turns left, not as the same 3 points on turn 2 and on the last turn\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeveral cards say \"for the rest of the game, at the start of your turn, get something\". They are strong early and nearly useless at the end. The AI gives them all the same fixed value whenever they are played, so it leaves them in hand early, when they would pay off most.\n\nOnce this is built, the AI counts how many turns the game is likely to last. Players will see it play Consumable Subscription or Procurement Lobbying early, and skip them when someone is about to die.\n\n## Why\n\n- `material` adds `start_of_turn_effect` \u00d7 the number of effects held (`crates/ai/src/evaluate.rs:2276`, `start_of_turn_effects` at 1856). The weight is a flat 3.0, which `config.rs` calls an \"untuned start\" worth \"about the two cards it adds over its holder's next two turns\". The game can run 60 player turns.\n- R7319000 already fixed this for cards that stay on the field: it counts a Field Spell's text over the expected turns, each at 0.75 of the one before. Effects held by the player were left out.\n- Hard, base face, plays against playable turns:\n\n| Card | Report | Playable turns | Plays |\n|---|---|---:|---:|\n| Stinkyscape #126 Procurement Lobbying | `sweep-2026-12-19.md:732` | 602 | 67 |\n| the same | `sweep-2026-12-22.md:463` | 373 | 40 |\n| VG #139 Consumable Subscription | `sweep-2026-12-22.md:1002` | 49 | 4 |\n| VG #102 Jamazon Jrime | `sweep-2026-12-22.md:910` | 34 | 1 |\n\n- `screen-8631-weak-cards.md` warns that this ratio is not a misplay rate, so the scenes below decide it.\n- The weight's doc also says \"Every shipped one pays its holder\". That is no longer clearly true: VG #97 Deathstalker Dario's eternal hunt puts its effect on the opponent and gives them a MOUSE each turn, whose Death then gives Dario's player a free Fruit.\n\n**Measure first:** the size of one firing is a judgement call, so keep today's figure for it (half of 3.0).\n\n## Proposal\n\n- Inside a decision, price each held effect as one firing times the discounted expected turns (`Prices::stay_turns` and `stay_turn_share`), reusing the sum in `stay_firings`. The reply already plays out the first firing, so check it is not counted twice.\n- Outside a decision, and in `GREEDY_EVAL`, keep today's value, so the existing formula test in `tests/ai/evaluate.rs` stands.\n- S+ #82 Endless Expedition fires every other turn: count half the turns.\n- Dario's hunt: keep it at its present value and correct the doc line, so the longer count does not turn the AI off a play R7997002 pins.\n- Effects given to both players (The Enigmata, Tears of the Kwzki Tree) still cancel out.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`\n- `crates/ai/tests/ai/field_spell_stay.rs` or a new file beside it, `crates/ai/README.md`\n- A ruling amending R7319000; SPEC \u00a72.5, \u00a79.9, R458\n\n## Acceptance criteria\n\n- [ ] In a decision, a held effect is worth more with ten turns expected than with one.\n- [ ] With one turn expected it is worth no more than one firing.\n- [ ] Scenes: on an early quiet board Hard plays Consumable Subscription over holding it. Facing lethal, it plays the Taunt instead.\n- [ ] R7997002's two Dario scenes still pass.\n- [ ] Scores outside a decision and under `GREEDY_EVAL` are unchanged.\n- [ ] A forced-card comparison on Stinkyscape #126 is recorded with its result.\n\n## Size and risks\n\nMedium: a few lines of arithmetic, a ruling and scenes, with no extra search nodes. The risk is that the AI spends early turns on slow cards and loses the board. The 0.75 share caps the total at four firings, and the expected turns shrink as soon as either hero is threatened.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: evaluate.rs:2276 adds a flat 3.0 per held effect, while R7319000 already counts Field Spells over the turns left. Hard already casts VG #139 on an open turn (vg_k.rs:256), so first find a scene that fails on main, such as beside a rival play. Keep one firing at 1.5, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9020: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:23:16Z",
+    "claimed_at": "2026-12-24T01:27:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
