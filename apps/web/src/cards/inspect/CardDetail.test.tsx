@@ -243,7 +243,7 @@ describe("CardDetail (B29)", () => {
       "Heroic option blastTremor",
     ]);
     expect(entries[0]?.textContent).toBe("Captain of the Guard Gain +1 Armor for each time this game you've Frozen or Vanilla'd an enemy.");
-    expect(entries[3]?.textContent).toContain("Vanilla all enemies, then deal 2 damage to each of them.");
+    expect(entries[3]?.textContent).toContain("Vanilla all enemies, then deal 2 damage to them.");
     // The face's own rules box names them on the Heroic line and holds none of the words.
     const rules = faceRoot(INSPECT_FACE_BASE).textContent ?? "";
     expect(rules).toContain("Heroic: Captain of the Guard, Merciless Pursuit, Stormguard or Blast Tremor.");

@@ -9,7 +9,7 @@ use super::support::{AI, HUMAN, register_cards};
 
 const VANILLA: &str = "core-008";
 const OOMEN: &str = "core-067";
-/// VG #28 Tension Bow: "Aura: Your first attack each turn Crits."
+/// VG #28 Tension Bow: "Aura: Your first attack each turn crits."
 const TENSION_BOW: &str = "vainglorious-028";
 const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 

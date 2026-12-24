@@ -12,6 +12,7 @@ import { DEFAULT_FX_SETTINGS, setFxSettings } from "../../../apps/web/src/fx/set
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { LAYER } from "../../support/fxLayer.tsx";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
@@ -93,14 +94,14 @@ function cast(view: PlayerView, code: AnomalyCode): GameEvent[] {
 }
 
 /**
- * The viewport mid-effect, the page running on through the capture as the other effect specs' captures do. A
- * capture stalls the page for a moment, which can drop a cue of a tenth of a second in the scene it is taken
- * in or the next, so the scans' captures are taken after every scan's checks (`SCANS`). After one, the page draws
- * about one frame a second, which can pass by a cue of about a second (Big moments "short" and "off"'s title card),
- * so those forms are checked before any capture and not captured.
+ * The viewport mid-effect with `--expose shots=1`, the page running on through the capture as the other effect
+ * specs' captures do. A capture stalls the page for a moment, which can drop a cue of a tenth of a second in the
+ * scene it is taken in or the next, so the scans' captures are taken after every scan's checks (`SCANS`). After
+ * one, the page draws about one frame a second, which can pass by a cue of about a second (Big moments "short" and
+ * "off"'s title card), so those forms are checked before any capture and not captured.
  */
 function shot(name: string): void {
-  cy.screenshot(name, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
+  evidenceShot(name, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
 }
 
 /** The title card the effects layer stamps for `code`: its name (a `data-text`, no text node). */

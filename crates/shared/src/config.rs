@@ -1882,6 +1882,8 @@ pub const SET_TRACK_FIRST_LEVEL: i64 = 1;
 /// SPEC §14.15, R3335001: the Fleet track's levels, each paying one Stinkyscape cosmetic, the last the
 /// hull.
 pub const FLEET_TRACK_LEVELS: u32 = 30;
+/// SPEC §17.15, R8366003: the Puzzle Hall of Fame puzzles solved that each pay a card back.
+pub const HALL_OF_FAME_REWARD_SOLVES: [u32; 2] = [10, 20];
 /// SPEC §14.15, R3335001: the XP each Fleet track level costs, the same at every level.
 pub const FLEET_TRACK_XP_PER_LEVEL: i32 = 500;
 /// SPEC §14.15, R3335001: the Fleet XP a recorded game pays per Stinkyscape card of the player's deck played.

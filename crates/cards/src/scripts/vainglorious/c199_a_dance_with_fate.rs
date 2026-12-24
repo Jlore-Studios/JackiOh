@@ -1,6 +1,7 @@
-//! SPEC §8.16 VG #199 A Dance with Fate (R7781009, R7781011, R5865000, R1854000, R384).
+//! SPEC §8.16 VG #199 A Dance with Fate (R7781009, R7781011, R5865000, R1854000, R9022000, R384).
 //! Its misses and streak are counted on it from its controller's `critRolled`; a one-stage `byEffect` quest.
-//! R8686001 (R2476000): its next miss's damage and its streak show after "take {damage} damage" and "in a row".
+//! R8686001 (R2476000): its next miss's damage shows after "take {damage} damage"; its streak is the quest's
+//! count (R9022000).
 
 use jackioh_engine::effects::{RememberArgs, complete_this_quest, remember};
 use jackioh_engine::prelude::*;
@@ -57,7 +58,8 @@ fn aura(radiant: bool) -> AuraHook {
 fn stages() -> Vec<QuestStage> {
     json_as(json!([{
         "name": "A Dance with Fate",
-        "goals": [{ "id": GOAL, "text": "Crit 3 times in a row", "goal": { "kind": "byEffect" } }],
+        "goals": [{ "id": GOAL, "text": "Crit {streak|time|times} in a row",
+                    "goal": { "kind": "byEffect", "counted": { "remembered": STREAK_KEY, "param": "streak" } } }],
         "reward": { "id": "fate", "text": "Your Units' Crit from this becomes 100" },
     }]))
 }
@@ -112,11 +114,10 @@ fn preview() -> PreviewHook {
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
-        let counted = |key: &str| ctx.self_.memory.get(key).and_then(Value::as_i64).unwrap_or(0) as i32;
+        let misses = ctx.self_.memory.get(MISSES_KEY).and_then(Value::as_i64).unwrap_or(0) as i32;
         let damage = param(&ctx, "damage");
         vec![
-            count_preview(&format!("take {damage} damage"), damage + counted(MISSES_KEY) * param_or(&ctx, "ramp", RAMP)),
-            count_preview("in a row", counted(STREAK_KEY)),
+            count_preview(&format!("take {damage} damage"), damage + misses * param_or(&ctx, "ramp", RAMP)),
         ]
     })
 }
@@ -274,6 +275,34 @@ mod tests {
         assert_eq!(keyword_n(&s, &unit, KeywordKind::Crit), 50 + FATED_CRIT);
     }
 
+    fn shown(s: &Scenario) -> (String, i32, i32) {
+        let id = &s.card(ID).id;
+        let line = crate::quest_seen(s, P1, id);
+        assert_eq!(line, crate::quest_seen(s, P2, id), "both seats see it");
+        (line.open[0].text.clone(), line.open[0].progress, line.open[0].goal)
+    }
+
+    #[test]
+    fn r9022000_two_crits_show_2_of_3_and_a_miss_0_of_3() {
+        const RUSHER: &str = "stand-in (1) 3/3 Rush";
+        let field = json!([RUSHER, RUSHER, RUSHER]);
+        let seed = seed_where("dance-count", |seed| {
+            rolls(&attack_with(seed, field.clone(), &[1, 2, 3]).0) == vec![true, true, false]
+        });
+        let words = "Crit 3 times in a row".to_string();
+        assert_eq!(shown(&attack_with(&seed, field.clone(), &[1, 2]).0), (words.clone(), 2, 3));
+        assert_eq!(shown(&attack_with(&seed, field, &[1, 2, 3]).0), (words, 0, 3));
+    }
+
+    #[test]
+    fn r9022000_a_tuned_streak_shows_in_its_words_and_goal() {
+        let mut s = dancing(false);
+        step_param(s.card_mut(ID), "streak", -1);
+        assert_eq!(shown(&s), ("Crit 2 times in a row".to_string(), 0, 2));
+        step_param(s.card_mut(ID), "streak", -1);
+        assert_eq!(shown(&s), ("Crit 1 time in a row".to_string(), 0, 1));
+    }
+
     #[test]
     fn r384_its_activate_tributes_it() {
         let mut s = dancing(false);
@@ -296,17 +325,15 @@ mod tests {
         }
 
         #[test]
-        fn r8686001_it_shows_its_next_misss_damage_and_its_streak() {
+        fn r8686001_it_shows_its_next_misss_damage() {
             let mut s = board(json!({ "def": super::super::ID, "faceUp": true }));
             let id = s.card(super::super::ID).id.clone();
             let seen = crate::preview_seen(&s, P1, &id);
-            let labels: Vec<&str> = seen.iter().map(|(label, _, _)| label.as_str()).collect();
-            assert!(labels[0].starts_with("take ") && labels[0].ends_with(" damage") && labels[1] == "in a row", "{seen:?}");
+            assert!(seen.len() == 1 && seen[0].0.starts_with("take ") && seen[0].0.ends_with(" damage"), "{seen:?}");
             let first = seen[0].1;
-            assert_eq!(seen[1].1, 0);
             crate::remembering(&mut s, &id, super::super::MISSES_KEY, json!(2));
             crate::remembering(&mut s, &id, super::super::STREAK_KEY, json!(1));
-            assert_eq!(values(&s, P2, &id), vec![first + 2 * super::super::RAMP, 1]);
+            assert_eq!(values(&s, P2, &id), vec![first + 2 * super::super::RAMP]);
         }
     }
 }

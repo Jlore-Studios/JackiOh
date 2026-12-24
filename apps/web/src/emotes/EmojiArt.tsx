@@ -20,14 +20,26 @@ const EYE = { fill: INK } as const;
 /** A stroke in the faces' ink, round-capped, as every mouth and brow is drawn. */
 const LINE = { fill: "none", stroke: INK, strokeWidth: 2.5, strokeLinecap: "round" } as const;
 /** A hand or an arm. */
-const HAND = { fill: "#f7d77e", stroke: "#5a3d1a", strokeWidth: 1.3 } as const;
+export const HAND = { fill: "#f7d77e", stroke: "#5a3d1a", strokeWidth: 1.3 } as const;
 
 /** A sticker that is not a face: the same frame, no head. */
-function Sticker({ children }: { children: ReactElement }): ReactElement {
+export function Sticker({ children }: { children: ReactElement }): ReactElement {
   return (
     <svg viewBox="0 0 48 48" className="emote-emoji-svg" aria-hidden="true">
       {children}
     </svg>
+  );
+}
+
+/** A fist, its thumb up, and the cuff of a blue sleeve: the thumbs-up, and flipped the ping's thumbs-down. */
+export function Fist(): ReactElement {
+  return (
+    <>
+      <rect x="34" y="24" width="8" height="17" rx="2" fill="#4f7fbf" stroke="#1e3552" strokeWidth="1.5" />
+      <rect x="17" y="5" width="9" height="22" rx="4.5" {...HAND} strokeWidth={2} />
+      <rect x="11" y="21" width="24" height="21" rx="6" {...HAND} strokeWidth={2} />
+      <path d="M12 28 h10 M12 33.5 h10 M13 38.5 h9" stroke="#5a3d1a" strokeWidth="1.6" strokeLinecap="round" />
+    </>
   );
 }
 
@@ -144,13 +156,7 @@ export function EmojiArt({ emoji }: { emoji: EmojiEmoteId }): ReactElement {
     case "thumbsUp":
       return (
         <Sticker>
-          <>
-            {/* a fist, its thumb up, and the cuff of a blue sleeve */}
-            <rect x="34" y="24" width="8" height="17" rx="2" fill="#4f7fbf" stroke="#1e3552" strokeWidth="1.5" />
-            <rect x="17" y="5" width="9" height="22" rx="4.5" {...HAND} strokeWidth={2} />
-            <rect x="11" y="21" width="24" height="21" rx="6" {...HAND} strokeWidth={2} />
-            <path d="M12 28 h10 M12 33.5 h10 M13 38.5 h9" stroke="#5a3d1a" strokeWidth="1.6" strokeLinecap="round" />
-          </>
+          <Fist />
         </Sticker>
       );
     case "facepalm":

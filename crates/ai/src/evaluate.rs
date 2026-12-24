@@ -30,8 +30,8 @@ use jackioh_engine::{
     CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
     GameEventType, GameState, Grant, HasHook, HeroHitSteps, HookArgs, HookName, Keyword, KeywordKind,
     ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter, ParamValueOptions, Phase,
-    PlayerId, PlayerState, Position, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone,
-    Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
+    PlayerId, PlayerState, Position, Resume, Rng, Row, SandboxOp, SeatOutcome, SettleOptions, Slumber,
+    SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, acting_with_flag,
     active_brittle_count, active_units_of, acts_to_awaken, animated_with_stats, apply_sandbox, armor_of,
     attack_restriction_in, attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals,
     brittle_due_by, burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, cast_card,
@@ -55,16 +55,18 @@ use serde::{Deserialize, Serialize};
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_view};
 use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
-    AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK,
-    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
-    AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
-    AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
-    AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS,
-    AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE,
-    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
-    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
+    AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
+    AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
+    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HELD_EFFECT_FLAT_FIRINGS,
+    AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
+    AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
+    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES,
+    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRAP_PROBE_ANSWERS,
+    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
+    AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::HIDDEN_DEF_ID;
@@ -686,7 +688,11 @@ fn stay_firings(
     let Some(turns) = stay_turns_of(state, card, uses, w, prices) else {
         return 1.0;
     };
-    let share = w.stay_turn_share;
+    discounted_turns(turns, w.stay_turn_share)
+}
+
+/// R7319000: `turns` firings, one a turn, each worth `share` of the one before.
+fn discounted_turns(turns: i32, share: f64) -> f64 {
     if share >= 1.0 {
         return f64::from(turns);
     }
@@ -1852,17 +1858,90 @@ fn discards_hand(state: &GameState, player: PlayerId) -> bool {
         .any(|entry| entry.owner == player && entry.resume.hook == DELAYED_DISCARD_HAND_HOOK)
 }
 
-/// R458: how many rest-of-game start-of-turn effects `side` holds.
-fn start_of_turn_effects(side: &PlayerState) -> i32 {
+/// R458, R9020000: what the rest-of-game effects `side` holds are worth: each `start_of_turn_effect` outside a
+/// decision and for `AI_FLAT_HELD_EFFECTS`; else one firing (that over `AI_HELD_EFFECT_FLAT_FIRINGS`) for each
+/// of the root's `stay_turns` still to come.
+fn held_effects_worth(side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f64 {
+    let turns = prices.stay_turns.filter(|_| w.stay_turn_share != 0.0);
     side.mods
         .iter()
-        .filter(|held| matches!(held.kind, ModifierKind::StartOfTurnEffect { .. }))
-        .count() as i32
+        .filter_map(|held| match &held.kind {
+            ModifierKind::StartOfTurnEffect { resume, ran_turn, .. } => Some((resume, ran_turn.is_some())),
+            _ => None,
+        })
+        .map(|(resume, ran)| match turns {
+            Some(turns) if !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str()) => {
+                w.start_of_turn_effect / AI_HELD_EFFECT_FLAT_FIRINGS
+                    * held_firings(side, resume, ran, turns, w.stay_turn_share)
+            }
+            _ => w.start_of_turn_effect,
+        })
+        .sum()
 }
 
-/// R7998002 to R7998004: `side`'s `never` player modifiers: Spell Damage and Lucky a point each, and an own
-/// Disenchant watch (R1853002) its mean Credits.
-fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
+/// R9020000: the firings a held effect still has over the root's `turns`, each turn at `share` of the one
+/// before. One that `ran` has had the first turn's: the reply plays it, so its result is on the board. S+ #82
+/// fires at every other turn of its holder's (R5888000).
+fn held_firings(side: &PlayerState, resume: &Resume, ran: bool, turns: i32, share: f64) -> f64 {
+    let first = i32::from(ran);
+    let since = Some(resume)
+        .filter(|resume| resume.def_id == AI_ALTERNATE_EFFECT)
+        .and_then(|resume| resume.data.get(AI_ALTERNATE_EFFECT_START)?.as_i64())
+        .map(|started| i64::from(side.turns_started) - started);
+    let Some(since) = since else {
+        return discounted_turns(turns, share) - discounted_turns(first, share);
+    };
+    // The holder's next turn is `since + 1` turns after the cast; it fires at the odd ones.
+    let next = first + i32::from(since.rem_euclid(2) == 1);
+    (next..turns).step_by(2).map(|k| share.powi(k)).sum()
+}
+
+/// R9021000: the cards `side`'s play watch over `def_ids` still brings, past the first it holds.
+fn chain_worth(
+    state: &GameState,
+    side: &PlayerState,
+    def_ids: &[String],
+    w: &EvalWeights,
+    turns: impl FnOnce() -> i32,
+) -> f64 {
+    let held = |def_id: &str| side.hand.iter().any(|card| card.def_id == def_id);
+    let Some(first) = def_ids.iter().position(|def_id| held(def_id)) else {
+        return 0.0;
+    };
+    let last = def_ids.last().and_then(|listed| {
+        AI_CHAIN_LAST_CARDS
+            .iter()
+            .find(|(before, _)| before == listed)
+            .map(|(_, last)| *last)
+    });
+    let mut to_come = def_ids[first + 1..]
+        .iter()
+        .map(String::as_str)
+        .chain(last)
+        .filter(|def_id| !held(def_id))
+        .filter_map(|def_id| find_def(Some(state), def_id))
+        .peekable();
+    if to_come.peek().is_none() {
+        return 0.0;
+    }
+    let mut weight = 1.0;
+    let mut worth = 0.0;
+    for def in to_come.take(turns().max(0) as usize) {
+        worth += weight * (w.hand_card + w.hand_per_cost * f64::from(query_cost(def)).min(w.hand_cost_cap));
+        weight *= w.stay_turn_share;
+    }
+    worth
+}
+
+/// R7998002 to R7998004, R9021000: `side`'s `never` player modifiers: Spell Damage and Lucky a point each,
+/// an own Disenchant watch (R1853002) its mean Credits, an own play watch its `chain_worth`.
+fn lasting_mods_worth(
+    state: &GameState,
+    side: &PlayerState,
+    own: bool,
+    w: &EvalWeights,
+    turns: impl Fn() -> i32,
+) -> f64 {
     side.mods
         .iter()
         .filter(|held| matches!(held.expiry, ModifierExpiry::Never))
@@ -1880,6 +1959,7 @@ fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
                 let mean = credits.iter().sum::<f64>() / credits.len() as f64;
                 w.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS
             }
+            ModifierKind::PlayWatch { def_ids, .. } if own => chain_worth(state, side, def_ids, w, &turns),
             _ => 0.0,
         })
         .sum()
@@ -2300,15 +2380,15 @@ fn material(
     if w.marked_share != 0.0 {
         value += w.marked_share * marked_enemy_worth(auras, player, w, prices);
     }
-    // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
-    value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
+    // Its public player modifiers (R169): rest-of-game effects (R458) and closest alt win (R848).
+    value += held_effects_worth(side, w, prices);
     value += alt_win_worth(state, player, w);
+    let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
     if w.lasting_player_mods_read {
-        value += lasting_mods_worth(side, player == seat, w);
+        value += lasting_mods_worth(state, side, player == seat, w, turns);
     }
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
-        let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
         value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
     }
     // R9019000: every other lasting change to its maximum, one refresh of it outside a decision, as R7319000

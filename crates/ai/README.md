@@ -312,6 +312,11 @@ reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (t
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
 `stay_firings` counts each turn past the next at `AI_EVAL.stay_turn_share` of the one before, never past its
 Brittle count or its Durability left; a unit, a Trap and any call outside a decision count one.
+A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458) counts over the same turns
+at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
+`AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played
+that firing, and counts S+ #82's only at the turns it fires on. Outside a decision, in `GREEDY_EVAL` and for
+VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight.
 `activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
@@ -1112,8 +1117,10 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   `EvalWeights::hit_cap_hit`, R7980000).
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
   off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
-  at `keyword.lucky` a point (R7998003) and the seat's own Disenchant watch at one Disenchant's mean Credits
-  (R7998004); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
+  at `keyword.lucky` a point (R7998003), the seat's own Disenchant watch at one Disenchant's mean Credits
+  (R7998004) and its own play watch at the cards its chain still brings past the first one in hand
+  (`chain_worth`, R9021000; a card whose watch leaves out the last card it adds joins
+  `AI_CHAIN_LAST_CARDS`); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
   Payday Loan) is read apart, in `upkeep_crystals` (`AI_EVAL.max_mana_upkeep`, 0 in `GREEDY_EVAL`,
   R7999000): its side's coming maxima over the turns the root expects the game to run on (R7319000), against
   those its crystal count alone would give, so the loan's burst above `MAX_MANA` and its drain both count.

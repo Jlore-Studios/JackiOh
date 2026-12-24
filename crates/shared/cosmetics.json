@@ -225,6 +225,8 @@
     { "id": "starship-hull-ark", "kind": "starshipHull", "name": "Ark", "rarity": "Mythic", "default": false, "starter": false, "track": "fleet", "trackLevel": 27 },
     { "id": "starship-piece-skin-chrome", "kind": "starshipPieceSkin", "name": "Chrome modules", "rarity": "Mythic", "default": false, "starter": false, "track": "fleet", "trackLevel": 28 },
     { "id": "starship-livery-flagship", "kind": "starshipLivery", "name": "Flagship colors", "rarity": "Mythic", "default": false, "starter": false, "track": "fleet", "trackLevel": 29 },
-    { "id": "starship-hull-stinkyscape", "kind": "starshipHull", "name": "Stinkyscape", "rarity": "Mythic", "default": false, "starter": false, "track": "fleet", "trackLevel": 30 }
+    { "id": "starship-hull-stinkyscape", "kind": "starshipHull", "name": "Stinkyscape", "rarity": "Mythic", "default": false, "starter": false, "track": "fleet", "trackLevel": 30 },
+    { "id": "card-back-proof-by-construction", "kind": "cardBack", "name": "Proof by Construction", "rarity": "Legendary", "default": false, "starter": false, "track": "hallOfFame", "trackLevel": 10 },
+    { "id": "card-back-qed", "kind": "cardBack", "name": "Q.E.D.", "rarity": "Mythic", "default": false, "starter": false, "track": "hallOfFame", "trackLevel": 20 }
   ]
 }

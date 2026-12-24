@@ -13,15 +13,13 @@
   white-space: nowrap;
 }
 
-.bots-list,
-.arena-list {
+.bots-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.bots-row,
-.arena-row {
+.bots-row {
   padding: var(--space-5) 0;
   border-bottom: 1px solid var(--line);
 }

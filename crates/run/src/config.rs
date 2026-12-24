@@ -506,6 +506,20 @@ pub const EASY_GOAL_SLACK: i32 = 2;
 pub const MEDIUM_HAND_CARDS: usize = 3;
 /// R8354000, a strawman: the most solution cards a Hard deal puts in the hand.
 pub const HARD_HAND_CARDS: usize = 4;
+/// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: the solution's cards.
+pub const EXTREME_SOLUTION_CARDS: (usize, usize) = (10, 11);
+/// R8365000: Extreme's fewest actions.
+pub const EXTREME_SOLUTION_ACTIONS: usize = 10;
+/// R8365000: Extreme's distractors.
+pub const EXTREME_DISTRACTORS: (usize, usize) = (3, 4);
+/// R8365000: Extreme's cards in hand.
+pub const EXTREME_HAND_CARDS: usize = 6;
+/// R8365000: Extreme's fewest niche cards.
+pub const EXTREME_NICHE_CARDS: usize = 2;
+/// R8365000: the nodes one Extreme search walks before its candidate is dropped.
+pub const EXTREME_SEARCH_NODES: u64 = 100_000;
+/// R8365000: the Extreme profile's name, in a seed and on the command line.
+pub const EXTREME_TIER_WORD: &str = "extreme";
 /// R8354000: text that heals, one card of which a Reach health deal deals first.
 pub const PUZZLE_HEAL_WORD: &str = "heal";
 /// R8354000: text that wins on a Unit's death, the shape Win's deal knows.
@@ -567,6 +581,8 @@ pub const PUZZLE_LIBRARY_CARDS: usize = 3;
 pub const PUZZLE_BOX_PERCENT_MEDIUM: i32 = 10;
 /// R8363005, a strawman: how many of a hundred Hard deals do.
 pub const PUZZLE_BOX_PERCENT_HARD: i32 = 25;
+/// R8365000: the percent of Extreme deals with a Puzzle Box card.
+pub const PUZZLE_BOX_PERCENT_EXTREME: i32 = 60;
 
 /// R8445002: a tight deal's groups of hits, each one Unit's whole health or the enemy hero's.
 pub const PUZZLE_TIGHT_GROUPS: (usize, usize) = (3, 4);
@@ -597,8 +613,10 @@ pub const GENERATOR_MIN_ACCEPT_RATE: u32 = 20;
 pub const PUZZLE_BAND_EASY: (i32, i32) = (400, 1000);
 /// R8354002: Medium's rating band.
 pub const PUZZLE_BAND_MEDIUM: (i32, i32) = (1000, 1600);
-/// R8354002: Hard's rating band (the Hall of Fame's too).
+/// R8354002: Hard's rating band.
 pub const PUZZLE_BAND_HARD: (i32, i32) = (1600, 2200);
+/// R8365000: Extreme's rating band.
+pub const PUZZLE_BAND_EXTREME: (i32, i32) = (2200, 3000);
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_ACTION: i32 = 30;
 /// R8354002, a strawman.

@@ -9,8 +9,8 @@ import { AMBIENT_MAX, KEYWORD_VISUALS } from "../../../apps/web/src/cards/keywor
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { writeSettings, __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { keywordOf, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { SHOTS, evidenceShot } from "../../support/evidence.ts";
 
-const SHOTS = ["1", "true"].includes(String(Cypress.expose("shots") ?? ""));
 
 /** Unit boxes on the board (board.css `--card-h`, the zone's 5:7-ish shape). */
 const SIZES = [
@@ -302,7 +302,7 @@ describe("R438 keyword visuals on the board minion", () => {
         cy.viewport(800, 720);
         cy.mount(<Grid zoom={ZOOM} rows={rows} sizes={sizes} />);
         cy.get("[data-row] .cf").should("have.length", rows.length * sizes.length);
-        cy.screenshot(`keyword-visuals-3x-${String(start / CHUNK + 1)}`, { capture: "viewport" });
+        evidenceShot(`keyword-visuals-3x-${String(start / CHUNK + 1)}`, { capture: "viewport" });
       });
     }
   }

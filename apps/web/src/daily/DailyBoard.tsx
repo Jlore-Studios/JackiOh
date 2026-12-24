@@ -85,7 +85,7 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
         {t("vs {opponent}", { opponent: playerName(game.opponent.username) })} · {t("Turn {n}", { n: formatNumber(game.turn) })}
       </p>
       <p>{t("You {me} – {them} Opponent", { me: formatNumber(game.life.me), them: formatNumber(game.life.them) })}</p>
-      {game.endedAt === null ? null : <p>{t("Ended {when}", { when: formatDateTime(game.endedAt) })}</p>}
+      {game.endedAt === null ? null : <p>{t("Ended {when}", { when: formatDateTime(game.endedAt, { dateStyle: "medium", timeStyle: "short" }) })}</p>}
       <p className="notice" role="note">
         {t("This game's moves are no longer kept, so it can't be shown or replayed.")}
       </p>

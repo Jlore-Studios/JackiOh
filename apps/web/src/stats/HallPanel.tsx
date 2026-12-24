@@ -7,7 +7,7 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
 import { canWatchArt, whenNear } from "../cards/art/near.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatDay, formatNumber, t } from "../i18n/i18n.ts";
 import { changesWord } from "../game/countWords.ts";
 import type { PublicHallEntry, PublicHallOfFameResponse, PublicPlayVersion } from "../net/api.ts";
 import { RefsInteractive } from "../cards/refContext.tsx";
@@ -61,10 +61,10 @@ function SideFigures({
   );
 }
 
-/** R4681001: the versions and their dates, "v0.5.8 (2026-09-18) → v0.6.10 (2026-11-25)", one version alone where before equals after. */
+/** R4681001: the versions and their dates, "v0.5.8 (Sep 18, 2026) → v0.6.10 (Nov 25, 2026)", one version alone where before equals after. */
 function VersionsLine({ entry }: { entry: PublicHallEntry }): ReactElement {
   const dated = (version: PublicPlayVersion, date: string | null): string =>
-    date ? `${version.first} (${date})` : version.first;
+    date ? `${version.first} (${formatDay(date)})` : version.first;
   return (
     <span className="hall-versions">
       {entry.before.id === entry.after.id

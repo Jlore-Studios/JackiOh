@@ -1105,3 +1105,39 @@ async fn r8924000_a_qualifier_leaves_the_owners_board_and_saves_the_house_bots()
     assert_eq!(saved_board(&app, &o.account.id).await, Some(board(EARLIER_CARD)));
     assert_eq!(saved_board(&app, &bot).await, Some(board(ENDED_CARDS[bot_at])));
 }
+
+/// `who`'s all-time record and win rate, as the account screen reads them.
+async fn record_of(app: &Arc<App>, who: &Account) -> (Value, Value) {
+    let (status, _, body) = call(app, "GET", "/api/profile", Some(&who.token), Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    (body["record"].clone(), body["winRate"].clone())
+}
+
+#[tokio::test]
+async fn r8984000_an_arena_game_and_a_qualifier_leave_the_owners_record_alone() {
+    let (app, a, b) = waiting_rivals().await;
+    let house_bot = house(&app, 1, 0).await;
+    let c = owner(&app, account(&app, 3, "Third").await, 3).await;
+    let mut before = Vec::new();
+    for o in [&a, &b, &c] {
+        before.push(record_of(&app, &o.account).await);
+    }
+
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    let arena = report.started[0].clone();
+    finish(&app, &arena, &a.account.id).await;
+    let (status, body) = qualify(&app, &c).await;
+    assert_eq!(status, 200, "{body}");
+    let qualifier = match_id_of(&body);
+    finish(&app, &qualifier, &c.account.id).await;
+    let row = match_of(&app, &qualifier).await;
+    assert!([&row.players.0, &row.players.1].contains(&&house_bot));
+    for match_id in [&arena, &qualifier] {
+        assert!(q!(app, results_get_by_match(match_id)).is_some(), "the games ended");
+    }
+
+    for (o, earlier) in [&a, &b, &c].into_iter().zip(before) {
+        assert_eq!(record_of(&app, &o.account).await, earlier);
+        assert_eq!(earlier.1, Value::Null, "nobody played: no win rate");
+    }
+}
