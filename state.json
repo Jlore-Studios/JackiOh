@@ -65535,6 +65535,10 @@
       "9112": {
         "at": "2026-12-24T12:34:57Z",
         "why": "Confirmed: all six painter files are in main.tsx's static graph, about 65 KB of 488 KB gzipped source by my estimate, though the card pictures wait for scene data. Measure the build before and after, check the Starship, module and anomaly callers against the gate, and leave any tangled painter."
+      },
+      "9113": {
+        "at": "2026-12-24T12:35:00Z",
+        "why": "Confirmed: Hub.tsx:38 starts at useState(\"easy\") on every visit and InfiniteScreen's Leave returns there, so a Hard player is dealt a rated Easy puzzle. No ruling chose that default, and practice already keeps its own (PRACTICE_SETUP_KEY). Keep it to one device key, with ?tier= still winning."
       }
     },
     "auto_approved": [
