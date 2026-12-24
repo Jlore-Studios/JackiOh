@@ -494,8 +494,15 @@ async fn next_turn() {
     tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS + 1)).await;
 }
 
+/// The stored rows by day and tier: the walks race to insert, so the store's order is not the tiers'.
+async fn by_slot(app: &App) -> Vec<PuzzleRow> {
+    let mut rows = stored(app).await;
+    rows.sort_by_key(|row| (row.day.clone(), row.daily_tier.map(|tier| tier as u8)));
+    rows
+}
+
 async fn slots(app: &App) -> Vec<(Option<String>, Option<Tier>, String, String)> {
-    stored(app).await.into_iter().map(|row| (row.day, row.daily_tier, row.puzzle.id, row.seed)).collect()
+    by_slot(app).await.into_iter().map(|row| (row.day, row.daily_tier, row.puzzle.id, row.seed)).collect()
 }
 
 fn days_and_tiers(rows: &[PuzzleRow]) -> Vec<(PuzzleKind, Option<String>, Option<Tier>)> {
@@ -515,7 +522,7 @@ async fn r9092000_one_turn_stores_the_days_three_before_any_request() {
     let started = now_ms();
     let looping = looping(&app).await;
     assert!(now_ms() - started < PUZZLE_POOL_PASS_MS as i64, "more than one turn");
-    let rows = stored(&app).await;
+    let rows = by_slot(&app).await;
     assert_eq!(days_and_tiers(&rows), three_of(&day));
     assert_eq!(asked.lock().expect("asked").len(), 3);
     let body = served(&app, &who, None).await;
@@ -561,7 +568,7 @@ async fn r9092000_a_new_day_gets_its_three_and_no_later_day_any() {
     next_turn().await;
     let second = today();
     assert_ne!(second, first);
-    let rows = stored(&app).await;
+    let rows = by_slot(&app).await;
     assert_eq!(days_and_tiers(&rows), [three_of(&first), three_of(&second)].concat());
     assert_eq!(slots(&app).await[..3], before[..]);
     looping.abort();
@@ -600,7 +607,7 @@ async fn r9092000_a_request_during_the_loops_walk_joins_it() {
     let (status, body) = request.await.expect("the request");
     assert_eq!(status, 200, "{body}");
     assert!(ids(&body).iter().all(Option::is_some), "{body}");
-    assert_eq!(days_and_tiers(&stored(&app).await), three_of(&today()));
+    assert_eq!(days_and_tiers(&by_slot(&app).await), three_of(&today()));
     let tiers: Vec<Tier> = asked.lock().expect("asked").iter().map(|(_, tier, _)| *tier).collect();
     assert_eq!(tiers, [Tier::Easy, Tier::Medium, Tier::Hard]);
     looping.abort();
