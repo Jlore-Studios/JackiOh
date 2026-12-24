@@ -1550,12 +1550,20 @@ fn landing_share(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64
 /// An own hand card: a Temporary one (R637) at `temporary_discount` off, a Radiant one plus
 /// `radiant_in_hand`, a two-Unit-faced one plus `radiant_face_share` of `face_uplift`.
 pub(crate) fn hand_card_value(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64 {
-    doomed_hand_card_value(state, card, false, w)
+    doomed_hand_card_value(state, card, false, 0, w)
 }
 
 /// `hand_card_value`; while a delayed discard of the hand waits (`doomed`), the card keeps the smaller
 /// of Temporary's share and `doomed_hand_discount`'s. R5865502: a Cast on Discard card keeps its whole worth.
-fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, w: &EvalWeights) -> f64 {
+/// R9124000: each crystal `past_reach` takes one off the cost it counts, never below 0, and while any is owed
+/// a cheaper price earns nothing.
+fn doomed_hand_card_value(
+    state: &GameState,
+    card: &CardInstance,
+    doomed: bool,
+    past_reach: i32,
+    w: &EvalWeights,
+) -> f64 {
     let def = find_def(Some(state), &card.def_id);
     let trace = def.and_then(|def| held_trace_cost(state, card, def, w));
     let cost = match def {
@@ -1579,6 +1587,8 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
         (Some(_), Some(price)) => w.hand_cost_delta * trace_price_shift(card, price, w.hand_cost_cap),
         (Some(_), None) => w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap),
     };
+    let counted = (cost.min(w.hand_cost_cap) - f64::from(past_reach)).max(0.0);
+    let shift = if past_reach > 0 { shift.max(0.0) } else { shift };
     // No reading at a zero share.
     let uplift = match def {
         Some(def) if w.radiant_face_share != 0.0 => w.radiant_face_share * face_uplift(state, card, def, w),
@@ -1605,7 +1615,7 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
     } else {
         0.0
     };
-    (w.hand_card + w.hand_per_cost * cost.min(w.hand_cost_cap) + radiant + uplift + turn - shift)
+    (w.hand_card + w.hand_per_cost * counted + radiant + uplift + turn - shift)
         * brittle_share(card, w)
         * kept
 }
@@ -1639,7 +1649,45 @@ pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> b
         && is_tradable(state, card)
 }
 
-/// An own hand card in `material`: `doomed_hand_card_value`, a dead Tradable card at `dead_tradable_discount`
+/// R9124000: the most crystals `side` can count on, from public counts, never the handicap (R180): this turn's
+/// maximum, the cap its count grows to (`MAX_MANA` plus its raise, `mana.perm_mod` and the crystals stolen past
+/// it) or its next refresh's (`next_turn_crystals`, which a rider may lift past both), whichever is most.
+fn crystal_reach(side: &PlayerState) -> i32 {
+    let cap =
+        MAX_MANA + side.mana_cap_bonus.unwrap_or(0) + side.mana.perm_mod + stolen_mana_crystals_of(side);
+    side.mana.max.max(cap).max(next_turn_crystals(side))
+}
+
+/// R9124000: the crystals `card` in `seat`'s hand costs past `crystal_reach`, by its price now or its printed
+/// one, the lower, since `price_shift` charges a hike. 0 for a card whose own cost is within reach, and for one
+/// priced another way: an X cost, a "Float reduces cost" card (`float_credit`, R3695000), a Cast on Discard
+/// card (R5865502) and a dead Tradable one (R4154400).
+fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w: &EvalWeights) -> i32 {
+    if !w.hand_cost_reach || find_def(Some(state), &card.def_id).is_none() {
+        return 0;
+    }
+    let reach = crystal_reach(&state.players[seat]);
+    if own_cost(state, card).is_none_or(|own| own <= reach) {
+        return 0;
+    }
+    let past = effective_cost(state, card, CostOptions::default()).min(printed_cost(state, card)) - reach;
+    let priced_another_way = || {
+        casts_on_discard(state, card)
+            || dead_in_hand(state, seat, card)
+            || script_of(state, card)
+                .hand_triggers
+                .iter()
+                .any(|trigger| trigger.lowers_cost_on_float)
+    };
+    if past <= 0 || priced_another_way() {
+        0
+    } else {
+        past
+    }
+}
+
+/// An own hand card in `material`: `doomed_hand_card_value` less what it costs past the seat's reach
+/// (`crystals_past_reach`), a dead Tradable card at `dead_tradable_discount`
 /// off (R4154400). R4410001: Stinkyscape #89 Spice's Credits count once its play or discard gains them;
 /// R4440002: at `credits_card_discount` off, as any card paying Credits as a Resource does. No reading at a
 /// zero share.
@@ -1650,7 +1698,8 @@ fn own_hand_card_value(
     doomed: bool,
     w: &EvalWeights,
 ) -> f64 {
-    let value = doomed_hand_card_value(state, card, doomed, w);
+    let past_reach = crystals_past_reach(state, seat, card, w);
+    let value = doomed_hand_card_value(state, card, doomed, past_reach, w);
     let value = if w.dead_tradable_discount != 0.0 && dead_in_hand(state, seat, card) {
         value * (1.0 - w.dead_tradable_discount)
     } else {
@@ -2625,7 +2674,7 @@ fn material(
                 hidden += 1;
                 continue;
             }
-            seen_value += doomed_hand_card_value(state, card, doomed, w);
+            seen_value += doomed_hand_card_value(state, card, doomed, 0, w);
             // Its face already prices a dearer crystal (`hand_cost_delta`), so that Nerf counts once.
             if w.enemy_hand_nerf != 0.0 {
                 nerfs -= cost_shift(state, card).max(0);

@@ -2,7 +2,7 @@
 //! Time). Hero's Journey's ban was a panic in `redact`, not its own fault (R7996000): the opponent's VG #103
 //! Crystal Hoarder summed Spell Damage over a face-down backrow card `redact` had made a placeholder, which
 //! R7985001's guard now skips. Frozen Through Time needs no list of its own (R7996001): the search plays it,
-//! and its Winters, by their text.
+//! and its Winters, by their text, and holds The First Winter over a hand it would ruin (R9124000).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -26,6 +26,9 @@ const FILLER: &str = "core-005";
 const VANILLA: &str = "core-008";
 /// Core #25 4-mana 7/7, a live Unit the AI cannot yet afford with two mana.
 const SEVEN_SEVEN: &str = "core-025";
+/// A strong (2) Unit, worth more this turn than either (3) one.
+const TWO_DROP: &str = "stand-in (2) 6/6";
+const THREE_DROP: &str = "stand-in (3) 2/2";
 
 fn decided(state: &GameState, seed: &str) -> Decision {
     decide(state, AI, &mut ai_options(seed, AI_BUDGET)).expect("a decision")
@@ -128,12 +131,11 @@ fn r7996001_the_ai_casts_frozen_through_time() {
     assert_eq!(played(&state, &decision).as_deref(), Some(FROZEN_THROUGH_TIME));
 }
 
-/// R7996001: with Frozen Through Time's quest on the field and two mana, The First Winter is the only card
-/// the AI can play, and it casts it: the quest's first step, though it turns three live 4-mana 7/7s into
-/// Permafrost. The search prices a hand card by its cost up to `hand_cost_cap`, so it sees no loss in the
-/// transform; the sweep cleared the card all the same, so this pins the choice rather than holding it.
+/// R7996001, R9124000: with Frozen Through Time's quest on the field and two mana, The First Winter is the only
+/// card the AI can play, and it holds it: the cast would turn three live 4-mana 7/7s (2.2 each) into Permafrost
+/// it cannot afford ((9) by its turn's end, 1.3 each), and nothing in the evaluation prices the quest's step.
 #[test]
-fn r7996001_the_ai_casts_the_first_winter_when_it_is_its_only_play() {
+fn r7996001_r9124000_the_ai_holds_the_first_winter_when_it_is_its_only_play() {
     register_cards();
     let state = scenario(json!({
         "seed": "ai-vg-quests-first-winter",
@@ -160,10 +162,45 @@ fn r7996001_the_ai_casts_the_first_winter_when_it_is_its_only_play() {
         "The First Winter is the only play: {plays:?}"
     );
     let decision = decided(&state, "ai-vg-quests-first-winter");
-    assert_eq!(
-        played(&state, &decision).as_deref(),
-        Some(FIRST_WINTER),
-        "decided {:?}",
-        decision.action
-    );
+    assert_eq!(played(&state, &decision), None, "decided {:?}", decision.action);
+}
+
+/// R9124000: with a (2) Unit to play and two (3) cards to keep, the AI plays the Unit and leaves its last two
+/// mana unspent rather than cast The First Winter.
+#[test]
+fn r9124000_the_ai_casts_its_unit_and_not_the_first_winter() {
+    register_cards();
+    let state = scenario(json!({
+        "seed": "ai-vg-quests-unit-first",
+        "active": "p1",
+        "turn": 9,
+        "p1": {
+            "hand": [FIRST_WINTER, TWO_DROP, THREE_DROP, THREE_DROP],
+            "mana": 4,
+            "library": [FILLER, FILLER, FILLER, FILLER],
+        },
+        "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },
+    }))
+    .state()
+    .clone();
+    for seed in [
+        "ai-vg-quests-unit-1",
+        "ai-vg-quests-unit-2",
+        "ai-vg-quests-unit-3",
+    ] {
+        let turn = play_ai_turn(&state, AI, &mut ai_options(seed, AI_BUDGET));
+        let plays: Vec<String> = turn
+            .decisions
+            .iter()
+            .filter_map(|decision| match &decision.action {
+                ActionBody::Play { instance_id, .. } => state.players[AI]
+                    .hand
+                    .iter()
+                    .find(|card| card.id == *instance_id)
+                    .map(|card| card.def_id.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(plays, [TWO_DROP], "{seed}");
+    }
 }

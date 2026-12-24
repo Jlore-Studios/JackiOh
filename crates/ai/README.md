@@ -448,6 +448,13 @@ hand earns nothing; outside a decision the term reads the state it scores. `GREE
 An own hand card under a `costOverride` (R65) reads `hand_cost_delta` a crystal its own price (`own_cost`) stands
 from its printed one, each within `hand_cost_cap` (`price_shift`, R7320001), as a `costMod` does; with none, the
 `costMod` alone (`cost_shift`).
+An own hand card in `material` counts one crystal of its cost less, never below 0, for each its price now (or its
+printed one, if lower) stands past the most crystals the seat can count on (`crystals_past_reach`, R9124000): the
+largest of this turn's `mana.max`, its cap (`MAX_MANA` with its raise, `perm_mod` and the crystals stolen past it) and
+`next_turn_crystals`, never the handicap. While any is owed a discount on the card earns nothing. A "Float reduces
+cost" card (`float_credit`), a Cast on Discard card, an X cost and a dead Tradable card keep their price, and no
+other reader of `hand_card_value` (the mulligan, a library mark, a seen enemy card) reads the reach. The switch is
+`hand_cost_reach`; `GREEDY_EVAL` keeps it off.
 A Radiant mark, a `costMod` or a `costOverride` a line writes on a card of the seat's own library (core #42
 Selective Breeding's rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount, FvH #3 KY's Pocket Galaxy's
 "now costs (2)", R7320001) counts for it in `material` (`library_marks_worth`, R5455000): each library card that

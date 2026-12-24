@@ -172,28 +172,29 @@ fn every_cursor(uses: usize) -> String {
     vec![format!("P{uses}"); CURSORS as usize].join(" ")
 }
 
-/// The numbers the record's scene table cites.
+/// The numbers the record's scene table cites, each less 0.3 for every (5) Mr. Small held a crystal past the
+/// AI's reach (R9124000).
 #[test]
 fn strip_miner_mk5_scores_hold_and_play_as_traced() {
     let lone = scene(STRIP, false, &[], SMALL, EASY_FILLER);
     let play = played(lone.state(), STRIP);
-    near(score(lone.state()), -34.8);
-    near(score(&play), -33.2);
-    near(score(&mined(&play, STRIP)), -27.2);
+    near(score(lone.state()), -35.4);
+    near(score(&play), -33.8);
+    near(score(&mined(&play, STRIP)), -27.8);
 
     let full = scene(STRIP, false, &[], SMALL, FULL_FILLER - 1);
     let play = played(full.state(), STRIP);
-    near(score(full.state()), -19.8);
-    near(score(&play), -18.2);
-    near(score(&mined(&play, STRIP)), -16.2);
+    near(score(full.state()), -22.2);
+    near(score(&play), -20.6);
+    near(score(&mined(&play, STRIP)), -18.6);
     assert_eq!(mined(&play, STRIP).players[AI].hand.len(), HAND_CAP as usize);
 
     let rival = scene(STRIP, false, &[SEVEN], SMALL, EASY_FILLER);
     let play = played(rival.state(), STRIP);
-    near(score(rival.state()), -32.6);
-    near(score(&play), -31.0);
-    near(score(&mined(&play, STRIP)), -25.0);
-    near(score(&played(rival.state(), SEVEN)), -10.3);
+    near(score(rival.state()), -33.2);
+    near(score(&play), -31.6);
+    near(score(&mined(&play, STRIP)), -25.6);
+    near(score(&played(rival.state(), SEVEN)), -10.9);
 }
 
 #[test]

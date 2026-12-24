@@ -1546,6 +1546,9 @@ pub struct EvalWeights {
     pub hand_card: f64,
     pub hand_per_cost: f64,
     pub hand_cost_cap: f64,
+    /// R9124000: whether an own hand card counts one crystal less for each its cost stands past the most the
+    /// seat can have (`evaluate::crystals_past_reach`), and no discount until it is within them.
+    pub hand_cost_reach: bool,
     /// Added per own Radiant hand card.
     pub radiant_in_hand: f64,
     /// R423: per effect a Radiant Call to Chaos rolls past its base face's one, the share of the card's
@@ -1942,6 +1945,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     hand_card: 1.0,
     hand_per_cost: AI_HAND_PER_COST,
     hand_cost_cap: 6.0,
+    // R9124000 (issue #9124): deal screen on improve-dev, stopped by the clock at 164 of 400 games, 82-82, edge
+    // 0.000 (-0.034 to +0.034), 2 decided (1–1), 2 diverged vs control 44063c72e: inconclusive (R4319000), so its
+    // scenes settle it.
+    hand_cost_reach: true,
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 1.0,
     // #1143: an untuned start, as `animated_share` and `marked_share` are.
@@ -2972,6 +2979,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     hand_card: 1.0,
     hand_per_cost: 0.3,
     hand_cost_cap: 6.0,
+    hand_cost_reach: false,
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 0.0,
     radiant_face_share: 0.0,
@@ -3659,6 +3667,7 @@ mod tests {
             hand_card,
             hand_per_cost,
             hand_cost_cap,
+            hand_cost_reach,
             radiant_in_hand,
             radiant_chaos_effect,
             radiant_face_share,
@@ -3771,6 +3780,7 @@ mod tests {
         assert_eq!(hand_card, 1.0, "hand_card");
         assert_eq!(hand_per_cost, 0.3, "hand_per_cost");
         assert_eq!(hand_cost_cap, 6.0, "hand_cost_cap");
+        assert!(!hand_cost_reach, "hand_cost_reach");
         assert_eq!(radiant_in_hand, 0.5, "radiant_in_hand");
         assert_eq!(radiant_chaos_effect, 0.0, "radiant_chaos_effect");
         assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
