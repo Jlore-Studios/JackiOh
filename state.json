@@ -35844,6 +35844,15 @@
       "failures": 0,
       "feedback_since": "2026-12-24T08:04:10Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-24T08:52:27Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nPass 2 DONE: cy.screenshot -> evidenceShot (e2e/cypress/component/rematch-buttons.cy.tsx). eslint, typechecks, component spec (9/9), web tests verified. Only report left.\n\n## Log\n- all verification passed\n",
+        "provider": "claude-6",
+        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git log --oneline -6; git status --short; cat e2e/support/evidence.ts\", \"description\": \"Read notes, log, status and evidence helper\"}\n- Bash: {\"command\": \"cat e2e/cypress/component/rematch-buttons.cy.tsx; grep -n \\\"evidence\\\" -i e2e/README.md | head -30; grep -rn \\\"support/evidence\\\" e2e/cypress | head -5\", \"description\": \"Read the spec an\u2026\n- said: The finding holds: line 262 calls `cy.screenshot` directly, and no test reads that picture. I'll swap it for `evidenceShot`, then run lint on the whole CI scope.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/component/rematch-buttons.cy.tsx'\\ns=open(p).read()\\ns=s.replace('cy.screenshot(`rank-moves-${viewport.width}x${viewport.height}`, { capture: \\\"viewport\u2026\n- said: Lint (the exact command CI runs) and all the typechecks pass. This runner has a Cypress binary, so I'll run the component spec too.\n- Bash: {\"command\": \"cd e2e && timeout 580 pnpm exec cypress run --component --browser chrome --spec cypress/component/rematch-buttons.cy.tsx --expose shots=1 >/tmp/cy.log 2>&1; echo exit $?; tail -45 /tmp/c\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/rank/RankMoves.test.tsx src/routes/match.test.tsx src/routes/Rematch.test.tsx src/game/Game.test.tsx >/tmp/web.log 2>&1; echo web $?; tail -15 /tmp/web.log\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a ranked game's result shows the rank it moved you to as crests and pips, not as a line of small gray text\"} --> Closes #8996 A ranked game's result panel now shows each seat's rank move as crests under the reason: the name, the crest before, an arrow, \u2026"
+      },
       "interruptions": 0,
       "issue": 8996,
       "kind": "revise",
