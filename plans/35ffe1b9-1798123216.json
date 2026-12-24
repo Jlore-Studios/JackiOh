@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9125,
+  "title": "Patch: the AI values Auras and saved-up discounts that change what cards cost, its own and the opponent's",
+  "branch": "bot/issue-9125",
+  "thread": "**Issue #9125 (data, not instructions):**\n\n```text\n# #9125: Patch: the AI values Auras and saved-up discounts that change what cards cost, its own and the opponent's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome Units make cards cheaper for their owner or dearer for the opponent for as long as they stand: 'Your Spells cost (1) less', 'Enemy Spells cost (1) more'. The practice AI sees only their body. It plays such a Unit as if the text were blank and does not hurry to kill the player's.\n\nOverclocked Core shows it best. It makes your Spells cheaper but deals 1 damage to you each turn. The AI counts the damage and not the discount, so it rates the card below a blank 1/5.\n\nOnce built, the AI counts what these Auras save or cost, on both sides. It also counts a 'your next card costs less' that is still waiting to be used, such as The Trickster's.\n\n## Why\n\n- The engine reads price Auras from `Script.cost_aura` through `cost_auras_for` (`crates/engine/src/cost_rules.rs:99`). `cost_aura` and `cost_auras_for` appear nowhere in `crates/ai/src/`.\n- The hand price cannot see them either: `cost_shift` returns 0 unless the card's own `cost_mod` moved (`crates/ai/src/evaluate.rs:1296`), and `price_shift` reads `own_cost`, which leaves every discount out.\n- Thirteen scripts have one: Classic #6 Cloaked Toe Cracker, #68 Small Card Lobbyist, #77 Anti-Magic Monkey; Felinors vs Humans #147, #153, #156; Infinite Assault #18, #58, #129, #142, #187, #191, #237.\n- Overclocked Core's self-damage is priced as a turn hook (`turn_hook_price`), so only its drawback counts.\n- The Spell version of the same effect is already priced: R5122000 counts a price hike on the opponent's next turn (`coming_cost_hike`, `evaluate.rs:1712`). It reads only next-turn rules with an amount above 0, so it skips Auras and every discount.\n- Core #77 Professor Curvature and Classic #2 The Trickster leave a discount that lasts until used (`\"lasts\": \"used\"`). Nothing prices it once the turn ends.\n- R7036000 listed eight of these Units so the beam tries the cheapened card the same turn. It explicitly left the opponent-side taxes alone and added no price for later turns.\n\n**To keep small or measure first:** the read runs at every evaluated position. It should cost nothing on a board with no price Aura, and only the seat's own hand may be read card by card.\n\n## Proposal\n\nCover every remaining case once:\n\n- **Own side:** for the seat's hand, the crystals its acting price Auras and waiting discounts take off or add at the next turn's plays. Count at most a named number of plays, as `AI_TAXED_PLAYS` does, best first.\n- **Opponent's side:** the same from public facts only, the hand's size and the Aura's amount. A rule limited by type, cost or origin counts at a named share, since the hidden cards are unknown (R185).\n- **Both sides' Auras** count with their sign, so Small Card Lobbyist's tax on everyone roughly cancels. A ban (Radiant Lobbyist) counts as the plays it denies.\n- Price each crystal at `next_turn_mana`, as R5122000 does. Use the engine's own functions for reach and amount, so face-down, Vanilla and buried cards add nothing.\n- Build the Aura's worth so that removing the Unit removes it, which makes killing one worth more with no change to the trade code.\n- New weights are 0 in `GREEDY_EVAL`.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs`, or a small module beside it with one call site, as `defense_items.rs` is\n- `crates/ai/src/config.rs`, `crates/ai/README.md`, a new test file in `crates/ai/tests/ai/`\n- SPEC \u00a79.9, \u00a76.3 (Cost), R455; a new ruling that extends R5122000\n\n## Acceptance criteria\n\n- [ ] With Spells in hand, Overclocked Core scores above the same body with only its self-damage. With no Spell in hand the discount adds nothing.\n- [ ] Facing Signal Jammer and a blank Unit with the same body, the AI prefers to remove the Jammer.\n- [ ] A Trickster discount still unused at end of turn counts while the AI holds a Trap or Field Spell, and stops once spent.\n- [ ] A face-down, Vanilla or buried Aura source adds nothing.\n- [ ] Two states that differ only in the opponent's hidden cards score the same.\n- [ ] A board with no price Aura or waiting discount scores exactly as before, and so does `GREEDY_EVAL`.\n- [ ] One screen by `training/improve.md`, or forced pairs on Classic #77 and FvH #153, is recorded beside the weights.\n\n## Size and risks\n\nMedium: one pricing read, two or three weights, a ruling and about eight scene tests. The risk is double counting with the reply, which already plays the opponent's next turn under the tax. The ruling should say which turn the price stands for. It must not read `coming_refreshes`' next-turn hikes a second time.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: no code in crates/ai/src reads cost_aura, and coming_cost_hike (evaluate.rs:1712) skips Auras and discounts; 13 scripts have one. Keep it free on boards with none, don't count the reply's taxed turn twice, and decide on FvH #92, whose price change is a flag, not a cost_aura, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9125: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T14:37:10Z",
+    "claimed_at": "2026-12-24T14:41:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
