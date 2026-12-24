@@ -41020,16 +41020,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/09-architecture/9.9-practice-ai.md"
+          ],
+          "from": "e6d6ff40320f21405bc713b4da51c1a674730879",
+          "main": "fd316c785aa66743b4980c7a60ae15cd64892080"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "51657077749",
+            "run": "51672449220",
             "tier": "strong"
           }
         ],
-        "sha": "e6d6ff40320f21405bc713b4da51c1a674730879",
+        "sha": "9ca3d8c3c5b5d01fc44cfe0d9db1bcd8ea2fc169",
         "tiers": {
           "claude": "strong"
         }
