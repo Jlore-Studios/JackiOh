@@ -750,7 +750,9 @@ for work on what a player sees, and nothing else.
 Replays (SPEC §9.3, §9.9, R768, R768000) open from three places: `/replays` (`routes/replays.tsx`) lists
 the practice games kept on the device and, signed in, the account's online games a page at a time, a tavern menu like the others with Open replay JSON a button in its page header and each game a card whose answers wrap under its words (R7362001; an account
 that owes the age check or the terms meets the consent screen there first, R970000; closing a replay returns
-to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000); the
+to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000;
+`?match=<id>`, which the account's Watch replay leads to, opens that online game once the list holds it,
+and closing it leaves plain `/replays`, R9056000); the
 practice result dialog and an online match's result panel offer "Watch the replay" (step 0) and "Share the
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
@@ -941,7 +943,8 @@ routes/account.tsx      /account (#3733, R3733000): a profile header (the last g
                         sections by `?section=` (routes/accountSections.ts: Overview, Match history, Sign-in &
                         security, Notifications, Privacy & data, Delete account; only the open one mounts); the
                         list beside the section over 600 px, the list and then one section on a phone; the history
-                        is GET /api/replays worded by routes/replayWords.ts, shared with /replays
+                        is GET /api/replays worded by routes/replayWords.ts, shared with /replays, each row's
+                        Watch replay opening that game there (R9056000)
 routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): four tabs over the whole window,
                         Cards, Decks, Cosmetics and Progress, by `?section=` (net/navigate.ts `useSearch`; Cards
                         when it names none), the route holding the Cards and Cosmetics tabs' search and filters so
