@@ -37803,6 +37803,13 @@
     "9089": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T14:06:24Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Rule line 2, the AI: the change rewrites crates/ai/src/shadow_ban.rs, the table that decides which cards the AI deals itself, from a new sweep of record; torn cases go to hard"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
