@@ -1170,7 +1170,8 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
   /puzzles/hall-of-fame
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
-                         DailyScreen.tsx. PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
+                         DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
+                         device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and

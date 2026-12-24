@@ -13,7 +13,7 @@ import { settle } from "../test/settle.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
-import { PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS } from "./config.ts";
+import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, PUZZLE_TIER_KEY, type PickedTier } from "./config.ts";
 import { daysBefore } from "./DailyScreen.tsx";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
@@ -101,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   at("/");
@@ -119,6 +120,81 @@ describe("the hub", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+});
+
+describe("the difficulty the hub opens on", () => {
+  const shown = (): PickedTier[] => PICKED_TIERS.filter((tier) => screen.getByTestId(puzzlesTestid.tier(tier)).getAttribute("aria-pressed") === "true");
+  const asked = (server: StubServer): (string | null | undefined)[] => server.to("GET", "/api/puzzles/next").map((call) => call.query.get("tier"));
+
+  it("R9113000 the hub opens on the difficulty last picked there", async () => {
+    const server = serve();
+    open("/puzzles");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.tier("hard")));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    await screen.findByTestId(puzzlesTestid.board);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["hard"]);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    await waitFor(() => {
+      expect(asked(server)).toEqual(["hard", "hard"]);
+    });
+  });
+
+  it("R9113000 a difficulty picked on Infinite's own switch is the one the hub shows", async () => {
+    const server = serve({ "GET /api/puzzles/next": () => refusal(503, "unavailable", "none") });
+    open("/puzzles");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.infinite));
+    await screen.findByTestId(puzzlesTestid.noPuzzle);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("medium")));
+    await waitFor(() => {
+      expect(asked(server)).toEqual(["easy", "medium"]);
+    });
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.hub)).toBeInTheDocument();
+    expect(shown()).toEqual(["medium"]);
+  });
+
+  it("R9113000 a first visit, a blocked storage and an unknown stored value each show Easy", async () => {
+    serve();
+    const opensOnEasy = async (): Promise<void> => {
+      open("/puzzles");
+      await screen.findByTestId(puzzlesTestid.hub);
+      expect(shown()).toEqual(["easy"]);
+      cleanup();
+    };
+    await opensOnEasy();
+    for (const stored of ["{not json", '{"tier":"mixed"}', '{"tier":"hallOfFame"}', '"hard"', "{}"]) {
+      window.localStorage.setItem(PUZZLE_TIER_KEY, stored);
+      await opensOnEasy();
+    }
+    window.localStorage.setItem(PUZZLE_TIER_KEY, JSON.stringify({ tier: "hard" }));
+    for (const method of ["getItem", "setItem"] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    }
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["easy"]);
+    // A refused write leaves the switch working for as long as the page is open.
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
+    expect(shown()).toEqual(["hard"]);
+  });
+
+  it("R9113000 an address's difficulty wins over the stored one, and is not kept", async () => {
+    window.localStorage.setItem(PUZZLE_TIER_KEY, JSON.stringify({ tier: "hard" }));
+    const server = serve();
+    for (const path of ["/puzzles/infinite?tier=medium", "/puzzles/infinite"]) {
+      open(path);
+      await screen.findByTestId(puzzlesTestid.board);
+      cleanup();
+    }
+    expect(asked(server)).toEqual(["medium", "easy"]);
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["hard"]);
   });
 });
 

@@ -268,7 +268,7 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 
 `/puzzles` is the hub, and `/puzzles/infinite`, `/puzzles/daily`, `/puzzles/rush` and `/puzzles/battle` its modes, with the leaderboards ([[§17.13]]) at `/puzzles/leaderboards` and the Hall of Fame ([[§17.15]]) at `/puzzles/hall-of-fame`. They are served while the client's `PUZZLES_OPEN` is on (part 16 of #8351 turns it on), and always in dev and e2e builds.
 
-- **The hub** has a card for each mode, a tier picker for Infinite, the player's puzzle rating as a number ([[R8356002]]), today's Daily marks and the streak ([[R8360000]]).
+- **The hub** has a card for each mode, a tier picker for Infinite, which opens on the difficulty last picked on the device and on Easy before any pick ([[R9113000]]), the player's puzzle rating as a number ([[R8356002]]), today's Daily marks and the streak ([[R8360000]]).
 - **The puzzle screen** ([[R8360001]]) is the normal board with the goal in words above it, Survive's enemy turn ([[§17.3]]) included, End turn reading Submit, and Undo, Reset and Leave beside it. A finished try is sent to the server with its log; the result shows the verdict, the rating's move, and the way to the next puzzle, another try or the solution. A guest plays without an account and keeps no rating.
 - **The solution** ([[R8360003]]) is played on the board a move at a time, from the opening.
 - **The Daily puzzle's screen** ([[R8360002]]) has the day's three with their marks, the streak, and the days before it, read again once a try is answered ([[R9032000]]).
