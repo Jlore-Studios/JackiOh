@@ -41340,6 +41340,13 @@
     "9177": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T22:26:30Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "No line of the rule holds: web-only layout markup and CSS on about 28 files (13 screens, their sheets, tests, one e2e spec, two ruling notes), with no engine, AI, cross-crate design or migration, and under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
