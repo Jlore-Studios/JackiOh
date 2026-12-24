@@ -42114,7 +42114,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T21:12:36Z",
       "issue": 9179,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e05e7ab1f64b859201165714c980d64ad971b18f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
