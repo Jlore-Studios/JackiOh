@@ -358,7 +358,7 @@ export const OFFLINE_UNKEPT_MESSAGE = "Offline. This device couldn't keep your c
  * that every card will land, since a patch may have removed one.
  */
 export const STALE_CATALOG_MESSAGE = "Decks changed in a new patch. Reload to keep editing.";
-export const STALE_CATALOG_KEPT_MESSAGE = "Your edits are kept on this device and will re-validate after reload.";
+export const STALE_CATALOG_KEPT_MESSAGE = "Your edits are kept on this device, and we check them again after you reload.";
 
 export const IMPORT_OFFLINE_MESSAGE = "You're offline, so nothing was imported. Try again once you're back online.";
 /** R341: why an import made nothing, when earlier edits (a deletion made to make room) have not landed. */

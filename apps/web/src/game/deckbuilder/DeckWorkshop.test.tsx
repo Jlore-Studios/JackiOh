@@ -1373,7 +1373,7 @@ describe("R7340000 a stale catalog (#7340)", () => {
     expect(server.calls).toHaveLength(0);
     const banner = screen.getByTestId(STALE_CATALOG_BANNER);
     expect(banner).toHaveTextContent("Decks changed in a new patch. Reload to keep editing.");
-    expect(banner).toHaveTextContent("Your edits are kept on this device and will re-validate after reload.");
+    expect(banner).toHaveTextContent("Your edits are kept on this device, and we check them again after you reload.");
     expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "stale", message: STALE_CATALOG_MESSAGE }));
     expect(screen.queryByTestId(DECK_SAVE_ERROR)).toBeNull();
     fireEvent.click(screen.getByTestId(STALE_CATALOG_RELOAD));
