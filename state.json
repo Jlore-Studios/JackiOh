@@ -64366,6 +64366,10 @@
       "9093": {
         "at": "2026-12-24T11:05:53Z",
         "why": "Confirmed: check_stored opens a transaction even when nothing changed (puzzles/mod.rs:574), and own_run and record send the session statement twice (rush.rs:425, 526). Pin today's count in round_trips.rs first; record the early pick only inside record, under its locks."
+      },
+      "9094": {
+        "at": "2026-12-24T11:05:56Z",
+        "why": "Confirmed: only tests read puzzle_attempts.log back (store.rs:162), and run_purge has no step for it, though match and co-op logs go after 90 days. Keep it small: one step that empties the log and keeps the row, one partial index, no new setting."
       }
     },
     "auto_approved": [
