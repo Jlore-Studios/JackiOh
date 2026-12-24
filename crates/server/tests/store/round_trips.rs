@@ -196,27 +196,12 @@ async fn active_user(admin: &PgPool, app: &jackioh_server::app::App) -> (String,
 }
 
 async fn get(app: &Arc<jackioh_server::app::App>, path: &str, token: &str) -> (u16, Value) {
-    send(app, "GET", path, token, Body::empty()).await
-}
-
-async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body: &Value) -> (u16, Value) {
-    send(app, "POST", path, token, Body::from(body.to_string())).await
-}
-
-async fn send(
-    app: &Arc<jackioh_server::app::App>,
-    method: &str,
-    path: &str,
-    token: &str,
-    body: Body,
-) -> (u16, Value) {
     let request = axum::http::Request::builder()
-        .method(method)
+        .method("GET")
         .uri(format!("https://server.test{path}"))
         .header("x-forwarded-for", "203.0.113.7")
         .header("authorization", format!("Bearer {token}"))
-        .header("content-type", "application/json")
-        .body(body)
+        .body(Body::empty())
         .expect("a test request");
     let response = jackioh_server::app::router(app.clone())
         .oneshot(request)
@@ -440,15 +425,15 @@ async fn pins_a_puzzle_rush_answer() {
         store_puzzle(&app, &PuzzleRow::generated(puzzle, "test-seed", 1)).await;
     }
 
-    let (status, run) = post(&app, "/api/puzzles/rush", &token, &serde_json::json!({ "rush": "easy" })).await;
+    let (status, run) = post(&app, "/api/puzzles/rush", &token, serde_json::json!({ "rush": "easy" })).await;
     assert_eq!(status, 200, "{run}");
     let path = format!("/api/puzzles/rush/{}/submit", run["id"].as_str().expect("a run id"));
     // Two strikes leave the run open; the first prepares the statements.
-    let (status, first) = post(&app, &path, &token, &serde_json::json!({ "k": 0, "log": [] })).await;
+    let (status, first) = post(&app, &path, &token, serde_json::json!({ "k": 0, "log": [] })).await;
     assert_eq!(status, 200, "{first}");
     settle(&pool).await;
     let ready = proxy.ready();
-    let (status, second) = post(&app, &path, &token, &serde_json::json!({ "k": 1, "log": [] })).await;
+    let (status, second) = post(&app, &path, &token, serde_json::json!({ "k": 1, "log": [] })).await;
     assert_eq!(status, 200, "{second}");
     settle(&pool).await;
     assert_eq!((second["strikes"].as_i64(), second["finishedAt"].clone()), (Some(2), Value::Null));
