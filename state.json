@@ -41335,6 +41335,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9176": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67808,13 +67811,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -69204,6 +69200,13 @@
         "at": "2026-12-24T20:55:01Z",
         "number": 9175,
         "title": "Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T20:55:09Z",
+        "number": 9176,
+        "title": "Patch: daily games and private 1v1 lobbies open on the deck you used last, not the first in your list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
