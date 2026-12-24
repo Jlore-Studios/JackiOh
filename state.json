@@ -35674,6 +35674,7 @@
       "review_notes": "",
       "run_id": "51519027819",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1475,
       "started_at": "2026-12-24T05:35:41Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62407,9 +62408,33 @@
         "title": "Patch: the rulings check reads each test file once, instead of once for every ruling it proves",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "e170bd804a18d980f3d055269f14ecab287ca995",
+        "issue": 9027,
+        "merged_at": "2026-12-24T06:07:03Z",
+        "n": 1475,
+        "pr": 9043,
+        "queued_at": "2026-12-24T06:07:03Z",
+        "sha": "1fe3fa2cdd152e5c2aec44c1d1fb6624f64bddaa",
+        "status": "queued",
+        "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
+        "tries": 0
       }
     ],
-    "count": 1474
+    "count": 1475
   },
   "statistics": {
     "at": "2026-12-24T05:56:50Z"
