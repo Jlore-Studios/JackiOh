@@ -65554,41 +65554,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-15T22:26:05Z",
-        "every": 5,
-        "findings": 0,
-        "head": "e8093540aefc065e4acf35cffc783f079156d583",
-        "issue": 7544,
-        "merged_at": "2026-12-15T22:20:36Z",
-        "n": 1015,
-        "pr": 7571,
-        "queued_at": "2026-12-15T22:20:36Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49662278186",
-        "sha": "b8806898377df71c7aba4ad7ada0727addc043c4",
-        "started_at": "2026-12-15T22:22:07Z",
-        "status": "done",
-        "title": "Patch: the seven seat parsers read through the shared is_player_id",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-2",
@@ -69071,7 +69036,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-24T23:29:13Z",
         "every": 5,
+        "findings": 0,
         "head": "39f86495fd814101d61cb930065405ec8662beba",
         "issue": 9110,
         "merged_at": "2026-12-24T23:17:42Z",
@@ -69084,12 +69051,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:49a36b72-1798154673",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51685985431",
         "sha": "c0f1a8481ef6fd67e82834e0f40ca70832e60004",
         "started_at": "2026-12-24T23:25:13Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1515
