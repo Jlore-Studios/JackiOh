@@ -202,12 +202,12 @@ fn run_engine_hook_unreported<T: OwedHook>(
     crate::prompts::run_resumable_list(&mut ctx, &plan, effects, paused)
 }
 
-/// R49: Deft gives an attack and a switch, read through §10.4's layers so a granted Deft counts.
+/// R49: Deft gives an attack and a switch, a granted one too (§10.4).
 fn has_two_exertions(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
     auras.unit_has(unit, KeywordKind::Deft)
 }
 
-/// R636: attacks a turn, two with Windfury, through the layers (§10.4) so a mid-turn grant counts at once.
+/// R636: attacks a turn, two with Windfury, a mid-turn grant included (§10.4).
 pub fn attacks_per_turn(state: &GameState, unit: &CardInstance) -> i32 {
     attacks_per_turn_in(&AuraTable::per_read(state), unit)
 }
@@ -428,7 +428,7 @@ pub fn switch_position(
     let from = unit.position.unwrap_or(Position::Atk);
     let to = options.to.unwrap_or_else(|| position_after_switch(&unit));
 
-    // R91: the position held does nothing, checked before the exertion as there is no switch to refuse.
+    // R91: the position held does nothing, checked before the exertion.
     if to == from {
         return Ok(());
     }
@@ -2821,7 +2821,7 @@ impl OwedHook for OwedAfterAttacked {
     const MARK: HookKind = HookKind::AfterAttacked;
 }
 
-/// Whether this card still stands on its stay since the check's mark, as `run_after_attack` judges.
+/// Whether this card still stands on its stay since the check's mark.
 fn fought_on(state: &GameState, since: u32, id: &str) -> bool {
     find_instance(state, id).is_some_and(|live| {
         is_active_on_field(state, live) && !crate::stays::left_field_after(state, since, &live.id)
@@ -2917,7 +2917,7 @@ pub fn ally_attacked_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAt
     })
 }
 
-/// What an owed `@allyAttacked` carries: the declaration and the holders still to answer in R68's order.
+/// An owed `@allyAttacked`'s declaration and the holders still to answer, in R68's order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAllyAttacked {
@@ -3136,7 +3136,7 @@ fn destroyed_an_enemy(sink: &EngineSink<'_>, attacker: &CardInstance, from: usiz
         })
 }
 
-/// What an owed `@allyAttack` carries: the facts and the holders still to answer in R68's order.
+/// An owed `@allyAttack`'s facts and the holders still to answer, in R68's order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAllyAttack {

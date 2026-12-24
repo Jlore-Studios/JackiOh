@@ -283,8 +283,8 @@ pub fn hero_damage_divisor(state: &GameState, player: PlayerId) -> i32 {
         })
 }
 
-/// §4.4 steps 2 and 3 on a hero: Armor (unless pierced, R346), E6's divisors rounded up once (R463), the cap.
-/// Every reader shares it (R44).
+/// §4.4 steps 2 and 3 on a hero: Armor (unless pierced, R346), E6's divisors rounded up once (R463), the cap
+/// (R44).
 pub fn hero_hit_amount(state: &GameState, player: PlayerId, amount: i32, pierce: bool) -> i32 {
     hero_hit_amount_worn(state, player, amount, pierce, 0)
 }
@@ -332,7 +332,6 @@ impl HeroHitSteps {
         } else {
             (amount - (self.armor - worn.clamp(0, self.own_armor.max(0)))).max(0)
         };
-        // Rounded up, on a non-negative amount and a divisor of at least 1.
         let divided = (after_armor + self.divisor - 1) / self.divisor;
         // R5865201: the percent cut, rounded down, then the caps.
         let divided = crate::items::cut_hero_hit(divided, self.cut);
@@ -390,9 +389,8 @@ pub fn spell_damage_of(state: &GameState, player: PlayerId) -> i32 {
 }
 
 /// R7773001 (VG #103): `spell_damage_of` with each Unit's keywords read before layer 5
-/// (`layers::keywords_before_auras`), for an aura that counts its controller's Spell Damage: reading the
-/// Units through every layer there would ask that aura again and recurse. An aura lending a Unit Spell Damage
-/// is the one source it leaves out.
+/// (`layers::keywords_before_auras`), for an aura that counts its controller's Spell Damage and would
+/// otherwise recurse. An aura lending a Unit Spell Damage is the one source it leaves out.
 pub fn spell_damage_before_auras(state: &GameState, player: PlayerId) -> i32 {
     spell_damage_reading(state, player, |unit| {
         crate::layers::keywords_before_auras(state, unit)
@@ -528,7 +526,7 @@ pub fn pierces(state: &GameState, source: Option<&CardInstance>, flags: Option<&
     source.is_some_and(|source| pierces_in(&crate::layers::unit_view(state, source).keywords))
 }
 
-/// `pierces` of a hit with no `ignore_armor`, over the source's layered keywords, already read.
+/// `pierces` with no `ignore_armor`, over the source's layered keywords.
 pub fn pierces_in(keywords: &[Keyword]) -> bool {
     has_keyword(keywords, KeywordKind::Pierce)
 }
@@ -566,7 +564,7 @@ fn land_hit(
     land(sink, args, amount_in, redirects, caught, false).dealt
 }
 
-/// What one instance dealt, and the Trample excess it held back (R1848001's neighbour hits).
+/// What one instance dealt, and the Trample excess held back (R1848001).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Landed {
     dealt: i32,
