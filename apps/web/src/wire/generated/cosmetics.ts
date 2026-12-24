@@ -232,6 +232,8 @@ export const COSMETICS = [
   {"id":"starship-piece-skin-chrome","kind":"starshipPieceSkin","name":"Chrome modules","rarity":"Mythic","default":false,"starter":false,"chase":false,"track":"fleet","trackLevel":28},
   {"id":"starship-livery-flagship","kind":"starshipLivery","name":"Flagship colors","rarity":"Mythic","default":false,"starter":false,"chase":false,"track":"fleet","trackLevel":29},
   {"id":"starship-hull-stinkyscape","kind":"starshipHull","name":"Stinkyscape","rarity":"Mythic","default":false,"starter":false,"chase":false,"track":"fleet","trackLevel":30},
+  {"id":"card-back-proof-by-construction","kind":"cardBack","name":"Proof by Construction","rarity":"Legendary","default":false,"starter":false,"chase":false,"track":"hallOfFame","trackLevel":10},
+  {"id":"card-back-qed","kind":"cardBack","name":"Q.E.D.","rarity":"Mythic","default":false,"starter":false,"chase":false,"track":"hallOfFame","trackLevel":20},
 ] as const;
 export const COSMETIC_LEVELS: Readonly<Record<string, { readonly variant: string; readonly rank: number; readonly adds: "art" | "fullArt" | "animated" | "signed"; readonly defaultOn?: readonly string[] }>> = {
   "version-full-art": {"variant":"full-art","rank":1,"adds":"fullArt","defaultOn":["Mythic"]},

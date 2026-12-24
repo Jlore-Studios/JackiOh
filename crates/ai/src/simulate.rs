@@ -1326,7 +1326,7 @@ fn unit_play_signature(auras: &AuraTable<'_>, unit: &CardInstance) -> String {
 }
 
 /// A side's non-default `search_signature` parts (mana, riders R844, locks, fatigue, graveyard; R1854003,
-/// R4331001, R1224, R8786000).
+/// R4331001, R1224, R8786000, R9019000).
 fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>) {
     let side = &state.players[player];
     let mana = &side.mana;
@@ -1347,6 +1347,10 @@ fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>)
     // R4331001: crystals a steal took past the cap.
     if let Some(crystals) = side.stolen_mana_crystals {
         parts.push(format!("S{player}{crystals}"));
+    }
+    // R9019000: a raised cap, which moves no maximum below the old one yet every later refresh past it.
+    if let Some(raised) = side.mana_cap_bonus {
+        parts.push(format!("cap{player}{raised}"));
     }
     if side
         .locks
@@ -1991,7 +1995,7 @@ mod tests {
             lost_refresh_through: Signed,
             mana_crystals: Signed,
             stolen_mana_crystals: Signed,
-            mana_cap_bonus: LeftOut(PROBED),
+            mana_cap_bonus: Signed,
             tripwires: Signed,
             lane_sigils: Signed,
             bulwarks: Signed,

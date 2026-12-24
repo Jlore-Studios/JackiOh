@@ -5,20 +5,22 @@ use std::collections::BTreeSet;
 
 use jackioh_engine::catalog::{catalog_version, find_def, with_shipped};
 use jackioh_engine::config::UNIT_ZONES;
-use jackioh_engine::layers::unit_view;
+use jackioh_engine::layers::{unit_has, unit_view};
 use jackioh_engine::position::GamePosition;
 use jackioh_engine::puzzle::{PuzzlePolicy, PuzzleStop, build_puzzle_game};
 use jackioh_engine::reduce::{legal_actions, legal_actions_truncated, reduce};
 use jackioh_engine::replay::{canonical, catalog_for};
 use jackioh_engine::rng::Rng;
-use jackioh_engine::state::{CardInstance, GameState};
+use jackioh_engine::state::{CardInstance, GameState, find_instance};
 use jackioh_engine::wire::{
-    Action, ActionBody, CardDef, PLAYER_IDS, PlayerId, PromptKind, Selection, Winner, Zone, opponent_of,
+    Action, ActionBody, CardDef, KeywordKind, PLAYER_IDS, PlayerId, PromptKind, Selection, Winner, Zone,
+    opponent_of,
 };
 use jackioh_engine::zones::active_units_of;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::bound::Bound;
 use super::judge::{is_solver_move, mirror_face, read_goal, unit_row};
 use super::{Goal, Puzzle, Tier};
 use crate::config::{
@@ -98,13 +100,27 @@ pub struct SolveReport {
     pub budget_spent: bool,
     pub truncated: bool,
     pub open_ended: bool,
+    /// R8445001: a bounded search found more solutions than its caller asked about, and stopped there.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub outnumbered: bool,
     pub budget: u64,
     pub nodes_used: u64,
+    /// R8445001: the states the bound ruled out, 0 where nothing was: `best` and `tree` then hold the rest.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ruled_out: u64,
     pub tree: TreeSize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub best: Option<FamilyValues>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub goal: Option<GoalReport>,
+}
+
+fn is_zero(count: &u64) -> bool {
+    *count == 0
+}
+
+fn is_false(flag: &bool) -> bool {
+    !*flag
 }
 
 /// §17.4: the node budget for a tier's puzzle.
@@ -138,13 +154,45 @@ pub fn solve(
     budget: u64,
 ) -> Result<SolveReport, String> {
     let stop = goal.map_or(PuzzleStop::AfterSubmit, |goal| goal.stop(policy));
+    walk(position, goal, stop, None, budget)
+}
+
+/// §17.4, R8445001: `solve` for `goal`, a plain position's states that can reach it by no line left unwalked, so
+/// its solutions are `solve`'s and its best values and tree are not. A position that is not plain is walked in
+/// full. The search stops, unfinished, at its first solution past `most`.
+pub fn solve_bounded(
+    position: &GamePosition,
+    goal: Goal,
+    policy: PuzzlePolicy,
+    most: usize,
+    budget: u64,
+) -> Result<SolveReport, String> {
+    walk(position, Some(goal), goal.stop(policy), Some(most), budget)
+}
+
+fn walk(
+    position: &GamePosition,
+    goal: Option<Goal>,
+    stop: PuzzleStop,
+    most: Option<usize>,
+    budget: u64,
+) -> Result<SolveReport, String> {
     let root = build_puzzle_game(position, stop)
         .map_err(|why| format!("the puzzle's position is refused: {why}"))?;
+    let bound = goal
+        .filter(|_| most.is_some())
+        .and_then(|goal| Bound::of(position, &root, goal));
     let mut walk = Walk::new(root, position.active, goal, stop, budget);
-    let root_key = transposition_key(&walk.root);
+    walk.bound = bound;
+    walk.most = most;
+    let root_key = walk.key(&walk.root);
     walk.visited.insert(root_key);
     let start = walk.root.clone();
-    walk.expand(&start);
+    if walk.bound.is_some() {
+        walk.expand_bounded(start);
+    } else {
+        walk.expand(&start);
+    }
     Ok(walk.report(&position.seed))
 }
 
@@ -153,6 +201,14 @@ struct Frame {
     state: GameState,
     moves: Vec<ActionBody>,
     next: usize,
+}
+
+/// R8445001: a plain position's state with its moves tried: those that may still reach the goal, and those that
+/// cannot.
+struct Tried {
+    ready: std::vec::IntoIter<(ActionBody, GameState)>,
+    dead: Vec<ActionBody>,
+    state: GameState,
 }
 
 struct Walk {
@@ -175,6 +231,9 @@ struct Walk {
     more: bool,
     drew_rng: bool,
     line: Option<Vec<Action>>,
+    bound: Option<Bound>,
+    ruled_out: u64,
+    most: Option<usize>,
 }
 
 impl Walk {
@@ -199,6 +258,19 @@ impl Walk {
             more: false,
             drew_rng: false,
             line: None,
+            bound: None,
+            ruled_out: 0,
+            most: None,
+        }
+    }
+
+    /// R8353000: the key a state is walked once under; R8445001: a plain position's reads no order of play, since
+    /// none of its cards do.
+    fn key(&self, state: &GameState) -> u128 {
+        if self.bound.is_some() {
+            order_free_key(state)
+        } else {
+            transposition_key(state)
         }
     }
 
@@ -228,21 +300,110 @@ impl Walk {
             }
             self.path.push(action);
             self.max_depth = self.max_depth.max(self.path.len() as u32);
-            let next = result.state;
+            let mut next = result.state;
+            // R8353000: no rule reads the nonce history but the refusal of a repeat, and a line's nonces are its
+            // depths, so a state carries none on: the history would be cloned and compared at every node.
+            next.applied.clear();
             // R8353000: Submit ends a line only once the game ends; a prompt parking the turn's end is walked on.
             if next.result.is_some() {
                 self.end(&next);
                 self.path.pop();
+                if self.outnumbered() {
+                    return;
+                }
             } else if self.path.len() >= PUZZLE_LOG_MAX_ACTIONS {
                 // R8354007: no longer log is judged, so the line is cut and the search unfinished.
                 self.truncated = true;
                 self.path.pop();
-            } else if self.visited.insert(transposition_key(&next)) {
+            } else if self.visited.insert(self.key(&next)) {
                 stack.push(self.frame(next));
             } else {
                 self.path.pop();
             }
         }
+    }
+
+    /// R8445001: `expand` over a plain position. Each state's moves are all tried before any is followed, and one
+    /// the bound rules out stays ruled out after every move apart from it, untried.
+    fn expand_bounded(&mut self, start: GameState) {
+        let Some(root) = self.tried(start, Vec::new()) else {
+            return;
+        };
+        let mut stack = vec![root];
+        while let Some(top) = stack.last_mut() {
+            let Some((body, next)) = top.ready.next() else {
+                stack.pop();
+                self.path.pop();
+                continue;
+            };
+            let dead = top.dead.iter().filter(|other| apart(&top.state, other, &body));
+            let dead: Vec<ActionBody> = dead.cloned().collect();
+            if !self.visited.insert(self.key(&next)) {
+                continue;
+            }
+            let action = self.action(body);
+            self.path.push(action);
+            let Some(tried) = self.tried(next, dead) else {
+                return;
+            };
+            stack.push(tried);
+        }
+    }
+
+    fn action(&self, body: ActionBody) -> Action {
+        Action::new(body, self.solver, format!("solve-{}", self.path.len()))
+    }
+
+    fn tried(&mut self, state: GameState, mut dead: Vec<ActionBody>) -> Option<Tried> {
+        let frame = self.frame(state);
+        let mut ready = Vec::new();
+        for body in frame.moves {
+            let submits = matches!(body, ActionBody::EndTurn);
+            let bound = self.bound.as_ref()?;
+            if dead.contains(&body) || (submits && !bound.submits(&frame.state)) {
+                self.ruled_out += 1;
+                continue;
+            }
+            if self.nodes >= self.budget {
+                self.stopped = true;
+                return None;
+            }
+            self.nodes += 1;
+            let action = self.action(body);
+            let result = reduce(&frame.state, &action);
+            if result.error.is_some() {
+                continue;
+            }
+            let mut next = result.state;
+            next.applied.clear();
+            self.max_depth = self.max_depth.max(self.path.len() as u32 + 1);
+            if next.result.is_some() {
+                self.path.push(action);
+                self.end(&next);
+                self.path.pop();
+                if self.outnumbered() {
+                    return None;
+                }
+            } else if self.path.len() + 1 >= PUZZLE_LOG_MAX_ACTIONS {
+                self.truncated = true;
+            } else if self.bound.as_ref()?.reaches(&next) {
+                ready.push((action.body, next));
+            } else {
+                self.ruled_out += 1;
+                dead.push(action.body);
+            }
+        }
+        Some(Tried {
+            ready: ready.into_iter(),
+            dead,
+            state: frame.state,
+        })
+    }
+
+    fn outnumbered(&self) -> bool {
+        // `more` says only that there are more than the cap keeps.
+        self.most
+            .is_some_and(|most| self.solutions.len() > most || (self.more && most <= SOLVER_SOLUTION_CAP))
     }
 
     /// A state about to be expanded: its moves, and whether it is open-ended or a listing of it was cut.
@@ -331,8 +492,7 @@ impl Walk {
     }
 
     fn end(&mut self, end: &GameState) {
-        let end_key = end_state_key(end);
-        self.ends.insert(end_key);
+        self.ends.insert(transposition_key(end));
         let values = self.values(end);
         self.best = Some(match self.best {
             None => values,
@@ -349,6 +509,7 @@ impl Walk {
         if self.line.is_none() {
             self.line = Some(self.path.clone());
         }
+        let end_key = end_state_key(end);
         if self.winning.contains(&end_key) {
             return;
         }
@@ -406,13 +567,16 @@ impl Walk {
             _ => None,
         };
         let budget_spent = self.stopped;
+        let outnumbered = self.outnumbered();
         SolveReport {
-            finished: !budget_spent && !self.truncated && !self.open_ended,
+            finished: !budget_spent && !self.truncated && !self.open_ended && !outnumbered,
             budget_spent,
             truncated: self.truncated,
             open_ended: self.open_ended,
+            outnumbered,
             budget: self.budget,
             nodes_used: self.nodes,
+            ruled_out: self.ruled_out,
             tree: TreeSize {
                 states: self.visited.len() as u64,
                 end_states: self.ends.len() as u64,
@@ -500,11 +664,70 @@ fn fnv1a128(bytes: &[u8]) -> u128 {
 
 /// R8353000: the whole state but its nonce history; ids, `nextId` and sequence numbers are read by rules.
 pub fn transposition_key(state: &GameState) -> u128 {
-    let mut keyed = state.clone();
-    keyed.applied.clear();
-    match serde_json::to_string(&keyed) {
+    let mut without = None;
+    if !state.applied.is_empty() {
+        let mut keyed = state.clone();
+        keyed.applied.clear();
+        without = Some(keyed);
+    }
+    match serde_json::to_string(without.as_ref().unwrap_or(state)) {
         Ok(text) => fnv1a128(text.as_bytes()),
         Err(error) => panic!("transposition_key: a GameState did not serialize: {error}"),
+    }
+}
+
+/// R8445001: whether two moves of a plain position's `state` reach one state in either order, each still legal
+/// after the other: they touch no Unit in common and do not both fill a lane. A hero only adds up what it takes.
+fn apart(state: &GameState, a: &ActionBody, b: &ActionBody) -> bool {
+    let (Some(one), Some(other)) = (touched(state, a), touched(state, b)) else {
+        return false;
+    };
+    !(one.fills && other.fills) && one.ids.iter().all(|id| !other.ids.contains(id))
+}
+
+struct Touched<'a> {
+    ids: Vec<&'a str>,
+    fills: bool,
+}
+
+/// The cards a plain position's move reads or changes, or `None` where that is more than it names: a Cleave, or a
+/// move no plain card has.
+fn touched<'a>(state: &GameState, body: &'a ActionBody) -> Option<Touched<'a>> {
+    match body {
+        ActionBody::Play {
+            instance_id,
+            targets,
+            modes: None,
+            ..
+        } => {
+            let mut ids = vec![instance_id.as_str()];
+            for target in targets.iter().flatten() {
+                match target {
+                    Selection::Instance { instance_id } => ids.push(instance_id),
+                    Selection::Hero { .. } => {}
+                    _ => return None,
+                }
+            }
+            Some(Touched {
+                ids,
+                fills: targets.iter().flatten().next().is_none(),
+            })
+        }
+        ActionBody::Attack {
+            attacker_id,
+            target_id,
+        } => {
+            let attacker = find_instance(state, attacker_id)?;
+            (!unit_has(state, attacker, KeywordKind::Cleave)).then(|| Touched {
+                ids: vec![attacker_id, target_id],
+                fills: false,
+            })
+        }
+        ActionBody::SwitchPosition { instance_id } => Some(Touched {
+            ids: vec![instance_id],
+            fills: false,
+        }),
+        _ => None,
     }
 }
 
@@ -512,6 +735,11 @@ pub fn transposition_key(state: &GameState) -> u128 {
 /// R8354005: a game that ended mid-action drops what that action left unfinished. R8354006: an order of play
 /// that reached it is no part of it.
 pub fn end_state_key(state: &GameState) -> u128 {
+    order_free_key(state)
+}
+
+/// `end_state_key`'s reading of any state, a line still to walk among them (R8445001).
+fn order_free_key(state: &GameState) -> u128 {
     let settled = settled(state);
     let state = &settled;
     let mut labels: Vec<(String, String)> = Vec::new();
@@ -541,15 +769,22 @@ pub fn end_state_key(state: &GameState) -> u128 {
 /// each graveyard and exile sorted by what its cards are, since the order they arrived in is play order.
 fn settled(state: &GameState) -> GameState {
     let mut settled = state.clone();
-    if settled.result.is_some() {
+    let ended = settled.result.is_some();
+    if ended {
         settled.dispatch.clear();
+        // R8365001: no trigger still queued runs once the game has ended.
+        settled.trigger_queue.clear();
+    }
+    if ended || settled.pending.is_none() {
         for player in PLAYER_IDS {
             let side = &mut settled.players[player];
-            let resolving = std::mem::take(&mut side.resolving);
-            side.graveyard.extend(resolving.into_iter().map(|mut card| {
-                card.zone = Zone::Graveyard { player };
-                card
-            }));
+            if ended {
+                let resolving = std::mem::take(&mut side.resolving);
+                side.graveyard.extend(resolving.into_iter().map(|mut card| {
+                    card.zone = Zone::Graveyard { player };
+                    card
+                }));
+            }
             for card in side.graveyard.iter_mut().chain(side.exile.iter_mut()) {
                 // R4592002: an unstamped origin reads as the owner's, as a stamped one does.
                 if card.started_in == Some(card.owner) {
@@ -576,12 +811,18 @@ fn content_key(card: &CardInstance) -> String {
 }
 
 /// R8354006: an end state's records of the order things happened in, renamed, dropped or sorted: the last
-/// spell, face-up play and element, each card's field-exit sequence, and the turn's plays and attackers.
+/// spell, face-up play and element, each card's field-exit sequence, and the turn's plays, deaths and attackers.
 fn unordered(value: &mut Value) {
     let Value::Object(map) = value else {
         return;
     };
     map.remove("lastSpell");
+    // R8365001: a win condition's card, whichever id its modifier took.
+    if let Some(Value::Object(cards)) = map.get_mut("winCards") {
+        let mut named: Vec<Value> = std::mem::take(cards).into_iter().map(|(_, card)| card).collect();
+        named.sort_by_cached_key(canonical);
+        map.insert("winCards".to_string(), Value::Array(named));
+    }
     if let Some(Value::Object(exits)) = map.get_mut("fieldExits")
         && let Some(Value::Object(last)) = exits.get_mut("last")
     {
@@ -603,6 +844,7 @@ fn unordered(value: &mut Value) {
             ("turnLog", "costsPaid"),
             ("turnLog", "attackers"),
             ("recursion", "played"),
+            ("recursion", "deaths"),
         ] {
             if let Some(Value::Array(items)) = side.get_mut(record).and_then(|inner| inner.get_mut(key)) {
                 items.sort_by_cached_key(canonical);

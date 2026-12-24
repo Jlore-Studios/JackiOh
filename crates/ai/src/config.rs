@@ -1606,7 +1606,8 @@ pub struct EvalWeights {
     pub market_credit: f64,
     /// R458: per rest-of-game start-of-turn effect a side holds (`ModifierKind::StartOfTurnEffect`:
     /// Classic+ #52's card each turn, Call to Chaos's eternal cast, R1241), an annuity paid at each of
-    /// its holder's turn starts. Every shipped one pays its holder.
+    /// its holder's turn starts. Each pays its holder but VG #97's hunt, a MOUSE a turn for the enemy. In a
+    /// decision its turns left count instead (R9020000, `evaluate::held_effects_worth`).
     pub start_of_turn_effect: f64,
     /// R848, R849: what a side's closest held alternative win (`ModifierKind::AltWin`) is worth at its
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
@@ -1660,7 +1661,7 @@ pub struct EvalWeights {
     /// can read, either side's, and `unit_worth` adds for each unit on the field.
     pub turn_hook: f64,
     /// R7319000: the share of a staying card's per-turn firing (`evaluate::stay_firings`) each turn past the
-    /// next keeps of the one before; at 0 it counts one firing.
+    /// next keeps of the one before; at 0 it counts one firing. A held effect's too (R9020000).
     pub stay_turn_share: f64,
     /// R5868000: the pieces a Dormant shipyard is expected to hold at its launch; `evaluate::yard_price`
     /// counts a fuse for each still to come, at least one. At 1 it counts one (R3575402).
@@ -1763,6 +1764,10 @@ pub struct EvalWeights {
     /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
     /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
     pub max_mana_upkeep: f64,
+    /// R9019000: per crystal a side's coming maxima stand above (signed) those its turns started alone give,
+    /// each refresh at `stay_turn_share` of the one before, while it holds no max mana upkeep
+    /// (`evaluate::lasting_crystals`: FvH #152, #18 and #72.1, IA #135, Stinkyscape #7, S+ #95).
+    pub lasting_max_mana: f64,
     /// R5413000: per crystal an infinite-mana card on a side's field will free it (its hand's cost above
     /// its maximum mana, `evaluate::infinite_mana_worth`), scaled by `next_turn_mana` and the card's
     /// nearness to waking.
@@ -1813,6 +1818,18 @@ pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 
 /// R7998004: the keys of a Disenchant watch's data that hold its Credits, one per rarity.
 pub const AI_DISENCHANT_WATCH_CREDIT_KEYS: [&str; 5] = ["common", "rare", "epic", "legendary", "mythic"];
+
+/// R9020000: the firings `start_of_turn_effect` stands for, its holder's next two turns'.
+pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
+
+/// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
+pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
+
+/// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
+pub const AI_ALTERNATE_EFFECT: &str = "stinkyscapeplus-082";
+
+/// R9020000: the key of its data that holds its caster's `turns_started` at the cast.
+pub const AI_ALTERNATE_EFFECT_START: &str = "startedAt";
 
 /// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
 pub const AI_CLEAVE_BASE_SHARE: f64 = 0.5;
@@ -2077,6 +2094,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
     // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
     max_mana_upkeep: 0.4,
+    // R9019000 (issue #9019): 0.2, half `max_mana_upkeep`: a crystal held for good is worth at most 0.8.
+    // Forced pairs (stats --force felinorsvshumans-152, games 1-40), the holder 55.0% -> 55.0%, paired +0.000,
+    // 0 decided, 3 diverged vs control d9bea5780: inconclusive (R4319000); lasting_mana.rs's r9019000_ tests
+    // settle it. 0 turns it off (GREEDY_EVAL).
+    lasting_max_mana: 0.2,
     // R5413000 (issue #5413): 2.0, untuned (S+ #56 Impact Reactor); its scenes pass from 0.5 to at least
     // 4.0. Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     infinite_mana: 2.0,
@@ -2113,6 +2135,7 @@ const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 
 const _: () = assert!(AI_EVAL.max_mana_upkeep >= 0.0);
+const _: () = assert!(AI_EVAL.lasting_max_mana >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
@@ -2575,6 +2598,7 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-165", ANSWER_IN_STEP),
     ("infiniteassault-228", ANSWER_IN_STEP),
     ("meditative-064", ANSWER_IN_STEP),
+    ("puzzlebox-007", ANSWER_IN_STEP),
     ("stinkyscape-022", ANSWER_IN_STEP),
     ("stinkyscape-174", ANSWER_IN_STEP),
     ("stinkyscape-t-ai-04", ANSWER_IN_STEP),
@@ -2993,6 +3017,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
     max_mana_upkeep: 0.0,
+    lasting_max_mana: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
@@ -3678,6 +3703,7 @@ mod tests {
             random_targets,
             enemy_zone_lock,
             max_mana_upkeep,
+            lasting_max_mana,
             infinite_mana,
             threat_per_damage,
             lethal_threat,
@@ -3788,6 +3814,7 @@ mod tests {
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
         assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
+        assert_eq!(lasting_max_mana, 0.0, "lasting_max_mana");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
         assert_eq!(lethal_threat, 150.0, "lethal_threat");

@@ -4,13 +4,15 @@
 // and Mythic entry is shown at hand size, the rest as a contact sheet at a smaller size, a page at a time, each page
 // fitting the viewport. apps/web's vitest suite proves each scene's shapes, floors, geometry and colours
 // (cards/art/setScenes.test.ts, artRichness.test.ts); here every picture paints, each Radiant face's picture differs
-// from its base face's pixel by pixel, and the screenshots are what the pass was tuned against by eye.
+// from its base face's pixel by pixel, and the pictures `--expose shots=1` takes are what the pass was tuned
+// against by eye.
 //
 //   E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/set-scenes.cy.tsx
 
 import type { CardDef } from "@jackioh/shared";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { SCENE_PASS, SCENE_PASS_DEEP_RARITIES, SCENE_PASS_DEEP_SIZE, SCENE_PASS_SIZE } from "../../../apps/web/src/test/scenePass.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { MIN_CHANGED_SHARE, changedShare, pixelsOf } from "../../support/pixels.ts";
 import { Page, pagesOf, pictureOf } from "../../support/artPages.tsx";
 import type { Box, Screen } from "../../support/artPages.tsx";
@@ -28,7 +30,7 @@ const PHONE: Screen = { label: "phone", width: 390, height: 844, hand: { width: 
 /** How long the faces may take to settle before their art must be painted. */
 const SETTLE_TIMEOUT_MS = 20_000;
 
-/** Mounts each page of `ids` at `box`, checks every face paints and every Radiant picture differs, and screenshots it. */
+/** Mounts each page of `ids` at `box`, checks every face paints and every Radiant picture differs, and pictures it when asked. */
 function showPages(screen: Screen, ids: readonly string[], box: Box, kind: "deep" | "sheet"): void {
   cy.viewport(screen.width, screen.height);
   pagesOf(ids, screen, box).forEach((page, n) => {
@@ -59,7 +61,7 @@ function showPages(screen: Screen, ids: readonly string[], box: Box, kind: "deep
         const flat = shares.filter(({ share }) => share < MIN_CHANGED_SHARE).map(({ id, share }) => `${id}: ${share.toFixed(3)}`);
         expect(flat, "the Radiant pictures that differ from their base ones by less than MIN_CHANGED_SHARE").to.deep.equal([]);
       });
-    cy.screenshot(`set-scenes-${screen.label}-${kind}-${n + 1}`, { capture: "viewport", overwrite: true });
+    evidenceShot(`set-scenes-${screen.label}-${kind}-${n + 1}`, { capture: "viewport", overwrite: true });
   });
 }
 

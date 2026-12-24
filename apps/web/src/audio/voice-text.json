@@ -9889,6 +9889,74 @@
         "Your patch never came.",
         "Vulnerability confirmed."
       ]
+    },
+    "puzzlebox-001": {
+      "play": "Ready to be hit.",
+      "attack": "I don't do that.",
+      "death": "Good session."
+    },
+    "puzzlebox-002": {
+      "play": "Careful, I chip.",
+      "attack": "Tink!",
+      "death": "Shards everywhere."
+    },
+    "puzzlebox-003": {
+      "cast": "Now there are two."
+    },
+    "puzzlebox-004": {
+      "cast": "Click. Open."
+    },
+    "puzzlebox-005": {
+      "play": "Do not pull.",
+      "attack": "Clunk!",
+      "death": "It was pulled."
+    },
+    "puzzlebox-006": {
+      "play": "Stand in line.",
+      "attack": "Lean!",
+      "death": "Your turn, neighbor."
+    },
+    "puzzlebox-007": {
+      "cast": "Watch your step."
+    },
+    "puzzlebox-008": {
+      "play": "Balance, please.",
+      "attack": "Tipping!",
+      "death": "Scale's empty."
+    },
+    "puzzlebox-009": {
+      "play": "Live wires.",
+      "attack": "Bzzt!",
+      "death": "Lights out."
+    },
+    "puzzlebox-010": {
+      "cast": "Sealed."
+    },
+    "puzzlebox-011": {
+      "cast": "Once more."
+    },
+    "puzzlebox-012": {
+      "play": "Next stop.",
+      "attack": "Turning!",
+      "death": "Out of gear."
+    },
+    "puzzlebox-013": {
+      "cast": "Drink deep."
+    },
+    "puzzlebox-014": {
+      "play": "Hold here.",
+      "attack": "Behind me!",
+      "death": "The wall is down."
+    },
+    "puzzlebox-015": {
+      "play": "Show me first.",
+      "attack": "As you do.",
+      "death": "Which was I?"
+    },
+    "puzzlebox-016": {
+      "play": "Open me.",
+      "attack": "I don't do that.",
+      "death": "Solved."
     }
   },
   "emotes": {

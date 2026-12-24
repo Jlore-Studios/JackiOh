@@ -80,7 +80,7 @@ const UNMIGRATED: Record<string, number> = {
   "cards/art/art.css": 7,
   "cards/cards.css": 178,
   "cards/cardstate.css": 15,
-  "cards/cosmetics.css": 254,
+  "cards/cosmetics.css": 262,
   "cards/glitch.css": 11,
   "cards/inspect/inspect.css": 12,
   "cards/inspect/list-play.css": 2,

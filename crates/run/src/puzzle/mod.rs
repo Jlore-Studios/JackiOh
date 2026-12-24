@@ -7,15 +7,27 @@
 //! The server never sends a puzzle's solution to a client: `Puzzle.solution` serializes only when set, and
 //! the generated TypeScript leaves it out.
 
+mod balance;
+mod bound;
 mod generate;
+mod hall;
+mod hits;
 mod judge;
+mod plain;
 mod rate;
 mod seed;
 mod serve;
 mod solve;
+mod tight;
 
 #[cfg(test)]
+mod bound_tests;
+#[cfg(test)]
 mod generate_tests;
+#[cfg(test)]
+mod hall_tests;
+#[cfg(test)]
+mod plain_tests;
 #[cfg(test)]
 mod rate_tests;
 #[cfg(test)]
@@ -26,13 +38,14 @@ mod solve_tests;
 mod tests;
 
 pub use generate::{Generated, GoalFamily, Refused, generate, is_niche, puzzle_pool};
+pub use hall::{HallPuzzle, hall_of_fame};
 pub use judge::judge;
 pub use rate::{RatingFeatures, band, rate};
 pub use seed::{puzzle_day_seed, puzzle_rush_seed, tier_name};
 pub use serve::{ServeCheck, revalidate};
 pub use solve::{
     FamilyValues, GoalReport, OrderShare, Solution, SolveReport, TreeSize, budget_for, end_state_key, solve,
-    solve_puzzle, transposition_key,
+    solve_bounded, solve_puzzle, transposition_key,
 };
 
 use jackioh_engine::position::GamePosition;

@@ -1,11 +1,12 @@
 // /stats' Hall of Fame view (§9.11, R4681000, R4681001): the four all-time lists and their entries, each opening
 // X2's drill-down on its before version.
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatDay, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { clearReadCache, forgetRead, keepRead } from "../net/readCache.ts";
 import { PatchSourceProvider } from "../patches/context.tsx";
 import { sourceFromData, type PatchSource, type Snapshot } from "../patches/source.ts";
@@ -208,7 +209,7 @@ describe("R4681001 the Experimental tab's Hall of Fame view", () => {
     await waitFor(() => expect(topBefore.querySelector(".patch-face")).toHaveTextContent("Ember Pup"), SLOW);
     await waitFor(() => expect(topAfter.querySelector(".patch-face")).toHaveTextContent(LIVE.name), SLOW);
     expect(within(top).getAllByText("→")).toHaveLength(2);
-    expect(top).toHaveTextContent("v0.1.0 (2026-09-18) → v0.2.0 (2026-11-25)");
+    expect(top).toHaveTextContent(`v0.1.0 (${formatDay("2026-09-18")}) → v0.2.0 (${formatDay("2026-11-25")})`);
     expect(top).toHaveTextContent("61.0%");
     expect(top).toHaveTextContent("55.0%");
     expect(within(top).getAllByTestId(statsTestid.tierCell).map((cell) => cell.textContent)).toEqual(["S", "A"]);
@@ -222,6 +223,24 @@ describe("R4681001 the Experimental tab's Hall of Fame view", () => {
 
     const changed = entriesOf(sections()[3]!);
     expect(changed[0]).toHaveTextContent("4 changes");
+  });
+
+  it("R4681001 the versions line writes its dates out in the reader's language", async () => {
+    at("/stats?tab=experimental&experimental=hall");
+    serve();
+    renderStats();
+    await screen.findAllByTestId(statsTestid.hallSection, undefined, SLOW);
+    const top = entriesOf(sections()[0]!)[0]!;
+    try {
+      await act(async () => {
+        await setLocale("zh-CN");
+      });
+      expect(top).toHaveTextContent("v0.1.0 (2026年9月18日) → v0.2.0 (2026年11月25日)");
+    } finally {
+      act(() => {
+        resetLocaleForTests();
+      });
+    }
   });
 
   it("R4681001 pressing an entry opens the drill-down on its before version", async () => {

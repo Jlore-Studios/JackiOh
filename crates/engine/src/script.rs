@@ -1454,6 +1454,171 @@ pub struct ExileAura {
 }
 
 impl Script {
+    /// R8445000: whether this face does nothing but its own Cry and what declares its play: no other hook, no
+    /// flag and no declaration, so a card with it on the field or in a hand does only what its keywords and
+    /// numbers do. Every field is named, so a new one does not compile until it is judged here.
+    pub fn is_quiet(&self) -> bool {
+        let Script {
+            cost,
+            cry: _,
+            revealed,
+            death,
+            death_when,
+            start_of_game,
+            enters_hand,
+            fused_into,
+            resume,
+            delayed,
+            set_stat,
+            start_of_turn,
+            end_of_turn,
+            grants,
+            aura,
+            triggers,
+            on_play_hook,
+            hand_triggers,
+            static_flags,
+            targets: _,
+            modes: _,
+            mode_allowed: _,
+            play_allowed,
+            secret_modes,
+            secret_option_counts,
+            chaos_table,
+            condition_met,
+            preview: _,
+            mode_preview: _,
+            tallies,
+            mode_cards,
+            activations,
+            activation_sources,
+            target_checks: _,
+            cost_aura,
+            graveyard_play,
+            reveal_echo,
+            resolves_set_spells,
+            targeting_discards,
+            records_play_as,
+            draw_limit,
+            discard_guard,
+            replacements,
+            hero_guard,
+            attack_mods,
+            conditional_keywords,
+            combat_keywords_follow,
+            when_attacks,
+            after_attack,
+            after_attack_even_if_gone,
+            after_attacked,
+            evolve,
+            evolves_when,
+            evolve_extra,
+            stat_line_when,
+            stays_sick,
+            ally_attacked,
+            ally_attack,
+            ally_attacks,
+            plague_multiplier,
+            echo_x,
+            echo_keeps_targets,
+            deck_triggers,
+            graveyard_triggers,
+            quests,
+            stages,
+            tribute_when,
+            would_counter,
+            start_of_opponent_turn,
+            turn_hook_extra,
+            cry_death_extra,
+            death_extra,
+            reborn_extra,
+            hand_buff_extra,
+            live_face_down,
+            exile_auras,
+            radiant_at_keywords,
+            trades_per_turn,
+            cost_drop_when_traded,
+            hand_aura,
+            cast_from_deck_when,
+            ranks,
+        } = self;
+        cost.is_none()
+            && revealed.is_none()
+            && death.is_none()
+            && death_when.is_none()
+            && start_of_game.is_none()
+            && enters_hand.is_none()
+            && fused_into.is_none()
+            && resume.is_empty()
+            && delayed.is_none()
+            && set_stat.is_none()
+            && start_of_turn.is_none()
+            && end_of_turn.is_none()
+            && grants.is_empty()
+            && aura.is_none()
+            && triggers.is_empty()
+            && on_play_hook.is_none()
+            && hand_triggers.is_empty()
+            && static_flags.is_none()
+            && play_allowed.is_none()
+            && !secret_modes
+            && !secret_option_counts
+            && chaos_table.is_none()
+            && condition_met.is_none()
+            && tallies.is_none()
+            && mode_cards.is_empty()
+            && activations.is_empty()
+            && activation_sources.is_empty()
+            && cost_aura.is_none()
+            && graveyard_play.is_none()
+            && reveal_echo.is_none()
+            && !resolves_set_spells
+            && targeting_discards.is_none()
+            && records_play_as.is_none()
+            && draw_limit.is_none()
+            && discard_guard.is_none()
+            && replacements.is_empty()
+            && hero_guard.is_none()
+            && attack_mods.is_none()
+            && conditional_keywords.is_none()
+            && combat_keywords_follow.is_none()
+            && when_attacks.is_none()
+            && after_attack.is_none()
+            && !after_attack_even_if_gone
+            && after_attacked.is_none()
+            && evolve.is_none()
+            && evolves_when.is_none()
+            && evolve_extra.is_none()
+            && stat_line_when.is_none()
+            && stays_sick.is_none()
+            && ally_attacked.is_none()
+            && ally_attack.is_none()
+            && ally_attacks.is_none()
+            && plague_multiplier.is_none()
+            && echo_x.is_none()
+            && !echo_keeps_targets
+            && deck_triggers.is_empty()
+            && graveyard_triggers.is_empty()
+            && quests.is_none()
+            && stages.is_empty()
+            && tribute_when.is_none()
+            && would_counter.is_none()
+            && start_of_opponent_turn.is_none()
+            && turn_hook_extra.is_none()
+            && cry_death_extra.is_none()
+            && death_extra.is_none()
+            && reborn_extra.is_none()
+            && hand_buff_extra.is_none()
+            && !live_face_down
+            && exile_auras.is_empty()
+            && radiant_at_keywords.is_none()
+            && trades_per_turn.is_none()
+            && cost_drop_when_traded.is_none()
+            && hand_aura.is_none()
+            && cast_from_deck_when.is_none()
+            && ranks.is_none()
+    }
+
     /// The effect-list hook whose field's camelCase name is `name`; `None` for any other.
     pub fn hook_named(&self, name: &str) -> Option<&Hook> {
         match name {
@@ -1893,7 +2058,8 @@ pub type TargetedReplacement = ReplacementDef;
 ///   remembers under `remembered` (goal 1).
 /// - `differentCostsInTurn`: your cards played in one turn at `count` different costs paid.
 /// - `damageInstance`: one damage instance of at least `amount` your hero took or your side dealt (goal 1).
-/// - `byEffect`: only an effect completes it (R1854001), goal 1.
+/// - `byEffect`: only an effect completes it (R1854001), goal 1; `counted`: the count the card keeps towards
+///   it, for the view alone (R9022000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -1958,7 +2124,21 @@ pub enum QuestGoal {
     DamageInstance {
         amount: i32,
     },
-    ByEffect,
+    ByEffect {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        counted: Option<QuestCount>,
+    },
+}
+
+/// R9022000: where a `byEffect` goal's count is: the memory key holding it, and the declared number it counts
+/// to.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct QuestCount {
+    pub remembered: String,
+    pub param: String,
 }
 
 /// One quest: its text as the view shows it, what completes it, and its rewards in order.

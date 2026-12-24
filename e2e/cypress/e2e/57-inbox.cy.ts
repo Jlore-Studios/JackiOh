@@ -1,7 +1,7 @@
 // 57 — the inbox (issue #3729, R3729002): what waits on a player is in the bell's panel, so nothing depends on
 // catching a toast. Seat two challenges seat one, who sends its toast away with Later on Collection and then
 // accepts the challenge from the bell, landing on the board; and a friend request from seat two is accepted
-// from the bell at every one of `MENU_SIZES`, each shooting the open inbox for the pull request
+// from the bell at every one of `MENU_SIZES`, each shooting the open inbox with `--expose shots=1`
 // (`3729-inbox-<size>.png`; a whole shot wants a window larger than the size, `E2E_WINDOW_SIZE` in e2e/README.md).
 // R109 (#7457): every size reloads a menu as its seat one, about 20 requests each, so the sizes take turns between
 // two pairs, and each test names any refusal (support/refusals.ts). The browser is seat one; p1 is the pair's seat
@@ -14,6 +14,7 @@
 import { inboxTestid } from "../../../apps/web/src/inbox/testids.ts";
 import { PRESENCE_HEARTBEAT_MS, SOCIAL_POLL_MS } from "../../../apps/web/src/wire/serverConfig.ts";
 import { MENU_SIZES, accounts, apiUrl, bearerHeaders, routes, timeouts, type E2EAccount } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
 import { heroId, ts } from "../../support/testids.ts";
 import { challengeToastTestid, friendsTestid } from "../../../apps/web/src/together/testids.ts";
@@ -182,7 +183,7 @@ describe("57 — the inbox (issue #3729)", () => {
         cy.visitAs(one(), routes.collection());
         openInbox();
         cy.get(rows("request"), { timeout: SOCIAL_TIMEOUT_MS }).should("have.length", 1);
-        cy.screenshot(`3729-inbox-${size.label}`, { capture: "viewport", overwrite: true });
+        evidenceShot(`3729-inbox-${size.label}`, { capture: "viewport", overwrite: true });
         cy.get(rows("request")).within(() => {
           cy.get(ts(inboxTestid.accept)).click();
         });

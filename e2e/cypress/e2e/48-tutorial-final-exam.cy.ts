@@ -4,6 +4,7 @@
 // following the coach still wins.
 
 import { TUTORIAL_PROGRESS_KEY, TUTORIAL_PROGRESS_VERSION, timeouts } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { ACTION_ERROR, fieldGuideEntryId, ts, tutorialLessonId, tutorialStartId } from "../../support/testids.ts";
 import type { TutorialData } from "../../support/tasks/lessons.ts";
 import {
@@ -61,7 +62,7 @@ describe("48 — tutorial lesson 5, the final exam, played to a win by following
         .and("have.attr", "data-human-seat", lesson.humanSeat)
         .and("contain.text", lesson.title);
       cy.get(ts(tutorialTestid.coach), { timeout: TUTORIAL_BOOT_TIMEOUT }).should("be.visible");
-      cy.screenshot("48-tutorial-final-exam/1-first-moment", { capture: "viewport" });
+      evidenceShot("48-tutorial-final-exam/1-first-moment", { capture: "viewport" });
 
       debugSnapshot().then((debug) => {
         expect(debug.lesson).to.eq(LESSON_ID);
@@ -81,7 +82,7 @@ describe("48 — tutorial lesson 5, the final exam, played to a win by following
         .and("have.attr", "data-lesson", LESSON_ID);
       // The last lesson ends the tutorial: its result offers a practice game.
       cy.get(ts(tutorialTestid.playPractice)).should("be.visible");
-      cy.screenshot("48-tutorial-final-exam/2-result", { capture: "viewport" });
+      evidenceShot("48-tutorial-final-exam/2-result", { capture: "viewport" });
 
       cy.then(() => {
         expect(run.outcome).to.eq("win");
@@ -113,7 +114,7 @@ describe("48 — tutorial lesson 5, the final exam, played to a win by following
       cy.get(ts(tutorialTestid.fieldGuidePath), { timeout: TUTORIAL_BOOT_TIMEOUT }).click();
       cy.get(ts(tutorialTestid.fieldGuide)).should("be.visible");
       cy.get(ts(fieldGuideEntryId("quickdraw"))).should("have.attr", "data-found", "true");
-      cy.screenshot("48-tutorial-final-exam/3-field-guide", { capture: "viewport" });
+      evidenceShot("48-tutorial-final-exam/3-field-guide", { capture: "viewport" });
       cy.get(ts(tutorialTestid.fieldGuideClose)).click();
       cy.get(ts(tutorialTestid.fieldGuide)).should("not.exist");
     });

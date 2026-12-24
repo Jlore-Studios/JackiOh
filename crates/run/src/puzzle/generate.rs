@@ -14,26 +14,31 @@ use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::replay::catalog_for;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::{GameState, find_instance};
-use jackioh_engine::wire::{Action, ActionBody, AttackHealth, CardDef, CardDefs, CardType, PlayerId};
+use jackioh_engine::wire::{
+    Action, ActionBody, AttackHealth, CardDef, CardDefs, CardType, PlayerId, SetName,
+};
 use serde::{Deserialize, Serialize};
 
 use super::judge::{is_solver_move, unit_row};
 use super::rate::{RatingFeatures, rate};
 use super::seed::tier_name;
-use super::{Goal, Puzzle, PuzzleSolution, SolveReport, Tier, budget_for, judge, solve};
+use super::{Goal, Puzzle, PuzzleSolution, SolveReport, Tier, judge, solve, solve_bounded, tight};
 use crate::config::{
-    EASY_DISTRACTORS, EASY_GOAL_SLACK, EASY_SOLUTION_CARDS, GENERATOR_MAX_CANDIDATES, HARD_DISTRACTORS,
-    HARD_HAND_CARDS, HARD_ORDER_SHARE_MAX, HARD_SOLUTION_ACTIONS, HARD_SOLUTION_CARDS, MEDIUM_DISTRACTORS,
-    MEDIUM_HAND_CARDS, MEDIUM_ORDER_SHARE_MAX, MEDIUM_SOLUTION_CARDS, PUZZLE_ANSWERS, PUZZLE_DEAL_HEALTH,
+    EASY_DISTRACTORS, EASY_GOAL_SLACK, EASY_SOLUTION_CARDS, EXTREME_DISTRACTORS, EXTREME_HAND_CARDS,
+    EXTREME_NICHE_CARDS, EXTREME_SEARCH_NODES, EXTREME_SOLUTION_ACTIONS, EXTREME_SOLUTION_CARDS,
+    EXTREME_TIER_WORD, GENERATOR_MAX_CANDIDATES, GENERATOR_MAX_NODES, GENERATOR_SEARCH_NODES,
+    HARD_DISTRACTORS, HARD_HAND_CARDS, HARD_ORDER_SHARE_MAX, HARD_SOLUTION_ACTIONS, HARD_SOLUTION_CARDS,
+    MEDIUM_DISTRACTORS, MEDIUM_HAND_CARDS, MEDIUM_ORDER_SHARE_MAX, MEDIUM_SOLUTION_CARDS, PUZZLE_ANSWERS,
+    PUZZLE_BOX_PERCENT_EXTREME, PUZZLE_BOX_PERCENT_HARD, PUZZLE_BOX_PERCENT_MEDIUM, PUZZLE_DEAL_HEALTH,
     PUZZLE_DEAL_TURN, PUZZLE_DEAL_WEIGHT_BASE, PUZZLE_DEAL_WEIGHT_SHARED, PUZZLE_DRAW_WORD,
     PUZZLE_ENEMY_UNITS, PUZZLE_FIELD_PERCENT, PUZZLE_GENERATOR_VERSION, PUZZLE_HEAL_WORD, PUZZLE_HEALTH_MAX,
     PUZZLE_LIBRARY_CARDS, PUZZLE_LOG_MAX_ACTIONS, PUZZLE_MANA_MAX, PUZZLE_NICHE_CARDS, PUZZLE_NICHE_KEYWORDS,
     PUZZLE_NICHE_TAGS, PUZZLE_POOL_EXCLUDED_WORDS, PUZZLE_RNG_WORDS, PUZZLE_SURVIVE_ENEMY_UNITS,
     PUZZLE_SYNERGY_VERBS, PUZZLE_WIN_ON_DEATH_WORD, PUZZLE_WIN_SPELL_EXCLUDED_WORDS, PUZZLE_WIN_SPELL_WORD,
-    PUZZLE_WIN_WORDS, SOLVER_SOLUTION_CAP,
+    PUZZLE_WIN_WORDS, SOLVER_NODES_EXTREME, SOLVER_SOLUTION_CAP,
 };
 
-const SOLVER: PlayerId = PlayerId::P1;
+pub(super) const SOLVER: PlayerId = PlayerId::P1;
 const CANT_ATTACK: &str = "can't attack";
 const DEAL_STREAM: &str = "puzzle-gen";
 
@@ -104,67 +109,87 @@ pub struct Refused {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Profile {
-    cards: (usize, usize),
-    distractors: (usize, usize),
-    unique: bool,
-    order_share_max: Option<u32>,
-    rng_free: bool,
-    niche: bool,
-    actions_min: usize,
-    budget: u64,
-    hand_max: usize,
-    field_percent: i32,
-    win: bool,
+pub(super) struct Profile {
+    pub(super) cards: (usize, usize),
+    pub(super) distractors: (usize, usize),
+    pub(super) unique: bool,
+    pub(super) order_share_max: Option<u32>,
+    pub(super) rng_free: bool,
+    /// The niche cards a line uses at least.
+    pub(super) niche: usize,
+    pub(super) actions_min: usize,
+    pub(super) hand_max: usize,
+    pub(super) field_percent: i32,
+    pub(super) win: bool,
+    /// R8363005: how many of a hundred deals use a Puzzle Box card.
+    pub(super) box_percent: i32,
+    /// The nodes one candidate's search walks, and a seed's searches together.
+    pub(super) search_nodes: u64,
+    pub(super) max_nodes: u64,
 }
 
-fn profile(tier: Tier) -> Option<Profile> {
+fn profile(tier: Tier) -> Profile {
     let base = |cards, distractors| Profile {
         cards,
         distractors,
         unique: true,
         order_share_max: None,
         rng_free: true,
-        niche: false,
+        niche: 0,
         actions_min: 0,
-        budget: budget_for(tier),
         hand_max: HAND_CAP as usize,
         field_percent: PERCENT,
         win: false,
+        box_percent: 0,
+        search_nodes: GENERATOR_SEARCH_NODES,
+        max_nodes: GENERATOR_MAX_NODES,
     };
     match tier {
-        Tier::Easy => Some(Profile {
+        Tier::Easy => Profile {
             unique: false,
             field_percent: PUZZLE_FIELD_PERCENT,
             win: true,
             ..base(EASY_SOLUTION_CARDS, EASY_DISTRACTORS)
-        }),
-        Tier::Medium => Some(Profile {
+        },
+        Tier::Medium => Profile {
             order_share_max: Some(MEDIUM_ORDER_SHARE_MAX),
             hand_max: MEDIUM_HAND_CARDS,
+            box_percent: PUZZLE_BOX_PERCENT_MEDIUM,
+            win: true,
             ..base(MEDIUM_SOLUTION_CARDS, MEDIUM_DISTRACTORS)
-        }),
-        Tier::Hard => Some(Profile {
+        },
+        Tier::Hard => Profile {
             order_share_max: Some(HARD_ORDER_SHARE_MAX),
             rng_free: false,
-            niche: true,
+            niche: 1,
             actions_min: HARD_SOLUTION_ACTIONS,
             hand_max: HARD_HAND_CARDS,
+            box_percent: PUZZLE_BOX_PERCENT_HARD,
             ..base(HARD_SOLUTION_CARDS, HARD_DISTRACTORS)
-        }),
-        Tier::HallOfFame => None,
+        },
+        Tier::HallOfFame => Profile {
+            order_share_max: Some(HARD_ORDER_SHARE_MAX),
+            rng_free: false,
+            niche: EXTREME_NICHE_CARDS,
+            actions_min: EXTREME_SOLUTION_ACTIONS,
+            hand_max: EXTREME_HAND_CARDS,
+            box_percent: PUZZLE_BOX_PERCENT_EXTREME,
+            search_nodes: EXTREME_SEARCH_NODES,
+            max_nodes: SOLVER_NODES_EXTREME,
+            ..base(EXTREME_SOLUTION_CARDS, EXTREME_DISTRACTORS)
+        },
     }
 }
 
-struct Card<'a> {
-    def: &'a CardDef,
-    words: String,
-    marks: BTreeSet<String>,
-    cost: i32,
-    unit: bool,
-    niche: bool,
-    wins: bool,
-    rng_free: bool,
+pub(super) struct Card<'a> {
+    pub(super) def: &'a CardDef,
+    pub(super) words: String,
+    pub(super) marks: BTreeSet<String>,
+    pub(super) cost: i32,
+    pub(super) unit: bool,
+    pub(super) niche: bool,
+    pub(super) wins: bool,
+    pub(super) rng_free: bool,
 }
 
 /// R8354000: whether `def` is one of Hard's niche cards (by id, tag or keyword).
@@ -242,6 +267,14 @@ pub fn puzzle_pool(catalog: &CardDefs) -> Vec<&CardDef> {
         .collect()
 }
 
+/// R8363000, R8363005: the Puzzle Box set, which no pool deals but by name.
+fn puzzle_box(catalog: &CardDefs) -> Vec<&CardDef> {
+    catalog
+        .values()
+        .filter(|def| def.set == SetName::PuzzleBox)
+        .collect()
+}
+
 /// R767000: the catalog `version` generates under.
 fn catalog_at(version: &str) -> Result<Option<&'static ShippedCatalog>, String> {
     catalog_for(version, catalog_version())
@@ -256,14 +289,11 @@ pub fn generate(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Re
         nodes: 0,
         dropped: Vec::new(),
     };
-    let (Some(profile), Some(tier_word)) = (profile(tier), tier_name(tier)) else {
-        return Err(refuse(
-            "the Hall of Fame's puzzles are chosen, not generated".to_string(),
-        ));
-    };
+    let profile = profile(tier);
+    let tier_word = tier_name(tier).unwrap_or(EXTREME_TIER_WORD);
     if family == GoalFamily::Win && !profile.win {
         return Err(refuse(format!(
-            "a {tier_word} puzzle has no Win goal: no card in the pool wins in one turn with one answer"
+            "a {tier_word} puzzle has no Win goal: no line it could deal wins in as many actions as the tier asks for"
         )));
     }
     let shipped = catalog_at(version).map_err(refuse)?;
@@ -271,14 +301,21 @@ pub fn generate(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Re
         // `registered_catalog` ignores the fold.
         let catalog = shipped.map_or_else(registered_catalog, ShippedCatalog::defs);
         let pool: Vec<Card> = puzzle_pool(catalog).into_iter().map(card_of).collect();
+        let pieces: Vec<Card> = puzzle_box(catalog).into_iter().map(card_of).collect();
         let stream = format!("{seed}:{tier_word}:{}:{DEAL_STREAM}", family.name());
         let mut rng = Rng::new(&stream, 0);
-        let mut spent = Spent::default();
+        let mut spent = Spent {
+            nodes: 0,
+            search_nodes: profile.search_nodes,
+        };
         let mut dropped: Vec<String> = Vec::new();
-        for k in 0..GENERATOR_MAX_CANDIDATES {
+        let mut dealt = 0;
+        while deals_on(dealt, spent.nodes, profile.max_nodes) {
+            let k = dealt;
+            dealt += 1;
             let candidate_seed = format!("{seed}-{tier_word}-{}-{k}", family.name());
             match candidate(
-                &pool,
+                (&pool, &pieces),
                 profile,
                 tier,
                 family,
@@ -323,28 +360,50 @@ pub fn generate(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Re
             }
         }
         Err(Refused {
-            reason: format!("no candidate of {GENERATOR_MAX_CANDIDATES} passed its tier's checks"),
-            candidates: GENERATOR_MAX_CANDIDATES,
+            reason: format!("no candidate of {dealt} passed its tier's checks"),
+            candidates: dealt,
             nodes: spent.nodes,
             dropped,
         })
     })
 }
 
-#[derive(Default)]
+/// R8445003: whether a seed that has dealt `dealt` candidates over `nodes` nodes deals another.
+pub(super) fn deals_on(dealt: u32, nodes: u64, max_nodes: u64) -> bool {
+    dealt < GENERATOR_MAX_CANDIDATES && nodes < max_nodes
+}
+
 struct Spent {
     nodes: u64,
+    /// The nodes one search may walk.
+    search_nodes: u64,
 }
 
 impl Spent {
-    fn solve(
+    fn solve(&mut self, position: &GamePosition, goal: Option<Goal>) -> Result<SolveReport, &'static str> {
+        let report = solve(position, goal, PuzzlePolicy::V1, self.search_nodes)
+            .map_err(|_| "the dealt position is refused")?;
+        self.finished(report)
+    }
+
+    /// R8445001: the bounded search of a tight deal, dropped for `why` at its first solution past `most`.
+    fn bounded(
         &mut self,
         position: &GamePosition,
-        goal: Option<Goal>,
-        budget: u64,
+        goal: Goal,
+        most: usize,
+        why: &'static str,
     ) -> Result<SolveReport, &'static str> {
-        let report =
-            solve(position, goal, PuzzlePolicy::V1, budget).map_err(|_| "the dealt position is refused")?;
+        let report = solve_bounded(position, goal, PuzzlePolicy::V1, most, self.search_nodes)
+            .map_err(|_| "the dealt position is refused")?;
+        if report.outnumbered {
+            self.nodes += report.nodes_used;
+            return Err(why);
+        }
+        self.finished(report)
+    }
+
+    fn finished(&mut self, report: SolveReport) -> Result<SolveReport, &'static str> {
         self.nodes += report.nodes_used;
         if report.finished {
             Ok(report)
@@ -354,11 +413,24 @@ impl Spent {
     }
 }
 
+/// R8445002: the goal one point past `goal`'s number, with the position that asks for it: no line reaches it
+/// while the number is the optimum. `None` for a goal without a number, or one at a position's bound.
+pub(super) fn past(goal: Goal, position: &GamePosition) -> Option<(Goal, GamePosition)> {
+    let mut position = position.clone();
+    match goal {
+        Goal::Lethal => position.p2.health = Some(in_bounds(position.p2.health? + 1).ok()?),
+        Goal::Survive => position.p1.health = Some(in_bounds(position.p1.health? - 1).ok()?),
+        Goal::ReachHealth { n } => return Some((Goal::ReachHealth { n: n + 1 }, position)),
+        Goal::Mirror | Goal::ClearBoard | Goal::Win => return None,
+    }
+    Some((goal, position))
+}
+
 type Kept = (Goal, GamePosition, SolveReport, Vec<Action>, RatingFeatures);
 
 /// R8354000, R8354001: one candidate, or why it was dropped.
 fn candidate(
-    pool: &[Card],
+    (pool, pieces): (&[Card], &[Card]),
     profile: Profile,
     tier: Tier,
     family: GoalFamily,
@@ -366,9 +438,21 @@ fn candidate(
     seed: &str,
     spent: &mut Spent,
 ) -> Result<Kept, &'static str> {
-    let dealt = deal(pool, profile, family, rng, seed)?;
-    let (goal, position) = set_goal(dealt.position, family, tier, rng, profile.budget, spent)?;
-    let report = spent.solve(&position, Some(goal), profile.budget)?;
+    let (goal, position, report, dealt) = if tier == Tier::Easy {
+        let mut dealt = deal(pool, profile, family, rng, seed)?;
+        let (goal, position) = set_goal(dealt.position.clone(), family, tier, rng, spent)?;
+        let report = spent.solve(&position, Some(goal))?;
+        dealt.position = position.clone();
+        (goal, position, report, dealt)
+    } else {
+        let (goal, dealt) = tight::deal((pool, pieces), profile, family, rng, seed)?;
+        let position = dealt.position.clone();
+        if let Some((goal, position)) = past(goal, &position) {
+            spent.bounded(&position, goal, 0, "a line does better than the plan")?;
+        }
+        let report = spent.bounded(&position, goal, 1, "more than one winning end state")?;
+        (goal, position, report, dealt)
+    };
     let checked = check(tier, &position, goal, &report).map_err(|failed| failed[0])?;
     let features = RatingFeatures {
         distractors: dealt.distractors,
@@ -393,7 +477,7 @@ pub(super) fn check(
     goal: Goal,
     report: &SolveReport,
 ) -> Result<Checked, Vec<&'static str>> {
-    let profile = profile(tier).ok_or(vec!["the Hall of Fame's puzzles are chosen, not generated"])?;
+    let profile = profile(tier);
     let unfinished = (!report.finished).then_some("the search did not finish");
     let goal_report = report.goal.as_ref().ok_or(vec!["the solver reported no goal"])?;
     let Some(line) = goal_report.line.clone() else {
@@ -431,7 +515,10 @@ pub(super) fn check(
             "the line uses too few of the solution's cards",
         ),
         (actions < profile.actions_min, "the line takes too few actions"),
-        (profile.niche && used.niche == 0, "the line plays no niche card"),
+        (
+            (used.niche as usize) < profile.niche,
+            "the line plays too few niche cards",
+        ),
     ]
     .into_iter()
     .filter_map(|(fails, why)| fails.then_some(why))
@@ -498,17 +585,17 @@ impl<'p, 'c> Placed<'p, 'c> {
     }
 }
 
-struct Dealt {
-    position: GamePosition,
-    distractors: u32,
-    niche: u32,
+pub(super) struct Dealt {
+    pub(super) position: GamePosition,
+    pub(super) distractors: u32,
+    pub(super) niche: u32,
 }
 
-fn between(rng: &mut Rng, (low, high): (usize, usize)) -> usize {
+pub(super) fn between(rng: &mut Rng, (low, high): (usize, usize)) -> usize {
     low + rng.int((high - low + 1) as i32) as usize
 }
 
-fn pick_weighted<'p, 'c>(
+pub(super) fn pick_weighted<'p, 'c>(
     rng: &mut Rng,
     cards: &[&'p Card<'c>],
     dealt: &BTreeSet<String>,
@@ -527,7 +614,7 @@ fn pick_weighted<'p, 'c>(
     None
 }
 
-fn name(card: &Card) -> PileSetup {
+pub(super) fn name(card: &Card) -> PileSetup {
     PileSetup::Name(card.def.id.clone())
 }
 
@@ -571,7 +658,7 @@ fn deal(
     };
     let mut marks: BTreeSet<String> = BTreeSet::new();
     let mut firsts: Vec<(&'static str, Vec<&Card>)> = Vec::new();
-    if profile.niche {
+    if profile.niche > 0 {
         let niche = fair.iter().copied().filter(|card| card.niche).collect();
         firsts.push(("the pool holds no niche card", niche));
     }
@@ -811,7 +898,6 @@ fn set_goal(
     family: GoalFamily,
     tier: Tier,
     rng: &mut Rng,
-    budget: u64,
     spent: &mut Spent,
 ) -> Result<(Goal, GamePosition), &'static str> {
     let best = |report: &SolveReport| report.best.ok_or("no line ends");
@@ -819,7 +905,7 @@ fn set_goal(
         GoalFamily::Lethal => {
             let mut measure = position.clone();
             measure.p2.health = Some(PUZZLE_HEALTH_MAX);
-            let most = best(&spent.solve(&measure, None, budget)?)?.enemy_damage;
+            let most = best(&spent.solve(&measure, None)?)?.enemy_damage;
             let armor = position.p2.armor.unwrap_or(0);
             if most - armor < 1 {
                 return Err("no line damages the enemy hero");
@@ -830,7 +916,7 @@ fn set_goal(
         GoalFamily::Survive => {
             let mut measure = position.clone();
             measure.p1.health = Some(PUZZLE_HEALTH_MAX);
-            let kept = best(&spent.solve(&measure, Some(Goal::Survive), budget)?)?.health;
+            let kept = best(&spent.solve(&measure, Some(Goal::Survive))?)?.health;
             let least = PUZZLE_HEALTH_MAX - kept;
             if least < 1 {
                 return Err("some line lets no damage through");
@@ -840,7 +926,7 @@ fn set_goal(
         }
         GoalFamily::ReachHealth => {
             let start = position.p1.health.unwrap_or(PUZZLE_DEAL_HEALTH);
-            let most = best(&spent.solve(&position, None, budget)?)?.health;
+            let most = best(&spent.solve(&position, None)?)?.health;
             if most <= start {
                 return Err("no line heals the solver's hero");
             }
@@ -851,7 +937,7 @@ fn set_goal(
             if position.p2.field.as_ref().is_none_or(Vec::is_empty) {
                 return Err("the enemy holds no unit");
             }
-            if best(&spent.solve(&position, None, budget)?)?.enemy_units > 0 {
+            if best(&spent.solve(&position, None)?)?.enemy_units > 0 {
                 return Err("no line clears the enemy's unit row");
             }
             Ok((Goal::ClearBoard, position))
@@ -864,7 +950,7 @@ fn set_goal(
         GoalFamily::Win => {
             let mut measure = position.clone();
             measure.p2.health = Some(PUZZLE_HEALTH_MAX);
-            let values = best(&spent.solve(&measure, None, budget)?)?;
+            let values = best(&spent.solve(&measure, None)?)?;
             if !values.won {
                 return Err("no line wins another way");
             }

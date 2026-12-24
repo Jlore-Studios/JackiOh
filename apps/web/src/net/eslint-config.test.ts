@@ -46,6 +46,7 @@ const SYNTAX_FIXTURES: [string, Fixture][] = [
   ["No real-time wait in a web test", { code: "new Promise((r) => setTimeout(r, 10));\n" }],
   ["No copied deckable filter in a spec", { code: 'x.includes("Token");\n' }],
   ["No focused tests", { code: 'it.only("probe", () => {});\n' }],
+  ["No direct screenshot in a spec", { code: 'cy.screenshot("x");\n' }],
 ];
 
 function fixtureFor(rule: string, entry: Entry): Fixture {
@@ -169,6 +170,24 @@ describe("R711000 a translated sentence kept in React state (#6399)", () => {
     }
     for (const code of ['setStatus({ say: () => t("x") });', 'setError("x");', 'setError(authMessageOf(cause));', 'const text = t("x");']) {
       expect(await hits(code), code).toBe(false);
+    }
+  });
+});
+
+describe("a spec's pictures go through a helper (#9027)", () => {
+  async function hits(code: string, path: string): Promise<boolean> {
+    const [result] = await eslint.lintText(code, { filePath: join(ROOT, path) });
+    return result!.messages.some((m) => m.ruleId === "no-restricted-syntax" && m.message.startsWith("No direct screenshot in a spec"));
+  }
+
+  it("#9027 a spec's direct screenshot is reported, on cy or on an element, and the two helpers' calls are not", async () => {
+    for (const path of ["e2e/cypress/e2e/zz-probe.cy.ts", "e2e/cypress/component/zz-probe.cy.tsx"]) {
+      for (const code of ['cy.screenshot("x");', 'cy.get("a").screenshot("x", { overwrite: true });', 'cy.get("a").first().screenshot();']) {
+        expect(await hits(code, path), `${path}: ${code}`).toBe(true);
+      }
+      for (const code of ['evidenceShot("x");', 'evidenceShot("x", undefined, "a");', 'screenshot("x");']) {
+        expect(await hits(code, path), `${path}: ${code}`).toBe(false);
+      }
     }
   });
 });

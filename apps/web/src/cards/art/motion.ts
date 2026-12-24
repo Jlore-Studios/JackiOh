@@ -594,6 +594,8 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-215-5", "spell", "bubble"], // Permafrost
   ["vainglorious-215-6", "unit", "ember"], // Hrimthurr
   ["vainglorious-215-7", "field", "ember"], // Fimbulwinter
+  // R8363000: the Puzzle Box set's Mythic, last so none of theirs moves.
+  ["puzzlebox-016", "unit", "ember"], // The Puzzle Box
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

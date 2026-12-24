@@ -5,6 +5,7 @@
 
 import { TOKEN_NAMES, nameOf } from "../../support/cards.ts";
 import { FX_SETTINGS_KEY, constants, seedFor, timeouts } from "../../support/config.ts";
+import { SHOTS, evidenceShot } from "../../support/evidence.ts";
 import {
   DAMAGE_POP,
   burnCardId,
@@ -41,7 +42,6 @@ const THE_COIN = TOKEN_NAMES["T-coin"] ?? "The Coin";
 
 // Screenshot pass
 
-const SHOTS = ["1", "true"].includes(String(Cypress.expose("shots") ?? ""));
 
 type Viewport = { label: string; width: number; height: number; phone: boolean };
 const VIEWPORTS: readonly Viewport[] = [
@@ -66,7 +66,7 @@ function shooterFor(viewport: Viewport): Shoot {
       cy.get(ts(playing), { timeout: timeouts.animation }).should("have.attr", "data-playing", "true");
     }
     // Capturing the motion requires CSS animations to keep running.
-    cy.screenshot(`25-overflow-animations/${viewport.label}/${name}`, {
+    evidenceShot(`25-overflow-animations/${viewport.label}/${name}`, {
       capture: "viewport",
       disableTimersAndAnimations: false,
     });

@@ -2,7 +2,8 @@
 //! place, as one more card would move every roll, so a test pinning where a roll lands fails here before
 //! the pull request that adds a card to its pool does. super.yml's daily tests job runs it (#4181);
 //! `sh scripts/pool-probe.sh` runs the same suites by hand, and ci.yml its cards leg in shards (#6114).
-//! Its legs there are kept by hand, so a test here holds them to the probe tests below (#6648).
+//! Its legs there are kept by hand, so tests here hold them to the probe tests below (#6648) and hold the
+//! daily legs to every crate, once (#8286).
 
 use std::io::Write as _;
 use std::path::Path;
@@ -46,7 +47,7 @@ fn failed(stdout: &str) -> Vec<&str> {
         .collect()
 }
 
-/// The string a Python file's top-level `NAME = "…"` line holds.
+/// The string a Python or TOML file's top-level `NAME = "…"` line holds.
 fn python_str(source: &str, name: &str) -> String {
     let prefix = format!("{name} = \"");
     let line = source
@@ -521,9 +522,15 @@ fn probe_tests(source: &str) -> Vec<String> {
         .collect()
 }
 
-/// The `daily-tests` legs of super.yml that run this file (`--test pool_probe`), each as its `key` and
-/// `args`; a leg with no `args` has an empty one.
-fn probe_legs(workflow: &str) -> Result<Vec<(String, String)>, String> {
+/// One `daily-tests` leg of super.yml; a leg with no `args` has an empty one.
+struct Leg {
+    key: String,
+    targets: String,
+    args: String,
+}
+
+/// Every `daily-tests` leg of super.yml.
+fn daily_legs(workflow: &str) -> Result<Vec<Leg>, String> {
     let root: yaml_serde::Value =
         yaml_serde::from_str(workflow).map_err(|error| format!("{WORKFLOW}: {error}"))?;
     let legs = root
@@ -542,8 +549,82 @@ fn probe_legs(workflow: &str) -> Result<Vec<(String, String)>, String> {
     };
     Ok(legs
         .iter()
-        .filter(|leg| text(leg, "targets").contains(PROBE_TARGET))
-        .map(|leg| (text(leg, "key"), text(leg, "args")))
+        .map(|leg| Leg {
+            key: text(leg, "key"),
+            targets: text(leg, "targets"),
+            args: text(leg, "args"),
+        })
+        .collect())
+}
+
+/// The legs that run this file (`--test pool_probe`), each as its `key` and `args`.
+fn probe_legs(workflow: &str) -> Result<Vec<(String, String)>, String> {
+    Ok(daily_legs(workflow)?
+        .into_iter()
+        .filter(|leg| leg.targets.contains(PROBE_TARGET))
+        .map(|leg| (leg.key, leg.args))
+        .collect())
+}
+
+/// Every package of the workspace, by the `name` of each manifest its `members` hold.
+fn workspace_packages() -> Vec<String> {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut manifests: Vec<std::path::PathBuf> = std::fs::read_dir(&crates)
+        .expect("crates/ reads")
+        .map(|entry| entry.expect("an entry of crates/").path().join("Cargo.toml"))
+        .filter(|manifest| manifest.is_file())
+        .collect();
+    manifests.push(crates.join("wasm/core/Cargo.toml"));
+    let mut names: Vec<String> = manifests
+        .iter()
+        .map(|manifest| {
+            let text = std::fs::read_to_string(manifest).expect("the manifest reads");
+            python_str(&text, "name")
+        })
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+/// The packages a leg's cargo `targets` name: each `-p`, or `--workspace` but each `--exclude`.
+fn packages_of(targets: &str, workspace: &[String]) -> Vec<String> {
+    let words: Vec<&str> = targets.split_whitespace().collect();
+    let after = |flag: &str| -> Vec<&str> {
+        words
+            .windows(2)
+            .filter(|pair| pair[0] == flag)
+            .map(|pair| pair[1])
+            .collect()
+    };
+    if !words.contains(&"--workspace") {
+        return after("-p").into_iter().map(str::to_string).collect();
+    }
+    let excluded = after("--exclude");
+    workspace
+        .iter()
+        .filter(|name| !excluded.contains(&name.as_str()))
+        .cloned()
+        .collect()
+}
+
+/// Each package of `workspace` that not exactly one of super.yml's legs runs, the probe's own aside, with
+/// the legs that do (#8286).
+fn daily_leg_gaps(workflow: &str, workspace: &[String]) -> Result<Vec<String>, String> {
+    let legs: Vec<(String, Vec<String>)> = daily_legs(workflow)?
+        .into_iter()
+        .filter(|leg| !leg.targets.contains(PROBE_TARGET))
+        .map(|leg| (leg.key, packages_of(&leg.targets, workspace)))
+        .collect();
+    Ok(workspace
+        .iter()
+        .filter_map(|name| {
+            let runs: Vec<&str> = legs
+                .iter()
+                .filter(|(_, packages)| packages.contains(name))
+                .map(|(key, _)| key.as_str())
+                .collect();
+            (runs.len() != 1).then(|| format!("{name}: {runs:?}"))
+        })
         .collect())
 }
 
@@ -646,4 +727,32 @@ fn a_drifted_probe_leg_names_the_unpaired_test_or_leg() {
     // The sixth test alone is named.
     let drift = probe_legs_drift(&more_source, &workflow).expect_err("a sixth test without its leg");
     assert!(drift.contains(&sixth), "{drift}");
+}
+
+/// #8286: splitting a leg can leave a crate's daily tests in none, or in two.
+#[test]
+fn every_crates_daily_tests_run_in_exactly_one_leg() {
+    let (_, workflow) = read_probe_files();
+    let workspace = workspace_packages();
+    assert!(
+        workspace.iter().any(|name| name == "jackioh-wasm-core"),
+        "{workspace:?}"
+    );
+    assert_eq!(
+        daily_leg_gaps(&workflow, &workspace).expect("legs read"),
+        Vec::<String>::new()
+    );
+    for (from, to, gap) in [
+        (
+            "-p jackioh-ai --tests",
+            "-p jackioh-run --tests",
+            "jackioh-ai: []",
+        ),
+        ("--exclude jackioh-ai ", "", r#"jackioh-ai: ["ai", "crates"]"#),
+    ] {
+        let drifted = workflow.replacen(from, to, 1);
+        assert_ne!(drifted, workflow, "{from} is no longer in {WORKFLOW}");
+        let gaps = daily_leg_gaps(&drifted, &workspace).expect("legs read");
+        assert!(gaps.iter().any(|line| line == gap), "{from}: {gaps:?}");
+    }
 }

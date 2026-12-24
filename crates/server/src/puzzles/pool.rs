@@ -24,10 +24,8 @@ use crate::loops::FailingStreak;
 /// `jackioh_run::puzzle::generate`'s shape, so a test can stand a cheap one in.
 pub type Generator = fn(&str, Tier, GoalFamily, &str) -> Result<Generated, Refused>;
 
-/// The tiers the pool stocks. Medium and Hard wait for issue #8445: their seeds run for many minutes and are
-/// mostly refused, and passes run one tier after another, so they would hold Easy back. The Hall of Fame's are
-/// chosen, not generated.
-pub const POOL_TIERS: [Tier; 1] = [Tier::Easy];
+/// The tiers the pool stocks, each in every pass. The Hall of Fame's are chosen, not generated.
+pub const POOL_TIERS: [Tier; 3] = [Tier::Easy, Tier::Medium, Tier::Hard];
 
 /// The supervised loop (`puzzles.pool`), on the app's own generator (`PuzzleState::new`).
 pub async fn run_pool(app: Arc<App>) {
@@ -52,11 +50,11 @@ pub struct PassReport {
     pub refused: usize,
 }
 
-/// The goal families a tier generates: Medium and Hard make no Win puzzle (§17.5).
+/// The goal families a tier generates: Hard makes no Win puzzle (§17.5, R8364006).
 pub(super) fn families(tier: Tier) -> Vec<GoalFamily> {
     GoalFamily::ALL
         .into_iter()
-        .filter(|family| tier == Tier::Easy || *family != GoalFamily::Win)
+        .filter(|family| tier != Tier::Hard || *family != GoalFamily::Win)
         .collect()
 }
 

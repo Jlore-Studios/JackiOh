@@ -3844,6 +3844,26 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("220", "The Forgotten", c(3), T::Unit, &[], R::Epic, st(7, 5), st(14, 10)),
 ];
 
+/// §8.17.
+const PUZZLE_BOX: &[SpecRow] = &[
+    row("1", "Practice Golem", c(1), T::Unit, &[G::Ai], R::Common, st(0, 8), st(0, 16)),
+    row("2", "Glass Pawn", c(0), T::Unit, &[G::Ai], R::Common, st(1, 1), st(2, 2)),
+    row("3", "Mirror Shard", c(2), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("4", "Mana Key", c(0), T::Spell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("5", "Lever", c(1), T::Unit, &[G::Ai], R::Common, st(1, 1), st(2, 2)),
+    row("6", "Domino", c(1), T::Unit, &[G::Ai], R::Rare, st(1, 2), st(2, 4)),
+    row("7", "Tripwire Tile", c(2), T::Trap, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("8", "Counterweight", c(1), T::Unit, &[G::Ai], R::Rare, st(1, 3), st(2, 6)),
+    row("9", "Fuse Box", c(1), T::Unit, &[G::Ai], R::Rare, st(1, 4), st(2, 8)),
+    row("10", "Sigil Stone", c(1), T::Spell, &[G::Ai], R::Common, NO_STATS, NO_STATS),
+    row("11", "Double Take", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("12", "Rotator", c(2), T::Unit, &[G::Ai], R::Epic, st(2, 2), st(4, 4)),
+    row("13", "Healing Fountain", c(1), T::FieldSpell, &[G::Ai], R::Common, NO_STATS, NO_STATS),
+    row("14", "Bulwark Totem", c(1), T::Unit, &[G::Ai], R::Common, st(0, 3), st(0, 6)),
+    row("15", "Copycat Construct", c(2), T::Unit, &[G::Ai], R::Rare, st(1, 1), st(2, 2)),
+    row("16", "The Puzzle Box", c(4), T::Unit, &[G::Ai], R::Mythic, st(0, 6), st(0, 6)),
+];
+
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::Core, CORE),
     (SetName::Classic, CLASSIC),
@@ -3857,6 +3877,7 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::FelinorsVsHumans, FELINORS_VS_HUMANS),
     (SetName::StinkyscapePlusPlus, STINKYSCAPE_PLUS_PLUS),
     (SetName::Vainglorious, VAINGLORIOUS),
+    (SetName::PuzzleBox, PUZZLE_BOX),
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
