@@ -39192,6 +39192,13 @@
     "9118": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T15:36:17Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: it changes one card script, a history row, a ruling sentence, a catalog row and a fragment (5 files), with nothing in crates/engine/src, crates/ai/src or a migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
