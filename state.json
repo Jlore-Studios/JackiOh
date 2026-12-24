@@ -41464,6 +41464,9 @@
         "sha": "bf3d1a97dd9e2be2db332f6ae63856bd36c96931",
         "tiers": {}
       }
+    },
+    "9179": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67913,13 +67916,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -69309,6 +69305,13 @@
         "at": "2026-12-24T20:55:18Z",
         "number": 9177,
         "title": "Patch: Daily games, the Infinite Assault, the Dungeon's setup and Puzzles keep Back and the title in view while their list scrolls, as every other menu does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T21:05:19Z",
+        "number": 9179,
+        "title": "Patch: the dungeon shop no longer sells Temp Greedy's third level, which changes nothing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
