@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RANK_STREAK_FLAME_LENGTH as N } from "@jackioh/server-config";
 import { usernameTestid } from "../auth/testids.ts";
+import { formatDateTime } from "../i18n/i18n.ts";
 import { streakWords } from "../rank/StreakFlame.tsx";
 import {
   getCosmeticPacks,
@@ -582,7 +583,7 @@ describe("R1435 the username on the account page", () => {
 
     expect(screen.getByTestId("account-username").textContent).toBe("Max#3");
     expect(screen.getByTestId("account-username-cooldown")).toHaveTextContent(
-      `You can change your username again on ${new Date(next).toLocaleString()}`,
+      `You can change your username again on ${formatDateTime(next, { dateStyle: "medium", timeStyle: "short" })}`,
     );
     expect(screen.queryByTestId(usernameTestid.input)).toBeNull();
   });
