@@ -34928,6 +34928,13 @@
     "9026": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:02:14Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: only test modules in five crates/tools files plus one Clone derive, with no engine or AI source, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
