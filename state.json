@@ -67136,6 +67136,10 @@
       "9144": {
         "at": "2026-12-24T15:58:24Z",
         "why": "Confirmed: the server pushes dailyMove even with the board open (daily/games.rs:359), toast/stack.ts:67 holds it, and DailyBoard never drops it, so a stale notice shows after. Build the daily board first; keep the shared replay part small and clear of PR #9105."
+      },
+      "9145": {
+        "at": "2026-12-24T15:58:28Z",
+        "why": "Confirmed: RushChallenges.tsx:39 and :120 compare the path alone, so a challenger on an old battle's result is neither moved nor shown the notice, against R8361002. BattleScreen.tsx does not watch for the new battle either. One client file and its tests."
       }
     },
     "auto_approved": [
