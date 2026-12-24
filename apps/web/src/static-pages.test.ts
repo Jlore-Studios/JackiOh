@@ -560,7 +560,7 @@ describe("R3127000 the 404 page", () => {
   it("#4222 static-pages.ts installs the scene tables its faces draw through", () => {
     // Without this install `writeBundle` throws instead of writing 404.html; this pins it in place.
     const source = readFileSync(join(HERE, "../static-pages.ts"), "utf8");
-    expect(source).toContain("installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES })");
+    expect(source).toContain("installSceneData(SCENE_TABLES);");
     expect(source).toMatch(/from ["']\.\/src\/cards\/art\/sceneData\.ts["']/u);
   });
 

@@ -124,12 +124,7 @@ async function freshCardFace(): Promise<CardFaceModule> {
   // as `test/setup.ts` did before the face it draws reads them.
   const scene = await import("./art/scene.ts");
   const data = await import("./art/sceneData.ts");
-  scene.installSceneData({
-    SCENE_KIT: data.SCENE_KIT,
-    drawFigure: data.drawFigure,
-    SCENE_RECIPES: data.SCENE_RECIPES,
-    ALT_SCENE_RECIPES: data.ALT_SCENE_RECIPES,
-  });
+  scene.installSceneData(data.SCENE_TABLES);
   // #4714: and the cosmetic offers the face's look reads, as setup.ts installs them.
   await (await import("./versions.ts")).loadCosmeticOffers();
   return import("./CardFace.tsx");
