@@ -39598,6 +39598,21 @@
         "why": "Rule line 2, the AI: it changes how the evaluation in crates/ai/src/evaluate.rs prices the AI's own hand, which moves the search's decisions."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9129,
+          9120
+        ],
+        "building": [],
+        "ends": "2026-12-24T16:52:21Z",
+        "paths": [
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-24T14:52:21Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T14:46:49Z",
