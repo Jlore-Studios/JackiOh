@@ -530,7 +530,7 @@
   .pack-scene .pack-haul {
     width: 100%;
     max-width: 26rem;
-    padding-top: 0.25rem;
+    padding-top: var(--space-2);
   }
 
   .pack-scene .pack-actions {
