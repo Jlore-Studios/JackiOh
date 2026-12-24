@@ -38005,17 +38005,12 @@
     "what": "revise #9075 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-24T09:57:56Z",
+    "at": "2026-12-24T10:10:49Z",
     "notes": [
-      "#9012: `rust (classify)` red in CI run 51548024375; stopped the rest of it; queued a CI fix",
-      "#9075 is held for `claude-1` until 05:30 (5-hour usage is 90%, too close to its 100% cap to start a long run (it starts under 90%))",
-      "delivered build #9030 on claude-4 (run 51548281293): built",
-      "delivered build #9025 on claude-7 (run 51543380029): built",
-      "started review #9084 on claude-4 (run 51561420499)",
-      "started review #9085 on claude-7 (run 51561559601)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 90%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-24T11:30:00Z; it takes reviews only; it can start a build or a plan again in 1h 25m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9075 held for `claude-1` until 05:30 (5-hour usage is 90%, too close to its 100% cap to start a long run (it starts under 90%))",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 1 of 13 waiting run(s) (run 51540115248 on claude/issue-8852, 37 job(s)); 12 wait for room (60 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered revise #9066 on claude-3 (run 51559908533): built",
+      "started revise #9075 on claude-3 (run 51564007310)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-24T11:30:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9014 held for `claude-1` until 05:30 (it refused a call)",
+      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (74 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -38719,7 +38714,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-24T09:57:56Z",
+  "loop_tick": "2026-12-24T10:10:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
