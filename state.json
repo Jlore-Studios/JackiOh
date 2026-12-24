@@ -35259,14 +35259,15 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-24T02:47:41Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "51496766555",
+      "run_id": "pending:60b92981-1798083384",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1470,
-      "started_at": "2026-12-24T03:02:23Z",
+      "started_at": "2026-12-24T03:37:01Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35548,9 +35549,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T03:33:46Z",
+    "at": "2026-12-24T03:37:01Z",
     "url": "",
-    "what": "review #9039 on claude-3"
+    "what": "spot-check #9034 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T03:23:54Z",
@@ -61943,7 +61944,15 @@
         "n": 1470,
         "pr": 9034,
         "queued_at": "2026-12-24T03:31:01Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:60b92981-1798083384",
         "sha": "66e0a9c7368424d21dde7d85f0421958309114bc",
+        "started_at": "2026-12-24T03:37:01Z",
         "status": "queued",
         "title": "Patch: the rulings check reads each test file once, instead of once for every ruling it proves",
         "tries": 0
