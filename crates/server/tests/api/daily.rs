@@ -3474,9 +3474,8 @@ mod r8852000_a_move_is_one_write {
         }));
         let nonce = seq.to_string();
         let conceded = send(&app, on_move, &match_id, seq, &nonce, json!({ "type": "concede" }));
-        let (status, body) = tokio::time::timeout(Duration::from_secs(20), conceded)
-            .await
-            .expect("the queue comes to rest");
+        let (status, body) =
+            tokio::time::timeout(Duration::from_secs(20), conceded).await.expect("the queue comes to rest");
         assert_eq!(status, 200, "{body}");
         stop_failing(&app).await;
         assert_eq!(of_kind(&app, other, "dailyEnded").await.len(), 1, "the other player is told");
