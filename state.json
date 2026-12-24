@@ -39527,6 +39527,8 @@
       }
     },
     "9121": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T12:38:22Z",
@@ -39540,8 +39542,11 @@
         "trail": " -n \\\"onLeave\\\\|puzzlesTestid.leave\\\\|BackLayer\\\\|useBackLayer\\\" apps/web/src/puzzles/*.tsx; grep -n \\\"^ it\\\\|^describe\\\\|^ describe\\\\|leave\u2026\n- Bash: {\"command\": \"grep -rn \\\"reason: \\\\\\\"expired\\\\\\\"\\\" apps/web/src --include=*.ts* | grep -v test; grep -rn \\\"useGate\\\\|RequireAccount\\\" apps/web/src/App.tsx apps/web/src/main.tsx 2>/dev/null | head; gre\u2026\n- Bash: {\"command\": \"grep -n \\\"Rush\\\\|\\\\\\\"Leave\\\\|\\\\\\\"Stay\\\\\\\"\\\" apps/web/src/i18n/zh-CN.json | head -40; wc -l apps/web/src/i18n/zh-CN.json; grep -n \\\"Leave this fight\\\\|It waits here\\\" -B3 -A3 apps/web/src\u2026\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\nimport json, io, re\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, 'w').wri\u2026\n- Bash: {\"command\": \"cat apps/web/src/game/StayConfirm.test.tsx; grep -n \\\"export function at\\\\b\\\" -A8 apps/web/src/test/stubServer.ts; grep -n \\\"Leave\\\\b\\\\|leave-match\\\" apps/web/src/duos/DuosRoute.test.tsx\u2026\n- Bash: {\"command\": \"cat apps/web/src/test/stubServer.ts | sed -n 1,104p; grep -n \\\"export function BackLink\\\" -A20 apps/web/src/routes/nav.tsx; grep -n \\\"export function press\\\\b\\\" -A10 apps/web/src/test/ui\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = 'apps/web/src/puzzles/Rush.test.tsx'\\ndef sub(old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (old, s.count(old))\\n open(p, 'w').write(s.r\u2026\n- Bash: {\"command\": \"sed -i 's#import { navTestid } from \\\"../routes/testids.ts\\\";#import { navTestid } from \\\"../routes/nav.tsx\\\";#' apps/web/src/puzzles/Rush.test.tsx && (pnpm --dir apps/web test src/puzzl\u2026\n- Bash: {\"command\": \"sed -n 420,450p apps/web/src/puzzles/Rush.test.tsx && python3 - <<'EOF'\\np='apps/web/src/puzzles/Rush.test.tsx'\\ns=open(p).read()\\nold=''' await submit();\\n fireEvent.click(screen.getByT\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/Rush.test.tsx'\\ns=open(p).read()\\nold='''\\n // The same battle, started.\\n cleanup();\\n startsAt = serverNow();\\n clearReadCache();\\n open(\\\"/p\u2026\n- said: All 24 Rush tests pass now. Before calling that earlier Back failure a test artifact, I'm running a temporary probe of the real sequence: Back \u2192 Stay \u2192 Back, repeated, with no remount.\n- Bash: {\"command\": \"cp apps/web/src/puzzles/Rush.test.tsx /tmp/Rush.keep && cat >> apps/web/src/puzzles/Rush.test.tsx <<'EOF'\\ndescribe(\\\"probe\\\", () => {\\n it(\\\"probe: repeated Back in countdown then board\u2026\n- said: Repeated Back presses work correctly in both the countdown and the board, so that failure came from my test's mid-test remount, not the app. Next: the ruling, the spec lines and the README.\n- Bash: {\"command\": \"cat spec/pending/8361.md | head -20; cat spec/pending/8445.md | head; grep -rn \\\"R9110000\\\\|R9110\\\" spec apps crates --include=*.md --include=*.ts --include=*.rs | head\", \"description\": \u2026\n- Bash: {\"command\": \"cat > spec/rulings/R9110000.md <<'EOF'\\n---\\nid: R9110000\\ntitle: \\\"Leaving a Puzzle Rush or a Rush battle that is still running asks first (issue #9110)\\\"\\ncards: \\\"\\u00a717.11, \\u00a71\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/PuzzlesPage.test.tsx'\\ns=open(p).read()\\nfor old,new in [('describe(\\\"leaving a puzzle with nothing to lose\\\"','describe(\\\"R9110000 leaving a p\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/Rush.test.tsx'\\ns=open(p).read()\\nold='function serve(own: Partial<Record<string, (call: Call) => Reply | undefined>> = {}): StubServer {'\\nass\u2026\n- Bash: {\"command\": \"grep -rn \\\"rushStart\\\\|puzzle-rush\\\\|puzzlesRush\\\\|puzzles/rush\\\\|puzzles/battle\\\\|puzzlesBattle\\\\|puzzlesTestid.leave\\\\|puzzle-leave\\\" e2e --include=*.ts | grep -v node_modules | head; \u2026\n- Bash: {\"command\": \"timeout 590 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | grep -v \\\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/web-changed.log 2>&1;\u2026\n- Bash: {\"command\": \"until grep -qE \\\"^ +Duration \\\" /tmp/web-changed.log 2>/dev/null; do sleep 15; done; grep -v \\\"^::error\\\" /tmp/web-changed.log | grep -E \\\"^ +(\\u00d7|\\u276f src)|^ +(Test Files|Tests|Dur\u2026\n- Bash: {\"command\": \"sleep 590; grep -v \\\"^::error\\\" /tmp/web-changed.log | grep -cE \\\"\\u2713\\\" ; grep -v \\\"^::error\\\" /tmp/web-changed.log | grep -E \\\"^ +(\\u00d7|\\u276f src)|^ +(Test Files|Tests|Duration) |\u2026\n- tool error: Exit code 1 0 \u00d7 every component title= is listed with where its words go 6ms FAIL |web| src/game/touchTitles.test.ts > touch paths for the hover titles of every screen > every component title= is lis\u2026\n- Bash: {\"command\": \"sed -n 60,200p apps/web/src/game/touchTitles.test.ts; grep -n -B5 -A25 \\\"title=\\\" /tmp/web-changed.log | head -5; grep -v \\\"^::error\\\" /tmp/web-changed.log | sed -n '/FAIL/,+30p' | cut -\u2026\n- said: The fix is the one the test asks for: register `LeaveQuestion` in `COMPONENT_TITLES`, saying its `title` is the dialog's visible heading, so there is no hover-only text.\n- Bash: {\"command\": \"grep -n \\\"ConfirmLeaveMatch\\\\|StayConfirm\\\" -B1 -A2 apps/web/src/test/touchTitles.registry.ts\", \"description\": \"Find the dialog's registry entry\"}\n- Bash: {\"command\": \"sed -n 176,184p apps/web/src/test/touchTitles.registry.ts && python3 - <<'EOF'\\np='apps/web/src/test/touchTitles.registry.ts'\\ns=open(p).read()\\nold=' { tag: \\\"ConfirmLeaveMatch\\\", where\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Full `vitest --changed` run: 809/810 files passed; touchTitles wanted LeaveQuestion in COMPONENT_TITLES. Registered, targeted test green.\\n\\n## State (fin\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does\"} --> A live Puzzle Rush or Rush battle now asks before you leave it. The board's Leave, the page's back button, any in-app link, a followed friend's \u2026"
       },
       "issue": 9110,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T13:56:02Z",
         "from_run": "51586687211",
         "gates": [
           {
@@ -39666,7 +39671,11 @@
         "source": "build",
         "until": "2026-12-24T14:24:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-24T13:54:29Z",
+      "run_id": "pending:e7f2aa69-1798120511",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17773630568,
@@ -39684,6 +39693,9 @@
         "provider": "claude-4",
         "run": "51586687211"
       },
+      "started_at": "2026-12-24T13:56:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39697,9 +39709,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T13:49:35Z",
+    "at": "2026-12-24T13:56:02Z",
     "url": "",
-    "what": "review #9120 on claude-6"
+    "what": "review #9121 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T13:37:31Z",
