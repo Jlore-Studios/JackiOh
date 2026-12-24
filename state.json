@@ -37560,7 +37560,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T08:19:46Z",
       "issue": 9028,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9b70ee818540fff4babb09842c7e39fc091fd764",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
