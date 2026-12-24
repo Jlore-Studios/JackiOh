@@ -30,10 +30,11 @@ const SOURCE = join(SRC, "patches/source.ts");
  * chunks: 377,449 bytes measured, `main` fit 376,832) and #7863 (the Automated badge, Report bot and
  * the bot opt-in on screens the entry draws: 385,243 bytes measured in CI); lowered by #4130, #4180, #4222,
  * #4435, #4428, #4444, #4517, #4714 and #8811 (the animation planner, the move rules and the Dev tools:
- * 368,048 bytes measured, down from 386,130; now 46 × 8192), each of which would cross it again if its
- * moved data came back.
+ * 368,048 bytes measured, down from 386,130) and #9059 (the inbox's panel and the match result it brought:
+ * 366,307 bytes measured, down from 372,917; now 45.25 × 8192), each of which would cross it again if its moved
+ * data came back.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 376_832;
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 370_688;
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -155,6 +156,25 @@ it("#4444 no non-test module statically imports the friends drawer panels", () =
   expect(holders.map((path) => relative(SRC, path))).toEqual(["together/friendsDrawerChunk.ts"]);
 });
 
+it("#9059 only inboxPanelChunk.ts imports the inbox panel, dynamically", () => {
+  const files = sources(SRC);
+  expect(files.length).toBeGreaterThan(100);
+  const staticFrom = /from\s+["']([^"']+)["']/gu;
+  const offenders = files.filter((path) => {
+    // `import type` lines emit no bytes: only a value import joins the chunk.
+    const text = readFileSync(path, "utf8")
+      .split("\n")
+      .filter((line) => !/^\s*import\s+type\b/u.test(line))
+      .join("\n");
+    return [...text.matchAll(staticFrom)].some((match) => (match[1] ?? "").split("/").pop() === "InboxPanel.tsx");
+  });
+  expect(offenders.map((path) => relative(SRC, path))).toEqual([]);
+  // An `import("./InboxPanel.tsx").InboxPanelProps` type would count too: the chunk is the only holder.
+  const dynamicPanel = /import\(\s*["'][^"']*\/InboxPanel\.tsx["']\s*\)/u;
+  const holders = files.filter((path) => dynamicPanel.test(readFileSync(path, "utf8")));
+  expect(holders.map((path) => relative(SRC, path))).toEqual(["inbox/inboxPanelChunk.ts"]);
+});
+
 /** The file a relative `specifier` names from `importer`, or null for any other specifier. */
 function resolveRelative(importer: string, specifier: string): string | null {
   if (!specifier.startsWith(".")) return null;
@@ -245,6 +265,15 @@ it("#8811 the entry's static graph holds neither the animation planner, the move
   expect(reachable.size).toBeGreaterThan(100);
   expect(reachable).toContain("routes/DevButton.tsx");
   for (const lazy of ["game/animations.ts", "game/actions.ts", "routes/DevTools.tsx"]) {
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
+});
+
+it("#9059 the entry's static graph holds neither the inbox panel nor the match result", () => {
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable.size).toBeGreaterThan(100);
+  expect(reachable).toContain("inbox/InboxBell.tsx");
+  for (const lazy of ["inbox/InboxPanel.tsx", "inbox/RecentSection.tsx", "daily/DailyClockPill.tsx", "game/Result.tsx", "game/TheirHand.tsx"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
 });
@@ -501,6 +530,18 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     // Runtime strings found in `src` only in the drawer panels.
     const drawerProbes = ["Show earlier messages", "See all friends", "Daily challenge"];
     for (const probe of drawerProbes) {
+      for (const text of texts) expect(text).not.toContain(probe);
+    }
+  });
+
+  it("#9059 the entry chunk and its preloads hold no inbox-panel text", () => {
+    const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
+    // Runtime strings found in `src` only in the panel; each must be in some built script, or it
+    // would pass vacuously.
+    const inboxProbes = ["Waiting on you", "Nothing is waiting for you.", "Could not check {lists}."];
+    const scripts = [...builtScripts().values()];
+    for (const probe of inboxProbes) {
+      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
       for (const text of texts) expect(text).not.toContain(probe);
     }
   });

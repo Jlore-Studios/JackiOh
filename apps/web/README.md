@@ -869,7 +869,8 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
                         stack (the friends drawer's Undo)
 inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end group and the landing's corner)
-                        and its sheet (`InboxPanel`): under "Waiting on you", live challenges, lobby invites
+                        and its sheet (`InboxPanel`, a lazy chunk the bell prefetches on pointer, focus or touch,
+                        `inboxPanelChunk.ts`, #9059): under "Waiting on you", live challenges, lobby invites
                         (`invites.ts`, kept in the tab), daily games on the player's move, daily challenges,
                         friend requests and shared replays, in `order.ts`'s order, each answered inline;
                         `store.ts` reads the daily list, friends and shared replays beside the social read.
