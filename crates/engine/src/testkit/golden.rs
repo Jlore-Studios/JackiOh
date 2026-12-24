@@ -203,7 +203,7 @@ pub fn events_text(events: &[GameEvent]) -> String {
                 event.remove("indices");
                 event.remove("tableSize");
                 event.remove("hit");
-                // R8850000, R8850002: a crit's odds and a roll's kept side, the game record's too.
+                // R8850000, R8850002: the game record's too.
                 event.remove("odds");
                 event.remove("worstKept");
                 event.remove("via");

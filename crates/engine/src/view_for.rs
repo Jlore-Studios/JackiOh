@@ -3046,7 +3046,7 @@ fn redact_event(
             hide(&mut shown, &["instanceId", "defId"]);
             rebuild(shown)
         }
-        // R7781009: public as its card is; R8850000's odds (the game record's) never travel.
+        // R7781009: public as its card is; R8850000: `odds` never travels.
         GameEventType::CritRolled => {
             shown.remove("odds");
             if hidden(&instance) {

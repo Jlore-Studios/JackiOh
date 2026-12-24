@@ -130,7 +130,7 @@ pub fn emit_rolled(
     for _ in 0..missed {
         crate::unlucky::note_unlucky(&mut ctx.sink, player, card.as_ref());
     }
-    // R8850002: a single face kept is its worst and its best.
+    // R8850002: a single draw has no worst.
     let worst_kept =
         (flipper_lucky(ctx) < 0 && rolls.iter().any(|roll| roll.faces.len() > 1)).then_some(true);
     ctx.sink.events.push(GameEvent::Rolled {

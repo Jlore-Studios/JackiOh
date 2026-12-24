@@ -1273,8 +1273,7 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         hit: Option<RollHit>,
-        /// R8850002: rolled at net luck below 0 (R5236020), so each roll kept its worst face; the game
-        /// record's, never forwarded.
+        /// R8850002: each roll kept its worst face; the game record's, never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         worst_kept: Option<bool>,
@@ -1330,8 +1329,8 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         crit: bool,
-        /// R8850000: its chance to crit in `ROLL_EXPECTED_SCALE`ths, Lucky and Unlucky in; the game record's
-        /// alone, absent for a card whose Crit X can never miss.
+        /// R8850000: its chance to crit in `ROLL_EXPECTED_SCALE`ths, the game record's alone; absent when Crit X
+        /// can't miss.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         odds: Option<i32>,
@@ -1766,7 +1765,6 @@ impl GameEvent {
                 // R7600000: the client's, as `modes` is the record's.
                 runs: None,
             },
-            // R8850000: the odds are the game record's, as `modes` is.
             GameEvent::CritRolled {
                 player,
                 instance_id,

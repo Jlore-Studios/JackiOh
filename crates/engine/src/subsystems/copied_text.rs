@@ -52,7 +52,7 @@ pub fn copies_text(card: &CardInstance) -> bool {
     copier_flags_of(card).is_some()
 }
 
-/// R8850001: whether the definition is a copier's (Classic #57 Echo), either face.
+/// R8850001: whether either face of the definition is a copier's.
 pub fn copies_text_by_id(def_id: &str) -> bool {
     crate::scripts::registered_entry(def_id).is_some_and(|entry| {
         [&entry.base, &entry.radiant].into_iter().any(|face| {

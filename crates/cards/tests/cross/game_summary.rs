@@ -2189,7 +2189,7 @@ mod r8850000_whose_rolls {
 
     const P1: PlayerId = PlayerId::P1;
     const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005"; // Stockpile.
+    const FILLER: &str = "core-005"; // Stockpile: the rest of a hand or library.
     const ALEX: &str = "vainglorious-068"; // Angry Alex: Rush, Crit 50 (Radiant: Crit 100).
     const LEAGUE: &str = "classicplus-019"; // League of Losers: summons Mid Loser, triggers its Cry's coin.
     const MID_LOSER: &str = "classicplus-019-3";

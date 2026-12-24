@@ -2506,14 +2506,13 @@ pub const RADIANT_TIER_C_FROM: f64 = (RADIANT_TIER_BAND_LOW + ADJUSTED_WIN_RATE_
 /// R4676000: the least X Extended stats groups with all higher X ("X ≥ 5"), as few plays reach each alone.
 pub const VARIANT_X_GROUP_FROM: i32 = 5;
 
-/// R4707000: max die sides whose raw face is the recorded outcome when its card checks none (`RollHit`): a d12
-/// (S++ #38 Chancemaker, R8850002) is twelve rows, a d100 would be a hundred.
+/// R4707000, R8850002: max sides of a die recorded by its raw face when its card checks none (`RollHit`).
 pub const ROLL_SPLIT_MAX_SIDES: i32 = 12;
 
 /// R4707001: expected counts in whole millionths of a roll, so totals are exact integers.
 pub const ROLL_EXPECTED_SCALE: i64 = 1_000_000;
 
-/// R8850001: the least percent of a card's coin rolls a number of coins makes to show under Relevant only.
+/// R8850001: the least percent of a card's coin rolls a number of coins needs to be relevant.
 pub const ROLL_BATCH_RELEVANT_PERCENT: i64 = 5;
 
 /// R4552000: `β₀` of `P = σ(β₀ + β₁·eval + β₂·turn + β₃·first)`, fit by `cargo jackioh stats calibrate` on

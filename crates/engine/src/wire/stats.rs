@@ -282,7 +282,6 @@ string_union! {
         Effect = "effect",
         Coin = "coin",
         Die = "die",
-        /// R8850000: its hits' crit rolls.
         Crit = "crit",
     }
 }
@@ -290,7 +289,7 @@ string_union! {
 /// R4707000: a die's outcome keys, on a face its card checks for (`RollHit`) or not.
 pub const ROLLED_HIT_KEY: &str = "hit";
 pub const ROLLED_MISS_KEY: &str = "miss";
-/// R8850000: a crit roll that crit; one that did not is a `ROLLED_MISS_KEY`.
+/// R8850000: its miss is `ROLLED_MISS_KEY`.
 pub const ROLLED_CRIT_KEY: &str = "crit";
 
 /// R4707000: a play's roll, keyed by its outcome in a fixed list so a rewording splits no row; `card` owns
@@ -325,8 +324,7 @@ pub enum RolledOutcome {
         hit: Option<RollHit>,
         kept: Vec<i32>,
     },
-    /// R8850000: every crit roll of the card's play, one entry: `rolls` of them, `crits` crits, and the
-    /// crits their odds expected, in `ROLL_EXPECTED_SCALE`ths.
+    /// R8850000: all a play's crit rolls; `expected` crits in `ROLL_EXPECTED_SCALE`ths.
     Crit {
         card: String,
         rolls: i32,
@@ -345,8 +343,7 @@ pub(crate) fn lucky_chance(chance: f64, lucky: i32) -> f64 {
     1.0 - (1.0 - chance).powi(lucky + 1)
 }
 
-/// R8850002: the chance a d`sides` keeps `face` at `lucky`: its highest of 1 + X rolls, below 0 its lowest
-/// (R5236020).
+/// R8850002: the chance a d`sides` keeps `face`: its highest of 1 + `lucky` rolls, below 0 its lowest.
 fn kept_face_chance(face: i32, sides: i32, lucky: i32) -> f64 {
     if sides <= 0 {
         return 0.0;
@@ -387,7 +384,7 @@ impl RolledOutcome {
         }
     }
 
-    /// R4707001: how many of its group's rolls it is: one, or a play's crit rolls (R8850000).
+    /// R4707001: how many of its group's rolls it is.
     pub fn rolls(&self) -> i64 {
         match self {
             RolledOutcome::Crit { rolls, .. } => i64::from(*rolls),
@@ -400,13 +397,12 @@ impl RolledOutcome {
         format!("{}{ROLLED_GROUP_JOIN}{}", self.kind().as_str(), self.card())
     }
 
-    /// R4707001: its keys (`landed`).
     pub fn came_up(&self) -> Vec<String> {
         self.landed().into_iter().map(|(key, _)| key).collect()
     }
 
     /// R4707001: its keys and how often each came up: entry places; `<heads>/<coins>`; whether any die hit,
-    /// else each die's face; crits and hits that did not crit (R8850000).
+    /// else each die's face; crits and misses.
     pub fn landed(&self) -> Vec<(String, i64)> {
         let once = |key: String| (key, 1);
         match self {
@@ -541,7 +537,6 @@ pub const ROLLED_GROUP_JOIN: &str = ":";
 pub const ROLLED_HEADS_LABEL: &str = "Heads";
 pub const ROLLED_TAILS_LABEL: &str = "Tails";
 
-/// R8850000: a crit roll's two outcomes' words.
 pub const ROLLED_CRIT_LABEL: &str = "Crit";
 pub const ROLLED_NO_CRIT_LABEL: &str = "No crit";
 
@@ -3098,8 +3093,8 @@ pub struct RolledFigures {
     /// R3022000: null below the floor, as the rate is shown.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// R5698000: whether Relevant only shows it: an outcome of the card's own table, coins, dice or crits, not
-    /// one an edition its Recursion cast rolled (R4707000's chain), nor of a rare number of coins (R8850001).
+    /// R5698000: whether Relevant only shows it: the card's own, not one an edition its Recursion cast rolled
+    /// (R4707000's chain), nor of a rare number of coins (R8850001).
     pub relevant: bool,
     /// R5698000: a Call to Chaos entry's group in its edition's current table, read by its place.
     pub group: Option<ChaosGroup>,
@@ -3126,9 +3121,8 @@ fn chaos_entry(table: Option<&[ChaosEffectDef]>, key: &str) -> (Option<ChaosGrou
     (Some(entry.group), unique)
 }
 
-/// R8850001: whether a coin outcome's number of coins (`<heads>/<coins>`) made at least
-/// `ROLL_BATCH_RELEVANT_PERCENT` of its group's rolls on `face`; each of its outcomes' chances sum to one a
-/// roll, so their expected counts are its rolls. Every other kind's outcome is common.
+/// R8850001: whether a coin outcome's number of coins made `ROLL_BATCH_RELEVANT_PERCENT` of its group's rolls
+/// (a roll's outcomes' expected counts sum to one). Any other kind's is common.
 fn common_batch(tally: &RollTally, kind: RolledKind, key: &str, face: StatsFace) -> bool {
     let coins = |key: &str| key.split_once('/').map(|(_, coins)| coins.to_string());
     if kind != RolledKind::Coin {
@@ -3147,7 +3141,7 @@ fn common_batch(tally: &RollTally, kind: RolledKind, key: &str, face: StatsFace)
 /// R4707001: `card`'s rolled outcomes on `face` in `field`, sorted as `output_figures` (then by table
 /// and key): every worded outcome its rolls could or did come up with. R5698000: each says whether it is the
 /// card's own and, from `table_of` (an edition's Call to Chaos table by its id), its entry's group. R8850001:
-/// another card's group is a Call to Chaos's Recursion's alone; any other (a card fused in play) is left out.
+/// another card's group shows only when both are Call to Chaos editions.
 pub fn rolled_figures(
     card: &str,
     choices: &CardChoices,
@@ -8122,7 +8116,7 @@ mod tests {
 
         #[test]
         fn r8850000_a_play_s_crits_count_each_hit_at_its_odds_and_a_seat_once_a_game() {
-            // Three hits at 50, 100 and 50 in 100: two crits of an expected two.
+            // Hits at 50, 100 and 50 in 100.
             let crits = RolledOutcome::Crit {
                 card: "alex".to_string(),
                 rolls: 3,
@@ -8200,7 +8194,7 @@ mod tests {
                 .choices;
             let rows = rolled_figures("gary", choices, StatsFace::All, &StatsField::PRIOR, |_| None);
             assert!(rows.iter().all(|row| row.table == "gary"), "{rows:?}");
-            // Every outcome of six coins, those that never came up too; none of seven's, one roll in 29.
+            // Seven coins are one roll in 29.
             for row in &rows {
                 assert_eq!(row.relevant, row.key.ends_with("/6"), "{row:?}");
             }
@@ -8210,11 +8204,11 @@ mod tests {
 
         #[test]
         fn r8850002_a_split_die_and_an_unlucky_coin_expect_what_their_kept_roll_can_land() {
-            // A Lucky 1 d12 keeps its highest: 12 lands unless both miss it, 1 only when both land on it.
+            // 12 lands unless both draws miss it, 1 only when both land on it.
             let lucky = die(12, 1, None, &[7]);
             assert!(close(expected(&lucky, "12"), 1.0 - (11.0_f64 / 12.0).powi(2)));
             assert!(close(expected(&lucky, "1"), (1.0_f64 / 12.0).powi(2)));
-            // Unlucky 1 (R5236020) keeps the lowest, and a coin lands heads only when both do.
+            // Unlucky 1 (R5236020) is the mirror.
             let unlucky = die(12, -1, None, &[7]);
             assert!(close(expected(&unlucky, "1"), 1.0 - (11.0_f64 / 12.0).powi(2)));
             assert!(close(expected(&coin(1, 0, -1), "1/1"), 0.25));
@@ -8377,7 +8371,7 @@ mod tests {
             assert_eq!(read("classicplus-073", "2"), (false, Some(Unique), Some(3)));
             // A coin of the card's own is relevant and no table's entry.
             assert_eq!(read("core-095", "1/1"), (true, None, None));
-            // With no table to read, no row has a group, and the cast edition's is no chain's (R8850001).
+            // With no table to read, no row has a group and the cast edition has no row (R8850001).
             let bare = rolled_figures("core-095", &choices, StatsFace::All, &StatsField::PRIOR, |_| None);
             assert!(bare.iter().all(|row| row.group.is_none() && row.unique.is_none()));
             assert!(bare.iter().all(|row| row.table == "core-095"), "{bare:?}");

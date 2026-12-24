@@ -19,9 +19,8 @@
 //!
 //! R4707000: a play's variant keeps its public rolls (`chaosRolled` places, `rolled` coins, dice by checked
 //! face or by face up to `ROLL_SPLIT_MAX_SIDES`) whenever they come; a Recursion's Call to Chaos joins its
-//! chain's first play (R28). R8850000: `critRolled` hits join it as one entry. R8850001: a card an effect
-//! summons keeps its rolls too; a roll of another card's (a copied Spell's, a card fused in play) or of
-//! another seat's (a stolen Unit's) joins no play.
+//! chain's first play (R28). R8850001: an effect's summon keeps its rolls too; a copied, fused or stolen
+//! card's join none.
 
 use indexmap::{IndexMap, IndexSet};
 
@@ -282,8 +281,7 @@ fn variant_mut(reading: &mut Reading, slot: Slot) -> Option<&mut Option<PlayVari
 
 /// R4672000: opens a play that listed entries; R4707000: its card's rolls join its last entry while it keeps
 /// its id.
-///
-/// R8850001: a copier (Classic #57 Echo) runs another card's text, so its choices and rolls extend no entry.
+/// R8850001: a copier's (Classic #57 Echo) choices and rolls are another card's, so extend none.
 fn open(reading: &mut Reading, instance_id: &str, player: PlayerId, def_id: &str, mut slots: Vec<Slot>) {
     if crate::subsystems::copies_text_by_id(def_id) {
         slots.clear();
@@ -331,7 +329,6 @@ fn chain_root(reading: &Reading, state: &GameState, def_id: &str, maker: Option<
     Some(reading.chains.get(parent).unwrap_or(parent).clone())
 }
 
-/// R4672000: an entry's seat and card.
 fn slot_card(reading: &Reading, slot: Slot) -> Option<(PlayerId, &str)> {
     let (player, card) = match slot {
         Slot::Played(player, at) => (player, reading.played[player].get(at)),
@@ -351,8 +348,8 @@ fn slot_card(reading: &Reading, slot: Slot) -> Option<(PlayerId, &str)> {
     card.map(|card| (player, card.as_str()))
 }
 
-/// R4707000: `player`'s card's roll joins its play's entry or its chain's first play's; an unlisted card
-/// records none, nor (R8850001) does a roll of another seat's or, outside a chain, of another card's.
+/// R4707000: a card's roll joins its play's entry or its chain's first play's, if (R8850001) that entry is
+/// `player`'s and, outside a chain, the card's own.
 fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll: RolledOutcome) {
     let chained = reading.chains.get(instance_id);
     let roller = chained.map_or(instance_id, String::as_str);
@@ -392,7 +389,7 @@ fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll:
     rolled.push(roll);
 }
 
-/// R8850001: a card an effect summoned or set rolls for the entry that lists it.
+/// R8850001: a card an effect summoned or set rolls for its entry.
 fn rolls_for(reading: &mut Reading, instance_id: &str, slot: Slot) {
     reading.rollers.insert(instance_id.to_string(), slot);
 }
@@ -795,8 +792,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 let on_draw = *on_draw == Some(true);
                 announced.insert(instance_id.clone());
                 announced.insert(id.clone());
-                // R8850001: a copier's text (Classic #57 Echo) is another card's: its choices and rolls are no
-                // variant of the copier's.
+                // R8850001: as in `open`.
                 let copier = crate::subsystems::copies_text_by_id(def_id);
                 // R4672000: its own prompts extend it.
                 let variant = play_variant(modes.as_deref(), *x, *embiggened).filter(|_| !copier);

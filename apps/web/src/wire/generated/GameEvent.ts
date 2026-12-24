@@ -261,8 +261,7 @@ anomaly?: string, } | { "type": "rolled", player: PlayerId, instanceId: string, 
  */
 hit?: RollHit, 
 /**
- * R8850002: rolled at net luck below 0 (R5236020), so each roll kept its worst face; the game
- * record's, never forwarded.
+ * R8850002: each roll kept its worst face; the game record's, never forwarded.
  */
 worstKept?: true, } | { "type": "hookResolving", sourceId: string, defId: string, controller: PlayerId, hook: HookKind, 
 /**
@@ -271,7 +270,7 @@ worstKept?: true, } | { "type": "hookResolving", sourceId: string, defId: string
  */
 hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "optionTaken", player: PlayerId, instanceId: string, defId: string, option: string, random?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "critRolled", player: PlayerId, instanceId: string, defId: string, crit: boolean, 
 /**
- * R8850000: its chance to crit in `ROLL_EXPECTED_SCALE`ths, Lucky and Unlucky in; the game record's
- * alone, absent for a card whose Crit X can never miss.
+ * R8850000: its chance to crit in `ROLL_EXPECTED_SCALE`ths, the game record's alone; absent when Crit X
+ * can't miss.
  */
 odds?: number, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };

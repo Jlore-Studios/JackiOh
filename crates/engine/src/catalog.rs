@@ -956,15 +956,14 @@ pub fn casts_call_to_chaos(def: &CardDef) -> bool {
         })
 }
 
-/// R8850000: whether either face prints Crit (§6.1).
+/// R8850000: either face prints Crit.
 pub fn prints_crit(def: &CardDef) -> bool {
     [&def.base, &def.radiant]
         .into_iter()
         .any(|face| has_keyword(&face.keywords, KeywordKind::Crit))
 }
 
-/// R8850003: whether the card's definition says it rolls outcomes the statistics read: a Call to Chaos's
-/// table, a coin, a die or its own Crit.
+/// R8850003: whether the definition rolls outcomes the statistics read.
 pub fn rolls_outcomes(def: &CardDef) -> bool {
     def.tags.contains(&Tag::CallToChaos)
         || face_texts(def).iter().any(|text| text.contains(COIN_FLIP_WORDS))
