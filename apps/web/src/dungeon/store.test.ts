@@ -1217,6 +1217,19 @@ describe("the run's refusals, in both languages", () => {
     expect(zh).not.toContain("deck is full");
   });
 
+  it("R9069000 a Buff of a card it cannot change says so, Chinese in zh-CN", async () => {
+    const id = "traininggrounds-001";
+    const dungeon = await onRealRun(
+      runState({ deck: [{ id, radiant: false, buffs: 0 }], phase: { phase: "campfire" } }),
+      { ...CONTENT, pool: CONTENT.pool.map((card) => ({ ...card, immutable: card.id === id })) },
+    );
+    expect(said(dungeon, { type: "buff", index: 0 })).toBe("a Buff can't change this card");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "buff", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).not.toContain("Buff");
+  });
+
   it("a shop Buff with too few Tickets says what it needs and holds, Chinese in zh-CN", async () => {
     const dungeon = await onRealRun(
       runState({

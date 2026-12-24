@@ -12,6 +12,7 @@ import { dungeonMapTestid } from "./testids.ts";
 import {
   cardName,
   IndexedCardChoices,
+  noBuffChanges,
   PassiveChoice,
   passiveName,
   RunCardFace,
@@ -99,7 +100,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
           content={content}
           testid={(index) => dungeonMapTestid.shopBuff(index)}
           label={(card) => cardName(content, card.id)}
-          disabledIndex={() => run.tickets < prices.buffTickets}
+          disabledIndex={(card) => run.tickets < prices.buffTickets || noBuffChanges(content, card)}
           onPick={(index) => {
             send({ type: "buff", index });
           }}
@@ -190,6 +191,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
           content={content}
           testid={(index) => dungeonMapTestid.campfireBuff(index)}
           label={(card) => cardName(content, card.id)}
+          disabledIndex={(card) => noBuffChanges(content, card)}
           onPick={(index) => {
             send({ type: "buff", index });
           }}

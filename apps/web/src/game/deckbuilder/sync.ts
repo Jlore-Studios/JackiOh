@@ -13,7 +13,9 @@
 // checks the caps only so the UI can say so early.
 //
 // R2119000: a deletion is held behind the workshop's undo toast; when the hold ends, the workshop
-// calls `deleteDeck` or `deleteTrio` and then `flush`, with `keepalive` when the page is going away.
+// calls `deleteDeck` or `deleteTrio` and then `flush`.
+//
+// R9031000: every pass is sent with `keepalive`, so one out when the page closes still gets through.
 
 import { checkDeckDraft, checkImportRoom, checkTrioDraft, normalizeName } from "@jackioh/validator";
 
@@ -172,11 +174,8 @@ export type DeckStore = {
   hide(kind: HeldItem["kind"], id: string): void;
   /** R2119000: Undo; the hidden item is listed and saved again. */
   unhide(): void;
-  /**
-   * Saves now (the debounce is skipped); settles once this flush and any re-run it caused have.
-   * `keepalive` (R2119000): the page is going away, so its deletions go as `keepalive` requests.
-   */
-  flush(options?: SendOptions): Promise<void>;
+  /** Saves now (the debounce is skipped); settles once this flush and any re-run it caused have. */
+  flush(): Promise<void>;
   /** Saves on `pagehide`, on the page going hidden and on coming back online. Idempotent. */
   start(): void;
   /** Detaches, clears the timers and sends what is unsaved one last time. Idempotent. */
@@ -549,8 +548,6 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
   let stopped = false;
   /** R2119000: the item `hide` took off the snapshot, if any. */
   let hidden: HeldItem | null = null;
-  /** R2119000: the flush under way was asked for as the page goes away. */
-  let keepalive = false;
   /**
    * R2119000: what this visit deleted, kept until its DELETE has an answer, so a refusal can put it
    * back. A deletion the mirror brought from an earlier visit is not here.
@@ -733,7 +730,8 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
 
     let outcomes: DeckSyncOutcomes;
     try {
-      outcomes = await api.syncDecks(input, keepalive ? { keepalive: true } : undefined);
+      // R9031000: always `keepalive`, since a pass cannot know that its page is about to close.
+      outcomes = await api.syncDecks(input, { keepalive: true });
     } catch (cause: unknown) {
       const failure = failureOf(cause);
       // #7340: a whole-request `update_required` marks the store stale instead of retrying as transient.
@@ -848,8 +846,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     }
   }
 
-  function flush(options: SendOptions = {}): Promise<void> {
-    if (options.keepalive === true) keepalive = true;
+  function flush(): Promise<void> {
     if (debounce !== null) {
       clock.clearTimeout(debounce);
       debounce = null;
@@ -864,7 +861,6 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
       })
       .finally(() => {
         running = null;
-        keepalive = false;
         emit();
       });
     emit();

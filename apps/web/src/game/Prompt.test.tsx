@@ -330,7 +330,7 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(kindOfModal()).toBe("discover");
     const words: Record<string, readonly [string, string]> = {
       arcanePassage: ["Arcane Passage", "Move this to any zone."],
-      principalArcanum: ["Principal Arcanum", "Gain Windfury and “After this attacks, Freeze its target.”"],
+      principalArcanum: ["Principal Arcanum", "Gain Windfury and “When this attacks, Freeze its target.”"],
       imperialSigil: ["Imperial Sigil", "For 3 turns, at the end of each turn, deal 4 damage to the enemies in a lane and heal your Units there 4."],
       brightBulwark: ["Bright Bulwark", "For 3 turns, the Units in the 8 zones around this are Vanilla."],
     };

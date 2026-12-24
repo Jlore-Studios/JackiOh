@@ -29,6 +29,7 @@ use crate::api::decks::{
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json};
 use crate::api::series::start_series;
 use crate::app::{App, now_ms};
+use crate::bot_api::people_store::QueueTerms;
 use crate::config::{
     BOT_RECENT_OPPONENTS, BOT_VS_BOT_MAX_LIVE, MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND,
     QUEUE_READOUT_CACHE_TTL_SECONDS, QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS,
@@ -179,8 +180,9 @@ fn take_seat_pin_for_pair(a: &Ticket, b: &Ticket) -> Option<bool> {
     })
 }
 
-/// R897000: when each profile with an open ticket was last heard from (epoch ms). Every signed-in request
-/// refreshes its caller, so a silent profile's ticket expires before it can seat anyone. One per `App`.
+/// R897000, R9028000: when each player of an open ticket was last heard from (epoch ms), under
+/// [`presence_key`]. Every signed-in request refreshes its caller's profile, and a token's queue requests
+/// its own id, so a silent player's ticket expires before it can seat anyone. One per `App`.
 pub struct QueuePresence {
     born: i64,
     heard: Mutex<IndexMap<String, i64>>,
@@ -194,39 +196,37 @@ impl QueuePresence {
         }
     }
 
-    pub fn touch(&self, profile_id: &str, now: i64) {
+    pub fn touch(&self, key: &str, now: i64) {
         self.heard
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .insert(profile_id.to_string(), now);
+            .insert(key.to_string(), now);
     }
 
-    pub fn forget(&self, profile_id: &str) {
+    pub fn forget(&self, key: &str) {
         self.heard
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .shift_remove(profile_id);
+            .shift_remove(key);
     }
 
-    pub fn sweep(&self, now: i64, open: &[Ticket]) {
-        let owners: IndexSet<&str> = open.iter().map(|ticket| ticket.profile_id.as_str()).collect();
+    /// Forgets every entry silent for a window, but those `open` tickets are judged by.
+    pub fn sweep(&self, now: i64, open: &IndexSet<&str>) {
         self.heard
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .retain(|profile_id, heard| {
-                now - *heard <= QUEUE_TICKET_STALE_MS || owners.contains(profile_id.as_str())
-            });
+            .retain(|key, heard| now - *heard <= QUEUE_TICKET_STALE_MS || open.contains(key.as_str()));
     }
 
     pub fn expiry_due(&self, now: i64) -> bool {
         now - self.born >= QUEUE_TICKET_STALE_MS
     }
 
-    pub fn last_heard(&self, profile_id: &str) -> Option<i64> {
+    pub fn last_heard(&self, key: &str) -> Option<i64> {
         self.heard
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get(profile_id)
+            .get(key)
             .copied()
     }
 }
@@ -259,6 +259,16 @@ impl KeptReadout {
     fn keep(&self, now: i64, body: Value) {
         *self.kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some((now, body));
     }
+}
+
+/// R9028000: the id whose requests keep `ticket` queued, its key in [`QueuePresence`]: the token's that
+/// plays it, else its person's. `terms` holds the ticket's, if it has any.
+fn presence_key<'a>(ticket: &'a Ticket, terms: &'a [QueueTerms]) -> &'a str {
+    terms
+        .iter()
+        .find(|terms| terms.ticket_id == ticket.id)
+        .and_then(|terms| terms.token_id.as_deref())
+        .unwrap_or(&ticket.profile_id)
 }
 
 fn older_first<'a>(a: &'a Ticket, b: &'a Ticket) -> (&'a Ticket, &'a Ticket) {
@@ -398,7 +408,7 @@ pub(crate) async fn enqueue_ticket(
         let mut tx = app.db.begin(None).await?;
         tx.tickets_insert(&ticket).await?;
         if terms.stored() {
-            tx.queue_terms_insert(&crate::bot_api::people_store::QueueTerms {
+            tx.queue_terms_insert(&QueueTerms {
                 ticket_id: ticket.id.clone(),
                 ranked: terms.ranked,
                 token_id: terms.token_id.clone(),
@@ -804,9 +814,18 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let mut tx = app.db.begin(None).await?;
     let mut open: Vec<Ticket> = tx.tickets_list_open().await?;
     open.sort_by(|x, y| x.enqueued_at.cmp(&y.enqueued_at).then_with(|| x.id.cmp(&y.id)));
-    // R897000: a profile with no open ticket is never judged, so one silent for a window is forgotten
-    // here, before an empty queue returns.
-    app.queue_presence.sweep(now, &open);
+    // Every ticket's terms, read once: which token plays it decides whose requests keep it (R9028000), and
+    // pairing reads them below. An empty queue reads none.
+    let terms = if open.is_empty() {
+        Vec::new()
+    } else {
+        let ids: Vec<String> = open.iter().map(|ticket| ticket.id.clone()).collect();
+        tx.queue_terms_of(&ids).await?
+    };
+    // R897000: a key with no open ticket is never judged, so one silent for a window is forgotten here,
+    // before an empty queue returns.
+    let keys: IndexSet<&str> = open.iter().map(|ticket| presence_key(ticket, &terms)).collect();
+    app.queue_presence.sweep(now, &keys);
     if open.is_empty() {
         tx.commit().await?;
         return Ok(SweepReport {
@@ -829,7 +848,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // A newer server holds the seats when the cancel is fenced: its sweep judges this ticket.
             if cancel_fenced(app, ticket, now).await? {
                 forget_e2e_holds(&ticket.id);
-                app.queue_presence.forget(&ticket.profile_id);
+                app.queue_presence.forget(presence_key(ticket, &terms));
                 tracing::info!(
                     event = "queue.catalog_changed",
                     profileId = %ticket.profile_id,
@@ -848,12 +867,12 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     }
 
     // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` leaves the sweep before pairing, so an
-    // absent player is never seated nor takes a phantom ranked loss. A profile never heard from gets
-    // `enqueued_at`'s grace.
+    // absent player is never seated nor takes a phantom ranked loss. A player never heard from gets
+    // `enqueued_at`'s grace. R9028000: a token's ticket is judged by its token's requests alone.
     let (stale, live): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(|ticket| {
         let heard = app
             .queue_presence
-            .last_heard(&ticket.profile_id)
+            .last_heard(presence_key(ticket, &terms))
             .unwrap_or(ticket.enqueued_at);
         now - heard > QUEUE_TICKET_STALE_MS
     });
@@ -869,7 +888,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
             if cancel_fenced(app, ticket, now).await? {
                 forget_e2e_holds(&ticket.id);
-                app.queue_presence.forget(&ticket.profile_id);
+                app.queue_presence.forget(presence_key(ticket, &terms));
                 tracing::info!(
                     event = "queue.expired",
                     profileId = %ticket.profile_id,
@@ -910,14 +929,14 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     };
     let mut win_rates: Option<WinRateTable> = None;
     // R7862001, R7862003: each ticket's queue, token, linked addresses and opt-in.
-    let people = crate::bot_api::people::people_tickets(app, &open).await?;
+    let people = crate::bot_api::people::people_tickets(app, &open, &terms).await?;
     // R8774000: a ticket `people_tickets` left out is a token's whose seat would refuse it. It is out of this
     // sweep whether or not its cancel lands, so a fenced server tries no claim for it (R1523000).
     for ticket in open.iter().filter(|ticket| !people.contains_key(&ticket.id)) {
         taken.insert(ticket.id.clone());
         if cancel_fenced(app, ticket, now).await? {
             forget_e2e_holds(&ticket.id);
-            app.queue_presence.forget(&ticket.profile_id);
+            app.queue_presence.forget(presence_key(ticket, &terms));
             tracing::info!(
                 event = "queue.token_refused",
                 profileId = %ticket.profile_id,
@@ -991,8 +1010,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // the start that follows.
             taken.insert(a.id.clone());
             taken.insert(b.id.clone());
-            app.queue_presence.forget(&a.profile_id);
-            app.queue_presence.forget(&b.profile_id);
+            app.queue_presence.forget(presence_key(a, &terms));
+            app.queue_presence.forget(presence_key(b, &terms));
             let sides = (people.get(&a.id), people.get(&b.id));
             match start_paired_match(app, a, b, &match_id, table, sides).await {
                 Ok(()) => {
@@ -1619,10 +1638,12 @@ async fn dequeue_route(app: &App, req: Req) -> ApiResult {
         tx.commit().await?;
         return Ok(json(200, json!({ "cancelled": false })));
     };
+    // R9028000: the account's one ticket may be its token's, whose entry is under the token.
+    let terms = tx.queue_terms_of(std::slice::from_ref(&ticket.id)).await?;
     tx.tickets_cancel(&ticket.id, now_ms()).await?;
     tx.commit().await?;
     forget_e2e_holds(&ticket.id);
-    app.queue_presence.forget(&profile.id);
+    app.queue_presence.forget(presence_key(&ticket, &terms));
     tracing::info!(event = "queue.cancelled", profileId = %profile.id, ticketId = %ticket.id);
     Ok(json(200, json!({ "cancelled": true, "ticketId": ticket.id })))
 }

@@ -52,6 +52,18 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+/** What each row of a list says, cell by cell (#8997). A figure part after the first starts with its "·". */
+function cellsOf(list: HTMLElement): { place: string; name: string; you: string; figure: string[] }[] {
+  return within(list)
+    .getAllByRole("listitem")
+    .map((row) => ({
+      place: row.querySelector(".ladder-row__place")?.textContent ?? "",
+      name: row.querySelector(".ladder-row__name")?.textContent ?? "",
+      you: row.querySelector(".ladder-row__you")?.textContent ?? "",
+      figure: [...row.querySelectorAll(".ladder-row__part")].map((part) => part.textContent),
+    }));
+}
+
 describe("the leaderboard screen", () => {
   it("R2778000 opens on Constructed, switches to All random and back, each ladder read and named in the address", async () => {
     window.history.replaceState(null, "", "/leaderboard");
@@ -109,15 +121,37 @@ describe("the leaderboard screen", () => {
 
     expect(await screen.findByTestId("leaderboard-season")).toHaveTextContent("Season v0.2");
     const jlorious = screen.getByTestId("leaderboard-jlorious");
-    expect(jlorious.textContent).toMatch(/#1 Max/);
-    expect(jlorious.textContent).toMatch(/#2 محمد#2 \(you\)/);
+    expect(cellsOf(jlorious)).toEqual([
+      { place: "#1", name: "Max", you: "", figure: [] },
+      { place: "#2", name: "محمد#2", you: "(you)", figure: [] },
+    ]);
     const tiers = screen.getAllByTestId("leaderboard-tier");
     expect(tiers).toHaveLength(5);
     expect(tiers[1]?.textContent).toMatch(/Golden Grape \(1\)/);
-    // The crest between the name and the division is empty text, which toHaveTextContent folds away.
-    expect(tiers[1]).toHaveTextContent("Lena#7 · Division I · 2 pips");
+    expect(cellsOf(tiers[1] as HTMLElement)).toEqual([{ place: "", name: "Lena#7", you: "", figure: ["Division I", "·2 pips"] }]);
     expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent("3 players are still playing placements.");
     expect(screen.getByTestId("leaderboard-you")).toHaveTextContent("You're Jlorious");
+  });
+
+  it("#8997 a Jlorious row shows its place once, and a tier row its crest, name, division and pips in their cells", async () => {
+    vi.mocked(getLeaderboard).mockResolvedValue(board());
+    render(<LeaderboardRoute token={TOKEN} />);
+
+    const jlorious = await screen.findByTestId(leaderboardTestid.jlorious);
+    for (const [at, row] of within(jlorious).getAllByRole("listitem").entries()) {
+      // The place is the crest's own, and nothing else in the row writes it: the list draws no number.
+      expect(row.textContent.split(`#${String(at + 1)}`)[0]).toBe("");
+      expect(row.querySelector(".ladder-row__place")?.querySelector("[role='img']")).not.toBeNull();
+      expect(row.querySelector(".ladder-row__figure")).toBeNull();
+    }
+    expect(within(jlorious).getAllByText("#1")).toHaveLength(1);
+    expect(jlorious).toHaveClass("ladder", "ladder--jlorious");
+
+    const golden = screen.getAllByTestId(leaderboardTestid.tier)[1] as HTMLElement;
+    const [row] = within(golden).getAllByRole("listitem");
+    expect(row?.parentElement).toHaveClass("ladder", "ladder--tier");
+    expect(within(row?.querySelector(".ladder-row__place") as HTMLElement).getByRole("img", { name: "Golden Grape I" })).toBeInTheDocument();
+    expect(cellsOf(golden)).toEqual([{ place: "", name: "Lena#7", you: "", figure: ["Division I", "·2 pips"] }]);
   });
 
   it("#6844 writes the tier count, the pips and the placements count in the reader's digits", async () => {
@@ -128,7 +162,9 @@ describe("the leaderboard screen", () => {
       expect(await screen.findByTestId("leaderboard-season")).toHaveTextContent("Season v0.2");
       const tiers = screen.getAllByTestId("leaderboard-tier");
       expect(tiers[1]?.textContent).toMatch(new RegExp(`Golden Grape \\(${arabicDigits(1)}\\)`, "u"));
-      expect(tiers[1]).toHaveTextContent(`Lena#7 · Division I · ${arabicDigits(2)} pips`);
+      expect(cellsOf(tiers[1] as HTMLElement)).toEqual([
+        { place: "", name: "Lena#7", you: "", figure: ["Division I", `·${arabicDigits(2)} pips`] },
+      ]);
       expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent(`${arabicDigits(1)} player is still playing placements.`);
     } finally {
       restore();

@@ -14,6 +14,7 @@ import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { INSPECT_DETAIL } from "../cards/inspect/testids.ts";
 import { CardDefsProvider } from "../cards/refContext.tsx";
 import { closeInspect } from "../cards/inspect/store.ts";
+import { formatDay } from "../i18n/i18n.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { PatchSourceProvider } from "./context.tsx";
 import { V1, V2, V3, fixtureDef, fixtureSource } from "./fixtures.ts";
@@ -80,7 +81,7 @@ describe("R388 the History section", () => {
     expect(snapshots.sort()).toEqual([V1, V2].sort());
     const newest = entry(V2);
     expect(newest).toHaveTextContent(V2);
-    expect(newest).toHaveTextContent("2026-02-03");
+    expect(newest).toHaveTextContent(formatDay("2026-02-03"));
     expect(newest).toHaveTextContent("The knight grows");
   });
 
@@ -114,7 +115,7 @@ describe("R388 the History section", () => {
   it("R724000 a history entry names its patch by its player note's title", async () => {
     renderDetail(fixtureDef(V3, "core-002"), fixtureSource(), true);
     await screen.findAllByTestId(patchTestid.historyEntry);
-    expect(within(entry(V3)).getByRole("heading", { level: 4 })).toHaveTextContent(`${V3}2026-03-04Two fixture sets`);
+    expect(within(entry(V3)).getByRole("heading", { level: 4 })).toHaveTextContent(`${V3}${formatDay("2026-03-04")}Two fixture sets`);
     expect(entry(V3)).not.toHaveTextContent("Two new sets");
     expect(within(entry(V1)).getByRole("heading", { level: 4 })).toHaveTextContent("First cards");
   });

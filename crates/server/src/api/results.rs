@@ -86,7 +86,7 @@ fn game_mode_of(in_series: bool, ranked: bool) -> GameMode {
     }
 }
 
-/// R8924000: whether a bot token drove `profile_id`'s seat, by the mark frozen on the match's loadouts
+/// R8924000, R7769025: whether a bot token drove `profile_id`'s seat, by the mark frozen on the match's loadouts
 /// (R7859002). Read by account: the row lists seats as they began, a result's as they ended (R677). No row,
 /// or a row from before loadouts were frozen, has no token's seat.
 fn token_drove(match_row: Option<&MatchRow>, profile_id: &str) -> bool {
@@ -424,12 +424,13 @@ async fn write_once(
             economy[seat.player] = (!bot).then_some(paid);
         }
         // R7769025 (VG #98 ICE): in a ranked game between two people, the winner keeps the cards of the packs
-        // they opened in it, as a pack opening grants them, in this transaction; the loser's go nowhere.
+        // they opened in it, as a pack opening grants them, in this transaction; the loser's go nowhere. A bot
+        // in either seat, a ladder bot or a token that drove it (R7859002), and nobody keeps any.
         let people = [seat_a, seat_b].iter().all(|seat| {
             !matches!(
                 by_id.get(&seat.profile_id).map(|profile| profile.kind),
                 Some(ProfileKind::Bot)
-            )
+            ) && !token_drove(match_row.as_ref(), &seat.profile_id)
         });
         if ranked_match && people {
             for seat in [seat_a, seat_b] {

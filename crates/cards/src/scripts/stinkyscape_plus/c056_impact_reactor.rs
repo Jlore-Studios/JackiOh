@@ -37,7 +37,7 @@ fn impact_reactor(through_v0_6_13h: bool, draws_on_waking: bool) -> Script {
         cry: Some(hook(|ctx| {
             vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))]
         })),
-        // R5888005: "When this awakens: Gain infinite mana and draw {draw}", the flag being the mana.
+        // R5888005: "When this awakens, gain infinite mana and draw {draw}", the flag being the mana.
         triggers: if draws_on_waking {
             vec![when_this_awakens("awakens", |ctx, _event| {
                 vec![draw(json_as(json!({ "count": param(&*ctx, "draw") })))]

@@ -4493,8 +4493,6 @@ fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
 /// patched back, and the scripts kept for it.
 fn build(delta: &VersionDelta) -> ShippedCatalog {
     let beside = carried_beside(delta);
-    let raw: Map<String, Value> = serde_json::from_str(catalog_json())
-        .unwrap_or_else(|error| panic!("crates/cards/catalog.json: {error}"));
     let mut defs = CardDefs::new();
     for (id, def) in CATALOG.iter() {
         if delta.absent.contains(id) && !beside.contains(id) {
@@ -4502,7 +4500,7 @@ fn build(delta: &VersionDelta) -> ShippedCatalog {
         }
         let def = match delta.changed.get(id) {
             None => def.clone(),
-            Some(&at) => patched(&delta.version, id, raw.get(id), &HISTORY.patches[at]),
+            Some(&at) => patched(&delta.version, id, RAW.get(id), &HISTORY.patches[at]),
         };
         defs.insert(id.clone(), def);
     }

@@ -868,7 +868,8 @@ describe("R3934000 a finished game whose moves are no longer kept", () => {
     expect(panel).toHaveTextContent("You 7 – 0 Opponent");
     expect(panel).toHaveTextContent("vs Opp#7");
     expect(panel).toHaveTextContent("Turn 12");
-    expect(panel).toHaveTextContent(`Ended ${formatDateTime(game.endedAt ?? 0)}`);
+    expect(panel).toHaveTextContent(`Ended ${formatDateTime(game.endedAt ?? 0, { dateStyle: "medium", timeStyle: "short" })}`);
+    expect(panel, "no seconds").not.toHaveTextContent(/\d:\d\d:\d\d/u);
     expect(panel).toHaveTextContent("This game's moves are no longer kept, so it can't be shown or replayed.");
     for (const absent of ["result-overlay", "end-turn", dailyTestid.board, dailyTestid.clock, dailyTestid.watchReplay, dailyTestid.rematch]) {
       expect(screen.queryByTestId(absent)).toBeNull();

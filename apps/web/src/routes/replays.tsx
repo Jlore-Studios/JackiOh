@@ -42,7 +42,8 @@ import { ShareWithFriend } from "../together/ShareReplay.tsx";
 import { sharedWithMePath } from "../together/anchors.ts";
 import { BackLink, followInApp } from "./nav.tsx";
 import { ArrowIcon } from "./ArrowIcon.tsx";
-import { MODE_WORDS, RESULT_WORDS, opponentName, unavailableText } from "./replayWords.ts";
+import { MODE_WORDS, RESULT_WORDS, automatedSides, opponentName, unavailableText } from "./replayWords.ts";
+import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 import { messageOf } from "../net/errors.ts";
 
 import "./replays.css";
@@ -227,6 +228,8 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
     (account.me.ageCheckOwed === true || account.me.termsOwed === true) &&
     answeredBy !== account.me.profile.id;
   const token = account.kind === "ready" && !consentOwed ? account.token : null;
+  // R8984000: who runs the bot on the player's own side of a listed game.
+  const ownName = account.kind === "ready" ? account.me.username?.name : undefined;
   const [practice, setPractice] = useState<Listed<PracticeReplayListing>>({ kind: "loading" });
   const [online, setOnline] = useState<Listed<OnlineReplayListing>>({ kind: "loading" });
   const [practiceRound, setPracticeRound] = useState(0);
@@ -491,10 +494,13 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                 {online.rows.map((row) => {
                   const why = unavailableText(row.unavailable);
                   const opponent = opponentName(row);
+                  const sides = automatedSides(row);
                   return (
                     <li key={row.matchId} className="replays__row" data-testid={replaysTestid.online(row.matchId)}>
                       <span className="replays__what">
-                        <strong>{t(RESULT_WORDS[row.result])}</strong> · {t("vs {opponent}", { opponent })}
+                        <strong>{t(RESULT_WORDS[row.result])}</strong>
+                        <AutomatedBadge automated={sides.own} owner={ownName} /> · {t("vs {opponent}", { opponent })}
+                        <AutomatedBadge automated={sides.other} owner={row.opponent.username} />
                         {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>}
                         {row.format === undefined ? null : (
                           <>

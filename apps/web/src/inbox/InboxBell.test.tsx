@@ -25,10 +25,14 @@ import { INBOX_MIN_GAP_MS, INBOX_POLL_MS, INBOX_SEEN_KEY } from "./config.ts";
 import { resetFeedForTests } from "./feed.ts";
 import { forgetInvites, noteInvite } from "./invites.ts";
 import { InboxBell } from "./InboxBell.tsx";
+import { inboxPanelChunk, resetInboxPanelPrefetchForTests } from "./inboxPanelChunk.ts";
 import { NotificationToast } from "./NotificationToast.tsx";
 import { replayKey } from "./order.ts";
 import { resetInboxForTests } from "./store.ts";
 import { inboxTestid } from "./testids.ts";
+
+// #9059: the panel is a lazy chunk; warm it once, so opening the inbox draws it at once.
+await inboxPanelChunk.load();
 
 const SOON = { timeout: 8_000 } as const;
 const TEST_MS = 15_000;
@@ -190,6 +194,7 @@ beforeEach(() => {
   forgetRoomLink();
   resetInboxForTests();
   resetFeedForTests();
+  resetInboxPanelPrefetchForTests();
   at("/collection");
 });
 
@@ -340,6 +345,36 @@ describe("R3729002 the bell", () => {
       }, SOON);
       expect(button).toHaveFocus();
       expect(button).toHaveAttribute("aria-expanded", "false");
+    },
+    TEST_MS,
+  );
+});
+
+describe("#9059 the bell fetches the panel's code ahead", () => {
+  it(
+    "#9059 hovering, focusing or touching the bell starts the panel's download once",
+    async () => {
+      signIn("tok-inbox");
+      serve(world());
+      shell();
+      const button = await bell();
+      const load = vi.spyOn(inboxPanelChunk, "load");
+      const interests = [
+        (): boolean => fireEvent.pointerEnter(button),
+        (): boolean => fireEvent.focus(button),
+        (): boolean => fireEvent.touchStart(button),
+      ];
+      for (const interest of interests) {
+        resetInboxPanelPrefetchForTests();
+        load.mockClear();
+        interest();
+        expect(load).toHaveBeenCalledTimes(1);
+      }
+      resetInboxPanelPrefetchForTests();
+      load.mockClear();
+      for (const interest of interests) interest();
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
     },
     TEST_MS,
   );

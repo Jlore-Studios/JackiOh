@@ -65,6 +65,11 @@ export function timeLeftText(ms: number): string {
   return days === 0 ? t("{hours} h left", { hours: formatNumber(hours) }) : t("{days} d {hours} h left", { days: formatNumber(days), hours: formatNumber(hours) });
 }
 
+/** "Your move · 1d 4h left", for the clock pill, the Daily list's row and the inbox's (#9059: here, so the inbox pulls in no board). */
+export function moveLine(mine: boolean, left: number): string {
+  return t(mine ? "Your move · {left}" : "Their move · {left}", { left: timeLeftText(left) });
+}
+
 /** Under `DAILY_URGENT_HOURS`. */
 export function isUrgent(ms: number): boolean {
   const { DAILY_URGENT_HOURS, MS_PER_HOUR } = dailyConstants();

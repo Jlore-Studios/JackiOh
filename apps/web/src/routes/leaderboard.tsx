@@ -15,6 +15,7 @@ import { pipsWord, placementPlayersWord } from "../game/countWords.ts";
 import { getLeaderboard, keptPaths, ladderPath, type Ladder, type LeaderboardResponse } from "../net/api.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { cachedRead } from "../net/readCache.ts";
+import { LadderRow } from "../rank/LadderRow.tsx";
 import { divisionNumeral, rankCaption, tierName } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -149,13 +150,15 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
               {board.jlorious.length === 0 ? (
                 <p>{t("No Jlorious players yet this season.")}</p>
               ) : (
-                <ol data-testid={leaderboardTestid.jlorious}>
+                <ol className="ladder ladder--jlorious" data-testid={leaderboardTestid.jlorious}>
                   {board.jlorious.map((row) => (
-                    <li key={row.profileId} data-you={row.you ? "you" : undefined}>
-                      <RankCrest rank={{ tier: "jlorious", position: row.position }} size="small" /> <Username name={row.username} />
-                      <AutomatedBadge automated={row.automated} owner={row.ownerUsername} />
-                      {row.you ? ` ${t("(you)")}` : ""}
-                    </li>
+                    <LadderRow
+                      key={row.profileId}
+                      you={row.you}
+                      place={<RankCrest rank={{ tier: "jlorious", position: row.position }} size="small" />}
+                      name={<Username name={row.username} />}
+                      badge={<AutomatedBadge automated={row.automated} owner={row.ownerUsername} />}
+                    />
                   ))}
                 </ol>
               )}
@@ -168,15 +171,16 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                   {tier.players.length === 0 ? (
                     <p>{t("Nobody here yet.")}</p>
                   ) : (
-                    <ul>
+                    <ul className="ladder ladder--tier">
                       {tier.players.map((row) => (
-                        <li key={row.profileId} data-you={row.you ? "you" : undefined}>
-                          <Username name={row.username} />
-                          <AutomatedBadge automated={row.automated} owner={row.ownerUsername} /> · <RankCrest tier={tier.tier} division={row.division} size="small" />{" "}
-                          {t("Division {division}", { division: divisionNumeral(row.division) })} ·{" "}
-                          {pipsWord(row.pips)}
-                          {row.you ? ` ${t("(you)")}` : ""}
-                        </li>
+                        <LadderRow
+                          key={row.profileId}
+                          you={row.you}
+                          place={<RankCrest tier={tier.tier} division={row.division} size="small" />}
+                          name={<Username name={row.username} />}
+                          badge={<AutomatedBadge automated={row.automated} owner={row.ownerUsername} />}
+                          figure={[t("Division {division}", { division: divisionNumeral(row.division) }), pipsWord(row.pips)]}
+                        />
                       ))}
                     </ul>
                   )}

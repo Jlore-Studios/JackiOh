@@ -62,10 +62,10 @@ vi.mock("../../wasm/index.ts", async (importOriginal) => {
 
 const CONTENT: RunContent = {
   pool: [
-    { id: "core-001", name: "Big D-fender", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
-    { id: "core-002", name: "Speciesist", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
-    { id: "core-003", name: "Right-house defender", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
-    { id: "core-004", name: "Gary the Gambler", rarity: "Common", set: "Core", cardType: "Unit", tags: [] },
+    { id: "core-001", name: "Big D-fender", rarity: "Common", set: "Core", cardType: "Unit", tags: [], immutable: false, immutableRadiant: false },
+    { id: "core-002", name: "Speciesist", rarity: "Common", set: "Core", cardType: "Unit", tags: [], immutable: false, immutableRadiant: false },
+    { id: "core-003", name: "Right-house defender", rarity: "Common", set: "Core", cardType: "Unit", tags: [], immutable: false, immutableRadiant: false },
+    { id: "core-004", name: "Gary the Gambler", rarity: "Common", set: "Core", cardType: "Unit", tags: [], immutable: false, immutableRadiant: false },
   ],
   starterAccess: ["core-001", "core-002", "core-003", "core-004"],
   enemies: [],
@@ -1085,6 +1085,46 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
 
     render(<RunScreen dungeon={fakeDungeon(shopRun({ coins: 900, tickets: 90 })).dungeon} />);
     for (const id of services) expect(screen.getByTestId(id)).toBeEnabled();
+  });
+
+  it("R9069000 both Buff lists disable a card no Buff can change, by the face held", () => {
+    // Core-001 is Immutable on its base face alone, core-002 on its Radiant one, and both stand on each.
+    const content: RunContent = {
+      ...CONTENT,
+      pool: CONTENT.pool.map((card) => ({
+        ...card,
+        immutable: card.id === "core-001",
+        immutableRadiant: card.id === "core-002",
+      })),
+    };
+    const deck: RunState["deck"] = [
+      { id: "core-001", radiant: false, buffs: 0 },
+      { id: "core-001", radiant: true, buffs: 0 },
+      { id: "core-002", radiant: false, buffs: 1 },
+      { id: "core-002", radiant: true, buffs: 1 },
+      { id: "core-003", radiant: false, buffs: 0 },
+      { id: "not-in-the-pool", radiant: false, buffs: 0 },
+    ];
+    const refused = [0, 3];
+    const { shopBuff, shopRadiant, shopRemove, campfireBuff, campfireRadiant, campfireRemoveCard } = dungeonMapTestid;
+    for (const [run, buff, others] of [
+      [shopRun({ coins: 900, tickets: 90, deck }), shopBuff, [shopRadiant, shopRemove]],
+      [runWith({ phase: "campfire" }, { deck }), campfireBuff, [campfireRadiant, campfireRemoveCard]],
+    ] as const) {
+      const { dungeon, act } = fakeDungeon(run);
+      render(<RunScreen dungeon={{ ...dungeon, content }} />);
+      deck.forEach((_card, index) => {
+        const button = screen.getByTestId(buff(index));
+        if (refused.includes(index)) expect(button).toBeDisabled();
+        else expect(button).toBeEnabled();
+        for (const other of others) expect(screen.getByTestId(other(index))).toBeEnabled();
+      });
+      fireEvent.click(screen.getByTestId(buff(0)));
+      expect(act).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId(buff(1)));
+      expect(act).toHaveBeenCalledWith({ type: "buff", index: 1 });
+      cleanup();
+    }
   });
 
   it("B30 a relic at its top level shows no price and no Level up button", () => {

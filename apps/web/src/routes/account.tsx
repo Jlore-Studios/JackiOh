@@ -67,8 +67,9 @@ import {
   accountSectionPath,
   type AccountSection,
 } from "./accountSections.ts";
-import { MODE_WORDS, RESULT_WORDS, opponentName, unavailableText } from "./replayWords.ts";
+import { MODE_WORDS, RESULT_WORDS, automatedSides, opponentName, unavailableText } from "./replayWords.ts";
 import { botApiLive } from "../bots/api.ts";
+import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 
 import "../auth/tavern.css";
 import "./account.css";
@@ -300,7 +301,8 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
   const visible: readonly AccountSection[] = pending ? PENDING_ACCOUNT_SECTIONS : ACCOUNT_SECTIONS;
   const shown: AccountSection = section !== null && visible.includes(section) ? section : "overview";
   const headingId = useId();
-  const last = history === null || "failed" in history ? undefined : history.rows[0];
+  // R8984000: the newest game the player played, not one their bot did.
+  const last = history === null || "failed" in history ? undefined : history.rows.find((row) => !automatedSides(row).own);
 
   return (
     <div className="app-shell tavern account-screen one-screen" data-testid={accountTestid.screen}>
@@ -392,6 +394,8 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
                 {shown === "history" ? (
                   <MatchHistory
                     history={history}
+                    owner={username?.name ?? rank?.username}
+                    botApi={botApi}
                     onRetry={() => {
                       setHistory(null);
                       setAttempt((before) => before + 1);
@@ -441,8 +445,8 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
 }
 
 /**
- * R3733000: who the player is: the portrait of the last game played (no account holds an equipped one,
- * R641), `name#tag` with Copy, when the account was made and each ladder's crest, division, season record
+ * R3733000: who the player is: the portrait of the last game played (R8984000: the player's own, not
+ * their bot's; no account holds an equipped one, R641), `name#tag` with Copy, when the account was made and each ladder's crest, division, season record
  * and win-streak flame.
  */
 function AccountProfileHeader({
@@ -614,8 +618,21 @@ function PendingOverview({ me }: { me: MeResponse }): ReactElement {
   );
 }
 
-/** Match history: the newest online games as `/replays` words them, each with the way to watch it there. */
-function MatchHistory({ history, onRetry }: { history: History | null; onRetry: () => void }): ReactElement {
+/**
+ * Match history: the newest online games as `/replays` words them, each with the way to watch it there, and
+ * (R8984000) the Automated badge on each side a bot token drove; `owner` is the signed-in username.
+ */
+function MatchHistory({
+  history,
+  owner,
+  botApi,
+  onRetry,
+}: {
+  history: History | null;
+  owner: string | undefined;
+  botApi: boolean;
+  onRetry: () => void;
+}): ReactElement {
   if (history === null) return <Skeleton variant="rows" label={t("Loading your match history…")} />;
   if ("failed" in history) {
     return (
@@ -642,10 +659,14 @@ function MatchHistory({ history, onRetry }: { history: History | null; onRetry: 
       <ul className="account-history">
         {history.rows.slice(0, ACCOUNT_HISTORY_ROWS).map((row) => {
           const why = unavailableText(row.unavailable);
+          const sides = automatedSides(row);
           return (
             <li key={row.matchId} className="account-history__row" data-testid={accountTestid.historyRow(row.matchId)}>
               <span className="account-history__what">
-                <strong>{t(RESULT_WORDS[row.result])}</strong> · {t("vs {opponent}", { opponent: opponentName(row) })}
+                <strong>{t(RESULT_WORDS[row.result])}</strong>
+                <AutomatedBadge automated={sides.own} owner={owner} live={botApi} /> ·{" "}
+                {t("vs {opponent}", { opponent: opponentName(row) })}
+                <AutomatedBadge automated={sides.other} owner={row.opponent.username} live={botApi} />
                 {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>} ·{" "}
                 <span className="account-history__when">
                   {formatDateTime(row.endedAt, { dateStyle: "medium", timeStyle: "short" })}

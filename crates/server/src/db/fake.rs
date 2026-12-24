@@ -2132,16 +2132,41 @@ pub fn results_get_by_match(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option
         .cloned())
 }
 
+/// R8984000: the matches a bot token drove `profile_id`'s seat of, from the same bot tables Postgres reads.
+fn token_driven_matches<'a>(tables: &'a FakeTables, profile_id: &str) -> IndexSet<&'a str> {
+    let arena = tables
+        .bot_arena_matches
+        .iter()
+        .filter(|row| row.holds(profile_id))
+        .map(|row| row.match_id.as_str());
+    let people = tables
+        .bot_people_seats
+        .iter()
+        .filter(|row| row.profile_id == profile_id);
+    let games = people.clone().filter_map(|row| row.match_id.as_deref());
+    let series = people
+        .filter_map(|row| row.series_id.as_deref())
+        .flat_map(|series_id| tables.series.iter().filter(move |series| series.id == series_id))
+        .flat_map(|series| series.games.iter().map(|game| game.match_id.as_str()));
+    arena.chain(games).chain(series).collect()
+}
+
+/// The results that seat `profile_id` and that it played (R8984000).
+fn played_results<'a>(tables: &'a FakeTables, profile_id: &str) -> Vec<&'a ResultRow> {
+    let driven = token_driven_matches(tables, profile_id);
+    tables
+        .results
+        .iter()
+        .filter(|row| row.players.0 == profile_id || row.players.1 == profile_id)
+        .filter(|row| !driven.contains(row.match_id.as_str()))
+        .collect()
+}
+
 /// As Postgres counts: a winnerless row is a draw (§9.5), and (R1843004) one whose ending leaves the loser a
 /// draw (`LOSER_DRAWS_REASONS`, `fled`) is a draw for them.
 pub fn results_record_for(f: &mut FakeTx<'_>, profile_id: &str) -> Result<ProfileRecord, StoreError> {
     call(f, "results.recordFor")?;
-    let mine: Vec<&ResultRow> = f
-        .tables()
-        .results
-        .iter()
-        .filter(|row| row.players.0 == profile_id || row.players.1 == profile_id)
-        .collect();
+    let mine: Vec<&ResultRow> = played_results(f.tables(), profile_id);
     let loser_draws = |row: &ResultRow| jackioh_engine::config::LOSER_DRAWS_REASONS.contains(&row.reason);
     let wins = mine
         .iter()
@@ -4421,12 +4446,7 @@ pub fn results_recent_opponents(
     limit: usize,
 ) -> Result<Vec<String>, StoreError> {
     call(f, "results.recentOpponents")?;
-    let mut mine: Vec<&ResultRow> = f
-        .tables()
-        .results
-        .iter()
-        .filter(|row| row.players.0 == profile_id || row.players.1 == profile_id)
-        .collect();
+    let mut mine: Vec<&ResultRow> = played_results(f.tables(), profile_id);
     mine.sort_by(|a, b| {
         b.ended_at
             .cmp(&a.ended_at)
@@ -4478,10 +4498,28 @@ pub fn results_recent_opponents_many(
         .collect())
 }
 
-/// R1454: distinct people (no bot or deleted account) on a result ended at or after `since`.
+/// R8984000: the profiles of a result's two seats that a person held: the match's seats and frozen loadouts,
+/// as Postgres reads them; a result with no match row has no mark.
+pub(crate) fn person_seats<'a>(tables: &'a FakeTables, result: &'a ResultRow) -> Vec<&'a str> {
+    let Some(row) = tables.matches.iter().find(|row| row.id == result.match_id) else {
+        return vec![result.players.0.as_str(), result.players.1.as_str()];
+    };
+    let automated = row
+        .loadouts
+        .as_ref()
+        .map_or((false, false), |(p1, p2)| (p1.automated, p2.automated));
+    [(&row.players.0, automated.0), (&row.players.1, automated.1)]
+        .into_iter()
+        .filter(|(_, automated)| !automated)
+        .map(|(id, _)| id.as_str())
+        .collect()
+}
+
+/// R1454: distinct people (no bot or deleted account) on a result ended at or after `since`, a seat a token
+/// drove not one of them (R8984000).
 pub fn results_count_active_humans(f: &mut FakeTx<'_>, since: i64) -> Result<i64, StoreError> {
     call(f, "results.countActiveHumans")?;
-    let tables = f.tables();
+    let tables: &FakeTables = f.tables();
     let humans: IndexSet<&str> = tables
         .profiles
         .iter()
@@ -4492,7 +4530,7 @@ pub fn results_count_active_humans(f: &mut FakeTx<'_>, since: i64) -> Result<i64
         .results
         .iter()
         .filter(|row| row.ended_at >= since)
-        .flat_map(|row| [row.players.0.as_str(), row.players.1.as_str()])
+        .flat_map(|row| person_seats(tables, row))
         .filter(|id| humans.contains(id))
         .collect();
     Ok(active.len() as i64)
