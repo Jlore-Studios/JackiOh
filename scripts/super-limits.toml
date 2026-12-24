@@ -53,8 +53,11 @@ db = 30
 
 # `daily tests (<leg>)`: each leg's `timeout-minutes`, by its `key` in super.yml's matrix. As one job
 # the legs ran past 60 minutes (#4375); the pool probe's four suites on one runner ran 37 minutes on
-# 2026-11-23 and past 60 on 2026-11-26 (#4984), so each has a leg of its own.
+# 2026-11-23 and past 60 on 2026-11-26 (#4984), so each has a leg of its own. With the AI's, `crates` ran
+# past its 60 in three of the five runs from 2026-12-18 to 2026-12-22 (#8286): 28 minutes building, 17 to
+# 24 of the AI's games, then 14 of the dungeon run's, the server's and the shared crate's.
 [daily-tests-minutes]
+ai = 60
 crates = 60
 tools = 60
 pool-probe-cards = 90

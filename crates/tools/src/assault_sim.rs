@@ -11,7 +11,8 @@
 //! (R2702000), played by `play_match` with the AI in both seats: the player's at R747000's skill (each
 //! `--skill`, full by default), the enemy's at full skill, both at the budget. Its record must end clean
 //! (no throw, refusal, fallback or caught search panic, and a result) and fold to its hash, and its report
-//! goes back through `assault_fight_report`; an attempt's file must `assault_fold` to its end. A lost
+//! goes back through `assault_fight_report`; a fight a Glitch voided is dealt again (R4999000;
+//! `play_dealt_again`); an attempt's file must `assault_fold` to its end. A lost
 //! fight is data; an unclean fight or a file that does not fold is a fault, which exits 1 and names the
 //! command that plays its day again.
 //!
@@ -51,7 +52,7 @@ use jackioh_run::{
 };
 use rayon::prelude::*;
 
-use crate::run_sim::{ai_fight_config, budget_of, mean, play_clean_match};
+use crate::run_sim::{ai_fight_config, budget_of, mean, play_clean_match, play_dealt_again};
 
 /// The first day a sweep plays when `--from` names none: the day the plan was written (IA0).
 const DEFAULT_FROM: &str = "2026-11-23";
@@ -193,7 +194,9 @@ fn play_fight(
     budget: SearchBudget,
 ) -> Result<(FightRow, AssaultAction), String> {
     let setup = assault_fight_setup(state, day).ok_or("the fight has no setup")?;
-    let (game, replayed) = play_clean_match(&fight_config(&setup, skill, budget))?;
+    let (game, replayed) = play_dealt_again(skill, |skill| {
+        play_clean_match(&fight_config(&setup, skill, budget))
+    })?;
     let action = assault_fight_report(&game, PlayerId::P1)?;
     let AssaultAction::FightOver { won, turns } = action else {
         return Err("the report is no fightOver".to_string());
