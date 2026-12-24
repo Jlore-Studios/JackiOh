@@ -1523,7 +1523,7 @@ pub struct EvalWeights {
     /// end (R4154000). The lethal solver's walk, which never ends the turn, reads it off
     /// (`lethal::LETHAL_WALK`). Off, no hit adds a counter.
     pub damage_rider_read: bool,
-    /// R7998002 to R7998004: whether `material` prices a side's rest-of-game player modifiers
+    /// R7998002 to R7998004, R9021000: whether `material` prices a side's rest-of-game player modifiers
     /// (`lasting_mods_worth`).
     pub lasting_player_mods_read: bool,
     /// Per point of unitView.health (current).
@@ -1817,6 +1817,13 @@ pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 
 /// R7998004: the keys of a Disenchant watch's data that hold its Credits, one per rarity.
 pub const AI_DISENCHANT_WATCH_CREDIT_KEYS: [&str; 5] = ["common", "rare", "epic", "legendary", "mythic"];
+
+/// R9021000: the last card a play watch lists, and the unlisted one its play adds.
+pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
+    ("stinkyscapeplus-113", "stinkyscapeplus-114"),
+    ("stinkyscapeplus-118", "stinkyscapeplus-119"),
+    ("stinkyscapeplus-133-4", "stinkyscapeplus-133-5"),
+];
 
 /// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
 pub const AI_CLEAVE_BASE_SHARE: f64 = 0.5;

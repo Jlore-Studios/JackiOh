@@ -56,9 +56,9 @@ use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_v
 use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK,
-    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
+    AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES,
+    AI_DISENCHANT_WATCH_CREDIT_KEYS, AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES,
+    AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
     AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
     AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS,
@@ -1860,9 +1860,52 @@ fn start_of_turn_effects(side: &PlayerState) -> i32 {
         .count() as i32
 }
 
-/// R7998002 to R7998004: `side`'s `never` player modifiers: Spell Damage and Lucky a point each, and an own
-/// Disenchant watch (R1853002) its mean Credits.
-fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
+/// R9021000: the cards `side`'s play watch over `def_ids` still brings, past the first it holds.
+fn chain_worth(
+    state: &GameState,
+    side: &PlayerState,
+    def_ids: &[String],
+    w: &EvalWeights,
+    turns: impl FnOnce() -> i32,
+) -> f64 {
+    let held = |def_id: &str| side.hand.iter().any(|card| card.def_id == def_id);
+    let Some(first) = def_ids.iter().position(|def_id| held(def_id)) else {
+        return 0.0;
+    };
+    let last = def_ids.last().and_then(|listed| {
+        AI_CHAIN_LAST_CARDS
+            .iter()
+            .find(|(before, _)| before == listed)
+            .map(|(_, last)| *last)
+    });
+    let mut to_come = def_ids[first + 1..]
+        .iter()
+        .map(String::as_str)
+        .chain(last)
+        .filter(|def_id| !held(def_id))
+        .filter_map(|def_id| find_def(Some(state), def_id))
+        .peekable();
+    if to_come.peek().is_none() {
+        return 0.0;
+    }
+    let mut weight = 1.0;
+    let mut worth = 0.0;
+    for def in to_come.take(turns().max(0) as usize) {
+        worth += weight * (w.hand_card + w.hand_per_cost * f64::from(query_cost(def)).min(w.hand_cost_cap));
+        weight *= w.stay_turn_share;
+    }
+    worth
+}
+
+/// R7998002 to R7998004, R9021000: `side`'s `never` player modifiers: Spell Damage and Lucky a point each,
+/// an own Disenchant watch (R1853002) its mean Credits, an own play watch its `chain_worth`.
+fn lasting_mods_worth(
+    state: &GameState,
+    side: &PlayerState,
+    own: bool,
+    w: &EvalWeights,
+    turns: impl Fn() -> i32,
+) -> f64 {
     side.mods
         .iter()
         .filter(|held| matches!(held.expiry, ModifierExpiry::Never))
@@ -1880,6 +1923,7 @@ fn lasting_mods_worth(side: &PlayerState, own: bool, w: &EvalWeights) -> f64 {
                 let mean = credits.iter().sum::<f64>() / credits.len() as f64;
                 w.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS
             }
+            ModifierKind::PlayWatch { def_ids, .. } if own => chain_worth(state, side, def_ids, w, &turns),
             _ => 0.0,
         })
         .sum()
@@ -2303,12 +2347,12 @@ fn material(
     // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
     value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
     value += alt_win_worth(state, player, w);
+    let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
     if w.lasting_player_mods_read {
-        value += lasting_mods_worth(side, player == seat, w);
+        value += lasting_mods_worth(state, side, player == seat, w, turns);
     }
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
-        let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
         value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
     }
     // R9019000: every other lasting change to its maximum, one refresh of it outside a decision, as R7319000
