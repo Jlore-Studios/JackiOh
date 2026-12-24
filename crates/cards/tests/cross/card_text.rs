@@ -2360,3 +2360,400 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
         assert!(checked > 0, "PREMISE: some face answers from where it waits");
     }
 }
+
+/// R8716000: one wording for each clause of §5.4's table, and the attack and rider wordings that name a rule
+/// checked against the script that runs it (R2396000, R4783001, R5239007).
+mod r8716000_one_wording_for_each_clause {
+    use super::*;
+    use jackioh_engine::Tag;
+    use jackioh_engine::script::Script;
+
+    /// A retired wording, any case, and what §5.4 prints instead.
+    const RETIRED: &[(&str, &str)] = &[
+        ("damage with pierce", "\"Deal N Pierce damage\""),
+        ("damage, with pierce", "\"Deal N Pierce damage\""),
+        ("damage, with lifesteal", "\"Deal N damage with Lifesteal\""),
+        ("affected by spell damage", "\"Improved by Spell Damage.\""),
+        ("this's ", "\"its\""),
+        ("this one's ", "\"its\""),
+        ("draw a card.", "\"Draw 1.\""),
+        ("winrate", "\"win rate\""),
+        ("spell that deals damage", "\"damaging Spell\""),
+        ("most expensive", "\"highest Cost\""),
+        ("dearest", "\"highest Cost\""),
+        ("pricier", "\"higher Cost\""),
+        ("cheapest", "\"lowest Cost\""),
+        ("reduce the cost", "\"costs (N) less\""),
+        ("damage to each enemy", "\"all enemies\" or \"all enemy Units\""),
+        ("damage to every", "\"all enemies\" or \"all enemy Units\""),
+        ("every enemy unit", "\"all enemy Units\""),
+        ("is equipped into this", "\"Equip it into this.\""),
+        ("; equip", "\"Equip it into this.\""),
+        ("each is temporary", "\"Give them Temporary N.\""),
+        ("they're temporary", "\"Give them Temporary N.\""),
+        ("it has brittle", "\"Give it Brittle N.\""),
+        ("each has brittle", "\"Give them Brittle N.\""),
+        ("unit of yours", "\"friendly Unit\""),
+        ("units of yours", "\"your Units\""),
+        ("one of your units", "\"a friendly Unit\""),
+        ("damage dealt also", "\"Damage also Burns that much.\""),
+        ("split randomly", "\"randomly split among\""),
+        (", two times", "\", twice\""),
+    ];
+
+    /// Retired wordings read with their case, where the lower-case word is the one kept.
+    const RETIRED_CASED: &[(&str, &str)] = &[
+        ("Immune to damage", "\"immune to damage\", which is no keyword"),
+        ("a random Embiggen", "\"embiggen card\""),
+        ("random Luck-based", "\"luck-based\""),
+        ("restore ", "\"Heal\""),
+        (" health", "\"Health\""),
+        ("highest cost", "\"highest Cost\""),
+        ("lowest cost", "\"lowest Cost\""),
+    ];
+
+    /// `(card, retired wording, why it stays)`.
+    const EXEMPT: &[(&str, &str, &str)] = &[
+        ("classic-029", " health", "\"Set health\" is the glossary's term (§6.3)"),
+        ("classic-054", "one of your units", "its Unit may be in the graveyard, where none is friendly"),
+        ("stinkyscape-053", "damage to each enemy", "each Unit takes its own random roll"),
+        ("stinkyscape-057", "damage to each enemy", "each Unit takes its own random roll"),
+        ("stinkyscape-061", "damage to each enemy", "each Unit takes its own random roll"),
+        ("stinkyscape-115", "every enemy unit", "a condition read on each Unit alone"),
+    ];
+
+    /// "Draw 2 cards.": a drawing effect prints its number alone.
+    fn draws_n_cards(text: &str) -> bool {
+        let text = text.to_ascii_lowercase();
+        every_start(&text, "draw ").into_iter().any(|at| {
+            let rest = &text[at + "draw ".len()..];
+            let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+            let rest = &rest[digits..];
+            digits > 0 && (rest.starts_with(" card.") || rest.starts_with(" cards."))
+        })
+    }
+
+    /// "Each costs (0).": a cost set on every card of a group is "They cost (0)."; "Each costs (1) less." is a
+    /// change to each card's own Cost.
+    fn each_costs_n(text: &str) -> bool {
+        every_start(text, "Each costs (").into_iter().any(|at| {
+            let rest = &text[at..];
+            rest.find(')').is_some_and(|close| rest[close + 1..].starts_with('.'))
+        })
+    }
+
+    fn retired(id: &str, text: &str) -> Vec<String> {
+        let folded = text.to_ascii_lowercase();
+        let mut out: Vec<String> = RETIRED
+            .iter()
+            .filter(|(old, _)| folded.contains(old))
+            .chain(RETIRED_CASED.iter().filter(|(old, _)| text.contains(old)))
+            .filter(|(old, _)| !EXEMPT.iter().any(|(card, wording, _)| *card == id && wording == old))
+            .map(|(old, new)| format!("says \"{old}\", not {new}"))
+            .collect();
+        if draws_n_cards(text) {
+            out.push("says \"Draw N cards.\", not \"Draw N.\"".to_string());
+        }
+        if each_costs_n(text) {
+            out.push("says \"Each costs (N).\", not \"They cost (N).\"".to_string());
+        }
+        out
+    }
+
+    /// A Call to Chaos list keeps each clause as its edition prints it (R436).
+    fn read_faces() -> Vec<Face> {
+        let cards: Vec<&'static CardDef> =
+            entries().into_iter().filter(|card| !card.tags.contains(&Tag::CallToChaos)).collect();
+        faces_of(&cards)
+    }
+
+    #[test]
+    fn r8716000_no_face_prints_a_retired_wording() {
+        let wrong: Vec<String> = read_faces()
+            .iter()
+            .flat_map(|face| {
+                retired(&face.card.id, &face.text)
+                    .into_iter()
+                    .map(|why| format!("{} {} {why}: {}", face.card.id, face.face, face.text))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert_eq!(wrong, Vec::<String>::new());
+        for (id, wording, why) in EXEMPT {
+            assert!(
+                read_faces()
+                    .iter()
+                    .any(|face| face.card.id == *id && face.text.to_ascii_lowercase().contains(wording)),
+                "{id} is exempt ({why}) but no longer prints \"{wording}\""
+            );
+        }
+    }
+
+    #[test]
+    fn r8716000_the_sweep_catches_each_retired_wording() {
+        for (old, _) in RETIRED.iter().chain(RETIRED_CASED) {
+            assert_eq!(retired("", &format!("Cry: X {old} Y.")).len(), 1, "{old}");
+        }
+        for text in [
+            "Draw 1 card.",
+            "Cry: Draw 2 cards.",
+            "Add 2 random Spells to your hand. Each costs (0).",
+            "Deal 3 damage, with Pierce.",
+            "Destroy every enemy Unit.",
+        ] {
+            assert_eq!(retired("", text).len(), 1, "{text}");
+        }
+        for text in [
+            "Draw 2.",
+            "Whenever your opponent draws a card, draw 1.",
+            "Add 2 random Spells to your hand. They cost (0).",
+            "Discover an Infinite Assault card twice. Each costs (1) less.",
+            "Deal 3 Pierce damage.",
+            "Deal 3 damage with Lifesteal to an enemy.",
+            "Destroy all enemy Units.",
+            "Summon an Instance for each enemy Unit.",
+            "Give them Temporary 1.",
+            "Set its Health to 1.",
+        ] {
+            assert_eq!(retired("", text), Vec::<String>::new(), "{text}");
+        }
+        // An exemption is one card's for one wording.
+        assert_eq!(retired("classic-054", "Heal one of your Units."), Vec::<String>::new());
+        assert_eq!(retired("classic-055", "Heal one of your Units.").len(), 1);
+    }
+
+    fn script_faces() -> Vec<(Face, Script)> {
+        jackioh_cards::register_all();
+        let scripts = jackioh_engine::registered_scripts();
+        faces_of(&entries())
+            .into_iter()
+            .filter_map(|face| {
+                let card = scripts.get(&face.card.id)?;
+                let script = match face.face {
+                    FaceKind::Base => card.base.clone(),
+                    FaceKind::Radiant => card.radiant.clone(),
+                };
+                Some((face, script))
+            })
+            .collect()
+    }
+
+    /// R2396000's three timings: the wordings `script` runs, "When this attacks" before the damage,
+    /// "Whenever" after it even for an attacker gone, "After" only for one still there.
+    fn attack_timing_is_wrong(text: &str, script: &Script) -> Vec<&'static str> {
+        let joins = script.flags().attack_joiners == Some(true);
+        let mut out = Vec::new();
+        if text.to_ascii_lowercase().contains("when this attacks") && script.when_attacks.is_none() && !joins
+        {
+            out.push("When this attacks");
+        }
+        let after = script.after_attack.is_some();
+        if text.contains("Whenever this attacks") && !(after && script.after_attack_even_if_gone) {
+            out.push("Whenever this attacks");
+        }
+        if text.contains("After this attacks") && (!after || script.after_attack_even_if_gone) {
+            out.push("After this attacks");
+        }
+        out
+    }
+
+    #[test]
+    fn r8716000_when_whenever_and_after_match_the_script() {
+        let mut wrong = Vec::new();
+        let mut checked = [0; 3];
+        for (face, script) in script_faces() {
+            for (n, wording) in
+                ["hen this attacks", "Whenever this attacks", "After this attacks"].iter().enumerate()
+            {
+                checked[n] += usize::from(face.text.contains(wording));
+            }
+            for wording in attack_timing_is_wrong(&face.text, &script) {
+                wrong.push(format!("{} {} says \"{wording}\": {}", face.card.id, face.face, face.text));
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+        assert!(checked.iter().all(|n| *n > 0), "PREMISE: every wording is printed: {checked:?}");
+        // A planted mismatch fails: a face with no attack hook at all.
+        for text in
+            ["When this attacks, draw 1.", "Whenever this attacks, draw 1.", "After this attacks, draw 1."]
+        {
+            assert_eq!(attack_timing_is_wrong(text, &Script::default()).len(), 1, "{text}");
+        }
+    }
+
+    /// The four rider lines a face may print, each with whether `script` runs that rider: a rider as large as
+    /// the damage (R4783001, R5239007), or a fixed one.
+    fn riders(script: &Script) -> [(&'static str, bool); 4] {
+        let flags = script.flags();
+        [
+            ("Damage also Burns that much.", flags.damage_also_burns == Some(true)),
+            ("Damage also applies that much Toxic.", flags.damage_also_toxic == Some(true)),
+            ("Damage also Burns N.", flags.burns_on_damage.is_some()),
+            ("Damage also applies Toxic N.", flags.toxic_on_damage.is_some()),
+        ]
+    }
+
+    fn prints_rider(text: &str, rider: &str) -> bool {
+        let Some(head) = rider.strip_suffix("N.") else {
+            return text.contains(rider);
+        };
+        every_start(text, head)
+            .into_iter()
+            .any(|at| text.as_bytes().get(at + head.len()).is_some_and(u8::is_ascii_digit))
+    }
+
+    #[test]
+    fn r8716000_a_damage_sized_rider_never_reads_as_a_fixed_one() {
+        let mut wrong = Vec::new();
+        let mut seen = [0; 4];
+        for (face, script) in script_faces() {
+            for (n, (rider, runs)) in riders(&script).into_iter().enumerate() {
+                seen[n] += usize::from(runs);
+                if prints_rider(&face.text, rider) != runs {
+                    let id = &face.card.id;
+                    wrong.push(format!(
+                        "{id} {}: its script runs \"{rider}\" ({runs}): {}",
+                        face.face, face.text
+                    ));
+                }
+            }
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+        assert!(seen.iter().all(|n| *n > 0), "PREMISE: a card runs each rider: {seen:?}");
+        assert!(prints_rider("Damage also Burns 2.", "Damage also Burns N."));
+        assert!(!prints_rider("Damage also Burns that much.", "Damage also Burns N."));
+    }
+}
+
+/// R8716001: the pools read printed words (R1444, R5694001, R7768000), so a rewording could move a card out
+/// of one and change play. Each list is what the match held when issue #8716's pass began; a new card may join.
+mod r8716001_a_rewording_moves_no_card_out_of_a_text_pool {
+    use super::*;
+    use jackioh_cards::query::SPELL_DAMAGE_WORDS;
+    use jackioh_engine::catalog::{
+        CALL_TO_CHAOS_WORDS, CAST_WORD, CHOOSE_ONE_WORDS, COIN_FLIP_WORDS, DIE_ROLL_WORDS,
+    };
+
+    const COIN_FLIP: &[&str] = &[
+        "core-004",
+        "classic-065",
+        "classicplus-016",
+        "classicplus-019-3",
+        "meditative-054",
+        "stinkyscapeplus-020",
+        "vainglorious-004-3",
+    ];
+
+    const CHOOSE_ONE: &[&str] = &[
+        "core-017",
+        "core-024",
+        "core-030",
+        "core-048",
+        "core-065",
+        "core-087",
+        "core-088",
+        "classic-020",
+        "classic-070",
+        "classic-081",
+        "classicplus-034",
+        "classicplus-040",
+        "meditative-020",
+        "meditative-054",
+        "meditativeplus-004",
+        "meditativeplus-024",
+        "stinkyscape-006",
+        "stinkyscape-026",
+        "stinkyscape-079",
+        "stinkyscape-112-1",
+        "stinkyscape-116",
+        "stinkyscape-157",
+        "stinkyscapeplus-007",
+        "stinkyscapeplus-132",
+        "felinorsvshumans-041",
+        "felinorsvshumans-046",
+        "felinorsvshumans-060",
+        "stinkyscapeplusplus-019",
+        "vainglorious-022",
+        "vainglorious-023",
+        "vainglorious-080-3",
+        "vainglorious-080-4",
+        "vainglorious-080-5",
+        "vainglorious-190",
+    ];
+
+    const DIE_ROLL: &[&str] = &["stinkyscape-154", "stinkyscapeplusplus-038"];
+
+    const CHAOS_CAST: &[&str] = &[
+        "core-095",
+        "classicplus-073",
+        "meditative-095",
+        "stinkyscape-004-6",
+        "stinkyscape-150",
+        "stinkyscape-151",
+        "traininggrounds-039",
+        "stinkyscapeplus-142",
+        "stinkyscapeplus-154",
+        "felinorsvshumans-100",
+        "felinorsvshumans-115",
+        "vainglorious-192",
+        "vainglorious-193",
+    ];
+
+    const SPELL_DAMAGE: &[&str] = &[
+        "classic-023",
+        "classicplus-038",
+        "classicplus-038-1",
+        "meditativeplus-008",
+        "meditativeplus-009",
+        "meditativeplus-011",
+        "stinkyscape-136",
+        "felinorsvshumans-096",
+        "vainglorious-053",
+        "vainglorious-054",
+        "vainglorious-054-1",
+        "vainglorious-055",
+        "vainglorious-057",
+        "vainglorious-058",
+        "vainglorious-059",
+        "vainglorious-060",
+        "vainglorious-062",
+        "vainglorious-065",
+        "vainglorious-073",
+        "vainglorious-093",
+        "vainglorious-103",
+        "vainglorious-104",
+        "vainglorious-117",
+        "vainglorious-118",
+        "vainglorious-201",
+    ];
+
+    fn left(held: &[&str], matches: impl Fn(&str) -> bool) -> Vec<String> {
+        held.iter()
+            .filter(|id| {
+                let card = CATALOG.get(**id).unwrap_or_else(|| panic!("no card {id}"));
+                ![&card.base, &card.radiant].iter().any(|face| matches(&face.text.to_lowercase()))
+            })
+            .map(|id| (*id).to_string())
+            .collect()
+    }
+
+    fn casts_chaos(text: &str) -> bool {
+        text.split('.').any(|sentence| sentence.contains(CAST_WORD) && sentence.contains(CALL_TO_CHAOS_WORDS))
+    }
+
+    #[test]
+    fn r8716001_no_card_leaves_a_text_pool() {
+        let none = Vec::<String>::new();
+        assert_eq!(left(COIN_FLIP, |text| text.contains(COIN_FLIP_WORDS)), none, "{COIN_FLIP_WORDS}");
+        assert_eq!(left(CHOOSE_ONE, |text| text.contains(CHOOSE_ONE_WORDS)), none, "{CHOOSE_ONE_WORDS}");
+        assert_eq!(left(DIE_ROLL, |text| text.contains(DIE_ROLL_WORDS)), none, "{DIE_ROLL_WORDS}");
+        assert_eq!(left(CHAOS_CAST, casts_chaos), none, "{CAST_WORD} … {CALL_TO_CHAOS_WORDS}");
+        assert_eq!(
+            left(SPELL_DAMAGE, |text| text.contains(SPELL_DAMAGE_WORDS)),
+            none,
+            "{SPELL_DAMAGE_WORDS}"
+        );
+        // A card that lost the words is named.
+        assert_eq!(left(&["core-008"], |text| text.contains(COIN_FLIP_WORDS)), vec!["core-008"]);
+    }
+}

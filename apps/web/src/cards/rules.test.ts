@@ -1252,7 +1252,7 @@ describe("R1045000: K-Pop Fanatic Allures the enemy permanent it chooses", () =>
     expect(GLOSSARY.Allure.section).toBe("§6.3");
     expect(GLOSSARY.Allure.rule).toContain("permanents");
     // Jade Beauty keeps Allure-ing Units only, as it prints.
-    expect(played("meditative-039-5")).toContain("Allure every enemy Unit.");
+    expect(played("meditative-039-5")).toContain("Allure all enemy Units.");
   });
 });
 

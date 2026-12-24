@@ -9,7 +9,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-075-1";
 
-// "Each costs (0)" on the Radiant face: the declared `setCost` (R386).
+// "They cost (0)" on the Radiant face: the declared `setCost` (R386).
 
 fn pack(free: bool) -> Script {
     Script {
@@ -98,7 +98,7 @@ mod tests {
             );
             assert_eq!(
                 fill_params(&def, FaceKind::Radiant, Some(&one)),
-                "Cast on draw: Add 1 random Radiant Classic or Classic+ card to your hand. Each costs (0)."
+                "Cast on draw: Add 1 random Radiant Classic or Classic+ card to your hand. They cost (0)."
             );
         }
 

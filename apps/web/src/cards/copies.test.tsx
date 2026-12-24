@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 const ECHO = "classic-057";
-/** (1) Spell: "Draw {least}-{most}." — 2-3 on its base face, 4-6 on its Radiant face (#2657). */
+/** (1) Spell: "Draw {least} to {most}." — 2-3 on its base face, 4-6 on its Radiant face (#2657). */
 const KNOWLEDGE = "classic-024";
 /** (1) Spell, no declared numbers: "Draw 2. Heal your hero 2." */
 const STOCKPILE = "core-005";

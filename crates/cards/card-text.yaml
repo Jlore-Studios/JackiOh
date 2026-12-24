@@ -772,7 +772,7 @@ core-070: # Spiteful Stab
     base: "穿透\n造成{damage}点伤害；你的英雄的生命值每比30低满{healthStep}点，伤害+1；你的放逐区中每有一张牌，伤害+{perExile}。"
     radiant: "穿透\n造成{damage}点伤害；你的英雄的生命值每比30低满{healthStep}点，伤害+1；你的放逐区中每有一张牌，伤害+{perExile}。"
     previews:
-      Deal {damage} damage, +1 per full {healthStep} health your hero is below 30, +{perExile} per card in your exile.: 造成{damage}点伤害；你的英雄的生命值每比30低满{healthStep}点，伤害+1；你的放逐区中每有一张牌，伤害+{perExile}。
+      Deal {damage} damage, +1 per full {healthStep} Health your hero is below 30, +{perExile} per card in your exile.: 造成{damage}点伤害；你的英雄的生命值每比30低满{healthStep}点，伤害+1；你的放逐区中每有一张牌，伤害+{perExile}。
 core-071: # Intern Stimmy
   flavour: Unpaid, overcaffeinated, and somehow always holding a clipboard.
   voice:
@@ -4854,8 +4854,8 @@ meditativeplus-005: # Spirit Lash
     hit: Every soul flinches.
   zh:
     name: 灵魂鞭笞
-    base: "闪回\n对所有单位造成{damage}点伤害。\n加码(+1)：这些伤害具有吸血和穿透。"
-    radiant: "回响1，闪回\n对所有单位造成{damage}点伤害。\n加码(+1)：这些伤害具有吸血和穿透。"
+    base: "闪回\n对所有单位造成{damage}点伤害。\n加码(+1)：穿透，吸血。"
+    radiant: "回响1，闪回\n对所有单位造成{damage}点伤害。\n加码(+1)：穿透，吸血。"
 meditativeplus-006: # Bloodbloom
   flavour: It blooms brightest in the moment you can least afford it.
   voice:
@@ -7268,8 +7268,8 @@ stinkyscape-166: # Scanning Probe mk1
       - Ping. Anything out there?
   zh:
     name: 扫描探测器mk1
-    base: "将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
-    radiant: "幸运1\n将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    base: "将一张光辉发现异常！(5%的几率)或一张普通的发现异常！(20%的几率)置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    radiant: "幸运1\n将一张光辉发现异常！(5%的几率)或一张普通的发现异常！(20%的几率)置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     previews:
       "5% chance": "5%的几率"
       "20% chance": "20%的几率"
@@ -7281,8 +7281,8 @@ stinkyscape-167: # Scanning Probe mk2
       - Sweeping every sector.
   zh:
     name: 扫描探测器mk2
-    base: "幸运1\n将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
-    radiant: "幸运3\n将一张光辉发现异常！（5%的几率）或一张普通的发现异常！（20%的几率）置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    base: "幸运1\n将一张光辉发现异常！(5%的几率)或一张普通的发现异常！(20%的几率)置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
+    radiant: "幸运3\n将一张光辉发现异常！(5%的几率)或一张普通的发现异常！(20%的几率)置入你的手牌。\n否则，你之后的扫描探测器的上述两项几率分别提高1%和4%。"
     previews:
       "5% chance": "5%的几率"
       "20% chance": "20%的几率"
@@ -7513,8 +7513,8 @@ stinkyscape-t-axnit: # Axnit
     cast: Axnit drinks deep.
   zh:
     name: 阿克斯尼特
-    base: 对一个敌人造成{damage}点伤害，具有吸血。
-    radiant: "回响1\n对一个敌人造成{damage}点伤害，具有吸血。"
+    base: "吸血\n对一个敌人造成{damage}点伤害。"
+    radiant: "回响1，吸血\n对一个敌人造成{damage}点伤害。"
 stinkyscape-t-narcor: # Narcor
   flavour: Rare dust from the deep belt. Smugglers pay for it in favors.
   voice:
@@ -11860,8 +11860,8 @@ felinorsvshumans-112: # Jilliax Deluxe
     death: Disassembled.
   zh:
     name: 豪华吉利亚克斯
-    base: "X可以为0。\n战吼：从法力值消耗为(X)或更低的模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。"
-    radiant: "X可以为0。\n战吼：从法力值消耗为(X)或更低的光辉模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。"
+    base: "X可以为0。\n战吼：从法力值消耗为(X)或更低的模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
+    radiant: "X可以为0。\n战吼：从法力值消耗为(X)或更低的光辉模块中发现一个，然后再发现一个，每次都从法力值消耗最高的四个中选择。将两者装备到此单位上。\n模块：递归模块、耐久模块、失控模块、星片模块、能量塔模块、动力模块、重型模块、实用模块、双生模块、病毒模块、完美模块、减益模块和不可摧毁模块。"
 felinorsvshumans-112-1: # Recursion Module
   flavour: It calls itself, and then it calls itself again, until somebody hangs up.
   voice:

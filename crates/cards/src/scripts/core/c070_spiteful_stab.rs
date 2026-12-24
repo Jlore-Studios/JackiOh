@@ -396,7 +396,7 @@ mod tests {
             assert_eq!(
                 first,
                 Some((
-                    "Deal 3 damage, +1 per full 5 health your hero is below 30, +1 per card in your exile.".to_string(),
+                    "Deal 3 damage, +1 per full 5 Health your hero is below 30, +1 per card in your exile.".to_string(),
                     3
                 ))
             );

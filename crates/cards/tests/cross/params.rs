@@ -552,6 +552,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
     const CARD_NAME: &str = "a digit in a card name the text names";
     /// R7783006: a quest's goal, which no tuning reaches.
     const QUEST_GOAL: &str = "a quest's goal, which no tuning reaches";
+    /// R8716000: "draw 1" where the face said "draw a card", which no tuning ever reached.
+    const PLAIN_DRAW: &str = "a single draw, printed as a card until R8716000 and never tuned";
 
     const FIXED: &[(&str, &str)] = &[
         ("core-023", KEYWORD),
@@ -666,7 +668,12 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("infiniteassault-131", PRICE),
         ("infiniteassault-144", PRICE),
         // R4586009: Brittle counts; #34's price.
+        ("infiniteassault-006", PLAIN_DRAW),
+        ("infiniteassault-020", KEYWORD),
         ("infiniteassault-028", KEYWORD),
+        ("infiniteassault-030", PLAIN_DRAW),
+        ("infiniteassault-081", PLAIN_DRAW),
+        ("infiniteassault-218", PLAIN_DRAW),
         ("infiniteassault-034", PRICE),
         ("infiniteassault-036", KEYWORD),
         ("infiniteassault-045", KEYWORD),
@@ -771,6 +778,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("felinorsvshumans-187", KEYWORD),
         ("felinorsvshumans-186", KEYWORD),
         ("felinorsvshumans-161", KEYWORD),
+        ("felinorsvshumans-165", KEYWORD),
         // R5680000: the held Stinkyscape++ fixed numbers.
         ("stinkyscapeplusplus-012", PRICE),
         ("stinkyscapeplusplus-019", KEYWORD),
@@ -841,6 +849,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-193", KEYWORD),
         ("vainglorious-193", PRICE),
         ("vainglorious-193", STRUCTURE),
+        ("vainglorious-194", PLAIN_DRAW),
         ("vainglorious-196", KEYWORD),
         ("vainglorious-197", KEYWORD),
         ("vainglorious-199", FORMULA),
@@ -956,7 +965,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         assert!(FIXED.iter().all(|(_, reason)| !reason.is_empty()));
         let reasons = [
             KEYWORD, PRICE, ENGINE, FORMULA, STRUCTURE, TARGETS, EITHER_WAY, AI_PRINTED, IMMUTABLE,
-            CARD_NAME, QUEST_GOAL,
+            CARD_NAME, QUEST_GOAL, PLAIN_DRAW,
         ];
         let distinct: IndexSet<&str> = reasons.iter().copied().collect();
         assert_eq!(distinct.len(), reasons.len());

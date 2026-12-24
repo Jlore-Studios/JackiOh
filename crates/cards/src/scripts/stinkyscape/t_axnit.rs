@@ -1,8 +1,8 @@
 //! S T-axnit Axnit (SPEC §7; §5, §6.3; R1840000, R2250000, R2250001, R81, R85, R386, R1840002, R4440000,
-//! R1840001, R2521009). A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001).
-//! "An enemy" is a declared target picked with the play (R81). Lifesteal is the effect's (R85, Core #93.1's
-//! shape). The Radiant face prints Echo 1 (`StaticFlags.echo`, §6.3): a second resolution, its target asked
-//! afresh.
+//! R1840001, R2521009, R8716002). A Resource (R1840000) played from hand at (0) for its Credits (R2250000,
+//! R2250001). "An enemy" is a declared target picked with the play (R81). Lifesteal is its catalog keyword
+//! (R8716002) and stays on the effect too (R85), as Core #93.1's does: one heal. The Radiant face prints
+//! Echo 1 (`StaticFlags.echo`, §6.3): a second resolution, its target asked afresh.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
@@ -66,6 +66,20 @@ mod tests {
         play_resource(&mut s, P1, ID, pick::instance(&body));
         s.expect_stats(&body, json!({ "health": 6 }));
         s.expect_health(P1, 23);
+    }
+
+    /// Printed Lifesteal and the effect's own heal once, on both faces, and a Buff can't roll a second.
+    #[test]
+    fn r8716002_lifesteal_is_its_keyword_and_heals_once() {
+        for radiant in [false, true] {
+            let mut s = board(radiant);
+            let card = crate::resources_in_hand(&s, P1)[0].clone();
+            let kinds: Vec<KeywordKind> =
+                s.stats(&card.id).keywords.iter().map(|keyword| keyword.kind()).collect();
+            assert!(kinds.contains(&KeywordKind::Lifesteal), "radiant {radiant}: {kinds:?}");
+            play_resource(&mut s, P1, ID, json!([{ "pick": "hero", "player": "p2" }]));
+            s.expect_health(P2, 27).expect_health(P1, 23);
+        }
     }
 
     #[test]

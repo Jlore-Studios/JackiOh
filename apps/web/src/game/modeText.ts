@@ -36,7 +36,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // #48 5pek Controller (radiant).
   "core-048": {
     enemy: { label: "Enemy units", detail: "Switch the position of every enemy unit." },
-    all: { label: "All units", detail: "Switch the position of every unit." },
+    all: { label: "All units", detail: "Switch the position of all Units." },
   },
   // #87 Pocket Chaos; radiant: "You may skip adding it".
   "core-087": {
@@ -66,7 +66,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // M #22 Mind Games: the detail names no numbers; the reward waits until the start of the caster's next turn (R861).
   "meditative-022": {
     greed: { label: "Greed", detail: "In secret: at the start of your next turn, gain mana and draw cards." },
-    attack: { label: "Attack", detail: "In secret: at the start of your next turn, deal damage to each enemy." },
+    attack: { label: "Attack", detail: "In secret: at the start of your next turn, deal damage to all enemies." },
     defend: { label: "Defend", detail: "In secret: at the start of your next turn, heal your side and grant Armor." },
   },
   // M #22.1 Fortify Mind: a guess at the opponent's Mind Games.
@@ -84,7 +84,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   },
   // M+ #24 Bob, Wisconsin's Strongest Soldier: the Coins' count is the card's, so the detail names none.
   "meditativeplus-024": {
-    freeze: { label: "Freeze", detail: "Freeze every enemy Unit." },
+    freeze: { label: "Freeze", detail: "Freeze all enemy Units." },
     take: { label: "Take a Unit", detail: "Put the enemy Unit you choose into your hand. Your opponent gets Coins." },
     discover: { label: "Discover a Unit", detail: "Discover a Unit and make it Radiant." },
     copies: { label: "Draw and copy", detail: "Draw 1, then fill your hand with copies of it." },
@@ -357,7 +357,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     captainOfTheGuard: { label: "Captain of the Guard", detail: "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy." },
     mercilessPursuit: { label: "Merciless Pursuit", detail: "Gain Rush, Windfury and First Strike." },
     stormguard: { label: "Stormguard", detail: "Gain Immune to Spells and “Damage this takes is also dealt to its attacker.”" },
-    blastTremor: { label: "Blast Tremor", detail: "Vanilla all enemies, then deal {damage} damage to each of them." },
+    blastTremor: { label: "Blast Tremor", detail: "Vanilla all enemies, then deal {damage} damage to them." },
   },
   // VG #54 Viola: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-054": {
@@ -370,7 +370,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   "vainglorious-069": {
     devastationFlail: { label: "Devastation Flail", detail: "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”" },
     wolfsMaw: { label: "Wolf's Maw", detail: "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”" },
-    overwhelm: { label: "Overwhelm", detail: "Freeze all enemy Units and deal {damage} damage to each, {laneDamage} in this lane." },
+    overwhelm: { label: "Overwhelm", detail: "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane." },
     ironMandate: { label: "Iron Mandate", detail: "Stack this on a Unit of yours. This and the Units beneath gain “Activate: Rotate this pile. The new top gains Charge but can't attack a hero this turn.”" },
   },
   // VG #96.1 The Last Hero: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
@@ -378,7 +378,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     verdantAria: { label: "Verdant Aria", detail: "Summon the Jade Beauty." },
     starlightSonata: { label: "Starlight Sonata", detail: "Summon the Drone Battleship, every part." },
     ironRequiem: { label: "Iron Requiem", detail: "Summon the Toxopid and trigger its Cry." },
-    staticLullaby: { label: "Static Lullaby", detail: "Add {tokens|random Terminus card that is a token|random Terminus cards that are tokens} to your hand." },
+    staticLullaby: { label: "Static Lullaby", detail: "Add {tokens|random Terminus token|random Terminus tokens} to your hand." },
   },
   // VG #106 Lyra: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-106": {
