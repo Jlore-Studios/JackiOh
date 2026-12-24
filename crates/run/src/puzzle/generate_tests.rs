@@ -4,9 +4,10 @@
 use super::generate::{check, deals_on, past};
 use super::*;
 use crate::config::{
-    EASY_GOAL_SLACK, GENERATOR_MAX_CANDIDATES, GENERATOR_MAX_NODES, GENERATOR_MIN_ACCEPT_RATE,
-    GENERATOR_SEARCH_NODES, PUZZLE_GENERATOR_VERSION, PUZZLE_LOG_MAX_ACTIONS, PUZZLE_NICHE_CARDS,
-    SOLVER_NODES_EASY, SOLVER_NODES_MEDIUM, SOLVER_SOLUTION_CAP,
+    EASY_GOAL_SLACK, EXTREME_NICHE_CARDS, EXTREME_SOLUTION_ACTIONS, GENERATOR_MAX_CANDIDATES,
+    GENERATOR_MAX_NODES, GENERATOR_MIN_ACCEPT_RATE, GENERATOR_SEARCH_NODES, PUZZLE_BAND_HARD,
+    PUZZLE_GENERATOR_VERSION, PUZZLE_LOG_MAX_ACTIONS, PUZZLE_NICHE_CARDS, SOLVER_NODES_EASY,
+    SOLVER_NODES_MEDIUM, SOLVER_SOLUTION_CAP,
 };
 use jackioh_engine::catalog::{RULE_MADE_DEF_IDS, catalog_version, registered_catalog};
 use jackioh_engine::wire::{ActionBody, SetName};
@@ -126,10 +127,14 @@ const SEARCHES: u64 = 2;
 
 #[test]
 fn r8445003_a_seed_stops_at_either_cap() {
-    assert!(deals_on(0, 0));
-    assert!(deals_on(GENERATOR_MAX_CANDIDATES - 1, GENERATOR_MAX_NODES - 1));
-    assert!(!deals_on(GENERATOR_MAX_CANDIDATES, 0));
-    assert!(!deals_on(0, GENERATOR_MAX_NODES));
+    assert!(deals_on(0, 0, GENERATOR_MAX_NODES));
+    assert!(deals_on(
+        GENERATOR_MAX_CANDIDATES - 1,
+        GENERATOR_MAX_NODES - 1,
+        GENERATOR_MAX_NODES
+    ));
+    assert!(!deals_on(GENERATOR_MAX_CANDIDATES, 0, GENERATOR_MAX_NODES));
+    assert!(!deals_on(0, GENERATOR_MAX_NODES, GENERATOR_MAX_NODES));
 }
 
 #[test]
@@ -255,7 +260,7 @@ const RNG: &str = "a winning line draws from the Rng";
 const ORDER: &str = "the line's order share is over its tier's cap";
 const FEW_CARDS: &str = "the line uses too few of the solution's cards";
 const FEW_ACTIONS: &str = "the line takes too few actions";
-const NO_NICHE: &str = "the line plays no niche card";
+const NO_NICHE: &str = "the line plays too few niche cards";
 const UNFINISHED: &str = "the search did not finish";
 
 /// R8354000: Medium's checks, each failing and passing on a candidate small enough to solve per pull request.
@@ -463,15 +468,13 @@ fn r8354000_every_niche_card_is_in_the_pool() {
 }
 
 #[test]
-fn r8354000_hall_of_fame_hard_win_and_unknown_versions_are_refused() {
+fn r8354000_win_past_medium_and_unknown_versions_are_refused() {
     jackioh_cards::register_all();
-    let refused =
-        generate("s0", Tier::HallOfFame, GoalFamily::Lethal, catalog_version()).expect_err("refused");
-    assert!(refused.reason.contains("Hall of Fame"), "{refused:?}");
-    assert_eq!(refused.candidates, 0);
-    let refused = generate("s0", Tier::Hard, GoalFamily::Win, catalog_version()).expect_err("refused");
-    assert!(refused.reason.contains("no Win goal"), "{refused:?}");
-    assert_eq!(refused.candidates, 0);
+    for tier in [Tier::Hard, Tier::HallOfFame] {
+        let refused = generate("s0", tier, GoalFamily::Win, catalog_version()).expect_err("refused");
+        assert!(refused.reason.contains("no Win goal"), "{refused:?}");
+        assert_eq!(refused.candidates, 0);
+    }
     let refused =
         generate("s0", Tier::Easy, GoalFamily::Lethal, "v0.0.0-never-shipped").expect_err("refused");
     assert!(refused.reason.contains("v0.0.0-never-shipped"), "{refused:?}");
@@ -668,4 +671,18 @@ fn r8364006_a_medium_win_puzzle_breaks_the_puzzle_box() {
     assert_judged(&made, GoalFamily::Win, PINNED);
     assert_eq!(boxed(&made), [MANA_KEY, THE_PUZZLE_BOX]);
     assert!(!wins_without_the_key(&made));
+}
+
+#[test]
+fn r8365000_an_extreme_deal_is_longer_than_hard_and_uses_two_niche_cards() {
+    jackioh_cards::register_all();
+    let made = generate("x1", Tier::HallOfFame, GoalFamily::Lethal, PINNED).expect("an Extreme puzzle");
+    assert_judged(&made, GoalFamily::Lethal, PINNED);
+    assert!(made.features.solution_actions as usize >= EXTREME_SOLUTION_ACTIONS);
+    assert!(
+        made.features.niche_cards as usize >= EXTREME_NICHE_CARDS,
+        "{:?}",
+        made.features
+    );
+    assert!(made.puzzle.rating > PUZZLE_BAND_HARD.1, "{}", made.puzzle.rating);
 }

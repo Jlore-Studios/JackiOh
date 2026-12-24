@@ -11,7 +11,7 @@ use jackioh_server::config::{
     CARD_TOKEN_BAR_SIZE, FLEET_TRACK_LEVELS, SET_TRACK_FIRST_LEVEL, SET_TRACK_LEVELS,
 };
 use jackioh_server::cosmetics::{
-    ANIMATED_ART_ID_PREFIX, AUGMENT_ID_PREFIX, Cosmetic, CosmeticKind, JLORIOUS_CARD_BACK,
+    ANIMATED_ART_ID_PREFIX, AUGMENT_ID_PREFIX, Cosmetic, CosmeticKind, CosmeticTrack, JLORIOUS_CARD_BACK,
     JLORIOUS_COSMETICS, VERSION_EXTENDED_ART_ID, VERSION_FULL_ART_ANIMATED_ID, VERSION_FULL_ART_ID,
     VERSION_ID_PREFIX, is_default_look, offered, owns, shipped,
 };
@@ -505,17 +505,21 @@ async fn r5497000_dev_fill_grants_no_rule_made_card() {
 async fn r3335002_fill_grants_every_fleet_reward_but_not_the_jlorious_starship() {
     let (app, dev, _other) = dev_app().await;
     let registry = shipped().expect("the registry parses");
-    let fleet: Vec<String> = registry
-        .iter()
-        .filter(|cosmetic| cosmetic.track.is_some())
-        .map(|cosmetic| cosmetic.id.clone())
-        .collect();
+    let on_track = |track: CosmeticTrack| -> Vec<String> {
+        registry
+            .iter()
+            .filter(|cosmetic| cosmetic.track == Some(track))
+            .map(|cosmetic| cosmetic.id.clone())
+            .collect()
+    };
+    let (fleet, hall) = (on_track(CosmeticTrack::Fleet), on_track(CosmeticTrack::HallOfFame));
     assert_eq!(fleet.len(), FLEET_TRACK_LEVELS as usize);
+    assert!(!hall.is_empty());
     ok(&app, "/api/dev/fill", &dev, json!({})).await;
     let held = holdings(&app, DEV).await;
-    // §14.10: a dev account wears every Fleet track reward; only Jlorious grants the Jlorious Starship, as
-    // the card back.
-    for id in &fleet {
+    // §14.10: a dev account wears every Fleet track reward, and the Hall of Fame's (R8366003); only Jlorious
+    // grants the Jlorious Starship, as the card back.
+    for id in fleet.iter().chain(&hall) {
         assert!(held.cosmetics.account.contains(id), "{id}");
     }
     for id in JLORIOUS_COSMETICS {

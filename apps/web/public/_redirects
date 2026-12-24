@@ -67,6 +67,8 @@
 /puzzles/battle/ / 200
 /puzzles/leaderboards / 200
 /puzzles/leaderboards/ / 200
+/puzzles/hall-of-fame / 200
+/puzzles/hall-of-fame/ / 200
 /stats /stats/ 200
 /match/:id / 200
 /match/:id/ / 200

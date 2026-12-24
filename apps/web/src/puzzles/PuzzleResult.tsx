@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 
 import { Dialog, type DialogAction } from "../game/Dialog.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
-import type { AttemptAnswer, Puzzler, RatingMove } from "../net/puzzles.ts";
+import type { AttemptAnswer, AttemptMode, Puzzler, RatingMove } from "../net/puzzles.ts";
 import { puzzlesTestid } from "./testids.ts";
 import type { Tried } from "./useAttempt.ts";
 
@@ -22,8 +22,9 @@ export function moveLine(label: string, move: RatingMove): string {
 }
 
 /** Why an answered try moved no rating, or null when it did. */
-function unratedNote(answer: AttemptAnswer, ratedMode: boolean): string | null {
+function unratedNote(answer: AttemptAnswer, mode: AttemptMode, ratedMode: boolean): string | null {
   if (answer.rated) return null;
+  if (mode === "hall") return answer.tooFast && answer.verdict.solved ? t("That was faster than we can count. Solve it again to keep it.") : null;
   if (answer.tooFast) return t("That was faster than we can count, so it moved no rating.");
   return ratedMode ? t("Only your first try at a puzzle moves your rating.") : t("This puzzle moves no rating.");
 }
@@ -31,23 +32,25 @@ function unratedNote(answer: AttemptAnswer, ratedMode: boolean): string | null {
 export type PuzzleResultProps = {
   tried: Tried;
   who: Puzzler;
+  mode: AttemptMode;
   /** Whether a first try here is a rated one: not on a past day. */
   ratedMode: boolean;
   onResend: () => void;
   onAgain: () => void;
   next: { label: string; onClick: () => void; busy?: boolean };
-  /** Absent where there is none to show: a guest's try. */
+  /** Absent where there is none to show: a guest's try, or a Hall of Fame puzzle not solved yet. */
   onSolution?: () => void;
   onView: () => void;
+  earned?: (answer: AttemptAnswer) => ReactElement | null;
 };
 
-export function PuzzleResult({ tried, who, ratedMode, onResend, onAgain, next, onSolution, onView }: PuzzleResultProps): ReactElement {
+export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, next, onSolution, onView, earned }: PuzzleResultProps): ReactElement {
   const answer = tried.sent.kind === "answered" ? tried.sent.answer : null;
   // The server's verdict is the one that counts, once it is in.
   const solved = (answer?.verdict ?? tried.played.verdict).solved;
   const again: DialogAction = { label: t("Try again"), kind: solved ? "secondary" : "primary", onClick: onAgain, testid: puzzlesTestid.again };
   const onward: DialogAction = { label: next.label, kind: solved ? "primary" : "secondary", onClick: next.onClick, testid: puzzlesTestid.next, busy: next.busy };
-  const note = answer === null || who === "guest" ? null : unratedNote(answer, ratedMode);
+  const note = answer === null || who === "guest" ? null : unratedNote(answer, mode, ratedMode);
   return (
     <Dialog
       role="dialog"
@@ -72,7 +75,7 @@ export function PuzzleResult({ tried, who, ratedMode, onResend, onAgain, next, o
       }
     >
       {who === "guest" ? (
-        <p data-testid={puzzlesTestid.resultNote}>{t("Sign in to keep a puzzle rating.")}</p>
+        <p data-testid={puzzlesTestid.resultNote}>{mode === "hall" ? t("Sign in to keep your solves.") : t("Sign in to keep a puzzle rating.")}</p>
       ) : tried.sent.kind === "sending" ? (
         <p role="status">{t("Checking your solve…")}</p>
       ) : tried.sent.kind === "failed" ? (
@@ -93,6 +96,7 @@ export function PuzzleResult({ tried, who, ratedMode, onResend, onAgain, next, o
           {answer?.rating == null ? null : <p data-testid={puzzlesTestid.resultRating}>{moveLine(t("Your puzzle rating"), answer.rating)}</p>}
           {answer?.puzzleRating == null ? null : <p>{moveLine(t("This puzzle's rating"), answer.puzzleRating)}</p>}
           {note === null ? null : <p data-testid={puzzlesTestid.resultNote}>{note}</p>}
+          {answer === null ? null : earned?.(answer)}
         </>
       )}
     </Dialog>
