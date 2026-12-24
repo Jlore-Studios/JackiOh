@@ -36845,6 +36845,8 @@
           9058
         ],
         "ends": "2026-12-24T09:56:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T10:02:32Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
           "crates/cards/src/history.rs",
@@ -36853,7 +36855,8 @@
           "spec/10-engine-guide/10.1-state-model.md",
           "crates/engine/src/view_for.rs"
         ],
-        "since": "2026-12-24T07:56:47Z"
+        "since": "2026-12-24T07:56:47Z",
+        "why": "it waited 120 minutes behind #9011, #9012, #9025, #9058 and #9083, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
