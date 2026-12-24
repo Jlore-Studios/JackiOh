@@ -33865,6 +33865,7 @@
       "queued_at": "2026-12-23T20:39:59Z",
       "run_id": "51433406898",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1465,
       "started_at": "2026-12-23T20:41:26Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -61174,9 +61175,33 @@
         "title": "Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "21d9760a9038eed3b4e6c512286442ff7d8c4e83",
+        "issue": 8975,
+        "merged_at": "2026-12-24T00:14:34Z",
+        "n": 1465,
+        "pr": 8999,
+        "queued_at": "2026-12-24T00:14:34Z",
+        "sha": "73bdad7cbe330323ccda066a91a1b9fd00394c7b",
+        "status": "queued",
+        "title": "Patch: Flame Tongue Totem, Felinor Feelings, Jungle Loser, Manifestor and Certified Throwcon count a GIGA in both its lanes",
+        "tries": 0
       }
     ],
-    "count": 1464
+    "count": 1465
   },
   "statistics": {
     "at": "2026-12-24T00:10:58Z"
