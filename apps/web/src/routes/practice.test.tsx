@@ -132,7 +132,7 @@ const SAVED_DECKS: string[][] = [0, 1, 2].map((deck) =>
 
 const SAVED_NAMES = ["Humans Rising", "Burn Pile", "Big Guys"] as const;
 
-const SAVED: PracticeSavedDeck[] = SAVED_DECKS.map((cards, i) => ({ name: SAVED_NAMES[i] ?? "", cards }));
+const SAVED: PracticeSavedDeck[] = SAVED_DECKS.map((cards, i) => ({ id: `deck-${String(i + 1)}`, name: SAVED_NAMES[i] ?? "", cards }));
 
 // Accounts and saved decks.
 
@@ -157,7 +157,7 @@ function decksResponse(decks: readonly PracticeSavedDeck[] | null): DecksRespons
   return {
     catalogVersion: "v1",
     decks: (decks ?? []).map((deck, i) => ({
-      id: `deck-${String(i + 1)}`,
+      id: deck.id,
       name: deck.name,
       cards: [...deck.cards],
       catalogVersion: "v1",
@@ -572,9 +572,9 @@ describe("B32 /practice shows setup to anyone", () => {
   });
 
   it("lists a saved deck that is not complete, disabled, with the reason", async () => {
-    const short = { name: "Half Built", cards: (SAVED_DECKS[0] ?? []).slice(0, 12) };
+    const short = { id: "short", name: "Half Built", cards: (SAVED_DECKS[0] ?? []).slice(0, 12) };
     const loadDecks = vi.fn(() => Promise.resolve(decksResponse([short, ...SAVED.slice(1)])));
-    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deck: "saved:1" }));
+    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deckId: short.id }));
     renderRoute(routeHost(), { account: readyAccount("active"), loadDecks });
 
     await waitFor(() => {
@@ -591,10 +591,10 @@ describe("B32 /practice shows setup to anyone", () => {
 
   it("lists DECK_SIZE-card saved decks the engine refuses, disabled, says why under the picker with a link to Decks, and starts none of them", async () => {
     const cards = SAVED_DECKS[0] ?? [];
-    const repeated = { name: "Twice Over", cards: [...cards.slice(0, -1), cards[0] ?? ""] };
-    const unknown = { name: "Lost Card", cards: [...cards.slice(0, -1), "core-999"] };
+    const repeated = { id: "repeated", name: "Twice Over", cards: [...cards.slice(0, -1), cards[0] ?? ""] };
+    const unknown = { id: "unknown", name: "Lost Card", cards: [...cards.slice(0, -1), "core-999"] };
     const loadDecks = vi.fn(() => Promise.resolve(decksResponse([repeated, unknown, ...SAVED.slice(2)])));
-    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deck: "saved:1" }));
+    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deckId: repeated.id }));
     const host = routeHost();
     renderRoute(host, { account: readyAccount("active"), loadDecks });
 
@@ -623,7 +623,7 @@ describe("B32 /practice shows setup to anyone", () => {
 
   it("one refused saved deck is sent to Decks in the singular, and the legal one stays selectable", async () => {
     const cards = SAVED_DECKS[0] ?? [];
-    const repeated = { name: "Twice Over", cards: [...cards.slice(0, -1), cards[0] ?? ""] };
+    const repeated = { id: "repeated", name: "Twice Over", cards: [...cards.slice(0, -1), cards[0] ?? ""] };
     const loadDecks = vi.fn(() => Promise.resolve(decksResponse([...SAVED.slice(0, 1), repeated])));
     renderRoute(routeHost(), { account: readyAccount("active"), loadDecks });
 
@@ -1093,6 +1093,8 @@ describe("B32 URL parameters", () => {
 
   it("issue #1991 the deck editor's ?deck=saved:2, with three saved decks, picks the second and starts no game", async () => {
     window.history.replaceState(null, "", practiceDeckPath(2));
+    // R9143000: the URL's deck wins over the remembered one.
+    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deckId: "deck-3" }));
     const host = routeHost();
     const loadDecks = vi.fn(() => Promise.resolve(decksResponse(SAVED)));
     renderRoute(host, { account: readyAccount("active"), loadDecks });
@@ -1105,6 +1107,104 @@ describe("B32 URL parameters", () => {
     await settle({ ticks: 10 });
     expect(screen.getByTestId(T.setup)).toBeInTheDocument();
     expect(host.starts()).toEqual([]);
+  });
+});
+
+describe("R9143000 the setup remembers a saved deck by its id", () => {
+  const storedSetup = (): unknown => JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null");
+  const deckSelect = (): HTMLSelectElement => screen.getByTestId(T.deck) as HTMLSelectElement;
+
+  /** The setup of an active account whose list is `decks`, once it has offered all of them. */
+  async function openSetup(decks: readonly PracticeSavedDeck[], host: RouteHost = routeHost()): Promise<RouteHost> {
+    renderRoute(host, { account: readyAccount("active"), loadDecks: vi.fn(() => Promise.resolve(decksResponse(decks))) });
+    await waitFor(() => {
+      expect(savedOptions()).toHaveLength(decks.length);
+    });
+    return host;
+  }
+
+  async function startGame(): Promise<void> {
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+  }
+
+  async function leaveGame(): Promise<void> {
+    fireEvent.click(screen.getByTestId(T.newGame));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    await screen.findByTestId(T.setup);
+  }
+
+  it("R9143000 a deck deleted above the remembered one leaves it picked, and Start plays its cards", async () => {
+    await openSetup(SAVED);
+    fireEvent.change(deckSelect(), { target: { value: "saved:2" } });
+    await startGame();
+    expect(storedSetup()).toEqual({ difficulty: "easy", deckId: "deck-2" });
+    await leaveGame();
+    cleanup();
+
+    const host = await openSetup(SAVED.slice(1));
+    expect(deckSelect().value).toBe("saved:1");
+    expect(deckSelect().options[deckSelect().selectedIndex]?.textContent).toBe(SAVED_NAMES[1]);
+    await startGame();
+    expect(host.starts()[0]?.deck).toMatchObject({ kind: "saved", index: 1, cards: SAVED_DECKS[1] });
+  });
+
+  it("R9143000 the remembered deck deleted, or another account's list, opens on Random", async () => {
+    const deleted = SAVED.filter((deck) => deck.id !== "deck-2");
+    const another = SAVED.map((deck) => ({ ...deck, id: `other-${deck.id}` }));
+    for (const decks of [deleted, another]) {
+      window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deckId: "deck-2" }));
+      const host = await openSetup(decks);
+      expect(deckSelect().value).toBe("random");
+      await startGame();
+      expect(host.starts()[0]?.deck).toEqual({ kind: "random" });
+      await leaveGame();
+      cleanup();
+    }
+  });
+
+  it("R9143000 back at the setup in the same page, a list read again without an older deck still has the remembered deck picked", async () => {
+    const loadDecks = vi
+      .fn<() => Promise<DecksResponse>>()
+      .mockResolvedValueOnce(decksResponse(SAVED))
+      .mockResolvedValue(decksResponse(SAVED.slice(1)));
+    const host = routeHost();
+    const route = (token: string): ReactElement => (
+      <PracticeRoute
+        hostFactory={host.factory}
+        readCatalog={host.readCatalog}
+        pacing={PRACTICE_PACING_FAST}
+        account={{ ...readyAccount("active"), token } as Account}
+        loadDecks={loadDecks}
+        practiceEarning={null}
+      />
+    );
+    const view = render(route("tok-1"));
+    await waitFor(() => {
+      expect(savedOptions()).toHaveLength(3);
+    });
+    fireEvent.change(deckSelect(), { target: { value: "saved:2" } });
+    await startGame();
+
+    view.rerender(route("tok-2"));
+    await settle({ ticks: 10 });
+    await leaveGame();
+
+    expect(savedOptions()).toHaveLength(2);
+    expect(deckSelect().value).toBe("saved:1");
+    expect(deckSelect().options[deckSelect().selectedIndex]?.textContent).toBe(SAVED_NAMES[1]);
+  });
+
+  it("R9143000 a setup that kept a place opens on Random with its difficulty, lean and format", async () => {
+    window.localStorage.setItem(
+      PRACTICE_SETUP_KEY,
+      JSON.stringify({ difficulty: "hard", deck: "saved:2", leanSet: "Classic+", format: "classic" }),
+    );
+    await openSetup(SAVED);
+    expect(deckSelect().value).toBe("random");
+    expect(screen.getByTestId(T.hard)).toBeChecked();
+    expect((screen.getByTestId(practiceTestid.leanNewest) as HTMLSelectElement).value).toBe("Classic+");
+    expect((screen.getByTestId(practiceTestid.format) as HTMLSelectElement).value).toBe("classic");
   });
 });
 

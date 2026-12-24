@@ -34,6 +34,7 @@ import {
   randomDeckIdentity,
   savedDeckOf,
   savedDeckRefusal,
+  savedDeckValueOf,
   type PracticeSavedDeck,
 } from "./decks.ts";
 import type { PracticeDeckChoice } from "./protocol.ts";
@@ -45,6 +46,8 @@ import "./practice.css";
 export type PracticeSetupChoice = {
   difficulty: Difficulty;
   deck: PracticeDeckChoice;
+  /** R9143000: a saved deck's id, which the setup remembers in place of `deck`. */
+  deckId?: string;
   leanSet?: LeanPick | null;
   /** R6372000: the Format pick, remembered whichever deck was picked; sent only with a Random deck. */
   format?: FormatPick;
@@ -65,9 +68,12 @@ export type SavedDecks =
   /** `GET /api/decks`'s decks, oldest first (R250). */
   | { kind: "ready"; decks: readonly PracticeSavedDeck[] };
 
+/** The picker's value, or (R9143000) a saved deck's id, which then decides. */
+type DeckPick = { deck: string; deckId?: string };
+
 type PracticeSetupProps = {
   saved: SavedDecks;
-  initial: { difficulty: Difficulty; deck: string; leanSet?: LeanPick | null; format?: FormatPick };
+  initial: DeckPick & { difficulty: Difficulty; leanSet?: LeanPick | null; format?: FormatPick };
   /** Null while it loads or when it could not be read. */
   defs: CardDefs | null;
   defsFailed: boolean;
@@ -215,7 +221,7 @@ export function PracticeSetup({
   dock = null,
 }: PracticeSetupProps): ReactElement {
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
-  const [deck, setDeck] = useState<string>(initial.deck);
+  const [pick, setPick] = useState<DeckPick>(initial);
   const [lean, setLean] = useState<LeanPick | null>(initial.leanSet ?? null);
   const [format, setFormat] = useState<FormatPick>(initial.format ?? FORMAT_ALL);
   const [sandbox, setSandbox] = useState(false);
@@ -226,8 +232,10 @@ export function PracticeSetup({
 
   const savedDecks = saved.kind === "ready" ? saved.decks : null;
   const options = deckOptions(savedDecks);
-  // A remembered saved deck that is gone, not complete or not loaded falls back to random.
-  const selected = options.some((option) => option.value === deck && !option.disabled) ? deck : "random";
+  // R9143000: an id is looked up in the list as it now stands, on every render, so a list that arrives late never
+  // overwrites a pick. A deck that is gone, not complete, refused or not loaded falls back to random.
+  const wanted = pick.deckId === undefined ? pick.deck : savedDeckValueOf(pick.deckId, savedDecks);
+  const selected = options.find((option) => option.value === wanted && !option.disabled)?.value ?? "random";
   const picked: PracticeDeckChoice = deckChoiceFromValue(selected, savedDecks) ?? { kind: "random" };
   // R6372000: a remembered lean outside the format reads as none and is kept, so All sets restores it.
   const dealtLean = leanInFormat(lean, format);
@@ -235,15 +243,17 @@ export function PracticeSetup({
     picked.kind === "random" && dealtLean !== null ? { kind: "random", leanSet: dealtLean } : picked;
   const preview = previewFor(choice, savedDecks);
   const hint = savedHint(saved);
+  const chosenId = savedDeckOf(selected, savedDecks)?.id;
+  const chosen = { difficulty, deck: choice, ...(chosenId === undefined ? {} : { deckId: chosenId }), leanSet: lean, format };
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    onStart({ difficulty, deck: choice, leanSet: lean, format, ...(sandbox ? { sandbox: true } : {}) });
+    onStart({ ...chosen, ...(sandbox ? { sandbox: true } : {}) });
   }
 
   /** R2882000: today's deal; the deck picked is only remembered. */
   function startDailyDeal(): void {
-    onStart({ difficulty, deck: choice, leanSet: lean, format, dailyDeal: true });
+    onStart({ ...chosen, dailyDeal: true });
   }
 
   const start = (
@@ -314,7 +324,9 @@ export function PracticeSetup({
               data-testid={practiceTestid.deck}
               value={selected}
               onChange={(event) => {
-                setDeck(event.target.value);
+                const { value } = event.target;
+                const id = savedDeckOf(value, savedDecks)?.id;
+                setPick(id === undefined ? { deck: value } : { deck: value, deckId: id });
               }}
             >
               {options.map((option) => (

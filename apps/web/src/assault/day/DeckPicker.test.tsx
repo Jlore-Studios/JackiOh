@@ -36,7 +36,7 @@ afterEach(() => {
 
 it("a refused saved deck is disabled with its reason, and the chosen deck shows its cards and curve", () => {
   const refused = Array.from({ length: DECK_SIZE }, () => "core-001");
-  const refusedDeck = { name: "Needs work", cards: refused };
+  const refusedDeck = { id: "needs-work", name: "Needs work", cards: refused };
   const saved: SavedDecks = { kind: "ready", decks: [refusedDeck] };
   const onChange = vi.fn();
   const choice = dayDeckChoice(DAY.date);
@@ -89,7 +89,7 @@ it("R711000 the deck and curve counts print in the reader's digits", () => {
 it("the Tower renders practice's preview for a saved deck, a preset and the day's deck", () => {
   const first = PRACTICE_PRESETS[0];
   if (first === undefined) throw new Error("a practice preset is missing");
-  const saved: SavedDecks = { kind: "ready", decks: [{ name: "My Deck", cards: distinctIds(DECK_SIZE) }] };
+  const saved: SavedDecks = { kind: "ready", decks: [{ id: "mine", name: "My Deck", cards: distinctIds(DECK_SIZE) }] };
   const choices: AssaultDeckChoice[] = [
     { key: "saved:0", cards: distinctIds(DECK_SIZE), source: "saved" },
     { key: `preset:${first.id}`, cards: first.cards, source: "preset" },
@@ -170,7 +170,7 @@ it("#7890 unavailable saved decks with a retry offer Try again, which re-reads t
   rerender(
     <DeckPicker
       date={DAY.date}
-      saved={{ kind: "ready", decks: [{ name: "My Deck", cards: [...first.cards] }] }}
+      saved={{ kind: "ready", decks: [{ id: "mine", name: "My Deck", cards: [...first.cards] }] }}
       choice={choice}
       onChange={onChange}
     />,
@@ -219,7 +219,7 @@ it("#7890 a stated wait holds the saved-decks Try again until it has passed", ()
 it("R711000 a language switch redraws the preview cards and the deck headings, keeping the pick", async () => {
   const first = PRACTICE_PRESETS[0];
   if (first === undefined) throw new Error("a practice preset is missing");
-  const saved: SavedDecks = { kind: "ready", decks: [{ name: "My Deck", cards: [...first.cards] }] };
+  const saved: SavedDecks = { kind: "ready", decks: [{ id: "mine", name: "My Deck", cards: [...first.cards] }] };
   const onChange = vi.fn();
   const { rerender } = render(<DeckPicker date={DAY.date} saved={saved} choice={dayDeckChoice(DAY.date)} onChange={onChange} />);
 

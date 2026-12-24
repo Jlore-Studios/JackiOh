@@ -127,6 +127,8 @@ export function randomDeckIdentity(): string {
 
 /** Oldest first; may be an incomplete draft (R250). */
 export type PracticeSavedDeck = {
+  /** R9143000: the setup remembers the deck by this; its place in the list moves. */
+  id: string;
   name: string;
   cards: readonly string[];
   portrait?: string | null;
@@ -209,6 +211,12 @@ export function isDeckValue(value: string): boolean {
 
 export function isAutostartDeckValue(value: string): boolean {
   return value === RANDOM_VALUE || (value.startsWith(PRESET_PREFIX) && isDeckValue(value));
+}
+
+/** R9143000: the `saved:<n>` value of the deck with `id`, wherever it now sits; undefined when it is not listed. */
+export function savedDeckValueOf(id: string, saved: readonly PracticeSavedDeck[] | null): string | undefined {
+  const at = saved?.findIndex((deck) => deck.id === id) ?? -1;
+  return at < 0 ? undefined : `${SAVED_PREFIX}${String(at + 1)}`;
 }
 
 type DeckOption = { value: string; label: string; disabled: boolean };

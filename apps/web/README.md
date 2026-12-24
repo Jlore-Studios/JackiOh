@@ -1103,7 +1103,8 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         Cosmetics and Tokens sections, `storefront.css` the frame)
 ```
 
-A practice game offers the account's complete saved decks by name, read from `GET /api/decks`.
+A practice game offers the account's complete saved decks by name, read from `GET /api/decks`. The setup
+remembers a saved deck by its id, not its place in that list (R9143000).
 
 **A deletion is undone, not asked** (R2119000, `undo/`). Delete deck, Delete trio and
 Remove on a friend's row take the item off the screen at once and show a toast, "Deck

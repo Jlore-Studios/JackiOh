@@ -70,7 +70,7 @@ import { earningText, seedRequestOf, type PracticeEarning } from "../practice/ea
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import { registeredCatalog } from "../wasm/index.ts";
 import { practicePortraits, usePracticeEmotes } from "../practice/emotes.ts";
-import { randomDeckLean, type PracticeDebug, type PracticeDeckChoice, type PracticeStartConfig } from "../practice/protocol.ts";
+import { randomDeckLean, type PracticeDebug, type PracticeStartConfig } from "../practice/protocol.ts";
 import { clearPracticeResume, readPracticeResumeState, writePracticeResume } from "../practice/resume.ts";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { SANDBOX_HOLD, sandboxAction } from "../practice/sandbox.ts";
@@ -193,18 +193,20 @@ function pacingFor(params: PracticeParams): PracticePacing {
  * `leanSet` is the "More cards from" pick (R1373, R924000), kept whichever deck was picked. A setup
  * kept before the picker holds R1373's `leanNewest`, read as "newest" when on. R6372000: `format` is the Format
  * pick, practice's own (R2031000, apart from the online pick), absent for All sets and for a setup kept before it.
+ * R9143000: `deck` is random or a preset; a saved deck is `deckId`, and a place kept before that is ignored.
  */
-type StoredSetup = { difficulty?: Difficulty; deck?: string; leanSet?: LeanPick; format?: FormatPick };
+type StoredSetup = { difficulty?: Difficulty; deck?: string; deckId?: string; leanSet?: LeanPick; format?: FormatPick };
 
 function readStoredSetup(): StoredSetup {
   // A private window, blocked site data or malformed JSON: nothing is remembered.
   return readStoredJson<StoredSetup>(
     PRACTICE_SETUP_KEY,
-    ({ difficulty, deck, leanSet, leanNewest, format }) => {
+    ({ difficulty, deck, deckId, leanSet, leanNewest, format }) => {
       const lean = isLeanPick(leanSet) ? leanSet : leanNewest === true ? LEAN_NEWEST : undefined;
       return {
         ...(isDifficulty(difficulty) ? { difficulty } : {}),
-        ...(typeof deck === "string" && isDeckValue(deck) ? { deck } : {}),
+        ...(typeof deck === "string" && isAutostartDeckValue(deck) ? { deck } : {}),
+        ...(typeof deckId === "string" && deckId !== "" ? { deckId } : {}),
         ...(lean === undefined ? {} : { leanSet: lean }),
         ...(isFormatPick(format) ? { format } : {}),
       };
@@ -213,22 +215,23 @@ function readStoredSetup(): StoredSetup {
   );
 }
 
-function writeStoredSetup(
-  difficulty: Difficulty,
-  deck: PracticeDeckChoice,
-  lean: LeanPick | null,
-  format: FormatPick,
-): void {
+/** R9143000: what the setup remembers of the deck: a saved one by its id, never its place in the list. */
+function rememberedDeck(choice: PracticeSetupChoice): { deck: string } | { deckId: string } {
+  return choice.deckId === undefined ? { deck: deckChoiceValue(choice.deck) } : { deckId: choice.deckId };
+}
+
+function writeStoredSetup(choice: PracticeSetupChoice): void {
+  const lean = choice.leanSet ?? null;
   // Remembering the setup is a convenience; a refusal costs nothing.
   setStored(
     PRACTICE_SETUP_KEY,
     // R1373, R924000: the pick only when there is one; a setup without it reads as none.
     JSON.stringify({
-      difficulty,
-      deck: deckChoiceValue(deck),
+      difficulty: choice.difficulty,
+      ...rememberedDeck(choice),
       ...(lean === null ? {} : { leanSet: lean }),
       // R6372000: All sets is left off, as the wire leaves it.
-      ...formatField(format),
+      ...formatField(choice.format ?? FORMAT_ALL),
     }),
   );
 }
@@ -308,6 +311,7 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
                 decks: decks.map((deck) => {
                   const cosmetics = deckCosmeticsOf(deck);
                   return {
+                    id: deck.id,
                     name: deck.name,
                     cards: [...deck.cards],
                     portrait: deck.portrait ?? null,
@@ -464,9 +468,12 @@ function PracticeScreen({
   const resolveInitial = useCallback(
     (ignoreUrl: boolean) => {
       const stored = readStoredSetup();
+      const urlDeck = ignoreUrl ? undefined : params.deck;
       return {
         difficulty: (ignoreUrl ? undefined : params.difficulty) ?? stored.difficulty ?? PRACTICE_DEFAULT_DIFFICULTY,
-        deck: (ignoreUrl ? undefined : params.deck) ?? stored.deck ?? "random",
+        deck: urlDeck ?? stored.deck ?? "random",
+        // R9143000: the URL's deck wins, so the remembered id stays behind.
+        ...(urlDeck === undefined && stored.deckId !== undefined ? { deckId: stored.deckId } : {}),
         leanSet: stored.leanSet ?? null,
         format: stored.format ?? FORMAT_ALL,
       };
@@ -737,12 +744,13 @@ function PracticeScreen({
 
   const onStart = useCallback(
     (choice: PracticeSetupChoice) => {
-      writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null, choice.format ?? FORMAT_ALL);
+      writeStoredSetup(choice);
       // The stored setup's mirror: the next setup screen mounts from this, and `onStart`
       // is its only writer, so after a Start the stored setup wins over the URL.
       setInitial({
         difficulty: choice.difficulty,
-        deck: deckChoiceValue(choice.deck),
+        deck: "random",
+        ...rememberedDeck(choice),
         leanSet: choice.leanSet ?? null,
         format: choice.format ?? FORMAT_ALL,
       });

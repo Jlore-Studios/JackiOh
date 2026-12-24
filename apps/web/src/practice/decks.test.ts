@@ -17,10 +17,10 @@ import {
 
 const CORE = Array.from({ length: DECK_SIZE }, (_, i) => `core-${String(i + 1).padStart(3, "0")}`);
 
-const VALID: PracticeSavedDeck = { name: "Straight Core", cards: CORE };
-const REPEATED: PracticeSavedDeck = { name: "Twice Over", cards: [...CORE.slice(0, -1), CORE[0] ?? ""] };
-const UNKNOWN: PracticeSavedDeck = { name: "Lost Card", cards: [...CORE.slice(0, -1), "core-999"] };
-const SHORT: PracticeSavedDeck = { name: "Half Built", cards: CORE.slice(0, 12) };
+const VALID: PracticeSavedDeck = { id: "valid", name: "Straight Core", cards: CORE };
+const REPEATED: PracticeSavedDeck = { id: "repeated", name: "Twice Over", cards: [...CORE.slice(0, -1), CORE[0] ?? ""] };
+const UNKNOWN: PracticeSavedDeck = { id: "unknown", name: "Lost Card", cards: [...CORE.slice(0, -1), "core-999"] };
+const SHORT: PracticeSavedDeck = { id: "short", name: "Half Built", cards: CORE.slice(0, 12) };
 
 describe("the saved decks practice offers", () => {
   it("a complete legal deck is offered, though the player owns none of it", () => {
