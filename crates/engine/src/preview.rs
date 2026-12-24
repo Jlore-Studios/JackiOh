@@ -64,26 +64,6 @@ fn may_preview(state: &GameState, card: &CardInstance, viewer: PlayerId, zone: C
 /// R5865303: the stamp's name for the damage a made card deals as it is cast.
 const STAMPED_DAMAGE_KEY: &str = "damage";
 
-/// R8393000: whether a definition marks numbers Spell Damage raises.
-fn marks_spell_damage(state: &GameState, def_id: &str) -> bool {
-    crate::catalog::find_def(Some(state), def_id)
-        .and_then(|def| def.spell_damage.as_ref())
-        .is_some_and(|keys| !keys.is_empty())
-}
-
-/// R8855001: what a card on the field "Improved by Spell Damage" adds to its marked numbers, for who may
-/// read it: its controller's Spell Damage.
-pub fn spell_damage_on_field(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<i32> {
-    if !may_preview(state, card, viewer, ConditionZone::Field)
-        || crate::restrictions::is_spell_source(state, Some(card))
-        || !marks_spell_damage(state, &card.def_id)
-    {
-        return None;
-    }
-    let raise = crate::damage::spell_damage_of(state, card.controller);
-    (raise != 0).then_some(raise)
-}
-
 /// R8393000, R5865303: what `viewer`'s own hand card adds to its marked numbers. A card made with a `damage`
 /// above 0 stamped on it (a Second Jolt) marks it, though its catalog entry lists none: its script deals the
 /// stamp. A stamped 0 is no hit, so Spell Damage adds nothing to it (R63).
@@ -91,7 +71,11 @@ pub fn spell_damage_shown(state: &GameState, card: &CardInstance, viewer: Player
     if !may_preview(state, card, viewer, ConditionZone::Hand) {
         return None;
     }
-    let marks = |def_id: &str| marks_spell_damage(state, def_id);
+    let marks = |def_id: &str| {
+        crate::catalog::find_def(Some(state), def_id)
+            .and_then(|def| def.spell_damage.as_ref())
+            .is_some_and(|keys| !keys.is_empty())
+    };
     let stamped_damage = card
         .stamped
         .as_ref()

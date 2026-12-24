@@ -102,32 +102,6 @@ pub fn mana_left(ctx: &ConditionContext<'_>) -> i32 {
     (unspent_mana_of(ctx.state, ctx.controller) - cost_now(ctx.state, ctx.self_)).max(0)
 }
 
-/// `player`'s active Units but this card.
-pub fn other_units(ctx: &ConditionContext<'_>, player: PlayerId) -> i32 {
-    counted(
-        active_units_of(ctx.state, player)
-            .iter()
-            .filter(|unit| unit.id != ctx.self_.id)
-            .count(),
-    )
-}
-
-/// Its controller's active Units of one definition.
-pub fn units_named(ctx: &ConditionContext<'_>, def_id: &str) -> i32 {
-    counted(
-        active_units_of(ctx.state, ctx.controller)
-            .iter()
-            .filter(|unit| unit.def_id == def_id)
-            .count(),
-    )
-}
-
-/// Its controller's Units, of the number its `key` asks.
-pub fn units_of_goal(ctx: &ConditionContext<'_>, key: &str) -> PreviewValue {
-    let units = active_units_of(ctx.state, ctx.controller).len();
-    of_goal("or more Units", counted(units), param(ctx, key))
-}
-
 /// The full steps of `per` Health its controller's hero is missing.
 pub fn missing_health_steps(ctx: &ConditionContext<'_>, per: i32) -> i32 {
     let hero = hero_of(ctx.state, ctx.controller).health;
@@ -272,25 +246,6 @@ pub fn holds_spent() -> TallyHook {
     })
 }
 
-/// IA #62: what the opponent has unspent, while it is their turn.
-pub fn opponents_mana() -> PreviewHook {
-    on_field(|ctx| {
-        let left = unspent_mana_of(ctx.state, ctx.controller.opponent());
-        (!ctx.your_turn).then(|| count_preview("unspent mana", left))
-    })
-}
-
-/// IA #95: the friendly Units beside each friendly Unit.
-pub fn units_beside() -> PreviewHook {
-    anywhere(|ctx| {
-        let units = active_units_of(ctx.state, ctx.controller).len();
-        [count_preview(
-            "for each other friendly Unit",
-            counted(units.saturating_sub(1)),
-        )]
-    })
-}
-
 /// M #11: whether this turn's first play is behind its controller.
 pub fn first_play() -> PreviewHook {
     on_field(|ctx| {
@@ -390,9 +345,8 @@ mod tests {
         (s, card)
     }
 
-    const FIRST_TIMES: [(&str, &str); 12] = [
+    const FIRST_TIMES: [(&str, &str); 11] = [
         ("felinorsvshumans-145", "The first time a friendly Unit dies"),
-        ("infiniteassault-112", "The first time a friendly Unit dies"),
         (
             "stinkyscapeplus-027",
             "The first time this falls below half Health",
@@ -500,17 +454,16 @@ mod tests {
                 s.attack(s.unit_at(P1, 1), s.unit_at(P2, 1));
                 assert_eq!(both(&s, &card), "Your first attack each turn {1/1}", "{id}");
             }
-            for (id, limits) in [("felinorsvshumans-160", [2, 1]), ("infiniteassault-152", [3, 2])] {
-                let limit = limits[usize::from(radiant)];
-                let mut s = duel(
-                    json!({ "field": [UNIT], "hand": [FILLER] }),
-                    json!({ "field": [card_spec(id, radiant)] }),
-                );
-                let limiter = s.unit_at(P2, 1);
-                assert_eq!(both(&s, &limiter), format!("each turn {{0/{limit}}}"), "{id}");
-                s.attack(s.unit_at(P1, 1), &limiter);
-                assert_eq!(both(&s, &limiter), format!("each turn {{1/{limit}}}"), "{id}");
-            }
+            let (id, limits) = ("felinorsvshumans-160", [2, 1]);
+            let limit = limits[usize::from(radiant)];
+            let mut s = duel(
+                json!({ "field": [UNIT], "hand": [FILLER] }),
+                json!({ "field": [card_spec(id, radiant)] }),
+            );
+            let limiter = s.unit_at(P2, 1);
+            assert_eq!(both(&s, &limiter), format!("each turn {{0/{limit}}}"), "{id}");
+            s.attack(s.unit_at(P1, 1), &limiter);
+            assert_eq!(both(&s, &limiter), format!("each turn {{1/{limit}}}"), "{id}");
         }
     }
 
@@ -581,41 +534,26 @@ mod tests {
 
     #[test]
     fn r8855000_loopback_counts_the_returns_it_has_used() {
-        for id in ["felinorsvshumans-192", "infiniteassault-223"] {
-            for radiant in FACES {
-                let mut s = duel(
-                    json!({ "field": [card_spec(id, radiant)], "hand": [HIT_JOB, FILLER] }),
-                    json!({}),
-                );
-                let first = s.unit_at(P1, 1);
-                assert_eq!(both(&s, &first), "a game {0/3}", "{id}");
-                s.play(HIT_JOB, pick::targets(pick::instance(&first)));
-                assert_eq!(both(&s, &s.unit_at(P1, 1)), "a game {1/3}", "{id}");
-            }
+        for radiant in FACES {
+            let loopback = card_spec("felinorsvshumans-192", radiant);
+            let mut s = duel(
+                json!({ "field": [loopback], "hand": [HIT_JOB, FILLER] }),
+                json!({}),
+            );
+            let first = s.unit_at(P1, 1);
+            assert_eq!(both(&s, &first), "a game {0/3}");
+            s.play(HIT_JOB, pick::targets(pick::instance(&first)));
+            assert_eq!(both(&s, &s.unit_at(P1, 1)), "a game {1/3}");
         }
     }
 
     #[test]
     fn r8855000_a_count_toward_a_goal_reads_of_its_goal() {
-        const DRONE: &str = "infiniteassault-004-1";
         for radiant in FACES {
-            let mut s = duel(
-                json!({
-                    "backrow": [card_spec("infiniteassault-015", radiant)],
-                    "field": [DRONE, DRONE, UNIT],
-                    "hand": [card_spec("infiniteassault-081", radiant)],
-                }),
-                json!({}),
-            );
-            let foundry = s.backrow(P1, 1).expect("it stands");
-            assert_eq!(both(&s, &foundry), "or more Drones {2/4}");
-            assert_eq!(held(&s), "or more Units {3/4}");
-
             let (armories, first) = on_board("vainglorious-185", radiant);
             assert_eq!(both(&armories, &first), "or more {1/3}");
 
-            let (rod_board, rod) = on_board("stinkyscape-016", radiant);
-            s = rod_board;
+            let (mut s, rod) = on_board("stinkyscape-016", radiant);
             let counted = both(&s, &rod);
             if radiant {
                 assert_eq!(counted, "", "a Radiant one has no goal left");
@@ -630,59 +568,41 @@ mod tests {
     #[test]
     fn r8855000_a_face_down_traps_count_is_its_controllers_alone() {
         for radiant in FACES {
-            let traps = json!([
-                card_spec("infiniteassault-140", radiant),
-                card_spec("vainglorious-195", radiant),
-                card_spec("infiniteassault-208", radiant),
-                card_spec("infiniteassault-062", radiant),
-            ]);
             let mut s = duel(
                 json!({ "hand": [UNIT, FILLER] }),
-                json!({ "backrow": traps, "field": [UNIT, UNIT] }),
+                json!({ "backrow": [card_spec("vainglorious-195", radiant)] }),
             );
             s.play(UNIT, json!({ "zone": 1 }));
-            let left = s.state().players[P1].mana.current;
-            let shown = [
-                "in a turn {1/3}".to_string(),
-                "in a turn {1/2}".to_string(),
-                "or more Units {2/3}".to_string(),
-                format!("unspent mana {{{left}}}"),
-            ];
-            for (lane, count) in (1..).zip(shown) {
-                let trap = s.backrow(P2, lane).expect("it is set");
-                assert_eq!(read(&s, P2, &trap), count);
-                assert_eq!(read(&s, P1, &trap), "", "a card back says nothing");
-            }
+            let trap = s.backrow(P2, 1).expect("it is set");
+            assert_eq!(read(&s, P2, &trap), "in a turn {1/2}");
+            assert_eq!(read(&s, P1, &trap), "", "a card back says nothing");
             let theirs = json!(s.view(P1)).to_string();
-            for words in ["unspent mana", "in a turn", "or more Units"] {
-                assert!(
-                    !theirs.contains(words),
-                    "\"{words}\" is nowhere in the opponent's view"
-                );
-            }
+            assert!(
+                !theirs.contains("in a turn"),
+                "nor does any other part of the opponent's view"
+            );
         }
     }
 
     #[test]
     fn r8855000_a_count_of_a_hidden_hand_is_its_controllers_alone() {
-        for id in ["felinorsvshumans-158", "infiniteassault-011"] {
-            for radiant in FACES {
-                let mut s = duel(
-                    json!({ "field": [card_spec(id, radiant)], "hand": [UNIT, UNIT, UNIT] }),
-                    json!({}),
-                );
-                for at in 0..2 {
-                    let card = s.hand(P1)[at].clone();
-                    s.card_mut(&card).created = Some(true);
-                }
-                let turret = s.unit_at(P1, 1);
-                assert_eq!(read(&s, P1, &turret), "for each Created card in your hand {2}");
-                assert_eq!(
-                    read(&s, P2, &turret),
-                    "",
-                    "{id}: it would tell what the hand holds"
-                );
+        let id = "felinorsvshumans-158";
+        for radiant in FACES {
+            let mut s = duel(
+                json!({ "field": [card_spec(id, radiant)], "hand": [UNIT, UNIT, UNIT] }),
+                json!({}),
+            );
+            for at in 0..2 {
+                let card = s.hand(P1)[at].clone();
+                s.card_mut(&card).created = Some(true);
             }
+            let turret = s.unit_at(P1, 1);
+            assert_eq!(read(&s, P1, &turret), "for each Created card in your hand {2}");
+            assert_eq!(
+                read(&s, P2, &turret),
+                "",
+                "{id}: it would tell what the hand holds"
+            );
         }
     }
 
@@ -718,18 +638,14 @@ mod tests {
             assert_eq!(held(&s), "for each card in your hand {2}");
             let s = in_hand("core-076", radiant, &[FILLER, FILLER], &[], &[]);
             assert_eq!(held(&s), "as it holds {2}");
-            for id in ["felinorsvshumans-134", "infiniteassault-108"] {
-                let s = in_hand(id, radiant, &[FILLER, FILLER], &[], &[]);
-                assert_eq!(held(&s), "Draw that many cards {2}");
-            }
+            let s = in_hand("felinorsvshumans-134", radiant, &[FILLER, FILLER], &[], &[]);
+            assert_eq!(held(&s), "Draw that many cards {2}");
         }
     }
 
     #[test]
     fn r8855000_mana_left_is_what_the_play_leaves() {
         for radiant in FACES {
-            let s = in_hand("infiniteassault-061", radiant, &[], &[], &[]);
-            assert_eq!(held(&s), "for each mana you have left {7}");
             let echoes = if radiant { 36 } else { 18 };
             let s = in_hand("meditative-005", radiant, &[], &[UNIT], &[]);
             assert_eq!(held(&s), format!("Echo X {{{echoes}}}"));
@@ -762,26 +678,15 @@ mod tests {
                 let now = unit_view(s.state(), &s.unit_at(P1, 2));
                 assert_eq!((now.attack, now.health), (attack, health));
             }
-            for id in [
-                "felinorsvshumans-118",
-                "infiniteassault-016",
-                "infiniteassault-176",
-            ] {
-                let s = in_hand(id, radiant, &[], &[UNIT], &[BIG, UNIT]);
-                let shown = held(&s);
-                let copies_health = radiant || id != "infiniteassault-176";
-                let health = if copies_health {
-                    "; the highest Health {3}"
-                } else {
-                    ""
-                };
-                assert_eq!(shown, format!("the highest Attack {{7}}{health}"), "{id}");
-                let alone = held(&in_hand(id, radiant, &[], &[UNIT], &[]));
-                assert!(
-                    alone.starts_with("the highest Attack {—}"),
-                    "{id}: no enemy Unit to copy"
-                );
-            }
+            const ONTO_A_FRIEND: &str = "felinorsvshumans-118";
+            let s = in_hand(ONTO_A_FRIEND, radiant, &[], &[UNIT], &[BIG, UNIT]);
+            assert_eq!(held(&s), "the highest Attack {7}; the highest Health {3}");
+            let s = in_hand(ONTO_A_FRIEND, radiant, &[], &[UNIT], &[]);
+            assert_eq!(
+                held(&s),
+                "the highest Attack {—}; the highest Health {—}",
+                "no enemy to copy"
+            );
         }
     }
 
@@ -789,9 +694,6 @@ mod tests {
     fn r8855000_a_count_of_the_board_reads_the_board_the_play_would_find() {
         for radiant in FACES {
             let board = |id: &str| held(&in_hand(id, radiant, &[], &[UNIT, UNIT], &[UNIT, UNIT, UNIT]));
-            assert_eq!(board("infiniteassault-079"), "for each other friendly Unit {2}");
-            assert_eq!(board("infiniteassault-088"), "for each enemy Unit {3}");
-            assert_eq!(board("infiniteassault-095"), "for each other friendly Unit {1}");
             assert_eq!(board("meditative-073"), "for each Armor on the field {0}");
             assert_eq!(board("vainglorious-117"), "per Spell Damage you have {0}");
             assert_eq!(board("stinkyscape-137-2"), "your Starship's Health {0}");
@@ -802,16 +704,7 @@ mod tests {
                 format!("Starship Piece fused into it {{{fused}}}")
             );
 
-            let mut s = duel(
-                json!({
-                    "hand": [card_spec("infiniteassault-039", radiant)],
-                    "backrow": ["core-018", "core-018"],
-                    "graveyard": [UNIT, UNIT],
-                }),
-                json!({}),
-            );
-            assert_eq!(held(&s), "for each face-down card you have {2}");
-            s = duel(
+            let s = duel(
                 json!({ "hand": [card_spec("felinorsvshumans-076", radiant)], "graveyard": [UNIT, UNIT] }),
                 json!({}),
             );
@@ -821,34 +714,17 @@ mod tests {
 
     #[test]
     fn r8855000_the_missing_health_is_counted_in_the_cards_steps() {
-        for id in ["felinorsvshumans-167", "infiniteassault-071"] {
-            for (radiant, steps) in [(false, 2), (true, 4)] {
-                let s = duel(
-                    json!({ "field": [card_spec(id, radiant)], "health": 10 }),
-                    json!({}),
-                );
-                let throttler = s.unit_at(P1, 1);
-                assert_eq!(
-                    both(&s, &throttler),
-                    format!("Health your hero is missing {{{steps}}}"),
-                    "{id}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn r8855000_copycat_construct_names_the_last_unit_you_played() {
-        for radiant in FACES {
-            let hand = json!([card_spec("puzzlebox-015", radiant), MOTHS, FILLER]);
-            let mut s = duel(json!({ "hand": hand }), json!({}));
-            assert_eq!(held(&s), "the last Unit you played this turn {—}");
-            s.play(MOTHS, json!({ "zone": 1 }));
-            let name = card_def(MOTHS).name.clone();
-            let named = if radiant { format!("Radiant {name}") } else { name };
+        let id = "felinorsvshumans-167";
+        for (radiant, steps) in [(false, 2), (true, 4)] {
+            let s = duel(
+                json!({ "field": [card_spec(id, radiant)], "health": 10 }),
+                json!({}),
+            );
+            let throttler = s.unit_at(P1, 1);
             assert_eq!(
-                held(&s),
-                format!("the last Unit you played this turn {{{named}}}")
+                both(&s, &throttler),
+                format!("Health your hero is missing {{{steps}}}"),
+                "{id}"
             );
         }
     }
@@ -900,38 +776,6 @@ mod tests {
                 .memory
                 .insert(crate::infusion::INFUSION.to_string(), json!(2));
             assert_eq!(both(&s, &card), format!("{label} {{80%}}"));
-        }
-    }
-
-    #[test]
-    fn r8855000_a_grown_copy_says_what_it_gives() {
-        for (radiant, first, grown) in [(false, 2, 4), (true, 4, 8)] {
-            let mut s = in_hand("infiniteassault-207", radiant, &[FILLER], &[UNIT], &[]);
-            assert_eq!(held(&s), "", "the first gives what it prints");
-            s.play(
-                "infiniteassault-207",
-                pick::targets(pick::instance(&s.unit_at(P1, 1))),
-            );
-            let copy = s
-                .pile(P1, "library")
-                .into_iter()
-                .find(|card| card.def_id == "infiniteassault-207");
-            let copy = copy.expect("a copy is shuffled in");
-            assert_eq!(
-                read(&s, P1, &copy) + &read(&s, P2, &copy),
-                "",
-                "a deck says nothing"
-            );
-            let side = &mut s.state_mut().players[P1];
-            side.library.retain(|card| card.id != copy.id);
-            side.hand.insert(
-                0,
-                CardInstance {
-                    zone: Zone::Hand { player: P1 },
-                    ..copy
-                },
-            );
-            assert_eq!(held(&s), format!("+{first}/+{first} {{+{grown}/+{grown}}}"));
         }
     }
 

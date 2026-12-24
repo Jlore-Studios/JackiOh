@@ -5,7 +5,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::{answered, first_time, first_time_preview};
+use crate::first_time::{answered, first_time};
 
 pub const ID: &str = "infiniteassault-112";
 
@@ -62,7 +62,6 @@ fn evolutionary() -> Script {
                     && is_unit_death(ctx.state, event)
             }) && !answered(ctx)
         })],
-        preview: Some(first_time_preview("The first time a friendly Unit dies")),
         ..Script::default()
     }
 }

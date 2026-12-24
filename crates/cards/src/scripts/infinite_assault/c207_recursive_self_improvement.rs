@@ -6,8 +6,6 @@
 use jackioh_engine::effects::{buff, shuffle_into};
 use jackioh_engine::prelude::*;
 
-use crate::live_counts::{anywhere, worded};
-
 pub const ID: &str = "infiniteassault-207";
 
 const EXTRA: &str = "extra";
@@ -17,17 +15,6 @@ fn targets() -> Vec<TargetDecl> {
         aim: Some(TargetAim::Help),
         ..TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit"] }))
     }]
-}
-
-/// R8855000: what a grown copy gives, once it gives more than its text says.
-fn grown() -> PreviewHook {
-    anywhere(|ctx| {
-        let extra = ctx.self_.memory.get(EXTRA).and_then(Value::as_i64).unwrap_or(0) as i32;
-        let printed = param(ctx, "buff");
-        let gives = printed + extra;
-        let shown = worded(&format!("+{printed}/+{printed}"), gives, format!("+{gives}/+{gives}"));
-        (extra > 0).then_some(shown)
-    })
 }
 
 fn improvement(radiant_face: bool) -> Script {
@@ -56,7 +43,6 @@ fn improvement(radiant_face: bool) -> Script {
                 }))),
             ]
         })),
-        preview: Some(grown()),
         ..Script::default()
     }
 }

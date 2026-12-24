@@ -11329,6 +11329,8 @@ const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
         "felinors_vs_humans/c108_rush_token_boss.rs",
         "one resolution holds it",
     ),
+    ("infinite_assault/c112_evolutionary_loop.rs", "#8855's second part"),
+    ("infinite_assault/c207_recursive_self_improvement.rs", "#8855's second part"),
     (
         "meditative/c004_juicy_kumquat_melon.rs",
         "one resolution holds it",

@@ -5,7 +5,6 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::live_counts::in_hand;
 use crate::scripts::infinite_assault::c025_1_figment::set_figments;
 
 pub const ID: &str = "infiniteassault-039";
@@ -29,10 +28,6 @@ fn shell(cap: i32) -> Script {
                 each: Arc::new(|_| draw(json_as(json!({ "count": 1 })))),
             }));
             effects
-        })),
-        preview: Some(in_hand(|ctx| {
-            let set = face_down_cards(ctx.state, ctx.controller).len() as i32;
-            [count_preview("for each face-down card you have", set)]
         })),
         ..Script::default()
     }

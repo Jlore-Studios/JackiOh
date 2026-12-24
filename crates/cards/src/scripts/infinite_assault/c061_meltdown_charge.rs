@@ -5,8 +5,6 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::live_counts::{in_hand, mana_left};
-
 pub const ID: &str = "infiniteassault-061";
 
 fn meltdown(enemy_only: bool) -> Script {
@@ -23,7 +21,6 @@ fn meltdown(enemy_only: bool) -> Script {
                 })
                 .collect()
         })),
-        preview: Some(in_hand(|ctx| [count_preview("for each mana you have left", mana_left(ctx))])),
         ..Script::default()
     }
 }

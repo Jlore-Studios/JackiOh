@@ -1091,11 +1091,8 @@ fn prints_literal_damage(text: &str) -> bool {
     })
 }
 
-/// R8855001: the words of a card whose own numbers rise with Spell Damage while it stands.
-const IMPROVED_BY_SPELL_DAMAGE: &str = "Improved by Spell Damage";
-
 /// R8393001: `spellDamage` lists the declared numbers a Spell's face shows raised by Spell Damage (R8393000):
-/// on a Spell, or a card R8855001 raises, each key a declared number, none twice. Every `{key}` a Spell's
+/// on a Spell alone, each key a declared number, none twice. Every `{key}` a Spell's
 /// text deals as damage is listed or kept printed for a reason (`SPELL_DAMAGE_PRINTED`); a damaging Spell
 /// lists one, keeps one printed or deals no declared number (`SPELL_DAMAGE_UNNUMBERED`); and only the AI
 /// generated cards print damage with digits (R482).
@@ -1110,18 +1107,9 @@ fn validate_spell_damage(failures: &mut Vec<String>, at: &str, id: &str, value: 
             .iter()
             .find(|param| param.get("key").and_then(Json::as_str) == Some(key))
     };
-    let texts: Vec<&str> = ["base", "radiant"]
-        .iter()
-        .filter_map(|face| match value.get(*face) {
-            Some(Json::Object(face)) => face.get("text").and_then(Json::as_str),
-            _ => None,
-        })
-        .collect();
-    // R8855001: it acts from the field by its raised numbers.
-    let improved = texts.iter().any(|text| text.contains(IMPROVED_BY_SPELL_DAMAGE));
     let mut listed: Vec<&str> = Vec::new();
     if let Some(marks) = value.get("spellDamage") {
-        if card_type != "Spell" && !improved {
+        if card_type != "Spell" {
             fail(
                 failures,
                 at,
@@ -1158,20 +1146,19 @@ fn validate_spell_damage(failures: &mut Vec<String>, at: &str, id: &str, value: 
         }
     }
     if card_type != "Spell" {
-        // One that declares no number has none to mark.
-        if improved && listed.is_empty() && !params.is_empty() {
-            fail(
-                failures,
-                at,
-                "a card \"Improved by Spell Damage\" lists the numbers it raises in `spellDamage` (R8855001)",
-            );
-        }
         return;
     }
     let printed: Vec<&str> = SPELL_DAMAGE_PRINTED
         .iter()
         .filter(|(card, _, _)| *card == id)
         .map(|(_, key, _)| *key)
+        .collect();
+    let texts: Vec<&str> = ["base", "radiant"]
+        .iter()
+        .filter_map(|face| match value.get(*face) {
+            Some(Json::Object(face)) => face.get("text").and_then(Json::as_str),
+            _ => None,
+        })
         .collect();
     let mut written: Vec<String> = Vec::new();
     for text in &texts {
@@ -3179,24 +3166,6 @@ mod tests {
             failures("classicplus-012-2", Json::Array(vec![Json::from("amount")])),
             [
                 "catalog[\"classicplus-012-2\"]: `spellDamage` lists `amount`, which `SPELL_DAMAGE_PRINTED` keeps printed"
-            ]
-        );
-    }
-
-    /// R8855001: "Improved by Spell Damage" and `spellDamage` come together on a card that is no Spell.
-    #[test]
-    fn r8855001_a_card_improved_by_spell_damage_marks_its_numbers() {
-        const CRYSTAL: &str = "vainglorious-053";
-        let marked = with_field(CRYSTAL, "spellDamage", Json::Array(vec![Json::from("damage")]));
-        assert_eq!(check_catalog(&marked).failures, Vec::<String>::new());
-        let mut bare = shipped_catalog();
-        if let Some(Json::Object(entry)) = bare.get_mut(CRYSTAL) {
-            entry.shift_remove("spellDamage");
-        }
-        assert_eq!(
-            check_catalog(&bare).failures,
-            [
-                "catalog[\"vainglorious-053\"]: a card \"Improved by Spell Damage\" lists the numbers it raises in `spellDamage` (R8855001)"
             ]
         );
     }

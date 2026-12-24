@@ -6,8 +6,6 @@
 use jackioh_engine::effects::buff_all_units;
 use jackioh_engine::prelude::*;
 
-use crate::live_counts::{anywhere, units_of_goal};
-
 pub const ID: &str = "infiniteassault-208";
 
 fn emergence() -> TriggerDef {
@@ -29,13 +27,11 @@ fn emergence() -> TriggerDef {
 pub fn script() -> CardScripts {
     let radiant = Script {
         triggers: vec![emergence()],
-        preview: Some(anywhere(|ctx| [units_of_goal(ctx, "units")])),
         ..Script::default()
     };
     CardScripts {
         base: Script {
             triggers: vec![emergence()],
-            preview: Some(anywhere(|ctx| [units_of_goal(ctx, "units")])),
             ..Script::default()
         },
         radiant,

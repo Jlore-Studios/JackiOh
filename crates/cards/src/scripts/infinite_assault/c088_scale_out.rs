@@ -4,8 +4,6 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::live_counts::{in_hand, other_units};
-
 pub const ID: &str = "infiniteassault-088";
 
 const INSTANCE: &str = "infiniteassault-074-1";
@@ -23,9 +21,6 @@ fn scale_out(radiant: bool) -> Script {
                     summon(json_as(args))
                 })
                 .collect()
-        })),
-        preview: Some(in_hand(|ctx| {
-            [count_preview("for each enemy Unit", other_units(ctx, ctx.controller.opponent()))]
         })),
         ..Script::default()
     }

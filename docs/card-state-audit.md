@@ -6,7 +6,7 @@ How a card's state reads, by what it is:
 
 | What it is | How it reads |
 |---|---|
-| A number a card declares | A live `{key}` in its text, marked when it differs from the printed one (R386), with Spell Damage in it where the text says so (R8393000, R8855001). |
+| A number a card declares | A live `{key}` in its text, marked when it differs from the printed one (R386), with Spell Damage in it where the text says so (R8393000). |
 | A count, a record or a number worked out | Braces after the words that name it (R280, R2476000): "for each card in your hand {4}", and toward a goal or a cap "or more Units {2/3}". |
 | A count a card keeps on Units | A badge on the Unit with the card's name in its details: "2/3" (R2321000). |
 | A counter, a keyword, a stat, a cost, a quest | Its own mark on the card. |
@@ -23,7 +23,6 @@ Before this issue none of these said its state anywhere. Both faces show it unle
 | FvH #54 Intrepid Initiate | Whether its one time is spent, 0/1 or 1/1 (base) | Both | After "The first time you play a Spell" |
 | FvH #68 Closeted Commentator | Whether its one time is spent, 0/1 or 1/1 (base) | Both | After "The first time a card transforms" |
 | FvH #145 Plagiarized: Evolutionary Loop | Whether its one time is spent, 0/1 or 1/1 | Both | After "The first time a friendly Unit dies" |
-| IA #112 Evolutionary Loop | Whether its one time is spent, 0/1 or 1/1 | Both | After "The first time a friendly Unit dies" |
 | S+ #27 Gargantuar | Whether its one time is spent, 0/1 or 1/1 | Both | After "The first time this falls below half Health" |
 | S+ #75 J-lease S-Space EX-plorer | Whether its one time is spent, 0/1 or 1/1 | Both | After "The first time you launch a Starship" |
 | S+ #86 Astrophage | Whether its one time is spent, 0/1 or 1/1 | Both | After "The first time your opponent plays a Unit" |
@@ -42,15 +41,9 @@ Before this issue none of these said its state anywhere. Both faces show it unle
 | VG #28 Tension Bow | Whether this turn's first attack is spent | Both | After "Your first attack each turn" |
 | VG #42 Storm Crown | Whether this turn's first attack is spent | Both | After "Your first attack each turn" |
 | FvH #160 Plagiarized: Rate Limiter | The Units your opponent has attacked with this turn, of its limit | Both | After "each turn" |
-| IA #152 Rate Limiter | The Units your opponent has attacked with this turn, of its limit | Both | After "each turn" |
 | C #49 Anti-Greed Machine | The cards drawn this turn, of its limit | Both | After "each turn" |
-| IA #140 Kill Switch | The cards your opponent has played this turn, of 3 | Holder, face-down | After "in a turn" |
 | VG #195 Black Hands | The Units your opponent has played this turn, of 2 | Holder; both once revealed | After "in a turn" |
 | FvH #192 Plagiarized: Loopback, Who Returns | The returns it has used this game, of its limit | Both | After "a game" |
-| IA #223 Loopback, Who Returns | The returns it has used this game, of its limit | Both | After "a game" |
-| IA #15 Drone Foundry | Your Drones, of the number it asks | Both | After "or more Drones" |
-| IA #81 Overprovision | Your Units, of the number it asks | Holder | After "or more Units" |
-| IA #208 Emergence | Your Units, of the number it asks | Holder, face-down | After "or more Units" |
 | S #16 Rod of Ages | Its keywords, of the number that makes it Radiant (base) | Both | After "make this Radiant" |
 | VG #185 Armory | Your Armories, of the number it asks | Both | After "or more" |
 | VG #177 Malene | Which effect her Death runs, once Wicked Escapade's pick gave her one | Both | After "to gain as a Death" |
@@ -60,12 +53,9 @@ Before this issue none of these said its state anywhere. Both faces show it unle
 | S #26 ZolarKeth | Whether it gained its end of turn | Both | After "End of turn" |
 | VG #191 Vain Crystal | The share of Health it was infused with | Both | After "the share of its Health this was infused with" |
 | C+ #26 Tommy Tempo | The mana you would lose | Holder | After "per mana lost" |
-| IA #61 Meltdown Charge | The mana you would have left | Holder | After "for each mana you have left" |
 | M #5 Death by 1000 cuts | X | Holder | After "Echo X" |
 | FvH #35 Looksmaxxer | The highest Attack and Health it would copy | Holder | After "the highest Attack", "the highest Health" |
 | FvH #118 Plagiarized: Benchmark Run | The highest Attack and Health it would copy | Holder | After "the highest Attack", "the highest Health" |
-| IA #16 Benchmark Run | The highest Attack and Health it would copy | Holder | After "the highest Attack", "the highest Health" |
-| IA #176 Imitation Engine | The highest Attack and Health it would copy | Holder | After "the highest Attack", "the highest Health" |
 | FvH #76 Desecrator | The cards in your graveyard | Holder | After "for each card exiled" |
 | FvH #104 Dark Skies | The other cards in your hand | Holder | After "for each card in your hand" |
 | VG #45 Twilight Drake | The other cards in your hand | Holder | After "for each card in your hand" |
@@ -75,37 +65,54 @@ Before this issue none of these said its state anywhere. Both faces show it unle
 | VG #48 Midday Drake | The empty spaces in your hand (VG #51 too) | Holder | After "for each empty space in your hand" |
 | #76 Field of Dreams | The other cards in your hand | Holder | After "as many … as it holds" |
 | FvH #134 Plagiarized: Second Draft | The other cards in your hand | Holder | After "Draw that many cards" |
-| IA #108 Second Draft | The other cards in your hand | Holder | After "Draw that many cards" |
 | FvH #167 Plagiarized: Thermal Throttler | The full steps of Health your hero is missing | Holder; both on the field | After "Health your hero is missing" |
+| M #73 Plate Packer | The Armor on the field | Holder | After "for each Armor on the field" |
+| S #133 Ultra Capacitor | Your Starship Pieces it would count | Both | After "Starship Piece fused into it" |
+| S #137.2 Sea Doctrine | Your Starship's Health | Holder | After "your Starship's Health" |
+| S #137.3 Air Doctrine | Your Starship's Attack | Holder | After "your Starship's Attack" |
+| VG #117 Aftershock | Your Spell Damage | Both | After "per Spell Damage you have" |
+| FvH #158 Plagiarized: Quickgen Turret | The Created cards in your hand | Holder only, on the field too: the count is of a hidden hand | After "for each Created card in your hand" |
+
+## Shown another way since this issue
+
+| Entry | What it keeps or works out | Who sees it | Where |
+|---|---|---|---|
+| S+ #61.1 Shawarma Law | The Shawarmas each Unit has eaten, of 3 | Both | A badge on the Unit |
+| VG #194 Diamond Hands | The Units whose one save is spent | Both | A badge on the Unit |
+
+## Still to come in issue #8855
+
+These wait for the issue's second part, as each needs its catalog entry edited.
+
+| Entry | What it keeps or works out | Who sees it | Where |
+|---|---|---|---|
+| IA #112 Evolutionary Loop | Whether its one time is spent, 0/1 or 1/1 | Both | After "The first time a friendly Unit dies" |
+| IA #152 Rate Limiter | The Units your opponent has attacked with this turn, of its limit | Both | After "each turn" |
+| IA #140 Kill Switch | The cards your opponent has played this turn, of 3 | Holder, face-down | After "in a turn" |
+| IA #223 Loopback, Who Returns | The returns it has used this game, of its limit | Both | After "a game" |
+| IA #15 Drone Foundry | Your Drones, of the number it asks | Both | After "or more Drones" |
+| IA #81 Overprovision | Your Units, of the number it asks | Holder | After "or more Units" |
+| IA #208 Emergence | Your Units, of the number it asks | Holder, face-down | After "or more Units" |
+| IA #61 Meltdown Charge | The mana you would have left | Holder | After "for each mana you have left" |
+| IA #16 Benchmark Run | The highest Attack and Health it would copy | Holder | After "the highest Attack", "the highest Health" |
+| IA #176 Imitation Engine | The highest Attack and Health it would copy | Holder | After "the highest Attack", "the highest Health" |
+| IA #108 Second Draft | The other cards in your hand | Holder | After "Draw that many cards" |
 | IA #71 Thermal Throttler | The full steps of Health your hero is missing | Holder; both on the field | After "Health your hero is missing" |
 | IA #39 Shell Game | Your face-down cards | Holder | After "for each face-down card you have" |
 | IA #62 Burnout | Your opponent's unspent mana | Holder, face-down | After "unspent mana" |
 | IA #79 Thread Pool | Your other Units | Holder | After "for each other friendly Unit" |
 | IA #95 The Botnet | Your other Units, for each of your Units | Holder; both on the field | After "for each other friendly Unit" |
 | IA #88 Scale Out | The enemy Units | Holder | After "for each enemy Unit" |
-| M #73 Plate Packer | The Armor on the field | Holder | After "for each Armor on the field" |
 | PB #15 Copycat Construct | The last Unit you played this turn, by name | Holder | After "the last Unit you played this turn" |
-| S #133 Ultra Capacitor | Your Starship Pieces it would count | Both | After "Starship Piece fused into it" |
-| S #137.2 Sea Doctrine | Your Starship's Health | Holder | After "your Starship's Health" |
-| S #137.3 Air Doctrine | Your Starship's Attack | Holder | After "your Starship's Attack" |
-| VG #117 Aftershock | Your Spell Damage | Both | After "per Spell Damage you have" |
 | IA #207 Recursive Self-Improvement | The bonus this copy gives, its growth in it | Holder | After "+{buff}/+{buff}" |
-| FvH #158 Plagiarized: Quickgen Turret | The Created cards in your hand | Holder only, on the field too: the count is of a hidden hand | After "for each Created card in your hand" |
 | IA #11 Quickgen Turret | The Created cards in your hand | Holder only, on the field too: the count is of a hidden hand | After "for each Created card in your hand" |
-
-## Shown another way since this issue
-
-| Entry | What it keeps or works out | Who sees it | Where |
-|---|---|---|---|
-| VG #53 Crystal Bit | The number Spell Damage raises | Both | The number itself, raised and marked (R8855001) |
-| VG #55 Shatterglass | The number Spell Damage raises | Both | The number itself, raised and marked (R8855001) |
-| VG #57 Eclipse Prism | The number Spell Damage raises | Both | The number itself, raised and marked (R8855001) |
-| VG #58 Heavy Prism | The number Spell Damage raises | Both | The number itself, raised and marked (R8855001) |
-| VG #59 Frostburn | The number Spell Damage raises | Both | The number itself, raised and marked (R8855001) |
-| VG #60 Broken Myth | The number Spell Damage raises | Both | The number itself, raised and marked (R8855001) |
-| VG #65 Clockwork | The number Spell Damage raises | Both | The number itself, raised and marked (R8855001) |
-| S+ #61.1 Shawarma Law | The Shawarmas each Unit has eaten, of 3 | Both | A badge on the Unit |
-| VG #194 Diamond Hands | The Units whose one save is spent | Both | A badge on the Unit |
+| VG #53 Crystal Bit | The number Spell Damage raises | Both | The number itself, raised and marked |
+| VG #55 Shatterglass | The number Spell Damage raises | Both | The number itself, raised and marked |
+| VG #57 Eclipse Prism | The number Spell Damage raises | Both | The number itself, raised and marked |
+| VG #58 Heavy Prism | The number Spell Damage raises | Both | The number itself, raised and marked |
+| VG #59 Frostburn | The number Spell Damage raises | Both | The number itself, raised and marked |
+| VG #60 Broken Myth | The number Spell Damage raises | Both | The number itself, raised and marked |
+| VG #65 Clockwork | The number Spell Damage raises | Both | The number itself, raised and marked |
 
 ## Shown in braces before this issue
 

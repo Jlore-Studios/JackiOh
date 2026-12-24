@@ -282,7 +282,6 @@ impl LiveCard {
             element: card.element,
             rank: None,
             params: card.params.clone(),
-            spell_damage: card.spell_damage,
             tuning: card.tuning.clone(),
             enchantments: card.enchantments.clone(),
             marks: card.marks.clone(),

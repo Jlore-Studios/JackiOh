@@ -6,8 +6,6 @@
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
 
-use crate::live_counts::{anywhere, of_goal, units_named};
-
 pub const ID: &str = "infiniteassault-015";
 
 /// IA #4.1 Drone.
@@ -49,7 +47,6 @@ fn foundry(printed: i32) -> Script {
             }));
             effects
         })),
-        preview: Some(anywhere(|ctx| [of_goal("or more Drones", units_named(ctx, DRONE), param(ctx, "drones"))])),
         ..Script::default()
     }
 }
