@@ -131,7 +131,7 @@ fn automated_seat() -> ApiError {
 }
 
 /// R8804000, R7859002: whether a bot token drove either seat. A row from before loadouts were frozen has none.
-fn has_automated_seat(match_row: &MatchRow) -> bool {
+pub(crate) fn has_automated_seat(match_row: &MatchRow) -> bool {
     match_row.loadouts.as_ref().is_some_and(|loadouts| {
         let automated = automated_of(loadouts);
         automated.p1 || automated.p2

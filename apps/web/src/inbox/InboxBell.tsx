@@ -63,6 +63,7 @@ export function InboxBell(): ReactElement | null {
   const items = inboxItems(
     {
       challenges: reads.incoming,
+      rush: reads.rush.incoming,
       invites,
       daily: inbox.daily,
       requests: Array.isArray(inbox.friends?.incoming) ? inbox.friends.incoming : [],

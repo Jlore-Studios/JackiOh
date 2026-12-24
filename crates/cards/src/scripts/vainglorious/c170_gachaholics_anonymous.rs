@@ -12,10 +12,10 @@ const LUCKY: i32 = 1;
 /// The Radiant face's "Lucky +1 to +4": its most.
 const RADIANT_LUCKY_MOST: i32 = 4;
 /// Its most through #8853.
-const RADIANT_LUCKY_MOST_BEFORE_8853: i32 = 5;
+pub(crate) const RADIANT_LUCKY_MOST_BEFORE_8853: i32 = 5;
 
 /// Lucky +1, or +1 to `most` on the Radiant face.
-fn pull(radiant_most: Option<i32>) -> Hook {
+fn pull(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Hook {
     hook(move |ctx| {
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
         let coin = flip_coin(ctx, lucky);
@@ -28,7 +28,7 @@ fn pull(radiant_most: Option<i32>) -> Hook {
         vec![
             report_rolls(RollKind::Coin, ROLL_COIN_SIDES, vec![coin]),
             add_random_from_catalog(AddRandomFromCatalogArgs {
-                query: Some(crate::query::benefit_from_luck()),
+                query: Some(pool()),
                 keywords: Some(vec![Keyword::Disenchant]),
                 lucky: given,
                 ..AddRandomFromCatalogArgs::default()
@@ -37,7 +37,7 @@ fn pull(radiant_most: Option<i32>) -> Hook {
     })
 }
 
-fn face(radiant_most: Option<i32>) -> Script {
+pub(crate) fn face(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Script {
     Script {
         activations: vec![ActivationDecl {
             id: "pull".to_string(),
@@ -48,24 +48,29 @@ fn face(radiant_most: Option<i32>) -> Script {
             modes: Vec::new(),
             can_activate: None,
             has: None,
-            run: pull(radiant_most),
+            run: pull(radiant_most, pool),
         }],
         ..Script::default()
     }
 }
 
+/// R7768001: a call, not a bare function path: `spec index` lists a pool's drawers by their calls.
+fn luck_pool() -> CatalogQueryArgs {
+    crate::query::benefit_from_luck()
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(None),
-        radiant: face(Some(RADIANT_LUCKY_MOST)),
+        base: face(None, luck_pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST), luck_pool),
     }
 }
 
 /// R767000: the Radiant face's Lucky before the Radiant pass (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
-        base: face(None),
-        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853)),
+        base: face(None, luck_pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853), luck_pool),
     }
 }
 

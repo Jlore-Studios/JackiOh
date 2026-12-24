@@ -37,6 +37,7 @@ import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { lobbyLinkUrl, sendRoomLink } from "../net/roomLink.ts";
 import { getFriends } from "../net/social.ts";
+import { steadyInterval } from "../net/steadyInterval.ts";
 import { attempt, isAbort, messageOf } from "../net/errors.ts";
 import { QUEUE_MODES, Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
@@ -152,13 +153,12 @@ function useLobbyRead(code: string): [Read, () => void] {
     lastLive.current = social.live;
   }, [social.live, reload]);
   // Socket down: read at the lobby's pace, hidden tab or not (R3205000), so a Start (R3730002) reaches the board.
+  // R8986000: on a worker's ticks, which hiding the tab does not slow; a closed lobby has nothing left to say.
+  const closed = read.kind === "closed";
   useEffect(() => {
-    if (social.live) return undefined;
-    const timer = window.setInterval(reload, LOBBY_POLL_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [social.live, reload]);
+    if (social.live || closed) return undefined;
+    return steadyInterval(reload, LOBBY_POLL_MS);
+  }, [social.live, closed, reload]);
   // R4021000: retry a failed re-read once at the lobby's pace even while the socket is live.
   useEffect(() => {
     if (retry === 0) return undefined;

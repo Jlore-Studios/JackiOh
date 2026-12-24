@@ -3,4 +3,4 @@
 /**
  * R4707001: a rolled outcome's kind (`PublicRolledGroup.kind`), Extended stats' headings in order.
  */
-export type RolledKind = "effect" | "coin" | "die";
+export type RolledKind = "effect" | "coin" | "die" | "crit";

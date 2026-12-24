@@ -1,6 +1,8 @@
 //! SPEC §9.11, §12, R378: AI development run. Two AI pilots on spec resources, dealt as All Random, filed as
 //! a development record. Small budget for tests; `cargo jackioh stats` plays full.
 
+use std::sync::OnceLock;
+
 use jackioh_ai::{
     AI_BUDGET, AI_DEV_RUN, AiDeckOptions, DevRunOptions, MatchHooks, SearchBudget, SeatController,
     attach_swing_turns, build_ai_deck, dev_game_config, dev_game_record, dev_record_id,
@@ -38,6 +40,46 @@ fn assert_matches_object(record: &GameRecord, fields: serde_json::Value) {
 
 mod the_ais_development_run_9_11 {
     use super::*;
+
+    /// The options of the `dev-test` series on patch `v0.2.3`, no commit.
+    fn dev_test_options() -> DevRunOptions {
+        DevRunOptions {
+            series: "dev-test".to_string(),
+            patch: "v0.2.3".to_string(),
+            budget: Some(QUICK),
+            force: None,
+            commit: None,
+        }
+    }
+
+    fn play_first(options: &DevRunOptions) -> Option<GameRecord> {
+        register_cards();
+        dev_game_record(1, options)
+    }
+
+    /// `dev-test:1`'s record, played once for the tests that read it.
+    fn first_record() -> &'static Option<GameRecord> {
+        static RECORD: OnceLock<Option<GameRecord>> = OnceLock::new();
+        RECORD.get_or_init(|| play_first(&dev_test_options()))
+    }
+
+    /// The same game played again from the same options, which the determinism checks compare.
+    fn repeated_record() -> &'static Option<GameRecord> {
+        static RECORD: OnceLock<Option<GameRecord>> = OnceLock::new();
+        RECORD.get_or_init(|| play_first(&dev_test_options()))
+    }
+
+    /// The same game filed for the next patch, `v0.2.3b`, by a build with a commit.
+    fn next_patch_record() -> &'static Option<GameRecord> {
+        static RECORD: OnceLock<Option<GameRecord>> = OnceLock::new();
+        RECORD.get_or_init(|| {
+            play_first(&DevRunOptions {
+                patch: "v0.2.3b".to_string(),
+                commit: Some("0123abc".to_string()),
+                ..dev_test_options()
+            })
+        })
+    }
 
     #[test]
     fn r378_deals_game_n_as_all_random_deals_it_to_two_ai_seats_on_this_specs_resources() {
@@ -95,17 +137,9 @@ mod the_ais_development_run_9_11 {
 
     #[test]
     fn r1367000_a_run_files_the_build_that_played_it_with_its_ai_generation() {
-        register_cards();
-        let options = DevRunOptions {
-            series: "dev-test".to_string(),
-            patch: "v0.2.3".to_string(),
-            budget: Some(QUICK),
-            force: None,
-            commit: Some("0123abc".to_string()),
-        };
         let generation = jackioh_ai::ai_generation();
         assert!(generation.is_some(), "generation.json holds the generation");
-        let record = dev_game_record(1, &options).expect("the game finished");
+        let record = next_patch_record().as_ref().expect("the game finished");
         assert_eq!(
             record.build,
             Some(jackioh_engine::RecordBuild {
@@ -113,14 +147,8 @@ mod the_ais_development_run_9_11 {
                 ai_generation: generation,
             })
         );
-        let plain = dev_game_record(
-            1,
-            &DevRunOptions {
-                commit: None,
-                ..options
-            },
-        );
-        assert_eq!(plain.expect("the game finished").build, None);
+        let plain = first_record().as_ref().expect("the game finished");
+        assert_eq!(plain.build, None);
     }
 
     #[test]
@@ -158,15 +186,7 @@ mod the_ais_development_run_9_11 {
 
     #[test]
     fn r4552000_a_development_record_carries_one_row_per_turn() {
-        register_cards();
-        let options = DevRunOptions {
-            series: "dev-test".to_string(),
-            patch: "v0.2.3".to_string(),
-            budget: Some(QUICK),
-            force: None,
-            commit: None,
-        };
-        let record = dev_game_record(1, &options).expect("the game finished");
+        let record = first_record().as_ref().expect("the game finished");
         let mut turns: Vec<i32> = Vec::new();
         for (seat, summary) in record.game.seats.iter() {
             let rows = summary.swing_turns.as_ref().expect("each seat carries its rows");
@@ -180,21 +200,14 @@ mod the_ais_development_run_9_11 {
         turns.sort_unstable();
         assert!(turns.windows(2).all(|pair| pair[0] < pair[1]), "{turns:?}");
         assert!(turns.last().is_some_and(|turn| *turn <= record.game.turns));
-        assert_eq!(dev_game_record(1, &options), Some(record));
+        assert_eq!(repeated_record().as_ref(), Some(record));
     }
 
     #[test]
     fn r378_files_each_finished_game_as_a_development_record_of_the_patch_it_tests() {
         register_cards();
-        let options = DevRunOptions {
-            series: "dev-test".to_string(),
-            patch: "v0.2.3".to_string(),
-            budget: Some(QUICK),
-            force: None,
-            commit: None,
-        };
-        let records: Vec<Option<GameRecord>> =
-            [1, 2].into_iter().map(|n| dev_game_record(n, &options)).collect();
+        let options = dev_test_options();
+        let records: Vec<Option<GameRecord>> = vec![first_record().clone(), dev_game_record(2, &options)];
 
         for (at, record) in records.iter().enumerate() {
             let n = at as i32 + 1;
@@ -230,14 +243,8 @@ mod the_ais_development_run_9_11 {
             );
             assert_eq!(record.game.seats.p1.deck, config.decks.0);
         }
-        assert_eq!(dev_game_record(1, &options), records[0]);
-        let next_patch = dev_game_record(
-            1,
-            &DevRunOptions {
-                patch: "v0.2.3b".to_string(),
-                ..options.clone()
-            },
-        );
+        assert_eq!(*repeated_record(), records[0]);
+        let next_patch = next_patch_record();
         let next = next_patch.as_ref().expect("the game finished");
         assert_matches_object(
             next,

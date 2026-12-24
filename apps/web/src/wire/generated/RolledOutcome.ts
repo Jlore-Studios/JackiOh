@@ -6,4 +6,4 @@ import type { RollHit } from "./RollHit";
  * the table, coins or dice (a Recursion cast's edition). `effect`: rolled entries' places in an `of` table
  * (R423); `coin`: `heads` of `coins` at `lucky` (R1440); `die`: kept faces and the faces its card checks.
  */
-export type RolledOutcome = { "kind": "effect", card: string, picked: Array<number>, labels: Array<string>, of: number, } | { "kind": "coin", card: string, coins: number, heads: number, lucky: number, } | { "kind": "die", card: string, sides: number, lucky: number, hit?: RollHit, kept: Array<number>, };
+export type RolledOutcome = { "kind": "effect", card: string, picked: Array<number>, labels: Array<string>, of: number, } | { "kind": "coin", card: string, coins: number, heads: number, lucky: number, } | { "kind": "die", card: string, sides: number, lucky: number, hit?: RollHit, kept: Array<number>, } | { "kind": "crit", card: string, rolls: number, crits: number, expected: bigint, };

@@ -14,9 +14,11 @@ use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
     CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameState, GrantKeywordArgs,
     Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone, ZoneSlot,
-    active_units_of, card_at, condition_hook, current_stats, first_entry_zone, grant_keyword, hook,
-    is_simple, is_starship_piece, opponent_of, param, row_size, tags_of,
+    active_units_of, adjacent, aura_hook, card_at, condition_hook, current_stats, first_entry_zone,
+    grant_keyword, hook, in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param,
+    row_size, slot_of, tags_of,
 };
+use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
     CardDef, CardDefs, CardLists, CardScripts, FaceKind, ShippedCatalog, WinRateTable, fill_params,
@@ -3361,6 +3363,161 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iii",
         crate::scripts::vainglorious::c106_lyra::script_before_8846,
     ),
+    // R767000, R8972000: "your Units" auras that reached every card of their controller.
+    (
+        crate::scripts::vainglorious::c007_metal_jacket::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        metal_jacket_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c008_aegis::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        aegis_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c020_book_of_eulogies::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        book_of_eulogies_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c024_breaking_point::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        breaking_point_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c025_tornado_trigger::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        tornado_trigger_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c026_tyrants_monocle::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        tyrants_monocle_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c027_lucky_strike::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        lucky_strike_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c029_serpent_mask::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        serpent_mask_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c092_weapon_infusion::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        weapon_infusion_before_8972,
+    ),
+    (
+        crate::scripts::vainglorious::c131_brazen_billy::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        brazen_billy_before_8972,
+    ),
+    (
+        crate::scripts::classic::c090_in_too_deep::ID,
+        "fragment:auras-that-say-your-units-have-reach-your-units-only",
+        in_too_deep_before_8972,
+    ),
+    // #8820; no `params` through v0.9.0b.
+    (
+        crate::scripts::vainglorious::c018_celeste::ID,
+        "v0.9.0b",
+        celeste_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c162_joule::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c162_joule::script_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c018_celeste::ID,
+        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
+        celeste_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c030_thieves_gloves::ID,
+        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
+        thieves_gloves_before_8820,
+    ),
+    (
+        crate::scripts::vainglorious::c162_joule::ID,
+        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
+        crate::scripts::vainglorious::c162_joule::script_before_8820,
+    ),
+    // R767000, R8975000: the five cards that read a GIGA in one lane.
+    (
+        crate::scripts::training_grounds::c021_flame_tongue_totem::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        flame_tongue_totem_before_8975,
+    ),
+    (
+        crate::scripts::classic::c032_felinor_feelings::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        felinor_feelings_before_8975,
+    ),
+    (
+        crate::scripts::classic_plus::c019_2_jungle_loser::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        jungle_loser_before_8975,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c046_manifestor::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        manifestor_before_8975,
+    ),
+    (
+        crate::scripts::vainglorious::c196_certified_throwcon::ID,
+        "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor",
+        certified_throwcon_before_8975,
+    ),
+    // R767000, R8905000: the seven cards as they were before #8905.
+    // VG #105 and #202 declared their numbers from v0.9.0c: a second row each.
+    (
+        crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+        "v0.9.0b",
+        high_rolling_initiate_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c202_paper_weights::ID,
+        "v0.9.0b",
+        paper_weights_before_8905,
+    ),
+    (
+        crate::scripts::meditative::c021_api_key_fishing::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        api_key_fishing_before_8905,
+    ),
+    (
+        c023_reoccurring_dream::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        reoccurring_dream_before_8905,
+    ),
+    (
+        crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        legacy_reoccurring_dream_before_8905,
+    ),
+    (
+        crate::scripts::core::c042_eugenics::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        selective_breeding_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        high_rolling_initiate_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        gachaholics_anonymous_before_8905,
+    ),
+    (
+        crate::scripts::vainglorious::c202_paper_weights::ID,
+        "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding",
+        paper_weights_before_8905,
+    ),
     // R767000: issue #8853, the Radiant pass (R8853000).
     (
         crate::scripts::core::t_sheep::ID,
@@ -3422,33 +3579,111 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:the-radiant-pass",
         crate::scripts::vainglorious::c194_diamond_hands::script_before_8853,
     ),
-    // #8820; no `params` through v0.9.0b.
-    (
-        crate::scripts::vainglorious::c018_celeste::ID,
-        "v0.9.0b",
-        celeste_before_8820,
-    ),
-    (
-        crate::scripts::vainglorious::c162_joule::ID,
-        "v0.9.0b",
-        crate::scripts::vainglorious::c162_joule::script_before_8820,
-    ),
-    (
-        crate::scripts::vainglorious::c018_celeste::ID,
-        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
-        celeste_before_8820,
-    ),
-    (
-        crate::scripts::vainglorious::c030_thieves_gloves::ID,
-        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
-        thieves_gloves_before_8820,
-    ),
-    (
-        crate::scripts::vainglorious::c162_joule::ID,
-        "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
-        crate::scripts::vainglorious::c162_joule::script_before_8820,
-    ),
 ];
+
+/// R767000, R8972000: `scripts` with each aura reaching every card of its controller, as before #8972. Built
+/// here, not in the cards' files, so no card's code lines cross a level (R5558000).
+pub(crate) fn aura_by_controller(mut scripts: CardScripts) -> CardScripts {
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        script.aura = script.aura.take().map(|aura| {
+            aura_hook(move |args| {
+                let controller = args.self_.controller;
+                let mut entries = aura(args);
+                for entry in &mut entries {
+                    entry.applies = Box::new(move |card| card.controller == controller);
+                }
+                entries
+            })
+        });
+    }
+    scripts
+}
+
+fn metal_jacket_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c007_metal_jacket::script())
+}
+
+fn aegis_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c008_aegis::script())
+}
+
+fn book_of_eulogies_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c020_book_of_eulogies::script())
+}
+
+fn breaking_point_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c024_breaking_point::script())
+}
+
+fn tornado_trigger_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c025_tornado_trigger::script())
+}
+
+fn tyrants_monocle_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c026_tyrants_monocle::script())
+}
+
+fn lucky_strike_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c027_lucky_strike::script())
+}
+
+fn serpent_mask_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c029_serpent_mask::script())
+}
+
+fn weapon_infusion_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c092_weapon_infusion::script())
+}
+
+fn brazen_billy_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::vainglorious::c131_brazen_billy::script())
+}
+
+fn in_too_deep_before_8972() -> CardScripts {
+    aura_by_controller(crate::scripts::classic::c090_in_too_deep::script())
+}
+
+// R767000, R8975000: what five cards read before #8975: a card's anchor lane alone. Their older kept scripts
+// read it too.
+
+pub(crate) fn anchor_lane(card: &CardInstance) -> Vec<i32> {
+    match card.zone {
+        Zone::Field { lane, .. } => vec![lane],
+        _ => Vec::new(),
+    }
+}
+
+/// The zones beside `card`'s anchor lane in its row.
+pub(crate) fn beside_anchor(state: &GameState, card: &CardInstance) -> Vec<ZoneSlot> {
+    slot_of(state, card).map_or_else(Vec::new, adjacent)
+}
+
+/// Two Units on opposite sides whose anchor lanes match.
+pub(crate) fn across_by_anchor(state: &GameState, a: &CardInstance, b: &CardInstance) -> bool {
+    in_units_row_or_standing(state, a)
+        && in_units_row_or_standing(state, b)
+        && anchor_lane(a) == anchor_lane(b)
+}
+
+pub(crate) fn flame_tongue_totem_before_8975() -> CardScripts {
+    crate::scripts::training_grounds::c021_flame_tongue_totem::totem(beside_anchor, anchor_lane)
+}
+
+pub(crate) fn felinor_feelings_before_8975() -> CardScripts {
+    c032_felinor_feelings::units_only(anchor_lane)
+}
+
+pub(crate) fn jungle_loser_before_8975() -> CardScripts {
+    c019_2_jungle_loser::unrolled(across_by_anchor)
+}
+
+pub(crate) fn manifestor_before_8975() -> CardScripts {
+    crate::scripts::felinors_vs_humans::c046_manifestor::manifestors(beside_anchor)
+}
+
+pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
+    crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
 /// 40 code lines (R5558000).
@@ -3466,6 +3701,65 @@ pub(crate) fn alternating_current_before_8782() -> CardScripts {
     use crate::scripts::vainglorious::c062_alternating_current::alternating_current;
     let filter = serde_json::json!({ "side": "ally", "of": ["unit"] });
     alternating_current(TargetDecl::target(1, 1, filter))
+}
+
+/// R767000, R8905000: M #21 before #8905, here to keep its file at 60 code lines (R5558000).
+pub(crate) fn api_key_fishing_before_8905() -> CardScripts {
+    use crate::scripts::meditative::c021_api_key_fishing::fishing;
+    CardScripts {
+        base: fishing(false, false, false),
+        radiant: fishing(true, false, false),
+    }
+}
+
+/// R767000, R8905000.
+pub(crate) fn reoccurring_dream_before_8905() -> CardScripts {
+    crate::scripts::core::c023_reoccurring_dream::dream(true, true, false)
+}
+
+/// R767000, R8905000.
+pub(crate) fn legacy_reoccurring_dream_before_8905() -> CardScripts {
+    use crate::scripts::training_grounds::c049_reoccurring_dream::{RADIANT_LUCKY, dream};
+    dream(true, RADIANT_LUCKY, false)
+}
+
+/// R767000, R8905000.
+pub(crate) fn selective_breeding_before_8905() -> CardScripts {
+    use crate::scripts::core::c042_eugenics::selective_breeding;
+    CardScripts {
+        base: selective_breeding(false, true, false, false),
+        radiant: selective_breeding(true, true, false, false),
+    }
+}
+
+/// R767000, R8905000: with the luck-based pool of before #8905.
+pub(crate) fn high_rolling_initiate_before_8905() -> CardScripts {
+    use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c105_high_rolling_initiate::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R8905000.
+pub(crate) fn gachaholics_anonymous_before_8905() -> CardScripts {
+    use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c170_gachaholics_anonymous::{RADIANT_LUCKY_MOST_BEFORE_8853, face};
+    CardScripts {
+        base: face(None, pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853), pool),
+    }
+}
+
+/// R767000, R8905000.
+pub(crate) fn paper_weights_before_8905() -> CardScripts {
+    use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c202_paper_weights::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
 }
 
 /// R767000, #8820: VG #18 before big Units; here to keep its file under 100 code lines (R5558000).
@@ -4222,7 +4516,8 @@ pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
     )
 }
 
-/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively.
+/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively, and R8363004:
+/// every card of a held single-player set, which a pinned puzzle folds and no snapshot will ever hold.
 fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
     let refs_of = |id: &str| -> Vec<String> {
         let patch = delta.changed.get(id).map(|&at| &HISTORY.patches[at]);
@@ -4239,6 +4534,12 @@ fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
         .keys()
         .filter(|id| !delta.absent.contains(*id))
         .flat_map(|id| refs_of(id))
+        .chain(
+            CATALOG
+                .values()
+                .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+                .map(|def| def.id.clone()),
+        )
         .collect();
     let mut beside = IndexSet::new();
     while let Some(id) = todo.pop() {
@@ -4791,7 +5092,12 @@ mod tests {
                 "{version} ran the roll: its replays need the kept script"
             );
         }
-        assert!(kept_row("v0.6.2", id).is_none(), "v0.6.2 ran #3810's script");
+        // v0.6.2 ran #3810's script: #8975's row covers it, never the roll's.
+        assert_ne!(
+            kept_row("v0.6.2", id).and_then(kept_version),
+            Some("v0.6.1b"),
+            "v0.6.2 ran no roll"
+        );
     }
 
     /// #3951 merged after `patches ship` named v0.6.4c and shipped as v0.6.4d.
@@ -5305,6 +5611,14 @@ mod tests {
         assert_eq!(card_lists_at("no-such-version"), None);
     }
 
+    /// The cards of `defs` its version's snapshot holds, without the held single-player sets' (R8363004).
+    fn snapshots_own(defs: &CardDefs) -> CardDefs {
+        let kept = defs
+            .iter()
+            .filter(|(_, def)| !HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+        kept.map(|(id, def)| (id.clone(), def.clone())).collect()
+    }
+
     #[test]
     fn r767000_the_build_carries_every_shipped_version_but_its_own() {
         let patches: Value =
@@ -5328,7 +5642,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest.defs()).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest.defs())).expect("serializes"),
             serde_json::to_value(&snapshot).expect("serializes")
         );
         assert!(
@@ -5381,6 +5695,32 @@ mod tests {
             "R388: `GET /api/catalog/:version` serves the snapshot alone"
         );
         assert!(snapshot_defs_at("v0.0.0-unknown").is_none());
+    }
+
+    /// R8363004: a puzzle pinned to any version this build carries can still name the Puzzle Box's cards.
+    #[test]
+    fn r8363004_every_carried_version_holds_the_puzzle_box_as_it_stands() {
+        let cards: Vec<&CardDef> = CATALOG
+            .values()
+            .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set))
+            .collect();
+        assert!(!cards.is_empty());
+        for version in carried_versions() {
+            let defs = shipped_catalog(version).expect("carried").defs();
+            for card in &cards {
+                assert_eq!(
+                    defs.get(&card.id).and_then(|def| serde_json::to_string(def).ok()),
+                    serde_json::to_string(card).ok(),
+                    "{version} carries {} at the build's definition",
+                    card.id
+                );
+            }
+        }
+        let served = snapshot_defs_at("v0.7.0").expect("v0.7.0 is shipped");
+        assert!(
+            cards.iter().all(|card| !served.contains_key(&card.id)),
+            "R388: the snapshot alone is served"
+        );
     }
 
     #[test]
@@ -5968,7 +6308,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_1_0).expect("serializes")
         );
 
@@ -5984,7 +6324,7 @@ mod tests {
         )
         .expect("v0.3.1 reads as cards");
         assert_eq!(
-            serde_json::to_value(v0_3_7b).expect("serializes"),
+            serde_json::to_value(snapshots_own(v0_3_7b)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_3_7b).expect("serializes")
         );
 
@@ -6055,6 +6395,96 @@ mod tests {
             KEPT_SCRIPTS[at].2,
             c023_reoccurring_dream::script_v0_4_4b as fn() -> CardScripts
         ));
+    }
+
+    /// R8905000, R767000, R4779000.
+    #[test]
+    fn r8905000_r767000_games_before_it_fold_the_seven_cards_under_the_kept_scripts() {
+        const KEY: &str = "fragment:api-key-fishing-reoccurring-dream-and-selective-breeding";
+        let kept: [KeptScript; 7] = [
+            (
+                crate::scripts::meditative::c021_api_key_fishing::ID,
+                KEY,
+                api_key_fishing_before_8905,
+            ),
+            (c023_reoccurring_dream::ID, KEY, reoccurring_dream_before_8905),
+            (
+                crate::scripts::training_grounds::c049_reoccurring_dream::ID,
+                KEY,
+                legacy_reoccurring_dream_before_8905,
+            ),
+            (
+                crate::scripts::core::c042_eugenics::ID,
+                KEY,
+                selective_breeding_before_8905,
+            ),
+            (
+                crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+                KEY,
+                high_rolling_initiate_before_8905,
+            ),
+            (
+                crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+                KEY,
+                gachaholics_anonymous_before_8905,
+            ),
+            (
+                crate::scripts::vainglorious::c202_paper_weights::ID,
+                KEY,
+                paper_weights_before_8905,
+            ),
+        ];
+        // TG #49 has #8846's row too. `patches ship` takes the fragments in the order they merged (R646),
+        // so whichever has not shipped yet is added here in that order: #8846's, then this one.
+        const MERGED_BEFORE: &str = "fragment:vainglorious-balance-changes-iii";
+        let mut order = HISTORY.order.clone();
+        let mut fragments = HISTORY.fragments.clone();
+        for (key, next) in [(MERGED_BEFORE, "next"), (KEY, "after-next")] {
+            let stem = key.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+            if !fragments.values().any(|shipped| shipped == stem) {
+                order.push(next.to_string());
+                fragments.insert(next.to_string(), stem.to_string());
+            }
+        }
+        let ships_at = |key: &str| {
+            let stem = key.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+            order
+                .iter()
+                .position(|version| fragments.get(version).is_some_and(|shipped| shipped == stem))
+                .expect("shipped, or added above")
+        };
+        let keys: Vec<Option<usize>> = KEPT_SCRIPTS
+            .iter()
+            .map(|(_, key, _)| resolve_kept_key(key, &order, &fragments))
+            .collect();
+        let row = |version: &str, id: &str| covering_at(&order, KEPT_SCRIPTS, &keys, version, id);
+        let shipped_as = ships_at(KEY);
+        let newest_before = &order[shipped_as - 1];
+        for (id, key, script) in kept {
+            let at = row(newest_before, id).unwrap_or_else(|| panic!("{id}: no kept row"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
+        let legacy = crate::scripts::training_grounds::c049_reoccurring_dream::ID;
+        let before_both = &order[ships_at(MERGED_BEFORE) - 1];
+        let at = row(before_both, legacy).expect("#8846's row");
+        assert_eq!(KEPT_SCRIPTS[at].1, MERGED_BEFORE, "{before_both}");
+        for (id, _, script) in &kept[4..] {
+            for version in ["v0.9.0", "v0.9.0b"] {
+                let at = kept_row(version, id).unwrap_or_else(|| panic!("{id}: no kept row at {version}"));
+                assert!(
+                    std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, *script),
+                    "{id} at {version}"
+                );
+            }
+        }
     }
 
     /// R5475000, R767000, R4779000: read off the shipped history, so it holds while the fragment is
@@ -6165,6 +6595,124 @@ mod tests {
                 Some(at),
                 "{version} runs the build's script"
             );
+        }
+    }
+
+    #[test]
+    fn r8972000_r767000_games_before_it_fold_the_eleven_under_their_kept_scripts() {
+        use crate::testing::{json, scenario};
+        const KEY: &str = "fragment:auras-that-say-your-units-have-reach-your-units-only";
+        const TRAP: &str = "core-018";
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        // Whether an aura of `script`, on the field as `id`, admits a set Trap of its controller.
+        let admits_a_trap = |id: &str, script: &Script| {
+            let unit = CATALOG[id].type_ == CardType::Unit;
+            let (field, up) = (json!([id]), json!({ "def": id, "faceUp": true, "lane": 2 }));
+            let mut s = scenario(json!({ "p1": {
+                "field": if unit { field } else { json!([]) },
+                "backrow": if unit { json!([TRAP]) } else { json!([TRAP, up]) },
+            } }));
+            if id == c090_in_too_deep::ID {
+                s.card_mut(id).memory.insert(
+                    jackioh_engine::subsystems::QUEST_MEMORY_KEY.to_string(),
+                    json!({ "active": [], "progress": {}, "done": ["10"], "auras": ["M"], "waiting": [] }),
+                );
+            }
+            let args = jackioh_engine::prelude::HookArgs {
+                state: s.state(),
+                self_: s.card(id),
+                radiant: false,
+            };
+            let entries = script.aura.as_ref().expect("an aura")(args);
+            assert!(!entries.is_empty(), "{id}: its aura acts");
+            entries.iter().any(|entry| (entry.applies)(s.card(TRAP)))
+        };
+        let rows: Vec<&KeptScript> = KEPT_SCRIPTS.iter().filter(|(_, key, _)| *key == KEY).collect();
+        assert_eq!(rows.len(), 11);
+        let build = crate::scripts_of();
+        for (id, _, script) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (*id, KEY));
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+            let kept = script();
+            for (kept, now) in [
+                (&kept.base, &build[*id].base),
+                (&kept.radiant, &build[*id].radiant),
+            ] {
+                assert!(admits_a_trap(id, kept), "{id}: the kept aura reaches a Trap");
+                assert!(!admits_a_trap(id, now), "{id}: the build's does not");
+            }
+        }
+        for (id, key, script) in KEPT_SCRIPTS {
+            if *id == c090_in_too_deep::ID {
+                assert!(
+                    admits_a_trap(id, &script().base),
+                    "{key}: In Too Deep's older script too"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r8975000_r767000_games_before_it_fold_the_five_cards_under_their_kept_scripts() {
+        const KEY: &str = "fragment:flame-tongue-totem-felinor-feelings-jungle-loser-manifestor";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 5] = [
+            (
+                crate::scripts::training_grounds::c021_flame_tongue_totem::ID,
+                flame_tongue_totem_before_8975,
+            ),
+            (c032_felinor_feelings::ID, felinor_feelings_before_8975),
+            (c019_2_jungle_loser::ID, jungle_loser_before_8975),
+            (
+                crate::scripts::felinors_vs_humans::c046_manifestor::ID,
+                manifestor_before_8975,
+            ),
+            (
+                crate::scripts::vainglorious::c196_certified_throwcon::ID,
+                certified_throwcon_before_8975,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
         }
     }
 

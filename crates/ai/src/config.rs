@@ -1763,6 +1763,10 @@ pub struct EvalWeights {
     /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
     /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
     pub max_mana_upkeep: f64,
+    /// R9019000: per crystal a side's coming maxima stand above (signed) those its turns started alone give,
+    /// each refresh at `stay_turn_share` of the one before, while it holds no max mana upkeep
+    /// (`evaluate::lasting_crystals`: FvH #152, #18 and #72.1, IA #135, Stinkyscape #7, S+ #95).
+    pub lasting_max_mana: f64,
     /// R5413000: per crystal an infinite-mana card on a side's field will free it (its hand's cost above
     /// its maximum mana, `evaluate::infinite_mana_worth`), scaled by `next_turn_mana` and the card's
     /// nearness to waking.
@@ -2077,6 +2081,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
     // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
     max_mana_upkeep: 0.4,
+    // R9019000 (issue #9019): 0.2, half `max_mana_upkeep`: a crystal held for good is worth at most 0.8.
+    // Forced pairs (stats --force felinorsvshumans-152, games 1-40), the holder 55.0% -> 55.0%, paired +0.000,
+    // 0 decided, 3 diverged vs control d9bea5780: inconclusive (R4319000); lasting_mana.rs's r9019000_ tests
+    // settle it. 0 turns it off (GREEDY_EVAL).
+    lasting_max_mana: 0.2,
     // R5413000 (issue #5413): 2.0, untuned (S+ #56 Impact Reactor); its scenes pass from 0.5 to at least
     // 4.0. Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     infinite_mana: 2.0,
@@ -2113,6 +2122,7 @@ const _: () = assert!(AI_INFINITE_MANA_MIN_FREED >= 0.0);
 const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 
 const _: () = assert!(AI_EVAL.max_mana_upkeep >= 0.0);
+const _: () = assert!(AI_EVAL.lasting_max_mana >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
@@ -2575,6 +2585,7 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-165", ANSWER_IN_STEP),
     ("infiniteassault-228", ANSWER_IN_STEP),
     ("meditative-064", ANSWER_IN_STEP),
+    ("puzzlebox-007", ANSWER_IN_STEP),
     ("stinkyscape-022", ANSWER_IN_STEP),
     ("stinkyscape-174", ANSWER_IN_STEP),
     ("stinkyscape-t-ai-04", ANSWER_IN_STEP),
@@ -2993,6 +3004,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
     max_mana_upkeep: 0.0,
+    lasting_max_mana: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
@@ -3050,10 +3062,14 @@ pub struct AiReply {
     /// making, of the opponent's units in Defense Position without Deft whose switch `legal_actions`
     /// lists, in that order, after the `defense_switches` tries and weighed with them; 0 turns them off.
     pub attack_switches: i32,
-    /// #1995: per turn a countdown (R1181000) still waits past its owner's next turn start, the share
-    /// of a line's second score, the one with every countdown fired at the seat's next turn start, that
-    /// `reply_score` blends in: `first + share^wait · (second − first)`.
+    /// #1995: per turn a countdown (R1181000) still waits past its owner's next turn start, the share of
+    /// what its firing changes that `reply_score` counts. Countdowns fire at the seat's next turn start on
+    /// copies of the line, the soonest first, each group of one wait adding `share^wait` times its score
+    /// less the group's before it (R8980000).
     pub countdown_share: f64,
+    /// R8980000: the most groups of countdowns `reply_score` prices apart, a reply each: past it the later
+    /// ones fire with the last group, at the farthest wait. At 1 all are weighed at the farthest.
+    pub countdown_groups: usize,
 }
 
 /// The opponent's reply that the best lines are scored after (reply.rs, SPEC §9.9).
@@ -3082,6 +3098,9 @@ pub const AI_REPLY: AiReply = AiReply {
     // #1995: 0.5; #4286's screens of 0 and 0.25 kept neither (R4319000). At 0.75 or 1.0 the AI casts
     // Supply Drop before a Vanilla in meditative_plus.rs's R3696000 and R4159000 test.
     countdown_share: 0.5,
+    // R8980000: 3. Forced pairs on 5 Year Plan, games 1 to 100: 48% to 47%, paired -0.010 (-0.062 to +0.042),
+    // 7 decided (3–4) vs control 6dc74c0a4: inconclusive (R4319000), kept by its scenes.
+    countdown_groups: 3,
 };
 
 /// R3696001: the stream the reply's one guess against a secret of the seat's is drawn on, beside the
@@ -3671,6 +3690,7 @@ mod tests {
             random_targets,
             enemy_zone_lock,
             max_mana_upkeep,
+            lasting_max_mana,
             infinite_mana,
             threat_per_damage,
             lethal_threat,
@@ -3781,6 +3801,7 @@ mod tests {
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
         assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
+        assert_eq!(lasting_max_mana, 0.0, "lasting_max_mana");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
         assert_eq!(lethal_threat, 150.0, "lethal_threat");

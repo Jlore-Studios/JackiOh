@@ -1,5 +1,6 @@
 //! R2197001: an adjacency aura (TG #21 Flame Tongue Totem) on §10.4's layer 5: only a pile's top gives or
-//! gets it (R13), a backrow source reaches only standing Units (R1081000); nothing is stored.
+//! gets it (R13), a backrow source reaches only standing Units (R1081000); nothing is stored. R8972000:
+//! `your_units`.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -221,5 +222,41 @@ mod r2197001_adjacency_aura {
             live(&state, &next.id).buffs,
             AttackHealth { attack: 0, health: 0 }
         );
+    }
+}
+
+mod r8972000_your_units {
+    use super::*;
+
+    #[test]
+    fn r8972000_your_units_reaches_units_in_either_row_and_no_other_card() {
+        let mut state = board("r8972000-your-units");
+        let source = put_at(&mut state, &totem().id, p1(Row::Units, 1));
+        let unit = put_at(&mut state, &plain.id, p1(Row::Units, 2));
+        let standing = put_at(&mut state, &flyer().id, p1(Row::Backrow, 1));
+        let set = put_at(&mut state, &trap().id, p1(Row::Backrow, 2));
+        let enemy = put_at(&mut state, &plain.id, p2(Row::Units, 2));
+        let zones = [
+            Zone::Resolving { player: P1 },
+            Zone::Hand { player: P1 },
+            Zone::Library { player: P1 },
+            Zone::Graveyard { player: P1 },
+        ];
+        let off = zones.map(|zone| new_instance(&mut state, &plain.id, P1, zone));
+        let self_ = live(&state, &source.id);
+        let reaches = your_units(&HookArgs {
+            state: &state,
+            self_: &self_,
+            radiant: false,
+        });
+        for card in [&source, &unit, &standing] {
+            assert!(reaches(&live(&state, &card.id)), "{:?}", card.zone);
+        }
+        for card in [&set, &enemy] {
+            assert!(!reaches(&live(&state, &card.id)), "{:?}", card.zone);
+        }
+        for card in &off {
+            assert!(!reaches(card), "{:?}", card.zone);
+        }
     }
 }

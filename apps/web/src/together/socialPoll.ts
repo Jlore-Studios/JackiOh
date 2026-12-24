@@ -19,7 +19,7 @@ import { pollWhileVisible, quietWhileAway } from "../game/net.ts";
 import { noteWrite } from "../net/readCache.ts";
 import { readSession } from "../net/session.ts";
 import type { FeedNotification } from "../net/notifications.ts";
-import { getSocial, type Challenge, type PlayerRef, type SocialRead } from "../net/social.ts";
+import { getSocial, type Challenge, type PlayerRef, type RushChallenge, type SocialRead, type SocialRush } from "../net/social.ts";
 import { HIDDEN_QUIET_MS, SOCIAL_POLL_MS } from "./config.ts";
 import { followingChallenge } from "./follow.ts";
 import { isRefusedSession, unreadCountsOf } from "./session.ts";
@@ -47,8 +47,11 @@ export type SocialReads = {
   readonly dailyWaiting: number;
   /** R4039000: unread notification rows (the bell's dot); 0 until read. */
   readonly notificationsUnread: number;
+  /** R8359002: open challenges to a Rush battle, and the battle the player is in. */
+  readonly rush: SocialRush;
 };
 
+const NO_RUSH: SocialRush = Object.freeze({ incoming: [], outgoing: [], battle: null });
 const NO_CHALLENGES: readonly Challenge[] = Object.freeze([]);
 const NO_UNREAD: Readonly<Record<string, number>> = Object.freeze({});
 
@@ -62,6 +65,7 @@ const EMPTY: SocialReads = Object.freeze({
   live: false,
   dailyWaiting: 0,
   notificationsUnread: 0,
+  rush: NO_RUSH,
 });
 
 let reads: SocialReads = EMPTY;
@@ -105,6 +109,23 @@ function isChallenge(value: unknown): value is Challenge {
   );
 }
 
+function isRushChallenge(value: unknown): value is RushChallenge {
+  if (typeof value !== "object" || value === null) return false;
+  const { challengeId, from, to } = value as { challengeId?: unknown; from?: unknown; to?: unknown };
+  const named = (who: unknown): boolean => typeof who === "object" && who !== null && typeof (who as { username?: unknown }).username === "string";
+  return typeof challengeId === "string" && named(from) && named(to);
+}
+
+function rushOf(value: unknown): SocialRush {
+  if (typeof value !== "object" || value === null) return NO_RUSH;
+  const { incoming, outgoing, battle } = value as { incoming?: unknown; outgoing?: unknown; battle?: unknown };
+  return {
+    incoming: Array.isArray(incoming) ? incoming.filter(isRushChallenge) : [],
+    outgoing: Array.isArray(outgoing) ? outgoing.filter(isRushChallenge) : [],
+    battle: typeof battle === "string" ? battle : null,
+  };
+}
+
 function applySocial(answer: SocialRead): void {
   refusedToken = null;
   // Checked as lists whatever answered: the toast sits over every screen.
@@ -117,6 +138,7 @@ function applySocial(answer: SocialRead): void {
     refused: false,
     dailyWaiting: dailyWaitingOf(answer.dailyWaiting),
     notificationsUnread: dailyWaitingOf(answer.notificationsUnread),
+    rush: rushOf(answer.rush),
   });
 }
 
@@ -130,7 +152,7 @@ function tick(): void {
     return;
   }
   if (token === refusedToken) {
-    if (!reads.refused) publish({ ...reads, incoming: NO_CHALLENGES, outgoing: NO_CHALLENGES, unread: NO_UNREAD, refused: true, dailyWaiting: 0, notificationsUnread: 0 });
+    if (!reads.refused) publish({ ...reads, incoming: NO_CHALLENGES, outgoing: NO_CHALLENGES, unread: NO_UNREAD, refused: true, dailyWaiting: 0, notificationsUnread: 0, rush: NO_RUSH });
     return;
   }
   // R3214000: a down socket opens again with this token; one for an older token is replaced.
@@ -147,14 +169,14 @@ function tick(): void {
     (cause: unknown) => {
       if (started !== generation || !isRefusedSession(cause)) return;
       refusedToken = token;
-      publish({ ...reads, incoming: NO_CHALLENGES, outgoing: NO_CHALLENGES, unread: NO_UNREAD, refused: true, dailyWaiting: 0, notificationsUnread: 0 });
+      publish({ ...reads, incoming: NO_CHALLENGES, outgoing: NO_CHALLENGES, unread: NO_UNREAD, refused: true, dailyWaiting: 0, notificationsUnread: 0, rush: NO_RUSH });
     },
   );
 }
 
 /** The poll's exception to R3205000: a challenge of the player's own is open or just sent. */
 function keepPolling(): boolean {
-  return reads.outgoing.length > 0 || followingChallenge();
+  return reads.outgoing.length > 0 || reads.rush.outgoing.length > 0 || followingChallenge();
 }
 
 /**
@@ -344,7 +366,7 @@ export function noteFriends(answer: { incoming?: unknown }): void {
 }
 
 export function friendsBadgeCount(shown: SocialReads): number {
-  let count = shown.requests + shown.incoming.length;
+  let count = shown.requests + shown.incoming.length + shown.rush.incoming.length;
   for (const unread of Object.values(shown.unread)) count += unread;
   return count;
 }

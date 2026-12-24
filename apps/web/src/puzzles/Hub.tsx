@@ -1,5 +1,5 @@
 // `/puzzles` (#8360, #8351): the three sub-modes, the difficulty Infinite opens on, and the player's own numbers.
-// Puzzle Rush, the Hall of Fame and the leaderboards are drawn closed until their parts build them.
+// The Hall of Fame is drawn closed until its part builds it.
 
 import { useState, type ReactElement } from "react";
 
@@ -51,7 +51,7 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
       line: t("One puzzle after another, matched to your rating."),
       href: `${paths.puzzlesInfinite}?tier=${tier}`,
     },
-    { testid: puzzlesTestid.rush, name: t("Puzzle Rush"), line: t("Solve as many as you can before the clock runs out."), note: soon, href: null },
+    { testid: puzzlesTestid.rush, name: t("Puzzle Rush"), line: t("Solve as many as you can before the clock runs out."), href: paths.puzzlesRush },
     {
       testid: puzzlesTestid.daily,
       name: t("Daily puzzle"),
@@ -65,7 +65,7 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
   ];
   const more: HubCard[] = [
     { testid: puzzlesTestid.hall, name: t("Puzzle hall of fame"), line: t("Hand-made puzzles, each with one answer."), note: soon, href: null },
-    { testid: puzzlesTestid.leaderboards, name: t("Leaderboards"), line: t("The best solvers, by rating, Rush score and more."), note: soon, href: null },
+    { testid: puzzlesTestid.leaderboards, name: t("Leaderboards"), line: t("The best solvers, by rating, Rush score and more."), href: paths.puzzlesLeaderboards },
   ];
   return (
     <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.hub}>

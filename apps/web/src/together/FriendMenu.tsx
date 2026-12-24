@@ -41,6 +41,8 @@ function itemOf(item: MenuItem): { testid: string; label: string } {
       return { testid: togetherTestid.chatOpen, label: t("Chat") };
     case "daily":
       return { testid: togetherTestid.daily, label: t("Daily challenge") };
+    case "rush":
+      return { testid: togetherTestid.rush, label: t("Rush battle") };
     case "lobby":
       return { testid: togetherTestid.lobby, label: t("Invite to lobby") };
     case "watch":
