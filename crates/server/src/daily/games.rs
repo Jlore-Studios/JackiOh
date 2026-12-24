@@ -115,7 +115,7 @@ struct Stored {
     saved: Option<MatchCheckpointRow>,
 }
 
-/// What a player's answer reads beside the game: who they play, and the games they have running.
+/// What a player's answer reads beside the game.
 #[derive(Default)]
 struct Around {
     opponent: Option<Profile>,

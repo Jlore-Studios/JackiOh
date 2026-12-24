@@ -1,9 +1,7 @@
 //! What a daily game's read or action tells, once it is answered (R8852000): the feed's notices
-//! (R4039000), the board rows its reader has now seen (R4233000, R5638000) and each player's social frame
-//! (R3214000). Each is a transaction and a social read of its own, more than the move itself costs the
-//! store, so one task does them in the order they were queued, behind the answer: a game's notices are
-//! written before a later read of it marks them. Email and Web Push wait on services outside, so they
-//! keep a queue of their own (`daily::notify::NotifyQueue`).
+//! (R4039000), the rows its reader has now seen (R4233000, R5638000) and the social frames (R3214000).
+//! One task does them in the order queued, so a game's notices are written before a later read marks
+//! them. Email and Web Push wait on outside services and keep their own queue (`NotifyQueue`).
 
 use std::sync::{Arc, OnceLock};
 
@@ -39,7 +37,7 @@ impl Default for ToldQueue {
 }
 
 impl ToldQueue {
-    /// Resolves once nothing queued is left to do: the shutdown drain waits on it, and so do tests.
+    /// Resolves once nothing queued is left: the shutdown drain and tests wait on it.
     pub async fn idle(&self) {
         let mut busy = self.busy.subscribe();
         let _ = busy.wait_for(|busy| *busy == 0).await;

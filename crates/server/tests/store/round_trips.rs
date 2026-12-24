@@ -575,16 +575,14 @@ async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body
     (status, body)
 }
 
-/// `GET /api/daily/games/:matchId` in all: the caller's lookup and the game's one transaction, then, behind
-/// the answer, the mark.
+/// `GET /api/daily/games/:matchId` in all, the mark behind the answer included.
 const DAILY_READ_ROUND_TRIPS: usize = 20;
 
 /// Those of them before the answer: 14, and the ping a returned connection takes, which may land on either
 /// side. Before #8852, all 20.
 const DAILY_READ_ANSWERED_BY: usize = 15;
 
-/// The first player's mulligan answer in all: a read's, one write, and behind the answer what it tells and
-/// what the notifier decides for both players.
+/// The first player's mulligan answer in all, what it tells and the notifier's decisions included.
 const DAILY_MOVE_ROUND_TRIPS: usize = 42;
 
 /// Those of them before the answer, 20 and the ping likewise. Before #8852 an action of a running game was
