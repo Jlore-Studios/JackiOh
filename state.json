@@ -66153,29 +66153,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9124": {
-        "at": "2026-12-24T14:36:45Z",
-        "why": "Confirmed: evaluate.rs:1541 prices a (10) Permafrost at 2.8 and a (4) card at 2.2, and it names R4154400 and R7996001. Leave out mana_cap_of: the evaluation never reads the handicap (R180), so take reach as next_turn_crystals does (evaluate.rs:1556). Keep Float cards' price."
-      },
-      "9125": {
-        "at": "2026-12-24T14:36:48Z",
-        "why": "Confirmed: no code in crates/ai/src reads cost_aura, and coming_cost_hike (evaluate.rs:1712) skips Auras and discounts; 13 scripts have one. Keep it free on boards with none, don't count the reply's taxed turn twice, and decide on FvH #92, whose price change is a flag, not a cost_aura."
-      },
-      "9126": {
-        "at": "2026-12-24T14:36:51Z",
-        "why": "Confirmed: the evaluation never reads quest progress; a quest card counts as backrow_base plus cost (evaluate.rs:2421) and its hooks. Cull and A Dance with Fate count in card memory, so read R9022000's shown count, not quest_progress_of. Keep the probe's nodes small and R7996001's scenes as they are."
-      },
-      "9127": {
-        "at": "2026-12-24T14:36:54Z",
-        "why": "Confirmed: held_effects_worth (evaluate.rs:1864) gives every card 1.5 a firing, and R9020000 left the size of a firing alone without rejecting it. Build after #9091, keep the flat 1.5 as fallback, bound the probe's nodes, and don't count again the first firing the reply plays."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-23T14:00:45Z",
-      "2026-12-23T14:00:45Z",
-      "2026-12-23T14:00:45Z",
-      "2026-12-23T14:09:50Z",
       "2026-12-23T16:07:45Z",
       "2026-12-23T16:07:45Z",
       "2026-12-23T16:07:45Z",
@@ -66239,7 +66218,11 @@
       "2026-12-24T13:25:42Z",
       "2026-12-24T13:25:42Z",
       "2026-12-24T13:25:42Z",
-      "2026-12-24T13:25:42Z"
+      "2026-12-24T13:25:42Z",
+      "2026-12-24T14:36:57Z",
+      "2026-12-24T14:36:57Z",
+      "2026-12-24T14:36:57Z",
+      "2026-12-24T14:36:57Z"
     ],
     "decided": [
       {
