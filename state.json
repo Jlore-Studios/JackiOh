@@ -35001,6 +35001,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9032": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61458,13 +61461,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:14Z",
-        "number": 4640,
-        "title": "Patch: every daily-only test's named per-PR stand-in must exist",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:11Z",
         "number": 4639,
         "title": "Patch: a fused-pair skip that stops failing fails the sweep",
@@ -62854,6 +62850,13 @@
         "at": "2026-12-24T01:49:08Z",
         "number": 9031,
         "title": "Patch: a deck or setting you change just before closing the page reaches your account",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:49:16Z",
+        "number": 9032,
+        "title": "Patch: the browser's Back shows a Puzzle Rush and the day's puzzles as they are now",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
