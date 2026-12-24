@@ -64379,20 +64379,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9092": {
-        "at": "2026-12-24T11:05:50Z",
-        "why": "Confirmed: only get_daily starts a day's puzzles (daily.rs:207), after a 5 s wait (config.rs:1649), and no ruling rejects making today's sooner. Make only today's three, in the pool loop, and update the 'Nobody opened' text (DailyScreen.tsx:134, zh-CN.json) and \u00a717.10."
-      },
-      "9093": {
-        "at": "2026-12-24T11:05:53Z",
-        "why": "Confirmed: check_stored opens a transaction even when nothing changed (puzzles/mod.rs:574), and own_run and record send the session statement twice (rush.rs:425, 526). Pin today's count in round_trips.rs first; record the early pick only inside record, under its locks."
-      },
-      "9094": {
-        "at": "2026-12-24T11:05:56Z",
-        "why": "Confirmed: only tests read puzzle_attempts.log back (store.rs:162), and run_purge has no step for it, though match and co-op logs go after 90 days. Keep it small: one step that empties the log and keeps the row, one partial index, no new setting."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-23T12:52:59Z",
       "2026-12-23T12:52:59Z",
@@ -64449,7 +64436,10 @@
       "2026-12-24T07:22:35Z",
       "2026-12-24T10:49:53Z",
       "2026-12-24T10:49:53Z",
-      "2026-12-24T10:49:53Z"
+      "2026-12-24T10:49:53Z",
+      "2026-12-24T11:05:58Z",
+      "2026-12-24T11:05:58Z",
+      "2026-12-24T11:05:58Z"
     ],
     "decided": [
       {
