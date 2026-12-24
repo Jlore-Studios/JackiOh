@@ -72,7 +72,7 @@ export function getOwnPuzzles(): Promise<OwnPuzzles> {
   return sessionRequest<OwnPuzzles>("/api/puzzles/me");
 }
 
-/** Today's by default; 404 for a past day nobody opened. */
+/** Today's by default; 404 for a past day that never got a puzzle. */
 export function getDailyPuzzles(who: Puzzler, day: string | null): Promise<DailyPuzzles> {
   return ask<DailyPuzzles>(who, day === null ? "/api/puzzles/daily" : `/api/puzzles/daily?day=${encodeURIComponent(day)}`);
 }

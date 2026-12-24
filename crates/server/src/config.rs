@@ -1642,7 +1642,7 @@ pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;
 /// R8357001: how long after its UTC day ends an attempt on a Daily puzzle still counts for that day. PUBLIC.
 pub const DAILY_PUZZLE_GRACE_MS: i64 = 60_000;
 /// R8357000: the candidates of a day's stream one walk generates for a slot before it gives up; the next
-/// request goes on from there.
+/// request or loop turn goes on.
 pub const PUZZLE_DAILY_TRIES: u32 = 6;
 /// R8357000: how long `/api/puzzles/daily` waits for a puzzle still being generated before it answers
 /// without it.

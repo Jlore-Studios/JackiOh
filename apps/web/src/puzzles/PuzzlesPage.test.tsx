@@ -336,7 +336,7 @@ describe("the Daily puzzle", () => {
     expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-day-hard");
   });
 
-  it("R8360002 the archive lists the days before today, says a past day is unrated and an unopened one has none", async () => {
+  it("R8360002 the archive lists the days before today, says a past day is unrated and one with no puzzles has none", async () => {
     serve({
       "GET /api/puzzles/daily": (call) => (call.query.get("day") === "2026-12-21" ? refusal(404, "not_found", "none that day") : undefined),
       "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ rated: false, rating: null, puzzleRating: null }) }),
@@ -348,7 +348,7 @@ describe("the Daily puzzle", () => {
     expect(days[0]).toBe("2026-12-22");
     for (const day of days) expect(screen.getByTestId(puzzlesTestid.dailyPast(day))).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-21")));
-    expect(await screen.findByTestId(puzzlesTestid.dailyNone)).toBeInTheDocument();
+    expect(await screen.findByTestId(puzzlesTestid.dailyNone)).toHaveTextContent("No Daily puzzle was made that day, so there is none to play.");
     fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-22")));
     fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
     await submit();

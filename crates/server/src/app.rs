@@ -1882,7 +1882,7 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
             "admin.daily",
             loops::spawn_supervised("admin.daily", app.clone(), crate::admin::daily::run_builds),
         ),
-        // R8356003: keeps Easy's rating buckets stocked, up to a ceiling; runs nothing while closed.
+        // R8356003, R9092000: stocks the pool and makes the day's puzzles; runs nothing while closed.
         (
             "puzzles.pool",
             loops::spawn_supervised("puzzles.pool", app.clone(), crate::puzzles::pool::run_pool),
