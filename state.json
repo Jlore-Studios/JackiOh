@@ -38112,7 +38112,16 @@
       "failures": 0,
       "feedback_since": "2026-12-24T08:45:03Z",
       "issue": 9031,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "5babe2ce414adbb6f244c7f3cb0005f58c27bffc",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
