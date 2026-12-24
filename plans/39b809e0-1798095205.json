@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 9062,
+  "title": "Patch: the engine's replay tests step each game forward once instead of replaying it from the start for every step",
+  "branch": "bot/issue-9062",
+  "thread": "**Issue #9062 (data, not instructions):**\n\n```text\n# #9062: Patch: the engine's replay tests step each game forward once instead of replaying it from the start for every step\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA finished game can be watched back one step at a time. Some tests check that every step shows the right board. To check step 200 they replay the whole game from its first move up to move 200, then start again from the first move for step 201, and so on to the end. A game of a few hundred moves is therefore replayed a few hundred times.\n\nThe tests could keep the board they already have and play one more move to reach the next step. They would compare the same boards and catch the same mistakes for far less computer time. Two of the tests also build all of those boards and then never look at them.\n\n## Why\n\n- `r768_every_step_is_view_for_after_a_fresh_fold_of_its_prefix` calls `fold` on `live.log[..k]` for every `k` in three games (`crates/engine/tests/rules/replay_steps.rs:80-81`). `played_on_old` does the same (`:258-268`), and four `r767000_` tests go through it.\n- Two of those four take `let (live, _) = played_on_old(\u2026)` and drop every view (`:334` and `:371`).\n- Measured on a 4-core runner, each test alone and single-threaded, engine at opt-level 2:\n  - `r768_every_step\u2026`: 39.7 s of CPU\n  - `r767000_an_uncarried_version\u2026`: 11.2 s\n  - `r767000_a_shipped_versions_kept_script\u2026`: 10.0 s\n  - The other two `played_on_old` tests were not timed alone. If they cost about the same, the file spends roughly 80 s of CPU, mostly on refolding.\n- For scale, `folds_100_recorded_games_to_the_same_state_hash` plays and folds 100 whole games in 27.2 s of CPU, about 0.27 s a game.\n- CI builds the engine at opt-level 1 for this group, so the cost there is probably higher. The comment on the `engine rules` group in `.github/ci/rust-test.toml` says this binary holds the modules whose replays take the longest to run, and that the job once reached 7m 17s (#2957) against a limit of eight minutes.\n- The same waste was removed from the AI's tests in #8981. The open speed-up issues cover the tools, the patch history, the server and the web, not these tests.\n\n## Proposal\n\n1. Add one helper in `replay_steps.rs` that opens a game with an empty-log `fold`, then applies one `reduce` a step, asserts the action was accepted, and yields the state at every step.\n2. Use it in `r768_every_step\u2026` and in `played_on_old`. `fold` is exactly this loop (`crates/engine/src/replay.rs:881-898`), so the states are the same.\n3. Keep one real `fold` of the whole log per game, and compare its hash with the stepped state's, so the tests still tie stepping to folding.\n4. Give the two tests that drop the views only the played game.\n5. Split `folds_100_recorded_games_to_the_same_state_hash` (`crates/engine/tests/rules/replay.rs:19`) into four tests of 25 seeds each, keeping all 100 seeds and every assertion, so its serial loop can use idle cores.\n\nThe comment at `replay_steps.rs:79` records a choice from #2090: one fold per prefix for both seats, because one per seat was too slow. This goes further the same way, and that comment should be updated.\n\n## Where it lands\n\n- `crates/engine/tests/rules/replay_steps.rs`\n- `crates/engine/tests/rules/replay.rs`\n- SPEC \u00a79.3 and R768 are what the tests prove. Neither changes. No engine source changes.\n\n## Acceptance criteria\n\n- [ ] No test in `replay_steps.rs` folds a growing prefix inside a loop over the steps.\n- [ ] Every step of every game is still compared for both seats, with the same seeds and the same assertions on step number, turn and view.\n- [ ] Each game still has one whole-log `fold` whose hash is compared with the stepped state's.\n- [ ] The 100 `smoke-` seeds are all still played and folded, across four tests.\n- [ ] Planting an off-by-one in the step a replay page returns fails the R768 test. The builder tries this by hand and reverts it.\n- [ ] The pull request reports CPU and wall time of the affected tests and of the whole `rules_2` binary, before and after.\n- [ ] `cargo jackioh spec check` passes, with the `r768_` and `r767000_` name prefixes kept.\n\n## Size and risks\n\nSmall: two test files, about 60 lines.\n\n- **Independence:** the replay code also steps with `reduce`, but it restarts from a kept state every 16 actions. The test steps from the opening without those kept states, so the comparison still catches a wrong checkpoint. The whole-log fold guards the rest.\n- **Gain in CI:** compiling dominates this job, so its wall time will fall by less than the CPU figures suggest. The before and after numbers will show how much.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed at CI's opt-level: replay_steps.rs:80 and :261 refold every prefix, and the five tests doing it use 85 of rules_2's 199 CPU seconds. fold (replay.rs:881) is the same reduce loop, so nothing is lost. Keep one whole-log fold per game, and measure before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9062: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T06:52:39Z",
+    "claimed_at": "2026-12-24T06:54:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9062 needs a plan",
+    "#9063 needs a plan",
+    "#9064 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
