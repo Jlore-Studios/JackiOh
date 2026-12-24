@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 9056,
+  "title": "Patch: Watch replay in your match history opens that game's replay, not the list of all replays",
+  "branch": "bot/issue-9056",
+  "thread": "**Issue #9056 (data, not instructions):**\n\n```text\n# #9056: Patch: Watch replay in your match history opens that game's replay, not the list of all replays\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYour account's Match history lists your last ten online games, each with a Watch replay button. Today every one of those buttons goes to the same place: the general Replays page. There you have to scroll past your practice games and find the same game again, then press Watch. Once built, pressing Watch replay on a game plays that game. Leaving the replay puts you on the Replays page, as closing any replay there does now.\n\n## Why\n\n- `apps/web/src/routes/account.tsx:655` draws the row's button as a plain link to `paths.replays`, the same address the All replays button under it uses (`account.tsx:668`). The row's `matchId` is in hand and unused.\n- The decision this changes is R3733000: Watch replay opens `/replays`, which has no single-game URL. It rejected a `?match=` link only as a `/replays` change of its own, so it was left out of that task's scope, not judged a bad idea. This is that change.\n- The same thing already works for a replay a friend shared: the inbox's Watch goes to `sharedWithMePath(matchId)` (`apps/web/src/together/anchors.ts:32`), and `SharedTab` opens the named replay once its list has been read (R3729002).\n- The row is always in the list it needs: `/account` and `/replays` both read the first page of `GET /api/replays`, and `ACCOUNT_HISTORY_ROWS` and the server's `REPLAY_LIST_PAGE` are both 10.\n\n## Proposal\n\n- `/replays` reads an optional `?match=<id>`. Once the online list has been read and holds that match, it opens it through the existing `openOnline(row)`, exactly as pressing Watch on its row would.\n- A match the list does not hold, or one marked unavailable, opens nothing and leaves the list on screen, as R3729002 does for shared replays.\n- Closing the replay replaces the address with plain `/replays`, as `TogetherRoute`'s `leaveReplay` does, so a second Watch for the same game opens it again.\n- The account row links to that address. All replays keeps going to the plain list.\n\n## Where it lands\n\n- `apps/web/src/routes/replays.tsx`, `apps/web/src/routes/account.tsx`, and one small path helper beside `paths` or in `routes/replayWords.ts`.\n- Tests in `routes/replays.test.tsx` and `routes/account-sections.test.tsx`.\n- A ruling note amending R3733000's Watch replay line (SPEC \u00a79.12), with its proving test.\n\n## Acceptance criteria\n\n- [ ] A Match history row's Watch replay leads to `/replays` naming that row's match.\n- [ ] `/replays?match=<id>` opens that game's replay once the list is read, with the opponent's name on it as Watch does.\n- [ ] An unknown or unavailable match shows the list and no error.\n- [ ] Closing the replay leaves the address at `/replays`, and the same link opens it again.\n- [ ] A signed-out visitor or one who owes consent sees what `/replays` shows them today.\n- [ ] All replays still opens the plain list.\n\n## Size and risks\n\nSmall: two screens, one helper and their tests. No server, engine or catalog change. The one thing to get right is that the replay opens once per link and not again on a re-render or a token renewal; `SharedTab`'s `opened` ref is the pattern to follow.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: every Match history row's Watch replay opens plain /replays (account.tsx:655), its matchId unused. R3733000 left ?match= out only as a /replays change of its own, which this is. Follow SharedTab's open-once pattern (TogetherPanels.tsx:273) and amend that ruling, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9056: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T06:20:03Z",
+    "claimed_at": "2026-12-24T06:21:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9056 needs a plan",
+    "#9057 needs a plan",
+    "#9058 needs a plan",
+    "#9059 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
