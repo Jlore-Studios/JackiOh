@@ -25,7 +25,7 @@ Every value is a constant of `crates/run/src/config.rs`, and every one is a stra
 | `ASSAULT_COMMANDER_HEALTH` | A Commander level's hero health, `(base, per level)`: 40 + twelve times the level (30 + twice the level until issue #4783, 30 + five times until the release, 40 + five times until issue #5156, 40 + six times until issue #7203) | [[§16.2]], [[R4579000]], [[R4597002]], [[R5156001]], [[R7203034]] |
 | `ASSAULT_COMMANDER_DECK_GROWTH` | The Common slots each Commander level adds to the deck, kept by every later level: 5 (none until issue #7203) | [[§16.2]], [[R7203034]] |
 | `ASSAULT_COMMANDER_UPGRADES` | The upgrades a Commander level takes after its card step: 2 (1 until the release) | [[§16.2]], [[R4597002]] |
-| `ASSAULT_COMMANDER_EXTRA_DRAWS` | The cards a Commander level's fight draws each turn beyond its level's handicap: 1 (none until issue #7867) | [[§16.5]], [[R7867008]] |
+| `ASSAULT_COMMANDER_EXTRA_DRAWS` | The cards a Commander level's fight draws each turn beyond its level's handicap: 2 (1 until issue #9131, none until issue #7867) | [[§16.5]], [[R7867008]], [[R9131022]] |
 | `ASSAULT_FEWER_OPENING` | The cards fewer in the opening draw on the first levels: 1 ([[R3582000]]) | [[§16.2]], [[R4579000]] |
 | `ASSAULT_FEWER_OPENING_LEVELS` | The last level dealing fewer opening cards: 3 | [[§16.2]], [[R4579000]] |
 | `ASSAULT_DECK_SIZE` | The deck's size before Bigger Dataset: `DECK_SIZE` (25) | [[§16.2]], [[R4579000]] |
@@ -98,7 +98,7 @@ Fine-Tuned's and Reinforced Weights' cards are each drawn by their own shuffle o
 - **The day's Assault deck** (`assault_day_deck`, the WebAssembly module's) is practice's fresh random deck for a human ([[R258]]), dealt by the AI's deck builder with nothing banned and no set leaned on, from the seed `{day seed}-deck`: the same for everyone that day, and needing no account.
 - **The deck is checked when the attempt starts**, against the catalog at the human's deck size and copy limit ([[R184]]): an attempt lasts one day, so a deck the catalog refuses is refused, never filtered as a dungeon run's carried deck is ([[R4579002]], [[R3496000]]). No deck the player brings holds an Infinite Assault card ([[R1846001]], [[R4577000]]).
 - **The human plays `HUMAN_HANDICAP` at every level**, its deck's own size, in seat P1, with no carried health and no artifacts, as a dungeon fight's human does ([[R4579002]], [[R4582000]]).
-- **The enemy plays its level's deck, marks and handicap**, a Commander's fight drawing `ASSAULT_COMMANDER_EXTRA_DRAWS` more card each turn (`extra_draws_per_turn`, [[R7867008]]): a peak, as a Commander's health is, so the level's own handicap, which [[R4579000]] holds, never carries it and the next level never keeps it.
+- **The enemy plays its level's deck, marks and handicap**, a Commander's fight drawing `ASSAULT_COMMANDER_EXTRA_DRAWS` more cards each turn (`extra_draws_per_turn`, [[R7867008]], [[R9131022]]): a peak, as a Commander's health is, so the level's own handicap, which [[R4579000]] holds, never carries it and the next level never keeps it.
 
 ### 16.6 Attempts, checkpoints and the record
 

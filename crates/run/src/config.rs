@@ -368,9 +368,9 @@ pub const ASSAULT_COMMANDER_DECK_GROWTH: i32 = 5;
 /// IA2: the upgrades a Commander level takes after its card step; a strawman. 2 since the release
 /// (#4597, R4597002).
 pub const ASSAULT_COMMANDER_UPGRADES: usize = 2;
-/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 1 since
-/// Balance V re-dealt the band's day decks, where its health no longer decided level 20.
-pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 1;
+/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 2 since
+/// Vainglorious IV re-dealt the band's day decks (R9131022), 1 before it.
+pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 2;
 /// IA2: cards fewer in the opening draw on the first levels; a strawman.
 pub const ASSAULT_FEWER_OPENING: i32 = 1;
 /// IA2: the last level dealing fewer opening cards; a strawman.

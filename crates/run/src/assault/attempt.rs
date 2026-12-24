@@ -162,7 +162,7 @@ pub fn assault_fold(file: &AssaultFile, day: &AssaultDay) -> Result<AssaultState
 }
 
 /// R7867008: the handicap a level's enemy fights at: its level's, a Commander's drawing
-/// `ASSAULT_COMMANDER_EXTRA_DRAWS` more card a turn, a peak the next level does not keep, as its health is.
+/// `ASSAULT_COMMANDER_EXTRA_DRAWS` more cards a turn, a peak the next level does not keep, as its health is.
 fn fight_handicap(level: &AssaultLevel) -> Handicap {
     let mut handicap = level.handicap;
     if level.commander.is_some() {

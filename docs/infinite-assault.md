@@ -103,7 +103,7 @@ the human's opening draw, one draw a turn), with:
 | `ASSAULT_FEWER_OPENING` | 1 card fewer in the opening draw on levels 1 to 3 (`fewer_opening_cards`, R3582000) |
 | `ASSAULT_DECK_SIZE` | 25 (`DECK_SIZE`), before Bigger Dataset |
 | `ASSAULT_COMMANDER_DECK_GROWTH` | 5 Common slots each Commander level adds, kept by every later level (R7203034) |
-| `ASSAULT_COMMANDER_EXTRA_DRAWS` | 1 more card a Commander level's fight draws each turn, not kept by the next level (R7867008) |
+| `ASSAULT_COMMANDER_EXTRA_DRAWS` | 2 more cards a Commander level's fight draws each turn, not kept by the next level (R7867008, R9131022) |
 | `ASSAULT_START_SLOTS` | level 1's deck: 19 Common and 6 Rare slots |
 | `ASSAULT_CARD_STEP` | 4: the slots a card step promotes |
 | `ASSAULT_RARITY_CEILING` | the rarest slot a level may hold: Rare on 1–3, Epic on 4–7, Legendary on 8–13, Mythic on 14–20 |

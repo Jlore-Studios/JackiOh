@@ -1,7 +1,7 @@
 {
   "title": "Vainglorious Balance Changes IV",
   "sources": "#9131",
-  "notes": "Every change of issue #9131, and the rulings R9131000 to R9131020. Games played before it fold under the kept scripts (script_before_9131, R767000). The cards under plays read a pool, a fusion or a memory this moves.",
+  "notes": "Every change of issue #9131, and the rulings R9131000 to R9131022. Games played before it fold under the kept scripts (script_before_9131, R767000). The cards under plays read a pool, a fusion or a memory this moves.",
   "player": {
     "title": "Vainglorious Balance Changes IV",
     "new": [],
@@ -37,7 +37,8 @@
     ],
     "changes": [
       "A backrow card can be Frozen: it can't use its Activate, and a Frozen Trap doesn't reveal, until it thaws.",
-      "The AI takes Deal with the Devil's deals more readily, and Trades Alternate Fate away more often when it has a Field Spell or Field Trap, or you have none."
+      "The AI takes Deal with the Devil's deals more readily, and Trades Alternate Fate away more often when it has a Field Spell or Field Trap, or you have none.",
+      "Infinite Assault: a Commander draws 2 more cards each turn, up from 1."
     ],
     "text": [
       "Cards that are Indestructible no longer say Immutable too. Their protection is the same.",
