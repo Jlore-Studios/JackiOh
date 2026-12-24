@@ -36755,16 +36755,20 @@
       "file_wait": {
         "behind": [
           9012,
-          9011
+          9011,
+          9069
         ],
-        "building": [],
+        "building": [
+          9069
+        ],
         "ends": "2026-12-24T09:56:47Z",
         "paths": [
           "crates/cards/src/history.rs",
           "crates/engine/src/state.rs",
           "spec/08-catalog/8.16-vainglorious.md",
           "spec/10-engine-guide/10.1-state-model.md",
-          "crates/engine/src/view_for.rs"
+          "crates/engine/src/view_for.rs",
+          "apps/web/src/i18n/zh-CN.json"
         ],
         "since": "2026-12-24T07:56:47Z"
       },
