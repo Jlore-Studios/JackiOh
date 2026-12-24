@@ -34565,15 +34565,6 @@
       "failures": 0,
       "feedback_since": "2026-12-24T08:18:50Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-24T10:05:57Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- #9014, revise (ci): failed job \"db (deploy image deps)\" died in docker/setup-buildx-action: Docker Hub\n  auth 403 pulling moby/buildkit. Infrastructure flake; branch touches no Dockerfile/manifest/script.\n- Earlier runs: build + review + 2 revisions approved; nothing else open.\n- Now: reproducing the step locally (buildkit builder bootstrap + deploy rehearsal). Expect: no file change.\n\n## Log\n- Pulled moby/buildkit:buildx-stable-1 locally: ok. Next: bootstrap a docker-container builder and run rehearse.sh.\n- Full `sh crates/server/tests/deploy/rehearse.sh` on 04fc02d32: exit 0 (733s), incl. builder bootstrap earlier.\n  Nothing changed; report written with ci_local passed. Done.\n",
-        "provider": "claude-1",
-        "reason": "`claude-1` reached its usage limit",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 8984,
       "kind": "review",
