@@ -35020,6 +35020,13 @@
     "9028": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T02:18:10Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: the change stays in crates/server (queue presence and its sweep), about a dozen files, with no engine rule, AI, migration or cross-crate contract"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
