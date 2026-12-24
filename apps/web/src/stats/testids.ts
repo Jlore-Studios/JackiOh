@@ -165,6 +165,7 @@ export const statsTestid = {
   extendedChoicesNote: "stats-extended-choices-note",
   extendedKind: "stats-extended-kind",
   extendedRow: "stats-extended-row",
+  extendedUses: "stats-extended-uses",
   extendedTier: "stats-extended-tier",
   // R4679001: the panel's Outputs: its segment, its table and each row, which opens that output.
   extendedOutputsTab: "stats-extended-outputs-tab",

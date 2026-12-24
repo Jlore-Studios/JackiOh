@@ -670,28 +670,97 @@ function kindTitle(kind: PublicVariantGroup["kind"]): string {
       return t("X paid");
     case "embiggen":
       return t("Embiggened");
+    case "side":
+      return t("Side played on");
+    case "activate":
+      return t("Activated");
   }
+}
+
+/** R9123002: an Activate's uses in each game that used it, to a tenth; "—" for the seats that never did. */
+function usesText(uses: number | undefined): string {
+  return uses === undefined ? "—" : formatNumber(uses, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 /**
  * R4676000: a choice's words: a Choose One row's options each as the card names it in play (`modeText`), its
  * numbers filled from the face the page reads, a "choose two"'s pair joined; the server's label otherwise.
+ * R9123002: an Activate's options and its own words read the same way.
  */
-function choiceLabel(row: PublicVariantRow, def: CardDef | undefined, radiant: boolean): string {
-  if (row.options === undefined || row.options.length === 0) return row.label;
+function choiceLabel(kind: PublicVariantGroup["kind"], row: PublicVariantRow, def: CardDef | undefined, radiant: boolean): string {
   const face = radiant ? "radiant" : "base";
-  return row.options
-    .map((option) => {
-      const { label } = modeText(def?.id, option, radiant);
-      return def === undefined ? label : fillParams({ params: def.params, base: { ...def.base, text: label }, radiant: { ...def.radiant, text: label } }, face);
-    })
-    .join(" + ");
+  const filled = (label: string): string =>
+    def === undefined ? label : fillParams({ params: def.params, base: { ...def.base, text: label }, radiant: { ...def.radiant, text: label } }, face);
+  if (row.options === undefined || row.options.length === 0) {
+    switch (row.key) {
+      case "yourSide":
+        return t("Your side");
+      case "otherSide":
+        return t("Enemy side");
+      case "never":
+        return t("Never activated");
+      default:
+        return kind === "activate" ? filled(row.label) : row.label;
+    }
+  }
+  return row.options.map((option) => filled(modeText(def?.id, option, radiant).label)).join(" + ");
+}
+
+/** R4676000: one kind of choice's table. R9123002: the Activated table, a column wider, scrolls as Outcomes' do. */
+function ChoicesTable({
+  group,
+  def,
+  radiant,
+  showRanges,
+}: {
+  group: PublicVariantGroup;
+  def: CardDef | undefined;
+  radiant: boolean;
+  showRanges: boolean;
+}): ReactElement {
+  const titleId = useId();
+  const table = (
+    <table className="stats-table stats-extended-table" data-kind={group.kind} data-testid={statsTestid.extendedKind}>
+      <caption id={titleId}>{kindTitle(group.kind)}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t("Choice")}</th>
+          <th scope="col">{t("Share")}</th>
+          {group.kind === "activate" && <th scope="col">{t("Uses a game")}</th>}
+          <th scope="col">{t("Tier")}</th>
+          <th scope="col">{t("Adjusted")}</th>
+          <th scope="col">{t("Games")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {group.rows.map((row) => (
+          <tr key={row.key} data-key={row.key} data-testid={statsTestid.extendedRow}>
+            <th scope="row">{choiceLabel(group.kind, row, def, radiant)}</th>
+            <td>{shareText(row.share)}</td>
+            {group.kind === "activate" && <td data-testid={statsTestid.extendedUses}>{usesText(row.uses)}</td>}
+            <td>
+              <TierChip tier={row.hasEnoughGames ? row.tier : null} testid={statsTestid.extendedTier} />
+            </td>
+            <td>
+              {row.hasEnoughGames ? adjustedText(row.adjustedWinRate) : t("not enough games")}
+              {showRanges && row.hasEnoughGames && (
+                <RangeText low={row.adjustedLow} high={row.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
+              )}
+            </td>
+            <td>{formatNumber(row.games)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  return group.kind === "activate" ? <TableScroll labeledBy={titleId}>{table}</TableScroll> : table;
 }
 
 /**
  * R4676000: the panel's Choices: one table per kind of choice the card has, its rows by share as the server sends
  * them, each with the deck table's tier chip, Adjusted and, with the ranges shown, its 95% range. R5695000: a line
- * above them says what a choice is read against, its siblings, since the card's own tier is read otherwise.
+ * above them says what a choice is read against, its siblings, since the card's own tier is read otherwise. R9123002:
+ * the Activated table has a Uses a game column.
  */
 function ChoicesTables({
   variants,
@@ -710,36 +779,7 @@ function ChoicesTables({
         {t("Each choice is read against the card's other choices of its kind: 50% is even with them. The card's own tier says how strong it is.")}
       </p>
       {variants.map((group) => (
-        <table key={group.kind} className="stats-table stats-extended-table" data-kind={group.kind} data-testid={statsTestid.extendedKind}>
-          <caption>{kindTitle(group.kind)}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("Choice")}</th>
-              <th scope="col">{t("Share")}</th>
-              <th scope="col">{t("Tier")}</th>
-              <th scope="col">{t("Adjusted")}</th>
-              <th scope="col">{t("Games")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {group.rows.map((row) => (
-              <tr key={row.key} data-key={row.key} data-testid={statsTestid.extendedRow}>
-                <th scope="row">{choiceLabel(row, def, radiant)}</th>
-                <td>{shareText(row.share)}</td>
-                <td>
-                  <TierChip tier={row.hasEnoughGames ? row.tier : null} testid={statsTestid.extendedTier} />
-                </td>
-                <td>
-                  {row.hasEnoughGames ? adjustedText(row.adjustedWinRate) : t("not enough games")}
-                  {showRanges && row.hasEnoughGames && (
-                    <RangeText low={row.adjustedLow} high={row.adjustedHigh} digits={ADJUSTED_RANGE_DIGITS} testid={statsTestid.adjustedRange} />
-                  )}
-                </td>
-                <td>{formatNumber(row.games)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ChoicesTable key={group.kind} group={group} def={def} radiant={radiant} showRanges={showRanges} />
       ))}
     </section>
   );

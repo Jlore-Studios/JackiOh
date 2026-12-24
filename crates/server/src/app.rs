@@ -2012,6 +2012,8 @@ where
         actor::ws_server::all_closed(&app).await;
         // R2422000: a claim's check and pay outlive its request, so they are waited for apart.
         crate::api::practice::all_settled(&app).await;
+        // R8852000: and so does what an answered daily move tells.
+        app.daily.told.idle().await;
         // R5296000: so do own-task starts; one landing after `matches.drain` drains its actor.
         all_started(&app).await;
         if let Err(error) = crate::admin::daily::store_peaks(&app, now_ms()).await {

@@ -29,6 +29,9 @@ function unratedNote(answer: AttemptAnswer, mode: AttemptMode, ratedMode: boolea
   return ratedMode ? t("Only your first try at a puzzle moves your rating.") : t("This puzzle moves no rating.");
 }
 
+/** Where the request "Show the solution" sends stands; `reason` is the server's refusal, untranslated. */
+export type SolutionRequest = { kind: "idle" } | { kind: "loading" } | { kind: "failed"; reason: string };
+
 export type PuzzleResultProps = {
   tried: Tried;
   who: Puzzler;
@@ -40,17 +43,19 @@ export type PuzzleResultProps = {
   next: { label: string; onClick: () => void; busy?: boolean };
   /** Absent where there is none to show: a guest's try, or a Hall of Fame puzzle not solved yet. */
   onSolution?: () => void;
+  solution: SolutionRequest;
   onView: () => void;
   earned?: (answer: AttemptAnswer) => ReactElement | null;
 };
 
-export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, next, onSolution, onView, earned }: PuzzleResultProps): ReactElement {
+export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, next, onSolution, solution, onView, earned }: PuzzleResultProps): ReactElement {
   const answer = tried.sent.kind === "answered" ? tried.sent.answer : null;
   // The server's verdict is the one that counts, once it is in.
   const solved = (answer?.verdict ?? tried.played.verdict).solved;
   const again: DialogAction = { label: t("Try again"), kind: solved ? "secondary" : "primary", onClick: onAgain, testid: puzzlesTestid.again };
   const onward: DialogAction = { label: next.label, kind: solved ? "primary" : "secondary", onClick: next.onClick, testid: puzzlesTestid.next, busy: next.busy };
   const note = answer === null || who === "guest" ? null : unratedNote(answer, mode, ratedMode);
+  const loading = solution.kind === "loading";
   return (
     <Dialog
       role="dialog"
@@ -64,9 +69,23 @@ export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, n
       footer={
         <>
           {onSolution === undefined || answer === null ? null : (
-            <button type="button" className="link-button" data-testid={puzzlesTestid.solution} onClick={onSolution}>
-              {t("Show the solution")}
-            </button>
+            <>
+              <button
+                type="button"
+                className="link-button"
+                data-testid={puzzlesTestid.solution}
+                disabled={loading}
+                aria-busy={loading ? true : undefined}
+                onClick={onSolution}
+              >
+                {t("Show the solution")}
+              </button>
+              {solution.kind !== "failed" ? null : (
+                <p className="notice" role="alert">
+                  {t("The solution didn't load: {reason}", { reason: t(solution.reason) })}
+                </p>
+              )}
+            </>
           )}
           <button type="button" className="link-button" data-testid={puzzlesTestid.resultView} onClick={onView}>
             {t("View the board")}
