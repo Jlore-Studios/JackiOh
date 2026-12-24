@@ -34390,32 +34390,13 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "crates/cards/src/lib.rs"
-          ],
-          "from": "0369a9a7ab542d60d09f6741e26b919591aeeda6",
-          "main": "8a6fabb33515843916e88fd183042349e910ac70"
-        },
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "51534682147",
-            "tier": "strong"
-          }
-        ],
-        "sha": "d4b2183c32b074acd30e6d386ea0eeb3f57a5699",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "b16f837547a445c003339e20eef07396e8c924e6",
+        "tiers": {}
       }
     },
     "9014": {
