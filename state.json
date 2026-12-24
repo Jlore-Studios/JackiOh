@@ -35903,14 +35903,10 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
-        "rejections": [
-          "claude"
-        ],
+        "rejections": [],
         "reviews": [],
-        "sha": "0756c36c9070c47307224dfb9360d89af9cfef71",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "3bb9fc575276d994980a72c6886e7008346ea427",
+        "tiers": {}
       }
     },
     "9048": {
