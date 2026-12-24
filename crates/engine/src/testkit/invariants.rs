@@ -51,8 +51,9 @@
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
-//!      R2618000, R73, R12), and off the field no state R78's reset clears nor, in a graveyard or exile,
-//!      R766's price; each card a hand's `revealedHandCards` names sits in that hand (R5865300, R7599000).
+//!      R2618000, R73, R12), and off the field no state R78's reset clears (bar a waiting play's choices,
+//!      R226) nor, in a graveyard or exile, R766's price; each card a hand's `revealedHandCards` names sits in
+//!      that hand (R5865300, R7599000).
 //!   I17 the state check ran (§4.5): no field unit at layered health 0 or less unless Indestructible with max
 //!      health above 0 (R69) or Dormant (R3539003), none in Defense that may not be (§4.5 step 1: R2179000,
 //!      R2657000, R3543002, R1849006), no losable hero (R2201000) at 0 or less (Duos: its pool, §13.4); mana
@@ -126,6 +127,7 @@ use crate::duos::{DuosReduceResult, DuosState, duos_legal_actions, duos_view_for
 use crate::heroic;
 use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
+use crate::play_steps::{self, PlaySource};
 use crate::prompts::prompt_owner_of;
 use crate::reduce::ReduceResult;
 use crate::state::{
@@ -651,6 +653,9 @@ const KEPT_IN_HAND_OR_LIBRARY: [&str; 9] = [
 /// R5865939: Mighty progress a hand card holds (R5865401).
 const KEPT_IN_HAND: [&str; 1] = ["heroic"];
 
+/// R65, R226: the choices step 1 stamps on a card, kept where it waits to be announced (`waiting_plays`).
+const KEPT_BY_A_WAITING_PLAY: [&str; 3] = ["x", "embiggened", "setAs"];
+
 /// R5262000, R3546002: a graveyard card's all-GIGA grants (FvH #100), made there since R78's reset drops
 /// field ones; an exiled card keeps them (R215 resets only one from a hand or library).
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
@@ -749,9 +754,27 @@ fn card_fields(card: &CardInstance) -> Map<String, Value> {
     }
 }
 
+/// R226, R454: each card a paused play has yet to announce, with the pile the play takes it from.
+fn waiting_plays(state: &GameState) -> Vec<(String, Zone)> {
+    let owed = state.work.iter().map(|item| &item.resume);
+    owed.chain(state.pending.iter().map(|prompt| &prompt.resume))
+        .filter(|resume| play_steps::is_play_resume(resume))
+        .filter_map(play_steps::run_of)
+        .filter(|run| run.announced != Some(true) && run.lost != Some(true) && run.cast != Some(true))
+        .map(|run| {
+            let player = run.player;
+            let from = match run.source {
+                Some(PlaySource::Graveyard) => Zone::Graveyard { player },
+                None => Zone::Hand { player },
+            };
+            (run.instance_id, from)
+        })
+        .collect()
+}
+
 /// R78's reset on a card off the field in `zone` (I16): the field-only state it holds, found by diffing it
 /// with `zones::reset_instance`'s result, bar what `zone` lawfully keeps (the constants above).
-fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
+fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]) -> Vec<String> {
     let mut reset = card.clone();
     crate::zones::reset_instance(&mut reset);
     // Nearly every card off the field holds nothing the reset takes: no serializing for those.
@@ -770,10 +793,12 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
             .granted_keywords
             .iter()
             .all(|keyword| keyword.kind() == KeywordKind::Giga);
+    let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone);
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
             || (in_hand && KEPT_IN_HAND.contains(&field))
+            || (waits_here && KEPT_BY_A_WAITING_PLAY.contains(&field))
             || (evolved_here && KEPT_BY_AN_EVOLVE.contains(&field))
             || (giga_granted_here && KEPT_BY_A_GIGA_GRANT.contains(&field))
     };
@@ -799,6 +824,7 @@ fn price_held(card: &CardInstance) -> Vec<&'static str> {
 /// holds no R78 field-only state nor, in a graveyard or exile, R766's price; `find_instance` ignores `zone`.
 fn card_record_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
+    let waiting = waiting_plays(state);
     for placed in placed_cards(state) {
         let Placed { card, zone, .. } = &placed;
         let (named, slot, turn) = (
@@ -834,7 +860,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
                     ));
                 }
                 let gone = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. });
-                let state_held = field_state_held(card, zone);
+                let state_held = field_state_held(card, zone, &waiting);
                 if !state_held.is_empty() {
                     found.push(format!(
                         "I16 field state off the field: {named} in {slot} still holds {} on turn {turn} (R78)",
@@ -5251,6 +5277,17 @@ fn field_damage(state: &GameState) -> IndexMap<String, i32> {
         .collect()
 }
 
+/// R1829000: the zone each field card stands in.
+fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
+    field_cards(state)
+        .into_iter()
+        .filter_map(|card| match card.zone {
+            Zone::Field { player, row, lane } => Some((card.id.clone(), (player, row, lane))),
+            _ => None,
+        })
+        .collect()
+}
+
 /// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13).
 fn dormant_cards(state: &GameState) -> IndexSet<String> {
     let mut out = IndexSet::new();
@@ -5521,6 +5558,8 @@ pub struct InvariantMonitor {
     unit_damage: IndexMap<String, i32>,
     /// R1829000: the cards dormant beneath a pile's top, either row, in the last state read.
     dormant: IndexSet<String>,
+    /// R1829000: where each field card stood in the last state read.
+    stood: IndexMap<String, (PlayerId, Row, i32)>,
     /// I18: whether attacks are held to their forecast; on for 1v1 and for each Duos duel monitor, which
     /// keeps the duel state's full forecast, not the seat's partial view.
     judge_forecast: bool,
@@ -5784,6 +5823,7 @@ impl InvariantMonitor {
             health: start.players.map(|_, side| side.hero.health),
             unit_damage: field_damage(start),
             dormant: dormant_cards(start),
+            stood: standing_zones(start),
             judge_forecast: true,
             forecast_kept: None,
             forecast_judged: 0,
@@ -6324,12 +6364,14 @@ impl InvariantMonitor {
 
     /// R1829000: entries an action made by uncovering Stack pile cards, unreported (R212): a card dormant in
     /// the last state that acts now (not on a `rolledBack` side, R566, nor a fusion's kept card, R77, R1086),
-    /// on `summonedTurn`'s turn from `began_on`, else the last. One uncovered unseen (R14) or named by the
-    /// action's `summoned` or `controlChanged` trusts `summonedTurn` only within the action, as the hole's
-    /// pull is silent (R3554001).
+    /// on `summonedTurn`'s turn from `began_on`, else the last. One uncovered unseen (R14), named by the
+    /// action's `summoned` or `controlChanged`, or standing before it in a zone it names trusts `summonedTurn`
+    /// only within the action, as the hole's pull is silent (R3554001).
     fn note_uncoverings(&mut self, events: &[GameEvent], state: &GameState, began_on: i32) {
         let mut restored: Vec<PlayerId> = Vec::new();
         let mut landed: Vec<(PlayerId, Row, i32)> = Vec::new();
+        // `landed` as the events named it, before any rotation.
+        let mut named: Vec<(PlayerId, Row, i32)> = Vec::new();
         let mut arrived: Vec<&str> = Vec::new();
         let mut kept: Vec<&str> = Vec::new();
         // §8 #52: the rotating player is the one whose card played (`RotationArgs.perspective`).
@@ -6340,6 +6382,7 @@ impl InvariantMonitor {
                 // R14: the rings turn with every pile on them, so a zone a play covered is one step on.
                 GameEvent::Rotated { direction } => {
                     if let Some(perspective) = playing {
+                        named.extend_from_slice(&landed[named.len()..]);
                         for (player, row, lane) in landed.iter_mut() {
                             let from = crate::zones::ZoneSlot {
                                 player: *player,
@@ -6404,6 +6447,7 @@ impl InvariantMonitor {
                 _ => {}
             }
         }
+        named.extend_from_slice(&landed[named.len()..]);
         let now = self.turn;
         for card in field_cards(state) {
             let Zone::Field { player, row, lane } = card.zone else {
@@ -6418,8 +6462,13 @@ impl InvariantMonitor {
                 && !restored.contains(&player)
                 && !kept.contains(&card.id.as_str())
                 && crate::zones::acts_on_field(state, card);
-            let may_have_been =
-                was_dormant || landed.contains(&(player, row, lane)) || arrived.contains(&card.id.as_str());
+            let may_have_been = was_dormant
+                || landed.contains(&(player, row, lane))
+                || self
+                    .stood
+                    .get(&card.id)
+                    .is_some_and(|stood| named.contains(stood))
+                || arrived.contains(&card.id.as_str());
             let during = card.summoned_turn.filter(|turn| (began_on..=now).contains(turn));
             let at = match during {
                 Some(turn) if may_have_been => Some(turn),
@@ -7515,6 +7564,7 @@ impl InvariantMonitor {
             self.note_uncoverings(events, state, began_on);
         }
         self.dormant = dormant_cards(state);
+        self.stood = standing_zones(state);
         self.attack_open = state.pending.is_some() || !state.work.is_empty();
 
         // I4: the engine's bookkeeping agrees with the shadow.

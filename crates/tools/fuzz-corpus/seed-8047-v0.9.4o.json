@@ -1,0 +1,137 @@
+{
+  "seed": 8047,
+  "catalogVersion": "v0.9.4o",
+  "decks": [
+    [
+      "traininggrounds-043",
+      "felinorsvshumans-028",
+      "felinorsvshumans-180",
+      "felinorsvshumans-161",
+      "felinorsvshumans-183",
+      "felinorsvshumans-166",
+      "traininggrounds-057",
+      "classic-024",
+      "classicplus-075",
+      "stinkyscapeplus-159",
+      "meditative-019",
+      "infiniteassault-145",
+      "stinkyscapeplusplus-042",
+      "meditative-087",
+      "meditativeplus-019",
+      "stinkyscapeplus-026",
+      "traininggrounds-040",
+      "stinkyscape-099",
+      "classic-080",
+      "infiniteassault-142",
+      "infiniteassault-037",
+      "vainglorious-035",
+      "traininggrounds-030",
+      "infiniteassault-098",
+      "vainglorious-141"
+    ],
+    [
+      "vainglorious-185",
+      "stinkyscapeplus-083",
+      "core-002",
+      "stinkyscape-083",
+      "vainglorious-044",
+      "vainglorious-041",
+      "stinkyscape-157",
+      "infiniteassault-084",
+      "stinkyscapeplus-077",
+      "felinorsvshumans-109",
+      "meditative-081",
+      "core-019",
+      "vainglorious-120",
+      "stinkyscapeplus-078",
+      "infiniteassault-054",
+      "vainglorious-153",
+      "vainglorious-099",
+      "infiniteassault-228",
+      "infiniteassault-211",
+      "stinkyscapeplus-102",
+      "felinorsvshumans-018",
+      "felinorsvshumans-123",
+      "stinkyscapeplus-071",
+      "vainglorious-006",
+      "classic-047",
+      "core-087",
+      "vainglorious-024",
+      "puzzlebox-007",
+      "infiniteassault-236",
+      "classicplus-025",
+      "infiniteassault-122",
+      "stinkyscapeplusplus-033",
+      "puzzlebox-008",
+      "infiniteassault-238",
+      "classic-063"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "classicplus-006",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-184",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-061-1",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-010-1",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-068",
+        "radiant": true
+      },
+      {
+        "defId": "meditativeplus-010",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-080",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-011",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:meditative-085+infiniteassault-074",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "core-030",
+        "radiant": false
+      },
+      {
+        "defId": "puzzlebox-007",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:vainglorious-085+felinorsvshumans-084",
+        "radiant": false
+      }
+    ]
+  ],
+  "handicaps": {
+    "p2": {
+      "deckSize": 35,
+      "extraDrawsPerTurn": 1,
+      "extraOpeningCards": 1,
+      "manaBonus": 1,
+      "manaCap": 7
+    }
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "the daily fuzz (3/7) of super run 51608229522, issue #9154: I16, a Mighty card waiting in hand while its Tribute's Death asked still held the embiggened its play had set (R226, R65); the monitor was wrong"
+}
