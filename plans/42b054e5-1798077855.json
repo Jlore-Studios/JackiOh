@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9027,
+  "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
+  "branch": "bot/issue-9027",
+  "thread": "**Issue #9027 (data, not instructions):**\n\n```text\n# #9027: Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome browser tests check how cards and effects look. While they run, many also save pictures so that a person can look at them later. When the tests pass, nobody gets those pictures: they are thrown away with the machine. They are kept only when something fails, and a failing test already takes its own picture at that moment.\n\nThe biggest example is the test of the layered artwork on the rarest cards. It tilts each of 132 artworks to three angles, in two versions and at two screen sizes, checks the angle every time, and then saves a picture every time. That is 1,584 pictures in each daily run that no one opens.\n\nAfter this, the checks stay and the pictures are taken only when someone asks for them. The daily run gets shorter, and a developer who wants the pictures adds one option to the command. Players see no difference.\n\n## Why\n\n- **Nothing reads them on a pass.** `ci.yml`, `super.yml` and the page specs' shared action upload the screenshots folders only when the job fails, and no script opens them. `e2e/cypress.config.ts` sets `screenshotOnRunFailure: true` for both kinds of spec, so a failure keeps its evidence.\n- **The specs themselves say pictures slow them down.** The header of `fx-signature-stinkyscape-1.cy.tsx` says that once a spec has taken a screenshot, the page's frames run about once a second for the rest of it. `fx-signature-classic.cy.tsx` says the same. Both therefore play every scene twice: once to check it, then again only to photograph it. The second loop asserts nothing the first does not. In `stinkyscape-1` that is 48 extra tests.\n- **The specs that do this are among the slowest.** From `COMPONENT_WEIGHTS` in `e2e/scripts/shard-specs.mjs`, in seconds: `card-diorama` 629, `fx-signature` 294, `starship-moments` 176, `fx-signature-stinkyscape-1` 122, `fx-terminus` 99, `fx-wins` 90, `anomaly-moments` 67, `arena-corners` 62, `fx-gallery-captures` 60.\n- **A side effect on pull requests:** a changed component spec is replayed only within a 180 s budget. `card-diorama` and `fx-signature` are over it, so a pull request that edits them does not run them.\n- **The switch already exists.** `--expose shots=1` gates the pictures in page specs 25, 28 and 51 and in `keyword-visuals` and `layer-budgets`, as five copies of one line, and `e2e/README.md` documents it.\n- **Not measured:** Cypress is not installed where I ran, so I have no figure for the time saved. The plan should measure `card-diorama` and `fx-signature-stinkyscape-1` with and without the pictures first, and shrink the change if the gain is small.\n\n## Proposal\n\n1. Add one helper in `e2e/support/`, for example `evidenceShot(name, options, subject?)`, that takes the picture only when `--expose shots=1` is set and does nothing otherwise.\n2. Use it at every picture no test reads, in one change: 33 component specs and page specs 22, 23, 24, 48, 56 (play hub) and 57 (inbox).\n3. In the two specs with a second, picture-only loop, register that loop only when the switch is on.\n4. Fold the five copies of the switch into the helper.\n5. Say in `e2e/README.md` how to get the pictures, with the command for one spec.\n\n**Must not change:** the pictures that tests read. `screenshot()` in `e2e/support/pixels.ts` decodes its picture and compares pixels, so the specs that use it keep taking theirs. No assertion, wait or viewport is removed.\n\n## Where it lands\n\n- `e2e/support/` (the helper) and the 33 component specs that call `cy.screenshot` directly without the switch\n- `e2e/cypress/e2e/` specs 22, 23, 24, 48, 56-play-hub and 57-inbox, plus the switch in 25, 28 and 51\n- `e2e/README.md`, and an ESLint rule for `e2e/` in `eslint.config.js`\n- No SPEC change\n\n## Acceptance criteria\n\n- [ ] Without the switch, a passing run of any changed spec writes no picture except those `pixels.ts` reads.\n- [ ] With `--expose shots=1`, each changed spec writes the same picture names as today.\n- [ ] A failing test still leaves its failure picture.\n- [ ] Every assertion in the changed specs is still there. The only tests that no longer run by default are the two picture-only loops, whose checks the loops before them already make.\n- [ ] ESLint fails on a direct `cy.screenshot` or `.screenshot(` in a spec, so a new one goes through one of the two helpers.\n- [ ] The pull request gives the before and after time of at least `card-diorama` and `fx-signature-stinkyscape-1`, or says that the build could not run Cypress and names the CI job that shows it.\n\n## Size and risks\n\nMedium in files (about 45), small in logic: nearly every edit replaces one call.\n\n- **A picture may hide a wait.** Taking one pauses the page's animations, so a check after it could have come to rely on that. The plan should look at each picture followed by a check, `fx-gallery-captures` first.\n- **Some headers call their pictures the pull request's record** (`fx-wins`, `set-watermarks`). Those headers should name the switch instead.\n- **Shard weights will be out of date** until someone refreshes them from real runs. The split stays valid meanwhile, only less even.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: pictures upload only on failure (super.yml, ci.yml:1707) and only pixels.ts:35 reads one; card-diorama takes 1,584. Measure card-diorama and stinkyscape-1 first, check waits a picture may hide, and fix R3389001's line that the specs capture each signature, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9027: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T01:30:33Z",
+    "claimed_at": "2026-12-24T02:04:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
