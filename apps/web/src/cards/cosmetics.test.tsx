@@ -1317,13 +1317,16 @@ describe("R1833000 the 36 earned cosmetics' looks", () => {
   );
 
   it("R1833000 R2755000 every non-default foil, finish, border, table, field and card back has a rule that styles it", () => {
-    // Nine of each kind; and earned only, the Jlorious card back (R2755000) and R3335002's three Fleet track rewards.
+    // Nine of each kind; and earned only, the Jlorious card back (R2755000), R3335002's three Fleet track rewards and
+    // the Puzzle Hall of Fame's two card backs (R8366003).
     expect(PICKED.filter((cosmetic) => !earnedOnly(cosmetic)).length).toBe(6 * 9);
     expect(PICKED.filter((cosmetic) => earnedOnly(cosmetic)).map((cosmetic) => cosmetic.id)).toEqual([
       "card-back-jlorious",
       "card-back-stinkyscape",
       "table-stinkyscape",
       "field-stinkyscape",
+      "card-back-proof-by-construction",
+      "card-back-qed",
     ]);
     for (const { id, kind } of PICKED) {
       switch (kind) {
@@ -1728,9 +1731,23 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
     expect(flat).toContain('.pile[data-card-back="card-back-jlorious"] { --card-back-look: url("/brand/jackioh-card-back.svg")');
   });
 
+  it("R8366003 the Puzzle Hall of Fame's two card backs are earned only, no chase, and drawn in CSS alone", () => {
+    for (const [id, name, rarity, trackLevel] of [
+      ["card-back-proof-by-construction", "Proof by Construction", "Legendary", 10],
+      ["card-back-qed", "Q.E.D.", "Mythic", 20],
+    ] as const) {
+      const back = COSMETICS.find((cosmetic) => cosmetic.id === id);
+      expect(back).toMatchObject({ kind: "cardBack", name, rarity, chase: false, starter: false, track: "hallOfFame", trackLevel });
+      expect(isChaseCosmetic(id)).toBe(false);
+      const look = new RegExp(`\\.pile\\[data-card-back="${id}"\\] \\{([^}]*)\\}`, "u").exec(cosmeticsCss)?.[1];
+      expect(look, id).toContain("--card-back-look");
+      expect(look, id).not.toContain("url(");
+    }
+  });
+
   it("R3335002 thirty Fleet rewards, earned only, no chase", () => {
     const levelOf = (cosmetic: { readonly id: string; readonly trackLevel?: number | null }): number | null => cosmetic.trackLevel ?? null;
-    const fleet = COSMETICS.filter((cosmetic) => "track" in cosmetic);
+    const fleet = COSMETICS.filter((cosmetic) => "track" in cosmetic && cosmetic.track === "fleet");
     expect(fleet).toHaveLength(FLEET_TRACK_LEVELS);
     // One a level, from the first to the last, each on the Fleet track alone.
     expect(fleet.map(levelOf)).toEqual(Array.from({ length: FLEET_TRACK_LEVELS }, (_, at) => at + 1));
@@ -1756,6 +1773,8 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
       "card-back-jlorious",
       "starship-hull-jlorious",
       ...fleet.map((cosmetic) => cosmetic.id),
+      "card-back-proof-by-construction",
+      "card-back-qed",
     ]);
     // Every Starship kind's default is the standard every account owns, and nothing else of those kinds is bought.
     for (const kind of STARSHIP_SLOT_KINDS) {

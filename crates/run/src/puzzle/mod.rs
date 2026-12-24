@@ -10,6 +10,7 @@
 mod balance;
 mod bound;
 mod generate;
+mod hall;
 mod hits;
 mod judge;
 mod plain;
@@ -24,6 +25,8 @@ mod bound_tests;
 #[cfg(test)]
 mod generate_tests;
 #[cfg(test)]
+mod hall_tests;
+#[cfg(test)]
 mod plain_tests;
 #[cfg(test)]
 mod rate_tests;
@@ -35,6 +38,7 @@ mod solve_tests;
 mod tests;
 
 pub use generate::{Generated, GoalFamily, Refused, generate, is_niche, puzzle_pool};
+pub use hall::{HallPuzzle, hall_of_fame};
 pub use judge::judge;
 pub use rate::{RatingFeatures, band, rate};
 pub use seed::{puzzle_day_seed, puzzle_rush_seed, tier_name};

@@ -772,6 +772,8 @@ fn settled(state: &GameState) -> GameState {
     let ended = settled.result.is_some();
     if ended {
         settled.dispatch.clear();
+        // R8365001: no trigger still queued runs once the game has ended.
+        settled.trigger_queue.clear();
     }
     if ended || settled.pending.is_none() {
         for player in PLAYER_IDS {
@@ -815,6 +817,12 @@ fn unordered(value: &mut Value) {
         return;
     };
     map.remove("lastSpell");
+    // R8365001: a win condition's card, whichever id its modifier took.
+    if let Some(Value::Object(cards)) = map.get_mut("winCards") {
+        let mut named: Vec<Value> = std::mem::take(cards).into_iter().map(|(_, card)| card).collect();
+        named.sort_by_cached_key(canonical);
+        map.insert("winCards".to_string(), Value::Array(named));
+    }
     if let Some(Value::Object(exits)) = map.get_mut("fieldExits")
         && let Some(Value::Object(last)) = exits.get_mut("last")
     {
