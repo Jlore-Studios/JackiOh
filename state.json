@@ -64248,7 +64248,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9089": {
+        "at": "2026-12-24T10:49:43Z",
+        "why": "Confirmed: 16 rows at crates/ai/src/shadow_ban.rs:76, and the eight never-played odds recompute to 0.14-0.87, above R8416000's 0.05, with no later sweep of these cards. Sweep in the order given, split the record if time runs short, and let a card flagged again stay banned."
+      }
+    },
     "auto_approved": [
       "2026-12-23T09:57:06Z",
       "2026-12-23T09:57:06Z",
