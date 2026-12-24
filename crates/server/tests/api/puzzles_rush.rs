@@ -28,7 +28,7 @@ const RUSH: &str = "/api/puzzles/rush";
 const ATTEMPTS: &str = "/api/puzzles/attempts";
 /// Long enough that no answer is too fast, and short enough that many fit in a run.
 const THINKING_MS: i64 = 5_000;
-/// The most real time `run_while_held` waits for a serve check.
+/// The most real time `run_while_held` waits.
 const HELD_LIMIT: Duration = Duration::from_secs(60);
 
 /// A paused clock, a player, and `count` Easy puzzles from the band's floor up, `RUSH_RAMP_STEP` apart.
@@ -607,14 +607,13 @@ async fn a_read_past_the_grace_ends_a_solo_run_whose_answer_is_with_the_judge() 
     assert_eq!(stored(&app, id_of(&state)).await.score, 0);
 }
 
-/// Every judge's permit, held: an answer sent meanwhile waits for its verdict until this is dropped.
+/// Every judge's permit: an answer waits for its verdict until this is dropped.
 async fn hold_judges(app: &App) -> SemaphorePermit<'_> {
     let judges = u32::try_from(PUZZLE_VERIFY_CONCURRENCY).expect("few");
     app.puzzles.verifications.acquire_many(judges).await.expect("the judges")
 }
 
-/// Runs `request` as far as it gets with the judges held, until `reached`: its serve checks run on the
-/// blocking pool in real time, so this gives up only after `HELD_LIMIT` of it.
+/// Runs `request` with the judges held until `reached`, or `HELD_LIMIT` of real time.
 async fn run_while_held<T>(
     mut request: Pin<&mut impl Future<Output = T>>,
     mut reached: impl AsyncFnMut() -> bool,
@@ -633,7 +632,7 @@ async fn run_while_held<T>(
     }
 }
 
-/// Set once the store is next asked for one puzzle, which an answer does just before it goes to the judge.
+/// Set once one puzzle is read, which an answer does just before the judge.
 async fn watch_for_its_puzzle_read(app: &App) -> Arc<AtomicBool> {
     let read = Arc::new(AtomicBool::new(false));
     let noted = Arc::clone(&read);
@@ -650,7 +649,7 @@ async fn watch_for_its_puzzle_read(app: &App) -> Arc<AtomicBool> {
 async fn r8358000_the_next_puzzle_is_picked_while_the_answer_is_judged() {
     let (app, who) = solver(0).await;
     seed(&app, "puzzle-first", Tier::Easy, 400.0).await;
-    // The nearest to puzzle 1's aim of 440, so the pick meets its serve check first.
+    // Nearest puzzle 1's aim of 440, so it is checked first.
     let mut tampered: Puzzle = solved_puzzle("puzzle-tampered", Tier::Easy);
     if let Some(solution) = tampered.solution.as_mut() {
         solution.log.clear();
@@ -668,7 +667,7 @@ async fn r8358000_the_next_puzzle_is_picked_while_the_answer_is_judged() {
         q!(app, puzzles_get("puzzle-tampered")).expect("stored").retired_at.is_some()
     })
     .await;
-    // The floor of the next answer runs from when its puzzle is recorded, not from when it was picked.
+    // The next floor runs from the record, not the pick.
     advance(THINKING_MS).await;
     let released = now_ms();
     drop(busy);

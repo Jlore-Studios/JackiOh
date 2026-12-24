@@ -112,8 +112,7 @@ impl RushRun {
         at > self.deadline + RUSH_GRACE_MS
     }
 
-    /// Whether a puzzle may be added at `at`: the run is not over and nothing waits for an answer. Nothing is
-    /// dealt past the deadline, or before a battle starts (R8359001).
+    /// Whether a puzzle may be added at `at`: not once the run is over or past its deadline (R8359001).
     fn takes_a_puzzle(&self, at: i64) -> bool {
         self.finished_at.is_none() && self.waiting().is_none() && at >= self.started_at && at <= self.deadline
     }
@@ -267,8 +266,7 @@ async fn read_puzzle(app: &App, id: &str) -> StoreResult<Option<PuzzleRow>> {
     Ok(row)
 }
 
-/// R8358000, R8359001: the puzzle after those `run` was dealt, its battle's next or a pick, through the serve
-/// check; None when there is none to serve.
+/// R8358000, R8359001: the battle's next puzzle or a pick, serve-checked.
 async fn next_of(app: &Arc<App>, run: &RushRun) -> Result<Option<PuzzleRow>, ApiError> {
     match &run.battle {
         Some(battle) => battles::next_puzzle(app, battle, run.puzzles.last()).await,
@@ -277,9 +275,8 @@ async fn next_of(app: &Arc<App>, run: &RushRun) -> Result<Option<PuzzleRow>, Api
 }
 
 /// R8358000: the puzzle `run` waits on, dealt and recorded first when there is none. Safe to ask twice: a
-/// puzzle joins the list only while the list is as `run` had it. An answer's next puzzle is mostly recorded
-/// with it (`record`); this deals the rest: the one a read finds missing or retired, or an answer's when none
-/// was ready.
+/// puzzle joins the list only while the list is as `run` had it. `record` deals an answer's next puzzle
+/// itself when one is ready.
 async fn deal(app: &Arc<App>, mut run: RushRun) -> Result<(RushRun, Option<PuzzleRow>), ApiError> {
     if run.finished_at.is_some() {
         return Ok((run, None));
@@ -430,8 +427,7 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&RushAnswer::of(&run, Some(&first)))
 }
 
-/// The caller's run named by the path, another's being no run, and, `with_puzzle`, the puzzle it waits on,
-/// read in one transaction. It begins as nobody, as every statement in it reads.
+/// The caller's run named by the path (another's is no run) and, `with_puzzle`, the puzzle it waits on.
 async fn own_run(
     app: &App,
     req: &Req,
@@ -472,9 +468,8 @@ struct SubmitRequest {
     log: Vec<Action>,
 }
 
-/// `POST /api/puzzles/rush/:id/submit` (`active`), R8358001: judged off the runtime as an attempt is, the next
-/// puzzle picked meanwhile (it does not depend on the verdict), then scored under the locks and that puzzle
-/// recorded with the answer.
+/// `POST /api/puzzles/rush/:id/submit` (`active`), R8358001: judged off the runtime as an attempt is, then
+/// scored under the locks, and the next puzzle dealt.
 pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     // In time by when it arrived, not by when the judge got to it.
     let arrived = now_ms();
@@ -502,12 +497,12 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_waiting());
     };
     let row = held.ok_or_else(not_waiting)?;
-    // The wait is on the player's clock, so the next puzzle is picked while this answer is judged.
+    // Picked beside the judge: the clock runs and the verdict does not change the pick.
     let ahead = async {
         if now_ms() > run.deadline {
             return None;
         }
-        // A failed pick fails no answer: `deal` picks again once the answer is recorded.
+        // A failed pick fails no answer: `deal` picks again.
         next_of(app, &run).await.unwrap_or_else(|error| {
             log_warn(
                 "puzzles.rush_pick_failed",
@@ -559,8 +554,7 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// R8358001, R8358002: stores one answer and scores it: a solve adds one, anything else (a solve too fast
 /// among them) is a strike, and the last strike ends the run. `seen` is the run as it was judged against: one
-/// that moved on since takes no answer. A run the answer leaves open is dealt `next` in the same write, unless
-/// the deadline has passed; `next` comes back when it was.
+/// that moved on since takes no answer. `next` comes back when it was dealt in the same write.
 async fn record(
     app: &App,
     seen: &RushRun,
@@ -568,7 +562,6 @@ async fn record(
     too_fast: bool,
     next: Option<PuzzleRow>,
 ) -> Result<(RushRun, Option<PuzzleRow>), ApiError> {
-    // As nobody: every statement in it reads and writes as nobody.
     let mut tx = app.db.begin(None).await?;
     let mut player = tx
         .puzzle_profiles_lock(&PuzzleProfile::start(&attempt.profile_id, attempt.at))
@@ -610,8 +603,7 @@ async fn record(
     if run.strikes >= RUSH_STRIKES {
         end(&mut tx, &mut player, &mut run, attempt.at).await?;
     } else {
-        // Timed now, not when the puzzle was picked or the answer arrived: the next answer's floor runs from
-        // here (R8358001).
+        // Timed now: the next answer's floor runs from here (R8358001).
         let now = now_ms();
         dealt = next.filter(|_| run.takes_a_puzzle(now));
         if let Some(row) = &dealt {

@@ -1,5 +1,4 @@
-//! #8356: the hand-built Lethal puzzle the puzzle tests store, apart from `puzzles` so the store tests
-//! (`server_store`) can build one too.
+//! #8356: the Lethal puzzle the tests store, apart from `puzzles` for `server_store`.
 
 use jackioh_engine::catalog::catalog_version;
 use jackioh_engine::puzzle::PuzzlePolicy;

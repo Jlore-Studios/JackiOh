@@ -409,8 +409,7 @@ async fn next_due_round_trips_are_constant_in_the_waiting_accounts() {
     admin.close().await;
 }
 
-/// `admin`, with every table the puzzle routes read empty: a puzzle another case left would be picked,
-/// fail its serve check and change the counts.
+/// `admin`, its puzzle tables empty: a leftover puzzle would change the counts.
 async fn puzzles_admin(url: &str) -> PgPool {
     let admin = PgPool::connect(url).await.expect("the admin connection");
     sqlx::raw_sql(super::contract::TRUNCATE).execute(&admin).await.expect("truncate");
@@ -424,11 +423,7 @@ async fn store_puzzle(app: &jackioh_server::app::App, row: &PuzzleRow) {
     tx.commit().await.expect("commit");
 }
 
-/// #9093: one answer of a solo Puzzle Rush, `POST /api/puzzles/rush/:id/submit`: the caller lookup's 4, the
-/// run and its puzzle read in one transaction (`BEGIN` with the session statement, two selects, `COMMIT`
-/// and the release ping: 5), the next puzzle picked beside the judge (5) and the answer recorded with it
-/// (11). Before #9093, 38: the caller lookup's 4, the run read (5), the puzzle read (4), the record (12),
-/// the pick (5), its serve check's empty transaction (3) and the deal's own write (5).
+/// #9093: one solo Rush answer. Caller 4, run and puzzle 5, pick 5, record 11; 38 before.
 const RUSH_ANSWER_ROUND_TRIPS: usize = 25;
 
 #[tokio::test]
@@ -448,7 +443,7 @@ async fn pins_a_puzzle_rush_answer() {
     let (status, run) = post(&app, "/api/puzzles/rush", &token, &serde_json::json!({ "rush": "easy" })).await;
     assert_eq!(status, 200, "{run}");
     let path = format!("/api/puzzles/rush/{}/submit", run["id"].as_str().expect("a run id"));
-    // Two empty answers, two strikes: the run stays open. The first prepares the statements.
+    // Two strikes leave the run open; the first prepares the statements.
     let (status, first) = post(&app, &path, &token, &serde_json::json!({ "k": 0, "log": [] })).await;
     assert_eq!(status, 200, "{first}");
     settle(&pool).await;
@@ -463,8 +458,7 @@ async fn pins_a_puzzle_rush_answer() {
     admin.close().await;
 }
 
-/// #9093: `GET /api/puzzles/next`: the caller lookup, the rating read and the pick. Before #9093, 17: the
-/// pick's serve check opened and committed a transaction though nothing had changed (3).
+/// #9093: `GET /api/puzzles/next`, 17 before: the serve check opened a transaction to change nothing.
 const NEXT_PUZZLE_ROUND_TRIPS: usize = 14;
 
 #[tokio::test]
@@ -475,12 +469,11 @@ async fn pins_the_next_puzzle_read() {
     let pool = store_pool(&proxy, &url);
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
-    // Rated within `PUZZLE_PICK_SPREAD` of a new player's rating, clamped into the Easy band: its top.
+    // Within `PUZZLE_PICK_SPREAD` of a new player, at the Easy band's top.
     let mut puzzle = solved_puzzle("puzzle-next", Tier::Easy);
     puzzle.rating = band(Tier::Easy).1;
     store_puzzle(&app, &PuzzleRow::generated(puzzle, "test-seed", 1)).await;
 
-    // The first request opens the connection and prepares the statements.
     let (status, body) = get(&app, "/api/puzzles/next?tier=easy", &token).await;
     assert_eq!(status, 200, "{body}");
     settle(&pool).await;
@@ -492,9 +485,7 @@ async fn pins_the_next_puzzle_read() {
     admin.close().await;
 }
 
-/// #9093: `GET /api/puzzles/daily` for a day with its three puzzles: the caller lookup, the day's read and
-/// the attempts read. Before #9093, 22: each puzzle's serve check opened and committed a transaction though
-/// nothing had changed (3 each).
+/// #9093: `GET /api/puzzles/daily` with its three puzzles, 22 before: 3 more for each serve check.
 const DAILY_PUZZLES_ROUND_TRIPS: usize = 13;
 
 #[tokio::test]
@@ -505,7 +496,7 @@ async fn pins_the_daily_puzzles_read() {
     let pool = store_pool(&proxy, &url);
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
-    // A day already past, so none of its puzzles is made and midnight changes nothing.
+    // A past day: nothing is made, and midnight changes nothing.
     let day = "2026-01-05";
     for tier in [Tier::Easy, Tier::Medium, Tier::Hard] {
         let mut row = PuzzleRow::generated(solved_puzzle(&format!("puzzle-{tier:?}"), tier), "test-seed", 1);
@@ -516,7 +507,6 @@ async fn pins_the_daily_puzzles_read() {
     }
     let path = format!("/api/puzzles/daily?day={day}");
 
-    // The first request opens the connection and prepares the statements.
     let (status, body) = get(&app, &path, &token).await;
     assert_eq!(status, 200, "{body}");
     assert!((0..3).all(|slot| body["puzzles"][slot]["puzzle"]["id"].is_string()), "{body}");
