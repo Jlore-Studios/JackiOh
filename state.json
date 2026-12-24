@@ -39508,6 +39508,13 @@
         "sha": "6a30c47d84aa0ff11294712a8c6f7eb5414edebc",
         "tiers": {}
       }
+    },
+    "9121": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T12:38:22Z",
+      "issue": 9110,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
