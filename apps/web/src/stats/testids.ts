@@ -123,6 +123,8 @@ export const statsTestid = {
   cardStatsAdjusted: "inspect-stats-adjusted",
   /** R3447000: the card detail's Statistics panel's patch its figures were collected on. */
   cardStatsPatch: "inspect-stats-patch",
+  /** R9151000 */
+  fromBefore: "stats-from-before",
   /** R6823000: the card detail's Statistics panel's AI competence. */
   cardStatsAiCompetence: "inspect-stats-ai-competence",
   /** R7324001: a row's AI competence, the table's header, and the drill-down's. */
@@ -163,6 +165,7 @@ export const statsTestid = {
   extendedChoicesNote: "stats-extended-choices-note",
   extendedKind: "stats-extended-kind",
   extendedRow: "stats-extended-row",
+  extendedUses: "stats-extended-uses",
   extendedTier: "stats-extended-tier",
   // R4679001: the panel's Outputs: its segment, its table and each row, which opens that output.
   extendedOutputsTab: "stats-extended-outputs-tab",

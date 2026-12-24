@@ -2203,7 +2203,12 @@ mod r1367000_card_stats_by_window {
             let Some(x) = history[..micro].iter().rposition(|step| step.tier != PatchTier::Micro) else {
                 continue;
             };
-            for card in &history[micro].plays {
+            // The cards page lists no token, and a micro may play one alone (v0.9.4p's Axnit, #9107).
+            let listed = history[micro]
+                .plays
+                .iter()
+                .filter(|card| jackioh_cards::CATALOG.get(card.as_str()).is_some_and(|def| !def.is_token()));
+            for card in listed {
                 let previous = card_window(
                     history,
                     &history[micro - 1].version,
@@ -2303,6 +2308,10 @@ mod r1367000_card_stats_by_window {
         };
         history.push(micro("steady-test-a", &["core-001", "core-002"]));
         history.push(micro("steady-test-b", &[newer]));
+        // A newer micro that plays a token alone is passed over (#9107).
+        let token =
+            catalog.iter().find(|(_, def)| def.is_token()).map(|(id, _)| id.as_str()).expect("a token");
+        history.push(micro("steady-test-c", &[token]));
         let (got_x, got_micro, card, steady) = x_and_micro_in(&history);
         assert_eq!((got_x.as_str(), got_micro.as_str(), card), (x.as_str(), "steady-test-b", newer));
         assert!(!["core-001", "core-002"].contains(&card_family(steady)), "{steady} was played after X");
@@ -2346,6 +2355,30 @@ mod r1367000_card_stats_by_window {
         assert_eq!(stat["window"]["source"], "live");
         assert_eq!(stat["window"]["counted"][0], json!(micro));
         assert_eq!(stat["games"], json!(PUBLIC_STATS_MIN_LIVE_GAMES));
+    }
+
+    #[tokio::test]
+    async fn r9151000_a_card_short_of_games_since_its_last_change_shows_the_window_before() {
+        let (x, micro, card, steady) = x_and_micro();
+        let app = test_app().await;
+        let mut records: Vec<Value> = (0..30).map(|n| dev(format!("x-{n}"), &x, card, steady)).collect();
+        records.extend((0..5).map(|n| dev(format!("micro-{n}"), &micro, card, steady)));
+        insert_records(&app, records).await;
+        let (status, _, data) = get_public(&app, &format!("/api/stats/cards?patch={micro}")).await;
+        assert_eq!(status, 200);
+        let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
+        assert_eq!(stat["window"]["from"], json!(micro));
+        assert_eq!(stat["window"]["source"], "previousProvisional");
+        assert_eq!(stat["window"]["counted"][0], json!(x));
+        assert_eq!((&stat["games"], &stat["hasEnoughGames"]), (&json!(30), &json!(true)));
+        let kept = find(&data["cards"], "id", &json!(steady)).expect("the steady card is listed");
+        assert_eq!((&kept["games"], &kept["window"]["source"]), (&json!(35), &json!("provisional")));
+        // The report's own source is the window every card shares.
+        assert_eq!(data["source"], "provisional");
+        // Asked for development games, the card's own window answers, short as it is.
+        let (_, _, data) = get_public(&app, &format!("/api/stats/cards?patch={micro}&source=dev")).await;
+        let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
+        assert_eq!((&stat["games"], &stat["hasEnoughGames"]), (&json!(5), &json!(false)));
     }
 
     #[tokio::test]
@@ -5161,6 +5194,91 @@ mod r4676000_extended_stats {
         for face in ["", "&face=normal"] {
             let (_, _, drill) = get_public(&app, &format!("/api/stats/cards/{FLOOD}?mode=bo1{face}")).await;
             assert_eq!(rows(&drill, "mode")[0]["share"], json!(1.0), "{face}");
+        }
+    }
+
+    /// `count` games p1 wins `won` of, playing `card` normal with `variant`.
+    fn choosing(card: &'static str, tag: &str, variant: Value, won: usize, count: usize) -> Vec<Value> {
+        (0..count)
+            .map(|i| {
+                make_game_record(
+                    &format!("choosing-{card}-{tag}-{i}"),
+                    RecordOptions {
+                        source: Some("live"),
+                        mode: Some("bo1"),
+                        p1_deck: Some(vec![card]),
+                        p1_hand: Some(vec![card]),
+                        p1_played: Some(vec![card]),
+                        p1_played_radiant: Some(vec![false]),
+                        p1_played_variants: Some(json!([variant])),
+                        p2_deck: Some(vec!["core-100"]),
+                        p2_played: Some(Vec::new()),
+                        winner: Some(if i < won { "p1" } else { "p2" }),
+                        ..RecordOptions::default()
+                    },
+                )
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn r9123001_an_activate_answers_each_option_with_its_uses_a_game_and_a_side_each_side() {
+        const PUNISH: &str = "classic-020";
+        const PIPE: &str = "vainglorious-116";
+        const TREANT: &str = "vainglorious-141";
+        let app = test_app().await;
+        let punish = |mode: &str| json!({ "ability": "punish", "modes": [mode] });
+        let (damage, discard) = (punish("deal damage"), punish("opponent discards"));
+        let mut records = choosing(PUNISH, "damage", json!({ "activated": [damage, damage] }), 25, 30);
+        records.extend(choosing(PUNISH, "discard", json!({ "activated": [discard] }), 10, 25));
+        records.extend(choosing(PUNISH, "never", json!({ "activated": [] }), 2, 45));
+        // One ability with no options of its own reads by the card's words for it.
+        records.extend(choosing(PIPE, "used", json!({ "activated": [{ "ability": "tinker" }] }), 20, 30));
+        records.extend(choosing(PIPE, "gone", json!({ "activated": [{ "ability": "retired" }] }), 2, 4));
+        records.extend(choosing(TREANT, "own", json!({ "otherSide": false }), 10, 30));
+        records.extend(choosing(TREANT, "other", json!({ "otherSide": true }), 20, 25));
+        insert_records(&app, records).await;
+
+        let (status, _, drill) = get_public(&app, &format!("/api/stats/cards/{PUNISH}?mode=bo1")).await;
+        assert_eq!(status, 200);
+        assert_eq!(kinds(&drill), ["activate"]);
+        let activated = rows(&drill, "activate");
+        assert_eq!(keys(activated), ["never", "punish:deal damage", "punish:opponent discards"]);
+        let field = |key: &str| -> Vec<&Value> { activated.iter().map(|row| &row[key]).collect() };
+        assert_eq!(field("games"), [&json!(45), &json!(30), &json!(25)]);
+        assert_eq!(field("share"), [&json!(0.45), &json!(0.3), &json!(0.25)]);
+        assert_eq!(field("uses"), [&Value::Null, &json!(2.0), &json!(1.0)]);
+        assert_eq!(field("options"), [&Value::Null, &json!(["deal damage"]), &json!(["opponent discards"])]);
+        assert_eq!(activated[0]["label"], json!("Never activated"));
+        // Never using it is no choice to read the others against, nor one with a tier.
+        assert_eq!((&activated[0]["tier"], &activated[0]["adjustedWinRate"]), (&Value::Null, &Value::Null));
+        let rate = |at: usize| activated[at]["adjustedWinRate"].as_f64().expect("a rate");
+        assert!(rate(1) > 0.5 && rate(2) < 0.5, "{activated:?}");
+
+        let (_, _, drill) = get_public(&app, &format!("/api/stats/cards/{PIPE}?mode=bo1")).await;
+        let activated = rows(&drill, "activate");
+        assert_eq!(keys(activated), ["tinker", "retired"]);
+        assert_eq!(
+            activated[0]["label"],
+            json!("Discover a ({trapCost}) Cost Trap and fuse it with a Scout Mine or Scout Trap")
+        );
+        // An ability the card no longer has keeps its row, under its id.
+        assert_eq!(activated[1]["label"], json!("retired"));
+        assert!(activated[0].get("options").is_none());
+
+        let (_, _, drill) = get_public(&app, &format!("/api/stats/cards/{TREANT}?mode=bo1")).await;
+        assert_eq!(kinds(&drill), ["side"]);
+        let sides = rows(&drill, "side");
+        assert_eq!(keys(sides), ["yourSide", "otherSide"]);
+        assert_eq!(sides[1]["label"], json!("Enemy side"));
+        assert!(sides[1]["adjustedWinRate"].as_f64() > sides[0]["adjustedWinRate"].as_f64());
+        assert!(sides[0].get("uses").is_none());
+
+        // R5694001: each has the Choices trait, as its page has the section.
+        let (_, _, data) = get_public(&app, "/api/stats/cards?mode=bo1").await;
+        for id in [PUNISH, PIPE, TREANT] {
+            let row = find(&data["cards"], "id", &json!(id)).expect("the card's row");
+            assert!(row["traits"].as_array().unwrap().contains(&json!("choices")), "{id}");
         }
     }
 

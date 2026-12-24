@@ -870,6 +870,35 @@ describe("R654 public statistics route", () => {
     expect([...item.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Games"]);
   });
 
+  it("R9151000 marks a card whose figures are from before its last update, in the table and the grid", async () => {
+    const [pup, ...others] = MOCK_CARD_STATS_PROVISIONAL.cards;
+    const body = {
+      ...MOCK_CARD_STATS_PROVISIONAL,
+      cards: [
+        { ...pup, window: { from: "0.2.0b", liveGames: 0, source: "previousProvisional", counted: ["0.2.0"] } },
+        ...others.map((card) => ({ ...card, window: { from: "0.2.0", liveGames: 412, source: "provisional", counted: ["0.2.0"] } })),
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        Promise.resolve(new Response(JSON.stringify(String(input).includes("/api/stats/cards") ? body : {}), { status: 200 })),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    const table = await screen.findByTestId(statsTestid.cardsTable);
+    const marks = within(table).getAllByTestId(statsTestid.fromBefore);
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveTextContent("From before its last update");
+    expect(marks[0]!.closest("[data-card-id]")).toHaveAttribute("data-card-id", "core-001");
+
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    expect(within(grid).getAllByTestId(statsTestid.fromBefore)).toHaveLength(1);
+  });
+
   it("R654 keyword filter", async () => {
     vi.stubGlobal(
       "fetch",
@@ -5920,6 +5949,24 @@ describe("R4676000 R4676001 Extended stats", () => {
     { kind: "x", rows: [row("2", "X = 2", 30, 0.375, 0.5, "B")] },
   ];
 
+  /** R9123001: The Power to Punish's options with their uses a game, Contraption's one ability, and Gold Treant's sides. */
+  const PUNISH = [
+    {
+      kind: "activate",
+      rows: [
+        { ...row("punish:deal damage", "deal damage", 60, 0.6, 0.55, "A"), options: ["deal damage"], uses: 2.348 },
+        { ...row("punish:opponent discards", "opponent discards", 30, 0.3, 0.45, "D"), options: ["opponent discards"], uses: 1 },
+        { ...row("never", "Never activated", 25, 0.25, 0, null), adjustedWinRate: null, adjustedLow: null, adjustedHigh: null, hasEnoughGames: true },
+      ],
+    },
+  ];
+  const CONTRAPTION = [
+    { kind: "activate", rows: [{ ...row("tinker", "Discover a ({trapCost}) Cost Trap", 60, 0.6, 0.55, "A"), uses: 3 }] },
+  ];
+  const TREANT = [
+    { kind: "side", rows: [row("yourSide", "Your side", 40, 0.6, 0.46, "C"), row("otherSide", "Enemy side", 30, 0.4, 0.54, "A")] },
+  ];
+
   function serve(): void {
     vi.stubGlobal(
       "fetch",
@@ -5929,7 +5976,8 @@ describe("R4676000 R4676001 Extended stats", () => {
         if (url.pathname === "/api/stats/cards") return json(MOCK_CARD_STATS_PROVISIONAL);
         if (url.pathname.startsWith("/api/stats/cards/")) {
           const id = decodeURIComponent(url.pathname.slice("/api/stats/cards/".length));
-          const variants = id === "core-001" ? VARIANTS : id === "core-024" ? DIVIDEND : [];
+          const variants =
+            id === "core-001" ? VARIANTS : id === "core-024" ? DIVIDEND : id === "classic-020" ? PUNISH : id === "vainglorious-116" ? CONTRAPTION : id === "vainglorious-141" ? TREANT : [];
           return json({ ...MOCK_DRILL_DOWN, face: "all", faces: FACES, variants });
         }
         return json({});
@@ -6025,6 +6073,47 @@ describe("R4676000 R4676001 Extended stats", () => {
     render(<StatsRoute />);
     const radiant = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     expect(await named(radiant)).toEqual(["Heal 8X", "Deal 4X damage + Mana next turn", "X = 2"]);
+  });
+
+  it("R9123002 an Activate's options read with their uses a game, its numbers filled, and a side by its name", async () => {
+    asDev();
+    serve();
+    const cellsOf = async (card: string): Promise<{ title: string | null; heads: (string | null)[]; rows: (string | null)[][] }> => {
+      at(`/stats?card=${card}&extended=choices`);
+      render(<StatsRoute />);
+      const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+      const table = await within(panel).findByTestId(statsTestid.extendedKind, undefined, SLOW);
+      const read = {
+        title: table.querySelector("caption")?.textContent ?? null,
+        heads: [...table.querySelectorAll("thead th")].map((one) => one.textContent),
+        rows: within(table)
+          .getAllByTestId(statsTestid.extendedRow)
+          .map((one) => [...one.querySelectorAll("th, td")].map((cell) => cell.textContent)),
+      };
+      cleanup();
+      return read;
+    };
+
+    const punish = await cellsOf("classic-020");
+    expect(punish.title).toBe("Activated");
+    expect(punish.heads).toEqual(["Choice", "Share", "Uses a game", "Tier", "Adjusted", "Games"]);
+    expect(punish.rows.map((cells) => cells.slice(1, 3))).toEqual([
+      ["60%", "2.3"],
+      ["30%", "1.0"],
+      ["25%", "—"],
+    ]);
+    // An option in the card's own words, as play names it; the seats that never used it read no rate.
+    expect(punish.rows[0]?.[0]).toBe("Deal damage");
+    expect(punish.rows[2]?.[0]).toBe("Never activated");
+    expect(punish.rows[2]?.[4]).toBe("—");
+
+    const contraption = await cellsOf("vainglorious-116");
+    expect(contraption.rows[0]?.[0]).toBe("Discover a (2) Cost Trap");
+
+    const treant = await cellsOf("vainglorious-141");
+    expect(treant.title).toBe("Side played on");
+    expect(treant.heads).not.toContain("Uses a game");
+    expect(treant.rows.map((cells) => cells[0])).toEqual(["Your side", "Enemy side"]);
   });
 
   it("R5695000 the Choices section says each choice is read against the card's other choices, not the card's own tier", async () => {

@@ -1,0 +1,17 @@
+{
+  "title": "Patch: the first page load no longer downloads the code that paints three card sets and the Starships",
+  "sources": "#9112",
+  "notes": "The painters of the Stinkyscape, Stinkyscape+ and Training Grounds pictures and of the Starships now load with the scene tables, so the first load is about 43 KB smaller gzipped. They are files under apps/web/src/cards/, so it is claimed as a visual change (R2529000), though nothing looks different. No card, rule or catalog entry changed.",
+  "player": {
+    "title": "A lighter first page",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "The site downloads about an eighth less when you first open it, so it can start sooner on a phone or a slow connection. Every card looks the same."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}
