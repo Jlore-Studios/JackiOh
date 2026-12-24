@@ -37108,12 +37108,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-3",
       "queued_at": "2026-12-24T07:33:32Z",
-      "run_id": "51537176493",
+      "run_id": "pending:8691dbca-1798105311",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1480,
-      "started_at": "2026-12-24T07:34:49Z",
+      "started_at": "2026-12-24T09:42:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -38064,9 +38065,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T09:41:36Z",
+    "at": "2026-12-24T09:42:33Z",
     "url": "",
-    "what": "review #9014 on claude-1"
+    "what": "spot-check #9071 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-24T09:29:36Z",
@@ -64461,7 +64462,15 @@
         "n": 1480,
         "pr": 9071,
         "queued_at": "2026-12-24T09:19:54Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:8691dbca-1798105311",
         "sha": "bb2a37bfde3d023bc7820c4a4d8aee9fa1450c8c",
+        "started_at": "2026-12-24T09:42:33Z",
         "status": "queued",
         "title": "Patch: the engine's replay tests step each game forward once instead of replaying it from the start for every step",
         "tries": 0
