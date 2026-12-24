@@ -41362,6 +41362,19 @@
         "why": "no hard line holds: line 3 (design across crates) is the nearest, but this is one optional field in the shape other reads already use, plus a badge and a filter; no engine, AI or migration change, about 16 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9171,
+          9153,
+          9011
+        ],
+        "building": [],
+        "ends": "2026-12-24T23:12:24Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-24T21:12:24Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T21:09:37Z",
