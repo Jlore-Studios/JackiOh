@@ -6,6 +6,7 @@ import type { Action } from "@jackioh/shared";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import type { PuzzleVerdict } from "../wire/generated/PuzzleVerdict.ts";
 import type { PickedTier } from "../puzzles/config.ts";
+import { forgetOwnedCosmetics as forgetSessionCosmetics } from "../cards/ownedFullArt.ts";
 import { apiRequest, forgetOwnedCosmetics, keptGet, keptPaths } from "./api.ts";
 import { sessionRequest, withSession } from "./gate.ts";
 
@@ -77,12 +78,17 @@ export function getDailyPuzzles(who: Puzzler, day: string | null): Promise<Daily
   return ask<DailyPuzzles>(who, day === null ? "/api/puzzles/daily" : `/api/puzzles/daily?day=${encodeURIComponent(day)}`);
 }
 
-/** `answer`, the kept list of owned cosmetics dropped when it says one was granted (R3206000). */
+/**
+ * `answer`; when it says a cosmetic was granted, both copies of what the account owns are dropped: the kept
+ * read (R3206000), then the session's answer the Collection draws from (R1955000).
+ */
 async function granting<T extends { granted: string[] }>(who: Puzzler, asked: Promise<T>): Promise<T> {
   const answer = await asked;
   if (who === "account" && answer.granted.length > 0) {
     await withSession((token) => {
       forgetOwnedCosmetics(token);
+      // After the kept read: each mounted provider reads again at once.
+      forgetSessionCosmetics();
       return Promise.resolve();
     });
   }
