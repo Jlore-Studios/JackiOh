@@ -62424,6 +62424,10 @@
       "9057": {
         "at": "2026-12-24T06:19:50Z",
         "why": "Confirmed: formatDay returns raw ISO in English (i18n.ts:578), HallPanel.tsx:67 skips it, and UsernameField.tsx:33 and DailyBoard.tsx:85 print seconds; no ruling asks for it. CardHistory.test.tsx:83 and PatchNotes.test.tsx:154 pin ISO too. Check #9054 first and build only what it leaves."
+      },
+      "9058": {
+        "at": "2026-12-24T06:19:52Z",
+        "why": "Confirmed: a closed lobby's one button says Back to the lobby but opens /play (LobbyScreen.tsx:207), as do match.tsx:395, 410, 587, 707 and series.tsx:398. It names R3230000 and R4742000 and what changed since. Words only; check #9054 first and skip any label it renames."
       }
     },
     "auto_approved": [
