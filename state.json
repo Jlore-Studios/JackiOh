@@ -68022,7 +68022,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9185": {
+        "at": "2026-12-24T21:42:57Z",
+        "why": "Confirmed on main: decide.rs:667 counts every X, mode and target, and pricing's caps (220 nodes) pass the 150 floor (config.rs:542), so the beam can get none and the AI passes (sweep-2026-12-24-2.md:859). Build the pricing cap first; time the wider width rule and keep only X if too slow."
+      }
+    },
     "auto_approved": [
       "2026-12-24T01:22:55Z",
       "2026-12-24T01:22:55Z",
