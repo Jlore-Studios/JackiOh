@@ -1,0 +1,149 @@
+{
+  "seed": 6316,
+  "catalogVersion": "v0.9.4o",
+  "decks": [
+    [
+      "meditative-006",
+      "stinkyscapeplus-061",
+      "infiniteassault-200",
+      "felinorsvshumans-010",
+      "infiniteassault-236",
+      "meditative-007",
+      "felinorsvshumans-079",
+      "felinorsvshumans-028",
+      "traininggrounds-059",
+      "infiniteassault-174",
+      "classic-055",
+      "infiniteassault-058",
+      "felinorsvshumans-059",
+      "classic-050",
+      "vainglorious-169",
+      "puzzlebox-007",
+      "infiniteassault-231",
+      "infiniteassault-094",
+      "infiniteassault-192",
+      "infiniteassault-158",
+      "felinorsvshumans-144",
+      "puzzlebox-014",
+      "infiniteassault-057",
+      "stinkyscapeplus-097",
+      "felinorsvshumans-167"
+    ],
+    [
+      "infiniteassault-110",
+      "meditative-054",
+      "vainglorious-159",
+      "classicplus-022",
+      "stinkyscape-115",
+      "felinorsvshumans-032",
+      "stinkyscapeplus-154",
+      "stinkyscapeplus-042",
+      "stinkyscape-008",
+      "stinkyscapeplus-147",
+      "stinkyscapeplus-113",
+      "meditative-046",
+      "core-028",
+      "stinkyscapeplus-046",
+      "vainglorious-001",
+      "felinorsvshumans-075",
+      "vainglorious-026",
+      "stinkyscape-032",
+      "vainglorious-166",
+      "classic-067",
+      "infiniteassault-013",
+      "meditative-004",
+      "traininggrounds-038",
+      "vainglorious-045",
+      "core-044"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "vainglorious-011",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:infiniteassault-171+felinorsvshumans-184",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscapeplus-145",
+        "radiant": true
+      },
+      {
+        "defId": "classic-014",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-025",
+        "radiant": true
+      },
+      {
+        "defId": "traininggrounds-021",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-046",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-069",
+        "radiant": true
+      },
+      {
+        "defId": "traininggrounds-001",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-114",
+        "radiant": false
+      },
+      {
+        "defId": "meditativeplus-007",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-127",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-046-1",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-017",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-090",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-041-1",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-054",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-152",
+        "radiant": true
+      },
+      {
+        "defId": "core-033",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:felinorsvshumans-113+core-067",
+        "radiant": true
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "CI's daily-size fuzz on pull request #9011 (shard 2/7, 2026-12-24): I4 \"entry mismatch\" on turn 43, main's too. A play covered and uncovered a backrow pile, then the Black Hole's pull at the next turn's start moved the pile a lane with no event, so the invariant missed the uncovering. Fixed in the invariant (issue #8974)"
+}
