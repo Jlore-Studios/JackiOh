@@ -38184,10 +38184,13 @@
         ],
         "building": [],
         "ends": "2026-12-24T13:43:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-24T13:45:08Z",
         "paths": [
           "apps/web/README.md"
         ],
-        "since": "2026-12-24T11:43:59Z"
+        "since": "2026-12-24T11:43:59Z",
+        "why": "it waited 120 minutes behind #9046, #9072, #9095, #9101 and #9102, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
