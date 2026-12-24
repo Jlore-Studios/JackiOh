@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 9144,
+  "title": "Patch: a daily game's notices go away once you have opened that game",
+  "branch": "bot/issue-9144",
+  "thread": "**Issue #9144 (data, not instructions):**\n\n```text\n# #9144: Patch: a daily game's notices go away once you have opened that game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a daily game you and a friend take turns over hours or days, and a small notice tells you when it is your move. While you are looking at a game board, notices wait and appear after you leave it. That includes the notice about the very game you are looking at.\n\nExample: you and Bob are both online, and you have your daily game against Bob open. Bob moves, the board updates, and you make your move. You go back to the menu, and a notice pops up: it's your move against Bob, with a button to open the game. It isn't your move. You just made it. The same happens when you watch a daily game finish and then leave: a notice tells you that the game ended.\n\nAfter this change, seeing the game takes its waiting notices away. Notices about other games still appear.\n\n## Why\n\n- The server writes a `dailyMove` notification each time the move passes to a player, whether or not their board is open (`crates/server/src/daily/games.rs`, `feed_notices`), and pushes it to the open tab.\n- `apps/web/src/toast/stack.ts` holds the toasts while a board is up, with their clocks stopped (R7325000), so a notice that arrived during the game always shows after it.\n- Reading the board marks that game's notifications as read on the server (R4233000, R5638000). R4233000's rule is that a notification counts as seen when its owner opens what it is about. That clears only the unread dot. The tab is never told, so the toast stays in line.\n- The tab has a way to drop such a toast: `notificationAnswered` in `apps/web/src/together/socialPoll.ts` (R5659000). It covers friend requests and daily challenges only, and `apps/web/src/daily/DailyBoard.tsx` never calls it.\n\nA daily game played while both friends are online hits this on every exchange of moves. It was traced by reading the code, not reproduced in a running client.\n\n## Proposal\n\n1. When `DailyBoard` receives a board read or an action's answer, it tells the tab that this game's notices are dealt with: its `dailyMove` and `dailyEnded` rows, and the `dailyAnswered` row of the accepted challenge that started it.\n2. `NotificationToast` drops those toasts, whether showing or held, using the path R5659000 added.\n3. Do the same for a shared replay's notice when that replay is opened, so every notice about something the player can open follows one rule.\n4. Widen only the client's own list of kinds. The wire's `NotificationGoneKind` and the server stay as they are.\n\nA notice for a move that arrives after the player has left the board shows as it does today.\n\n## Where it lands\n\n- `apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/inbox/NotificationToast.tsx`, `apps/web/src/together/socialPoll.ts`, and the replay page for the shared-replay case\n- Tests: `apps/web/src/inbox/NotificationToast.test.tsx`, the `DailyBoard` tests, `apps/web/src/together/socialPoll.test.ts`\n- SPEC \u00a79.13 (daily games), with a ruling that amends R5659000 and cites R4233000\n\n## Acceptance criteria\n\n- [ ] With a daily board open, a `dailyMove` push for that game followed by a board read leaves no toast after the board closes.\n- [ ] The same holds for `dailyEnded` on that game, and for the accepted challenge's `dailyAnswered`.\n- [ ] A `dailyMove` for another game that arrived while the board was open still shows after the board closes.\n- [ ] Opening the game from the list while its toast is up takes the toast away for good.\n- [ ] Opening a shared replay takes that replay's notice away.\n- [ ] A failed board read takes nothing away.\n- [ ] A move that arrives after the player has left the board still shows its toast.\n- [ ] A test named after the ruling fails on the old code.\n\n## Size and risks\n\nSmall: three or four client files and their tests, with no server or wire change. The main risk is dropping a notice the player still needs. The match is therefore by game id, and only after a read of that game succeeded. The push and the board read can arrive in either order, so the tests should cover both. A push that lands just after the read that already showed its move must also be dropped while the board is still open.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the server pushes dailyMove even with the board open (daily/games.rs:359), toast/stack.ts:67 holds it, and DailyBoard never drops it, so a stale notice shows after. Build the daily board first; keep the shared replay part small and clear of PR #9105, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9144: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T15:58:49Z",
+    "claimed_at": "2026-12-24T16:01:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9113 is held for `claude-1` until 10:30 (5-hour usage is 98%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
