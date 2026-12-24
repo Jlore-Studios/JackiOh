@@ -64720,6 +64720,10 @@
       "9099": {
         "at": "2026-12-24T11:16:34Z",
         "why": "Confirmed: SharedTab reads once per mount (TogetherPanels.tsx:272, null interval) and returns quietly when the match is missing (:285), while Open and Watch only change the query. Keep it to one extra read per missing match; the test that an unheld match opens nothing must stay green."
+      },
+      "9100": {
+        "at": "2026-12-24T11:16:37Z",
+        "why": "Confirmed: HallScreen.tsx:81-94 passes no onAnswered and re-reads only in leave (:76-79), so Back shows old marks; DailyScreen.tsx:114 has the fix (R9032000). It is the last puzzle list with the fault. Check first that open PR #9077 does not already change this screen."
       }
     },
     "auto_approved": [
