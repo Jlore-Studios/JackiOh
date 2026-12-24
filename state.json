@@ -65527,6 +65527,10 @@
       "9110": {
         "at": "2026-12-24T12:34:50Z",
         "why": "Confirmed: nothing in puzzles/ uses useLeaveGuard, and RushScreen.tsx and BattleScreen.tsx leave on a plain navigate while the server's clock runs. Every other live game asks first (R2479000, R2973000, R2972000). One correction: a left battle does show a toast back (RushChallenges.tsx:120)."
+      },
+      "9111": {
+        "at": "2026-12-24T12:34:54Z",
+        "why": "Confirmed: the failed-solution notice is drawn after a 100dvh board, under the open dialog's scrim (PuzzleScreen.tsx:101), and the result opens on `settled` without waiting for this try's report (PuzzleBoard.tsx). Reproduce the stale verdict with a held report first; build after PR #9106."
       }
     },
     "auto_approved": [
