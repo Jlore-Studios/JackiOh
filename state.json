@@ -60840,41 +60840,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T14:12:33Z",
-        "every": 5,
-        "findings": 0,
-        "head": "a2740377830ca289f17313734e89912d9ecd789e",
-        "issue": 7478,
-        "merged_at": "2026-12-15T14:07:40Z",
-        "n": 980,
-        "pr": 7499,
-        "queued_at": "2026-12-15T14:07:40Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49558994446",
-        "sha": "ad439da8009623c44d0a83e7f7c9e38e5e74b5de",
-        "started_at": "2026-12-15T14:07:50Z",
-        "status": "done",
-        "title": "Patch: a practice game's lost earning check offers Try again",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -64356,7 +64321,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-24T09:49:52Z",
         "every": 5,
+        "findings": 0,
         "head": "42f9d2eeb2e1c6374feabb00b8a2d3f788d147e4",
         "issue": 9062,
         "merged_at": "2026-12-24T09:19:54Z",
@@ -64369,12 +64336,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:8691dbca-1798105311",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51558075049",
         "sha": "bb2a37bfde3d023bc7820c4a4d8aee9fa1450c8c",
         "started_at": "2026-12-24T09:42:33Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the engine's replay tests step each game forward once instead of replaying it from the start for every step",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1481
