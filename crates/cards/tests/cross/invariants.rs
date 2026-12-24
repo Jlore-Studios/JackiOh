@@ -2041,7 +2041,7 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         let now = g.state().turn;
         find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
         g.state_mut().players[PlayerId::P1].units.swap(0, 1);
-        for card in g.state_mut().players[PlayerId::P1].units[1].iter_mut() {
+        for card in g.state_mut().players[PlayerId::P1].units[1].iter_mut().flatten() {
             card.zone = jackioh_engine::wire::Zone::Field {
                 player: PlayerId::P1,
                 row: jackioh_engine::wire::Row::Units,
