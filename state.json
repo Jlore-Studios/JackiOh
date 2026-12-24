@@ -70330,7 +70330,8 @@
     ],
     "runs": [
       "2026-12-24T19:05:03Z,51633066472,claude-4,sonnet+opus,build,9119,medium,built,,80.2,74,30594,3881809,1.2138,7,24,,,232.8,claude-3,fresh,other,1,,,",
-      "2026-12-24T19:06:24Z,51649361381,claude-1,opus,review,9142,medium,reviewed,,0.4,6,2486,157460,0.5196,35,36,,,,,none,,1,,,"
+      "2026-12-24T19:06:24Z,51649361381,claude-1,opus,review,9142,medium,reviewed,,0.4,6,2486,157460,0.5196,35,36,,,,,none,,1,,,",
+      "2026-12-24T19:20:05Z,51643909477,claude-7,opus,revise,9149,hard,approved,,22.7,16,7341,304753,0.7183,4,5,,,15.6,claude-3,fresh,other,2,,,"
     ]
   },
   "version": 1
