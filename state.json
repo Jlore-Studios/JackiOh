@@ -41260,6 +41260,8 @@
       }
     },
     "9171": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T17:39:00Z",
@@ -41273,8 +41275,11 @@
         "trail": "ing in background -> /tmp/s/{control,branch}-<i\u2026\n- Bash: {\"command\": \"sed -n 1440,1500p docs/v0.3.0/SURFACE.md | cut -c1-420; cat spec/pending/9097.md spec/pending/9056.md | cut -c1-900; grep -n \\\"R5122000\\\" crates/ai/README.md | cut -c1-80; sed -n '/Addin\u2026\n- said: That stray `cargo jackioh` call is only building the branch's tool, which I need for `spec check` anyway, so I'll let it finish. Meanwhile I'll read the rest of what I asked for.\n- Bash: {\"command\": \"head -c 9000 /tmp/claude-1001/-home-runner-work--temp-work-item-9125/e8e5bee5-c6b1-4129-b665-c2e829f07700/tasks/bzoqa14jm.output | cut -c1-600; echo; echo ----; grep -n \\\"issue #9019\\\\|i\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R9125000.md <<'E'\\n---\\nid: R9125000\\ntitle: \\\"The AI counts what price Auras and waiting \\\\\\\"until used\\\\\\\" discounts take off each side's next plays (issue #9125; ex\u2026\n- said: Docs are written. I'll run the cheap checks from the built binary and the test suites together, since the screen runs at low priority.\n- Bash: {\"command\": \"B=/tmp/s/branch; ($B spec check; echo \\\"spec $?\\\"; $B comments check; echo \\\"comments $?\\\"; $B patches check; echo \\\"patches $?\\\"; $B catalog check | tail -1; cargo fmt --check; echo \\\"f\u2026\n- Bash: {\"command\": \"echo \\\"- running engine+ai suites -> /tmp/ai.log /tmp/eng.log, clippy -> /tmp/clippy.log\\\" >> .bot-notes.md\\n(cargo test -p jackioh-ai > /tmp/ai.log 2>&1; echo \\\"ai $?\\\" >> /tmp/ai.log) \u2026\n- said: Spec, comment-density, patch, catalog and format checks are all green. The suites and the screen are running, and I'll pick up their results as they finish.\n- Bash: {\"command\": \"git diff --stat; until [ -f /tmp/clippy.log ] && grep -q \\\"^clippy\\\" /tmp/clippy.log || [ $((SECONDS)) -gt 560 ]; do sleep 5; done; tail -3 /tmp/clippy.log /tmp/ai.log /tmp/eng.log; cat \u2026\n- Bash: {\"command\": \"for f in /tmp/clippy.log /tmp/ai.log /tmp/eng.log; do echo \\\"== $f\\\"; tail -n 4 $f; done; ls -la /tmp/s; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9125/e8e5bee5-c6b1-4129-b6\u2026\n- Bash: {\"command\": \"until grep -q \\\"^ai \\\" /tmp/ai.log && grep -q \\\"^eng \\\" /tmp/eng.log && grep -q \\\"^clippy \\\" /tmp/clippy.log || [ $SECONDS -gt 580 ]; do sleep 5; done; for f in /tmp/clippy.log /tmp/ai.l\u2026\n- said: Every suite so far is green: 2,253 AI tests, 6,171 engine tests and clippy. The harness also runs the crates that depend on these two, so I'll run those while the screen finishes.\n- Bash: {\"command\": \"echo \\\"- ai, engine suites and clippy green; running the other crates' tests -> /tmp/rest.log; screen still running\\\" >> .bot-notes.md\\ncargo test --workspace --exclude jackioh-ai --excl\u2026\n- Bash: {\"command\": \"sed -n 1,400p crates/ai/src/config.rs | grep -n \\\"price_aura\\\" ; git diff crates/ai/src crates/engine/src | head -150; sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9\u2026\n- said: The screen was starved while the suites ran, so its first run is still going. It gets the CPU back once the remaining tests finish. Its size stays as fixed, so I'm just waiting on both.\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9125/e8e5bee5-c6b1-4129-b665-c2e829f07700/tasks/bi045m3de.output; until grep -q \\\"^rest \\\" /tmp/rest.log || [ $SECONDS -gt 570 ]; do \u2026\n- said: The cards and server crates are green, and the control run is at game 26 of 40. There's still room for all four runs in this session's budget.\n- Bash: {\"command\": \"echo \\\"- 18:40 cards/server suites green, tools running; screen control-153 at game 26\\\" >> .bot-notes.md\\nO=/tmp/claude-1001/-home-runner-work--temp-work-item-9125/e8e5bee5-c6b1-4129-b6\u2026\n- said: The control run on #153 is done and the other tests show no failures. The working tree has no generated wire diff.\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9125/e8e5bee5-c6b1-4129-b665-c2e829f07700/tasks/bi045m3de.output; until grep -q \\\"branch fel\\\" $O || [ $SECONDS -gt 590 ]; do sleep 5\u2026\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9125/e8e5bee5-c6b1-4129-b665-c2e829f07700/tasks/bi045m3de.output; until grep -q \\\"branch fel\\\" $O || [ $SECONDS -gt 590 ]; do sleep 5\u2026\n- said: All crates' tests pass. The branch run on #153 now has the CPU to itself.\n- Bash: {\"command\": \"echo \\\"- 19:10 all workspace tests green (/tmp/rest.log rest 0); only the screen and its two placeholders (SCREEN in config.rs, SCREENTEXT in R9125000) left\\\" >> .bot-notes.md\\nO=/tmp/cl\u2026\n- Bash: {\"command\": \"echo \\\"- #153 screen: 57.5%->55.0% of 40, paired -2.5 (-11.1 to +6.1), 3 decided (1-2): inconclusive. Probing scenes at weights 0 and 1.0 (RESTORE config.rs to 0.5 after)\\\" >> .bot-notes\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R9125000.md'; s=open(p).read()\\na=s.index(\\\"- 0.5, not 1.0:\\\"); b=s.index(\\\"- Skipped in the seat's hand\\\")\\ns=s[:a]+\\\"- 0.5, untuned: at 0 the AI remove\u2026\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9125/e8e5bee5-c6b1-4129-b665-c2e829f07700/tasks/bi045m3de.output; until grep -q \\\"branch cla\\\" $O || [ $SECONDS -gt 590 ]; do sleep 5\u2026\n- Bash: {\"command\": \"cd /tmp/s; ./branch stats compare --before control-classic-077.jsonl --after branch-classic-077.jsonl --card classic-077; python3 - <<'E'\\nimport json\\nfor id in (\\\"felinorsvshumans-153\\\u2026\n- said: Both screens are inconclusive. I'll record them, remove the control worktree and run the last checks.\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R9125000.md'; s=open(p).read()\\ns=s.replace(\\\"- Screen: SCREENTEXT\\\",\\\"- Screen: forced pairs (`stats --force`, games 1 to 40 on each build, the size fix\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance 2>&1 | grep \\\"FAILED\\\\|result\\\"\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI values Auras and saved-up discounts that change what cards cost, its own and the opponent's\"} --> ## What changed The AI's evaluation now counts the crystals that price Auras and waiting \"until used\" discounts take off, or add to, each side's nex\u2026"
       },
       "issue": 9125,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T19:59:44Z",
         "from_run": "51636238772",
         "gates": [
           {
@@ -41404,7 +41409,11 @@
         "source": "build",
         "until": "2026-12-24T20:28:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-24T19:58:35Z",
+      "run_id": "pending:29bc3772-1798142356",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17797330767,
@@ -41422,6 +41431,9 @@
         "provider": "claude-6",
         "run": "51636238772"
       },
+      "started_at": "2026-12-24T19:59:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41435,9 +41447,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T19:56:53Z",
+    "at": "2026-12-24T19:59:44Z",
     "url": "",
-    "what": "review #9170 on claude-6"
+    "what": "review #9171 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T19:48:10Z",
