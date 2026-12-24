@@ -40114,6 +40114,13 @@
       "started_at": "2026-12-24T14:58:02Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9134": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-24T13:44:22Z",
+      "issue": 9092,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
