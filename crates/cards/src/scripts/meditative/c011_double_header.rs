@@ -2,7 +2,7 @@
 //! R2179002, R1748001, R2657003, R386). A trigger on its controller's `cardResolved` (step 7, as Core #33
 //! Unstable Clone Machine's) for the card at the head of their plays this turn ("first" is the turn's log,
 //! R213), played that once. The copy is a fresh card of the event's definition (R71), so a fused card copies
-//! its transient definition (R77) and a card since ceased to exist (Core #41 Sheepish) still copies. A cast
+//! its transient definition (R77) and a card since ceased to exist (Core #41 Sheepish) still copies; it keeps the card's printed numbers (R8973000). A cast
 //! is a play (R70), a cast on draw none (R2179002); a countered card never reached the log (R448). It does
 //! not answer its own play (R119, R826).
 
@@ -50,6 +50,7 @@ fn first_card_copied(radiant: bool) -> TriggerDef {
                 "defId": def_id,
                 "costOverride": param(&*ctx, "setCost"),
                 "radiant": radiant,
+                "copiedStamp": copied_numbers(ctx.state, instance_id, def_id),
             })))]
         },
     )
@@ -320,6 +321,21 @@ mod tests {
             assert_eq!(copies[0].def_id, STOCKPILE);
             assert_eq!(copies[0].cost_override, Some(0));
             assert!(copies[0].radiant);
+        }
+    }
+
+    #[test]
+    fn r8973000_the_copy_keeps_the_numbers_and_the_set_price_leaves_its_x_unset() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": side(json!({ "backrow": [card_spec(ID, radiant)], "hand": [crate::JOLT, SPARE] })),
+                "p2": side(json!({})),
+            }));
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            let copies = copies(&s, P1);
+            assert_eq!((copies.len(), copies[0].cost_override), (1, Some(0)));
+            crate::expect_numbers(&copies[0], None);
         }
     }
 }

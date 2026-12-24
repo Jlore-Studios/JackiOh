@@ -57,12 +57,15 @@ export function ChallengeDialog({
   friend,
   onClose,
   onSent,
+  onLeave,
   liveRefusal = null,
   initialKind,
 }: {
   friend: PlayerRef;
   onClose: () => void;
   onSent: () => void;
+  /** R9097000: closes the dialog as a link inside it moves; a page that unmounts with it passes none. */
+  onLeave?: () => void;
   /** #3727: why a live game can't be played now, in a player's words (untranslated); null, it can. */
   liveRefusal?: string | null;
   /** R3732002: the kind a row's Daily opens on; Live when it can be played and none is asked for. */
@@ -222,7 +225,7 @@ export function ChallengeDialog({
       {kind === "daily" ? (
         <>
           <p className="lobby-note">{t("A move every few days, on your own time. We'll tell you when it's your move.")}</p>
-          <DailyFields pick={daily} disabled={sending} />
+          <DailyFields pick={daily} disabled={sending} {...(onLeave === undefined ? {} : { onLeave })} />
         </>
       ) : null}
       {kind === "rush" ? <p className="lobby-note">{t("You both play the same Mixed Rush at the same time. The most solved wins. It moves no rating.")}</p> : null}
@@ -295,7 +298,7 @@ export function ChallengeDialog({
       {kind === "live" && mode === "bo1" && saved !== null ? (
         saved.decks.length === 0 ? (
           <p className="lobby-note">
-            <a href={paths.decks} onClick={followInApp(paths.decks)}>
+            <a href={paths.decks} onClick={followInApp(paths.decks, onLeave)}>
               {t("Build a deck first")}
             </a>
           </p>
@@ -325,7 +328,7 @@ export function ChallengeDialog({
       {kind === "live" && mode === "bo3" && saved !== null ? (
         saved.trios.length === 0 ? (
           <p className="lobby-note">
-            <a href={paths.decks} onClick={followInApp(paths.decks)}>
+            <a href={paths.decks} onClick={followInApp(paths.decks, onLeave)}>
               {t("Build a trio first")}
             </a>
           </p>
