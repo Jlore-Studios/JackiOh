@@ -41,6 +41,7 @@ import {
 } from "./challengeChoice.ts";
 import { gameAfterJoin, type SavedPicks } from "./challengeAnswer.ts";
 import { followingChallenge, stopFollowingChallenge } from "./follow.ts";
+import { RushChallenges } from "./RushChallenges.tsx";
 import { reloadSocial, useSocialPoll } from "./socialPoll.ts";
 import { challengeToastTestid } from "./testids.ts";
 import { MODE_WORDS, Named } from "./words.tsx";
@@ -385,6 +386,7 @@ export function ChallengeToast(): ReactElement {
           }}
         />
       )}
+      <RushChallenges social={social} />
       <QueueFound game={found} />
     </>
   );

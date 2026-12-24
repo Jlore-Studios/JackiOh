@@ -25,9 +25,9 @@ import { declineDailyChallenge } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { getDecks, joinRoom } from "../net/api.ts";
 import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
-import { leaveFirst, navigate, paths } from "../net/navigate.ts";
+import { leaveFirst, navigate, paths, rushBattlePath } from "../net/navigate.ts";
 import { lobbyLinkPath } from "../net/roomLink.ts";
-import { acceptFriendRequest, declineChallenge, declineFriendRequest } from "../net/social.ts";
+import { acceptFriendRequest, acceptRushChallenge, declineChallenge, declineFriendRequest, declineRushChallenge } from "../net/social.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { gameAfterJoin, rememberedChoice, type SavedPicks } from "../together/challengeAnswer.ts";
 import { rememberChallengeChoice } from "../together/challengeChoice.ts";
@@ -162,6 +162,54 @@ function ChallengeRow({
           aria-busy={busy === item.key}
           onClick={() => {
             answer(item.key, () => declineChallenge(challenge.challengeId));
+          }}
+        >
+          {t("Decline")}
+        </button>
+      </span>
+    </Row>
+  );
+}
+
+/** R8361002: no room and no deck, so Accept goes straight to the battle. */
+function RushChallengeRow({ item, now, panel }: { item: Item<"rushChallenge">; now: number; panel: Answering }): ReactElement {
+  const { challenge } = item;
+  const { busy, answer, onClose } = panel;
+  return (
+    <Row item={item}>
+      <span className="inbox-row__text">
+        <Named text={t("{name} challenges you to a Rush battle.")} name={challenge.from.username} />
+        {Number.isFinite(item.expiresAt) ? (
+          <span className="inbox-row__meta" data-testid={inboxTestid.left}>
+            {challengeLeftText(item.expiresAt - now)}
+          </span>
+        ) : null}
+      </span>
+      <span className="together-row__actions">
+        <button
+          type="button"
+          className="button-primary"
+          data-testid={inboxTestid.accept}
+          disabled={busy !== null}
+          aria-busy={busy === item.key}
+          onClick={() => {
+            leaveFirst(() => {
+              answer(item.key, async () => {
+                const { battleId } = await acceptRushChallenge(challenge.challengeId);
+                onClose();
+                navigate(rushBattlePath(battleId), { force: true });
+              });
+            });
+          }}
+        >
+          {t("Accept")}
+        </button>
+        <button
+          type="button"
+          data-testid={inboxTestid.decline}
+          disabled={busy !== null}
+          onClick={() => {
+            answer(item.key, () => declineRushChallenge(challenge.challengeId));
           }}
         >
           {t("Decline")}
@@ -485,6 +533,8 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
             switch (item.kind) {
               case "challenge":
                 return <ChallengeRow key={item.key} item={item} now={now} saved={saved} decksFailure={decksFailure} onRetryDecks={retryDecks} panel={panel} />;
+              case "rushChallenge":
+                return <RushChallengeRow key={item.key} item={item} now={now} panel={panel} />;
               case "invite":
                 return <InviteRow key={item.key} item={item} onClose={onClose} />;
               case "dailyMove":

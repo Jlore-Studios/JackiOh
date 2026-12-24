@@ -96,7 +96,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // #8008: P2's Phinn to Crystal Treant, eight of whose ten rows (all but 094 and 132) now play FX: 1489.
     // #8009: P2's seven rows that draw (Weapon Treant, Gold Miner, Lorelai, Rona, Joule, Malene, Minion
     // Miner; the other three are `none`): 1496.
-    expect(cards).toHaveLength(1496);
+    // R8363000: the held Puzzle Box set's 13 (its 16 entries less the three that are `none`): 1509.
+    expect(cards).toHaveLength(1509);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

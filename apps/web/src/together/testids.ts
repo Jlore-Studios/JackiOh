@@ -61,6 +61,11 @@ export const togetherTestid = {
   challengeDecksRetry: "together-challenge-decks-retry",
   /** Open challenges sent: `data-challenge-id`, `data-room-code`. */
   outgoingChallenge: "together-outgoing-challenge",
+  /** R8361002: a Rush battle challenge the player sent, with its Cancel. */
+  outgoingRush: "together-outgoing-rush",
+  cancelRush: "together-cancel-rush",
+  /** R8361002: the ⋯ menu's Rush battle. */
+  rush: "together-rush",
   cancelChallenge: "together-cancel-challenge",
   sharedRow: "together-shared-row",
   sharedOpen: "together-shared-open",
@@ -85,7 +90,7 @@ export function togetherTabTestid(section: string): string {
   return `together-tab-${section}`;
 }
 
-export function challengeKindTestid(kind: "live" | "daily"): string {
+export function challengeKindTestid(kind: "live" | "daily" | "rush"): string {
   return `together-challenge-kind-${kind}`;
 }
 
@@ -177,3 +182,13 @@ export const shareTestid = {
   retry: "share-friend-retry",
 } as const;
 
+/** R8361002: a friend's challenge to a Rush battle, and the way to the battle the player is in. */
+export const rushToastTestid = {
+  toast: "rush-toast",
+  accept: "rush-toast-accept",
+  decline: "rush-toast-decline",
+  later: "rush-toast-later",
+  error: "rush-toast-error",
+  battle: "rush-toast-battle",
+  go: "rush-toast-go",
+} as const;
