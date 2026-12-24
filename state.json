@@ -37576,6 +37576,7 @@
       "queued_at": "2026-12-24T09:21:30Z",
       "run_id": "51554788535",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1485,
       "started_at": "2026-12-24T09:23:00Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -64990,9 +64991,33 @@
         "title": "Patch: the engine's replay tests step each game forward once instead of replaying it from the start for every step",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "8ab0b341cfebb0255cb25666f044fc8072e02db0",
+        "issue": 9029,
+        "merged_at": "2026-12-24T11:25:30Z",
+        "n": 1485,
+        "pr": 9081,
+        "queued_at": "2026-12-24T11:25:30Z",
+        "sha": "848febb6bd08c7b5bb84f9ef4ce03a4406755513",
+        "status": "queued",
+        "title": "Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none",
+        "tries": 0
       }
     ],
-    "count": 1484
+    "count": 1485
   },
   "statistics": {
     "at": "2026-12-24T11:22:43Z"
