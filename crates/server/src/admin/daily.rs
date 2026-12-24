@@ -87,8 +87,8 @@ impl DayBounds {
     }
 }
 
-/// A seat of a finished game: the account, and whether it is a ladder bot. A deleted account's seat is
-/// `None`, a person's (bots are retired, never deleted).
+/// A seat of a finished game: the account, and whether a bot played it: a ladder bot's seat, or (R8984000)
+/// one a bot token drove. A deleted account's seat is `None`, a person's (bots are retired, never deleted).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DaySeat {
     pub profile_id: String,
@@ -472,11 +472,16 @@ macro_rules! ms {
 /// R6026000: the games that ended on the day, each with its seats and its mode, the precedence of
 /// `matches_mode_of` (a series' game, the match's own mode, a room's, the first ticket's). Each lookup is
 /// a scalar subquery, never a join or an `exists`, so the planner seeks each row's key rather than hash a
-/// whole table or scan one for its first match (`tests/store/admin_daily_plans.rs`).
+/// whole table or scan one for its first match (`tests/store/admin_daily_plans.rs`). R8984000: whether a
+/// token drove each seat is the match's frozen mark, held by the seat the account began in (R677).
 pub const GAMES_SQL: &str = concat!(
     "select r.p1_profile_id::text as p1, r.p2_profile_id::text as p2,
             (select a.kind from public.profiles a where a.id = r.p1_profile_id) as p1_kind,
             (select b.kind from public.profiles b where b.id = r.p2_profile_id) as p2_kind,
+            (m.loadouts -> (case when r.p1_profile_id = m.p1_profile_id then 0 else 1 end) -> 'automated')
+              is not distinct from 'true'::jsonb as p1_automated,
+            (m.loadouts -> (case when r.p2_profile_id = m.p1_profile_id then 0 else 1 end) -> 'automated')
+              is not distinct from 'true'::jsonb as p2_automated,
             m.ranked, r.reason, r.turns::bigint as turns, r.ended_at,
             coalesce(m.started_at, m.created_at) as started_at,
             (select count(*) from public.daily_games d where d.match_id = r.match_id) > 0 as daily,
@@ -497,12 +502,13 @@ pub const GAMES_SQL: &str = concat!(
     ms!("$2")
 );
 
-/// R6026000: people's queue tickets claimed on the day.
+/// R6026000: people's queue tickets claimed on the day. R8984000: a token's ticket is not a person's.
 pub const WAITS_SQL: &str = concat!(
     "select t.enqueued_at, t.claimed_at
        from public.tickets t
       where t.status = 'claimed'
         and (select p.kind from public.profiles p where p.id = t.profile_id) = 'human'
+        and (select q.token_id from public.queue_ticket_terms q where q.ticket_id = t.id) is null
         and t.claimed_at >= ",
     ms!("$1"),
     " and t.claimed_at < ",
@@ -523,6 +529,15 @@ pub const TURNS_SQL: &str = concat!(
     " group by a.match_id, a.seat, a.turn"
 );
 
+/// A seat of `results r` that `p` played: (R8984000) no token drove it, by the match's frozen mark.
+macro_rules! person_played {
+    () => {
+        "(select m.loadouts -> (case when m.p1_profile_id = p.id then 0 else 1 end) -> 'automated'
+                                               from public.matches m where m.id = r.match_id)
+                                             is distinct from 'true'::jsonb"
+    };
+}
+
 /// R6026000: the people whose accounts were created in `[$3, $4)`, and how many played in `[$1, $2)`, one
 /// arm a seat so each seeks its own index.
 pub const COHORT_SQL: &str = concat!(
@@ -532,12 +547,18 @@ pub const COHORT_SQL: &str = concat!(
     ms!("$1"),
     " and r.ended_at < ",
     ms!("$2"),
+    "
+                                              and ",
+    person_played!(),
     ")
                                  or exists (select 1 from public.results r
                                             where r.p2_profile_id = p.id and r.ended_at >= ",
     ms!("$1"),
     " and r.ended_at < ",
     ms!("$2"),
+    "
+                                              and ",
+    person_played!(),
     ")) as played
        from public.profiles p
       where p.kind = 'human' and p.created_at >= ",
@@ -602,12 +623,13 @@ mod pg {
     use crate::db::pg::{PgTx, ms_of, run_as};
     use crate::db::store::StoreError;
 
-    fn seat(row: &PgRow, id: &str, kind: &str) -> Result<Option<DaySeat>, StoreError> {
+    fn seat(row: &PgRow, id: &str, kind: &str, automated: &str) -> Result<Option<DaySeat>, StoreError> {
         let profile_id: Option<String> = row.try_get(id)?;
         let kind: Option<String> = row.try_get(kind)?;
+        let automated: bool = row.try_get(automated)?;
         Ok(profile_id.zip(kind).map(|(profile_id, kind)| DaySeat {
             profile_id,
-            bot: kind == "bot",
+            bot: automated || kind == "bot",
         }))
     }
 
@@ -615,7 +637,10 @@ mod pg {
         let ended: OffsetDateTime = row.try_get("ended_at")?;
         let started: OffsetDateTime = row.try_get("started_at")?;
         Ok(DayGame {
-            seats: [seat(row, "p1", "p1_kind")?, seat(row, "p2", "p2_kind")?],
+            seats: [
+                seat(row, "p1", "p1_kind", "p1_automated")?,
+                seat(row, "p2", "p2_kind", "p2_automated")?,
+            ],
             ranked: row.try_get("ranked")?,
             daily: row.try_get("daily")?,
             mode: row.try_get("mode")?,
@@ -788,15 +813,15 @@ mod fake {
 
     use super::{AdminDailyRow, DayBounds, DayCohort, DayGame, DayJlore, DayRows, DaySeat, cohort_offsets};
     use crate::config::MS_PER_DAY;
-    use crate::db::fake::{FakeTables, FakeTx, match_mode_in};
-    use crate::db::store::{MatchStatus, ProfileKind, StoreError, TicketStatus};
+    use crate::db::fake::{FakeTables, FakeTx, match_mode_in, person_seats};
+    use crate::db::store::{MatchStatus, ProfileKind, ResultRow, StoreError, TicketStatus};
     use crate::economy::store::EconomyReason;
 
-    fn seat(tables: &FakeTables, profile_id: &str) -> Option<DaySeat> {
+    fn seat(tables: &FakeTables, result: &ResultRow, profile_id: &str) -> Option<DaySeat> {
         let profile = tables.profiles.iter().find(|profile| profile.id == profile_id)?;
         Some(DaySeat {
             profile_id: profile.id.clone(),
-            bot: profile.kind == ProfileKind::Bot,
+            bot: profile.kind == ProfileKind::Bot || !person_seats(tables, result).contains(&profile_id),
         })
     }
 
@@ -822,7 +847,10 @@ mod fake {
             .filter_map(|result| {
                 let row = tables.matches.iter().find(|row| row.id == result.match_id)?;
                 Some(DayGame {
-                    seats: [seat(tables, &result.players.0), seat(tables, &result.players.1)],
+                    seats: [
+                        seat(tables, result, &result.players.0),
+                        seat(tables, result, &result.players.1),
+                    ],
                     ranked: row.ranked.unwrap_or(false),
                     daily: is_daily(tables, &row.id),
                     mode: match_mode_in(tables, &row.id).map(|mode| mode.as_str().to_string()),
@@ -842,6 +870,12 @@ mod fake {
             .tickets
             .iter()
             .filter(|ticket| ticket.status == TicketStatus::Matched && human(&ticket.profile_id))
+            .filter(|ticket| {
+                !tables
+                    .queue_ticket_terms
+                    .iter()
+                    .any(|terms| terms.ticket_id == ticket.id && terms.token_id.is_some())
+            })
             .filter_map(|ticket| {
                 let claimed = *tables.ticket_claims.get(&ticket.id)?;
                 within(claimed).then_some(claimed - ticket.enqueued_at)
@@ -860,9 +894,10 @@ mod fake {
             }
         }
         let played = |profile_id: &str| {
-            tables.results.iter().any(|result| {
-                within(result.ended_at) && (result.players.0 == profile_id || result.players.1 == profile_id)
-            })
+            tables
+                .results
+                .iter()
+                .any(|result| within(result.ended_at) && person_seats(tables, result).contains(&profile_id))
         };
         let cohorts = cohort_offsets()
             .into_iter()

@@ -278,7 +278,7 @@ fn r3793000_the_engines_own_tick_agrees_with_the_read() {
     assert!(in_graveyard(&act(&s, AI, &ActionBody::EndTurn), HUMAN, VANILLA));
 }
 
-/// #6742: Stinkyscape++ #12 Psy Op, (1 embiggen 2) Spell: "Give every Unit Brittle 3 (Radiant: 2); embiggened,
+/// #6742: Stinkyscape++ #12 Psy Op, (1 embiggen 2) Spell: "Give all Units Brittle 3 (Radiant: 2); embiggened,
 /// only enemy Units". Hard scores the cast on the state after it, where `brittle_share` takes the same share
 /// off a unit on either side, so the own side's weakening nets against the enemy's: Hard casts the base face
 /// when the enemy's board is the bigger and holds it when its own is (training/history/screen-6742-psy-op.md).

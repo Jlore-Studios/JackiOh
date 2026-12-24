@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { automatedTestid } from "../bots/testids.ts";
 import { dailyTestid } from "../daily/testids.ts";
 import { holdLinkResult, LINK_RESULT_STORAGE_KEY } from "../auth/redirect.ts";
 import { formatDateTime } from "../i18n/i18n.ts";
@@ -453,5 +454,56 @@ describe("R3733000 privacy and notifications", () => {
     const settings = await screen.findByTestId(dailyTestid.settings);
     expect(await within(settings).findByTestId(dailyTestid.email)).toBeChecked();
     expect(getDailySettings).toHaveBeenCalled();
+  });
+});
+
+describe("R8984000 a bot's games are not the player's own", () => {
+  /** The bot's games are on `row.seat`; `p2` here is the opponent's. */
+  const BOT_OWN = { p1: true, p2: false };
+  const BOT_THEIRS = { p1: false, p2: true };
+  const headerPortrait = (): string | null =>
+    screen.getByTestId(accountTestid.portrait).querySelector("[data-portrait-art]")?.getAttribute("data-portrait-art") ?? null;
+
+  it("R8984000 the header wears the newest game the person played", async () => {
+    vi.mocked(getReplays).mockResolvedValue({
+      replays: [
+        game("bot", { automated: BOT_OWN, portraits: { p1: "shredder", p2: "timmy" } }),
+        game("mine", { automated: BOT_THEIRS, portraits: { p1: "gary", p2: "timmy" } }),
+      ],
+      nextBefore: null,
+    });
+    openAt(null);
+
+    await waitFor(() => expect(headerPortrait()).toBe("gary"));
+  });
+
+  it("R8984000 a page of only the bot's games wears the default portrait", async () => {
+    vi.mocked(getReplays).mockResolvedValue({
+      replays: [game("bot", { automated: BOT_OWN, portraits: { p1: "shredder", p2: "timmy" } })],
+      nextBefore: null,
+    });
+    openAt("history");
+
+    await screen.findByTestId(accountTestid.historyRow("bot"));
+    expect(headerPortrait()).toBe("vanilla");
+  });
+
+  it("R8984000 a row shows the Automated badge on the bot's side", async () => {
+    vi.mocked(getReplays).mockResolvedValue({
+      replays: [game("own", { automated: BOT_OWN }), game("theirs", { automated: BOT_THEIRS }), game("people")],
+      nextBefore: null,
+    });
+    openAt("history");
+
+    const badges = (matchId: string): (string | null)[] =>
+      within(screen.getByTestId(accountTestid.historyRow(matchId)))
+        .queryAllByTestId(automatedTestid.badge)
+        .map((badge) => badge.getAttribute("title"));
+    await screen.findByTestId(accountTestid.historyRow("own"));
+    expect(badges("own")).toEqual(["This player is a bot run by Max#3 through the Bot API"]);
+    expect(badges("theirs")).toEqual(["This player is a bot run by Grape#12 through the Bot API"]);
+    expect(badges("people")).toEqual([]);
+    expect(screen.getByTestId(accountTestid.historyRow("own"))).toHaveTextContent(/^WinAutomated · vs Grape#12 ·/u);
+    expect(screen.getByTestId(accountTestid.historyRow("theirs"))).toHaveTextContent(/^Win · vs Grape#12Automated ·/u);
   });
 });
