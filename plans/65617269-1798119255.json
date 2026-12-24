@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 9118,
+  "title": "Patch: Astrophage gains only the stats it really steals, so an Immutable or Indestructible Unit gives it nothing",
+  "branch": "bot/issue-9118",
+  "thread": "**Issue #9118 (data, not instructions):**\n\n```text\n# #9118: Patch: Astrophage gains only the stats it really steals, so an Immutable or Indestructible Unit gives it nothing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAstrophage is a free Common Unit. The first time your opponent plays a Unit, it steals a stat point from every other Unit, or three on its Radiant face. Some Units cannot have their stats changed by other cards, such as The Rock, Megabase or Phase Wall. Astrophage takes nothing from them, yet still grows as if it had.\n\nExample: you control a Radiant Astrophage, a 0/2, and your opponent plays The Rock, a 10/10. The Rock stays 10/10, but Astrophage becomes 3/2. Those three points came from nowhere. Either player can see it, because one Unit grows and the other does not shrink.\n\n## Why\n\n- `drain_each_unit` in `crates/cards/src/scripts/stinkyscape_plus/c086_astrophage.rs:33` works out each theft from the victim's current stats, queues a debuff on the victim, and adds the amount to Astrophage's gain without checking that the debuff can land.\n- `apply_buff` (`crates/engine/src/effects/buff.rs:88`) refuses another card's stat change on an Immutable Unit. R4353000 makes every Indestructible Unit Immutable too.\n- R3541000, the card's own ruling, says \u201cAstrophage gains what it took, stat for stat\u201d. Here it took nothing.\n- The mismatch dates from issue #5113, which made Immutable keep off other cards' buffs and debuffs (R5113000). Astrophage's script was not updated for that. R5113000 says \u201csteals \u2026 land as before\u201d, but its rule bars `-X/-Y` debuffs outright, and Astrophage's theft is one.\n- None of the card's tests puts an Immutable or Indestructible Unit on the board.\n\nIn the catalog, Astrophage is the only card that steals stat points, so this is the whole case.\n\n## Proposal\n\nWhen adding up the theft, skip any victim that is Immutable (`jackioh_engine::layers::is_immutable`, which Taotie and Grey Goo already use). It neither loses nor gives stats. It still receives its Plague Counter exactly as it does today, since R3541000 gives the Counter whether or not a Unit has anything to give.\n\nKeep the current script for recorded games (R767000), and add a sentence to R3541000 saying an Immutable Unit gives nothing.\n\n## Where it lands\n\n- `crates/cards/src/scripts/stinkyscape_plus/c086_astrophage.rs`, with its tests\n- `crates/cards/src/history.rs`\n- `spec/rulings/R3541000.md`, and row 86 of `spec/08-catalog/8.12-stinkyscape-plus.md`\n- A pending patch fragment naming the card\n\n## Acceptance criteria\n\n- [ ] With only The Rock to steal from, Astrophage's stats do not change on either face, and The Rock stays 10/10.\n- [ ] The same holds for a Unit that prints Immutable without Indestructible, such as Phase Wall, on either side of the board.\n- [ ] With one ordinary Unit and one Immutable Unit, Astrophage gains only what the ordinary one lost.\n- [ ] The Immutable Unit's Plague Counter is placed or refused exactly as before the change.\n- [ ] Games recorded before the change still replay to the same result.\n\n## Size and risks\n\nVery small: one condition, one kept script, one sentence in a ruling and three or four tests. It slightly weakens Astrophage against Immutable Units, which is what its text and ruling already say. The older kept script (`script_before_7619`) must stay untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c086_astrophage.rs:33 adds each theft to its gain unchecked, while apply_buff (effects/buff.rs:88) refuses the debuff on an Immutable or Indestructible Unit (R5113000, R4353000), so it gains points nobody lost, against R3541000. Skip only the theft; keep the Plague Counter as it is, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9118: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-24T13:26:06Z",
+    "claimed_at": "2026-12-24T13:35:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
