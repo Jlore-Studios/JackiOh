@@ -12,6 +12,7 @@ import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { BattleScreen } from "./BattleScreen.tsx";
 import { DailyScreen } from "./DailyScreen.tsx";
+import { HallScreen } from "./HallScreen.tsx";
 import { Hub } from "./Hub.tsx";
 import { Loading } from "../shell/Loading.tsx";
 import { InfiniteScreen } from "./InfiniteScreen.tsx";
@@ -49,6 +50,7 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
   if (path === paths.puzzlesDaily) return <DailyScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   if (path === paths.puzzlesRush) return <RushScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   if (path === paths.puzzlesBattle) return <BattleScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
+  if (path === paths.puzzlesHall) return <HallScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   if (path === paths.puzzlesLeaderboards) return <LeaderboardsScreen key={who} who={who} search={search} />;
   return <Hub who={who} />;
 }

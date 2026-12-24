@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Tier;
 use crate::config::{
-    PUZZLE_BAND_EASY, PUZZLE_BAND_HARD, PUZZLE_BAND_MEDIUM, PUZZLE_RATING_PER_ACTION,
+    PUZZLE_BAND_EASY, PUZZLE_BAND_EXTREME, PUZZLE_BAND_HARD, PUZZLE_BAND_MEDIUM, PUZZLE_RATING_PER_ACTION,
     PUZZLE_RATING_PER_DISTRACTOR, PUZZLE_RATING_PER_EXTRA_SOLUTION, PUZZLE_RATING_PER_NICHE,
     PUZZLE_RATING_PER_ORDER_PERCENT, PUZZLE_RATING_PER_TREE_DOUBLING,
 };
@@ -21,12 +21,13 @@ pub struct RatingFeatures {
     pub solutions: u32,
 }
 
-/// R8354002: a tier's band, lowest and highest; the Hall of Fame's is Hard's.
+/// R8354002: a tier's band, lowest and highest; the Hall of Fame's is Extreme's (R8365000).
 pub fn band(tier: Tier) -> (i32, i32) {
     match tier {
         Tier::Easy => PUZZLE_BAND_EASY,
         Tier::Medium => PUZZLE_BAND_MEDIUM,
-        Tier::Hard | Tier::HallOfFame => PUZZLE_BAND_HARD,
+        Tier::Hard => PUZZLE_BAND_HARD,
+        Tier::HallOfFame => PUZZLE_BAND_EXTREME,
     }
 }
 

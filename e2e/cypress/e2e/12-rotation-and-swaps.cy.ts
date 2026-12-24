@@ -5,7 +5,7 @@
 
 import { CARDS, cardId as catalogId, nameOf } from "../../support/cards.ts";
 import { handOf, peek, type PlayCardOptions } from "../../support/commands.ts";
-import { seedFor } from "../../support/config.ts";
+import { preferReducedMotion, seedFor } from "../../support/config.ts";
 import { ensureSeat } from "../../support/hotseat.ts";
 import { pastTheEdge } from "../../support/layout.ts";
 import { cardId, ts, zoneId } from "../../support/testids.ts";
@@ -218,7 +218,7 @@ function mapBoard(board: Board, move: (zone: ZoneRef) => ZoneRef): Board {
 
 describe("BUILD M8 12 — Silly Silas rotates one step around the ring and Pocket Chaos swaps the boards", () => {
   beforeEach(() => {
-    cy.seedGame({ seed: SEED, a: "12-rotation-a", b: "12-rotation-b" });
+    cy.seedGame({ seed: SEED, a: "12-rotation-a", b: "12-rotation-b", onBeforeLoad: preferReducedMotion });
   });
 
   it("R14/R33/R73 moves every card one lane, then flips both sides of the board", () => {
