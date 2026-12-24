@@ -866,7 +866,7 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Tribute: ["Tributes"],
       // R7782000: VG #193 prints the plural.
       Disciple: ["Disciples"],
-      Fuse: ["fuse", "fused", "fuses"],
+      Fuse: ["fuse", "fused", "Fused", "fuses"],
       Transform: ["transform", "transforms"],
       Lock: ["Locked", "lock"],
       Steal: ["steal"],
