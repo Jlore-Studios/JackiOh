@@ -1,5 +1,5 @@
 //! R8356003: the puzzle pool loop (`src/puzzles/pool.rs`) on a paused clock and the fake store, with a cheap
-//! generator standing in for `jackioh_run::puzzle::generate`, whose Medium and Hard runs take minutes.
+//! generator standing in for `jackioh_run::puzzle::generate`, whose runs take seconds.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -161,14 +161,11 @@ async fn r8356003_a_bucket_never_reached_stops_at_the_tier_ceiling() {
     looping.abort();
 }
 
-static SLOW_TIER_ASKED: AtomicBool = AtomicBool::new(false);
-
-/// `stub` for Easy; a Medium or Hard seed is noted, takes a while and is refused, as the real ones are.
+/// `stub` for Easy; a Medium or Hard seed takes a while and is refused.
 fn slow_past_easy(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Result<Generated, Refused> {
     if tier == Tier::Easy {
         return stub(seed, tier, family, version);
     }
-    SLOW_TIER_ASKED.store(true, Ordering::SeqCst);
     std::thread::sleep(Duration::from_millis(5));
     Err(Refused { reason: "slow".to_string(), candidates: 0, nodes: 0, dropped: Vec::new() })
 }
@@ -177,6 +174,12 @@ fn slow_past_easy(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> 
 async fn r8356003_a_slow_tier_never_holds_back_easy() {
     tokio::time::pause();
     let app = empty_test_app().await;
+    // Each pass gives Easy its seeds in full, whatever the other tiers' come to.
+    for _ in 0..3 {
+        let report = pass(&app, slow_past_easy).await.expect("a pass");
+        assert_eq!(report.made, PUZZLE_GENERATE_PER_PASS, "{report:?}");
+        assert_eq!(report.refused, PUZZLE_GENERATE_PER_PASS * (POOL_TIERS.len() - 1), "{report:?}");
+    }
     let looping = tokio::spawn(run_pool_with(Arc::clone(&app), slow_past_easy));
     for _ in 0..MAX_PASSES {
         if buckets(&app, Tier::Easy).await.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER) {
@@ -186,7 +189,6 @@ async fn r8356003_a_slow_tier_never_holds_back_easy() {
     }
     let counts = buckets(&app, Tier::Easy).await;
     assert!(counts.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER), "{counts:?}");
-    assert!(!SLOW_TIER_ASKED.load(Ordering::SeqCst), "a Medium or Hard seed ran");
     looping.abort();
 }
 
