@@ -32168,9 +32168,9 @@
         "kind": "build",
         "model": "sonnet",
         "provider": "claude-1",
-        "round_tier": "medium",
+        "round_tier": "",
         "rounds_on": 8905,
-        "rounds_used": 2,
+        "rounds_used": 0,
         "since": "2026-12-23T15:05:06Z",
         "source": "build",
         "until": "2026-12-24T00:35:03Z"
