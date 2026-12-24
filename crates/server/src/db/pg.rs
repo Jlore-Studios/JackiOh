@@ -4478,9 +4478,8 @@ macro_rules! record_counts_sql {
 }
 
 /// One count per seat from its own index (`results_p1_record_idx`, `results_p2_record_idx`), summed (the
-/// second leaves out a row whose first seat is the player too), less R8984000's games a token drove: the same
-/// seat by seat reads joined to the matches the bot tables name, and skipped for an account with no row in
-/// those tables, so it pays nothing for them.
+/// second leaves out a row whose first seat is the player too), less R8984000's games a token drove, a read
+/// skipped for an account with no row in the bot tables.
 pub const RESULTS_RECORD_SQL: &str = concat!(
     "select sum(wins)::bigint as wins, sum(losses)::bigint as losses, sum(draws)::bigint as draws
        from (
@@ -4515,10 +4514,9 @@ pub const RESULTS_RECORD_SQL: &str = concat!(
        ) seats"
 );
 
-/// A draw is a row with no winner (§9.5), so the three counts partition every finished match the player
-/// played (R8984000: a game their token drove is not one). A deleted winner (0012) leaves none too, but a
-/// `DECISIVE_REASONS` ending is still the other's loss. R1843004: a `fled` row is the winner's win and the
-/// other's draw.
+/// A draw is a row with no winner (§9.5), so the three counts partition the games the player played. A
+/// deleted winner (0012) leaves none too, but a `DECISIVE_REASONS` ending is still the other's loss.
+/// R1843004: a `fled` row is the winner's win and the other's draw.
 pub async fn results_record_for(t: &mut PgTx<'_>, profile_id: &str) -> Result<ProfileRecord, StoreError> {
     run_as(t, Some(profile_id)).await?;
     let decisive: Vec<String> = DECISIVE_REASONS.iter().map(|reason| reason.to_string()).collect();
@@ -7986,8 +7984,7 @@ pub async fn bots_release_stale_starts(t: &mut PgTx<'_>, before: i64) -> Result<
     rows.iter().map(|row| uuid_text(row, "bot_id")).collect()
 }
 
-/// R8984000: the games a token drove take no place among the opponents. A game between a person and someone
-/// else's token still counts for the person.
+/// R8984000: the games a token drove take no place among the opponents.
 pub const RESULTS_RECENT_OPPONENTS_SQL: &str = concat!(
     "select case when p1_profile_id = $1::uuid then p2_profile_id else p1_profile_id end
               as opponent
@@ -8017,7 +8014,6 @@ pub async fn results_recent_opponents(
         .collect()
 }
 
-/// Only ladder bots ask it, and no token drives their seats, so R8984000 leaves it as it was.
 pub async fn results_recent_opponents_many(
     t: &mut PgTx<'_>,
     profile_ids: &[&str],
@@ -8066,9 +8062,7 @@ pub async fn results_recent_opponents_many(
         .collect())
 }
 
-/// R1454: as `Tx::results_count_active_humans`; a deleted account is no person, nor is (R8984000) a seat a
-/// token drove, by the mark frozen with the match's loadouts (R7859002), which `matches` holds by the seats
-/// the game began in (R677).
+/// R1454: as `Tx::results_count_active_humans`; a deleted account is no person.
 pub async fn results_count_active_humans(t: &mut PgTx<'_>, since: i64) -> Result<i64, StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query(concat!(
