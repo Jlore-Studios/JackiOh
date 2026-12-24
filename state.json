@@ -39113,6 +39113,13 @@
     "9116": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T13:39:13Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one condition in each of four card scripts, with kept rows, tests and spec notes, about 14 files; nothing in crates/engine/src or crates/ai/src and no migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
