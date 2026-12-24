@@ -42325,6 +42325,8 @@
       }
     },
     "9191": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T21:08:25Z",
@@ -42338,8 +42340,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git log --oneline -3; git status --short\", \"description\": \"Read notes and branch state\"}\n- Bash: {\"command\": \"git diff 8d7afdf2876c467ca75d94bb445a9c7f651ec803...HEAD --stat && cat bot/web-gate.mjs | head -150\", \"description\": \"Show diff stat and the web gate script\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9177/apps/web/src/together/FriendsButton.test.tsx\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (pass 2, sonnet)\\n- Only red check: web gate, FriendsButton.test.tsx R3728001 timed out at 30 s. Checking whether the change causes it.\\n## Log (\u2026\n- Bash: {\"command\": \"uptime; timeout 580 pnpm exec vitest run --project web apps/web/src/together/FriendsButton.test.tsx --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u00d7|Test Files|Tests |Duration|ti\u2026\n- Bash: {\"command\": \"echo \\\"- alone: 46/46 pass, R3728001 11.0 s (budget 30 s). Running the whole web gate.\\\" >> .bot-notes.md; uptime; env -u HARNESS_HOME timeout 590 node bot/web-gate.mjs origin/main > /tm\u2026\n- Bash: {\"command\": \"git diff -w 8d7afdf2876c467ca75d94bb445a9c7f651ec803...HEAD -- apps/web/src ':!*.test.ts' ':!*.test.tsx' apps/web/README.md spec e2e/scripts\", \"description\": \"Read the whitespace-insensi\u2026\n- Bash: {\"command\": \"git diff -w 8d7afdf2876c467ca75d94bb445a9c7f651ec803...HEAD -- e2e/cypress apps/web/src/shell/oneScreen.test.ts apps/web/src/assault/AssaultPage.test.tsx apps/web/src/puzzles/Hall.test.t\u2026\n- Bash: {\"command\": \"echo \\\"- gate rerun: exit 0, 114 files / 3246 tests. No code change; writing report.\\\" >> .bot-notes.md; grep -aE \\\"FriendsButton|R3728001|R3732002 opened\\\" /tmp/webgate-9177.log | head;\u2026\n- Bash: {\"command\": \"git diff 8d7afdf2876c467ca75d94bb445a9c7f651ec803...HEAD -- apps/web/src/shell/useKeptScroll.ts; cargo jackioh spec check 2>&1 | tail -3; cargo fmt --check && echo fmt-ok; git status --s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Daily games, the Infinite Assault, the Dungeon's setup and Puzzles keep Back and the title in view while their list scrolls, as every other menu does\"} --> Closes #9177. ## What changed Daily games, the Infinite Assault's menus, the Dungeon's setup and \u2026"
       },
       "issue": 9177,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T22:29:07Z",
         "from_run": "51667314307",
         "gates": [
           {
@@ -42463,7 +42468,11 @@
         "source": "build",
         "until": "2026-12-24T22:56:58Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-24T22:26:58Z",
+      "run_id": "pending:06c7b177-1798151312",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17805187075,
@@ -42481,6 +42490,9 @@
         "provider": "claude-4",
         "run": "51667314307"
       },
+      "started_at": "2026-12-24T22:29:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42494,9 +42506,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T22:28:18Z",
+    "at": "2026-12-24T22:29:07Z",
     "url": "",
-    "what": "review #9190 on claude-8"
+    "what": "review #9191 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T22:14:37Z",
