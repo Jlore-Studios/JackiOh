@@ -41742,6 +41742,13 @@
     "9185": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T22:30:32Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule 2: it changes the AI's decision budget and search staging in crates/ai/src/decide.rs"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
