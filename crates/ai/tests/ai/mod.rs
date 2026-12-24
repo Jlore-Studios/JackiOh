@@ -74,6 +74,7 @@ pub mod lasting_lends;
 pub mod lasting_mana;
 pub mod lethal_hint;
 pub mod lethal_walls;
+pub mod library_created;
 pub mod library_marks;
 pub mod living_bomb;
 pub mod lone_win;

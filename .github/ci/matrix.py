@@ -194,6 +194,8 @@ def rust_test(root, builds, groups, counts):
     A group's part is one per target its `tests` matches. A group of count 1 runs in the job its `job`
     names (its own name by default) beside the other groups that name it; a group of count K above 1
     runs each of its parts in K jobs of its own, `<part> k/K`, each the tests whose names hash to it.
+    A build with `run = true` runs its groups of count 1 itself (each such part has `run`), so they
+    start no job (#8349); a count above 1 still gives a group its own jobs.
     The doc tests and the binaries check run in the build, with the group's first part."""
     known = {}
     for build in builds:
@@ -208,6 +210,12 @@ def rust_test(root, builds, groups, counts):
         if build not in known:
             raise Bad(f"{GROUPS}: {group['group']}: `build` names no [[build]]: {build!r}")
         total = count(counts.get(group["group"], 1), f'rust-test."{group["group"]}"')
+        in_build = known[build].get("run", False)
+        if type(in_build) is not bool:
+            raise Bad(f"{GROUPS}: the build {build}: `run` is true or false, not {in_build!r}")
+        if in_build and "job" in group:
+            raise Bad(f"{GROUPS}: {group['group']}: the build {build} runs its own groups (`run = true`), so "
+                      "`job` names nothing")
         for index, (name, test) in enumerate(jobs(root, group)):
             first = index == 0
             if first and group.get("doc") is not None and flags(group["doc"]) != flags(test):
@@ -226,6 +234,9 @@ def rust_test(root, builds, groups, counts):
                 "doc": group.get("doc", "") if first else "",
                 "binaries": binaries(root, group) if first else "",
             })
+            if in_build and total == 1:
+                built[build][-1].update({"run": True, "shard": 1, "shards": 1})
+                continue
             for shard in range(1, total + 1):
                 job = group.get("job", group["group"]) if total == 1 else f"{name} {shard}/{total}"
                 entry = jobs_.setdefault(job, {"group": job, "build": build, "artifact": slug(build), "parts": []})
