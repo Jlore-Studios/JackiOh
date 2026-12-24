@@ -36706,6 +36706,13 @@
     "9067": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T07:37:22Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 1 (Engine rules): it adds a player modifier and changes \u00a710.5 step 3's play resolution and its radiantSet cues in crates/engine/src/ (play_choices.rs, play_steps.rs, state.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
