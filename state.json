@@ -38854,8 +38854,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-4",
-      "owner_since": "2026-12-24T12:38:22Z",
-      "owner_why": "it took it up",
+      "owner_since": "2026-12-24T16:19:06Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9115, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T13:54:02Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -39548,12 +39548,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9110,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-24T13:54:29Z",
+      "queued_at": "2026-12-24T16:19:06Z",
       "run_id": "51599320397",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -39573,9 +39573,17 @@
         "provider": "claude-4",
         "run": "51586687211"
       },
+      "source": "conflict",
       "started_at": "2026-12-24T13:56:02Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-24T16:19:06Z",
+        "until": "2026-12-24T16:49:06Z",
+        "why": "it waited 120 minutes for #9115, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -39595,17 +39603,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9115
-        ],
-        "ends": "2026-12-24T16:18:41Z",
-        "from_run": "51599320397",
-        "head": "1e7dfb9613489b73cc2076b1f508dc4a1d0cd5b6",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-24T14:18:41Z"
       }
     },
     "9122": {
