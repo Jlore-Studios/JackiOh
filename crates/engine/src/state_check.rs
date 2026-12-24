@@ -30,9 +30,9 @@ use crate::zones::{BOTH_ROWS, MoveResult, OffFieldZone, PlaceOnFieldOptions, Zon
 /// zones (R1081000), collected from here, not `backrow_of`. A card dormant under a Stack is off the field
 /// (§3.2, R13, R174) and §4.5 step 1 skips it: it keeps its damage and cannot be marked (R90). Collecting it
 /// would also let a buried Reborn card return over the card acting in its zone (R175).
-pub(crate) fn units_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
+pub(crate) fn units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
-    let mut units: Vec<CardInstance> = Vec::new();
+    let mut units: Vec<&CardInstance> = Vec::new();
     for lane in 1..=UNIT_ZONES {
         // R4665000: a card lying on a unit zone is no Unit.
         if let Some(top) = side
@@ -42,17 +42,11 @@ pub(crate) fn units_of(state: &GameState, player: PlayerId) -> Vec<CardInstance>
             .and_then(|pile| pile.first())
             && !crate::zones::lies_on_unit_zone(state, top)
         {
-            units.push(top.clone());
+            units.push(top);
         }
     }
-    for card in side.carried.iter().flatten().flatten() {
-        units.push(card.clone());
-    }
-    units.extend(
-        crate::zones::standing_units_of(state, player)
-            .into_iter()
-            .cloned(),
-    );
+    units.extend(side.carried.iter().flatten().flatten());
+    units.extend(crate::zones::standing_units_of(state, player));
     units
 }
 
@@ -101,13 +95,13 @@ fn hero_check(sink: &mut EngineSink<'_>) -> bool {
 }
 
 /// The backrow cards by lane (§3), then the cards lying on unit zones (R4665000).
-fn backrow_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
+fn backrow_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
-    let mut cards: Vec<CardInstance> = (1..=BACKROW_ZONES)
+    let mut cards: Vec<&CardInstance> = (1..=BACKROW_ZONES)
         .filter_map(|lane| {
             side.backrow
                 .get((lane - 1) as usize)
-                .and_then(|card| card.clone())
+                .and_then(Option::as_ref)
         })
         .collect();
     cards.extend(
@@ -115,8 +109,7 @@ fn backrow_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
             .iter()
             .flatten()
             .filter_map(|pile| pile.first())
-            .filter(|top| crate::zones::lies_on_unit_zone(state, top))
-            .cloned(),
+            .filter(|top| crate::zones::lies_on_unit_zone(state, top)),
     );
     cards
 }
@@ -127,10 +120,16 @@ fn backrow_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
 /// stays.
 fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
-        for unit in units_of(sink.state, player) {
-            if unit.marked_destroyed != Some(true) || unit.unpreventable_destroy == Some(true) {
-                continue;
-            }
+        let awaiting = |card: &&CardInstance| {
+            card.marked_destroyed == Some(true) && card.unpreventable_destroy != Some(true)
+        };
+        // Only a card this will change is copied, here and below: each check walks both sides.
+        let marked: Vec<CardInstance> = units_of(sink.state, player)
+            .into_iter()
+            .filter(awaiting)
+            .cloned()
+            .collect();
+        for unit in marked {
             let view = crate::layers::unit_view(sink.state, &unit);
             if !has_keyword(&view.keywords, KeywordKind::Indestructible) || view.max_health <= 0 {
                 continue;
@@ -170,10 +169,12 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
                 });
             }
         }
-        for card in backrow_of(sink.state, player) {
-            if card.marked_destroyed != Some(true) || card.unpreventable_destroy == Some(true) {
-                continue;
-            }
+        let marked: Vec<CardInstance> = backrow_of(sink.state, player)
+            .into_iter()
+            .filter(awaiting)
+            .cloned()
+            .collect();
+        for card in marked {
             // R4594001: a guarded face-down card keeps its mark off too.
             if !has_keyword(
                 &crate::layers::unit_view(sink.state, &card).keywords,
@@ -199,11 +200,13 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
 fn leave_defense(sink: &mut EngineSink<'_>) {
     let barred = crate::restrictions::defense_barred(sink.state);
     for player in active_first(sink.state) {
-        for unit in units_of(sink.state, player) {
-            // R4454005: nothing reaches a Dormant card (R1839000) until it awakens.
-            if unit.position != Some(Position::Def) || crate::slumber::is_slumbering(&unit) {
-                continue;
-            }
+        // R4454005: nothing reaches a Dormant card (R1839000) until it awakens.
+        let defending: Vec<CardInstance> = units_of(sink.state, player)
+            .into_iter()
+            .filter(|unit| unit.position == Some(Position::Def) && !crate::slumber::is_slumbering(unit))
+            .cloned()
+            .collect();
+        for unit in defending {
             if !barred
                 && (crate::layers::taunt_works(&unit)
                     || !crate::layers::unit_has(sink.state, &unit, KeywordKind::Indestructible))
@@ -1078,7 +1081,8 @@ fn exile_marked(sink: &mut EngineSink<'_>) {
         marked.extend(
             units_of(sink.state, player)
                 .into_iter()
-                .filter(|unit| unit.marked_exiled == Some(true)),
+                .filter(|unit| unit.marked_exiled == Some(true))
+                .cloned(),
         );
     }
     for unit in marked {
@@ -1095,9 +1099,6 @@ fn exile_marked(sink: &mut EngineSink<'_>) {
 /// R42: a survivor above 0 health drops `last_damaged_by`, so a later death by layers has no killer.
 fn forget_spent_killers(sink: &mut EngineSink<'_>, survivors: &[CardInstance]) {
     for unit in survivors {
-        if unit.last_damaged_by.is_none() {
-            continue;
-        }
         if crate::layers::unit_view(sink.state, unit).health > 0
             && let Some(card) = find_instance_mut(sink.state, &unit.id)
         {
@@ -1107,9 +1108,9 @@ fn forget_spent_killers(sink: &mut EngineSink<'_>, survivors: &[CardInstance]) {
 }
 
 /// The cards acting on the field, active side first (units, backrow, lane 1 up).
-pub(crate) fn permanents_in_play(state: &GameState) -> Vec<CardInstance> {
+pub(crate) fn permanents_in_play(state: &GameState) -> Vec<&CardInstance> {
     let first = state.active;
-    let mut out: Vec<CardInstance> = Vec::new();
+    let mut out: Vec<&CardInstance> = Vec::new();
     for player in [first, first.opponent()] {
         for lane in 1..=UNIT_ZONES {
             // R4665000: with the backrow cards.
@@ -1120,7 +1121,7 @@ pub(crate) fn permanents_in_play(state: &GameState) -> Vec<CardInstance> {
                 .and_then(|pile| pile.first())
                 && !crate::zones::lies_on_unit_zone(state, top)
             {
-                out.push(top.clone());
+                out.push(top);
             }
         }
         out.extend(backrow_of(state, player));
@@ -1190,6 +1191,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
                                 })
                             })
                 })
+                .cloned()
                 .collect()
         };
         if !tributes.is_empty() {
@@ -1317,38 +1319,42 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
 /// spent killer (R42).
 fn dying_now(sink: &mut EngineSink<'_>) -> Vec<CardInstance> {
     let order = active_first(sink.state);
-    let units: Vec<CardInstance> = order
-        .iter()
-        .flat_map(|player| units_of(sink.state, *player))
-        .collect();
-    let dying_ids: Vec<String> = {
+    let (dying_ids, survivors) = {
+        let units: Vec<&CardInstance> = order
+            .iter()
+            .flat_map(|player| units_of(sink.state, *player))
+            .collect();
         // #892: one aura table for all.
         let auras = AuraTable::new(&*sink.state);
-        units
+        let dying_ids: Vec<String> = units
             .iter()
             .filter(|unit| is_dying(&auras, unit))
             .map(|unit| unit.id.clone())
-            .collect()
+            .collect();
+        // Copied only with a killer to forget.
+        let survivors: Vec<CardInstance> = units
+            .into_iter()
+            .filter(|unit| unit.last_damaged_by.is_some() && !dying_ids.contains(&unit.id))
+            .cloned()
+            .collect();
+        (dying_ids, survivors)
     };
-    let survivors: Vec<CardInstance> = units
-        .iter()
-        .filter(|unit| !dying_ids.contains(&unit.id))
-        .cloned()
-        .collect();
     forget_spent_killers(sink, &survivors);
     let mut dying: Vec<CardInstance> = Vec::new();
     for player in order {
         dying.extend(
             units_of(sink.state, player)
                 .into_iter()
-                .filter(|unit| dying_ids.contains(&unit.id)),
+                .filter(|unit| dying_ids.contains(&unit.id))
+                .cloned(),
         );
         // R1081000: a backrow Unit is in `units_of` already.
         dying.extend(
             backrow_of(sink.state, player)
                 .into_iter()
                 .filter(|card| card.marked_destroyed == Some(true))
-                .filter(|card| !crate::zones::is_standing_unit(sink.state, card)),
+                .filter(|card| !crate::zones::is_standing_unit(sink.state, card))
+                .cloned(),
         );
     }
     dying

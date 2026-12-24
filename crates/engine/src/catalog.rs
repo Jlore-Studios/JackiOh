@@ -195,7 +195,11 @@ pub fn catalog_version() -> &'static str {
 /// A definition by id: the state's transient ones, the catalog, then under `testkit` a stand-in (#3486) no
 /// pool reader reaches.
 pub fn find_def<'a>(state: Option<&'a GameState>, def_id: &str) -> Option<&'a CardDef> {
-    if let Some(def) = state.and_then(|state| state.transient_defs.get(def_id)) {
+    // Most states hold no transient one: no hash for those.
+    if let Some(state) = state
+        && !state.transient_defs.is_empty()
+        && let Some(def) = state.transient_defs.get(def_id)
+    {
         return Some(def);
     }
     catalog_def(def_id).or_else(|| stand_in(def_id))
@@ -377,10 +381,12 @@ pub fn register_past_versions(versions: PastVersions) {
 
 /// R3538002: split a past id into card and version; `None` otherwise.
 pub fn split_past_id(def_id: &str) -> Option<(&str, &str)> {
+    // Every lookup asks this, and nearly every id has no mark, so the mark is looked for first.
+    let at = def_id.bytes().position(|byte| byte == PAST_ID_MARK as u8)?;
     if fused_head_len(def_id).is_some() || def_id.starts_with(CRAFT_ID_PREFIX) {
         return None;
     }
-    def_id.split_once(PAST_ID_MARK)
+    Some((&def_id[..at], &def_id[at + PAST_ID_MARK.len_utf8()..]))
 }
 
 /// R3538002: the card an id belongs to: the part before `@`, or the id.

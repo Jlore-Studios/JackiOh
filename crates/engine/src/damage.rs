@@ -186,12 +186,11 @@ fn wear_hero_armor(sink: &mut DamageSink<'_>, target: &DamageTarget, absorbed: i
 
 /// Cards acting on a player's side (§3.2): pile tops, carried Units (R446), a backrow Unit (R1081000),
 /// backrow cards but a face-down Trap (R33, R1487000).
-pub(crate) fn acting_texts_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
+pub(crate) fn acting_texts_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits)
         .into_iter()
         // R1487000: face-down text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))
-        .cloned()
         .collect()
 }
 
@@ -422,7 +421,7 @@ fn spell_damage_reading(
         {
             continue;
         }
-        for keyword in crate::layers::card_keywords(state, &card) {
+        for keyword in crate::layers::card_keywords(state, card) {
             if let Keyword::SpellDamage { n } = keyword {
                 total += n;
             }

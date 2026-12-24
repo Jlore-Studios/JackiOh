@@ -73,7 +73,16 @@ pub fn mark_library(sink: &mut EngineSink<'_>, player: PlayerId) {
 /// R3536001, R3536002: settled-board evolutions in R68's order; face-down or Dormant cards keep their mark
 /// until their text acts.
 pub fn evolve_standing(sink: &mut EngineSink<'_>) {
-    for card in crate::state_check::permanents_in_play(sink.state) {
+    // Only a marked card, or one still to evolve, is copied: each settled check walks the board.
+    let waiting: Vec<CardInstance> = crate::state_check::permanents_in_play(sink.state)
+        .into_iter()
+        .filter(|card| {
+            card.enters_evolved == Some(true)
+                || (card.evolved != Some(true) && can_evolve(sink.state, card))
+        })
+        .cloned()
+        .collect();
+    for card in waiting {
         if !crate::zones::acts_on_field(sink.state, &card) {
             continue;
         }

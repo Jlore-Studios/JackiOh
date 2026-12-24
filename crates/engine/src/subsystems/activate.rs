@@ -508,6 +508,7 @@ pub fn send_spent_out_to_graveyard(sink: &mut EngineSink<'_>) -> bool {
                 .iter()
                 .any(|item| item.resume.instance_id.as_deref() == Some(card.id.as_str()))
         })
+        .cloned()
         .collect();
     let mut left_the_field = false;
     for card in &spent {

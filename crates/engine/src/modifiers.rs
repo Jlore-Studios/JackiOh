@@ -111,26 +111,20 @@ pub fn end_orphaned_modifiers(sink: &mut EngineSink<'_>) {
 /// `end_orphaned_modifiers` and by `echo::granted_echo`; an existing rider stays, its badge id kept (R169).
 pub fn install_lasting_modifiers(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
-        // R446, R1824000: carried Units too. Copied: the walk adds riders.
-        let cards: Vec<CardInstance> =
+        // R446, R1824000: carried Units too. Read out first: the walk adds riders.
+        let grants: Vec<(String, i32)> =
             crate::zones::acting_on(sink.state, player, crate::zones::StandingAt::ItsLane)
                 .into_iter()
-                .cloned()
+                // R1487000: face-down text sleeps.
+                .filter(|card| !crate::preview::lasting_text_off(sink.state, card))
+                .filter_map(|card| {
+                    let amount = crate::scripts::flags_of(sink.state, card).echo_grant?;
+                    (amount > 0).then(|| (card.id.clone(), amount))
+                })
                 .collect();
-        for card in cards {
-            // R1487000: face-down text sleeps.
-            if crate::preview::lasting_text_off(sink.state, &card) {
-                continue;
-            }
-            let amount = crate::scripts::flags_of(sink.state, &card)
-                .echo_grant
-                .unwrap_or(0)
-                .max(0);
-            if amount <= 0 {
-                continue;
-            }
+        for (id, amount) in grants {
             let owned = sink.state.players[player].mods.iter().any(|modifier| {
-                matches!(&modifier.kind, ModifierKind::EchoNextSpell { source_id: Some(source), .. } if *source == card.id)
+                matches!(&modifier.kind, ModifierKind::EchoNextSpell { source_id: Some(source), .. } if *source == id)
             });
             if owned {
                 continue;
@@ -142,7 +136,7 @@ pub fn install_lasting_modifiers(sink: &mut EngineSink<'_>) {
                 ModifierExpiry::Used,
                 ModifierKind::EchoNextSpell {
                     amount,
-                    source_id: Some(card.id.clone()),
+                    source_id: Some(id),
                 },
             );
         }
