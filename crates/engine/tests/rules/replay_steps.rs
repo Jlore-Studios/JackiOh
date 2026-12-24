@@ -56,8 +56,34 @@ fn all_steps(checkpoints: &ReplayCheckpoints, seat: PlayerId) -> Vec<ReplayStep>
     steps
 }
 
+/// Steps `log` from the empty-log `fold`, one accepted `reduce` at a time, showing `visit` every step's
+/// state. Returns the last one's hash.
+fn each_step(
+    seed: &str,
+    decks: &(Vec<String>, Vec<String>),
+    log: &[Action],
+    mut visit: impl FnMut(usize, &GameState),
+) -> String {
+    let mut state = fold(&replay_input(seed, decks, Vec::new())).state;
+    visit(0, &state);
+    for (i, action) in log.iter().enumerate() {
+        let result = reduce(&state, action);
+        assert!(result.error.is_none(), "{seed} step {}", i + 1);
+        state = result.state;
+        visit(i + 1, &state);
+    }
+    hash_state(&state)
+}
+
+/// The hash of one `fold` of the whole log, which refuses nothing.
+fn folded_hash(seed: &str, decks: &(Vec<String>, Vec<String>), log: &[Action]) -> String {
+    let folded = fold(&replay_input(seed, decks, log.to_vec()));
+    assert!(folded.errors.is_empty(), "{seed}");
+    hash_state(&folded.state)
+}
+
 #[test]
-fn r768_every_step_is_view_for_after_a_fresh_fold_of_its_prefix() {
+fn r768_every_step_is_view_for_after_its_prefix() {
     for seed in ["replay-steps-1", "replay-steps-2", "replay-steps-3"] {
         let live = play_random_game(seed, None);
         setup_catalog();
@@ -76,21 +102,16 @@ fn r768_every_step_is_view_for_after_a_fresh_fold_of_its_prefix() {
         for (seat, seat_steps) in &shown {
             assert_eq!(seat_steps.len(), steps, "{seed} {seat}");
         }
-        // One fold per prefix, for both seats: per seat is too slow (#2090).
-        for k in 0..steps {
-            let folded = fold(&replay_input(seed, &live.decks, live.log[..k].to_vec()));
-            assert!(folded.errors.is_empty(), "{seed} step {k}");
+        // One stepped state for both seats: a fold per prefix is too slow (#2090, #9062).
+        let stepped = each_step(seed, &live.decks, &live.log, |k, state| {
             for (seat, seat_steps) in &shown {
                 let step = &seat_steps[k];
                 assert_eq!(step.step, k, "{seed} {seat}");
-                assert_eq!(step.turn, folded.state.turn, "{seed} {seat} step {k}");
-                assert_eq!(
-                    step.view,
-                    view_for(&folded.state, *seat),
-                    "{seed} {seat} step {k}"
-                );
+                assert_eq!(step.turn, state.turn, "{seed} {seat} step {k}");
+                assert_eq!(step.view, view_for(state, *seat), "{seed} {seat} step {k}");
             }
-        }
+        });
+        assert_eq!(folded_hash(seed, &live.decks, &live.log), stepped, "{seed}");
     }
 }
 
@@ -254,18 +275,25 @@ fn old_catalog(kept: IndexMap<String, CardScripts>) -> &'static ShippedCatalog {
     shipped_catalog(OLD).expect("the old catalog is carried")
 }
 
-/// R767000: a game on `OLD` and both seats' view per step (a fold of its prefix).
-fn played_on_old(seed: &str, old: &'static ShippedCatalog) -> (RandomGame, Vec<[PlayerView; 2]>) {
+/// R767000: a game on `OLD`, whose whole log folds to it under `old`.
+fn played_on_old(seed: &str, old: &'static ShippedCatalog) -> RandomGame {
     with_shipped(Some(old), || {
         let live = play_random_game(seed, None);
-        let views = (0..=live.log.len())
-            .map(|k| {
-                let folded = fold(&replay_input(seed, &live.decks, live.log[..k].to_vec()));
-                assert!(folded.errors.is_empty(), "{seed} step {k}");
-                PLAYER_IDS.map(|seat| view_for(&folded.state, seat))
-            })
-            .collect();
-        (live, views)
+        let folded = folded_hash(seed, &live.decks, &live.log);
+        assert_eq!(folded, hash_state(&live.state), "{seed}");
+        live
+    })
+}
+
+/// R767000: both seats' view at every step of a game on `OLD`, stepped under `old`.
+fn views_on_old(seed: &str, live: &RandomGame, old: &'static ShippedCatalog) -> Vec<[PlayerView; 2]> {
+    with_shipped(Some(old), || {
+        let mut views = Vec::new();
+        let stepped = each_step(seed, &live.decks, &live.log, |_, state| {
+            views.push(PLAYER_IDS.map(|seat| view_for(state, seat)));
+        });
+        assert_eq!(stepped, hash_state(&live.state), "{seed}");
+        views
     })
 }
 
@@ -277,7 +305,8 @@ fn on_old(hash: &str) -> ReplayRecord {
 }
 
 fn assert_replays_under_old(seed: &str, old: &'static ShippedCatalog) {
-    let (live, views) = played_on_old(seed, old);
+    let live = played_on_old(seed, old);
+    let views = views_on_old(seed, &live, old);
     let hash = hash_state(&live.state);
     let game = replay_input(seed, &live.decks, live.log.clone());
     let ReplayOpen::Ready { steps, checkpoints } = replay_open(&game, &on_old(&hash), BUILD) else {
@@ -331,7 +360,7 @@ fn r767000_an_uncarried_version_is_earlier_patch_and_a_missed_hash_rules_changed
     setup_catalog();
     let old = old_catalog(IndexMap::new());
     let refused = |reason| ReplayOpen::Refused { reason };
-    let (live, _) = played_on_old("replay-versions-3", old);
+    let live = played_on_old("replay-versions-3", old);
     let hash = hash_state(&live.state);
     let game = replay_input("replay-versions-3", &live.decks, live.log.clone());
 
@@ -368,7 +397,7 @@ fn r767000_an_uncarried_version_is_earlier_patch_and_a_missed_hash_rules_changed
 fn r767000_a_page_of_checkpoints_on_an_uncarried_version_has_no_step() {
     setup_catalog();
     let old = old_catalog(IndexMap::new());
-    let (live, _) = played_on_old("replay-versions-4", old);
+    let live = played_on_old("replay-versions-4", old);
     let game = replay_input("replay-versions-4", &live.decks, live.log.clone());
     let ReplayOpen::Ready { mut checkpoints, .. } =
         replay_open(&game, &on_old(&hash_state(&live.state)), BUILD)
