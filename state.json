@@ -67696,6 +67696,10 @@
       "9174": {
         "at": "2026-12-24T20:54:41Z",
         "why": "Reproduced in Chrome: 16 wide letters push the score to 460 px and the daily time left to 429 px in a 390 px window. LeaderboardsScreen.tsx:79 is a plain table, daily.css:64 has no minmax(0, 1fr), and tavern.css:63 clips it. Keep the check to one component spec."
+      },
+      "9175": {
+        "at": "2026-12-24T20:54:43Z",
+        "why": "invite_json (daily/games.rs:1030) sends no format, and DailyFields.tsx:216 offers an accepter every set though R6370000 drops one outside the challenger's format. R6371000 already does this for live challenges. Keep it to one optional field, the badge and the picker's filter."
       }
     },
     "auto_approved": [
