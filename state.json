@@ -38092,6 +38092,13 @@
     "9092": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T11:32:13Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: about 30 lines of server code in one crate plus one client text, tests and a ruling; no engine, AI, migration or cross-crate contract, and about 18 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
