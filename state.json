@@ -61544,41 +61544,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-15T15:53:47Z",
-        "every": 5,
-        "findings": 0,
-        "head": "a2e1828d548c6d6aa8c94072aa519cec13324fa2",
-        "issue": 7506,
-        "merged_at": "2026-12-15T15:41:58Z",
-        "n": 985,
-        "pr": 7515,
-        "queued_at": "2026-12-15T15:41:58Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49580260920",
-        "sha": "445dedd0c88c7190ed832b579c9c83e719d8bcf8",
-        "started_at": "2026-12-15T15:46:04Z",
-        "status": "done",
-        "title": "Patch: replay-check's boundary pins the uncarried-catalog refusal",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "sonnet",
           "provider": "claude-3",
           "tier": "medium"
@@ -65061,7 +65026,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-24T11:31:29Z",
         "every": 5,
+        "findings": 0,
         "head": "8ab0b341cfebb0255cb25666f044fc8072e02db0",
         "issue": 9029,
         "merged_at": "2026-12-24T11:25:30Z",
@@ -65074,12 +65041,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:130eaa7f-1798111634",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51575400984",
         "sha": "848febb6bd08c7b5bb84f9ef4ce03a4406755513",
         "started_at": "2026-12-24T11:27:59Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1485
