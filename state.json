@@ -32707,9 +32707,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-24T03:11:03Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T03:54:27Z",
+      "owner": "claude-4",
+      "owner_since": "2026-12-24T05:50:54Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-24T06:35:17Z",
       "pending_request": false,
       "planned_at": "2026-12-23T18:22:47Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -34279,9 +34279,9 @@
       "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-24T05:45:17Z",
-      "run_id": "51498071163",
+      "run_id": "pending:fb26e4c5-1798091421",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -34301,7 +34301,7 @@
         "run": "51466235272"
       },
       "source": "conflict",
-      "started_at": "2026-12-24T03:11:03Z",
+      "started_at": "2026-12-24T05:50:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36091,9 +36091,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T05:46:31Z",
+    "at": "2026-12-24T05:50:54Z",
     "url": "",
-    "what": "review #9046 on claude-8"
+    "what": "revise #9011 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T05:46:42Z",
