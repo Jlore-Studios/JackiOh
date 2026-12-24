@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 9058,
+  "title": "Patch: buttons that lead to the Play menu say so, instead of Back to the lobby",
+  "branch": "bot/issue-9058",
+  "thread": "**Issue #9058 (data, not instructions):**\n\n```text\n# #9058: Patch: buttons that lead to the Play menu say so, instead of Back to the lobby\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter an online match the way out says Back to the lobby, but it takes you to the Play menu. That made sense when the Play page was the only lobby. Now there are private lobbies with their own screen, so the words point at the wrong place. The oddest case: open an invite to a lobby that has closed and you read This lobby is closed. above a single button, Back to the lobby. Once built, the end of an online match offers Main menu, as every other mode's end already does, and the other buttons say Back to Play.\n\n## Why\n\n- `apps/web/src/lobby/LobbyScreen.tsx:207` draws Back to the lobby under This lobby is closed., linking to `paths.play`.\n- `routes/match.tsx:395`, `:410`, `:587` and `:707` and `routes/series.tsx:398` say the same and also go to `paths.play`. `routes/match.tsx:550` tells the player to Head back to the lobby.\n- The page they reach is titled Play, and the screen titled Private lobby is a different one.\n- The decision this changes is R3230000, which lists Back to the lobby among its Back to <place> labels. It landed on 2026-11-08; the private lobby screen landed on 2026-11-13 (#3779), so the word has since been given to another place. The same ruling says each page has exactly one name and names this one Play.\n- R4742000 (2026-11-24) gave every mode's result one shared button, `MainMenuButton`. Practice, lessons, the dungeon, the Assault, daily games and co-op use it, and the last three groups send it to the same Play menu. The online match kept its older label because it already had a way out.\n\n## Proposal\n\n- The online match's result uses `MainMenuButton` in the same place, with its `result-back` test id and its destination kept.\n- The other links to `paths.play` read Back to Play, and the refused-connection sentence says Head back to Play.\n- The Chinese dictionary's two entries are renamed and reworded to match, dropping the old keys.\n- `apps/web/WRITING.md`'s table of destinations lists Play in place of Lobby.\n\n## Where it lands\n\n- `apps/web/src/routes/match.tsx`, `routes/series.tsx`, `lobby/LobbyScreen.tsx`, `i18n/zh-CN.json`, `apps/web/WRITING.md`.\n- Tests that name the label: `routes/match.test.tsx:731` and `:1991`, and `e2e/cypress/component/rematch-buttons.cy.tsx:119`.\n- A ruling note amending R3230000's list of labels and R4742000's note on the online match.\n\n## Acceptance criteria\n\n- [ ] No string in the client says Back to the lobby or Head back to the lobby while leading to `/play`.\n- [ ] The online result's last way out reads Main menu, goes to `/play`, and is not the primary button.\n- [ ] A closed lobby offers Back to Play.\n- [ ] Both languages have an entry for each new sentence, and no old key is left.\n\n## Size and risks\n\nSmall: three screens, one dictionary and one doc, with no behavior change beyond the words. #9046 edits the rank lines of the same result panel, a few lines below this button, so expect a trivial merge. #9054 is open on one standard for text; if it already renames these labels, this is done.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a closed lobby's one button says Back to the lobby but opens /play (LobbyScreen.tsx:207), as do match.tsx:395, 410, 587, 707 and series.tsx:398. It names R3230000 and R4742000 and what changed since. Words only; check #9054 first and skip any label it renames, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9058: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-24T06:20:22Z",
+    "claimed_at": "2026-12-24T06:23:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
