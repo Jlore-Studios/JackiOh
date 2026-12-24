@@ -34990,6 +34990,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9031": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61447,13 +61450,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:53Z",
-        "number": 4641,
-        "title": "Patch: a static check that every game-playing e2e spec sets its seed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:14Z",
         "number": 4640,
         "title": "Patch: every daily-only test's named per-PR stand-in must exist",
@@ -62843,6 +62839,13 @@
         "at": "2026-12-24T01:44:57Z",
         "number": 9030,
         "title": "Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T01:49:08Z",
+        "number": 9031,
+        "title": "Patch: a deck or setting you change just before closing the page reaches your account",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
