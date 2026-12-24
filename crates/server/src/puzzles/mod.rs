@@ -1,6 +1,6 @@
-//! SPEC §17.8-§17.13 (#8356, #8357, #8358, #8359, #8362): the server's half of Infinite, the Daily puzzle, Puzzle Rush
+//! SPEC §17.8-§17.15 (#8356, #8357, #8358, #8359, #8362, #8366): the server's half of Infinite, the Daily puzzle, Puzzle Rush
 //! and Rush battles: the pool (`pool`), the Daily puzzle (`daily`), Puzzle Rush and its routes (`rush`), the
-//! battles and theirs (`battles`), the leaderboards (`boards`), the store (`store`), and the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
+//! battles and theirs (`battles`), the leaderboards (`boards`), the Hall of Fame (`hall`), the store (`store`), and the routes, each 404 while `PUZZLES_OPEN` is off outside e2e and refusing a bot token (R8356004).
 //!
 //! ```text
 //!   GET  /api/puzzles/next?tier=easy|medium|hard          -> { puzzle, rating }             (active or guest)
@@ -9,15 +9,18 @@
 //!   GET  /api/puzzles/daily[?day=YYYY-MM-DD]
 //!        -> { day, puzzles: [{ tier, puzzle, state }] }                                      (active or guest)
 //!   POST /api/puzzles/attempts <- { puzzleId, mode, log, clientMs }
-//!        -> { verdict, rated, counted, tooFast, rating, puzzleRating, solved }             (active or guest)
+//!        -> { verdict, rated, counted, tooFast, rating, puzzleRating, solved, granted }    (active or guest)
 //!   GET  /api/puzzles/leaderboards?board=&tab=&after=
 //!        -> { board, tab, rows: [{ profileId, username, rank, value, you }], nextAfter, you }  (active or guest)
+//!   GET  /api/puzzles/hall
+//!        -> { puzzles: [{ title, puzzle, solved }], solved, rewards: [{ cosmeticId, at }], granted } (active or guest)
 //!   GET  /api/puzzles/:id/solution                         -> { puzzleId, log, finalHash }  (active)
 //! ```
 
 pub mod battles;
 pub mod boards;
 pub mod daily;
+pub mod hall;
 pub mod pool;
 pub mod rush;
 pub mod store;
@@ -224,7 +227,7 @@ pub struct PuzzleProfile {
     pub rush_best: RushBests,
     pub streak: i64,
     pub streak_day: Option<String>,
-    /// Part 15's.
+    /// R8366001: the Hall of Fame's puzzles solved.
     pub hall_solved: i64,
     pub updated_at: i64,
 }
@@ -330,6 +333,7 @@ pub struct PuzzleState {
     pub battle_queue: battles::BattleQueue,
     /// R8362002: the leaderboards' pages read lately.
     pub boards: boards::KeptBoards,
+    pub hall: hall::Hall,
     /// R8359001: the runs with answers at the judge, by how many.
     judging: Mutex<IndexMap<String, usize>>,
 }
@@ -369,6 +373,7 @@ impl PuzzleState {
             daily: daily::DailyMaker::new(),
             battle_queue: battles::BattleQueue::default(),
             boards: boards::KeptBoards::default(),
+            hall: hall::Hall::new(),
             judging: Mutex::new(IndexMap::new()),
         }
     }
@@ -666,6 +671,8 @@ struct AttemptAnswer {
     rating: Option<RatingMove>,
     puzzle_rating: Option<RatingMove>,
     solved: Option<TierCounts>,
+    /// R8366003: the card backs this solve earned.
+    granted: Vec<String>,
 }
 
 /// What the store's transaction decided about one attempt.
@@ -675,6 +682,7 @@ struct Settled {
     rating: Option<RatingMove>,
     puzzle_rating: Option<RatingMove>,
     solved: TierCounts,
+    granted: Vec<String>,
 }
 
 /// R8356001: refuses a log too long to judge or to store, measured as it would be stored.
@@ -726,6 +734,9 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     let Some(kind) = mode.plays() else {
         return Err(bad_request("a Puzzle Rush answer goes to its run's own submit"));
     };
+    if mode == AttemptMode::Hall {
+        hall::ensure_stored(app).await?;
+    }
     let mut tx = app.db.begin(None).await?;
     let row = tx.puzzles_get(&request.puzzle_id).await?;
     tx.commit().await?;
@@ -764,6 +775,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
             rating: None,
             puzzle_rating: None,
             solved: None,
+            granted: Vec::new(),
         });
     };
     let attempt = AttemptRow {
@@ -792,6 +804,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
         rating: settled.rating,
         puzzle_rating: settled.puzzle_rating,
         solved: Some(settled.solved),
+        granted: settled.granted,
     })
 }
 
@@ -860,6 +873,7 @@ async fn settle(
     attempt.counted = attempt.solved && !prior.counted && !prior.solution_seen && !too_fast;
     let mut rating = None;
     let mut puzzle_rating = None;
+    let mut granted = Vec::new();
     if attempt.rated {
         let score = if attempt.solved { 1.0 } else { 0.0 };
         let moved = rate_game_scored(&player.puzzle, &puzzle.glicko, score, 1.0 - score);
@@ -876,9 +890,12 @@ async fn settle(
         puzzle.glicko = moved.b;
     }
     if attempt.counted {
-        match player.solved.of(puzzle.puzzle.tier) {
-            Some(count) => *count += 1,
-            None => player.hall_solved += 1,
+        if let Some(count) = player.solved.of(hall::counted_tier(&puzzle.puzzle)) {
+            *count += 1;
+        }
+        if puzzle.kind == PuzzleKind::Hall {
+            player.hall_solved += 1;
+            granted = hall::grant(&mut tx, app, &attempt.profile_id, player.hall_solved, now).await?;
         }
         if let Some(day) = puzzle.day.as_deref().filter(|_| in_time) {
             // R8357001: one daily a day and tier, a replaced puzzle's solve among them.
@@ -906,6 +923,7 @@ async fn settle(
         rating,
         puzzle_rating,
         solved: player.solved,
+        granted,
     }))
 }
 
@@ -926,11 +944,10 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     let puzzle_id = req.params.get("id").cloned().unwrap_or_default();
     let not_found = || ApiError::new(ApiErrorCode::NotFound, "attempt that puzzle first");
     let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
-    let Some(solution) = tx
-        .puzzles_get(&puzzle_id)
-        .await?
-        .and_then(|row| row.puzzle.solution)
-    else {
+    let Some(row) = tx.puzzles_get(&puzzle_id).await? else {
+        return Err(not_found());
+    };
+    let Some(solution) = row.puzzle.solution else {
         return Err(not_found());
     };
     // The lock a battle is made under (R8359001): it draws after this is marked seen, or is seen here.
@@ -951,6 +968,18 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
             "your Puzzle Rush is waiting on that puzzle; answer it first",
+        ));
+    }
+    // R8366002: a Hall of Fame solution seen first would put its card backs out of reach for good.
+    if row.kind == PuzzleKind::Hall
+        && !tx
+            .puzzle_attempts_prior(&caller.profile.id, &puzzle_id)
+            .await?
+            .counted
+    {
+        return Err(ApiError::new(
+            ApiErrorCode::Conflict,
+            "solve that Hall of Fame puzzle first; its solution is shown after",
         ));
     }
     if tx

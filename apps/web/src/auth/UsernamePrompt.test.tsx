@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { USERNAME_CHANGE_COOLDOWN_SECONDS } from "@jackioh/server-config";
+import { formatDateTime } from "../i18n/i18n.ts";
 import { ApiRequestError, previewUsername, saveUsername, skipUsernamePrompt, type UsernamePreview } from "../net/api.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { usernameTestid } from "./testids.ts";
@@ -215,7 +216,9 @@ describe("R1435 the username prompt", () => {
       "Max",
       `You can change your username once every 24 hours. ${nextChangeSentence(1_900_000_000_000)}`,
     );
-    expect(screen.getByTestId(usernameTestid.preview)).toHaveTextContent(new Date(1_900_000_000_000).toLocaleString());
+    const preview = screen.getByTestId(usernameTestid.preview);
+    expect(preview).toHaveTextContent(formatDateTime(1_900_000_000_000, { dateStyle: "medium", timeStyle: "short" }));
+    expect(preview, "no seconds").not.toHaveTextContent(/\d:\d\d:\d\d/u);
     expect(screen.getByTestId(usernameTestid.save)).toBeDisabled();
   });
 

@@ -11,6 +11,7 @@ import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import type { RushAnswer, RushBattle, RushRun } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { pressBack } from "../test/history.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS } from "./config.ts";
 import { decidedBy } from "./BattleScreen.tsx";
@@ -135,6 +136,44 @@ describe("Puzzle Rush", () => {
     expect(screen.getByTestId(puzzlesTestid.rushClock)).toHaveTextContent(/1:0[3-5]/u);
     expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 3");
     expect(screen.getByTestId(puzzlesTestid.rushStrikes)).toHaveTextContent("Strikes: 1 of 3");
+  });
+
+  it("R9032000 a Rush left midway and reached by Back is read again", async () => {
+    const server = serve({
+      "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ k: 2, score: 2, strikes: 1, deadline: serverNow() + 65_000 }) }),
+    });
+    open("/puzzles/rush");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.rushStart("easy")));
+    expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "rush-0");
+    expect(server.to("GET", "/api/puzzles/rush/run-1")).toHaveLength(0);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.rushPicker)).toBeInTheDocument();
+    await pressBack();
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "rush-2");
+    });
+    expect(server.to("GET", "/api/puzzles/rush/run-1")).toHaveLength(1);
+    expect(screen.getByTestId(puzzlesTestid.rushClock)).toHaveTextContent(/1:0[3-5]/u);
+    expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 2");
+    expect(screen.getByTestId(puzzlesTestid.rushStrikes)).toHaveTextContent("Strikes: 1 of 3");
+  });
+
+  it("R9032000 a finished Rush reached by Back shows its end", async () => {
+    const over = { k: 1, score: 1, strikes: 3, puzzle: null, finishedAt: serverNow() };
+    const server = serve({
+      "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run(over) }),
+      "POST /api/puzzles/rush/run-1/submit": () => ({ status: 200, body: moved(over) }),
+    });
+    open("/puzzles/rush");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.rushStart("easy")));
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.rushEnd)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pick another Rush" }));
+    expect(await screen.findByTestId(puzzlesTestid.rushPicker)).toBeInTheDocument();
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.rushEnd)).toHaveTextContent("Solved: 1");
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    expect(server.to("GET", "/api/puzzles/rush/run-1")).toHaveLength(1);
   });
 
   it("sends each Submit with its number and loads the next puzzle, and the last strike ends the run", async () => {

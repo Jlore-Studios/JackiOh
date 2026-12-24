@@ -7,9 +7,9 @@
 //! Radiant and Buffed (R2702000), played by `play_match` with the AI in both seats: the player's at
 //! R747000's skill (each `--skill`, full by default), the enemy's at full skill, both at the budget. Its
 //! record must end clean (no throw, refusal, fallback or caught search panic, and a result) and fold to
-//! its hash, and its report goes back through `run_fight_report`, which refuses a fight a Glitch voided
-//! (R4852000), so one is a fault. Every other choice (node, artifact, pack and what to keep, shop buys and
-//! upgrades, campfire, event, blessing) follows a seeded policy.
+//! its hash, and its report goes back through `run_fight_report`. A fight a Glitch voided is dealt again
+//! from its seed and played otherwise (R4852000; `play_dealt_again`). Every other choice (node, artifact,
+//! pack and what to keep, shop buys and upgrades, campfire, event, blessing) follows a seeded policy.
 //!
 //! For each skill it prints, by kind of fight, act and tier, the elites apart (R3586001), how many were
 //! played and won, the HP they cost and their turns, then the max HP entering each boss, the rows reached,
@@ -50,8 +50,8 @@ use jackioh_ai::{
 };
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::{
-    CreateGameOptions, DeckMark, FoldArgs, FoldResult, Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng,
-    SetupKind, fold, hash_state, registered_catalog, validate_setup,
+    CreateGameOptions, DeckMark, FoldArgs, FoldResult, GameOverReason, Handicap, PerPlayer, PerPlayerOpt,
+    PlayerId, Rng, SetupKind, fold, hash_state, registered_catalog, validate_setup,
 };
 use jackioh_run::config::{
     RUN_ACTS, RUN_ELITE_TIERS, RUN_SLOT_LADDER, RUN_STARTER_CARDS, RUN_STARTER_SIZE, RUN_TIERS,
@@ -68,6 +68,12 @@ use crate::arena::TEST_BUDGET;
 
 /// The steps one run may take before it is a fault.
 const MAX_STEPS: usize = 2000;
+
+/// The times a fight a Glitch voided is dealt again before it is a fault.
+const VOID_REDEALS: u32 = 3;
+
+/// What each such deal takes off the player's skill (R747000), so the AI does not play the void again.
+const REDEAL_SKILL_STEP: f64 = 0.1;
 
 /// The kinds of fight the table breaks down, each with its row's name.
 const KINDS: [(RunNodeKind, &str); 5] = [
@@ -276,6 +282,26 @@ pub(crate) fn play_clean_match(config: &MatchConfig) -> Result<(FoldArgs, FoldRe
     Ok((game, replayed))
 }
 
+/// A fight's game from `play`, dealt again while a Glitch voids it (R4852000, R4999000: it never happened,
+/// and its seed deals the same game). A person plays the second deal otherwise; the AI plays a seed the same
+/// way every time, so each deal lowers the player's skill by `REDEAL_SKILL_STEP`.
+pub(crate) fn play_dealt_again(
+    skill: f64,
+    mut play: impl FnMut(f64) -> Result<(FoldArgs, FoldResult), String>,
+) -> Result<(FoldArgs, FoldResult), String> {
+    for deal in 0..=VOID_REDEALS {
+        let played = play((skill - f64::from(deal) * REDEAL_SKILL_STEP).max(AI_SKILL_MIN))?;
+        let reason = played.1.state.result.as_ref().map(|result| result.reason);
+        if reason != Some(GameOverReason::Voided) {
+            return Ok(played);
+        }
+    }
+    Err(format!(
+        "a Glitch voided the fight on each of {} deals",
+        VOID_REDEALS + 1
+    ))
+}
+
 /// The fight `state` stands on, played to its end, and its `FightOver`; or why it is not clean.
 fn play_fight(
     state: &RunState,
@@ -284,7 +310,9 @@ fn play_fight(
     budget: SearchBudget,
 ) -> Result<RunAction, String> {
     let setup = run_fight_setup(state, content).ok_or("the fight has no setup")?;
-    let (game, _) = play_clean_match(&fight_config(&setup, skill, budget))?;
+    let (game, _) = play_dealt_again(skill, |skill| {
+        play_clean_match(&fight_config(&setup, skill, budget))
+    })?;
     run_fight_report(&game, PlayerId::P1)
 }
 
@@ -1025,7 +1053,9 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::DeckMark;
+    use jackioh_ai::{AiDeckOptions, build_ai_deck};
+    use jackioh_engine::config::DECK_SIZE;
+    use jackioh_engine::{DeckMark, GameResult, Winner};
     use jackioh_run::config::{
         RUN_ACT_ROWS, RUN_ACT_TIERS, RUN_BUFF_TICKETS, RUN_RADIANT_TICKETS, RUN_ROUTE_FIGHTS_MAX,
         RUN_ROUTE_FIGHTS_MIN, RUN_SCORE_PER_EMBER, RUN_STARTER_ARTIFACT_POINTS, RUN_STARTER_ARTIFACTS_MAX,
@@ -1033,6 +1063,51 @@ mod tests {
     use jackioh_run::{RunPassiveDef, RunStats, run_artifact_points, run_curse_points};
 
     use super::*;
+
+    #[test]
+    fn a_fight_a_glitch_voided_is_dealt_again_at_a_lower_skill() {
+        jackioh_cards::register_all();
+        let deck = build_ai_deck(
+            &mut Rng::new("voided-fight", 0),
+            DECK_SIZE,
+            &AiDeckOptions::default(),
+        );
+        let played = |reason: GameOverReason| {
+            let game = FoldArgs {
+                seed: "voided-fight".to_string(),
+                decks: (deck.clone(), deck.clone()),
+                ..FoldArgs::default()
+            };
+            let mut replayed = fold(&game);
+            replayed.state.result = Some(GameResult {
+                winner: Winner::Draw,
+                reason,
+            });
+            Ok((game, replayed))
+        };
+        let mut skills = Vec::new();
+        let (_, end) = play_dealt_again(AI_SKILL_MAX, |skill| {
+            skills.push(skill);
+            played(if skills.len() < 3 {
+                GameOverReason::Voided
+            } else {
+                GameOverReason::HeroDeath
+            })
+        })
+        .unwrap();
+        assert_eq!(end.state.result.unwrap().reason, GameOverReason::HeroDeath);
+        assert_eq!(skills, [1.0, 0.9, 0.8]);
+
+        let mut deals = 0;
+        let error = play_dealt_again(AI_SKILL_MIN, |skill| {
+            deals += 1;
+            assert!(skill >= AI_SKILL_MIN);
+            played(GameOverReason::Voided)
+        })
+        .unwrap_err();
+        assert_eq!((deals, error.contains("each of 4 deals")), (4, true), "{error}");
+        assert!(play_dealt_again(AI_SKILL_MAX, |_| Err("unclean".to_string())).is_err());
+    }
 
     #[test]
     fn a_zero_seed_count_is_refused() {

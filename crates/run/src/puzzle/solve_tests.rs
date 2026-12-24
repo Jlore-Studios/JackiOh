@@ -317,6 +317,24 @@ fn reach_health_won_with_aestheticize() {
 }
 
 #[test]
+fn r8365001_a_win_condition_set_first_or_last_is_one_solution() {
+    let puzzle = puzzle(
+        Goal::Win,
+        json!({
+            "seed": "r8365001-either-order", "turn": 9, "active": "p1",
+            "p1": { "health": 95, "hand": [AESTHETICIZE, HEAL], "library": [VANILLA], "mana": 1 },
+            "p2": {},
+        }),
+    );
+    let report = solved(&puzzle);
+    assert_finished(&report);
+    let goal = goal_of(&report);
+    assert_eq!((goal.solutions.len(), goal.more), (1, false), "{goal:?}");
+    let order = goal.order_share.expect("an order share");
+    assert_eq!(order.won, order.tried, "either card may go first");
+}
+
+#[test]
 fn r8353002_truncated_listing_is_unfinished() {
     // Twelve 1-cost Units in the graveyard and a budget of 5: Back from the GY's pick offers more sets than
     // `MAX_PROMPT_ANSWERS`.

@@ -13,11 +13,11 @@ import { Icon, type IconName, type IconSize } from "./Icon.tsx";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..");
 
-const ALL_NAMES: readonly IconName[] = ["close", "check", "spark", "star", "crown", "skull", "tools", "flag", "swords", "door", "bell", "undo", "info", "alert", "account"];
+const ALL_NAMES: readonly IconName[] = ["close", "check", "spark", "star", "crown", "skull", "tools", "flag", "swords", "door", "bell", "undo", "info", "alert", "account", "play", "pause", "skipBack", "skipForward", "turnBack", "turnForward", "stepBack", "stepForward", "hourglass"];
 const ALL_SIZES: readonly IconSize[] = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"];
 
 describe("Icon component", () => {
-  it("renders all 15 inline SVGs with aria-hidden, focusable=false, and currentColor", () => {
+  it("renders all 24 inline SVGs with aria-hidden, focusable=false, and currentColor", () => {
     for (const name of ALL_NAMES) {
       const { container } = render(<Icon name={name} />);
       const svg = container.querySelector("svg");
@@ -66,15 +66,18 @@ function nonTestTsxFiles(dir: string): string[] {
   });
 }
 
-const CANDIDATE_RE = /[\u2600-\u27bf\u{1f300}-\u{1faff}]|\\u/u;
+const CANDIDATE_RE = /[\u23e9-\u23fa\u25b6\u25c0\u2600-\u27bf\u{1f300}-\u{1faff}]|\\u/u;
+
+function parseSource(filePath: string, content: string): ts.SourceFile {
+  const kind = filePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  return ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, false, kind);
+}
 
 const sourceFileCache = new Map<string, ts.SourceFile>();
 function getCachedSourceFile(filePath: string): ts.SourceFile | null {
   if (sourceFileCache.has(filePath)) return sourceFileCache.get(filePath)!;
   if (!existsSync(filePath)) return null;
-  const content = readFileSync(filePath, "utf8");
-  const kind = filePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const sf = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, false, kind);
+  const sf = parseSource(filePath, readFileSync(filePath, "utf8"));
   sourceFileCache.set(filePath, sf);
   return sf;
 }
@@ -146,17 +149,20 @@ function i18nJsonFiles(dir: string): string[] {
     .map((name) => join(i18nDir, name));
 }
 
-const FORBIDDEN_GLYPHS = new Set(["✕", "✓", "✦", "★", "♛", "☠", "⚑"]);
+const FORBIDDEN_GLYPHS = new Set([
+  "✕", "✓", "✦", "★", "♛", "☠", "⚑",
+  // #8998: the replay toolbar's faces, the cooldown's hourglass and the five pings.
+  "⏩", "⏪", "⏭", "⏮", "⏸", "▶", "◀", "⏳",
+  "👍", "👎", "🌀", "⚠", "🎯",
+]);
 
 /** Characters that represent legitimate text or mathematical punctuation rather than icons */
 const ALLOWED_TEXT_SYMBOLS = new Set([
   "±", "×", "←", "↑", "→", "↓", "−", "∞", "⊘", "⋯", "⌘",
-  "⏩", "⏪", "⏭", "⏮", "⏸", "▶", "⏳",
   "▲", "▼", "▸", "▾", "◆", "·", "“", "”", "⟳",
   "•", "–", "—", "…", "‹", "›", "。", "：", "¥", "§",
   "⌊", "⌋",
-  // Pings and markdown release notes in .ts files
-  "👍", "👎", "🌀", "⚠️", "⚠", "🎯",
+  // Markdown release notes in .ts files
   "✨", "⚖️", "⚖", "🔄", "📝", "🩹", "⚙️", "⚙", "📸",
 ]);
 
@@ -169,93 +175,101 @@ function isEmojiOrSymbol(ch: string): boolean {
     (code >= 0x1f680 && code <= 0x1f6ff) ||
     (code >= 0x1f900 && code <= 0x1f9ff) ||
     (code >= 0x1fa70 && code <= 0x1faff) ||
+    (code >= 0x23e9 && code <= 0x23fa) ||
     (code >= 0x2600 && code <= 0x26ff) ||
     (code >= 0x2700 && code <= 0x27bf)
   );
 }
 
+type Violation = { file: string; char: string; code: string; text: string };
+
+/** The scan's check of one source file, apart so a sample source can be put through it (#8998). */
+function scanSource(file: string, rawContent: string): Violation[] {
+  const violations: Violation[] = [];
+  const isTsx = file.endsWith(".tsx");
+  const hasCandidates = CANDIDATE_RE.test(rawContent);
+  if (!isTsx && !hasCandidates) return violations;
+
+  const sf = getCachedSourceFile(file) ?? parseSource(file, rawContent);
+
+  function checkText(text: string, context?: string) {
+    for (const ch of text) {
+      if (FORBIDDEN_GLYPHS.has(ch)) {
+        violations.push({
+          file: relative(SRC, file),
+          char: ch,
+          code: (ch.codePointAt(0) ?? 0).toString(16),
+          text: context ?? text.trim(),
+        });
+      } else if (isEmojiOrSymbol(ch) && !ALLOWED_TEXT_SYMBOLS.has(ch)) {
+        violations.push({
+          file: relative(SRC, file),
+          char: ch,
+          code: (ch.codePointAt(0) ?? 0).toString(16),
+          text: context ?? text.trim(),
+        });
+      }
+    }
+  }
+
+  const imports = new Map<string, { spec: string; importedName: string }>();
+  if (isTsx) {
+    for (const stmt of sf.statements) {
+      if (ts.isImportDeclaration(stmt) && stmt.importClause?.namedBindings && ts.isNamedImports(stmt.importClause.namedBindings)) {
+        const spec = (stmt.moduleSpecifier as ts.StringLiteral).text;
+        for (const elem of stmt.importClause.namedBindings.elements) {
+          const localName = elem.name.text;
+          const importedName = elem.propertyName ? elem.propertyName.text : localName;
+          imports.set(localName, { spec, importedName });
+        }
+      }
+    }
+  }
+
+  function walk(node: ts.Node) {
+    if (
+      hasCandidates &&
+      (ts.isStringLiteral(node) ||
+        ts.isNoSubstitutionTemplateLiteral(node) ||
+        ts.isTemplateHead(node) ||
+        ts.isTemplateMiddle(node) ||
+        ts.isTemplateTail(node) ||
+        ts.isJsxText(node))
+    ) {
+      checkText(node.text);
+    }
+
+    if (isTsx && ts.isJsxExpression(node) && node.expression) {
+      let id: string | null = null;
+      if (ts.isIdentifier(node.expression)) {
+        id = node.expression.text;
+      } else if (ts.isElementAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression)) {
+        id = node.expression.expression.text;
+      } else if (ts.isPropertyAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression)) {
+        id = node.expression.expression.text;
+      }
+      if (id && imports.has(id)) {
+        const strings = resolveImportedStrings(imports.get(id)!, file);
+        for (const str of strings) {
+          checkText(str, `imported {${id}} from "${imports.get(id)!.spec}"`);
+        }
+      }
+    }
+
+    ts.forEachChild(node, walk);
+  }
+
+  walk(sf);
+  return violations;
+}
+
 describe("Issue #5016 acceptance", () => {
   it("fails on any forbidden glyphs or unlisted emoji ranges in apps/web/src/**/*.{ts,tsx} outside tests and in i18n strings", () => {
     const files = nonTestSourceFiles(SRC);
-    const violations: { file: string; char: string; code: string; text: string }[] = [];
+    const violations: Violation[] = [];
 
     for (const file of files) {
-      const isTsx = file.endsWith(".tsx");
-      const rawContent = readFileSync(file, "utf8");
-      const hasCandidates = CANDIDATE_RE.test(rawContent);
-      if (!isTsx && !hasCandidates) continue;
-
-      const sf = getCachedSourceFile(file);
-      if (!sf) continue;
-
-      function checkText(text: string, context?: string) {
-        for (const ch of text) {
-          if (FORBIDDEN_GLYPHS.has(ch)) {
-            violations.push({
-              file: relative(SRC, file),
-              char: ch,
-              code: (ch.codePointAt(0) ?? 0).toString(16),
-              text: context ?? text.trim(),
-            });
-          } else if (isEmojiOrSymbol(ch) && !ALLOWED_TEXT_SYMBOLS.has(ch)) {
-            violations.push({
-              file: relative(SRC, file),
-              char: ch,
-              code: (ch.codePointAt(0) ?? 0).toString(16),
-              text: context ?? text.trim(),
-            });
-          }
-        }
-      }
-
-      const imports = new Map<string, { spec: string; importedName: string }>();
-      if (isTsx) {
-        for (const stmt of sf.statements) {
-          if (ts.isImportDeclaration(stmt) && stmt.importClause?.namedBindings && ts.isNamedImports(stmt.importClause.namedBindings)) {
-            const spec = (stmt.moduleSpecifier as ts.StringLiteral).text;
-            for (const elem of stmt.importClause.namedBindings.elements) {
-              const localName = elem.name.text;
-              const importedName = elem.propertyName ? elem.propertyName.text : localName;
-              imports.set(localName, { spec, importedName });
-            }
-          }
-        }
-      }
-
-      function walk(node: ts.Node) {
-        if (
-          hasCandidates &&
-          (ts.isStringLiteral(node) ||
-            ts.isNoSubstitutionTemplateLiteral(node) ||
-            ts.isTemplateHead(node) ||
-            ts.isTemplateMiddle(node) ||
-            ts.isTemplateTail(node) ||
-            ts.isJsxText(node))
-        ) {
-          checkText(node.text);
-        }
-
-        if (isTsx && ts.isJsxExpression(node) && node.expression) {
-          let id: string | null = null;
-          if (ts.isIdentifier(node.expression)) {
-            id = node.expression.text;
-          } else if (ts.isElementAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression)) {
-            id = node.expression.expression.text;
-          } else if (ts.isPropertyAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression)) {
-            id = node.expression.expression.text;
-          }
-          if (id && imports.has(id)) {
-            const strings = resolveImportedStrings(imports.get(id)!, file);
-            for (const str of strings) {
-              checkText(str, `imported {${id}} from "${imports.get(id)!.spec}"`);
-            }
-          }
-        }
-
-        ts.forEachChild(node, walk);
-      }
-
-      walk(sf);
+      violations.push(...scanSource(file, readFileSync(file, "utf8")));
     }
 
     for (const jsonFile of i18nJsonFiles(SRC)) {
@@ -276,6 +290,26 @@ describe("Issue #5016 acceptance", () => {
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it("#8998 the scan fails on a replay, hourglass or ping emoji in JSX text, a string and a template", () => {
+    // One character a sample, so no other character opens the pre-filter for it.
+    const samples = (char: string): [string, string][] => [
+      ["jsx.tsx", `export const A = () => <button>${char}</button>;`],
+      ["string.ts", `export const a = "${char}";`],
+      ["template.ts", `export const a = (n: number): string => \`${char}\${n}\`;`],
+    ];
+    for (const char of ["⏮", "⏪", "▶", "◀", "⏸", "⏩", "⏭", "⏳", "⏹", "👍", "👎", "🌀", "⚠️", "🎯"]) {
+      for (const [name, source] of samples(char)) {
+        const found = scanSource(join(SRC, "sample", name), source).map((violation) => violation.char);
+        expect(found, `${char} in ${name}`).toEqual([char.replace("\ufe0f", "")]);
+      }
+    }
+    for (const char of ["‹", "⌛︎"]) {
+      for (const [name, source] of samples(char)) {
+        expect(scanSource(join(SRC, "sample", name), source), `${char} in ${name}`).toEqual([]);
+      }
+    }
   });
 
   it("checks that every <Icon> inside a button whose only content is the icon has an accessible name", () => {

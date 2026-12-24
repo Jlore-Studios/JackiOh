@@ -1,7 +1,7 @@
 // `/puzzles/daily[?day=&tier=]` (#8360, §17.10): the day's three puzzles with their marks, the streak, and past days
 // from the archive, unrated (R8357002). The day, the marks and what counts are the server's (rule 7).
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { daysWord } from "../game/countWords.ts";
@@ -61,8 +61,9 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
   const wanted = PICKED_TIERS.find((tier) => tier === query.get("tier")) ?? null;
   const read = useRead<DailyPuzzles>(`${who} ${day ?? "today"}`, () => getDailyPuzzles(who, day));
   const own = useRead(who === "account" ? "own" : null, getOwnPuzzles);
-  // Kept while it is played: a re-read behind the board must not change it.
-  const [held, setHeld] = useState<{ day: string; puzzle: Puzzle } | null>(null);
+  // Kept while it is played: a re-read behind the board must not change it. Keyed by the address, since a re-read of
+  // today's after midnight UTC answers another day (R9032000).
+  const [held, setHeld] = useState<{ day: string | null; puzzle: Puzzle } | null>(null);
   // The newest day the server called today, which the archive counts back from.
   const [today, setToday] = useState<string | null>(null);
   if (day === null && read.kind === "ready" && today !== read.value.day) setToday(read.value.day);
@@ -82,16 +83,23 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
   }, [waits, again, round]);
 
   const slot = read.kind === "ready" && wanted !== null ? (read.value.puzzles.find((each) => each.tier === wanted) ?? null) : null;
-  const playing = wanted === null || read.kind !== "ready" ? null : held !== null && held.day === read.value.day && held.puzzle.tier === wanted ? held.puzzle : (slot?.puzzle ?? null);
-  if (playing !== null && read.kind === "ready" && held?.puzzle !== playing) setHeld({ day: read.value.day, puzzle: playing });
+  const playing = wanted === null || read.kind !== "ready" ? null : held !== null && held.day === day && held.puzzle.tier === wanted ? held.puzzle : (slot?.puzzle ?? null);
+  if (playing !== null && held?.puzzle !== playing) setHeld({ day, puzzle: playing });
+  // Left by Leave or by the browser's Back: the tier opens next on the puzzle the server holds then (R8357000).
+  if (wanted === null && held !== null) setHeld(null);
   const past = day !== null && day !== today;
+  // R9032000: an answered try moved the marks and may have moved the streak, however the board is left.
+  const { again: ownAgain } = own;
+  const onAnswered = useCallback((): void => {
+    again();
+    ownAgain();
+  }, [again, ownAgain]);
 
   if (playing !== null) {
     const leave = (): void => {
       navigate(dailyPath(day, null));
-      setHeld(null);
       again();
-      own.again();
+      ownAgain();
     };
     return (
       <PuzzleScreen
@@ -103,6 +111,7 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
         ownRating={own.kind === "ready" ? own.value.rating : null}
         next={{ label: t("Back to the day's puzzles"), onClick: leave }}
         onLeave={leave}
+        onAnswered={who === "account" ? onAnswered : undefined}
         hostFactory={hostFactory}
       />
     );

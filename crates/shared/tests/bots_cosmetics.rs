@@ -14,6 +14,7 @@ use jackioh_shared::config::{
     BOT_COSMETIC_PRIOR, BOT_COSMETIC_PRIOR_CARDS_PER_DECK, BOT_COSMETIC_PRIOR_DEFAULT_SHARE,
     BOT_COSMETIC_PRIOR_FULL_ART_WEAR, BOT_COSMETIC_PRIOR_OWNERSHIP, BOT_COSMETIC_REDRAW_DAYS,
     BOT_COSMETIC_SLOT_CHANGE_SHARE, CosmeticFit, CosmeticOwnership, CosmeticWear, FLEET_TRACK_LEVELS,
+    HALL_OF_FAME_REWARD_SOLVES,
 };
 use jackioh_shared::cosmetics::{
     CardCosmetic, Cosmetic, CosmeticKind, CosmeticRarity, JLORIOUS_CARD_BACK, JLORIOUS_STARSHIP,
@@ -251,13 +252,14 @@ fn r3335002_no_bot_wears_a_fleet_reward_or_the_jlorious_starship() {
         owners: BOT_COSMETIC_MIN_OWNERS * 100,
         first_granted_at: Some(long_ago),
     };
-    // A bot is never Jlorious (R640000) and earns no Fleet level, so draws none of those.
+    // A bot is never Jlorious (R640000), and earns no Fleet level and no Hall of Fame card back (R8366003), so draws
+    // none of those.
     let mut owners: Vec<CosmeticOwners> = registry()
         .iter()
         .filter(|cosmetic| cosmetic.track.is_some())
         .map(|cosmetic| widely(&cosmetic.id))
         .collect();
-    assert_eq!(owners.len(), FLEET_TRACK_LEVELS as usize);
+    assert_eq!(owners.len(), FLEET_TRACK_LEVELS as usize + HALL_OF_FAME_REWARD_SOLVES.len());
     owners.push(widely(JLORIOUS_STARSHIP));
     owners.push(widely("card-back-nebula"));
     assert_eq!(eligible(registry(), &owners, NOW), vec![holding("card-back-nebula", None)]);

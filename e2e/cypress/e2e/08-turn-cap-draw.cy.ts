@@ -2,7 +2,7 @@
 // #75 Infinite Reserves replaces fatigue with Rush Tokens; both opening hands hold it (§2.4).
 // #100 Ceaseless Void and the other cards cost more than max mana (§2.3); R82 auto-ends no-action turns.
 
-import { constants, seedFor } from "../../support/config.ts";
+import { constants, preferReducedMotion, seedFor } from "../../support/config.ts";
 import { ensureSeat } from "../../support/hotseat.ts";
 import { ts } from "../../support/testids.ts";
 import type { GameStateLike, PlayerId } from "../../support/types.ts";
@@ -26,7 +26,7 @@ function holdsReserves(state: GameStateLike, player: PlayerId): boolean {
 
 describe("BUILD M8 08 — two decks that never fatigue run out the turn cap as a draw", () => {
   it("R389 ends the game as a draw after the 60th player-turn, and R82 ends the dead turns itself", () => {
-    cy.seedGame({ seed: SEED, a: "08-reserves-a", b: "08-reserves-b" });
+    cy.seedGame({ seed: SEED, a: "08-reserves-a", b: "08-reserves-b", onBeforeLoad: preferReducedMotion });
 
     cy.gameState().then((opening) => {
       expect(opening.result, "the game is live after setup").to.eq(null);

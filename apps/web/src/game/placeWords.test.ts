@@ -79,6 +79,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "puzzles/words.ts", text: "Submit with your hero at {health} Health or more.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/Hub.tsx", text: "Hand-made puzzles, each with one answer.", why: "'hand-made' is how they are made, not the hand zone" },
+  { file: "puzzles/HallScreen.tsx", text: "Hand-made puzzles, each with one answer. Play them in any order. They move no rating.", why: "'hand-made' is how they are made, not the hand zone" },
   { file: "game/StarscapeMap.tsx", text: "Asteroids: add {amount} random Stinkyscape Resource to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
   { file: "game/StarscapeMap.tsx", text: "Jade Comet: add an Auspicious Rock to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
   { file: "game/StarscapeMap.tsx", text: "Spice Crate: add a Spice that costs (0) to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
