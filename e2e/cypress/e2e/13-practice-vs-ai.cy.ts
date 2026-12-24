@@ -3,7 +3,7 @@
 // BUILD M8 uses deterministic seeds, retried testids, and no `cy.wait(ms)`; recorder history and reduced motion make BUILD M5-T4 AI turns observable.
 
 import { AI_DIFFICULTY } from "../../../apps/web/src/wire/engineConfig.ts";
-import { seedFor, timeouts } from "../../support/config.ts";
+import { preferReducedMotion, seedFor, timeouts } from "../../support/config.ts";
 import {
   ACTION_ERROR,
   GAME,
@@ -23,7 +23,6 @@ import { expectLastTurnGif, spyOnDownloads, stepForwardAndBack } from "../../sup
 import type { Action, Lane, PlayerId } from "../../support/types.ts";
 import { keepWholeHand, reachHumanTurn, settledThroughAiTurn } from "../../support/practice.ts";
 import { expectReplayBackIsBarPill } from "../../support/topBar.ts";
-import { preferReducedMotion } from "../../support/tutorial.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
 import { LOG_ROW_ESTIMATE_PX } from "../../../apps/web/src/game/config.ts";
