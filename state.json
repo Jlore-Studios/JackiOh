@@ -40095,12 +40095,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-12-24T15:36:43Z",
-      "run_id": "51616565131",
+      "run_id": "pending:e56ffb42-1798139025",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1505,
-      "started_at": "2026-12-24T15:38:12Z",
+      "started_at": "2026-12-24T19:04:19Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41022,9 +41023,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T18:49:29Z",
+    "at": "2026-12-24T19:04:19Z",
     "url": "",
-    "what": "review #9166 on claude-3"
+    "what": "spot-check #9142 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-24T18:58:20Z",
@@ -67420,7 +67421,15 @@
         "n": 1505,
         "pr": 9142,
         "queued_at": "2026-12-24T19:02:21Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:e56ffb42-1798139025",
         "sha": "30e111e0d795d50c4f8913343e103db0d5ee1a29",
+        "started_at": "2026-12-24T19:04:19Z",
         "status": "queued",
         "title": "Patch: Astrophage gains only the stats it really steals, so an Immutable or Indestructible Unit gives it nothing",
         "tries": 0
