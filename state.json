@@ -67692,7 +67692,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9174": {
+        "at": "2026-12-24T20:54:41Z",
+        "why": "Reproduced in Chrome: 16 wide letters push the score to 460 px and the daily time left to 429 px in a 390 px window. LeaderboardsScreen.tsx:79 is a plain table, daily.css:64 has no minmax(0, 1fr), and tavern.css:63 clips it. Keep the check to one component spec."
+      }
+    },
     "auto_approved": [
       "2026-12-23T16:07:45Z",
       "2026-12-23T16:07:45Z",
