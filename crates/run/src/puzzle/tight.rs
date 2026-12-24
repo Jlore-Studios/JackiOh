@@ -291,8 +291,8 @@ fn cards<'p, 'c>(
     for _ in 0..drainers {
         field.push(weighted(rng, &stock.drainers, &mut marks)?);
     }
-    if profile.niche {
-        let niche: Vec<&Card> = stock.fighters.iter().copied().filter(|card| card.niche).collect();
+    let niche: Vec<&Card> = stock.fighters.iter().copied().filter(|card| card.niche).collect();
+    for _ in 0..profile.niche {
         field.push(weighted(rng, &niche, &mut marks)?);
     }
     while field.len() < field_count {

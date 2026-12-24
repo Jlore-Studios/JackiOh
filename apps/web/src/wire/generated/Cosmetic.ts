@@ -35,12 +35,12 @@ chase: boolean,
  */
 jlorious?: boolean, 
 /**
- * R3335002: the earned track that alone pays it, the Fleet track (§14.15); gated as a Jlorious one is,
- * so never a chase, a default, a starter or per card ([`Cosmetic::earned_only`]).
+ * R3335002: the earned track that alone pays it (§14.15, R8366003); gated as a Jlorious one is, so never a chase, a default, a starter or per card ([`Cosmetic::earned_only`]).
  */
 track?: CosmeticTrack | null, 
 /**
- * R3335001: the level of its `track` that pays it, from 1.
+ * R3335001: the level of its `track` that pays it, from 1; R8366003: the puzzles solved, on the Hall of
+ * Fame's.
  */
 trackLevel?: number | null, 
 /**

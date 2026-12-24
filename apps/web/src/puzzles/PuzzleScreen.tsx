@@ -1,4 +1,4 @@
-// One puzzle played for Infinite or the Daily (#8360): the board, the try sent to the server, its result, and the
+// One puzzle played for Infinite, the Daily or the Hall of Fame (#8360, #8366): the board, the try sent to the server, its result, and the
 // solution once a try was answered (R8356001: asking for it ends what that puzzle can count for).
 
 import { useCallback, useState, type ReactElement } from "react";
@@ -28,10 +28,14 @@ export type PuzzleScreenProps = {
   next: PuzzleResultProps["next"];
   onLeave: () => void;
   onAnswered?: (answer: AttemptAnswer) => void;
+  /** R8366002: a Hall of Fame puzzle solved before, whose solution is shown again. */
+  solvedBefore?: boolean;
+  /** What an answered try earned, under its result. */
+  earned?: PuzzleResultProps["earned"];
   hostFactory?: () => PracticeHost;
 };
 
-export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered, hostFactory }: PuzzleScreenProps): ReactElement {
+export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered, solvedBefore = false, earned, hostFactory }: PuzzleScreenProps): ReactElement {
   const attempts = useAttempt(who, mode, onAnswered);
   const { tried, send } = attempts;
   const [solution, setSolution] = useState<{ puzzleId: string; log: Action[] } | null>(null);
@@ -56,6 +60,9 @@ export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, own
   const line = solution !== null && solution.puzzleId === puzzle.id ? solution.log : null;
   const rated = tried?.sent.kind === "answered" ? tried.sent.answer.rating?.after : undefined;
   const mine = rated ?? ownRating;
+  const counted = tried?.sent.kind === "answered" && tried.sent.answer.counted;
+  // R8366002: the server shows a Hall of Fame puzzle's solution only once it is solved.
+  const showsSolution = who === "account" && (mode !== "hall" || solvedBefore || counted);
   return (
     <>
       <PuzzleBoard
@@ -79,11 +86,13 @@ export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, own
             <PuzzleResult
               tried={tried}
               who={who}
+              mode={mode}
               ratedMode={ratedMode}
               onResend={attempts.resend}
               onAgain={reset}
               next={next}
-              onSolution={who === "guest" ? undefined : onSolution}
+              onSolution={showsSolution ? onSolution : undefined}
+              earned={earned}
               onView={view}
             />
           )
