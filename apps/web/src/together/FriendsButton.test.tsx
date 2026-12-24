@@ -1167,6 +1167,29 @@ describe("R3207003 the panel opens on the account the page kept", () => {
   );
 
   it(
+    "R8982000 Challenge is off while the player's bot is in a game, and says why",
+    async () => {
+      signIn("tok-bot");
+      const state = world();
+      state.me = { ...state.me, botGame: { name: "runner" } };
+      serve(state);
+      shell();
+      const panel = await openPanel();
+      await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
+      await waitFor(() => {
+        expect(within(panel).getAllByTestId(togetherTestid.challenge)[0]).toHaveAttribute("data-live", "false");
+      }, SLOW);
+      fireEvent.click(must(within(panel).getAllByTestId(togetherTestid.challenge)[0], "the first Challenge"));
+      await screen.findByTestId(togetherTestid.challengeForm, undefined, SLOW);
+      expect(screen.getByTestId(challengeKindTestid("live"))).toBeDisabled();
+      expect(screen.getByTestId(togetherTestid.challengeLiveRefusal)).toHaveTextContent(
+        "Your bot is playing online. You can challenge when its game ends.",
+      );
+    },
+    TEST_MS,
+  );
+
+  it(
     "R3207003 a kept account that names a match is read again, for the match may have ended",
     async () => {
       signIn("tok-kept");
