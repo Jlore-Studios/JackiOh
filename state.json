@@ -40759,6 +40759,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9144": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67229,13 +67232,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -68625,6 +68621,13 @@
         "at": "2026-12-24T15:58:36Z",
         "number": 9143,
         "title": "Patch: Practice remembers your saved deck itself, not its place in the list",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-24T15:58:46Z",
+        "number": 9144,
+        "title": "Patch: a daily game's notices go away once you have opened that game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
