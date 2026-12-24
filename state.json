@@ -67128,7 +67128,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9143": {
+        "at": "2026-12-24T15:58:22Z",
+        "why": "Confirmed: practice.tsx:228 stores the deck as its place in the list and PracticeSetup.tsx:230 accepts any playable deck there, so deleting an older deck picks another. The plan must also cover onStart's in-page copy (practice.tsx:743), which keeps the place too."
+      }
+    },
     "auto_approved": [
       "2026-12-23T16:07:45Z",
       "2026-12-23T16:07:45Z",
