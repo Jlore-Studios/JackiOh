@@ -37888,6 +37888,13 @@
     "9090": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T11:01:48Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2: it changes the AI's evaluation, Death and turn-hook prices, and beam signature in crates/ai/src/"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
