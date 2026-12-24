@@ -35615,6 +35615,8 @@
       }
     },
     "9048": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T03:56:24Z",
@@ -35628,8 +35630,11 @@
         "trail": "_path\": \"/home/runner/work/_temp/work/item-8997/apps/web/src/rank/LadderRow.tsx\", \"content\": \"// One row of a ladder (#8997), shared by `/leaderboard` and `/arena`: the place (or crest) on the \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8997/apps/web/src/rank/ladderRow.css\", \"content\": \"/* A ladder's list and its rows (LadderRow.tsx, #8997): `/leaderboard` and `/arena`. Each row is a \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new):\\n s = open(path).read()\\n assert s.count(old) == 1, (path, old)\\n open(path, \\\"w\\\").write(s.replace(old, new))\\n\\np = \\\"apps/web/sr\u2026\n- said: The only failure is the spacing ratchet asking for `leaderboard.css`'s allowance to go down now that two raw lengths are gone. Lowering it, then writing the browser spec.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8997 && sed -i 's| \\\"routes/leaderboard.css\\\": 3,| \\\"routes/leaderboard.css\\\": 1,|' apps/web/src/spacing.test.ts && grep -n '\\\"routes/leaderboard.css\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8997/apps/web && sed -n 150,330p src/typography.test.ts; ls src/*.test.ts\"}\n- said: The typography test names the old `ol`/`ul` selectors for tabular figures, so that entry moves to the new sheet. Then every source-scan test.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"src/typography.test.ts\\\"\\ns=open(p).read()\\nold=' \\\"routes/leaderboard.css\\\": [\\\".tavern.app-shell.leaderboard-screen ol\\\", \\\".tavern.app-shell.leaderboard-screen \u2026\n- said: Unit tests, typecheck and eslint pass. Now the browser spec that measures both pages.\n- Bash: {\"command\": \"grep -n \\\"getLeaderboard\\\\b\\\" -A8 apps/web/src/net/api.ts | head -30; grep -n \\\"getArenaLeaderboard\\\" -A6 apps/web/src/bots/api.ts; grep -n \\\"LeaderboardResponse = \\\\|LeaderboardResponse\u2026\n- Bash: {\"command\": \"grep -rn \\\"BOT_API_LIVE\\\" crates/shared/src/config.rs apps/web/src/bots/api.ts apps/web/src/wire/serverConfig.ts | head; grep -rn \\\"USERNAME_MAX\\\\|USERNAME_BASE_MAX\\\" apps/web/src/wire/s\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8997/e2e/cypress/component/ladder-rows.cy.tsx\", \"content\": \"// #8997: the rows of `/leaderboard` and `/arena` (rank/LadderRow.tsx) in a browser, where\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"e2e/scripts/spec-map.json\\\"\\ns=open(p).read()\\n# find the component map and the alphabetical neighbour\\ni=s.index(' \\\"landing-and-code-field.cy.tsx\\\": [')\\nentry='\u2026\n- Bash: {\"command\": \"timeout 570 pnpm exec cypress run --component --spec cypress/component/ladder-rows.cy.tsx 2>&1 | grep -E \\\"\\u2713|\\u2716|[0-9]\\\\)|Error|expected|\\u2714|passing|failing\\\" | head -50\", \"ti\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"cypress/component/ladder-rows.cy.tsx\\\"\\ns=open(p).read()\\ndef sub(old,new,count=1):\\n global s\\n assert s.count(old)==count,(old,s.count(old))\\n s=s.replace(old,ne\u2026\n- said: All 8 browser tests pass. Next I'll look at the rows themselves, since passing measurements don't show whether it reads well. This uses a throwaway screenshot spec that I'll delete afterwards.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ns=open(\\\"cypress/component/ladder-rows.cy.tsx\\\").read()\\ns=s[:s.index('describe(\\\"#8997')]\\ns+='''describe(\\\"shots\\\", () => {\\n beforeEach(() => { serveFixtures(); });\u2026\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/l-desktop-1280x720.png\"}\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/l-narrow-phone-320x640.png\"}\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/a-desktop-1280x720.png\"}\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/a-narrow-phone-320x640.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8997 && python3 - <<'EOF'\\ndef sub(p,old,new):\\n s=open(p).read()\\n assert s.count(old)==1,(p,old)\\n open(p,\\\"w\\\").write(s.replace(old,new))\\np=\\\"app\u2026\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/a-narrow-phone-320x640.png\"}\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/l-narrow-phone-320x640.png\"}\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/l-phone-390x844.png\"}\n- Read: {\"file_path\": \"/tmp/ladder-shots/component/screenshots/zz-shots.cy.tsx/a-phone-390x844.png\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"cypress/component/ladder-rows.cy.tsx\\\"\\ns=open(p).read()\\nold=''' expect(mine.borderInlineStartWidth, \\\"every row keeps the edge's width\\\").to.eq(theirs.borderInli\u2026\n- said: All 8 pass, and the new assertion failed before the fix (48 px of name in 41 px). Now I'll check nothing else reads the old markup, then run the harness's checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8997 && grep -rnE \\\"arena-row|arena-list|leaderboard-jlorious|leaderboard-tier|leaderboardTestid|arenaTestid|arena-leaderboard|leaderboard-screen (ol\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8997 && cargo jackioh spec check 2>&1 | tail -4; cargo jackioh comments check 2>&1 | tail -8; cargo jackioh patches check 2>&1 | tail -3; cargo fmt -\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"e2e/scripts/spec-map.json\\\"\\ns=open(p).read()\\nold=''' \\\"ladder-rows.cy.tsx\\\": [\\n \\\"apps/web/src/bots/\\\",\\n \\\"apps/web/src/game/deckbuilder/\\\",\\n \\\"apps/web/src/r\u2026\n- Bash: {\"command\": \"git diff; cat apps/web/src/rank/ladderRow.css | sed -n 110,160p; git status --porcelain --ignored e2e/artifacts | head -3; rm -rf /tmp/ladder-shots\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"apps/web/src/routes/leaderboard.css\\\"\\ns=open(p).read().rstrip(\\\"\\\\n\\\")+\\\"\\\\n\\\"\\nopen(p,\\\"w\\\").write(s)\\np=\\\".bot-notes.md\\\"\\ns=open(p).read()\\na=s.index(\\\"## Stat\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the leaderboard and the Bot Arena list players in columns, with one place number and your own row marked\"} --> `/leaderboard` and `/arena` now draw every row with one component, `rank/LadderRow.tsx` (styles in `rank/ladderRow.css`). Each row has the pla\u2026"
       },
       "issue": 8997,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T04:50:45Z",
         "from_run": "51504703864",
         "gates": [
           {
@@ -35754,7 +35759,14 @@
         "source": "build",
         "until": "2026-12-24T05:19:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-24T04:49:34Z",
+      "run_id": "pending:1ce1fb2b-1798087814",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-24T04:50:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35768,9 +35780,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T04:44:52Z",
+    "at": "2026-12-24T04:50:45Z",
     "url": "",
-    "what": "review #9043 on claude-3"
+    "what": "review #9048 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-24T04:38:54Z",
