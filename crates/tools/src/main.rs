@@ -57,6 +57,11 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+// #9063: over glibc's malloc, release `fuzz --seeds 40` on a 4-core runner (5 alternating runs each) went
+// from 58.1 s to 49.2 s of CPU and from 15.0 s to 13.6 s of wall, mean.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[derive(Parser)]
 #[command(name = "jackioh", version, about = "JackiOh's tools (SURFACE §12)")]
 struct Cli {
