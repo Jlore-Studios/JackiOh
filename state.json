@@ -36102,6 +36102,13 @@
     "9056": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T07:38:12Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no line of the rule holds: two web screens, one path helper, their tests and a ruling note (about 11 files), with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
