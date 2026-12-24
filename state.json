@@ -40281,18 +40281,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9158,
           9153,
           9148,
           9129,
           9128,
-          9121,
-          9120
+          9121
         ],
         "building": [],
         "ends": "2026-12-24T18:18:33Z",
         "paths": [
-          "spec/09-architecture/9.9-practice-ai.md",
-          "apps/web/README.md"
+          "apps/web/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-24T16:18:33Z"
       },
