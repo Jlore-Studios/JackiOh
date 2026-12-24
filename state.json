@@ -42493,6 +42493,8 @@
       }
     },
     "9195": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T21:20:42Z",
@@ -42506,8 +42508,11 @@
         "trail": "def sub(old,new):\\n global s\\n assert s.count(old)==1, old\u2026\n- said: Hidden set done. Next is `fuzz.rs`: a two-part fold that keeps the prefix state, and a restart check that accepts it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; grep -n \\\"\\\\bCheckpoint\\\\b\\\\|FoldResult\\\\|FoldError\\\\|^use \\\\|^ use \\\\|fn stream\\\" -A0 crates/tools/src/fuzz.rs | head -50; sed -n 1,75p crates\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; sed -n 187,200p crates/tools/src/fuzz.rs; sed -n 8,30p crates/tools/src/fuzz.rs\", \"description\": \"Read imports and module header\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; python3 -I - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\ndef sub(old,new,count=1):\\n global s\\n assert s.count(old)==count, (old, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; sed -n '/^pub enum ActionBody/,/^}/p' crates/engine/src/wire/actions.rs\", \"description\": \"Read ActionBody variants\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; python3 -I - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" early.body = ActionBody::AnswerPrompt {\\n choice_id: \\\"planted\u2026\n- said: Now the co-op fuzz. I'll reuse the `CheckpointStart` struct, made generic over the state, and give the two seed functions one shared body.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; sed -n 1,49p crates/tools/src/duos_fuzz.rs; grep -n \\\"DuosReplayResult\\\" -B3 crates/engine/src/duos/replay.rs | head; sed -n 1561,1570p crates/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; grep -n \\\"duos_fold_from\\\" crates/engine/src/lib.rs crates/engine/src/duos/mod.rs; python3 -I - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p\u2026\n- said: Edits are in. Compiling, then running the fuzz tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; echo \\\"- Edited all three files + new tests. Now compiling/testing.\\\" >> .bot-notes.md; cargo test -p jackioh-tools fuzz 2>&1 | grep -v \\\"^\\\\s*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; cargo test -p jackioh-tools --no-run 2>&1 | grep -v \\\"^\\\\s*Compiling\\\" | head -60\", \"description\": \"Show compile errors\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; sed -n 3225,3250p crates/tools/src/duos_fuzz.rs 2>/dev/null; wc -l crates/tools/src/duos_fuzz.rs\", \"description\": \"Read the remaining callers\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; python3 -I - <<'EOF'\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" check_duos_run(&run).unwrap_or_else(|e| panic!(\\\"seed {se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; CARGO_PROFILE_RELEASE_LTO=false cargo build --release -p jackioh-tools --config profile.release.package.jackioh-tools.opt-level=0 2>&1 | tail -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; echo \\\"- fuzz tests pass (cargo test -p jackioh-tools fuzz). Built base+new binaries in /tmp/fz9182; running --json compare.\\\" >> .bot-notes.md\u2026\n- tool error: Exit code 1 base plain 0 base hand 0 base duos 0 new plain 0 new hand 0 new duos 0 == plain 11c11 < \"slowestMs\": 12 --- > \"slowestMs\": 14 41362 /tmp/fz9182/new.plain.json == hand 11c11 < \"slowestMs\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; /tmp/fz9182/new fuzz --regress 2>&1 | tail -3; echo \\\"regress=${PIPESTATUS[0]}\\\"\\ncat > /tmp/fz9182/measure.py <<'EOF'\\nimport os, resource, su\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; echo \\\"- json identical but slowestMs; regress 48 ok; CPU plain -8.5%, hand -7.9%, duos -2.4% (3 reps, seeds 101-145 / 101-112). Now engine tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; cargo test -p jackioh-engine --features testkit --test 'rules*' 2>&1 | grep -E \\\"^error|test result|FAILED|panicked\\\"\\ncargo clippy --workspace\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; for c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"comments check\\\"; do echo \\\"== $c\\\"; cargo run -q --release -p jackioh-tools -- $\u2026\n- said: All tests and checks pass. Last, I'll run the classify gate and look for docs that describe the second fold.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; cargo run -q --release -p jackioh-tools -- classify --base origin/main --claims 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"description\"\u2026\n- Grep: {\"pattern\": \"(?i)prefix|serialized restart|checkpoint\", \"path\": \"crates/tools/README.md\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"(?i)prefix fold|fold(s|ing)? (to|the prefix)|fold to the\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; grep -n -A40 \\\"^## Titles\\\\|^### Titles\\\" docs/issues-and-patches.md | head -60; git diff\", \"description\": \"Read title rules and review the dif\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; git diff crates/engine crates/tools/src/duos_fuzz.rs | head -250; git diff crates/tools/src/fuzz.rs | sed -n 1,140p; git status --porcelain\", \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9182; python3 -I - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" // I13 and I15 read the same view and listing (\u2026\n- said: The last `comments check` is rebuilding the tools in release mode after the engine edit and has gone to the background. I'll wait for it to finish.\n- Bash: {\"command\": \"until grep -qE \\\"comment density|error(\\\\[|:)\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-9182/40f1f29f-58f1-4c45-b52d-582f114eaa8e/tasks/bgvmjhxns.output; do sleep 20; done; sl\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz stops replaying and rebuilding what it has just worked out\"} --> In a passing seed, the 1v1 and co-op fuzz now fold each log from its start once after the live game. The replay check keeps the state it held at the checkpoint step, and the resta\u2026"
       },
       "issue": 9182,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-24T23:00:49Z",
         "from_run": "51669058228",
         "gates": [
           {
@@ -42635,7 +42640,11 @@
         "source": "build",
         "until": "2026-12-24T23:29:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-24T22:59:30Z",
+      "run_id": "pending:b6fad9d8-1798153208",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17806273789,
@@ -42653,6 +42662,9 @@
         "provider": "claude-6",
         "run": "51669058228"
       },
+      "started_at": "2026-12-24T23:00:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42666,9 +42678,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-24T22:54:38Z",
+    "at": "2026-12-24T23:00:49Z",
     "url": "",
-    "what": "review #9011 on claude-3"
+    "what": "review #9195 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-24T22:55:24Z",
