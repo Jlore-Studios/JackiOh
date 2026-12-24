@@ -4,7 +4,8 @@
 // shown at hand size, the rest as a contact sheet at a smaller size, a page at a time, each page fitting the
 // viewport. apps/web's vitest suite proves each scene's shapes, floors, geometry and colours
 // (cards/art/stinkyscape91Scenes.test.ts, artRichness.test.ts); here every picture paints, each Radiant face's
-// picture differs from its base face's pixel by pixel, and the screenshots are what the pass was tuned against by eye.
+// picture differs from its base face's pixel by pixel, and the pictures `--expose shots=1` takes are what the pass
+// was tuned against by eye.
 //
 //   E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/stinkyscape91-scenes.cy.tsx
 
@@ -12,6 +13,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 import { STINKYSCAPE_91_RECIPES } from "../../../apps/web/src/cards/art/sceneRecipes.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { MIN_CHANGED_SHARE, changedShare, pixelsOf } from "../../support/pixels.ts";
 import { Page, pagesOf, pictureOf } from "../../support/artPages.tsx";
 import type { Box, Screen } from "../../support/artPages.tsx";
@@ -61,7 +63,7 @@ function showPages(screen: Screen, ids: readonly string[], box: Box, kind: "deep
       .then((shares) => {
         for (const { id, share } of shares) expect(share, `${id}'s Radiant picture differs from its base one`).to.be.at.least(MIN_CHANGED_SHARE);
       });
-    cy.screenshot(`stinkyscape91-scenes-${screen.label}-${kind}-${n + 1}`, { capture: "viewport", overwrite: true });
+    evidenceShot(`stinkyscape91-scenes-${screen.label}-${kind}-${n + 1}`, { capture: "viewport", overwrite: true });
   });
 }
 

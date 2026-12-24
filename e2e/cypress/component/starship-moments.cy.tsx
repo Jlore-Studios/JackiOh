@@ -8,8 +8,8 @@
 //   ship's ram, prow first;
 // - R3334003: the wreck, newest modules blown off, the hull in two halves and a scorch on its zone.
 // DOM cues are caught as they mount (a MutationObserver on the effects layer), with the boxes they play on; shots are
-// caught as lit pixels at their target. At rest nothing is left. The launch and the wreck are captured once per
-// size, the largest ship's, in Chrome (`CAPTURES`, e2e/README.md).
+// caught as lit pixels at their target. At rest nothing is left. The launch and the wreck are held once
+// per size, the largest ship's, in Chrome (`CAPTURES`), and pictured there with `--expose shots=1`.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/starship-moments.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -34,6 +34,7 @@ import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catal
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests, resetSettings, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { baseView, dormantStarship, emptySide, unit, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { CANVAS, LAYER } from "../../support/fxLayer.tsx";
 import { litNear } from "../../support/fxLayer.tsx";
 
@@ -52,9 +53,9 @@ const COUNTS = [1, 4, 8] as const;
 /** The one ship each size's captures are of: the largest. */
 const SHOT_COUNT = 8;
 /**
- * Whether the captures are taken: after any `cy.screenshot` Electron's headless window draws about one frame a
- * second, starving every later cue, where Chrome (CI's `e2e component (chrome)`) keeps drawing. A capture checks
- * nothing.
+ * Whether the captures' moments are checked, and pictured with `--expose shots=1`: after any screenshot Electron's
+ * headless window draws about one frame a second, starving every later cue, where Chrome (CI's `e2e component
+ * (chrome)`) keeps drawing.
  */
 const CAPTURES = Cypress.browser.name !== "electron";
 
@@ -366,7 +367,7 @@ function launch(n: number, viewport: Viewport): void {
     cy.get(`${FX_DOM} .fx-cinematic-stop`).should(($stops) => {
       expect(Array.from($stops).some(shows), `${where}: a module's stop lit`).to.eq(true);
     });
-    cy.screenshot(`starship-launch-cinematic-${viewport.label}`, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
+    evidenceShot(`starship-launch-cinematic-${viewport.label}`, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
   }
   // A tap skips it: the cinematic and the launch go at once, the hold is over and the board has caught up.
   cy.get(GAME).click({ force: true });
@@ -503,7 +504,7 @@ function wreck(n: number, viewport: Viewport): void {
     cy.get(`${FX_DOM} [data-fx="wreck"] .fx-wreck-half`).should(($halves) => {
       expect(Array.from($halves).some(shows), `${where}: the hull broken`).to.eq(true);
     });
-    cy.screenshot(`starship-wreck-break-${viewport.label}`, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
+    evidenceShot(`starship-wreck-break-${viewport.label}`, { capture: "viewport", overwrite: true, disableTimersAndAnimations: false });
   }
   atRest(caught);
   cy.then(() => {
