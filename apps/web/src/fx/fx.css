@@ -11606,7 +11606,8 @@
   translate: -50% 0;
   transform-origin: 50% 100%;
   clip-path: polygon(0 0, 100% 0, 68% 100%, 32% 100%);
-  background: linear-gradient(0deg, color-mix(in srgb, var(--fx-tint-core) 60%, var(--pal-white)), var(--fx-tint-glow) 45%, transparent);
+  background: color-mix(in srgb, var(--fx-tint-core) 45%, var(--pal-white));
+  mask-image: linear-gradient(0deg, var(--pal-black) 25%, transparent);
   animation: fx-win-box-glow var(--fx-ms) var(--ease-out) both;
 }
 
@@ -11636,13 +11637,13 @@
   width: 20vmin;
   translate: -50% 0;
   border: 0.5vmin solid var(--fx-tint-core);
-  background: linear-gradient(90deg, var(--fx-tint-rim), var(--fx-ink) 48% 52%, var(--fx-tint-rim));
+  background: color-mix(in srgb, var(--fx-tint-rim) 80%, var(--fx-ink));
 }
 
 .fx-setPiece-box {
   top: var(--fx-y);
   height: 12vmin;
-  border-radius: 0 0 1vmin 1vmin;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
   animation: fx-win-box var(--fx-ms) var(--ease-out) both;
 }
 
@@ -11668,7 +11669,7 @@
 .fx-setPiece-lid {
   bottom: calc(100% - var(--fx-y));
   height: 5vmin;
-  border-radius: 2vmin 2vmin 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   transform-origin: 0 100%;
   animation: fx-win-lid var(--fx-ms) var(--ease-out) both;
 }
@@ -11702,7 +11703,7 @@
   left: calc(var(--fx-x) + (var(--fx-beat-index, 0) - (var(--fx-beats, 1) - 1) / 2) * 5vmin);
   top: var(--fx-y);
   width: 2vmin;
-  border-radius: 0.4vmin;
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--fx-tint-core) 70%, var(--pal-white));
 }
 

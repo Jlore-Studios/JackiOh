@@ -5325,6 +5325,14 @@ mod tests {
         assert_eq!(card_lists_at("no-such-version"), None);
     }
 
+    /// The cards of `defs` its version's snapshot holds, without the held single-player sets' (R8363004).
+    fn snapshots_own(defs: &CardDefs) -> CardDefs {
+        let kept = defs
+            .iter()
+            .filter(|(_, def)| !HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+        kept.map(|(id, def)| (id.clone(), def.clone())).collect()
+    }
+
     #[test]
     fn r767000_the_build_carries_every_shipped_version_but_its_own() {
         let patches: Value =
@@ -5348,7 +5356,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest.defs()).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest.defs())).expect("serializes"),
             serde_json::to_value(&snapshot).expect("serializes")
         );
         assert!(
@@ -6014,7 +6022,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(oldest).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_1_0).expect("serializes")
         );
 
@@ -6030,7 +6038,7 @@ mod tests {
         )
         .expect("v0.3.1 reads as cards");
         assert_eq!(
-            serde_json::to_value(v0_3_7b).expect("serializes"),
+            serde_json::to_value(snapshots_own(v0_3_7b)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_3_7b).expect("serializes")
         );
 
