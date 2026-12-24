@@ -34394,21 +34394,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/cards/catalog.json"
+            "crates/cards/src/lib.rs"
           ],
-          "from": "a1b1cd4854faae4169d9b7135078e5c1f2f6c94f",
-          "main": "cc7dc698af995526b03b475459049dfeb505204b"
+          "from": "0369a9a7ab542d60d09f6741e26b919591aeeda6",
+          "main": "8a6fabb33515843916e88fd183042349e910ac70"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "51513934470",
+            "run": "51534682147",
             "tier": "strong"
           }
         ],
-        "sha": "0369a9a7ab542d60d09f6741e26b919591aeeda6",
+        "sha": "d4b2183c32b074acd30e6d386ea0eeb3f57a5699",
         "tiers": {
           "claude": "strong"
         }
