@@ -1,4 +1,4 @@
-//! Meditative+ #5 Spirit Lash (SPEC §8.9 row 5, §6.3, R81, R59, R1179000, R85, R346, R386, R8716002).
+//! Meditative+ #5 Spirit Lash (SPEC §8.9 row 5, §6.3, R81, R59, R1179000, R85, R346, R386, R767000, R8716002).
 //! Flashback is the catalog keyword (§6.1, R783012). From the graveyard it is
 //! offered once at both prices (R3138000), each at least (1) there (R4285000); either play spends the
 //! Flashback (R783013, R3039001).
@@ -42,6 +42,19 @@ pub fn script() -> CardScripts {
     };
 
     CardScripts { base, radiant }
+}
+
+/// R767000: kept for replays before issue #8716, when the hits alone held Pierce and Lifesteal (R8716002).
+pub fn script_before_8716() -> CardScripts {
+    let plain = |face: Script| Script {
+        conditional_keywords: None,
+        ..face
+    };
+    let CardScripts { base, radiant } = script();
+    CardScripts {
+        base: plain(base),
+        radiant: plain(radiant),
+    }
 }
 
 #[cfg(test)]
@@ -214,6 +227,16 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// R767000: an older version's Spirit Lash has neither keyword, and heals through its hits.
+    #[test]
+    fn r8716002_the_kept_script_holds_no_keyword() {
+        let kept = super::script_before_8716();
+        for face in [&kept.base, &kept.radiant] {
+            assert!(face.conditional_keywords.is_none() && face.cry.is_some());
+        }
+        assert!(super::script().base.conditional_keywords.is_some());
     }
 
     #[test]
