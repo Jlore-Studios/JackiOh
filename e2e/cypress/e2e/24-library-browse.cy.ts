@@ -3,6 +3,7 @@
 
 import { CARD_NAMES } from "../../support/cards.ts";
 import { seedFor } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { BROWSABLE, libraryCountId, libraryId, ts } from "../../support/testids.ts";
 import {
   TUTORIAL_BOOT_TIMEOUT,
@@ -96,7 +97,7 @@ function expectOwnLibraryBrowsable(shot?: string): void {
         cy.get(ts(INSPECT_LIST_HOVER)).should("be.visible").and("have.css", "pointer-events", "none");
         cy.get(ts(INSPECT_LIST_HOVER)).should("contain.text", "Your deck").invoke("text").should("match", ORDER_HIDDEN);
         cy.get(`${ts(INSPECT_LIST_HOVER)} ${ts(INSPECT_LIST_COUNT)}`).should("have.attr", "data-count", String(count));
-        if (shot !== undefined) cy.screenshot(`${shot}-preview`, { capture: "viewport" });
+        if (shot !== undefined) evidenceShot(`${shot}-preview`, { capture: "viewport" });
         cy.get(pile).trigger("pointerout", { pointerType: "mouse" });
         cy.get(ts(INSPECT_LIST_HOVER)).should("not.exist");
 
@@ -110,7 +111,7 @@ function expectOwnLibraryBrowsable(shot?: string): void {
             expect(tally(listed), `${seat}'s library, card for card`).to.deep.eq(tally(truth));
           });
         });
-        if (shot !== undefined) cy.screenshot(`${shot}-dialog`, { capture: "viewport" });
+        if (shot !== undefined) evidenceShot(`${shot}-dialog`, { capture: "viewport" });
         cy.get(`${ts(INSPECT_LIST_SHEET)} ${ts(INSPECT_LIST_CARD)}`).each(($tile) => {
           const tileCount = Number($tile.attr("data-count") ?? "1");
           if (tileCount > 1) expect($tile.text(), "the count on the face").to.contain(`×${String(tileCount)}`);

@@ -2,7 +2,7 @@
 // for anything on `/together`. jsdom cannot measure layout, so this mounts the screen in a browser with its
 // reads served from fixtures: a 1v1 lobby as its host and as its guest, a co-op lobby and a 2v2 as its host
 // (#3731: its two teams, a Move on every seat but the host's), each with no sideways scroll and every control at
-// least `--hit-min` (44 px), and a screenshot of each for the pull request.
+// least `--hit-min` (44 px); `--expose shots=1` pictures each.
 
 import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
 import { DECK_SIZE } from "@jackioh/engine/config";
@@ -18,6 +18,7 @@ import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
 import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import { MENU_SIZES, type MenuSize } from "../../support/config.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 
 /** `--hit-min`: every control a finger presses is at least this big (https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md, convention 8). */
 const HIT_MIN_PX = 44;
@@ -205,7 +206,7 @@ describe("#3730 the private lobby at every menu size", () => {
         cy.get(`[data-testid="${lobbyTestid.code}"]`).should("have.text", CODE);
         cy.get(`[data-testid="${lobbyTestid.seat}"]`).should("have.length.at.least", kind.lobby.settings.format === "coop" ? 4 : kind.lobby.settings.format === "2v2" ? 3 : 1);
         expectFitAndTargets(size);
-        cy.screenshot(`lobby-${kind.label}-${String(size.width)}x${String(size.height)}`, { capture: "viewport" });
+        evidenceShot(`lobby-${kind.label}-${String(size.width)}x${String(size.height)}`, { capture: "viewport" });
       });
     }
   }

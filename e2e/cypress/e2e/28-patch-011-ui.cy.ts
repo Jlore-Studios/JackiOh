@@ -7,6 +7,7 @@ import { landingFanCardTestid, landingTestid } from "../../../apps/web/src/auth/
 import { createRng } from "../../../apps/web/src/fx/rng.ts";
 import { SETTINGS_STORAGE_KEY } from "../../../apps/web/src/settings/store.ts";
 import { FX_SETTINGS_KEY, seedFor } from "../../support/config.ts";
+import { SHOTS, evidenceShot } from "../../support/evidence.ts";
 import { SHOWCASE, cardId, libraryId, ts, unrevealedId, zoneId } from "../../support/testids.ts";
 import {
   INSPECT_EXTENDED,
@@ -28,7 +29,6 @@ const THRESHOLD_LABEL = "N = the grades from E to the current one";
 
 const UNREVEALED_NOTE = "Face down — your opponent can't see this card";
 
-const SHOTS = ["1", "true"].includes(String(Cypress.expose("shots") ?? ""));
 const VIEWPORTS = [
   { label: "desktop-1280x720", width: 1280, height: 720 },
   { label: "phone-390x844", width: 390, height: 844 },
@@ -45,7 +45,7 @@ function quiet(viewport: Viewport | null): { onBeforeLoad?: (win: Cypress.AUTWin
 function shoot(viewport: Viewport | null, name: string): void {
   if (viewport === null) return;
   cy.get(ts(SHOWCASE)).should("not.exist");
-  cy.screenshot(`28-patch-011-ui/${viewport.label}/${name}`, { capture: "viewport", overwrite: true });
+  evidenceShot(`28-patch-011-ui/${viewport.label}/${name}`, { capture: "viewport", overwrite: true });
 }
 
 function hover(selector: string): void {

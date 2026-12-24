@@ -13,6 +13,7 @@ import { STARSHIP_HULL_PLATES_MAX } from "../../../apps/web/src/cards/constants.
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, dormantStarship, emptySide, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 
 type CardDef = (typeof CATALOG)[string];
 
@@ -109,7 +110,7 @@ describe("R3333000 R3333002 Starships on a real board, Dormant in the shipyard a
         expect(pictures).to.have.length(DOCKED.length + FLOWN.length);
         expect(new Set(pictures).size).to.equal(pictures.length);
       });
-      cy.screenshot(`starship-art-board-${viewport.label}`, { capture: "viewport", overwrite: true });
+      evidenceShot(`starship-art-board-${viewport.label}`, { capture: "viewport", overwrite: true });
     });
   }
 
@@ -138,6 +139,6 @@ describe("R3333000 R3333002 Starships on a real board, Dormant in the shipyard a
         expect(getComputedStyle(icon).backgroundImage, icon.dataset.module).to.contain("data:image/svg+xml");
       }
     });
-    cy.get("[data-face]").screenshot("starship-art-pieces-list", { overwrite: true });
+    evidenceShot("starship-art-pieces-list", { overwrite: true }, "[data-face]");
   });
 });
