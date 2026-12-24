@@ -37410,6 +37410,12 @@
             "provider": "claude-7",
             "run": "51552364377",
             "tier": "strong"
+          },
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "51563433895",
+            "tier": "strong"
           }
         ],
         "sha": "3d85befa1485c4c96d619c0560ef4b0606c2853c",
