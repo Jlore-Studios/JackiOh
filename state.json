@@ -41645,6 +41645,13 @@
     "9182": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-24T22:59:03Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No line for hard holds: the one file under crates/engine/src/ is the feature-gated testkit (test code), not the rules or the resolution loop, and the rest is two fuzz drivers in crates/tools; three files, no migration, no cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
