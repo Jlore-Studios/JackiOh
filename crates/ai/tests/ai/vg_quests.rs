@@ -9,7 +9,8 @@ use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{
-    AI, HUMAN, ai_options, budget_counter, card_by_id, close, decision_prices_at, register_cards,
+    AI, HUMAN, act, ai_options, budget_counter, card_by_id, close, decision_prices_at, in_graveyard,
+    register_cards,
 };
 
 /// VG #96 Hero's Journey, a (2) Field Spell quest whose Cry adds a random Epic Disciple.
@@ -183,6 +184,8 @@ const JOB_APPLICATION: &str = "stinkyscape-112";
 const HIT_JOB: &str = "core-016";
 /// IA #232 Spaghettification, a (3) Spell: exile an enemy Unit and those beside it.
 const SPAGHETTIFICATION: &str = "infiniteassault-232";
+/// Stinkyscape #11.3 Flame Strike, a (2) Spell: deal 5 damage to all enemy Units.
+const FLAME_STRIKE: &str = "stinkyscape-011-3";
 const LIBRARY: [&str; 4] = [FILLER; 4];
 
 /// `card` face-up in `player`'s backrow with quests `open` at their counts and `memory` beside the line.
@@ -313,19 +316,43 @@ fn r9126000_the_ai_takes_the_trade_that_advances_its_quest() {
     );
 }
 
-/// R9126000: base Cull's reward is worth less than the Cull it spends; the AI still takes the last kill.
+/// R9126000: base Cull's reward is worth less than the Cull it spends; the AI still makes the last kill (a
+/// destroy effect is no one's, R7769002).
 #[test]
 fn r9126000_the_ai_still_takes_culls_last_kill() {
-    let state = quest_scene(
-        AI,
-        (CULL, false),
-        &[("cull", 0)],
-        &[("cullKills", json!(9))],
-        json!({ "hand": [HIT_JOB], "mana": 3 }),
-        json!({ "field": [SEVEN_SEVEN] }),
+    let sized = |n: i32| json!([{ "def": VANILLA, "statsOverride": { "attack": n, "health": n } }]);
+    let decided_at = |kills: i32, own: &Value, theirs: &Value| {
+        let count = [("cullKills", json!(kills))];
+        let state = quest_scene(
+            AI,
+            (CULL, false),
+            &[("cull", 0)],
+            &count,
+            own.clone(),
+            theirs.clone(),
+        );
+        let action = decided(&state, "ai-quest-last-kill").action;
+        (act(&state, AI, &action), action)
+    };
+    let attack = |own: i32, theirs: i32| (json!({ "field": sized(own) }), json!({ "field": sized(theirs) }));
+    let strike = (
+        json!({ "hand": [FLAME_STRIKE], "mana": 2 }),
+        json!({ "field": [VANILLA] }),
     );
-    let decision = decided(&state, "ai-quest-last-kill");
-    assert_eq!(played(&state, &decision).as_deref(), Some(HIT_JOB));
+    for (own, theirs) in [attack(3, 1), attack(5, 2), attack(9, 4), strike] {
+        let (after, action) = decided_at(9, &own, &theirs);
+        assert!(in_graveyard(&after, AI, CULL), "{own}: {action:?}");
+        // 2 Credits for the kill, 50 for the tenth.
+        assert_eq!(market_credits_of(&after, AI), 2 + 50, "{own}: {action:?}");
+    }
+    // Further from the goal, the same attackers go for the hero.
+    for (own, theirs) in [attack(3, 1), attack(5, 2), attack(9, 4)] {
+        for kills in [0, 5] {
+            let (after, action) = decided_at(kills, &own, &theirs);
+            assert!(matches!(action, ActionBody::Attack { .. }), "{own}: {action:?}");
+            assert_eq!(market_credits_of(&after, AI), 0, "{own} at {kills}: {action:?}");
+        }
+    }
 }
 
 #[test]
