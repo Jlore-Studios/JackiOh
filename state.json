@@ -38172,6 +38172,23 @@
         "why": "no hard line holds: a client-only change in apps/web (about six source and test files, one ruling note and docs), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9102,
+          9101,
+          9095,
+          9087,
+          9072,
+          9048,
+          9046
+        ],
+        "building": [],
+        "ends": "2026-12-24T13:43:59Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-24T11:43:59Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T11:37:31Z",
