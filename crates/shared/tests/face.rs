@@ -1873,7 +1873,7 @@ fn r8395000_a_heroic_face_keeps_its_other_lines() {
     );
     let viola = printed("vainglorious-054", true, Locale::En);
     assert!(viola.text.full.contains("\nCry: Become Immune until your next turn."), "{}", viola.text.full);
-    assert!(viola.text.full.contains("\nMighty: Discard your hand.\n"), "{}", viola.text.full);
+    assert!(viola.text.full.contains("\nMighty: Discard your deck.\n"), "{}", viola.text.full);
     let plain = printed("core-001", false, Locale::En);
     assert!(heroic_options_of(&plain).is_empty());
 }
