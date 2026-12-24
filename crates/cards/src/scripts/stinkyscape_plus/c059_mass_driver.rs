@@ -40,7 +40,12 @@ fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
                     // Kept for versions before #4992 (R4992000, R767000): the view adds " in N turns" too.
                     format!("{name}: two Minerals and a Resource in {turns} turns")
                 } else {
-                    format!("{name}: two Minerals and a Resource")
+                    // Its printed two stays a word: the label is in the state, so a replay hashes it (R767000).
+                    match param_or(&*ctx, "minerals", MINERALS) {
+                        MINERALS => format!("{name}: two Minerals and a Resource"),
+                        1 => format!("{name}: 1 Mineral and a Resource"),
+                        n => format!("{name}: {n} Minerals and a Resource"),
+                    }
                 };
                 vec![delay(json_as(json!({
                     "at": { "phase": "start", "player": "self" },

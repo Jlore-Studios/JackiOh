@@ -158,8 +158,6 @@ mod tests {
     }
 
     mod r8854002_only_a_number_3_changes {
-        use jackioh_engine::effects::set_number;
-
         use super::*;
 
         const TOUCHED: &str = "meditative-079"; // Touched by KY: handSize 12, from 11 to 14
@@ -189,10 +187,12 @@ mod tests {
         fn r8854002_r767000_games_before_it_draw_among_every_number_not_yet_3() {
             let mut s = constant(&[TOMMY], true, None);
             let tommy = s.card(TOMMY).id.clone();
-            find_instance_mut(s.state_mut(), &tommy).expect("Tommy in hand").radiant = true;
-            for which in ["cost", "attack", "health", "param:per"] {
-                s.run(P1, set_number(json_as(json!({ "target": { "of": "instance", "instanceId": tommy }, "which": which, "value": 3 }))));
-            }
+            let unit = find_instance_mut(s.state_mut(), &tommy).expect("Tommy in hand");
+            unit.radiant = true;
+            set_param(unit, "per", 3);
+            // Its (3) Cost is one already; the printed 4/4 comes to 3/3.
+            unit.buffs.attack = -1;
+            unit.buffs.health = -1;
             assert!(offered(&s).is_empty(), "{:?}", numbers(&s, TOMMY));
             let kept = crate::history::kys_constant_before_8854();
             crate::under_kept(CONSTANT, kept, || assert_eq!(offered(&s), vec![TOMMY]));

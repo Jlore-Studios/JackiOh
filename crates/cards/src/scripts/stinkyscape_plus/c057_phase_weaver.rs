@@ -31,11 +31,7 @@ fn at_end_of_turn() -> Script {
 }
 
 fn on_activate(free: bool) -> Script {
-    let label = if free {
-        "Add a Radiant Phase Fabric to your hand"
-    } else {
-        "Add a Radiant Phase Fabric to your hand"
-    };
+    let label = "Add a Radiant Phase Fabric to your hand";
     Script {
         activations: vec![ActivationDecl {
             id: "weave".to_string(),
@@ -55,7 +51,7 @@ fn on_activate(free: bool) -> Script {
 /// Through v0.7.0: a plain Phase Fabric at end of turn, the Radiant's at (0).
 fn phase_weaver_before_5382(radiant: bool) -> Script {
     Script {
-        end_of_turn: Some(hook(move |_ctx| add_fabric(false, radiant))),
+        end_of_turn: Some(hook(move |ctx| add_fabric(ctx, false, radiant))),
         ..Script::default()
     }
 }

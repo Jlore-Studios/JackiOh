@@ -6,7 +6,7 @@
 
 use crate::config::{TUNE_MIN_AMOUNT, TUNE_PERCENT_MAX, TUNE_PERCENT_STEP_MOST, TUNE_SET_COST_FLOOR};
 use crate::params::default_param_step;
-use crate::wire::{Better, Param, ParamTunedOn};
+use crate::wire::{ParamBetter, Param, ParamTunedOn};
 
 /// How far one Buff or Nerf moves a category's number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,7 +23,7 @@ pub enum TuneStep {
 #[derive(Clone, Copy, Debug)]
 pub struct TuneCategory {
     pub name: &'static str,
-    pub better: Better,
+    pub better: ParamBetter,
     pub step: TuneStep,
     pub min: i32,
     pub max: Option<i32>,
@@ -34,7 +34,7 @@ pub struct TuneCategory {
 pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     TuneCategory {
         name: "damage",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -59,7 +59,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "healing",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -67,7 +67,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "stats given",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -99,7 +99,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "keyword amounts",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -127,7 +127,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "cards",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -199,7 +199,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "summons and removal",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -207,7 +207,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "resources",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -215,7 +215,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "repeats",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -251,7 +251,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "cost changes",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -259,7 +259,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "limits that let in more",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -280,7 +280,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "chances",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::Percent,
         min: TUNE_MIN_AMOUNT,
         max: Some(TUNE_PERCENT_MAX),
@@ -288,7 +288,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "percentages",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::Percent,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -296,7 +296,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "durations",
-        better: Better::Up,
+        better: ParamBetter::Up,
         step: TuneStep::One,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -304,7 +304,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "set costs",
-        better: Better::Down,
+        better: ParamBetter::Down,
         step: TuneStep::BySize,
         min: TUNE_SET_COST_FLOOR,
         max: None,
@@ -325,7 +325,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "Overload and drawbacks",
-        better: Better::Down,
+        better: ParamBetter::Down,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -361,7 +361,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "thresholds and goals",
-        better: Better::Down,
+        better: ParamBetter::Down,
         step: TuneStep::BySize,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -369,7 +369,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "waits",
-        better: Better::Down,
+        better: ParamBetter::Down,
         step: TuneStep::One,
         min: TUNE_MIN_AMOUNT,
         max: None,
@@ -377,7 +377,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
     TuneCategory {
         name: "chances against you",
-        better: Better::Down,
+        better: ParamBetter::Down,
         step: TuneStep::Percent,
         min: TUNE_MIN_AMOUNT,
         max: Some(TUNE_PERCENT_MAX),
@@ -386,7 +386,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
 ];
 
 /// R8854000: the category of a number declared as `key` with this direction.
-pub fn tune_category(key: &str, better: Better) -> Option<&'static TuneCategory> {
+pub fn tune_category(key: &str, better: ParamBetter) -> Option<&'static TuneCategory> {
     let stem = key.trim_end_matches(|ch: char| ch.is_ascii_digit());
     TUNE_CATEGORIES
         .iter()

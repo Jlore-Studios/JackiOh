@@ -69,7 +69,7 @@ fn plagiarism(cap: i32) -> Script {
                     if played_type_of(&*ctx.state, event) != Some(CardType::Spell) {
                         return false;
                     }
-                    copies_this_turn(ctx) < cap
+                    copies_this_turn(ctx) < i64::from(cap)
                 }
                 _ => false,
             }),
@@ -88,7 +88,7 @@ pub fn script() -> CardScripts {
 
 /// R767000: kept pre-#7249 fold.
 pub fn script_kept_7249() -> CardScripts {
-    let kept = |cap: i64| Script {
+    let kept = |cap: i32| Script {
         triggers: vec![
             TriggerDef::new("plagiarism-bot", &[GameEventType::CardPlayed], move |ctx, event| {
                 let GameEvent::CardPlayed { instance_id, .. } = event else {
@@ -110,7 +110,7 @@ pub fn script_kept_7249() -> CardScripts {
                     if def_of(Some(&*ctx.state), def_id).type_ != CardType::Spell {
                         return false;
                     }
-                    copies_this_turn(ctx) < cap
+                    copies_this_turn(ctx) < i64::from(cap)
                 }
                 _ => false,
             }),

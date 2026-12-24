@@ -40,9 +40,9 @@ fn airdrop(radiant: bool) -> ActivationDecl {
     ActivationDecl {
         id: AIRDROP.to_string(),
         label: if radiant {
-            "Summon a random Radiant (2) Cost Human".to_string()
+            "Summon a random Radiant Human".to_string()
         } else {
-            "Summon a random (2) Cost Human".to_string()
+            "Summon a random Human".to_string()
         },
         uses: ActivationUses::Count(USES),
         cost: None,

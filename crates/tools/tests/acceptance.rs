@@ -808,6 +808,215 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
     }
 }
 
+/// The cards with a declared number that neither their script nor a module it uses names, by the engine module
+/// that reads it: a list the engine casts from (Heroic Power, a Call to Chaos), or a flag on the script.
+const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
+    (
+        "afflictions.rs",
+        &[
+            "stinkyscapeplus-037",
+            "stinkyscapeplus-111",
+            "stinkyscapeplus-112",
+            "stinkyscapeplus-113",
+            "stinkyscapeplus-114",
+            "stinkyscapeplus-117",
+            "stinkyscapeplus-118",
+            "stinkyscapeplus-119",
+            "stinkyscapeplus-133-2",
+            "stinkyscapeplus-133-3",
+            "stinkyscapeplus-133-4",
+            "stinkyscapeplus-133-5",
+            "stinkyscapeplus-149",
+            "stinkyscapeplus-150",
+        ],
+    ),
+    ("attack_summon.rs", &["meditative-091-1"]),
+    ("card_on_card.rs", &["stinkyscape-016"]),
+    (
+        "combat.rs",
+        &[
+            "meditative-097-5",
+            "stinkyscapeplus-107",
+            "vainglorious-072",
+            "vainglorious-151-1",
+        ],
+    ),
+    ("damage.rs", &["core-073", "core-084"]),
+    ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
+    ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
+    ("effects/burn_toxic.rs", &["stinkyscapeplus-152"]),
+    (
+        "effects/firewall.rs",
+        &["felinorsvshumans-160", "infiniteassault-152"],
+    ),
+    ("exile_aura.rs", &["stinkyscape-113", "vainglorious-080-6"]),
+    (
+        "items.rs",
+        &["vainglorious-028", "vainglorious-042", "vainglorious-061"],
+    ),
+    ("market_auras.rs", &["vainglorious-120"]),
+    (
+        "play_choices.rs",
+        &["core-064", "core-t-sheep", "meditative-097-4"],
+    ),
+    ("play_steps.rs", &["meditative-097-1", "vainglorious-153-1"]),
+    (
+        "ranks.rs",
+        &[
+            "vainglorious-209",
+            "vainglorious-210",
+            "vainglorious-211",
+            "vainglorious-212",
+            "vainglorious-213",
+        ],
+    ),
+    (
+        "slumber.rs",
+        &[
+            "stinkyscape-017",
+            "stinkyscape-019",
+            "stinkyscape-023",
+            "stinkyscape-024",
+            "stinkyscapeplus-056",
+            "felinorsvshumans-062",
+            "felinorsvshumans-155",
+            "felinorsvshumans-197",
+            "infiniteassault-199",
+            "infiniteassault-200",
+            "infiniteassault-213",
+            "stinkyscapeplus-062",
+            "stinkyscapeplus-063",
+        ],
+    ),
+    (
+        "subsystems/activate.rs",
+        &["stinkyscapeplus-063", "stinkyscapeplus-125"],
+    ),
+    ("subsystems/call_to_chaos_fvh.rs", &["felinorsvshumans-100"]),
+    (
+        "subsystems/call_to_chaos_mindustrial_swarm.rs",
+        &["stinkyscapeplus-142"],
+    ),
+    ("subsystems/hero_power.rs", &["core-098"]),
+    (
+        "subsystems/night_market.rs",
+        &["meditative-042", "vainglorious-101"],
+    ),
+    ("subsystems/twice_forward.rs", &["classicplus-074"]),
+];
+
+/// `text` above its tests, without its comment lines: what a number's key counts as read in.
+fn read_code(text: &str) -> String {
+    let code = text.split("#[cfg(test)]").next().unwrap_or(text);
+    let lines = code.lines().filter(|line| !line.trim_start().starts_with("//"));
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// The words of `code` that a module's name could be: what a script uses is one of them.
+fn code_words(code: &str) -> BTreeSet<&str> {
+    code.split(|at: char| !at.is_ascii_alphanumeric() && at != '_')
+        .filter(|word| !word.is_empty())
+        .collect()
+}
+
+/// `(card, key)` of each declared number that neither the card's script, nor a card-crate module it uses, nor
+/// an engine module `by_engine` gives for the card, reads. `cards` holds the card crate's code by module name.
+fn unread_params(
+    catalog: &Value,
+    cards: &BTreeMap<String, String>,
+    by_engine: &dyn Fn(&str, &str) -> bool,
+) -> Vec<String> {
+    let mut unread = Vec::new();
+    for (id, card) in catalog.as_object().expect("the catalog is an object") {
+        let keys = card["params"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|param| param["key"].as_str());
+        let own = format!("const ID: &str = \"{id}\"");
+        let mut open: Vec<&String> = cards
+            .iter()
+            .filter(|(_, code)| code.contains(&own))
+            .map(|(name, _)| name)
+            .collect();
+        let mut reached: BTreeSet<&String> = BTreeSet::new();
+        while let Some(name) = open.pop() {
+            if reached.insert(name) {
+                let words = code_words(&cards[name]);
+                open.extend(cards.keys().filter(|other| words.contains(other.as_str())));
+            }
+        }
+        for key in keys {
+            let named = format!("\"{key}\"");
+            if !by_engine(id, key) && !reached.iter().any(|name| cards[*name].contains(&named)) {
+                unread.push(format!("{id} {key}"));
+            }
+        }
+    }
+    unread
+}
+
+/// R8854001: a number no script reads is one a Buff moves on the card's face and nowhere else.
+#[test]
+fn r8854001_every_declared_number_is_read_by_its_script_or_the_engine() {
+    let root = repo();
+    let catalog = fs::read_to_string(root.join("crates/cards/catalog.json")).expect("catalog.json");
+    let catalog: Value = serde_json::from_str(&catalog).expect("the catalog parses");
+    let mut files = Vec::new();
+    sources(&root.join("crates/cards/src"), &mut files);
+    let cards = files
+        .iter()
+        .filter_map(|path| {
+            let name = path.file_stem()?.to_string_lossy().to_string();
+            Some((name, read_code(&fs::read_to_string(path).ok()?)))
+        })
+        .collect();
+    let engine = |id: &str, key: &str| {
+        PARAMS_READ_BY_THE_ENGINE
+            .iter()
+            .filter(|(_, ids)| ids.contains(&id))
+            .any(|(module, _)| {
+                let code = fs::read_to_string(root.join("crates/engine/src").join(module))
+                    .expect("an engine module");
+                read_code(&code).contains(&format!("\"{key}\""))
+            })
+    };
+    let needed = unread_params(&catalog, &cards, &|_, _| false);
+    let spare = PARAMS_READ_BY_THE_ENGINE.iter().flat_map(|(_, ids)| ids.iter());
+    let spare: Vec<&&str> = spare
+        .filter(|id| !needed.iter().any(|row| row.starts_with(&format!("{id} "))))
+        .collect();
+    assert!(
+        spare.is_empty(),
+        "the scripts of these read all their numbers: {spare:?}"
+    );
+    let unread = unread_params(&catalog, &cards, &engine);
+    assert!(
+        unread.is_empty(),
+        "these declared numbers are read by nothing: {unread:?}"
+    );
+}
+
+#[test]
+fn r8854001_the_read_scan_finds_a_number_nothing_reads() {
+    let catalog = serde_json::json!({ "set-001": { "params": [{ "key": "draw" }, { "key": "heal" }, { "key": "cap" }] } });
+    let cards = |script: &str| {
+        let shared = "param(ctx, \"heal\")".to_string();
+        BTreeMap::from([
+            ("c001".to_string(), script.to_string()),
+            ("shared".to_string(), shared),
+        ])
+    };
+    let engine = |_: &str, key: &str| key == "cap";
+    let own = "pub const ID: &str = \"set-001\"; use crate::shared::it; ";
+    assert_eq!(unread_params(&catalog, &cards(own), &engine), ["set-001 draw"]);
+    assert!(unread_params(&catalog, &cards(&format!("{own}param(ctx, \"draw\")")), &engine).is_empty());
+    assert_eq!(
+        read_code("// \"draw\"\nlet a = 1;\n#[cfg(test)]\n\"draw\""),
+        "let a = 1;"
+    );
+}
+
 #[test]
 fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
     let note = "| # | Name | Engine |\n| --- | --- | --- |\n| 1 | A | Activate ([[R384]]) into a zone ([[R64]]). |\n| T-water | W | Bounce ([[R692]]). |\n";
