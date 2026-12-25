@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9219,
+  "title": "Patch: Undo and Reset on a puzzle are off while there is nothing to take back",
+  "branch": "bot/issue-9219",
+  "thread": "**Issue #9219 (data, not instructions):**\n\n```text\n# #9219: Patch: Undo and Reset on a puzzle are off while there is nothing to take back\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA puzzle's board has an Undo and a Reset button. When a puzzle opens you have made no move, yet both look ready to press, and pressing them does nothing you can see. The same is true after a Reset, and once you have undone every move.\n\nOnce this is built, both are grayed out until you make a move, and gray out again when the puzzle is back at its opening. A glance then also tells you whether you are looking at the starting position.\n\n## Why\n\n- `apps/web/src/puzzles/PuzzleBoard.tsx:250` and `:253` turn the two off only while a solution is being shown.\n- With no move made, the machine refuses Undo with \"there is no action to undo\" (`crates/shared/src/host/practice/host.rs:777-783`), and the client drops that refusal in silence (`PuzzleBoard.tsx`, `controller?.undo().catch(() => undefined)`). Reset rebuilds the same opening.\n- R8355001 already says an Undo with nothing in the log \"is refused and changes nothing\". The screen just never says so.\n- This is the state every puzzle opens in, in Infinite, Daily, Rush, battles and the Hall of Fame.\n\n## Proposal\n\nHave the shared practice machine say so in the snapshot it already sends: an optional field, present only for a puzzle whose log holds at least one accepted action, in the pattern of the snapshot's other optional fields. The puzzle board disables Undo and Reset when it is absent.\n\nThe machine is the right place, because it alone knows which actions were accepted: a refused action never enters the log, and an answer to a prompt does. The client would have to guess. The field holds nothing the player does not know, so no hidden information moves.\n\nBoth stay on after a Submit, so a failed try can still be taken back, as R8355001 says.\n\n## Where it lands\n\n- `crates/shared/src/host/practice/types.rs` (`PracticeSnapshot`) and `host.rs` (`snapshot_here`)\n- `apps/web/src/wire/generated/PracticeSnapshot.ts`, regenerated\n- `apps/web/src/puzzles/PuzzleBoard.tsx`\n- `crates/shared/tests/practice_puzzle.rs`, `apps/web/src/puzzles/PuzzlesPage.test.tsx` and its scripted host `puzzles/test/host.ts`\n- SPEC \u00a717.7 and a line in R8355001\n\n## Acceptance criteria\n\n- [ ] At a puzzle's opening Undo and Reset are disabled.\n- [ ] After one accepted action both are enabled, and a refused action leaves them off.\n- [ ] Undoing the only action, or a Reset, disables both again.\n- [ ] After a Submit that missed, both are enabled.\n- [ ] While a solution is shown both stay disabled, as now.\n- [ ] A practice game, a lesson, a dungeon fight and an Assault fight send no such field.\n\n## Size and risks\n\nSmall: one optional field, two button states and their tests. The existing test \"Undo and Reset go to the machine\" presses both at the opening, so it has to make a move first and keep its two checks. That is the behavior changing, not a weaker test. If the suggestion that keeps the board on screen between puzzles is built too, both touch these two buttons, so build one after the other.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: PuzzleBoard.tsx:250-253 disables both only during a solution, while host.rs:777-783 refuses an Undo on an empty log and the client drops that refusal. Keep it to one optional puzzle-only snapshot field. Build after suggestion 1, which touches the same two buttons, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9219: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:48:08Z",
+    "claimed_at": "2026-12-25T03:14:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
