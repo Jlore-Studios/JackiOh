@@ -37075,13 +37075,17 @@
           9325,
           9293,
           9187,
-          9141
+          9141,
+          9242
         ],
-        "building": [],
+        "building": [
+          9242
+        ],
         "ends": "2026-12-25T16:20:10Z",
         "paths": [
           "crates/cards/src/history.rs",
-          "spec/08-catalog/8.16-vainglorious.md"
+          "spec/08-catalog/8.16-vainglorious.md",
+          "crates/cards/patches/pending/<stem>.json"
         ],
         "since": "2026-12-25T14:20:10Z"
       },
