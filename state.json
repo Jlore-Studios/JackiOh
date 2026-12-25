@@ -34106,6 +34106,11 @@
         "tier": "strong",
         "why": "no hard line holds: one client component, its test file and two spec notes change (4 files), with no engine, AI, migration or cross-crate design; the planner's git fetch was stopped at its time limit, so #9201's state is checked against the local base only, as the plan notes"
       },
+      "escalated": {
+        "at": "2026-12-25T14:29:07Z",
+        "consult": true,
+        "why": "CI still failed after 1 fix(es); CI still failed after 2 fix(es)"
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -34125,10 +34130,6 @@
       "owner_since": "2026-12-25T11:07:46Z",
       "owner_why": "its approval shipped `cea22c4a5525`, and the last approver owns the merge, so it fixes what CI found",
       "pending_request": false,
-      "planned_at": "2026-12-25T03:29:30Z",
-      "planned_by": "`claude-7` (claude, `opus`, strong)",
-      "planned_by_id": "claude-7",
-      "planned_tier": "strong",
       "pr": 9222,
       "provider": "claude-7",
       "question": "",
@@ -34139,12 +34140,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-25T02:52:40Z",
       "stop_requested": false,
-      "strike_log": [
-        "CI still failed after 1 fix(es)",
-        "CI still failed after 1 fix(es)",
-        "CI still failed after 2 fix(es)"
-      ],
-      "strikes": 3,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 0
