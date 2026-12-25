@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9212,
+  "title": "Patch: the puzzle modes' refusals, a replay that won't open and an Open all that stops part-way read in Chinese",
+  "branch": "bot/issue-9212",
+  "thread": "**Issue #9212 (data, not instructions):**\n\n```text\n# #9212: Patch: the puzzle modes' refusals, a replay that won't open and an Open all that stops part-way read in Chinese\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the server turns something down, the game shows the server's own sentence, translated for players who read Chinese. The Puzzles mode, which has just opened, brought its own sentences, and none of them were translated. A few older ones were missed too. A Chinese reader who accepts a Rush battle while in a match, or asks for a solution during a battle, gets an English sentence in the middle of a Chinese screen. The same happens when a replay will not open, and when opening all packs stops half-way, for example because the connection dropped.\n\nOnce this is built, those sentences read in Chinese. Nothing changes for English readers.\n\n## Why\n\nR711000 has the client look up the server's English where it is displayed, and a sentence the dictionary lacks stays English. #8941 (merged 2026-12-23) added the refusals a player can meet, held by a hand-written list, `REFUSALS`, in `apps/web/src/i18n/i18n.test.ts:580`. That list names no file under `crates/server/src/puzzles/`, and part 16 (#9077) opened the mode on `main` a day later.\n\nI compared these sentences with `zh-CN.json` using the matching rule in `i18n.ts` (`patternsOf`). None has an entry or a pattern that matches, and each reaches a player:\n\n- **Accepting a Rush challenge** (`together/RushChallenges.tsx:115`, `inbox/InboxPanel.tsx:516`): `You're playing a game right now.` (`puzzles/battles.rs:902`) and `no puzzle is ready for a Rush battle; try again soon` (`battles.rs:289`).\n- **Starting a Rush** (`puzzles/RushScreen.tsx:63`): `too many Puzzle Rushes; try again later` (`puzzles/rush.rs:388`).\n- **Show the solution** (`puzzles/PuzzleResult.tsx:85`): `no solution is shown while you play a Rush battle; finish it first` (`puzzles/mod.rs:986`) and `your Puzzle Rush is waiting on that puzzle; answer it first` (`mod.rs:993`).\n- **An old Rush or battle link** (the detail line, `failed/LoadFailed.tsx:62`): `no such Puzzle Rush` (`rush.rs:210`) and `no such Rush battle` (`battles.rs:659`).\n- **Opening a replay** (`replay/source.ts:69`): `no such replay`, `this match has not finished` and `too many replay requests; slow down` (`api/replays.rs:283`, `:638`, `:259`).\n- **The age check**, when this year is picked with a month still to come (`auth/ConsentPrompt.tsx:160`): `that month and year of birth cannot be right` (`api/consent.rs:104`).\n\nOne more is built by the client. `packs/PackOpening.tsx:1211` joins the refusal and a count into one string, `<refusal> (12 left)`, and line 952 passes that to `t()`. The joined string matches no entry, so even a refusal that has a translation shows in English, and the count skips `formatNumber`.\n\n## Proposal\n\n- Add `zh-CN.json` entries for the sentences above and for any other puzzle refusal the plan finds a screen prints. Leave out those a screen replaces with its own words (a 503 on Rush start, the Daily's 404, a retired puzzle's 409) and those only a malformed request meets.\n- Add the same sentences to `REFUSALS`, by server file.\n- In `PackOpening.tsx`, keep the refusal and the number left as two values and word them when drawn, with one new key, `{reason} ({count} left)`: the reason through `t()`, the count through `formatNumber`. The English text stays as it is.\n\nNo new scan of the Rust sources. The existing list is the check, and it costs later changes nothing.\n\n## Where it lands\n\n- `apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`\n- `apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/PackOpening.test.tsx`\n- Rulings R711000 and R7052000 already ask for this, so no new ruling is needed.\n\n## Acceptance criteria\n\n- [ ] Every sentence listed under Why is in `REFUSALS` and reads in Chinese under the test's existing check.\n- [ ] A part-refused Open all, in Chinese, shows the refusal in Chinese with the number left. A test covers a server refusal and a dropped connection.\n- [ ] In English the Open all message is unchanged, and the existing R7052000 tests pass as they are.\n- [ ] A refusal on the first request still shows no count.\n\n## Size and risks\n\nSmall: about a dozen dictionary entries, the same rows in one test, and a few lines in `PackOpening.tsx`. No server change. The main risk is wording: the entries should reuse the Chinese terms the dictionary already has for Puzzle Rush, Rush battle and replay. The co-op room refusals in `duos/rooms.rs` that also lack entries are left out, because the client no longer creates those rooms.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: none of the 11 sentences matches zh-CN.json, and PackOpening.tsx:1211 glues the count on before t() at :952. Cover every case left at once: also check puzzles/mod.rs:461 (guest limit), :540, :741, :968 and rush.rs:214. Add no scan, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9212: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:40:03Z",
+    "claimed_at": "2026-12-25T02:43:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
