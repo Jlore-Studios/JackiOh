@@ -671,16 +671,15 @@ fn quest_cards_in_order(state: &GameState) -> Vec<CardInstance> {
     let sides = active_first(state);
     let mut out: Vec<CardInstance> = Vec::new();
     for player in sides {
-        let units: Vec<CardInstance> = active_units_of(state, player).into_iter().cloned().collect();
+        let units = active_units_of(state, player);
         // R1081000: a backrow Unit once.
-        let backrow: Vec<CardInstance> = backrow_cards_of(state, player)
+        let backrow: Vec<&CardInstance> = backrow_cards_of(state, player)
             .into_iter()
             .filter(|card| !units.iter().any(|unit| unit.id == card.id))
-            .cloned()
             .collect();
         for card in units.into_iter().chain(backrow) {
-            if quest_book_of(state, &card).is_some() {
-                out.push(card);
+            if quest_book_of(state, card).is_some() {
+                out.push(card.clone());
             }
         }
     }
