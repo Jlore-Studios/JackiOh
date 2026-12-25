@@ -13,7 +13,7 @@ use crate::wire::{GameEvent, KeywordKind, PlayerId, Row, has_keyword};
 const COUNTERED_KEY: &str = "@countered";
 
 /// How much `card` countered this turn.
-fn countered_this_turn(state: &crate::state::GameState, card: &CardInstance) -> i64 {
+pub fn countered_this_turn(state: &crate::state::GameState, card: &CardInstance) -> i64 {
     card.memory
         .get(COUNTERED_KEY)
         .filter(|record| record.get("turn").and_then(Value::as_i64) == Some(i64::from(state.turn)))

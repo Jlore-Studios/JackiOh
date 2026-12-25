@@ -53,6 +53,9 @@ const A: &str = "profile-a";
 const USER_A: &str = "user-a";
 const MOVE_CAP: usize = 4000;
 const WIN_SEEDS: usize = 32;
+/// Seeds of `WIN_SEEDS` the human wins, the quickest game first, which `honest_win` plays before the rest
+/// (#9215). A card or AI change may lose one; when it says all are lost, put four it finds won here.
+const KNOWN_WINS: [usize; 4] = [1, 6, 11, 3];
 const TTL_MS: i64 = PRACTICE_SEED_TTL_SECONDS * 1000;
 /// How long a claim waits unsettled before the sweep takes it (R2422000).
 const GRACE_MS: i64 = PRACTICE_SETTLE_GRACE_SECONDS * 1000;
@@ -273,27 +276,29 @@ fn play(seed: &str, setup: &PracticeSetup, human: Human) -> (Vec<Action>, Claime
 
 type Won = (String, PracticeSetup, Vec<Action>, GameState);
 
-/// First won Easy game: the lowest seed the human wins, played across cores in parallel. A game stops once a
-/// lower seed of its batch has won.
+/// First won Easy game: the first seed the human wins, `KNOWN_WINS` ahead of the others, played across cores in
+/// parallel. A game stops once an earlier seed of its batch has won.
 fn honest_win() -> &'static Won {
     static WON: OnceLock<Won> = OnceLock::new();
     WON.get_or_init(|| {
         let setup = setup(Difficulty::Easy, Vec::new());
-        let seeds: Vec<String> = (0..WIN_SEEDS).map(|n| format!("practice-win-{n}")).collect();
+        let others = (0..WIN_SEEDS).filter(|n| !KNOWN_WINS.contains(n));
+        let seeds: Vec<(usize, String)> =
+            KNOWN_WINS.into_iter().chain(others).map(|n| (n, format!("practice-win-{n}"))).collect();
         let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
         for batch in seeds.chunks(cores) {
-            let lowest_win = AtomicUsize::new(usize::MAX);
+            let first_win = AtomicUsize::new(usize::MAX);
             let played: Vec<_> = std::thread::scope(|scope| {
                 let games: Vec<_> = batch
                     .iter()
                     .enumerate()
-                    .map(|(place, seed)| {
-                        let (setup, lowest_win) = (&setup, &lowest_win);
+                    .map(|(place, (_, seed))| {
+                        let (setup, first_win) = (&setup, &first_win);
                         scope.spawn(move || {
-                            let beaten = || lowest_win.load(Ordering::Relaxed) < place;
+                            let beaten = || first_win.load(Ordering::Relaxed) < place;
                             let game = play_unless(seed, setup, Human::Ai, &beaten);
                             if matches!(game, Some((_, ClaimedResult::Win, _))) {
-                                lowest_win.fetch_min(place, Ordering::Relaxed);
+                                first_win.fetch_min(place, Ordering::Relaxed);
                             }
                             game
                         })
@@ -304,11 +309,14 @@ fn honest_win() -> &'static Won {
                     .map(|game| game.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
                     .collect()
             });
-            let won = batch.iter().zip(played).find_map(|(seed, game)| match game {
-                Some((log, ClaimedResult::Win, state)) => Some((seed, log, state)),
+            let won = batch.iter().zip(played).find_map(|((n, seed), game)| match game {
+                Some((log, ClaimedResult::Win, state)) => Some((n, seed, log, state)),
                 _ => None,
             });
-            if let Some((seed, log, state)) = won {
+            if let Some((n, seed, log, state)) = won {
+                if !KNOWN_WINS.contains(n) {
+                    eprintln!("KNOWN_WINS are all lost now, so this searched: {seed} is won");
+                }
                 return (seed.clone(), setup, log, state);
             }
         }

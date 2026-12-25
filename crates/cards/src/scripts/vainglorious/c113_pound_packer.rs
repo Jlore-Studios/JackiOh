@@ -5,7 +5,8 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::scripts::stinkyscape_plus::c061_1_shawarma_law::{EATEN, ID as LAW, THIRD, serving};
+use crate::live_counts::{of_goal, on_field};
+use crate::scripts::stinkyscape_plus::c061_1_shawarma_law::{EATEN, ID as LAW, THIRD, eaten_by, serving};
 
 pub const ID: &str = "vainglorious-113";
 
@@ -35,6 +36,11 @@ fn eat_self(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
+/// R8855000: the Shawarmas it has eaten.
+fn eaten() -> PreviewHook {
+    on_field(|ctx| [of_goal("eats its next Shawarma", eaten_by(ctx.self_), THIRD as i32)])
+}
+
 /// R7778000: the Radiant face's "Activate: This eats its next Shawarma of Shawarma Law.", once a turn.
 fn eat_now() -> ActivationDecl {
     ActivationDecl {
@@ -54,10 +60,12 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
             start_of_turn: Some(hook(eat_self)),
+            preview: Some(eaten()),
             ..Script::default()
         },
         radiant: Script {
             activations: vec![eat_now()],
+            preview: Some(eaten()),
             ..Script::default()
         },
     }
