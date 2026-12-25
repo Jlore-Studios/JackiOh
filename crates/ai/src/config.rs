@@ -1457,8 +1457,7 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
-    /// R9319000, #9319: whether `face_threat`, `stands_down` and `reveal_chance` count, for the player not on
-    /// turn, the backrow cards its next turn start animates (`animating_attackers`) as the Units they become.
+    /// R9319000, #9319: whether `face_threat`, `stands_down` and `reveal_chance` count `animating_attackers`.
     pub animating_attackers_read: bool,
     /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
     /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit

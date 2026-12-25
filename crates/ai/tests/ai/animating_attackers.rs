@@ -1,7 +1,4 @@
-//! "Animated on your turn" cards in the AI's reads before their controller's turn (R9319000, #9319): each
-//! animates at that turn's start (R383) and is not summoning sick (R1062), so `face_threat`, `stands_down`
-//! and `reveal_chance` count it as the Unit it becomes, in the unit zone the engine would give it. The frozen
-//! greedy baseline does not (`animating_attackers_read`, off in `GREEDY_EVAL`).
+//! "Animated on your turn" cards in the AI's reads before their controller's turn (R9319000, #9319).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

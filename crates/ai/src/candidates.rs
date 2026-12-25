@@ -1573,9 +1573,8 @@ pub(crate) fn plague_aims_first(
     enemy.into_iter().chain(own).collect()
 }
 
-/// Whether `action` switches a unit to Defense that an enemy able to attack it next turn (R2021000), one its
-/// turn start animates among them (`animating_attackers`, R9319000, by `AI_EVAL`'s flag), would kill and
-/// survive.
+/// Whether `action` switches a unit to Defense that an enemy able to attack it next turn (R2021000;
+/// `animating_attackers` included) would kill and survive.
 pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
     let ActionBody::SwitchPosition { instance_id } = action else {
         return false;

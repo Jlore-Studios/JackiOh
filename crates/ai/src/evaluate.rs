@@ -3050,9 +3050,8 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 /// `w.strike_back_survival_read` (R4402000): an attacker a Taunt's strike back destroys swings no more.
 /// `w.splash_trample_read` (R4805000): a Cleave splash lands on each unit it strikes, a Trample excess on the
 /// hero. `w.kept_sick_read`: a unit its own text keeps summoning sick lands nothing on a hero without Charge
-/// (R5745000). `w.animating_attackers_read`: a backrow card about to animate counts as the Unit it becomes
-/// (`animating_attackers`, R9319000). A Flail unit lands one swing on a hero (`hero_swings`, R8389002), by
-/// any weights.
+/// (R5745000). `w.animating_attackers_read`: `animating_attackers` count too (R9319000). A Flail unit lands
+/// one swing on a hero (`hero_swings`, R8389002), by any weights.
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(&AuraTable::with_units(state), attacker, w, false)
 }
@@ -3138,11 +3137,9 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
     damage_past_taunts_from(auras, attacker.opponent(), &attacks, w, swings_now)
 }
 
-/// R9319000: the "Animated on your turn" cards `player`'s next turn start turns into Units (R383), each a copy
-/// standing in Attack Position in the unit zone it will enter, since the attack rules read a Unit's zone; not
-/// summoning sick there (R1062). Lane 1 to 5, each to its own lane's zone if open, else the first free one, a
-/// Locked one last (R688); with none left it stays. Read by its own stats: no aura reaches the copy. None
-/// while `player` is on turn (its cards stand by then) or without `w.animating_attackers_read`.
+/// R9319000: the backrow cards `player`'s next turn start animates (R383), each a copy in Attack Position in
+/// the unit zone it will enter, since the attack rules read a Unit's zone: its own lane's if open, else the
+/// first free one, a Locked one last (R688). No aura reaches the copy. None while `player` is on turn.
 pub(crate) fn animating_attackers(
     auras: &AuraTable<'_>,
     player: PlayerId,
@@ -3158,8 +3155,8 @@ pub(crate) fn animating_attackers(
         let Some(card) = card_at(state, slot) else {
             continue;
         };
-        // `find_def` first: `redact`'s placeholder has none. `active_units_of` has a standing Unit (R1081000)
-        // already, and a GIGA never steps rows (R3546003).
+        // `find_def` first: `redact`'s placeholder has none. `active_units_of` has a standing Unit already
+        // (R1081000), and a GIGA never steps rows (R3546003).
         if find_def(Some(state), &card.def_id).is_none()
             || is_face_down(state, card)
             || is_standing_unit(state, card)
@@ -6611,8 +6608,7 @@ pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
     1.0 - (1.0 - hit).powi(coming_attackers(state, trap.controller.opponent()).max(1))
 }
 
-/// R7322000: `player`'s Units that could declare an attack on its coming turn, those its turn start animates
-/// among them (R9319000, by `AI_EVAL`'s flag).
+/// R7322000: `player`'s Units that could declare an attack on its coming turn, `animating_attackers` included.
 fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
     let animating = animating_attackers(&AuraTable::per_read(state), player, &AI_EVAL);
     let count = active_units_of(state, player)
