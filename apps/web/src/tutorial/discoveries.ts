@@ -123,8 +123,8 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   },
   {
     id: "play-unit",
-    name: "Playing units",
-    rule: "a unit you play stands in one of your {lanes} lanes until it dies.",
+    name: "Playing Units",
+    rule: "a Unit you play stands in one of your {lanes} lanes until it dies.",
     params: { lanes: LANES.length },
     lesson: "basics",
     found: (ctx) => myPlays(ctx).some(({ def }) => def?.type === "Unit"),
@@ -132,7 +132,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "summoning-sickness",
     name: "Summoning sickness",
-    rule: "a unit can't attack on the turn it arrives, but it is ready on your next turn.",
+    rule: "a Unit can't attack on the turn it arrives, but it is ready on your next turn.",
     lesson: "basics",
     found: (ctx) =>
       freshOf(ctx, "turnStarted").some((event) => event.player === ctx.view.viewer) &&
@@ -141,21 +141,21 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "attack-hero",
     name: "Attacking the hero",
-    rule: "any ready unit can hit the enemy hero for its Attack, whatever its lane.",
+    rule: "any ready Unit can hit the enemy hero for its Attack, whatever its lane.",
     lesson: "basics",
     found: (ctx) => myAttacks(ctx).some((event) => event.targetId === heroTargetId(ctx.view, "opponent")),
   },
   {
     id: "trade",
     name: "Trading",
-    rule: "when two units fight, each deals its Attack to the other at the same time.",
+    rule: "when two Units fight, each deals its Attack to the other at the same time.",
     lesson: "basics",
     found: (ctx) => myAttacks(ctx).some((event) => event.targetId !== heroTargetId(ctx.view, "opponent")),
   },
   {
     id: "hero-health",
-    name: "Hero health",
-    rule: "a hero at 0 health loses. Yours starts at {yours}, the tutorial's enemy at {enemy}.",
+    name: "Hero Health",
+    rule: "a hero at 0 Health loses. Yours starts at {yours}, the tutorial's enemy at {enemy}.",
     params: { yours: HERO_HEALTH, enemy: AI_TUTORIAL.heroHealth ?? HERO_HEALTH },
     lesson: "basics",
     found: (ctx) => freshOf(ctx, "damage").some((event) => event.targetId === heroTargetId(ctx.view, "you")),
@@ -163,21 +163,21 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "winning",
     name: "Winning",
-    rule: "bring the enemy hero to 0 health and the game is yours.",
+    rule: "bring the enemy hero to 0 Health and the game is yours.",
     lesson: "basics",
     found: (ctx) => freshOf(ctx, "gameOver").some((event) => event.winner === ctx.view.viewer),
   },
   {
     id: "cry",
     name: "Cry",
-    rule: "it happens when you play the unit from your hand.",
+    rule: "it happens when you play the Unit from your hand.",
     lesson: "keywords",
     found: (ctx) => myPlays(ctx).some(({ def }) => def?.type === "Unit" && says(def, "Cry:")) && anyEffect(ctx),
   },
   {
     id: "taunt",
     name: "Taunt",
-    rule: "while an enemy has a Taunt unit, your attacks must go at a Taunt unit first.",
+    rule: "while an enemy has a Taunt Unit, your attacks must go at a Taunt Unit first.",
     lesson: "keywords",
     found: (ctx) =>
       myAttacks(ctx).some((event) => {
@@ -188,14 +188,14 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "divine-shield",
     name: "Divine Shield",
-    rule: "the first hit on a shielded unit does nothing but pop the shield.",
+    rule: "the first hit on a shielded Unit does nothing but pop the shield.",
     lesson: "keywords",
     found: (ctx) => freshOf(ctx, "divineShieldLost").length > 0,
   },
   {
     id: "armor",
     name: "Armor",
-    rule: "Armor takes its number off every hit, and health takes the rest.",
+    rule: "Armor takes its number off every hit, and Health takes the rest.",
     lesson: "keywords",
     found: (ctx) =>
       freshOf(ctx, "damageAbsorbed").length > 0 || freshOf(ctx, "damage").some((event) => (event.absorbed ?? 0) > 0),
@@ -203,7 +203,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "rush",
     name: "Rush",
-    rule: "a unit with Rush can attack enemy units on the turn it arrives, though not the hero.",
+    rule: "a Unit with Rush can attack enemy Units on the turn it arrives, though not the hero.",
     lesson: "keywords",
     found: (ctx) => myAttacks(ctx).some((event) => unitHas(mine(ctx.view, event.attackerId), "Rush")),
   },
@@ -219,14 +219,14 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "spell",
     name: "Spells",
-    rule: "a spell does what it says once and goes to your graveyard. Some ask you for a target.",
+    rule: "a Spell does what it says once and goes to your graveyard. Some ask you for a target.",
     lesson: "casting",
     found: (ctx) => myPlays(ctx).some(({ def }) => def?.type === "Spell"),
   },
   {
     id: "removal",
     name: "Removal",
-    rule: "a spell can deal with a unit that is too big to fight.",
+    rule: "a Spell can deal with a Unit that is too big to fight.",
     lesson: "casting",
     found: (ctx) =>
       myPlays(ctx).some(({ def }) => def?.type === "Spell") &&
@@ -263,7 +263,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "defense-position",
     name: "Defense Position",
-    rule: "a unit in Defense Position gains Taunt and 1 Armor.",
+    rule: "a Unit in Defense Position gains Taunt and 1 Armor.",
     lesson: "finale",
     found: (ctx) =>
       freshOf(ctx, "positionSwitched").some((event) => event.position === "DEF" && mine(ctx.view, event.instanceId) !== undefined) ||
@@ -272,7 +272,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "lanes",
     name: "Lanes",
-    rule: "where a unit stands can matter: some cards care which lane they are in.",
+    rule: "where a Unit stands can matter: some cards care which lane they are in.",
     lesson: "finale",
     // Midlane Menace's Cry buffs it only in the middle lane (R685), so its buff is the lane found.
     found: (ctx) =>
@@ -285,8 +285,8 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   },
   {
     id: "adjacency",
-    name: "Neighbours",
-    rule: "some cards care about the units beside them, to the left and the right.",
+    name: "Neighbors",
+    rule: "some cards care about the Units beside them, to the left and the right.",
     lesson: "finale",
     found: (ctx) =>
       freshOf(ctx, "buffed").some((event) => mine(ctx.view, event.instanceId)?.defId === RIGHT_HAND_FELINOR) ||
@@ -309,7 +309,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "token",
     name: "Tokens",
-    rule: "a token is a unit a card makes. It fights like any unit and vanishes when it leaves the field.",
+    rule: "a token is a Unit a card makes. It fights like any Unit and vanishes when it leaves the field.",
     lesson: "finale",
     found: (ctx) => freshOf(ctx, "summoned").some((event) => event.player === ctx.view.viewer && defOf(ctx, event.defId)?.token === true),
   },
@@ -360,7 +360,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "tribute",
     name: "Tribute",
-    rule: "a big unit can ask you to give up units of your own to play it.",
+    rule: "a big Unit can ask you to give up Units of your own to play it.",
     lesson: "finale",
     found: (ctx) =>
       myPlays(ctx).some(({ def }) => says(def, "Tribute")) &&
@@ -369,7 +369,7 @@ export const FIELD_GUIDE: readonly Discovery[] = [
   {
     id: "death",
     name: "Death",
-    rule: "a Death ability happens when its unit dies.",
+    rule: "a Death ability happens when its Unit dies.",
     lesson: "finale",
     found: (ctx) => freshOf(ctx, "destroyed").some((event) => says(defOf(ctx, event.defId), "Death:")) && anyEffect(ctx),
   },

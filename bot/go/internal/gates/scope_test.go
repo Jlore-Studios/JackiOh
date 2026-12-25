@@ -472,7 +472,7 @@ func TestOrderPutsTheGroupsOnATouchedBuildBeforeTheOthers(t *testing.T) {
 	}{
 		{"crates/cards/src/scripts/core/c001_x.rs", []string{"cards lib", "cards"}, []string{"engine rules", "engine golden", "ai", "ai slow"}},
 		{"crates/ai/src/search.rs", []string{"ai", "ai slow"}, nil},
-		{"crates/server/src/app.rs", []string{"server", "server api", "server practice", "server practice rulings"}, nil},
+		{"crates/server/src/app.rs", []string{"server", "server api", "server practice"}, nil},
 		{"apps/web/src/audio/card-audio.json5", nil, nil}, // the tools' tests read it
 	} {
 		change, _ := readChange(t, c.file)
@@ -522,13 +522,13 @@ func TestTheServersGroupsCompileOnce(t *testing.T) {
 			t.Errorf("%s: %q in the build %q", g.Name, g.Test, g.Build)
 		}
 	}
-	if server < 4 {
+	if server < 3 { // `server`, `server api`, `server practice`
 		t.Errorf("%d server groups", server)
 	}
 	for _, c := range [][2]string{
 		{"-p jackioh-server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 -- --skip api::",
 			"-p jackioh-server -- --skip api::"},
-		{"-p jackioh-server --test server -- api::practice::r", "-p jackioh-server --test server -- api::practice::r"},
+		{"-p jackioh-server --test server -- api::practice::", "-p jackioh-server --test server -- api::practice::"},
 		{"-p jackioh-cards --lib --config profile.test.package.jackioh-cards.opt-level=0", "-p jackioh-cards --lib --config profile.test.package.jackioh-cards.opt-level=0"},
 	} {
 		if got := oneBuild(Group{Test: c[0]}).Test; got != c[1] {

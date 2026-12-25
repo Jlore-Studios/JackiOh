@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -48,16 +49,20 @@ JOBS = [
 
 #: The parts the build that compiles them runs itself (rust-test.toml's `run = true`, #8349), in no job
 #: of JOBS.
-IN_BUILD = ["engine", "server practice", "server practice rulings"]
+IN_BUILD = ["engine", "server practice"]
 
 #: The `rust_<scope>` lines of scripts/ci-scope.sh, one per scope of .github/ci/rust-test.toml.
 RUST_LINES = ("rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow "
-              "rust_tools_wasm").split()
+              "rust_tools_wasm rust_sims").split()
+
+#: The outputs ci.yml's pairs of build and test jobs read (matrix.py's PAIRS, #9215), in order.
+PAIR_OUTPUTS = [f"{output}_{pair.replace('-', '_')}" for pair in (*matrix.PAIRS.values(), matrix.OTHER_BUILDS)
+                for output in ("rust_test_build", "rust_test")]
 
 #: Every part of every group, in order: the 26 jobs' groups before #6040, the unsharded ones by name.
 PARTS = [
     "engine rules", "engine rules 2", "engine rules 3", "engine", "engine golden", "cards lib",
-    "cards", "server", "server api", "server practice", "server practice rulings", "ai", "ai slow",
+    "cards", "server", "server api", "server practice", "ai", "ai slow",
     "tools fuzz", "tools duos, selfplay", "tools assault", "tools, wasm",
 ]
 
@@ -157,7 +162,7 @@ class MatrixTests(unittest.TestCase):
         self.repo.edit(matrix.COUNTS, '"server practice" = 1', '"server practice" = 2')
         out = self.repo.outputs()
         parts = {part["name"]: part for build in out["rust_test_build"] for part in build["parts"]}
-        self.assertEqual([name for name in PARTS if parts[name].get("run")], ["engine", "server practice rulings"])
+        self.assertEqual([name for name in PARTS if parts[name].get("run")], ["engine"])
         jobs = {job["group"]: job for job in out["rust_test"]}
         self.assertEqual([(jobs[f"server practice {k}/2"]["artifact"], jobs[f"server practice {k}/2"]["parts"])
                           for k in (1, 2)],
@@ -194,8 +199,7 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual((at["cards, ai"], at["server practice"], at["tools"]), ([], [], []))
         parts = {part["name"]: part for build in builds.values() for part in build["parts"]}
         self.assertEqual(parts["server practice"]["test"],
-                         "-p jackioh-server --test server -- api::practice:: --skip api::practice::r")
-        self.assertEqual(parts["server practice rulings"]["test"], "-p jackioh-server --test server -- api::practice::r")
+                         "-p jackioh-server --test server -- api::practice::")
         # A group moved into a build of other flags is refused, and so is a `doc` that differs from its `test`.
         self.repo.edit(matrix.GROUPS, 'group = "server practice"\nbuild = "server practice"',
                        'group = "server practice"\nbuild = "server"')
@@ -240,6 +244,22 @@ class MatrixTests(unittest.TestCase):
         for entry in out["rust_test_build"] + out["rust_test"]:
             for part in entry["parts"]:
                 self.assertNotIn(part["scope"], ("engine", "cards_lib"), entry)
+
+    def test_the_simulations_run_on_a_line_of_their_own(self):
+        # #9215: a change only acceptance.rs's scans read plays no game.
+        out = self.scoped(rust_sims="false")
+        self.assertEqual([job["group"] for job in out["rust_test"] if job["build"] == "tools"],
+                         ["tools, wasm 1/3", "tools, wasm 2/3", "tools, wasm 3/3"])
+        out = self.scoped(rust_tools_wasm="false")
+        self.assertEqual([job["group"] for job in out["rust_test"] if job["build"] == "tools"],
+                         ["tools", "tools assault 1/2", "tools assault 2/2"])
+
+    def test_a_pair_names_a_build_that_exists(self):
+        self.repo.edit(matrix.GROUPS, 'build = "cards, ai"\ncache', 'build = "cards and ai"\ncache')
+        text = (self.repo.dir / matrix.GROUPS).read_text(encoding="utf-8")
+        (self.repo.dir / matrix.GROUPS).write_text(text.replace('build = "cards, ai"', 'build = "cards and ai"'), encoding="utf-8")
+        with self.assertRaisesRegex(matrix.Bad, "no build is named cards, ai"):
+            self.repo.outputs()
 
     def test_only_an_exact_false_leaves_a_group_out(self):
         # #6084: a doubt never skips a test. An empty line, a missing one and any other word keep
@@ -439,7 +459,7 @@ class ShardTests(unittest.TestCase):
     def test_the_matrix_command_prints_one_output_a_line(self):
         run = subprocess.run([sys.executable, str(SCRIPT), "matrix"], text=True, capture_output=True, check=True)
         self.assertEqual([line.split("=", 1)[0] for line in run.stdout.splitlines()],
-                         ["rust_test_build", "rust_test", "rust_build_binaries", "web_left_out", "db_suites",
+                         ["rust_test_build", "rust_test", *PAIR_OUTPUTS, "rust_build_binaries", "web_left_out", "db_suites",
                           "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards",
                           "probe_cards_shards"])
         self.assertIn("rust (build tests engine)", run.stderr)
@@ -449,13 +469,14 @@ class ShardTests(unittest.TestCase):
         # #6084: as the `changes` job calls it, with the lines its scope step wrote.
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "scope.lines"
-            path.write_text("full=true\nrust_tools_wasm=false\nrust_server=\nnot a line\ndb_sql=false\n",
+            path.write_text("full=true\nrust_tools_wasm=false\nrust_sims=false\nrust_server=\nnot a line\ndb_sql=false\n",
                             encoding="utf-8")
             run = subprocess.run([sys.executable, str(SCRIPT), "matrix", str(path)], text=True,
                                  capture_output=True, check=True)
         out = {name: json.loads(value) for name, value in (line.split("=", 1) for line in run.stdout.splitlines())}
         self.assertEqual([job["group"] for job in out["rust_test"]], [name for name in JOBS if "tools" not in name])
         self.assertNotIn("tools", [build["build"] for build in out["rust_test_build"]])
+        self.assertEqual((out["rust_test_build_tools"], out["rust_test_tools"]), ([], []))
         self.assertEqual([entry["suite"] for entry in out["db_suites"]], ["store contract"])
         self.assertNotIn("rust (test tools", run.stderr)
         self.assertIn("rust (test server api 2/2)", run.stderr)
@@ -758,7 +779,7 @@ class JobsTests(unittest.TestCase):
     def lines(self, **changed):
         out = {name: json.dumps(value, separators=(",", ":")) for name, value in matrix.outputs().items()}
         names = ("full clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai "
-                 "rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks web web_promote web_audio web_fx e2e "
+                 "rust_ai_slow rust_tools_wasm rust_sims jackioh_build jackioh_checks web web_promote web_audio web_fx e2e "
                  "db db_sql db_store db_deploy bot").split()
         out.update({name: "true" for name in names})
         out.update({name: value for name, value in changed.items()})
@@ -773,11 +794,18 @@ class JobsTests(unittest.TestCase):
         self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 2 + 1 + 6 + 1 + 3 + 1 + 2 + 4)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false"), "pull_request"), 1)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false", bot="false"), "pull_request"), 0)
+        # The simulations' own line (#9215): off, their jobs and the fuzz slice start none, and the build
+        # and the scans beside them still run.
+        still = matrix.outputs(lines={"rust_sims": "false"})
+        still = self.lines(rust_sims="false", **{name: json.dumps(value) for name, value in still.items()})
+        self.assertEqual(matrix.expected_jobs(still, "pull_request"), full - 3)
+        self.assertEqual(matrix.expected_jobs(still, "merge_group"),
+                         matrix.expected_jobs(self.lines(), "merge_group") - 3 - 4)
         # A push to main has no classifier and no diff to pick component specs from, but plays the
         # fuzz slice.
         self.assertEqual(matrix.expected_jobs(self.lines(), "push"), full - 2 - 1 + 4)
         off = ("clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_ai rust_ai_slow "
-               "rust_tools_wasm web web_audio web_fx e2e db db_deploy bot").split()
+               "rust_tools_wasm rust_sims web web_audio web_fx e2e db db_deploy bot").split()
         server = self.lines(**{name: "false" for name in off})
         servers = sum(1 for job in JOBS if job.startswith("server"))
         server_builds = sum(1 for build in BUILDS if build.startswith("server"))
@@ -850,7 +878,7 @@ class JobsTests(unittest.TestCase):
 class WorkflowTests(unittest.TestCase):
     def test_ci_yml_reads_every_output_and_names_no_group_itself(self):
         text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for output in ("rust_test_build", "rust_test", "rust_build_binaries", "web_left_out", "db_suites",
+        for output in (*PAIR_OUTPUTS, "rust_build_binaries", "web_left_out", "db_suites",
                        "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards",
                        "probe_cards_shards"):
             self.assertIn(f"${{{{ steps.matrix.outputs.{output} }}}}", text)
@@ -866,7 +894,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("python3 .github/ci/rust_tests.py run", text)
         self.assertIn("name: rust-tests-${{ matrix.artifact }}", text)
         # No `rust (test …)` job compiles: none restores the Rust cache, and none runs cargo test.
-        job = text[text.index("\n  rust-test:\n"):text.index("\n  rust-build:\n")]
+        job = text[text.index("\n  rust-test:\n"):text.index("\n  rust-test-build-engine-rules:\n")]
         self.assertIn('rust-cache: "false"', job)
         self.assertNotIn("run: cargo", job)
         self.assertNotIn("cargo test $", job)
@@ -881,8 +909,6 @@ class WorkflowTests(unittest.TestCase):
             return body[:body.index("\n\n")]
 
         for name, output, summary, result, held in (
-            ("rust-test-build", "rust_test_build", "rust", "TEST_BUILD", "TEST_BUILD_MATRIX"),
-            ("rust-test", "rust_test", "rust", "TEST", "TEST_MATRIX"),
             ("db-suite", "db_suites", "db", "SUITES", "SUITES_MATRIX"),
         ):
             with self.subTest(job=name):
@@ -899,6 +925,83 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn(f'test "${result}" = skipped\n          else\n            test "${result}" = success', branch)
         # No job of ci.yml starts only to read its line and stop.
         self.assertNotIn("steps.scope.outputs.run", text)
+
+    def test_a_test_job_waits_for_its_own_build_alone(self):
+        # #9215: each pair of PAIRS is a build and its test jobs, on the pair's own two matrices, with
+        # the steps of the pair with no suffix, which holds every other build.
+        text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+
+        def job(name):
+            body = text[text.index(f"\n  {name}:\n"):]
+            return body[:body.index("\n\n")]
+
+        for pair in (*matrix.PAIRS.values(), matrix.OTHER_BUILDS):
+            suffix = "" if pair == matrix.OTHER_BUILDS else f"-{pair}"
+            for kind, title in (("rust-test-build", "rust (build tests ${{ matrix.build }})"),
+                                ("rust-test", "rust (test ${{ matrix.group }})")):
+                with self.subTest(job=kind + suffix):
+                    body = job(kind + suffix)
+                    output = f"{kind}-{pair}".replace("-", "_")
+                    needs = f"[changes, gate, rust-test-build{suffix}]" if kind == "rust-test" else "[changes, gate]"
+                    self.assertIn(f"\n    name: {title}\n    needs: {needs}\n", body)
+                    self.assertRegex(body, rf"\n    if: \$\{{\{{ .*needs\.changes\.outputs\.{output} != '\[\]' \}}\}}\n")
+                    self.assertIn(f"include: ${{{{ fromJSON(needs.changes.outputs.{output}) }}}}", body)
+                    self.assertIn(f"\n    steps: {'*' if suffix else '&'}{kind}-steps", body)
+        # Between them the pairs hold every build and every test job once, each with its own build.
+        out = matrix.outputs()
+        for output, key in (("rust_test_build", "build"), ("rust_test", "group")):
+            held = [entry[key] for name in PAIR_OUTPUTS if re.sub(r"_(engine_rules|cards_ai|server|tools|others)$", "", name) == output
+                    for entry in out[name]]
+            self.assertEqual(sorted(held), sorted(entry[key] for entry in out[output]))
+        for pair in (*matrix.PAIRS.values(), matrix.OTHER_BUILDS):
+            pair = pair.replace("-", "_")
+            self.assertLessEqual({entry["build"] for entry in out[f"rust_test_{pair}"]},
+                                 {entry["build"] for entry in out[f"rust_test_build_{pair}"]}, pair)
+        self.assertEqual([entry["build"] for entry in out["rust_test_build_others"]], ["engine", "server practice"])
+        self.assertEqual(out["rust_test_others"], [])
+
+    def test_rust_passes_only_when_every_pair_passed_or_its_matrix_is_empty(self):
+        # The summary's own script, run on what GitHub would hand it (#9215).
+        text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        summary = text[text.index("\n  rust:\n"):]
+        summary = summary[:summary.index("\n\n")]
+        script = textwrap.dedent(summary[summary.index("        run: |\n") + len("        run: |\n"):])
+        pairs = re.search(r"\n          PAIRS: (.+)\n", summary).group(1)
+        self.assertEqual(sorted(pairs.split()), sorted([*matrix.PAIRS.values(), matrix.OTHER_BUILDS]))
+        jobs = [f"{kind}{'' if pair == matrix.OTHER_BUILDS else '-' + pair}" for pair in pairs.split()
+                for kind in ("rust-test-build", "rust-test")]
+        for job in jobs:
+            self.assertRegex(summary, rf"\n    needs: \[.*\b{job}[,\]]")
+
+        def passes(outputs, results, **env):
+            needs = {"changes": {"result": "success", "outputs": outputs}, **{job: {"result": r} for job, r in results.items()}}
+            told = {name: "success" for name in ("LINT", "BUILD", "CHECKS", "SLICE", "CLASSIFY")}
+            told.update({"FULL": "true", "CLIPPY": "true", "SIMS": "true", "EVENT": "merge_group", "PULL": "false"}, **env)
+            run = subprocess.run(["bash", "-e", "-c", script], text=True, capture_output=True,
+                                 env={**os.environ, **told, "PAIRS": pairs, "NEEDS": json.dumps(needs)})
+            return run.returncode == 0
+
+        def held(**lines):
+            return {name: json.dumps(value) for name, value in matrix.outputs(lines=lines).items()}
+
+        def green(outputs):
+            return {job: "skipped" if outputs[name] == "[]" else "success" for job, name in zip(
+                jobs, [f"{kind}_{pair}".replace("-", "_") for pair in pairs.split() for kind in ("rust-test-build", "rust-test")])}
+
+        whole, none = held(), held(**{line: "false" for line in RUST_LINES})
+        self.assertTrue(passes(whole, green(whole)))
+        self.assertTrue(passes(none, green(none)))
+        for job in jobs:
+            for bad in ("failure", "cancelled", "skipped"):
+                if green(whole)[job] != bad:
+                    self.assertFalse(passes(whole, {**green(whole), job: bad}), (job, bad))
+            self.assertFalse(passes(none, {**green(none), job: "failure"}), job)
+            self.assertFalse(passes(whole, {k: v for k, v in green(whole).items() if k != job}), job)
+        # A matrix `changes` never wrote is not an empty one.
+        self.assertFalse(passes({}, green(none)))
+        # The fuzz slice is held to the simulations' line, and to nothing on a pull request.
+        self.assertFalse(passes(whole, green(whole), SLICE="skipped"))
+        self.assertTrue(passes(whole, green(whole), SLICE="skipped", SIMS="false"))
 
     def test_the_left_out_web_tests_share_one_job_that_skips_only_when_all_are_off(self):
         # #6325: the promotion tests and web_left_out's parts run as steps of one job, which starts

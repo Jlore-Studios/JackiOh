@@ -32,7 +32,7 @@ const handoff = new Promise<WebAssembly.Module | null>((resolve) => {
 /** A failed load answers every request as a failure. */
 const engine: Promise<string | null> = handoff.then(loadWasmFrom).then(
   () => null,
-  (cause: unknown) => `the practice engine could not be loaded: ${messageOf(cause)}`,
+  (cause: unknown) => `the practice engine didn't load: ${messageOf(cause)}`,
 );
 
 /** Neither ever rejects. */

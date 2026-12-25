@@ -130,7 +130,7 @@ describe("the leaderboard screen", () => {
     expect(tiers[1]?.textContent).toMatch(/Golden Grape \(1\)/);
     expect(cellsOf(tiers[1] as HTMLElement)).toEqual([{ place: "", name: "Lena#7", you: "", figure: ["Division I", "·2 pips"] }]);
     expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent("3 players are still playing placements.");
-    expect(screen.getByTestId("leaderboard-you")).toHaveTextContent("You are Jlorious");
+    expect(screen.getByTestId("leaderboard-you")).toHaveTextContent("You're Jlorious");
   });
 
   it("#8997 a Jlorious row shows its place once, and a tier row its crest, name, division and pips in their cells", async () => {
@@ -202,7 +202,7 @@ describe("the leaderboard screen", () => {
     expect(await screen.findByText(/no jlorious players yet/i)).toBeInTheDocument();
     expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent("Nobody is playing placements right now.");
     const you = screen.getByTestId("leaderboard-you");
-    expect(you).toHaveTextContent("You are Raisin — play rated games to climb");
+    expect(you).toHaveTextContent("You're Raisin — play rated games to climb");
     expect(within(you).getByRole("img", { name: "Raisin · 1/5 placements" })).toBeInTheDocument();
   });
 

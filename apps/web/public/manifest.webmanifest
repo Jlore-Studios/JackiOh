@@ -1,7 +1,7 @@
 {
   "name": "JackiOh",
   "short_name": "JackiOh",
-  "description": "A 1v1 card game where you summon units into lanes and set traps face down.",
+  "description": "A 1v1 card game where you summon Units into lanes and set Traps face down.",
   "start_url": "/daily",
   "scope": "/",
   "display": "standalone",

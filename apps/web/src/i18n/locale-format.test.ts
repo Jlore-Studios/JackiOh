@@ -112,7 +112,7 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "stats/LoadProgress.tsx", english: "Step {step} of {steps}: {doing}", keys: ["step", "steps"] },
   { file: "rank/rank.ts", english: "Jlorious #{position}", keys: ["position"] },
   { file: "rank/rank.ts", english: "{tier} {division} · {pips}/{total} pips", keys: ["pips", "total"] },
-  { file: "routes/QueuePanel.tsx", english: "{count} / {size} cards", keys: ["count", "size"] },
+  { file: "routes/QueuePanel.tsx", english: "{count}/{size} cards", keys: ["count", "size"] },
   { file: "routes/replays.tsx", english: "Level {level}", keys: ["level"] },
   { file: "routes/replays.tsx", english: "{turns} turns", keys: ["turns"] },
   { file: "game/TheirHand.tsx", english: "· {count} cards", keys: ["count"] },
@@ -121,9 +121,9 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "routes/leaderboard.tsx", english: "{n} pips", keys: ["n"] },
   { file: "routes/leaderboard.tsx", english: "{n} player is still playing placements.", keys: ["n"] },
   { file: "inbox/InboxBell.tsx", english: "Inbox, {count} waiting for you", keys: ["count"] },
-  { file: "duos/LifeStrip.tsx", english: "{who}: {health} health", keys: ["health"] },
+  { file: "duos/LifeStrip.tsx", english: "{who}: {health} Health", keys: ["health"] },
   { file: "duos/LifeStrip.tsx", english: "Pool: {pool} of {cap}", keys: ["pool", "cap"] },
-  { file: "duos/LifeStrip.tsx", english: "{health} health", keys: ["health"] },
+  { file: "duos/LifeStrip.tsx", english: "{health} Health", keys: ["health"] },
   { file: "duos/LifeStrip.tsx", english: "{current}/{max} mana", keys: ["current", "max"] },
   { file: "duos/LifeStrip.tsx", english: "{count} card in hand", keys: ["count"] },
   { file: "duos/LifeStrip.tsx", english: "{count} cards in hand", keys: ["count"] },
@@ -175,9 +175,9 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "routes/purchases.tsx", english: "{count} packs", keys: ["count"] },
   { file: "tutorial/Coach.tsx", english: "Step {n} of {total}", keys: ["n", "total"] },
   // #7181, #7189: the sweep's named parameters, singular branches included.
-  { file: "daily/order.ts", english: "{hours}h left", keys: ["hours"] },
-  { file: "daily/order.ts", english: "{days}d {hours}h left", keys: ["days", "hours"] },
-  { file: "daily/order.ts", english: "Under {hours}h left", keys: ["hours"] },
+  { file: "daily/order.ts", english: "{hours} h left", keys: ["hours"] },
+  { file: "daily/order.ts", english: "{days} d {hours} h left", keys: ["days", "hours"] },
+  { file: "daily/order.ts", english: "Under {hours} h left", keys: ["hours"] },
   { file: "daily/order.ts", english: "{count} day", keys: ["count"] },
   { file: "daily/order.ts", english: "{count} days", keys: ["count"] },
   { file: "daily/order.ts", english: "{count} day per move", keys: ["count"] },
@@ -191,7 +191,7 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "packs/PackOpening.tsx", english: "New cards: {count}", keys: ["count"] },
   { file: "packs/PackOpening.tsx", english: "New cosmetics: {count}", keys: ["count"] },
   { file: "packs/PackOpening.tsx", english: "Next pack ({left} left)", keys: ["left"] },
-  { file: "packs/HeldPacksTray.tsx", english: "Held packs: {total}", keys: ["total"] },
+  { file: "packs/HeldPacksTray.tsx", english: "Unopened packs: {total}", keys: ["total"] },
   { file: "packs/HeldPacksTray.tsx", english: "{pack}: {count} unopened", keys: ["count"] },
   { file: "packs/HeldPacksTray.tsx", english: "Open all {count}", keys: ["count"] },
   { file: "packs/packs.ts", english: "Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", keys: ["card", "cosmetic"] },
@@ -219,7 +219,7 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "stats/RunningPanel.tsx", english: "across {n} patches", keys: ["n"] },
   { file: "stats/GamesPanel.tsx", english: "Median {turns} turn", keys: ["turns"] },
   { file: "stats/GamesPanel.tsx", english: "Median {turns} turns", keys: ["turns"] },
-  { file: "stats/CardStatsBlock.tsx", english: "AI competence: how well the AI can be expected to use this card, 100% for a plain unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.", keys: ["levelPoints", "sweepPoints"] },
+  { file: "stats/CardStatsBlock.tsx", english: "AI competence: how well the AI can be expected to use this card, 100% for a plain Unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.", keys: ["levelPoints", "sweepPoints"] },
   { file: "routes/stats.tsx", english: "{count} output hidden: not enough games", keys: ["count"] },
   { file: "routes/stats.tsx", english: "{count} outputs hidden: not enough games", keys: ["count"] },
   { file: "routes/stats.tsx", english: "{count} outcome from another edition hidden", keys: ["count"] },
@@ -280,9 +280,9 @@ const FIXED_SHAPES: ReadonlyArray<{ file: string; shape: RegExp }> = [
   { file: "practice/DeckPreview.tsx", shape: />\s*\{(?:count|column|card\.cost)\}\s*</gu },
   { file: "practice/DeckPreview.tsx", shape: /\bcost: (?:column\b|String\(card\.cost\))/gu },
   // #7181, #7189: bare-JSX counts, the fixed-one copy that became a parameter, and the showcase sentences' ordinals.
-  { file: "dungeon/map/RunScreen.tsx", shape: /\{t\("(?:HP|Coins|Tickets|Deck)"\)\}: \{(?!formatNumber\()/gu },
+  { file: "dungeon/map/RunScreen.tsx", shape: /\{t\("(?:Health|Coins|Tickets|Deck)"\)\}: \{(?!formatNumber\()/gu },
   { file: "packs/PackOpening.tsx", shape: /\{t\(rarity\)\} \{(?!formatNumber\()/gu },
-  { file: "daily/order.ts", shape: /t\("Under 1h left"\)/gu },
+  { file: "daily/order.ts", shape: /t\("Under 1 h left"\)/gu },
   { file: "collection/LooksScreen.tsx", shape: /t\("1 (?:Rare|Epic|Legendary) token/gu },
   { file: "game/showcase/CardShowcase.tsx", shape: /String\(play\.(?:trapReveal|castBy)\?\.ordinal/gu },
   { file: "shop/StorefrontTopBar.tsx", shape: />\s*\{total\}\s*</gu },
@@ -550,10 +550,10 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
 
   it("#7181 the sweep's sites flag raw digits and pass the formatted ones", () => {
     const order = "/x/daily/order.ts";
-    expect(rawFixed(order, 't("{days}d {hours}h left", { days, hours })')).toHaveLength(2);
-    expect(rawFixed(order, 't("{days}d {hours}h left", { days: formatNumber(days), hours: formatNumber(hours) })')).toEqual([]);
-    expect(rawFixed(order, 'if (ms < hour) return t("Under 1h left");')).toHaveLength(1);
-    expect(rawFixed(order, 't("Under {hours}h left", { hours: formatNumber(1) })')).toEqual([]);
+    expect(rawFixed(order, 't("{days} d {hours} h left", { days, hours })')).toHaveLength(2);
+    expect(rawFixed(order, 't("{days} d {hours} h left", { days: formatNumber(days), hours: formatNumber(hours) })')).toEqual([]);
+    expect(rawFixed(order, 'if (ms < hour) return t("Under 1 h left");')).toHaveLength(1);
+    expect(rawFixed(order, 't("Under {hours} h left", { hours: formatNumber(1) })')).toEqual([]);
     expect(rawFixed(order, 't("{count} days per move", { count: days })')).toHaveLength(1);
     for (const file of ["daily/DailyBoard.tsx", "daily/DailyRoute.tsx"]) {
       expect(rawFixed(`/x/${file}`, 't("Turn {n}", { n: game.turn })')).toHaveLength(1);
@@ -569,9 +569,9 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     const packs = "/x/packs/packs.ts";
     expect(rawFixed(packs, 't("{set}: {before} → {after} / {total}", { set, before: a, after: b, total: c })')).toHaveLength(3);
     expect(rawFixed(packs, 't("{set}: {before} → {after} / {total}", { set, before: formatNumber(a), after: formatNumber(b), total: formatNumber(c) })')).toEqual([]);
-    expect(rawFixed("/x/packs/HeldPacksTray.tsx", 't("Held packs: {total}", { total })')).toHaveLength(1);
-    expect(rawFixed("/x/dungeon/map/RunScreen.tsx", '<span>{t("HP")}: {max}</span><span>{t("Deck")}: {run.deck.length}</span>')).toHaveLength(2);
-    expect(rawFixed("/x/dungeon/map/RunScreen.tsx", '<span>{t("HP")}: {formatNumber(max)}</span>')).toEqual([]);
+    expect(rawFixed("/x/packs/HeldPacksTray.tsx", 't("Unopened packs: {total}", { total })')).toHaveLength(1);
+    expect(rawFixed("/x/dungeon/map/RunScreen.tsx", '<span>{t("Health")}: {max}</span><span>{t("Deck")}: {run.deck.length}</span>')).toHaveLength(2);
+    expect(rawFixed("/x/dungeon/map/RunScreen.tsx", '<span>{t("Health")}: {formatNumber(max)}</span>')).toEqual([]);
     expect(rawFixed("/x/dungeon/map/MapGraph.tsx", 't("{node} {col}", { node: name, col: String(col + 1) })')).toHaveLength(1);
     expect(rawFixed("/x/collection/LooksScreen.tsx", 't("1 Rare token ({count} held)", { count: count(way) })')).toHaveLength(1);
     expect(rawFixed("/x/collection/LooksScreen.tsx", 't("{n} Rare token ({count} held)", { n: formatNumber(1), count: count(way) })')).toEqual([]);

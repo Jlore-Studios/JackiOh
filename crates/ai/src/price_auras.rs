@@ -1,10 +1,9 @@
 //! Price Auras and waiting discounts in the AI's evaluation (#9125: R9125000).
 //!
 //! A Unit's price Aura (`Script.cost_aura`: IA #58 Overclocked Core, IA #129 Signal Jammer, C #68 Small Card
-//! Lobbyist) and an "until used" price rule (C #2 The Trickster, #77 Professor Curvature) move what each side's
-//! next plays cost. `price_rules_worth` counts the crystals they take off the seat's less those they take off
-//! the opponent's. It reads the board as it stands, so a source that has left, sleeps or is buried counts
-//! nothing, and neither does a spent discount: killing the Unit is worth what its Aura was.
+//! Lobbyist) and an "until used" price rule (C #2 The Trickster, Core #77 Professor Curvature) move what each
+//! side's next plays cost. `price_rules_worth` reads the board as it stands, so killing the Unit is worth what
+//! its Aura was.
 //!
 //! The seat's own hand is read card by card; the opponent's only by its size (R185), at
 //! `EvalWeights::opponent_hand_cost` a card. A next-turn price rule is `evaluate::coming_cost_hike`'s (R5122000).
@@ -27,7 +26,7 @@ struct Saved {
     waiting: f64,
 }
 
-/// A side's acting price Auras and its waiting "until used" rules; never both empty.
+/// Never both empty.
 struct Rules {
     auras: Vec<CostAura>,
     waiting: Vec<CostRuleModifier>,
@@ -63,18 +62,16 @@ pub(crate) fn price_rules_worth(state: &GameState, seat: PlayerId, w: &EvalWeigh
 
 // The seat's own hand
 
-/// A card of the seat's a price rule may move at its next plays.
 struct Held<'a> {
     card: &'a CardInstance,
     /// Its own cost, no rule applied.
     own: i32,
     /// The floor it carries (R455), at least 0.
     floor: i32,
-    /// The Auras reaching it, bans aside.
+    /// Bans aside.
     auras: Vec<CostAura>,
     /// The least cost a ban reaching it refuses, if one does.
     banned_from: Option<i32>,
-    /// Its price under those Auras alone.
     under_auras: i32,
 }
 
@@ -196,8 +193,8 @@ fn own_saved(state: &GameState, seat: PlayerId, rules: &Rules, w: &EvalWeights) 
 
 // The opponent's unseen hand
 
-/// The opponent's side, from its hand's size and the public rules alone (R185, R169): each play of an unseen
-/// card at `opponent_hand_cost`, which no saving passes. Each waiting rule is one play's.
+/// From the hand's size and the public rules alone (R185, R169): each unseen play at `opponent_hand_cost`,
+/// which no saving passes. Each waiting rule is one play's.
 fn unseen_saved(hand: usize, rules: &Rules, w: &EvalWeights) -> Saved {
     let unseen = w.opponent_hand_cost;
     let a_play = rules

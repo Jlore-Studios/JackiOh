@@ -191,7 +191,7 @@ class FuzzSlice(unittest.TestCase):
         self.assertIn("needs.changes.outputs.fuzz_slice_shards", body)
         # Never on a pull request: the queue is the gate (the owner's call of 2026-11-25).
         self.assertIn("github.event_name != 'pull_request'", body)
-        self.assertIn("needs.changes.outputs.rust_tools_wasm == 'true'", body)
+        self.assertIn("needs.changes.outputs.rust_sims == 'true'", body)
         summary = re.search(r"\n  rust:\n(.*?)\n\n  #", ci, re.S).group(1)
         self.assertIn("rust-fuzz-slice", summary)
 

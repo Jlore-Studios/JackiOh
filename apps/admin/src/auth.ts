@@ -24,7 +24,7 @@ export type AuthFailure =
   | "unconfigured";
 
 export const AUTH_MESSAGES: Readonly<Record<AuthFailure, string>> = {
-  credentials: "That email and password do not match an account.",
+  credentials: "That email and password don't match an account.",
   codeInvalid: "That code didn't work. Check the newest email, or ask for a new code.",
   totpInvalid: "That code didn't match. Type the 6-digit code your authenticator app shows now.",
   rateLimited: "Too many attempts. Wait a few minutes, then try again.",

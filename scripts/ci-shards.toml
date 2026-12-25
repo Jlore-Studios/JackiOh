@@ -37,10 +37,9 @@
 # its four ran their tests in 59 to 225 s (runs 48431885523, 48443291932): shard k of 2 holds shards
 # k and k + 2 of 4 (matrix.py's hash), at most 311 s, so 2 (#6284, the full build's job ceiling).
 "server api" = 2
-# `server practice` and `server practice rulings` stay at 1 (#3314): their tests run in about 80 s, in
-# the job that builds them, `rust (build tests server practice)` (#8349).
+# `server practice` stays at 1: its tests share one won game, which each process plays for itself
+# (#9215), and run in the job that builds them, `rust (build tests server practice)` (#8349).
 "server practice" = 1
-"server practice rulings" = 1
 "ai" = 1
 "ai slow" = 1
 "tools fuzz" = 1

@@ -26,8 +26,8 @@
   color: var(--pal-slate-100);
   font-size: clamp(var(--type-xs), var(--type-sm-em), var(--type-md));
   font-style: italic;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--tracking-wide);
   line-height: 1.2;
   pointer-events: auto; /* a tap opens its note (#6988); the card's own press still follows it */
   animation: jk-spent-drift calc(2.4s * var(--anim-scale, 1)) var(--ease-in-out) infinite alternate;

@@ -58,7 +58,7 @@ export const CONSTANTS: RunConstants = {
     {
       id: "first-charge",
       name: "First Charge",
-      theme: "Cheap units that hit fast and hit hard.",
+      theme: "Cheap Units that hit fast and hit hard.",
       cards: [...STARTERS],
     },
     {

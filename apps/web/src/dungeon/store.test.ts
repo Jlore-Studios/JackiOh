@@ -1196,7 +1196,7 @@ describe("the run's refusals, in both languages", () => {
       runState({ phase: { phase: "event", id: EVENT_ID } }),
       withEvent({ coins: 0, maxHp: -1000 }),
     );
-    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough max HP");
+    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough max Health");
     await setLocale("zh-CN");
     const zh = said(dungeon, { type: "choose", index: 0 });
     expect(zh).toMatch(HAN);
@@ -1223,7 +1223,7 @@ describe("the run's refusals, in both languages", () => {
       runState({ deck: [{ id, radiant: false, buffs: 0 }], phase: { phase: "campfire" } }),
       { ...CONTENT, pool: CONTENT.pool.map((card) => ({ ...card, immutable: card.id === id })) },
     );
-    expect(said(dungeon, { type: "buff", index: 0 })).toBe("a Buff cannot change this card");
+    expect(said(dungeon, { type: "buff", index: 0 })).toBe("a Buff can't change this card");
     await setLocale("zh-CN");
     const zh = said(dungeon, { type: "buff", index: 0 });
     expect(zh).toMatch(HAN);

@@ -37,7 +37,7 @@ describe("R7364000 a failed read", () => {
 
   it("R7364000 R711000 the server's own words on the quiet line read in the reader's language", async () => {
     await setLocale("zh-CN");
-    const failure = readFailureOf(new ApiRequestError(404, { code: "not_found", message: "that lobby is not open" }));
+    const failure = readFailureOf(new ApiRequestError(404, { code: "not_found", message: "that lobby isn't open" }));
     render(<LoadFailed what="x" failure={failure} onRetry={() => undefined} />);
     expect(screen.getByTestId(loadFailedTestid.detail)).toHaveTextContent(/^错误 404 · 该大厅未开放$/);
   });
@@ -55,13 +55,13 @@ describe("R7364000 a failed read", () => {
   });
 
   it("R7364000 with no cause kept, says no why it does not know, unless the browser is offline", () => {
-    render(<LoadFailed what="Could not check your daily games." onRetry={() => undefined} />);
+    render(<LoadFailed what="Couldn't check your daily games." onRetry={() => undefined} />);
     expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "unknown");
     expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(/^Try again in a moment\.$/);
     expect(screen.queryByTestId(loadFailedTestid.detail)).toBeNull();
     cleanup();
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    render(<LoadFailed what="Could not check your daily games." onRetry={() => undefined} />);
+    render(<LoadFailed what="Couldn't check your daily games." onRetry={() => undefined} />);
     expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "offline");
     online.mockRestore();
   });

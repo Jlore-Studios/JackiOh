@@ -15,7 +15,7 @@
   background: var(--opponent);
   color: var(--text);
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.6;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -120,7 +120,7 @@
 }
 
 .daily-row__name {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* A username is cut at this cell's edge rather than at its own 19em (auth/username.css), as ladderRow.css does. */
@@ -136,7 +136,7 @@
 }
 
 .daily-row__state {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -177,7 +177,7 @@
 }
 
 .daily-field__label {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* --- the board ------------------------------------------------------------------------------- */

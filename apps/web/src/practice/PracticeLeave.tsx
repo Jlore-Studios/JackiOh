@@ -8,7 +8,7 @@ import { Dialog, type DialogAction } from "../game/Dialog.tsx";
 import { t } from "../i18n/i18n.ts";
 import { practiceTestid } from "./testids.ts";
 
-/** Where leaving goes: "New game", "Menu", or from a tutorial lesson "Exit tutorial". */
+/** Where leaving goes: "New game", "Main menu", or from a tutorial lesson "Leave tutorial". */
 export type PracticeLeaveTo = "setup" | "menu" | "lessons";
 
 type PracticeLeaveProps = {

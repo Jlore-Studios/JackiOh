@@ -65,7 +65,6 @@ fn score(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
     evaluate(state, seat, NextSwing::Enemy, w)
 }
 
-/// What the term adds to `state` for `seat`.
 fn term(state: &GameState, seat: PlayerId) -> f64 {
     score(state, seat, &AI_EVAL) - score(state, seat, &OFF)
 }
@@ -78,7 +77,6 @@ fn waiting(crystals: f64) -> f64 {
     AI_EVAL.next_turn_mana * AI_EVAL.waiting_discount * crystals
 }
 
-/// `state` after the AI plays `def_id`, by its first legal play.
 fn after_play(state: &GameState, def_id: &str) -> GameState {
     let held = state.players[AI].hand.iter().find(|card| card.def_id == def_id);
     let id = held.unwrap_or_else(|| panic!("{def_id} in hand")).id.clone();
@@ -114,7 +112,6 @@ fn turn(state: &GameState, seed: usize) -> (Vec<String>, Vec<String>, GameState)
     (plays, targets, current)
 }
 
-/// The Unit in lane 1.
 fn top_unit(state: &mut GameState, player: PlayerId) -> &mut CardInstance {
     let pile = state.players[player].units[0].as_mut();
     pile.and_then(|pile| pile.last_mut()).expect("a Unit in lane 1")
@@ -155,7 +152,6 @@ fn r9125000_overclocked_core_outscores_its_body_with_only_the_self_damage() {
             let gain = |hand: Value| priced(core, hand.clone()) - priced(&twin, hand);
             assert!(gain(json!([SPELL_3])) > 0.0, "{core} is above its twin");
             close(gain(json!([SPELL_3])), aura(1.0));
-            // At most `AI_AURA_PLAYS` plays count.
             close(gain(json!([SPELL_3, SPELL_1, SPELL_3])), aura(2.0));
             // Nothing for no Spell, an X one (R65), or one the next turn's crystals never pay.
             close(gain(json!([UNIT_4, TWO_TRAP])), 0.0);
@@ -205,7 +201,6 @@ fn r9125000_a_waiting_trickster_discount_counts_until_spent() {
         assert_eq!(term(&state, AI), 0.0, "no discount yet");
         let discounted = after_play(&state, TRICKSTER);
         close(term(&discounted, AI), waiting(saved));
-        // It still waits once the turn is over.
         let ended = act(&discounted, AI, ActionBody::EndTurn);
         assert_eq!(ended.active, HUMAN);
         close(term(&ended, AI), waiting(saved));
@@ -227,7 +222,6 @@ fn r9125000_a_cheapened_trap_is_still_played_the_same_turn() {
         let state = table(json!({ "hand": [TRICKSTER, TESLA], "mana": 1 }), json!({}));
         let (plays, ..) = turn(&state, seed);
         assert_eq!(plays, [TRICKSTER, TESLA], "seed {seed}");
-        // Mana for both at full price: both, in either order.
         let state = table(json!({ "hand": [TRICKSTER, TESLA], "mana": 3 }), json!({}));
         let (mut plays, ..) = turn(&state, seed);
         plays.sort();
@@ -249,7 +243,6 @@ fn r9125000_two_waiting_discounts_on_one_card_save_no_more_than_its_price() {
         both(json!([TRICKSTER, TRICKSTER, THREE_TRAP, TWO_TRAP])),
         waiting(3.0),
     );
-    // Rules that reach different cards each find their own.
     close(
         both(json!([TRICKSTER, CURVATURE, UNIT_4, TWO_TRAP])),
         waiting(3.0),
@@ -329,7 +322,6 @@ fn r9125000_the_enemys_hidden_cards_never_move_the_score() {
             close(*other, terms[0]);
         }
         assert_eq!(term(&facing(field.clone(), theirs.clone(), json!([])), AI), {
-            // An empty hand plays nothing: only the seat's own side is left.
             let mut alone = facing(field, theirs, json!([]));
             alone.players[HUMAN].mods.clear();
             term(&alone, AI)
@@ -373,7 +365,6 @@ fn r9125000_lobbyist_taxes_both_sides_and_its_radiant_ban_only_the_enemys_cards(
     let radiant = board(true);
     close(term(&radiant, AI), aura(2.0 * AI_LIMITED_PRICE_SHARE * 3.0));
     close(term(&radiant, HUMAN), aura(-4.0));
-    // Holding a banned card is still better than not holding it.
     let mut without = radiant.clone();
     without.players[HUMAN].hand.retain(|card| card.def_id != SPELL_4);
     assert!(score(&radiant, HUMAN, &AI_EVAL) > score(&without, HUMAN, &AI_EVAL));
@@ -427,7 +418,6 @@ fn r9125000_boards_without_a_price_rule_and_greedy_eval_score_as_before() {
         json!({ "hand": hand, "field": [VANILLA] }),
         json!({ "hand": hand, "field": [VANILLA] }),
     );
-    // A next-turn hike is R5122000's alone.
     let own = json!({ "hand": [COST_INJECTION, SPELL_3] });
     let hiked = after_play(&table(own, json!({ "hand": hand })), COST_INJECTION);
     assert!(!hiked.players[HUMAN].mods.is_empty(), "the hike waits");
