@@ -37715,6 +37715,19 @@
         "why": "rule 2: it changes the AI's trade reads (fight_as, exchange, the Cleave splash) in crates/ai/src"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9224,
+          9170
+        ],
+        "building": [],
+        "ends": "2026-12-25T17:53:12Z",
+        "paths": [
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-25T15:53:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T15:40:01Z",
