@@ -26883,13 +26883,13 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
+          "provider": "claude-1",
           "tier": "strong"
         },
-        "at": "2026-12-24T23:03:53Z",
-        "built_by": "",
+        "at": "2026-12-25T03:37:30Z",
+        "built_by": "claude-1",
         "by": "`claude` (strong)",
-        "sha": "e74e6116335f71b538e1d2ed86ff3b13a882aea9"
+        "sha": "c3567d23f410d2d6a112fa5dcc0dbc0eafff3d94"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -26911,7 +26911,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-3",
+      "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
