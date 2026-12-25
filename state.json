@@ -38942,12 +38942,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-8",
       "queued_at": "2026-12-25T17:26:18Z",
-      "run_id": "51821915920",
+      "run_id": "pending:7310ff34-1798225796",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1560,
-      "started_at": "2026-12-25T17:27:59Z",
+      "started_at": "2026-12-25T19:10:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39325,9 +39326,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T19:09:42Z",
+    "at": "2026-12-25T19:10:38Z",
     "url": "",
-    "what": "review #9301 on claude-4"
+    "what": "spot-check #9346 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T18:57:15Z",
@@ -65713,7 +65714,15 @@
         "n": 1560,
         "pr": 9346,
         "queued_at": "2026-12-25T19:02:06Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:7310ff34-1798225796",
         "sha": "68b72f6280a933f5226b6cc3ecf80fb89b39279c",
+        "started_at": "2026-12-25T19:10:38Z",
         "status": "queued",
         "title": "Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it",
         "tries": 0
