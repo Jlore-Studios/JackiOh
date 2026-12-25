@@ -17,6 +17,25 @@
     "why": "#2629: signs the zone's answers. Cloudflare is the registrar too, so it publishes the DS record itself."
   },
   "rulesets": {
+    "http_request_dynamic_redirect": {
+      "name": "jackioh.com redirects",
+      "why": "#9233: www.jackioh.com answers a 301 to the same path and query on jackioh.com, so there is one address to visit, link and index. A zone rule, not a Worker's custom domain: the Worker serves the site's files before its code runs, so on www it would answer a second copy of the site. Not applied yet: the session that wrote it had no Cloudflare access, so a person makes it from #9233 and adds its id here.",
+      "rules": [
+        {
+          "description": "www.jackioh.com to jackioh.com",
+          "expression": "(http.host eq \"www.jackioh.com\")",
+          "action": "redirect",
+          "action_parameters": {
+            "from_value": {
+              "status_code": 301,
+              "target_url": { "expression": "concat(\"https://jackioh.com\", http.request.uri.path)" },
+              "preserve_query_string": true
+            }
+          },
+          "enabled": true
+        }
+      ]
+    },
     "http_request_firewall_managed": {
       "id": "8bb1740b23b14c448cf4f24b0439d936",
       "name": "jackioh.com managed WAF",
@@ -52,7 +71,7 @@
     }
   },
   "dns_records": {
-    "why": "Every record of the zone but the custom domains' own, which Cloudflare makes, keeps read-only and removes with the domain. The CAA records name the authorities Cloudflare's Universal and Advanced certificates use (#2629). Resend sends both Supabase projects' mail from no-reply@jackioh.com: its setup made the return path (send., rsend.) and the DKIM key on 2026-11-02; rotating the key in Resend changes resend._domainkey's content. The DMARC policy only reports (p=none). The google-site-verification records are Search Console's, made 2026-11-05.",
+    "why": "Every record of the zone but the custom domains' own, which Cloudflare makes, keeps read-only and removes with the domain. The CAA records name the authorities Cloudflare's Universal and Advanced certificates use (#2629). Resend sends both Supabase projects' mail from no-reply@jackioh.com: its setup made the return path (send., rsend.) and the DKIM key on 2026-11-02; rotating the key in Resend changes resend._domainkey's content. The DMARC policy only reports (p=none). The google-site-verification records are Search Console's, made 2026-11-05. The www record only puts the name behind Cloudflare's proxy, where the redirect above answers it (#9233): 100:: is a discard address, so no server stands behind it. Not applied yet, as the redirect, so it has no id.",
     "records": [
       { "id": "e3305eb2fe37b5c5d28218aa59be2731", "name": "jackioh.com", "type": "CAA", "data": { "flags": 0, "tag": "issue", "value": "letsencrypt.org" }, "ttl": 3600, "proxied": false },
       { "id": "96eb2ad757a72c1bcb1f39900eb3ec3e", "name": "jackioh.com", "type": "CAA", "data": { "flags": 0, "tag": "issue", "value": "pki.goog" }, "ttl": 3600, "proxied": false },
@@ -72,11 +91,12 @@
       { "id": "dcd252b694315c0f8c5c2c7e1616580b", "name": "_dmarc.jackioh.com", "type": "TXT", "content": "\"v=DMARC1; p=none;\"", "ttl": 3600, "proxied": false },
       { "id": "69bb10ad33dc7a9271ef833433815dda", "name": "jackioh.com", "type": "TXT", "content": "\"google-site-verification=WAafPUf_UapBHfH2QEnKVCUZyyJ-h-EX2T6uYy1Mddw\"", "ttl": 3600, "proxied": false },
       { "id": "03cf586ab2796e6949221330e4dd1d98", "name": "jackioh.com", "type": "TXT", "content": "\"google-site-verification=pASwIUCjgUuGYYrdxFboAwqP114cNGvV1rkMejKYd3Q\"", "ttl": 3600, "proxied": false },
-      { "id": "1240ed910bb7cc1d3abe0880fd658c82", "name": "jackioh.com", "type": "TXT", "content": "\"google-site-verification=9YoKQ-vE-0cTxGhVQs8hkj9oWn5LOjIXQnTzojUGxf8\"", "ttl": 3600, "proxied": false }
+      { "id": "1240ed910bb7cc1d3abe0880fd658c82", "name": "jackioh.com", "type": "TXT", "content": "\"google-site-verification=9YoKQ-vE-0cTxGhVQs8hkj9oWn5LOjIXQnTzojUGxf8\"", "ttl": 3600, "proxied": false },
+      { "name": "www.jackioh.com", "type": "AAAA", "content": "100::", "ttl": 1, "proxied": true }
     ]
   },
   "workers_custom_domains": {
-    "why": "Each Worker's address. Cloudflare makes and keeps the hostname's DNS record, so removing a domain removes the site with it (CLAUDE.md rule 13). The dev dashboard's two (R3074000) each wait on their Access application, so they never serve a request Access has not seen. www.jackioh.com gets one only once it serves (#256). Production's workers.dev route stays on (wrangler.jsonc's `workers_dev`), because the deploy's live check reads it; staging's is off, so Access has no way around it.",
+    "why": "Each Worker's address. Cloudflare makes and keeps the hostname's DNS record, so removing a domain removes the site with it (CLAUDE.md rule 13). The dev dashboard's two (R3074000) each wait on their Access application, so they never serve a request Access has not seen. www.jackioh.com has none: a zone rule redirects it (rulesets, #9233). Production's workers.dev route stays on (wrangler.jsonc's `workers_dev`), because the deploy's live check reads it; staging's is off, so Access has no way around it.",
     "domains": [
       { "id": "4a0a902b4d034376d00a1f4e6286cadf7f927235", "hostname": "jackioh.com", "service": "jackioh" },
       { "id": "d82eb1df005a97fe5d9bafaf09a03245ca6917cc", "hostname": "staging.jackioh.com", "service": "jackioh-staging" },

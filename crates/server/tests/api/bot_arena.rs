@@ -26,7 +26,10 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{BotDeck, LastBoardKind, MatchActionRow, MatchRow, MatchSeat, NewBot};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
-use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus, day_start, house_glicko};
+use jackioh_server::ranked::glicko2::Glicko;
+use jackioh_shared::bot_arena::{
+    ARENA_START, ArenaKind, ArenaTicketStatus, day_start, house_glicko, rate_arena_game,
+};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use super::bot_conduct::clean as conduct_clean;
@@ -673,6 +676,41 @@ async fn r7861007_an_arena_result_moves_the_arena_ladder_and_no_human_rating_and
         .map(|grant| (grant.delta, grant.reference))
         .collect();
     assert_eq!(paid, vec![(3, Some(match_id.clone()))]);
+}
+
+#[tokio::test]
+async fn an_arena_result_reads_only_its_house_bot_and_rates_against_it() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let strongest = BOT_STRENGTHS.len() - 1;
+    let houses = [(house(&app, 1, 0).await, 0), (house(&app, 2, strongest).await, strongest)];
+    enqueue(&app, &o).await;
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    let match_id = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep").started.remove(0);
+    let arena = arena_row(&app, &match_id).await;
+    let playing = arena.house_bot_id.clone().expect("a house bot plays");
+    let strength = houses.iter().find(|(id, _)| *id == playing).expect("one of the two").1;
+    let other = houses.iter().find(|(id, _)| *id != playing).expect("the other").1;
+    // Retired with its game live, it still rates that game.
+    q!(app, bots_set_retired(&playing, Some(now_ms())));
+
+    let calls = record_calls(&app).await;
+    finish(&app, &match_id, &o.account.id).await;
+    let reads = |name: &str| calls.lock().expect("the log").iter().filter(|call| *call == name).count();
+    assert_eq!((reads("bots.list"), reads("bots.getMany")), (0, 1));
+
+    let side = usize::from(arena.seats.0.is_none());
+    let against = |house: Glicko| {
+        let mut sides = [house; 2];
+        sides[side] = ARENA_START;
+        let rated = rate_arena_game(&sides[0], &sides[1], Some(side));
+        [rated.0, rated.1][side]
+    };
+    let expected = against(house_glicko(strength));
+    assert_ne!(expected, against(ARENA_START), "premise: a missed house bot rates differently");
+    assert_ne!(expected, against(house_glicko(other)), "premise: so does the wrong one");
+    let rated: ArenaRatingRow = q!(app, bot_arena_ratings_get(&o.token_id)).expect("the arena rating");
+    assert_eq!(rated.glicko, expected);
 }
 
 #[tokio::test]
