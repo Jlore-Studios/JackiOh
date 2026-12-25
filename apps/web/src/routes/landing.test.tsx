@@ -961,6 +961,8 @@ describe("R9230000 the home page says what the game is", () => {
     ]);
     const links = within(about).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual(ABOUT_LINKS);
+    // R2122000: a row of controls, not running text, so each takes 44 px under a finger (spec 47 measures it).
+    for (const link of links) expect(link.closest("p, label"), link.textContent).toBeNull();
     // Below the first screen: the hero is unchanged and the floor follows.
     expect(about.previousElementSibling).toHaveClass("landing-hero");
     expect(about.nextElementSibling).toHaveClass("landing-floor");

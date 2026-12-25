@@ -30,11 +30,12 @@
   border-bottom: 1px solid color-mix(in srgb, var(--pal-brass-500) 55%, transparent);
 }
 
-/* A 44 px target for a thumb, without moving the hairline away from the words. */
+/* A 44 px target for a thumb, without moving the hairline away from the words. A two-character label
+   is narrower than that, so the sides widen to --hit-min. */
 .tavern .site-footer a::before {
   content: "";
   position: absolute;
-  inset: -14px -6px;
+  inset: -14px min(-6px, (100% - var(--hit-min)) / 2);
 }
 
 .tavern .site-footer a:hover {

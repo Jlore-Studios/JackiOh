@@ -726,7 +726,8 @@
   margin-top: var(--space-3);
 }
 
-/* Rows far enough apart that the links' 44 px hit areas never overlap, as the footer's are. */
+/* Rows far enough apart that the links' 44 px hit areas never overlap, and each side widening to --hit-min
+   for a two-character label, as the footer's do. */
 .landing .landing-about-links {
   display: flex;
   flex-wrap: wrap;
@@ -745,7 +746,7 @@
 .landing .landing-about-links a::before {
   content: "";
   position: absolute;
-  inset: -14px -6px;
+  inset: -14px min(-6px, (100% - var(--hit-min)) / 2);
 }
 
 .landing .landing-about-links a:hover {

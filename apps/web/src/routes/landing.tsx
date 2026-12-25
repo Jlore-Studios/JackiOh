@@ -590,13 +590,14 @@ function About(): ReactElement {
           </section>
         ))}
       </div>
-      <p className="landing-about-links">
+      {/* A row of controls, not a sentence: a link in a <p> is exempt from R2122000's 44 px. */}
+      <div className="landing-about-links">
         {links.map(({ path, label }) => (
           <a key={path} href={path} onClick={followInApp(path)}>
             {label}
           </a>
         ))}
-      </p>
+      </div>
     </section>
   );
 }

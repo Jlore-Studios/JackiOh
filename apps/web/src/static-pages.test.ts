@@ -434,7 +434,7 @@ describe("the static pages", () => {
       [...root.querySelectorAll(selector)].map((el) => el.getAttribute("href"));
     const client = {
       headings: words(about, "h2"),
-      paragraphs: words(about, "p:not(.landing-about-links)"),
+      paragraphs: words(about, "p"),
       links: words(about, ".landing-about-links a"),
       hrefs: hrefs(about, ".landing-about-links a"),
     };

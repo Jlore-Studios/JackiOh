@@ -233,6 +233,29 @@ describe("R9230000 the About section fits below the hero", () => {
   }
 });
 
+// R2122000: the narrowest label a language gives these links is two Chinese characters, so each link's band has to
+// widen it to --hit-min. The text is set here: the geometry is what is held. Spec 47 measures the English.
+describe("R9230000 the About section's and the footer's links under a finger", () => {
+  it("R9230000 R2122000 a two-character label takes --hit-min both ways at phone 390x844", () => {
+    cy.viewport(390, 844);
+    cy.mount(<LandingRoute />);
+    for (const holder of [landingTestid.about, "site-footer"]) {
+      cy.get(`${byTestid(holder)} a`).should("have.length.greaterThan", 0).then(($links) => {
+        for (const link of $links.toArray()) link.textContent = "教程";
+      });
+      cy.get(`${byTestid(holder)} a`).should(($links) => {
+        for (const link of $links.toArray()) {
+          const win = link.ownerDocument.defaultView!;
+          const hitMin = parseFloat(win.getComputedStyle(link.ownerDocument.documentElement).getPropertyValue("--hit-min"));
+          const band = win.getComputedStyle(link, "::before");
+          expect(parseFloat(band.width), `${holder}: the band's width`).to.be.at.least(hitMin);
+          expect(parseFloat(band.height), `${holder}: the band's height`).to.be.at.least(hitMin);
+        }
+      });
+    }
+  });
+});
+
 describe("B39 the invite code field fits 360, 390, 768 and 1280 px", () => {
   for (const viewport of VIEWPORTS) {
     it(`B39 no horizontal overflow, empty and full, and the input on screen, at ${where(viewport)}`, () => {
