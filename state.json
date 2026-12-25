@@ -36146,6 +36146,8 @@
       }
     },
     "9276": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T05:41:59Z",
@@ -36159,8 +36161,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status --short; git diff fc7b6341796809b35aae669876787dfab6f7f5f1...HEAD\", \"description\": \"Read notes, status and branch diff\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-7/claude/projects/-home-runner-work--temp-work-item-9213/789f7619-2464-432a-b475-16595dd84018/tool-results/b0y6b0wvy.txt\"}\n- Bash: {\"command\": \"cat apps/web/src/routes/patch-notes.test.tsx; cat bot/web-gate.mjs; git log --oneline origin/main -5; git rev-parse origin/main\", \"description\": \"Read failing test and web gate script\"}\n- Bash: {\"command\": \"ls apps/web/src/routes/ | grep -i -E \\\"patch|landing\\\"; grep -n \\\"testTimeout\\\\|maxWorkers\\\\|pool\\\\|isolate\\\\|projects\\\" vitest.config.* apps/web/vite.config.* apps/web/vitest.config.* 2\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 3 (sonnet): red = only patch-notes R388 footer 5000ms timeout (430 files). Timing it and finding where the time goes.\\nEOF\\nls apps/web/src/wasm/pkg \u2026\n- Bash: {\"command\": \"f=apps/web/src/routes/zz-timing.test.tsx; python3 - <<'EOF'\\ns=open('apps/web/src/routes/patch-notes.test.tsx').read()\\nstart=s.index(' it(\\\"R388 the site footer links it')\\nend=s.index(\u2026\n- said: The footer test takes about 0.75 s when it runs alone and 3.6 s when it follows the file's other tests. I'm timing it in that order to find where the extra time goes.\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/zz-timing.test.tsx 2>&1 | grep -v \\\"^ *at \\\" | tail -30; cat apps/web/src/routes/patch-notes.tsx | head -80\", \"description\": \"Time the steps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9213/apps/web/src && grep -rn \\\"PatchSourceProvider\\\" --include=*.tsx . | grep -v \\\"\\\\.test\\\\.tsx\\\" ; cat patches/context.tsx; grep -n \\\"fixtureSourc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9213 && python3 -I - <<'EOF'\\np='apps/web/src/routes/patch-notes.test.tsx'\\ns=open(p).read()\\nold=''' at(paths.landing);\\n render(<App />);\\n await u\u2026\n- said: The footer test dropped from 3.6 s to 0.6 s. Next come the static checks, then the full web gate on its own so their load doesn't skew its timings.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -3; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint app\u2026\n- Bash: {\"command\": \"echo \\\"$CARGO_TARGET_DIR\\\"; grep -n \\\"CARGO_MANIFEST_DIR\\\\|fn repo_root\\\\|fn workspace_root\\\" -r crates/tools/src/lib.rs crates/tools/src/main.rs crates/tools/src/spec*.rs crates/tools/s\u2026\n- said: Format, comments, spec, typecheck and lint all pass. Now the full gate, the same command the harness runs.\n- Bash: {\"command\": \"echo \\\"- fixed: footer test now wraps App in fixtureSource (3.6 s -> 0.6 s, same asserts). fmt/comments/spec/typecheck/eslint ok. Running full web gate (~16 min), log /home/runner/work/_\u2026\n- Bash: {\"command\": \"sleep 590; grep -cE \\\"\\u2713|passed\\\" /home/runner/work/_temp/web-gate-p3.log; grep -E \\\"Test Files|Failed Tests|FAIL|TimeoutError\\\" /home/runner/work/_temp/web-gate-p3.log | head\", \"des\u2026\n- Bash: {\"command\": \"sleep 420; grep -E \\\"Test Files|Failed Tests|FAIL|TimeoutError|web-gate\\\" /home/runner/work/_temp/web-gate-p3.log | head\", \"description\": \"Wait for the gate to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 300; wc -c /home/runner/work/_temp/web-gate-p3.log; tail -5 /home/runner/work/_temp/web-gate-p3.log; uptime\", \"description\": \"Check the gate log and load\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 585; wc -c /home/runner/work/_temp/web-gate-p3.log; grep -E \\\"Test Files|Failed Tests|FAIL|TimeoutError|web-gate\\\" /home/runner/work/_temp/web-gate-p3.log | head; ps -eo pid,etime,\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9213/789f7619-2464-432a-b475-16595dd84018/tasks/bom8rs5iu.output | tail -12; git status --short; echo \\\"- DONE: full web gate green\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later\"} --> ## What changed and why The inbox bell could be up to a minute behind on daily games. The server pushes a new `dailyWaiting` count after every daily move, but \u2026"
       },
       "issue": 9213,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T07:53:30Z",
         "from_run": "51733779317",
         "gates": [
           {
@@ -36284,7 +36289,11 @@
         "source": "build",
         "until": "2026-12-25T08:22:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-25T07:52:18Z",
+      "run_id": "pending:879c8d10-1798185173",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17835041309,
@@ -36302,6 +36311,9 @@
         "provider": "claude-7",
         "run": "51733779317"
       },
+      "started_at": "2026-12-25T07:53:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36315,9 +36327,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T07:49:34Z",
+    "at": "2026-12-25T07:53:30Z",
     "url": "",
-    "what": "revise #9268 on claude-3"
+    "what": "review #9276 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-25T07:49:36Z",
