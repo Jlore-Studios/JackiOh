@@ -34,10 +34,12 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
             aura: Some(the_botnet(false)),
+            preview: Some(crate::live_counts::units_beside()),
             ..Script::default()
         },
         radiant: Script {
             aura: Some(the_botnet(true)),
+            preview: Some(crate::live_counts::units_beside()),
             ..Script::default()
         },
     }

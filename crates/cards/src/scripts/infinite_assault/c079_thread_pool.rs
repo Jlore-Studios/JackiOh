@@ -5,6 +5,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{in_hand, other_units};
+
 pub const ID: &str = "infiniteassault-079";
 
 /// IA #4.1 Drone.
@@ -28,6 +30,9 @@ fn thread_pool(radiant: bool) -> Script {
                     summon(json_as(args))
                 })
                 .collect()
+        })),
+        preview: Some(in_hand(|ctx| {
+            [count_preview("for each other friendly Unit", other_units(ctx, ctx.controller))]
         })),
         ..Script::default()
     }

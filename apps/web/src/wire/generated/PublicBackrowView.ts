@@ -53,6 +53,10 @@ giga?: true, cost: number, attack?: number, health?: number, power?: string, con
  */
 modeCards?: { [key in string]: ModeCardView }, quest?: QuestView, copies?: CopiedTextView, 
 /**
+ * R8855001: what its controller's Spell Damage adds to its marked numbers, absent at 0.
+ */
+spellDamage?: number, 
+/**
  * Always `false` here (the discriminant).
  */
 faceDown: false, type: CardType, 

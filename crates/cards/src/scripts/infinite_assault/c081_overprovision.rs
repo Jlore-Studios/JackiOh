@@ -4,6 +4,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{in_hand, units_of_goal};
+
 pub const ID: &str = "infiniteassault-081";
 
 /// IA #74.1 Instance.
@@ -45,6 +47,7 @@ fn overprovision(radiant: bool, draws: i32) -> Script {
             }));
             effects
         })),
+        preview: Some(in_hand(|ctx| [units_of_goal(ctx, "units")])),
         ..Script::default()
     }
 }

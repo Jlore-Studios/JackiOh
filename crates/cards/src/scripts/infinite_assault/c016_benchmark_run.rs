@@ -6,6 +6,8 @@
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{highest, in_hand};
+
 pub const ID: &str = "infiniteassault-016";
 
 fn targets() -> Vec<TargetDecl> {
@@ -42,6 +44,7 @@ fn benchmark_run(rush: bool) -> Script {
             }
             effects
         })),
+        preview: Some(in_hand(|ctx| highest(ctx, &[ctx.controller.opponent()], false))),
         ..Script::default()
     }
 }

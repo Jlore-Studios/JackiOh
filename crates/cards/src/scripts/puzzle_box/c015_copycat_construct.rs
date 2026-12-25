@@ -2,27 +2,29 @@
 //! The turn's plays are read by id, newest first, so one that died is still found where it lies.
 
 use jackioh_engine::prelude::*;
+
+use crate::live_counts::in_hand;
 use jackioh_engine::query::played_ids_this_turn;
 use jackioh_engine::state::find_instance;
 
 pub const ID: &str = "puzzlebox-015";
 
 /// R8364003: the last Unit its controller played this turn before it.
-fn last_unit(ctx: &EffectContext<'_>) -> Option<(String, bool)> {
-    let me = ctx.self_.as_ref()?;
-    played_ids_this_turn(ctx.state, ctx.controller)
+fn last_unit(state: &GameState, player: PlayerId, me: &CardInstance) -> Option<(String, bool)> {
+    played_ids_this_turn(state, player)
         .iter()
         .rev()
         .filter(|id| **id != me.id)
-        .filter_map(|id| find_instance(ctx.state, id))
-        .find(|card| card_type_of(ctx.state, card) == CardType::Unit)
+        .filter_map(|id| find_instance(state, id))
+        .find(|card| card_type_of(state, card) == CardType::Unit)
         .map(|card| (card.def_id.clone(), card.radiant))
 }
 
 fn copycat(always_radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let Some((def_id, radiant)) = last_unit(&*ctx) else {
+            let found = ctx.self_.as_ref().and_then(|me| last_unit(ctx.state, ctx.controller, me));
+            let Some((def_id, radiant)) = found else {
                 return vec![];
             };
             vec![transform(json_as(json!({
@@ -30,6 +32,11 @@ fn copycat(always_radiant: bool) -> Script {
                 "defId": def_id,
                 "radiant": radiant || always_radiant,
             })))]
+        })),
+        preview: Some(in_hand(move |ctx| {
+            let last = last_unit(ctx.state, ctx.controller, ctx.self_);
+            let named = last.as_ref().map(|(def_id, radiant)| (def_id.as_str(), *radiant || always_radiant));
+            [card_preview(ctx.state, "the last Unit you played this turn", named)]
         })),
         ..Script::default()
     }
