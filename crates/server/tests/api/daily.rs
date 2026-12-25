@@ -620,7 +620,8 @@ async fn r9238000_a_log_the_rules_now_refuse_shows_no_steps_and_a_purged_one_is_
     assert_eq!(step_numbers(&body), Vec::<i64>::new(), "{body}");
 
     let seq = read(&app, second, &match_id).await["seq"].as_i64().expect("a seq");
-    let (status, body) = send(&app, second, &match_id, seq, "concede", json!({ "type": "concede" })).await;
+    let nonce = seq.to_string();
+    let (status, body) = send(&app, second, &match_id, seq, &nonce, json!({ "type": "concede" })).await;
     assert_eq!(status, 200, "{body}");
     purge_its_log(&app, &match_id).await;
     let (status, body) = opponent_turn(&app, second, &match_id, "").await;
