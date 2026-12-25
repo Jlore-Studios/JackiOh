@@ -37569,6 +37569,13 @@
     "9321": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T15:06:13Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 2, the AI: it changes how crates/ai/src/ values attacks on the hero, in both the modelled reply and the move order"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
