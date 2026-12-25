@@ -5,7 +5,11 @@ scripts/ci-scope.sh line of their own (#6084), and which tests one shard of a `r
 
     python3 .github/ci/matrix.py matrix [<lines>]
                                                  `<output>=<json>` lines for the `changes` job's
-                                                 $GITHUB_OUTPUT: rust_test_build, rust_test,
+                                                 $GITHUB_OUTPUT: rust_test_build, rust_test
+                                                 (every entry, which the job count and the bots'
+                                                 gates read), rust_test_build_<pair> and
+                                                 rust_test_<pair> (the same entries by the pair of
+                                                 jobs that runs them, PAIRS),
                                                  rust_build_binaries, web_left_out, db_suites,
                                                  daily_tests_parts, web_unit_shards,
                                                  e2e_smoke_shards, fuzz_slice_shards and
@@ -51,7 +55,9 @@ COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice", "probe": "cards"
 # summaries and the merge queue's cancels take a runner for seconds, and `e2e-component` runs only on
 # a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
 COUNTED = {
-    "rust-lint", "rust-test-build", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice",
+    "rust-lint", "rust-test-build", "rust-test", "rust-test-build-engine-rules", "rust-test-engine-rules",
+    "rust-test-build-cards-ai", "rust-test-cards-ai", "rust-test-build-server", "rust-test-server",
+    "rust-test-build-tools", "rust-test-tools", "rust-build", "rust-checks", "rust-fuzz-slice",
     "rust-fuzz-full", "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "web-build",
     "web-check", "web-unit", "web-left-out", "bot-selftest", "e2e-smoke-shard",
     "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-deps", "db-deploy-crates",
@@ -103,6 +109,21 @@ DAILY_TESTS_PARTS = (
     {"part": "tools", "line": "daily_tests_tools"},
     {"part": "others", "line": "daily_tests_others"},
 )
+
+
+# The builds whose test jobs wait for them alone (#9215), by the suffix of their pair of jobs in ci.yml:
+# `rust-test-build-tools` and `rust-test-tools`. A job's `needs` waits for a whole matrix, so in one
+# matrix of builds every test job waited for the slowest build, its own or not. The pair with no suffix,
+# `rust-test-build` and `rust-test`, holds every other build: the ones that run their own groups, and
+# any build .github/ci/rust-test.toml gains, whose test jobs wait for one another's builds until it has
+# a pair here and in ci.yml.
+PAIRS = {
+    "engine rules, cards lib": "engine-rules",
+    "cards, ai": "cards-ai",
+    "server": "server",
+    "tools": "tools",
+}
+OTHER_BUILDS = "others"
 
 
 class Bad(Exception):
@@ -276,6 +297,19 @@ def rust_test(root, builds, groups, counts):
     return build_entries, run_entries
 
 
+def paired(build, run):
+    """The builds and the test jobs of each pair of ci.yml's jobs (PAIRS), as that pair's two outputs."""
+    strays = sorted(set(PAIRS) - {entry["build"] for entry in build})
+    if strays:
+        raise Bad(f"{GROUPS}: no build is named {', '.join(strays)}, which matrix.py's PAIRS names")
+    out = {}
+    for pair in (*PAIRS.values(), OTHER_BUILDS):
+        for output, entries in (("rust_test_build", build), ("rust_test", run)):
+            out[f"{output}_{pair.replace('-', '_')}"] = [
+                entry for entry in entries if PAIRS.get(entry["build"], OTHER_BUILDS) == pair]
+    return out
+
+
 def outputs(root=ROOT, lines=None):
     """Every output of the `matrix` command, by name. `lines` is the `changes` job's scope
     ({name: value}): with it, each matrix holds only the entries that start a job (`scoped`)."""
@@ -289,6 +323,7 @@ def outputs(root=ROOT, lines=None):
     out = {
         "rust_test_build": scoped(build, lines),
         "rust_test": scoped(run, lines),
+        **{name: scoped(entries, lines) for name, entries in paired(build, run).items()},
         "rust_build_binaries": scoped(RUST_BUILD_BINARIES, lines),
         "web_left_out": scoped(WEB_LEFT_OUT_PARTS, lines),
         "db_suites": scoped(DB_SUITE_ENTRIES, lines),
@@ -342,7 +377,7 @@ def expected_jobs(lines, event):
     # rust-build's binaries, each on its line, and rust-checks (#6039).
     n += sum(1 for entry in RUST_BUILD_BINARIES if not_off(entry["line"]))
     n += 1 if not_off("jackioh_checks") else 0
-    # rust-test-build and rust-test (#6040): each job its lines do not all turn off.
+    # rust-test-build and rust-test, every pair's (#6040): each job its lines do not all turn off.
     for output in ("rust_test_build", "rust_test"):
         n += sum(1 for job in json.loads(lines.get(output) or "[]")
                  if any(not_off(line) for line in job["lines"].split()))
@@ -353,7 +388,7 @@ def expected_jobs(lines, event):
         n += FUZZ_FULL_QUARTERS if on("fuzz_full") else 0
         n += shards("daily_tests_parts") if on("daily_tests") else 0
         n += shards("probe_cards_shards") if on("pool_probe") else 0  # #6114
-    elif on("rust_tools_wasm"):
+    elif on("rust_sims"):
         n += shards("fuzz_slice_shards")
     client = on("web") or on("e2e")
     if client or event == "push":

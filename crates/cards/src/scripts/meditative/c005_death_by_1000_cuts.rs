@@ -11,6 +11,8 @@
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{in_hand, mana_left};
+
 pub const ID: &str = "meditative-005";
 
 /// One script serves both faces (Radiant's Lifesteal is a catalog keyword, its `echo` a declared
@@ -33,6 +35,7 @@ fn cuts(v0_5_11o: bool) -> Script {
                 "amount": param(&*ctx, "damage"),
             })))]
         })),
+        preview: Some(in_hand(|ctx| [count_preview("Echo X", param(ctx, "echo") * mana_left(ctx))])),
         ..Script::default()
     }
 }

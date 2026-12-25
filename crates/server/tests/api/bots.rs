@@ -1003,6 +1003,46 @@ async fn r1453_ladder_bots_off_seats_none() {
     assert!(matches(&app).await.is_empty());
 }
 
+/// The reads of bots while `match_id` is started by `bot_match_on`, then while it is rebuilt: each as
+/// `(bots.list, bots.getMany)`.
+async fn bot_reads(app: &Arc<App>, p1: &str, p2: &str) -> [(usize, usize); 2] {
+    let calls = record_calls(app).await;
+    let taken = || {
+        let mut log = calls.lock().expect("the log");
+        let count = |name: &str| log.iter().filter(|call| *call == name).count();
+        let reads = (count("bots.list"), count("bots.getMany"));
+        log.clear();
+        reads
+    };
+    let match_id = bot_match_on(app, p1, p2, "seed-bot-reads").await;
+    let started = taken();
+    app.matches.stop(&match_id).await;
+    taken();
+    app.matches.actor_for(app, &match_id).await.expect("the match is rebuilt");
+    [started, taken()]
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_game_against_a_ladder_bot_reads_that_bot_and_not_the_pool() {
+    let (app, person, _, bot) = even_pair().await;
+    seeded_pool(&app).await;
+    assert_eq!(bot_reads(&app, &person, &bot).await, [(0, 1), (0, 1)], "a start, then a rebuild");
+
+    // Two bots are one read between them.
+    let first = new_bot(&app, BotSpec::rated(1000.0)).await;
+    let second = new_bot(&app, BotSpec::rated(1100.0)).await;
+    assert_eq!(bot_reads(&app, &first, &second).await, [(0, 1), (0, 1)], "a start, then a rebuild");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_game_between_two_people_reads_no_bot() {
+    let app = app_with_bots(true).await;
+    seeded_pool(&app).await;
+    let (first, _) = new_person(&app, 1000.0).await;
+    let (second, _) = new_person(&app, 1000.0).await;
+    assert_eq!(bot_reads(&app, &first, &second).await, [(0, 0), (0, 0)], "a start, then a rebuild");
+}
+
 #[tokio::test(start_paused = true)]
 async fn r1451_the_bot_side_is_ai_and_the_human_side_counts() {
     let (app, person, _, bot) = even_pair().await;
