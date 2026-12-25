@@ -34314,6 +34314,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9216": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60776,13 +60779,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -62173,6 +62169,13 @@
         "at": "2026-12-25T02:40:16Z",
         "number": 9214,
         "title": "Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T02:47:32Z",
+        "number": 9216,
+        "title": "Patch: the board stays on screen between two puzzles of a Rush, a Rush battle and Infinite, instead of flashing a setup screen",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
