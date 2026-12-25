@@ -2514,20 +2514,19 @@ mod stinkyscape {
             uses_left(&s, &id, 1);
         });
 
-        // R3559000: every enemy Unit, then the hero, rolls its own amount (0~2, Radiant 1~3; 0 is no hit); a
+        // R3559000: every enemy Unit, then the hero, rolls its own amount (0 to 2 on both faces, R8853001; 0 is no hit); a
         // Flying Unit takes `damage2`.
         both_faces!(sp_n35_scatter, |radiant: bool| {
             let mut s = facing(json!([on(SCATTER, radiant)]), json!([TOUGH, FLIER]));
             let (id, ground, flier) = (s.card(SCATTER).id.clone(), s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
             let events = activate_listed(&mut s, SCATTER, any);
-            let range = if radiant { 1..=3 } else { 0..=2 };
+            let range = 0..=2;
             for target in [ground.as_str(), "hero-p2"] {
                 let hit = hits_on(&events, target);
                 assert!(
                     hit.len() <= 1 && hit.iter().all(|amount| range.contains(amount)),
                     "{target}: {hit:?}"
                 );
-                assert!(range.contains(&0) || !hit.is_empty(), "{target}: a roll of at least 1 hits");
             }
             assert_eq!(hits_on(&events, &flier), vec![printed(SCATTER, "damage2", radiant)], "the flier");
             uses_left(&s, &id, if radiant { 2 } else { 1 });

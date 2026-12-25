@@ -606,6 +606,15 @@ mod signature {
     }
 
     #[test]
+    fn r9243000_a_longer_freezes_count_is_signed() {
+        let counts = [json!(null), json!(2), json!(3)];
+        assert_each_signs_apart(&unit_holding(&counts, |unit, turns| {
+            unit.frozen = Some(9);
+            unit.frozen_turns = json_as(turns);
+        }));
+    }
+
+    #[test]
     fn two_orders_of_the_same_moves_still_sign_alike() {
         let mut first = base();
         let a = first.players[AI].hand[0].clone();
