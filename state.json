@@ -39067,10 +39067,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "77867b330c0cdd524840f382502711877ddefca6",
+        "sha": "88f295c53ae6eec7f27d6b528b1f0d08718f2054",
         "tiers": {}
       }
     },
