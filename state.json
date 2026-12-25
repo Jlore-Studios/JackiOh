@@ -33249,7 +33249,7 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-25T07:07:41Z",
       "requested_by": "jgoetzmann-bot",
@@ -33258,11 +33258,12 @@
         "fa47f8dc96979f282eebe8e03ac018fff5f0c5ac": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
       "round_tier": "medium",
-      "run_id": "51748128470",
+      "run_id": "pending:db34d829-1798192081",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1535,
-      "started_at": "2026-12-25T07:32:54Z",
+      "started_at": "2026-12-25T09:49:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -36596,9 +36597,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T09:47:46Z",
+    "at": "2026-12-25T09:49:03Z",
     "url": "",
-    "what": "build #9216 on claude-1"
+    "what": "spot-check #9195 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-25T09:03:25Z",
@@ -62991,7 +62992,15 @@
         "n": 1535,
         "pr": 9195,
         "queued_at": "2026-12-25T09:37:55Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:db34d829-1798192081",
         "sha": "ce36ab0ed2d655f882dc72b62c4b94aac0036826",
+        "started_at": "2026-12-25T09:49:03Z",
         "status": "queued",
         "title": "Patch: the fuzz stops replaying and rebuilding what it has just worked out",
         "tries": 0
