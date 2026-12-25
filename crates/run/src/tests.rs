@@ -2358,3 +2358,192 @@ fn r9069000_a_recorded_buff_of_an_immutable_card_still_folds() {
     let card: RunPoolCard = serde_json::from_value(old).unwrap();
     assert!(!card.immutable && !card.immutable_radiant);
 }
+
+const TOP_LEVEL: &str = "that relic is at its highest level";
+
+/// A shop with `tickets`, holding Temp Greedy at `level`.
+fn greedy_shop(content: &RunContent, level: i32, tickets: i32) -> RunState {
+    let mut state = shop_with_tickets(content, tickets);
+    assert_eq!(state.artifacts[0].id, "temp-greedy");
+    state.artifacts[0].level = level;
+    state
+}
+
+#[test]
+fn r9179000_a_level_1_greedy_is_sold_its_second_level_and_keeps_one_more() {
+    let content = content();
+    let state = greedy_shop(&content, 1, RUN_LEVEL_TICKETS);
+    assert_eq!(
+        run_shop_prices(&state, &content).level_tickets,
+        [Some(RUN_LEVEL_TICKETS)]
+    );
+    assert_eq!(keep_count(&state, &content, RUN_PACK_SIZE), 4);
+    let leveled = act(&state, &content, RunAction::LevelArtifact { index: 0 });
+    assert_eq!((leveled.artifacts[0].level, leveled.tickets), (2, 0));
+    assert_eq!(keep_count(&leveled, &content, RUN_PACK_SIZE), 5);
+}
+
+#[test]
+fn r9179000_a_relic_at_the_keep_limit_is_not_sold_and_keeps_the_tickets() {
+    let content = content();
+    let state = greedy_shop(&content, 2, 100);
+    assert_eq!(run_shop_prices(&state, &content).level_tickets, [None]);
+    let before = state.clone();
+    let level = RunAction::LevelArtifact { index: 0 };
+    assert_eq!(run_reduce(&state, &content, &level), Err(TOP_LEVEL.to_string()));
+    assert_eq!(state, before);
+
+    // Any other phase, and an index that holds nothing, keep their own refusals.
+    let mut on_map = state.clone();
+    on_map.phase = RunPhase::Map;
+    for (state, index) in [(&on_map, 0), (&state, 1)] {
+        let got = run_reduce(state, &content, &RunAction::LevelArtifact { index });
+        assert!(got.as_ref().is_err_and(|e| e != TOP_LEVEL), "{got:?}");
+    }
+}
+
+#[test]
+fn r9179000_a_nearly_full_deck_does_not_refuse_the_raise() {
+    let content = content();
+    let mut state = greedy_shop(&content, 1, RUN_LEVEL_TICKETS);
+    state.deck.resize(RUN_DECK_MAX - 1, state.deck[0].clone());
+    assert_eq!(keep_count(&state, &content, RUN_PACK_SIZE), 1);
+    assert_eq!(
+        run_shop_prices(&state, &content).level_tickets,
+        [Some(RUN_LEVEL_TICKETS)]
+    );
+    let leveled = act(&state, &content, RunAction::LevelArtifact { index: 0 });
+    assert_eq!(leveled.artifacts[0].level, 2);
+}
+
+#[test]
+fn r9179000_the_check_reads_the_effect_and_everything_held() {
+    let plain = content();
+    let greedy = plain
+        .passives
+        .iter()
+        .find(|p| p.id == "temp-greedy")
+        .unwrap()
+        .clone();
+    let price = |content: &RunContent, state: &RunState| run_shop_prices(state, content).level_tickets[0];
+
+    // The same effect under another id.
+    let mut renamed = plain.clone();
+    renamed.passives.push(RunPassiveDef {
+        id: "test-hoarder".into(),
+        ..greedy.clone()
+    });
+    let mut state = greedy_shop(&plain, 2, 100);
+    state.artifacts[0].id = "test-hoarder".into();
+    assert_eq!(price(&renamed, &state), None);
+
+    // The limit reached through a second keep-more passive, a blessing.
+    let mut blessed = plain.clone();
+    blessed.passives.push(RunPassiveDef {
+        id: "test-blessing".into(),
+        kind: RunPassiveKind::Blessing,
+        ..greedy.clone()
+    });
+    let mut state = greedy_shop(&plain, 1, 100);
+    assert_eq!(price(&blessed, &state), Some(RUN_LEVEL_TICKETS));
+    state.blessings.push("test-blessing".into());
+    assert_eq!(price(&blessed, &state), None);
+    assert_eq!(
+        run_reduce(&state, &blessed, &RunAction::LevelArtifact { index: 0 }),
+        Err(TOP_LEVEL.to_string())
+    );
+
+    // A fight effect still grows with the level.
+    let mut fighting = plain.clone();
+    let def = fighting
+        .passives
+        .iter_mut()
+        .find(|p| p.id == "temp-greedy")
+        .unwrap();
+    def.fight_effect = plain.passives.iter().find_map(|p| p.fight_effect);
+    assert!(def.fight_effect.is_some());
+    assert_eq!(
+        price(&fighting, &greedy_shop(&plain, 2, 100)),
+        Some(2 * RUN_LEVEL_TICKETS)
+    );
+}
+
+#[test]
+fn r9179000_every_other_relic_is_sold_to_the_top_level_at_the_same_prices() {
+    let content = content();
+    let others: Vec<&RunPassiveDef> = content
+        .passives
+        .iter()
+        .filter(|p| p.kind != RunPassiveKind::Blessing)
+        .filter(|p| !matches!(p.effect, Some(RunEffect::KeepMore { .. })))
+        .collect();
+    assert!(!others.is_empty());
+    for def in others {
+        for level in 1..=RUN_ARTIFACT_LEVEL_MAX {
+            let mut state = shop_with_tickets(&content, 100);
+            state.artifacts = vec![RunArtifact {
+                id: def.id.clone(),
+                level,
+            }];
+            let expected = (level < RUN_ARTIFACT_LEVEL_MAX).then_some(RUN_LEVEL_TICKETS * level);
+            assert_eq!(
+                run_shop_prices(&state, &content).level_tickets,
+                [expected],
+                "{} at {level}",
+                def.id
+            );
+            let got = run_reduce(&state, &content, &RunAction::LevelArtifact { index: 0 });
+            assert_eq!(
+                got.map(|next| next.tickets).ok(),
+                expected.map(|price| 100 - price),
+                "{} at {level}",
+                def.id
+            );
+        }
+    }
+}
+
+/// R9179000: a run kept from before the refusal is folded on every load, so it must still fold.
+#[test]
+fn r9179000_a_recorded_third_level_still_folds() {
+    let content = content();
+    let price = RUN_LEVEL_TICKETS + 2 * RUN_LEVEL_TICKETS;
+    let mut found = None;
+    for n in 1..=500 {
+        let mut setup = setup(&content);
+        setup.seed = run_daily_seed("2026-11-01", n);
+        let mut state = run_create(&setup, &RunUnlocks::default(), &content).unwrap();
+        let mut log = Vec::new();
+        while !matches!(state.phase, RunPhase::Won | RunPhase::Dead) {
+            if matches!(state.phase, RunPhase::Shop { .. }) && state.tickets >= price {
+                break;
+            }
+            let action = autoplay(&state);
+            state = act(&state, &content, action.clone());
+            log.push(action);
+        }
+        if matches!(state.phase, RunPhase::Shop { .. }) {
+            found = Some((setup, state, log));
+            break;
+        }
+    }
+    let (setup, shop, mut log) = found.expect("a seed's first path meets a shop with the Tickets");
+
+    let level = RunAction::LevelArtifact { index: 0 };
+    let second = act(&shop, &content, level.clone());
+    assert_eq!(run_reduce(&second, &content, &level), Err(TOP_LEVEL.to_string()));
+    // The run as it was played before the refusal: the third level bought, then the next step.
+    let third = step(&second, &content, &level).unwrap();
+    let later = autoplay(&third);
+    let end = act(&third, &content, later.clone());
+    log.extend([level.clone(), level, later]);
+    let file = RunFile {
+        setup,
+        unlocks: RunUnlocks::default(),
+        log,
+    };
+    let folded = run_fold(&file, &content).unwrap();
+    assert_eq!(folded, end);
+    assert_eq!(folded.artifacts[0].level, 3);
+    assert_eq!(folded.tickets, shop.tickets - price);
+}
