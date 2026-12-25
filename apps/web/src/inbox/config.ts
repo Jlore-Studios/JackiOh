@@ -7,7 +7,8 @@ export const INBOX_POLL_MS = 60_000;
 
 /**
  * The least time between two unforced reads of them: a screen that mounts the bell, or a social read that
- * lands, asks no oftener than this. A change of the player's own (an answer, the panel opening) reads at once.
+ * lands, asks no oftener than this. A change of the player's own (an answer, the panel opening) reads at once,
+ * and so does a changed `dailyWaiting`, for the daily list alone (R9213000).
  */
 export const INBOX_MIN_GAP_MS = 30_000;
 

@@ -269,6 +269,10 @@ pub struct PracticeSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub forecast: Option<CombatForecast>,
+    /// R8355001: a puzzle's log holds an accepted action, so there is one for Undo or Reset to take back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub can_rewind: Option<bool>,
 }
 
 /// R668: the worker-only state a game in progress resumes from.
