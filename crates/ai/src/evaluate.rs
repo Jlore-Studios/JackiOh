@@ -36,24 +36,25 @@ use jackioh_engine::{
     KeywordKind, ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter,
     ParamValueOptions, Phase, PlayerId, PlayerModifier, PlayerState, Position, Resume, ResumeOptions, Rng,
     Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
-    TurnLog, UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of,
+    TurnLog, UnitView, Zone, ZoneName, ZoneSlot, acting_with_flag, active_brittle_count, active_units_of,
     acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction_in, attack_targets,
     attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
     cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat, cast_card, converts_to,
     credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost,
     effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone,
-    flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of,
-    hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by, in_hole, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
-    is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
-    lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
-    modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
-    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
-    printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, run_resume, script_of, scripts_for,
-    settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move,
-    takes_strike_back_in, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
-    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    first_entry_zone_where, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
+    has_stat_line, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of,
+    ignores_taunt, immutable_by, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_face_down,
+    is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
+    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after,
+    legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
+    outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
+    pile_at, plague_on, playable_in_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
+    reset_instance, run_resume, script_of, scripts_for, settle, slots_of, slumber_turns_of,
+    starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of,
+    subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
+    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
+    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -3103,8 +3104,8 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 /// `w.strike_back_survival_read` (R4402000): an attacker a Taunt's strike back destroys swings no more.
 /// `w.splash_trample_read` (R4805000): a Cleave splash lands on each unit it strikes, a Trample excess on the
 /// hero. `w.kept_sick_read`: a unit its own text keeps summoning sick lands nothing on a hero without Charge
-/// (R5745000). A Flail
-/// unit lands one swing on a hero (`hero_swings`, R8389002), by any weights.
+/// (R5745000). `w.animating_attackers_read`: `animating_attackers` count too (R9319000). A Flail unit lands
+/// one swing on a hero (`hero_swings`, R8389002), by any weights.
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(&AuraTable::with_units(state), attacker, w, false)
 }
@@ -3140,7 +3141,8 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
     let swings_now = state.active == attacker && on_turn_swings;
     // R4170000: and then the engine's refusals of this turn apply to them.
     let refused_now = w.frozen_sick_before_swing && swings_now;
-    for unit in active_units_of(state, attacker) {
+    let animating = animating_attackers(auras, attacker, w);
+    for unit in active_units_of(state, attacker).into_iter().chain(&animating) {
         let view = auras.read(unit);
         let ready = view.position == Position::Atk || (w.deft_defense_attacks && deft_in_defense(&view));
         // R5865500: a sure crit's double; a chance crit counts none.
@@ -3187,6 +3189,71 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
         attacks.extend((0..swings).map(|n| (unit, attack, may_hit_hero && n < at_hero)));
     }
     damage_past_taunts_from(auras, attacker.opponent(), &attacks, w, swings_now)
+}
+
+/// R1839001: whether a Dormant card is still asleep once its controller's next turn start counts it down.
+fn sleeps_on(card: &CardInstance) -> bool {
+    is_slumbering(card) && slumber_turns_of(card).is_none_or(|turns| turns > 1)
+}
+
+/// R9319000: the backrow cards `player`'s next turn start animates (R383), each a copy in Attack Position in
+/// the unit zone it will enter, since the attack rules read a Unit's zone: its own lane's if open, else the
+/// first free one, a Locked one last (R688). No aura reaches the copy. None while `player` is on turn.
+pub(crate) fn animating_attackers(
+    auras: &AuraTable<'_>,
+    player: PlayerId,
+    w: &EvalWeights,
+) -> Vec<CardInstance> {
+    let state = auras.state();
+    let mut attackers: Vec<CardInstance> = Vec::new();
+    if !w.animating_attackers_read || state.active == player {
+        return attackers;
+    }
+    let mut taken: Vec<i32> = Vec::new();
+    for slot in slots_of(player, Row::Backrow) {
+        let Some(card) = card_at(state, slot) else {
+            continue;
+        };
+        // `find_def` first: `redact`'s placeholder has none. `active_units_of` has a standing Unit already
+        // (R1081000), and a GIGA never steps rows (R3546003).
+        if find_def(Some(state), &card.def_id).is_none()
+            || is_face_down(state, card)
+            || is_standing_unit(state, card)
+            || is_giga(card)
+            || sleeps_on(card)
+            || !has_stat_line(state, card)
+            || !auras.unit_has(card, KeywordKind::AnimatedOnYourTurn)
+        {
+            continue;
+        }
+        let own = ZoneSlot {
+            player,
+            row: Row::Units,
+            lane: slot.lane,
+        };
+        let to = if is_open(state, own) && !taken.contains(&own.lane) {
+            Some(own)
+        } else {
+            first_entry_zone_where(state, player, Row::Units, |lane| !taken.contains(&lane))
+        };
+        let Some(to) = to else {
+            continue;
+        };
+        taken.push(to.lane);
+        // One that wakes as the turn starts takes its zone, summoning sick (R1839002).
+        if is_slumbering(card) {
+            continue;
+        }
+        let mut unit = card.clone();
+        unit.zone = Zone::Field {
+            player,
+            row: Row::Units,
+            lane: to.lane,
+        };
+        unit.position = Some(Position::Atk);
+        attackers.push(unit);
+    }
+    attackers
 }
 
 /// R7203001, R7203005: the Attack `unit` swings with next, its Burn's given back if it ticks first.
@@ -7033,10 +7100,12 @@ pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
     1.0 - (1.0 - hit).powi(coming_attackers(state, trap.controller.opponent()).max(1))
 }
 
-/// R7322000: `player`'s Units that could declare an attack on its coming turn.
+/// R7322000: `player`'s Units that could declare an attack on its coming turn, `animating_attackers` included.
 fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
+    let animating = animating_attackers(&AuraTable::per_read(state), player, &AI_EVAL);
     let count = active_units_of(state, player)
         .into_iter()
+        .chain(&animating)
         .filter(|unit| unit_view(state, unit).attack > 0 && !cannot_attack(state, unit))
         .count();
     i32::try_from(count).unwrap_or(i32::MAX)

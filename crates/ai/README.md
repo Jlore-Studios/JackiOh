@@ -178,7 +178,12 @@ Rush alone; `face_threat`'s end-of-turn read, `can_swing` and `unit_worth` are u
 sick (the engine's `stays_sick`, R5237004: FvH #37 Old Grum until it is Reborn) is read as sick on its
 controller's next turn too: `can_swing` (so `unit_worth`, its attack hooks and `could_attack_next_turn`) lets
 it through only with Rush or Charge, and `face_threat` and `could_attack_next_turn` land none of its attacks
-on a hero without Charge (`kept_sick_bars`, `kept_sick_read`, R5745000, #5745; off in `GREEDY_EVAL`). A
+on a hero without Charge (`kept_sick_bars`, `kept_sick_read`, R5745000, #5745; off in `GREEDY_EVAL`). An
+"Animated on your turn" card in the backrow of the player not on turn (VG #22 Sorrow Blade) attacks from its
+next turn's start (R383, R1062), so `face_threat`, `stands_down` and `reveal_chance` count it as the Unit it
+becomes: `animating_attackers` copies each into the unit zone the engine would move it to, a Locked one last
+(R688) and none when the row is full, by its own stats with no aura (`animating_attackers_read`, R9319000,
+#9319; off in `GREEDY_EVAL`). A
 hit from a source that exiles what it damages (M #72 The Banisher) reads as a Poisonous one in `blow`,
 `kills_and_survives`, the Taunt walk and its Cleave splash, `breaks_alone` and `falls_to_first_strike`
 (`exiles_what_it_damages`), and `trade_value` prices what it exiles at its whole `unit_worth`, with no Death
