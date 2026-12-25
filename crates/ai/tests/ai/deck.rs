@@ -2625,7 +2625,11 @@ mod r9288000_a_primed_deck {
         (1..=seeds)
             .map(|n| {
                 let deck = build_ai_deck(&mut create_rng(&format!("r9288000:{n}"), 0), DECK_SIZE, options);
-                assert_eq!(deck.iter().collect::<IndexSet<_>>().len(), DECK_SIZE as usize, "{n}");
+                assert_eq!(
+                    deck.iter().collect::<IndexSet<_>>().len(),
+                    DECK_SIZE as usize,
+                    "{n}"
+                );
                 defs_of(&deck)
             })
             .collect()
@@ -2672,7 +2676,10 @@ mod r9288000_a_primed_deck {
             .collect();
         let mean = means.iter().map(|(_, share)| share).sum::<f64>() / means.len() as f64;
         for (set, share) in &means {
-            assert!((share / mean - 1.0).abs() < 1.0 / 3.0, "{set}: {share} of {mean}: {means:?}");
+            assert!(
+                (share / mean - 1.0).abs() < 1.0 / 3.0,
+                "{set}: {share} of {mean}: {means:?}"
+            );
         }
     }
 
@@ -2680,10 +2687,21 @@ mod r9288000_a_primed_deck {
     fn families_fill(decks: &[Vec<CardDef>], primers: usize) {
         let held: Vec<i32> = decks
             .iter()
-            .flat_map(|deck| primed(deck, primers).into_iter().map(|name| of_family(deck, name)))
+            .flat_map(|deck| {
+                primed(deck, primers)
+                    .into_iter()
+                    .map(|name| of_family(deck, name))
+            })
             .collect();
-        let filled = held.iter().filter(|held| **held >= AI_DECK.primed_cards - 1).count();
-        assert!(filled * 20 >= held.len() * 19, "{filled} of {}: {held:?}", held.len());
+        let filled = held
+            .iter()
+            .filter(|held| **held >= AI_DECK.primed_cards - 1)
+            .count();
+        assert!(
+            filled * 20 >= held.len() * 19,
+            "{filled} of {}: {held:?}",
+            held.len()
+        );
     }
 
     #[test]
@@ -2695,15 +2713,24 @@ mod r9288000_a_primed_deck {
         // Each family primes about as often as the next: 3 decks in 7, whatever its size.
         let families: IndexSet<&str> = SHIPPED_SETS.into_iter().map(family).collect();
         for name in &families {
-            let share = decks.iter().filter(|deck| primed(deck, 3).contains(name)).count() as f64 / DEALS as f64;
-            assert!((share - 3.0 / families.len() as f64).abs() < 0.1, "{name}: {share}");
+            let share =
+                decks.iter().filter(|deck| primed(deck, 3).contains(name)).count() as f64 / DEALS as f64;
+            assert!(
+                (share - 3.0 / families.len() as f64).abs() < 0.1,
+                "{name}: {share}"
+            );
         }
     }
 
     #[test]
     fn r9288000_a_lean_holds_thirteen_of_its_set_and_one_other_family_is_primed() {
         assert_eq!(AI_DECK.primers_leaning, 1);
-        for lean in [SetName::Core, SetName::ClassicPlus, SetName::MeditativePlus, SetName::Vainglorious] {
+        for lean in [
+            SetName::Core,
+            SetName::ClassicPlus,
+            SetName::MeditativePlus,
+            SetName::Vainglorious,
+        ] {
             let decks = deals(&player(Some(lean), Some(None)), DEALS);
             for deck in &decks {
                 assert_eq!(of_set(deck, lean), 13, "{lean}");
@@ -2711,7 +2738,11 @@ mod r9288000_a_primed_deck {
             }
             families_fill(&decks, 1);
         }
-        rest_is_even(&deals(&player(Some(SetName::Core), Some(None)), 2 * DEALS), 1, Some(SetName::Core));
+        rest_is_even(
+            &deals(&player(Some(SetName::Core), Some(None)), 2 * DEALS),
+            1,
+            Some(SetName::Core),
+        );
     }
 
     #[test]
@@ -2723,13 +2754,21 @@ mod r9288000_a_primed_deck {
                 for deck in deals(&player(lean, Some(Some(theme.to_string()))), 100) {
                     primed(&deck, if lean.is_some() { 1 } else { 3 });
                     let count = |test: &dyn Fn(&CardDef) -> bool| deck.iter().filter(|def| test(def)).count();
-                    assert!(count(&|def| def.type_ == CardType::Unit) >= units, "{lean:?} {theme}");
+                    assert!(
+                        count(&|def| def.type_ == CardType::Unit) >= units,
+                        "{lean:?} {theme}"
+                    );
                     assert!(
                         count(&|def| def.tags.iter().any(|tag| tag.as_str() == theme)) >= themed,
                         "{lean:?} {theme}"
                     );
-                    assert!(count(&|def| def.tags.contains(&Tag::Quickdraw)) <= AI_DECK.max_quickdraw as usize);
-                    assert!(lean.is_none_or(|lean| of_set(&deck, lean) >= 13), "{lean:?} {theme}");
+                    assert!(
+                        count(&|def| def.tags.contains(&Tag::Quickdraw)) <= AI_DECK.max_quickdraw as usize
+                    );
+                    assert!(
+                        lean.is_none_or(|lean| of_set(&deck, lean) >= 13),
+                        "{lean:?} {theme}"
+                    );
                 }
             }
         }
@@ -2752,7 +2791,10 @@ mod r9288000_a_primed_deck {
                 for deck in deals(&options, 100) {
                     assert!(deck.iter().all(|def| format.holds(def.set)), "{format}");
                     for name in primed(&deck, primers) {
-                        assert!(of_family(&deck, name) >= AI_DECK.primed_cards - 1, "{format} {name}");
+                        assert!(
+                            of_family(&deck, name) >= AI_DECK.primed_cards - 1,
+                            "{format} {name}"
+                        );
                         assert!(lean.is_none_or(|lean| family(lean) != name), "{format} {name}");
                     }
                 }

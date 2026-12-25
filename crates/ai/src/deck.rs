@@ -893,9 +893,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
         // R9288000: the primers come first, then the leaned set gives no more than its floor unless another
         // floor needs its cards.
         let eligible = match &priming {
-            Some(priming) if priming.is_priming() => {
-                preferring(eligible, |def| priming.may_prime(def, lean))
-            }
+            Some(priming) if priming.is_priming() => preferring(eligible, |def| priming.may_prime(def, lean)),
             Some(_) if lean.is_some() && tally.leaned >= lean_needed => {
                 preferring(eligible, |def| !is_leaned(def, lean))
             }

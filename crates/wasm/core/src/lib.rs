@@ -2135,7 +2135,7 @@ mod ai_body_tests {
     /// (`SHADOW_BAN_IDS`, `AI_DECK_GATED_SETS`) come to hold. Both are empty today, so the deck alone cannot
     /// tell `Some(vec![])` from the default; the options can.
     #[test]
-    fn r258_the_day_deck_is_drawn_with_no_ban_and_no_gate() {
+    fn r9288000_r258_the_day_deck_is_drawn_primed_with_no_ban_and_no_gate() {
         let options = day_deck_options();
         assert_eq!(options.banned, Some(Vec::new()));
         assert_eq!(options.gated_sets, Some(Vec::new()));
