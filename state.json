@@ -39026,7 +39026,7 @@
       }
     },
     "9355": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -39043,20 +39043,14 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n '/^## State/,/^## Log/p' .bot-notes.md | head -60; grep -rnE '^(<<<<<<<|=======|>>>>>>>)' spec crates | cut -c1-150; git diff --name-only --diff-filter=U; git log --oneline -8 ori\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re,difflib\\ns=open('spec/09-architecture/9.9-practice-ai.md').read()\\nfor m in re.finditer(r'<<<<<<<[^\\\\n]*\\\\n(.*?)(?:\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|[^\\\\n]*\\\\n(.*?))?======\u2026\n- said: Two separate clauses in one paragraph. I'll keep both.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='spec/09-architecture/9.9-practice-ai.md'\\ns=open(p).read()\\nm=re.search(r'<<<<<<<[^\\\\n]*\\\\n(.*?)(?:\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|[^\\\\n]*\\\\n.*?)?=======\\\\n(.*?)>>>>>\u2026\n- Bash: {\"command\": \"cargo fmt --check; echo fmt $?; cargo jackioh spec check 2>&1 | tail -4; cargo jackioh comments check 2>&1 | tail -4; cargo jackioh patches check 2>&1 | tail -3; timeout 500 cargo clippy\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai > /tmp/ai_merge.log 2>&1; echo \\\"exit $?\\\" >> /tmp/ai_merge.log\", \"timeout\": 3600000, \"run_in_background\": true}\n- said: I'll check how far the test run is and how many cores are free, so I can split the rest into parallel parts.\n- Bash: {\"command\": \"nproc; uptime; free -g | sed -n 2p; grep -E \\\"Running|Finished|test result|FAILED|panicked|^error|^exit\\\" /tmp/ai_merge.log; ls crates/ai/tests; grep -n -A6 '\\\\[\\\\[test\\\\]\\\\]\\\\|\\\\[profil\u2026\n- Bash: {\"command\": \"cat scripts/ci-scope.sh | sed -n '1,40p' | cut -c1-200; grep -n -A4 'ai\\\\b' .github/ci/rust-test.toml | head -50\"}\n- said: The suite is still compiling. Once it's built, I'll replace the serial run with its independent binaries side by side, with threads capped to the 4 cores. Same tests, nothing skipped.\n- Bash: {\"command\": \"until grep -qE \\\"Running|^error|^exit\\\" /tmp/ai_merge.log; do sleep 1; done\\ngrep -E \\\"Finished|^error|^exit\\\" /tmp/ai_merge.log\\npkill -f \\\"cargo test -p jackioh-ai$\\\"; pkill -f \\\"deps/\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ns=open('.bot-notes.md').read()\\nh='''## State\\n- Built (pass 1); the review run ended infra, no findings. This pass is the conflict with main.\\n- Conflict was only spec \u2026\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9355/498186bc-2202-4706-80c7-bd8f8168ea89/tasks/b7r5cx6zi.output\\ntimeout 590 sh -c \\\"until [ \\\\$(grep -c ' exit ' $O) -ge 4 ]; do sl\u2026\n- Bash: {\"command\": \"git grep -n -E '^(<<<<<<<|=======|>>>>>>>)' -- spec crates; echo markers-rc $?; git diff origin/main --stat | tail -1; git status --short | grep -vE '^[MADR] ' ; python3 - <<'E'\\ns=open(\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI stops fearing lethal hits that Unan, the Shield Layer or The Rock's working Taunt would take\"} --> ## Conflict with `main`, resolved The only conflicted file was `spec/09-architecture/9.9-practice-ai.md`. Both sides had added a clause to the same\u2026"
       },
-      "hold": {
-        "ends": "2026-12-26T00:07:31Z",
-        "lifted": "2026-12-25T22:30:13Z",
-        "owner": "claude-1",
-        "since": "2026-12-25T22:07:31Z",
-        "until": "2026-12-25T22:30:00Z",
-        "why": "5-hour usage is 44%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "interruptions": 0,
       "issue": 9318,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T22:30:33Z",
         "from_run": "51851350375",
         "gates": [
           {
@@ -39189,7 +39183,7 @@
       "question": "",
       "queued_at": "2026-12-25T22:06:16Z",
       "round_tier": "strong",
-      "run_id": "51851350375",
+      "run_id": "pending:0d875111-1798237782",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -39209,7 +39203,7 @@
         "run": "51851350375"
       },
       "source": "",
-      "started_at": "2026-12-25T21:34:44Z",
+      "started_at": "2026-12-25T22:30:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -39744,9 +39738,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T22:29:28Z",
+    "at": "2026-12-25T22:30:33Z",
     "url": "",
-    "what": "build #9227 on claude-8"
+    "what": "review #9355 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T22:15:05Z",
