@@ -106,7 +106,12 @@ describe("R388 the /patch-notes route", () => {
     cleanup();
 
     at(paths.landing);
-    render(<App />);
+    // The link is what is tested: the real history, which the first test reads, takes seconds to draw.
+    render(
+      <PatchSourceProvider source={fixtureSource()}>
+        <App />
+      </PatchSourceProvider>,
+    );
     await userEvent.click(screen.getByTestId(siteFooterTestid.patchNotes));
     expect(window.location.pathname).toBe(paths.patchNotes);
     expect(await screen.findByTestId(patchTestid.screen, undefined, SLOW)).toBeInTheDocument();
