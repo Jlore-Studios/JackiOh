@@ -38656,10 +38656,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "3d8b1224e768ebc49442e7a5f99dbf0bd4549c36",
+        "sha": "6717e16ce6838770eaa5a06ec3d157a24ac925af",
         "tiers": {}
       }
     },
