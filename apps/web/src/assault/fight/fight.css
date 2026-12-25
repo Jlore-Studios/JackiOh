@@ -57,7 +57,7 @@
 }
 
 /* The board's rail, a centered row (practice.css): the modifier chip when any is live (R3912000),
-   then the enemy's name, the level and "AI is thinking…". */
+   then the enemy's name, the level and "The AI is thinking…". */
 .assault-fight__status {
   display: flex;
   flex-wrap: wrap;
@@ -66,12 +66,12 @@
 }
 
 .assault-fight__enemy {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .assault-fight__level {
   color: var(--text-dim);
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   white-space: nowrap;
 }

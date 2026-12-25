@@ -34,17 +34,17 @@ export const script: LessonScript = {
     }),
     momentOf({
       id: "goliath",
-      title: "A trap that stays",
+      title: "A Trap that stays",
       text: "Goliath Situation is a Field Trap. What sets it off, and what does it leave behind?",
       discovers: ["field-trap"],
-      hints: ["It reacts to the AI playing a unit.", "Set Goliath Situation in your backrow and end your turn."],
+      hints: ["It reacts to the AI playing a Unit.", "Set Goliath Situation in your backrow and end your turn."],
       pick: playOf([GOLIATH_SITUATION]),
     }),
     finishOf({
       id: "finish",
       title: "Finish it",
       text: "Your backrow is working for you. Can you finish the enemy hero?",
-      hints: ["Mind the AI's face-down cards: they may be Traps.", "Send every ready unit at the hero."],
+      hints: ["Mind the AI's face-down cards: they may be Traps.", "Send every ready Unit at the hero."],
     }),
   ],
 };

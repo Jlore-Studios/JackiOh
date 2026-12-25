@@ -163,11 +163,11 @@ fn no_such_match() -> ApiError {
 }
 
 fn not_finished() -> ApiError {
-    ApiError::new(ApiErrorCode::Conflict, "this co-op match has not finished")
+    ApiError::new(ApiErrorCode::Conflict, "this co-op match hasn't finished")
 }
 
 fn not_open() -> ApiError {
-    ApiError::new(ApiErrorCode::NotFound, "that co-op room is not open")
+    ApiError::new(ApiErrorCode::NotFound, "that co-op lobby isn't open")
 }
 
 /// The match a `:matchId` route names and the caller's seat in it, or the 404 anyone else gets (§13.9).
@@ -313,7 +313,7 @@ pub async fn offer_again(app: &Arc<App>, req: Req) -> ApiResult {
     if match_row.a1.is_empty() || match_row.a2.is_empty() {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
-            "that co-op game cannot be played again",
+            "that co-op game can't be played again",
         ));
     }
     // R1638000: a match on another catalog version offers no Play again, as the co-op room's join refuses a
@@ -368,7 +368,7 @@ pub async fn again_status(app: &Arc<App>, req: Req) -> ApiResult {
     if match_row.a1.is_empty() || match_row.a2.is_empty() {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
-            "that co-op game cannot be played again",
+            "that co-op game can't be played again",
         ));
     }
     // R1638000: a match played on a catalog version other than the server's offers no Play again, as

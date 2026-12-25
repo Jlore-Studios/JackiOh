@@ -4,6 +4,7 @@
 #
 #   bash scripts/patches-ship.sh cut-mode   the cut mode an open promotion carries (`production`,
 #                                           `force` or nothing), which a run that supersedes it cuts in
+#   bash scripts/patches-ship.sh leave      `true` when this run (EVENT) leaves an open promotion to land
 #   bash scripts/patches-ship.sh open       commits the promotion, pushes `patches/ship-<sha>`, opens
 #                                           its pull request with auto-merge, closes the ones it supersedes
 #
@@ -22,7 +23,14 @@
 #   opens one only if the first never did); with another tree it pushes under a name of its own,
 #   `patches/ship-<sha>-<run id>`, and supersedes the first as a newer ship does.
 #
-# Reads GH_TOKEN; for `open`, also RUNNER_TEMP (ship.log and cut.log), CUT_MODE, GITHUB_RUN_ID and
+# A new promotion starts its checks over at the back of the runners' line, so one that can still merge
+# itself is left alone by a push (#9193): on 2026-12-24 five in a row were closed for a newer one before their
+# checks were done, and nothing shipped for half a day. Its merge touches patches.json, which starts the
+# workflow again and ships what came in since. One with a check red, in conflict, or neither set to merge
+# itself nor in the merge queue is superseded, as is any by a run by hand (the watch's among them) and by
+# the day's cut unless it carries one already.
+#
+# Reads GH_TOKEN; for `leave`, EVENT (the workflow's event name); for `open`, also RUNNER_TEMP (ship.log and cut.log), CUT_MODE, GITHUB_RUN_ID and
 # GITHUB_STEP_SUMMARY. NOW and SLEEP are the tests'.
 set -euo pipefail
 
@@ -75,6 +83,30 @@ gh_once_more() {
 cut_mode() {
   gh_once_more pr list --state open --base main --json headRefName,body \
     --jq '[.[] | select(.headRefName | startswith("patches/ship-")) | (.body // "") | capture("<!-- patches-cut: (?<mode>production|force) -->") | .mode] | first // empty'
+}
+
+# The promotions open now that can still merge themselves, `cut` or `ship` a line.
+LANDING_QUERY='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,baseRefName:"main",first:100,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number headRefName body mergeable isInMergeQueue autoMergeRequest{enabledAt} commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}'
+LANDING_JQ='.data.repository.pullRequests.nodes[]
+  | select(.headRefName | startswith("patches/ship-"))
+  | select(.isInMergeQueue or .autoMergeRequest != null)
+  | select(.mergeable != "CONFLICTING")
+  | select((.commits.nodes[0].commit.statusCheckRollup.state // "PENDING") as $s | ["FAILURE", "ERROR"] | index($s) | not)
+  | if ((.body // "") | test("<!-- patches-cut: (production|force) -->")) then "cut" else "ship" end'
+
+leave() {
+  local landing
+  case "$EVENT" in push | schedule) ;; *) return 0 ;; esac
+  # Unread, no promotion is left alone: this run ships, as every run did before there was a `leave`.
+  landing=$(gh_once_more api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" \
+    -f query="$LANDING_QUERY" --jq "$LANDING_JQ") || {
+    echo "::warning::could not read the open promotions; shipping from the newer main" >&2
+    return 0
+  }
+  if [ "$EVENT" = schedule ]; then
+    landing=$(grep -x cut <<<"$landing" || true)
+  fi
+  [ -z "$landing" ] || echo true
 }
 
 open_promotion() {
@@ -160,9 +192,10 @@ open_promotion() {
 
 case "${1:-}" in
   cut-mode) cut_mode ;;
+  leave) leave ;;
   open) open_promotion ;;
   *)
-    echo "usage: bash scripts/patches-ship.sh cut-mode|open" >&2
+    echo "usage: bash scripts/patches-ship.sh cut-mode|leave|open" >&2
     exit 2
     ;;
 esac

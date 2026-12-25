@@ -1,0 +1,18 @@
+{
+  "title": "Patch: one standard for text across the game and the site",
+  "sources": "#8857",
+  "notes": "The card faces' sheets take their sizes, weights and letter spacing from typescale.css (R8857001), which moves a few of them to the nearest step. Those sheets are under apps/web/src/cards/, hence visual (R2529000). The rest is the client's, the log's and the server's words (R8857000). No catalog entry changed and no card plays differently.",
+  "player": {
+    "title": "The same words everywhere",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "The game and the site now use the same words, capitals and text sizes everywhere.",
+      "Units, Spells, Traps and Health have the capital your cards print, a private game is always a lobby, and the friends page is always Friends."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

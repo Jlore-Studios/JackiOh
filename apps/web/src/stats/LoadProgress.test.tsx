@@ -82,10 +82,10 @@ describe("R5219000 the card statistics' load progress always moves", () => {
   it("R5219000 says the step and the time, and almost done past the time to expect", () => {
     expect(clockOf(62_000)).toBe("1:02");
     expect(clockOf(305_000)).toBe("5:05");
-    expect(loadWords(HALFWAY, 31_000)).toBe("Step 2 of 3: Reading the card totals · 0:31 of about 1:02");
-    expect(loadWords(HALFWAY, 90_000)).toBe("Step 2 of 3: Reading the card totals · 1:30 · almost done");
+    expect(loadWords(HALFWAY, 31_000)).toBe("Step 2 of 3: Loading the card totals · 0:31 of about 1:02");
+    expect(loadWords(HALFWAY, 90_000)).toBe("Step 2 of 3: Loading the card totals · 1:30 · almost done");
     expect(loadWords({ ...HALFWAY, step: 1, expectedMs: null }, 31_000)).toBe(
-      "Step 1 of 3: Reading the games played · 0:31 so far",
+      "Step 1 of 3: Loading the games played · 0:31 so far",
     );
     expect(loadWords(null, 12_000)).toBe("Loading card statistics… · 0:12 so far");
   });
@@ -95,7 +95,7 @@ describe("R5219000 the card statistics' load progress always moves", () => {
     try {
       expect(clockOf(62_000)).toBe(`${arabicDigits(1)}:${arabicDigits("02")}`);
       expect(loadWords(HALFWAY, 31_000)).toBe(
-        `Step ${arabicDigits(2)} of ${arabicDigits(3)}: Reading the card totals · ${arabicDigits("0")}:${arabicDigits(31)} of about ${arabicDigits(1)}:${arabicDigits("02")}`,
+        `Step ${arabicDigits(2)} of ${arabicDigits(3)}: Loading the card totals · ${arabicDigits("0")}:${arabicDigits(31)} of about ${arabicDigits(1)}:${arabicDigits("02")}`,
       );
     } finally {
       restore();
@@ -150,7 +150,7 @@ describe("R5219000 the card statistics' load progress always moves", () => {
     render(<StatsLoadProgress carryRef={{ current: null }} />);
     await wait(STATS_LOADING_AFTER_MS);
     await vi.waitFor(() => {
-      expect(screen.getByText(/^Step 2 of 3: Reading the card totals · 0:3\d of about 1:02$/u)).toBeTruthy();
+      expect(screen.getByText(/^Step 2 of 3: Loading the card totals · 0:3\d of about 1:02$/u)).toBeTruthy();
     }, SLOW);
     const high = drawn();
     expect(high).toBeGreaterThan(50);

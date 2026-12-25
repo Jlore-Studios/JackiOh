@@ -304,7 +304,7 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     const speciesist = CATALOG["core-002"];
     if (speciesist === undefined) throw new Error("core-002 is missing");
     expect(poolCardLabel(speciesist, null, true)).toBe(`${speciesist.name}, Unit, (${String(speciesist.cost)}) Cost, ${speciesist.rarity}. Show details`);
-    expect(faceDownLabel(2)).toBe("Face-down trap, (2) Cost");
+    expect(faceDownLabel(2)).toBe("Face-down Trap, (2) Cost");
     expect(costPhrase(0)).toBe("(0) Cost");
 
     render(<ManaCurve cardIds={["core-001", "core-019"]} catalog={{ version: "v", cards: CATALOG }} />);

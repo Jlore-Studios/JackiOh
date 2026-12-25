@@ -43,7 +43,7 @@ describe("R265 the mulligan picker, while the viewer still owes its answer", () 
     render(<Prompt view={mulliganView({ youReady: false, opponentReady: false })} onAction={vi.fn()} />);
     const status = screen.getByTestId("mulligan-opponent-status");
     expect(status).toHaveAttribute("data-ready", "false");
-    expect(status).toHaveTextContent("Opponent is choosing…");
+    expect(status).toHaveTextContent("Your opponent is choosing…");
     expect(screen.queryByTestId("mulligan-opponent-ready")).toBeNull();
     expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-prompt-kind", "mulligan");
   });
@@ -51,7 +51,7 @@ describe("R265 the mulligan picker, while the viewer still owes its answer", () 
   it("R265 says the opponent is ready once it has answered, and the picker stays the viewer's to answer", () => {
     render(<Prompt view={mulliganView({ youReady: false, opponentReady: true })} onAction={vi.fn()} />);
     expect(screen.getByTestId("mulligan-opponent-status")).toHaveAttribute("data-ready", "true");
-    expect(screen.getByTestId("mulligan-opponent-ready")).toHaveTextContent("Opponent is ready");
+    expect(screen.getByTestId("mulligan-opponent-ready")).toHaveTextContent("Your opponent is ready");
     expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-prompt-kind", "mulligan");
     expect(screen.queryByTestId("mulligan-waiting")).toBeNull();
   });
@@ -103,8 +103,8 @@ describe("R265 the mulligan picker, while the viewer still owes its answer", () 
 describe("the mulligan picker's heading", () => {
   it("says the viewer goes first or second in the dialog's name, with no words around the cards", () => {
     for (const [active, words] of [
-      ["p1", "You are going first"],
-      ["p2", "You are going second"],
+      ["p1", "You're going first"],
+      ["p2", "You're going second"],
     ] as const) {
       render(<Prompt view={mulliganView({ youReady: false, opponentReady: false }, { active })} onAction={vi.fn()} />);
       const modal = screen.getByTestId("prompt-modal");
@@ -121,7 +121,7 @@ describe("the mulligan picker's heading", () => {
     const modal = screen.getByTestId("prompt-modal");
     expect(modal.querySelector(".prompt-title")).toHaveTextContent("Choose the cards to keep; the rest are returned and redrawn");
     expect(modal.querySelector(".prompt-count")).toHaveTextContent("Choose 0–3: 3 chosen");
-    expect(modal).not.toHaveTextContent("You are going");
+    expect(modal).not.toHaveTextContent("You're going");
   });
 });
 

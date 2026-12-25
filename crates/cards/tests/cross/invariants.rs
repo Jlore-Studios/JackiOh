@@ -2032,6 +2032,34 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         assert_eq!(mismatches.len(), 1, "{found:?}");
         assert!(mismatches[0].contains(&fiender.id), "{found:?}");
     }
+
+    /// R3554001 (fuzz seed 6316): a play into the zone the unit stood in may have uncovered it, though the hole's
+    /// silent pull then moved its pile a lane on.
+    #[test]
+    fn r3554001_r1829000_i4_takes_the_turn_of_a_unit_a_play_uncovered_though_a_pull_moved_its_pile() {
+        let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
+        let now = g.state().turn;
+        let mut pile = std::mem::take(&mut g.state_mut().players[PlayerId::P1].units[0]);
+        for card in pile.iter_mut().flatten() {
+            card.zone = Zone::Field { player: PlayerId::P1, row: Row::Units, lane: 2 };
+        }
+        g.state_mut().players[PlayerId::P1].units[1] = pile;
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
+        let announced = |lane: i32| {
+            event(json!({
+                "type": "cardAnnounced", "player": "p1", "instanceId": "a-stack-card", "defId": FIENDER,
+                "cardType": "Unit", "costPaid": 2, "targets": [], "row": "units", "lane": lane,
+            }))
+        };
+
+        assert_eq!(monitor.clone().after(&[announced(1)], g.state()), no_violations());
+        for events in [vec![], vec![announced(3)]] {
+            let found = monitor.clone().after(&events, g.state());
+            let mismatches = entry_mismatches(&found);
+            assert_eq!(mismatches.len(), 1, "{found:?}");
+            assert!(mismatches[0].contains(&fiender.id), "{found:?}");
+        }
+    }
 }
 
 /// R1869002, B5 E35: Stinkyscape #94 attacks again after each Unit its attack destroys (`mayAttackAgain`), so I2
@@ -2956,6 +2984,94 @@ mod i16_every_card_s_record_agrees_with_the_pile_that_holds_it {
         let found = i16(&g);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains(&stolen.id) && found[0].contains("controller drift"), "{}", found[0]);
+    }
+
+    /// A play paused by its Tribute's Death prompt, its card still in hand with the X and the dearer price it was
+    /// played for (R226, R65; fuzz seed 8047).
+    fn paused_play() -> (Scenario, CardInstance) {
+        const PLAYED: &str = "i16-tribute-x-embiggen";
+        const ASKING: &str = "i16-asking-death";
+        let mut g = scenario(json!({
+            "p1": { "hand": [VANILLA], "library": [VANILLA], "mana": 4 },
+            "p2": { "hand": [VANILLA] },
+        }));
+        let played = Script { static_flags: json_as(json!({ "tributeX": true })), ..Script::default() };
+        fixture(&mut g, PLAYED, CardType::Unit, played, None);
+        g.state_mut().transient_defs.get_mut(PLAYED).expect("the fixture").cost =
+            CardCost::Embiggen { base: 1, embiggen: 2 };
+        let ask = |step: &str| {
+            jackioh_engine::effects::choose_mode(json_as(
+                json!({ "options": ["one", "two"], "step": step, "prompt": "a question" }),
+            ))
+        };
+        let asking = Script {
+            death: Some(hook(move |_ctx| vec![ask("ok")])),
+            resume: IndexMap::from([("ok", hook(|_ctx| vec![]))]),
+            ..Script::default()
+        };
+        fixture(&mut g, ASKING, CardType::Unit, asking, None);
+        let played = in_hand(&mut g, PLAYED, PlayerId::P1);
+        let hand = Zone::Hand { player: PlayerId::P1 };
+        let mut fodder = new_instance(g.state_mut(), ASKING, PlayerId::P1, hand);
+        let lane_1 = ZoneSlot { player: PlayerId::P1, row: Row::Units, lane: 1 };
+        assert!(place_on_field(g.state_mut(), &mut fodder, lane_1, PlaceOnFieldOptions::default()));
+        g.play(&played.id, json!({ "zone": 2, "x": 1, "embiggen": true, "tributes": [fodder.id] }));
+        assert!(g.state().pending.is_some(), "setup: the Death asks");
+        (g, played)
+    }
+
+    fn parked_run(g: &mut Scenario) -> &mut Value {
+        let item = g.state_mut().work.iter_mut().find(|item| item.resume.hook == "play");
+        item.and_then(|item| item.resume.data.get_mut("__play")).expect("setup: the parked play")
+    }
+
+    #[test]
+    fn r226_i16_stays_clean_while_a_tribute_s_death_asks_and_the_played_card_waits_in_hand() {
+        let (mut g, played) = paused_play();
+        let card = g.card(&played.id);
+        assert_eq!(card.zone, Zone::Hand { player: PlayerId::P1 });
+        assert_eq!((card.x, card.embiggened), (Some(1), Some(true)));
+        assert_eq!(create_invariant_monitor(g.state()).after(&[], g.state()), no_violations());
+
+        // A face-down play's choice, stamped at the same step (R783004).
+        g.card_mut(&played.id).set_as = Some(json_as(json!({ "reveal": "endOfNextTurn", "setTurn": 1 })));
+        assert_eq!(i16(&g), no_violations());
+    }
+
+    #[test]
+    fn r226_i16_still_fires_on_a_play_choice_no_waiting_play_explains() {
+        let one = |g: &Scenario, id: &str, what: &str| {
+            let found = i16(g);
+            assert_eq!(found.len(), 1, "{what}: {found:?}");
+            assert!(found[0].contains(id) && found[0].contains("embiggened"), "{what}: {found:?}");
+        };
+
+        let (mut g, played) = paused_play();
+        g.state_mut().work.retain(|item| item.resume.hook != "play");
+        one(&g, &played.id, "no play waits");
+
+        for flag in ["announced", "lost", "cast"] {
+            let (mut g, played) = paused_play();
+            parked_run(&mut g)[flag] = json!(true);
+            one(&g, &played.id, flag);
+        }
+
+        let (mut g, _) = paused_play();
+        let other = g.card(VANILLA).id.clone();
+        g.card_mut(&other).embiggened = Some(true);
+        one(&g, &other, "another card in hand");
+
+        let (mut g, played) = paused_play();
+        let graveyard = Zone::Graveyard { player: PlayerId::P1 };
+        let side = &mut g.state_mut().players[PlayerId::P1];
+        let at = side.hand.iter().position(|card| card.id == played.id).expect("in hand");
+        let mut card = side.hand.remove(at);
+        card.zone = graveyard;
+        side.graveyard.push(card);
+        one(&g, &played.id, "played from hand, in the graveyard");
+        // R454: a play from the graveyard waits there.
+        parked_run(&mut g)["source"] = json!("graveyard");
+        assert_eq!(i16(&g), no_violations());
     }
 }
 

@@ -48,7 +48,7 @@ function RunHud({
     <header className="dungeon-run-hud" data-testid={dungeonMapTestid.hud}>
       {runFinished(run) ? null : <RunTimer elapsedMs={elapsedMs} resumedAt={resumedAt} />}
       <span className="dungeon-run-hud__stat" data-testid={dungeonMapTestid.hp}>
-        {t("HP")}: {formatNumber(max)}
+        {t("Health")}: {formatNumber(max)}
       </span>
       <span className="dungeon-run-hud__stat" data-testid={dungeonMapTestid.coins}>
         {t("Coins")}: {formatNumber(run.coins)}

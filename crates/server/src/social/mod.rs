@@ -185,7 +185,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_refusal_is_the_api_error_shape_under_its_own_code() {
-        let Ok(response) = refused(409, "full", "someone already joined that room") else {
+        let Ok(response) = refused(409, "full", "someone already joined that lobby") else {
             panic!("a refusal is an answer, not a failure");
         };
         assert_eq!(response.status(), StatusCode::CONFLICT);
@@ -198,7 +198,7 @@ mod tests {
             .expect("the body");
         assert_eq!(
             serde_json::from_slice::<Value>(&bytes).ok(),
-            Some(json!({ "error": { "code": "full", "message": "someone already joined that room" } }))
+            Some(json!({ "error": { "code": "full", "message": "someone already joined that lobby" } }))
         );
     }
 }
