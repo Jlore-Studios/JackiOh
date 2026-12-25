@@ -37707,6 +37707,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9313": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64147,13 +64150,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -65543,6 +65539,13 @@
         "at": "2026-12-25T14:16:55Z",
         "number": 9311,
         "title": "Patch: the Purchases page loads its odds after your sign-in has expired, instead of failing until you reload",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T14:18:00Z",
+        "number": 9313,
+        "title": "Patch: a Rush battle that has ended is no longer offered as still on in your other tabs",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
