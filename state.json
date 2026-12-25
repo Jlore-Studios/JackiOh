@@ -37528,6 +37528,22 @@
         "why": "No hard line holds: one client route now reads through the existing withSession, plus its tests and a README entry (3 files in apps/web), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9302,
+          9300,
+          9297,
+          9290,
+          9276,
+          9191
+        ],
+        "building": [],
+        "ends": "2026-12-25T16:39:42Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-25T14:39:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T14:26:16Z",
