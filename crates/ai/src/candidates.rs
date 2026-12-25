@@ -5,7 +5,6 @@
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
-use jackioh_engine::crit::crit_amount;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::items::next_ramp_bonus;
 use jackioh_engine::{
@@ -26,7 +25,7 @@ use crate::config::{
     AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN,
     AI_SEARCH,
 };
-use crate::crits::{crit_strike, pending_rider, strike_pierces_in};
+use crate::crits::{StrikeRead, crit_strike, strike_pierces_in};
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
     exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
@@ -176,14 +175,18 @@ pub(crate) struct Exchange {
     pub strike_back: i32,
     /// The Cleave splash: attack plus bonus and ramp, unmultiplied, as in the engine's `strike`.
     pub splash: i32,
+    /// R9321000: the rider and crit `hit` and `splash` already count.
+    pub strike: StrikeRead,
 }
 
+/// `critted` prices the outcome where the attacker's chance crit lands (R5865609).
 pub(crate) fn exchange(
     state: &GameState,
     attacker: &CardInstance,
     a: &UnitView,
     defender: &CardInstance,
     t: &UnitView,
+    critted: bool,
 ) -> Exchange {
     let bonus = attack_mod_for(state, attacker, defender);
     // R8286000: off its turn, `exertion` still holds last turn's attacks.
@@ -193,10 +196,10 @@ pub(crate) fn exchange(
         0
     };
     let attack = a.attack + bonus.attack + ramp;
-    // R5865500: each strike a sure crit doubles; a chance crit counts none. R5865608: a pending rider adds
-    // its damage, then doubles the hit when it crits.
-    let (rider_crit, rider_damage) = pending_rider(state, attacker);
-    let hit = attack * lane_multiplier_for(state, attacker, defender) + rider_damage;
+    // R5865500: each strike a sure crit doubles; a chance crit counts only when `critted`. R5865608: a pending
+    // rider adds its damage, then doubles the hit when it crits.
+    let strike = StrikeRead::of(state, attacker, &a.keywords, critted);
+    let hit = strike.main(attack * lane_multiplier_for(state, attacker, defender));
     let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
     // R5237010: a hit from a tag its target is immune to deals nothing (FvH #100.2 Human Golem, Immune to
     // Felinors), as the engine's `damage` and the combat forecast read it.
@@ -212,14 +215,11 @@ pub(crate) fn exchange(
         },
     );
     Exchange {
-        hit: if rider_crit && hit > 0 {
-            crit_amount(hit)
-        } else {
-            crit_strike(state, attacker, hit)
-        },
+        hit,
         poisonous: bonus.poisonous || has_keyword(&a.keywords, KeywordKind::Poisonous),
         strike_back: crit_strike(state, defender, strike_back),
-        splash: crit_strike(state, attacker, attack),
+        splash: strike.other(attack),
+        strike,
     }
 }
 
@@ -1982,6 +1982,7 @@ mod tests {
             &unit_view(state, bunker),
             vanilla,
             &unit_view(state, vanilla),
+            false,
         );
         assert_eq!(lane_multiplier_for(state, bunker, vanilla), 3);
         assert_eq!((combat.hit, combat.strike_back, combat.splash), (15, 4, 5));
@@ -2006,6 +2007,7 @@ mod tests {
             &unit_view(state, vanilla),
             fuse,
             &unit_view(state, fuse),
+            false,
         );
         assert_eq!(
             lane_multiplier_for(state, fuse, vanilla),
@@ -2103,6 +2105,7 @@ mod tests {
             &unit_view(state, felinor),
             vanilla,
             &unit_view(state, vanilla),
+            false,
         );
         assert_eq!(attack_mod_for(state, felinor, vanilla).attack, 3);
         assert_eq!((combat.hit, combat.strike_back, combat.splash), (6, 4, 6));
@@ -2682,6 +2685,25 @@ mod tests {
         assert!((value - AI_REPLY.face_per_damage).abs() < 1e-9, "{value}");
         s.attack(attacker.as_str(), "hero");
         assert_eq!(s.state().players[PlayerId::P2].hero.health, LIFE - 1);
+    }
+
+    /// R9321000, R4064001: a 6/2 Noxious Rounds that surely crits adds the counter a Pierce 12/2's hit would,
+    /// past the hero's Armor, as the engine deals it.
+    #[test]
+    fn r9321000_a_converting_crit_adds_the_doubled_counter() {
+        let at = |attack: i32, keyword: Keyword| {
+            let rounds = json!({ "def": NOXIOUS, "statsOverride": { "attack": attack, "health": 2 } });
+            let (mut s, attacker, _) = armed(rounds, &[keyword], json!(THREE_THREE), &[], (false, false));
+            s.state_mut().players[PlayerId::P2].hero.armor = 2;
+            let value = face_value(s.state(), s.card(attacker.as_str()), PlayerId::P2, false);
+            s.attack(attacker.as_str(), "hero");
+            (value, jackioh_engine::hero_toxic_of(s.state(), PlayerId::P2))
+        };
+        let (crit, toxic) = at(6, Keyword::Crit { n: 100 });
+        let (pierce, as_pierce) = at(12, Keyword::Pierce);
+        assert_eq!((toxic, as_pierce), (12, 12));
+        assert_eq!(crit.to_bits(), pierce.to_bits(), "{crit} vs {pierce}");
+        assert!(crit > at(6, Keyword::Pierce).0, "{crit}");
     }
 
     /// S+ #37 Scorch, a 1/5 Ranged Pierce attacking only the Unit across from it: "Damage also Burns 5."
