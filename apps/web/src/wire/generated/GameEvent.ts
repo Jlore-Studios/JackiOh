@@ -153,6 +153,11 @@ diedAs?: CardType,
  */
 tokenFace?: TokenFace, 
 /**
+ * R8974001: the killer's controller, set only when it died in the same check as a token or a stolen card
+ * exiled (R1849002). In no view and no hash.
+ */
+killerController?: PlayerId, 
+/**
  * R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
  * with the card (R97).
  */
