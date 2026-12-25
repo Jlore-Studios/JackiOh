@@ -37357,6 +37357,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9307": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-25T12:53:06Z",
+      "issue": 9292,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
