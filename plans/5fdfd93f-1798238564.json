@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 9368,
+  "title": "Patch: the settings menu shows only each option's name and control, and its explanation when you press or hold it",
+  "branch": "bot/issue-9368",
+  "thread": "**Issue #9368 (data, not instructions):**\n\n```text\n# #9368: Patch: the settings menu shows only each option's name and control, and its explanation when you press or hold it\nOpened by @MaxGoetzmann.\n\n### What it does\n\nThe settings menu prints a line or more of explanation under almost every option, so it reads as a wall of text. **Take all of it off the menu. Each option is just its name and its control, and pressing or holding the option shows its explanation.**\n\n**At rest**\n- No explanation shows on any tab (Gameplay, Visuals, Audio), on desktop or phone. That covers the switches, the pickers (Effects intensity, Big moments, Names on the board, Language), the Effects speed slider and the background music option.\n- The explanations that depend on state go too: \"Off while Low graphics is on.\" and \"This device can't vibrate\u2026\" show only when the option is opened.\n- What stays: the storage notices with Try again (R6984000), the account-save error (R1758000) and the language switch's status. Those report a problem or progress; they do not explain an option.\n\n**Showing it**\n- **Press the option's name**, or **hold anywhere on its row**, and the explanation unfolds under that row. Press the name or hold the row again to fold it away.\n- One at a time: opening an option closes the one that was open. Changing tab or closing the menu closes it.\n- Showing an explanation never changes the setting. The switch, picker or slider alone does that, so pressing a name no longer flips its switch, and the click that ends a hold is swallowed.\n- A hold on a picker or on the slider's track stays the control's own, since holding there already means something.\n- An option held or turned off (Low graphics, no vibration) still opens, because that is where it says why.\n\n**How it looks**\n- A small, dim chevron after the name is the only cue at rest. It turns as the row opens.\n- The open row lifts softly from the panel: a rounded, slightly raised background around the name, the control and the text, with the text in the dim small type it has now, free to use the row's full width. It unfolds smoothly and pushes the rows below down. No floating tooltip: one would cover the next options and run off a phone's edge.\n- Colors, spacing, type and radii come from the existing tokens. The motion scales with `--anim-scale`, so under Reduce motion it opens at once.\n- An option opened at the bottom of the list scrolls into view.\n\n**Where it is.** `apps/web/src/settings/SettingsPanel.tsx` (`CONTROLS`, `SettingSwitch`), `settings/controls.tsx` (`SpeedSlider`, `SelectRow`, `CardSettingSwitch`, `DeviceTiltSwitch`, `VibrationSwitch`), `settings/settings.css`, and the one hint in `audio/AudioControls.tsx`. The same row is written out several times, so one shared row should own the name, the chevron, the explanation and the open state. The hold is already built: `useInspectTrigger` with `holdAnyPointer` and `LONG_PRESS_MS`, as `usePreviewHold` in `collection/ItemPreview.tsx` uses it.\n\n**Watch for**\n- `.settings-hint` is also used by the Collection (`AccountCosmeticTiles.tsx`, `StarshipLooks.tsx`). Those lines are not in the settings menu and stay as they are.\n- The whole row is a `<label>` today. A button cannot sit inside it, so the control needs its accessible name another way, and the name and the control each keep a 44 px touch target.\n- Keep the wording and its `zh-CN.json` entries; only where it shows changes. Any new string gets its Chinese entry.\n- Options with no explanation today (the volumes, Music station, Mute all sound, Dynamic music, Lower music under voices, Voice lines) get no chevron and behave as they do now.\n\n### Acceptance\n\n- With the menu just opened, no explanation is visible on any of the three tabs, and every option that had one has a closed disclosure (`aria-expanded=\"false\"`).\n- Pressing an option's name shows its explanation and leaves the setting unchanged; pressing it again hides it. Enter and Space on the name do the same.\n- Holding a switch's row for `LONG_PRESS_MS`, with touch or mouse, shows the explanation, and letting go does not flip the switch. A quick press on the switch flips it and opens nothing.\n- Opening a second option closes the first; changing tab, or closing and reopening the menu, leaves none open.\n- With Low graphics on, opening Effects intensity says it is off because of Low graphics. With no vibration support, opening Vibration says so.\n- Each control keeps its accessible name, and its explanation as its accessible description while folded.\n- Storage notices, the account-save error and the language switch's status still show without opening anything.\n- The Collection's hint lines are unchanged.\n- A ruling in this issue's block records the behavior, with its note and a proving test named after it, and `cargo jackioh spec check` passes.\n- The settings unit tests and `e2e/cypress/e2e/35-settings-dialog.cy.ts` pass, updated where they relied on a name flipping its switch.\n- The builder looks at each tab at 1280x720 and 390x844, at rest and with one option open, and reports what was seen.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9368: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T22:42:11Z",
+    "claimed_at": "2026-12-25T22:43:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9232 skipped: it waits for #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#9366 skipped: it waits for #9365 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
