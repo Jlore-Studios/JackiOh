@@ -377,6 +377,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "immune",
             "percent",
             "radiantChance",
+            "redChance",
         ],
     },
     TuneCategory {
