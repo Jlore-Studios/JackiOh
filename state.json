@@ -37474,6 +37474,17 @@
         "why": "none of the hard lines holds: about eight client files (two disabled tests, one refusal-naming helper, dictionary entries and tests), with no engine, AI, migration or cross-crate design work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9302
+        ],
+        "building": [],
+        "ends": "2026-12-25T16:39:32Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-25T14:39:32Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T14:31:45Z",
