@@ -10,7 +10,7 @@ use crate::query::BACKROW_TYPES;
 
 pub const ID: &str = "vainglorious-140";
 
-/// The number for a version whose catalog declares no `brittle` (R767000).
+/// For a catalog with no `brittle` (R767000).
 const BRITTLE: i32 = 2;
 
 fn inventor() -> Script {
@@ -35,7 +35,7 @@ fn inventor() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's stats and `brittle` are catalog data.
+    // The stats and `brittle` are catalog data.
     CardScripts {
         base: inventor(),
         radiant: inventor(),

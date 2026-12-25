@@ -33,7 +33,6 @@ fn gokugains() -> Script {
 
 pub fn script() -> CardScripts {
     let base = gokugains();
-    // Same script: `times` is declared.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

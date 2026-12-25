@@ -10,7 +10,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-120";
 
 const DRAW: i32 = 3;
-/// R767000: before the catalog declared it (R7239000).
+/// R767000, R7239000.
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32, every_own: bool) -> Script {

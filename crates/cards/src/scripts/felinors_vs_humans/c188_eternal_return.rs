@@ -14,7 +14,7 @@ pub const ID: &str = "felinorsvshumans-188";
 
 /// Base face's draw.
 const DRAW: i32 = 3;
-/// R767000: before the catalog declared it (R7239000).
+/// R767000, R7239000.
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32, every_own: bool) -> Script {
