@@ -41,10 +41,10 @@ fn picks_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     }
 }
 
-fn discover(offer: Offer, picks: &[String]) -> Effect {
+fn discover(ctx: &EffectContext<'_>, offer: Offer, picks: &[String]) -> Effect {
     let mut args = json!({
         "step": PICKED,
-        "query": felinor_units(offer.max_cost),
+        "query": felinor_units(offer.max_cost.map(|max| param_or(ctx, "costLimit", max))),
         "prompt": offer.prompt,
         "data": {},
     });
@@ -54,7 +54,7 @@ fn discover(offer: Offer, picks: &[String]) -> Effect {
 
 fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| vec![discover(offer, &[])])),
+        cry: Some(hook(move |ctx| vec![discover(ctx, offer, &[])])),
         resume: IndexMap::from([(
             PICKED,
             hook(move |ctx| {
@@ -66,7 +66,7 @@ fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
                 let mut picks = picks_so_far(ctx);
                 picks.push(picked);
                 if picks.len() < PICKS {
-                    return vec![discover(offer, &picks)];
+                    return vec![discover(ctx, offer, &picks)];
                 }
                 // The unit fused onto is this one, while it still stands on the field (R77).
                 let Some(self_) = ctx.self_.as_ref() else {
@@ -89,14 +89,14 @@ pub fn script() -> CardScripts {
             false,
             Offer {
                 max_cost: Some(MAX_COST),
-                prompt: "Discover a (2) Cost or less Felinor Unit",
+                prompt: "Discover a cheap Felinor Unit",
             },
         ),
         radiant: felinor_fuser(
             true,
             Offer {
                 max_cost: Some(MAX_COST_RADIANT),
-                prompt: "Discover a Radiant (3) Cost or less Felinor Unit",
+                prompt: "Discover a cheap Radiant Felinor Unit",
             },
         ),
     }

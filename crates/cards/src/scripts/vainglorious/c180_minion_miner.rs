@@ -15,7 +15,7 @@ const RADIANT_USES: i32 = 2;
 
 fn face(radiant: bool) -> Script {
     let (uses, lucky, label) = if radiant {
-        (RADIANT_USES, RADIANT_LUCKY, "Summon a random Minion with Lucky 1")
+        (RADIANT_USES, RADIANT_LUCKY, "Summon a random Minion with Lucky")
     } else {
         (1, 0, "Summon a random Minion")
     };
@@ -28,7 +28,10 @@ fn face(radiant: bool) -> Script {
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(move |ctx| summon_random_minions(ctx, 1, false, lucky)),
+        run: hook(move |ctx| {
+            let lucky = if radiant { param_or(&*ctx, "lucky", lucky) } else { lucky };
+            summon_random_minions(ctx, 1, false, lucky)
+        }),
     };
     Script {
         aura: Some(minion_aura(false)),

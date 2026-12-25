@@ -1002,8 +1002,10 @@ fn land(
         && find_instance(sink.state, &live.id)
             .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
     {
-        crate::freeze::freeze_unit(sink, &live.id);
-        crate::freeze::note_subdued(sink.state, source_card.controller, live);
+        let landed = crate::freeze::freeze_unit(sink, &live.id);
+        if landed {
+            crate::freeze::note_subdued(sink.state, source_card.controller, live);
+        }
     }
 
     // R5865218: a freezing crit.
@@ -1013,8 +1015,10 @@ fn land(
         && find_instance(sink.state, &live.id)
             .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
     {
-        crate::freeze::freeze_unit(sink, &live.id);
-        crate::freeze::note_subdued(sink.state, source_card.controller, live);
+        let landed = crate::freeze::freeze_unit(sink, &live.id);
+        if landed {
+            crate::freeze::note_subdued(sink.state, source_card.controller, live);
+        }
     }
 
     // R7771003: "The Hotness rk7": a Unit dealing an enemy Unit 1 or more Allures it.

@@ -32,7 +32,8 @@ fn summon_figment() -> Effect {
 
 fn detector(figments_per: i32) -> Script {
     Script {
-        cry: Some(hook(move |_| {
+        cry: Some(hook(move |ctx| {
+            let figments_per = param_or(&*ctx, "figments", figments_per);
             let mut effects = vec![for_each_card(ForEachCardArgs {
                 cards: Arc::new(facedown_enemy),
                 each: Arc::new(|instance_id: &str| {

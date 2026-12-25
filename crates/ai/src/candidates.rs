@@ -5,6 +5,7 @@
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
+use jackioh_engine::damage::strike_raise;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::items::next_ramp_bonus;
 use jackioh_engine::{
@@ -165,7 +166,8 @@ fn collapse_zones(
 
 /// A combat's two strikes before either lands (R94), as `resolve_combat` reads them: attack plus the
 /// combat-only bonus (R1120) and the ramp's rise (R8286000) times the lane multiplier (R1283); the
-/// defender's times its lane strike alone (R4156000).
+/// defender's times its lane strike alone (R4156000). R9320000: each is raised by Spell Damage for a card
+/// Affected by it (R5865945, `strike_raise`).
 pub(crate) struct Exchange {
     /// The attacker's strike, before §4.4.
     pub hit: i32,
@@ -173,9 +175,11 @@ pub(crate) struct Exchange {
     pub poisonous: bool,
     /// The defender's strike back, before §4.4.
     pub strike_back: i32,
-    /// The Cleave splash: attack plus bonus and ramp, unmultiplied, as in the engine's `strike`.
+    /// The Cleave splash: attack plus bonus and ramp, unmultiplied, raised on its own (R7619006), as in the engine's `strike`.
     pub splash: i32,
-    /// R9321000: the rider and crit `hit` and `splash` already count.
+    /// The splash before its raise, which a sweep's hit takes only after its weight.
+    pub swept: i32,
+    /// R9321000: the rider and crit `hit`, `splash` and `swept` already count.
     pub strike: StrikeRead,
 }
 
@@ -199,8 +203,11 @@ pub(crate) fn exchange(
     // R5865500: each strike a sure crit doubles; a chance crit counts only when `critted`. R5865608: a pending
     // rider adds its damage, then doubles the hit when it crits.
     let strike = StrikeRead::of(state, attacker, &a.keywords, critted);
-    let hit = strike.main(attack * lane_multiplier_for(state, attacker, defender));
+    let hit = attack * lane_multiplier_for(state, attacker, defender);
+    let hit = strike.main(hit + strike_raise(state, attacker, hit));
     let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
+    let strike_back = strike_back + strike_raise(state, defender, strike_back);
+    let splash = attack + strike_raise(state, attacker, attack);
     // R5237010: a hit from a tag its target is immune to deals nothing (FvH #100.2 Human Golem, Immune to
     // Felinors), as the engine's `damage` and the combat forecast read it.
     let reaches = |from: &CardInstance, to: &CardInstance| {
@@ -218,7 +225,8 @@ pub(crate) fn exchange(
         hit,
         poisonous: bonus.poisonous || has_keyword(&a.keywords, KeywordKind::Poisonous),
         strike_back: crit_strike(state, defender, strike_back),
-        splash: strike.other(attack),
+        splash: strike.other(splash),
+        swept: strike.other(attack),
         strike,
     }
 }
@@ -1674,10 +1682,11 @@ mod tests {
 
     use super::*;
     use crate::config::AI_REPLY;
+    use crate::crits::pending_rider;
     use crate::deck::{AiDeckOptions, build_ai_deck};
     use crate::evaluate::{kill_worth, unit_worth};
     use crate::match_::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
-    use crate::reply::fight;
+    use crate::reply::{fight, splashes};
 
     /// Classic #73 Nurse Cleaver (Rush, Cleave, Lifesteal), a 3/4; `facing` sets it to 3/6.
     const CLEAVER: &str = "classic-073";
@@ -3032,144 +3041,505 @@ mod tests {
     const FORECAST_AGREEMENT_MIN_CARDS: usize = 150;
     const FORECAST_AGREEMENT_MIN_STOPPED: usize = 5;
 
-    /// R4171000, R3100000: on every state of `FORECAST_AGREEMENT_GAMES` or more games of SPEC §10.7's random
-    /// policy, decks from every set, each Unit-target forecast entry is the static trader's `fight` (dealt,
-    /// up to the target's health for Trample, §4.4 step 5; taken; kill; survival; pop) and
-    /// `kills_and_survives`.
-    #[test]
-    fn r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games() {
-        jackioh_cards::register_all();
-        let (mut judged, mut stopped) = (0, 0);
-        let mut met: IndexSet<String> = IndexSet::new();
-        for game in 0..FORECAST_AGREEMENT_MAX_GAMES {
-            let floors_met = judged >= FORECAST_AGREEMENT_MIN_ATTACKS
-                && met.len() >= FORECAST_AGREEMENT_MIN_CARDS
-                && stopped >= FORECAST_AGREEMENT_MIN_STOPPED;
-            if game >= FORECAST_AGREEMENT_GAMES && floors_met {
-                break;
-            }
-            let seed = format!("forecast-agreement:{game}");
-            let deck = |seat: PlayerId| {
-                build_ai_deck(
-                    &mut Rng::new(&format!("{seed}:deck:{}", seat.as_str()), 0),
-                    DECK_SIZE,
-                    &AiDeckOptions {
-                        banned: Some(vec![]),
-                        gated_sets: Some(vec![]),
-                        ..AiDeckOptions::default()
-                    },
-                )
-            };
-            let config = MatchConfig {
-                seed: seed.clone(),
-                decks: (deck(PlayerId::P1), deck(PlayerId::P2)),
-                handicaps: None,
-                controllers: PerPlayer {
-                    p1: SeatController::Random,
-                    p2: SeatController::Random,
+    /// What `forecast_agreement_game` has judged so far.
+    #[derive(Default)]
+    struct ForecastTally {
+        judged: usize,
+        stopped: usize,
+        /// Neighbours a Cleave hit in the attacks judged.
+        splashes: usize,
+        met: IndexSet<String>,
+    }
+
+    /// R4171000, R3100000: on every state of game `game` of SPEC §10.7's random policy, decks from every set,
+    /// each Unit-target forecast entry is the static trader's `fight` (dealt, up to the target's health for
+    /// Trample, §4.4 step 5; taken; kill; survival; pop), `kills_and_survives` and `splashes` (R9320000).
+    fn forecast_agreement_game(game: usize, tally: &mut ForecastTally) {
+        let seed = format!("forecast-agreement:{game}");
+        let deck = |seat: PlayerId| {
+            build_ai_deck(
+                &mut Rng::new(&format!("{seed}:deck:{}", seat.as_str()), 0),
+                DECK_SIZE,
+                &AiDeckOptions {
+                    banned: Some(vec![]),
+                    gated_sets: Some(vec![]),
+                    ..AiDeckOptions::default()
                 },
-                max_actions: None,
-                setup: MatchSetup::default(),
+            )
+        };
+        let config = MatchConfig {
+            seed: seed.clone(),
+            decks: (deck(PlayerId::P1), deck(PlayerId::P2)),
+            handicaps: None,
+            controllers: PerPlayer {
+                p1: SeatController::Random,
+                p2: SeatController::Random,
+            },
+            max_actions: None,
+            setup: MatchSetup::default(),
+        };
+        let mut states: Vec<GameState> = Vec::new();
+        {
+            let mut hooks = MatchHooks {
+                after_action: Some(Box::new(
+                    |_before: &GameState, after: &GameState, _seat: PlayerId, _action: &ActionBody| {
+                        states.push(after.clone());
+                    },
+                )),
+                ..MatchHooks::default()
             };
-            let mut states: Vec<GameState> = Vec::new();
-            {
-                let mut hooks = MatchHooks {
-                    after_action: Some(Box::new(
-                        |_before: &GameState, after: &GameState, _seat: PlayerId, _action: &ActionBody| {
-                            states.push(after.clone());
-                        },
-                    )),
-                    ..MatchHooks::default()
-                };
-                play_match(&config, &mut hooks);
-            }
-            for (index, state) in states.iter().enumerate() {
-                for seat in [PlayerId::P1, PlayerId::P2] {
-                    // R5238001: the forecast believes what `seat` is shown, a secret grant's disguise
-                    // (FvH #46's Fragile on both its Units) included, as the AI's `redact`ed copy does.
-                    let mut believed = state.clone();
-                    jackioh_engine::effects::secret_grant::believe_secret_grants(&mut believed, seat);
-                    let state = &believed;
-                    for entry in combat_forecast(state, seat).attacks {
-                        if entry.target_id.starts_with("hero-") {
-                            continue;
-                        }
-                        let attacker = find_instance(state, &entry.attacker_id).expect("the attacker");
-                        let target = find_instance(state, &entry.target_id).expect("the target");
-                        // R4379000: the forecast counts the state check's passes after combat (an
-                        // aura's source dying first); the AI's trade reads don't.
-                        let aimed = attack_target_of(state, &entry.target_id).expect("a listed target");
-                        if attack_deaths(state, attacker, &aimed)
-                            .passes
-                            .iter()
-                            .skip(1)
-                            .flatten()
-                            .any(|id| *id == attacker.id || *id == target.id)
-                        {
-                            continue;
-                        }
-                        // R5865607: the forecast rolls no crit; the trade read doubles a sure one (R5865500).
-                        if crate::crits::sure_crit(state, attacker) || crate::crits::sure_crit(state, target)
-                        {
-                            continue;
-                        }
-                        met.insert(attacker.def_id.clone());
-                        met.insert(target.def_id.clone());
-                        let read = fight(state, attacker, target);
-                        // §4.4 step 5: a Trample hit deals the unit no more than its health.
-                        let dealt = if has_keyword(&read.a.view.keywords, KeywordKind::Trample) {
-                            read.out.dealt.min(read.t.view.health.max(0))
-                        } else {
-                            read.out.dealt
-                        };
-                        let ours = (
-                            dealt,
-                            read.back.dealt,
-                            read.kills,
-                            !read.dies,
-                            read.out.pops_shield,
-                            kills_and_survives(state, attacker, target),
-                        );
-                        let theirs = (
-                            entry.dealt,
-                            entry.taken,
-                            entry.kills,
-                            entry.survives,
-                            entry.pops,
-                            entry.kills && entry.survives,
-                        );
-                        assert_eq!(
-                            ours,
-                            theirs,
-                            "{seed}, after action {index}: {} ({}, radiant {}) into {} ({}, radiant {}); \
-                             (dealt, taken, kills, survives, pops, kills_and_survives), the AI's then the \
-                             forecast's; {judged} attacks judged, {} cards met so far",
-                            attacker.id,
-                            attacker.def_id,
-                            attacker.radiant,
-                            target.id,
-                            target.def_id,
-                            target.radiant,
-                            met.len(),
-                        );
-                        if !read.lands {
-                            let unstopped = blow(&read.a, read.combat.hit, read.combat.poisonous, &read.t);
-                            if unstopped.dealt > 0 || unstopped.pops_shield {
-                                stopped += 1;
-                            }
-                        }
-                        judged += 1;
+            play_match(&config, &mut hooks);
+        }
+        for (index, state) in states.iter().enumerate() {
+            for seat in [PlayerId::P1, PlayerId::P2] {
+                // R5238001: the forecast believes what `seat` is shown, a secret grant's disguise
+                // (FvH #46's Fragile on both its Units) included, as the AI's `redact`ed copy does.
+                let mut believed = state.clone();
+                jackioh_engine::effects::secret_grant::believe_secret_grants(&mut believed, seat);
+                let state = &believed;
+                for entry in combat_forecast(state, seat).attacks {
+                    if entry.target_id.starts_with("hero-") {
+                        continue;
                     }
+                    let attacker = find_instance(state, &entry.attacker_id).expect("the attacker");
+                    let target = find_instance(state, &entry.target_id).expect("the target");
+                    // R4379000: the forecast counts the state check's passes after combat (an
+                    // aura's source dying first); the AI's trade reads don't.
+                    let aimed = attack_target_of(state, &entry.target_id).expect("a listed target");
+                    if attack_deaths(state, attacker, &aimed)
+                        .passes
+                        .iter()
+                        .skip(1)
+                        .flatten()
+                        .any(|id| *id == attacker.id || *id == target.id)
+                    {
+                        continue;
+                    }
+                    // R5865607: the forecast rolls no crit; the trade read doubles a sure one (R5865500).
+                    // R5865608: so is an unspent first-attack rider's crit, which only the attacker's side has.
+                    if crate::crits::sure_crit(state, attacker)
+                        || crate::crits::sure_crit(state, target)
+                        || pending_rider(state, attacker).0
+                    {
+                        continue;
+                    }
+                    tally.met.insert(attacker.def_id.clone());
+                    tally.met.insert(target.def_id.clone());
+                    let read = fight(state, attacker, target);
+                    let trample = has_keyword(&read.a.view.keywords, KeywordKind::Trample);
+                    // §4.4 step 5: a Trample hit deals the unit no more than its health.
+                    let on_unit = |dealt: i32, to: &Side| {
+                        if trample {
+                            dealt.min(to.view.health.max(0))
+                        } else {
+                            dealt
+                        }
+                    };
+                    let dealt = on_unit(read.out.dealt, &read.t);
+                    let ours = (
+                        dealt,
+                        read.back.dealt,
+                        read.kills,
+                        !read.dies,
+                        read.out.pops_shield,
+                        kills_and_survives(state, attacker, target),
+                    );
+                    let theirs = (
+                        entry.dealt,
+                        entry.taken,
+                        entry.kills,
+                        entry.survives,
+                        entry.pops,
+                        entry.kills && entry.survives,
+                    );
+                    assert_eq!(
+                        ours,
+                        theirs,
+                        "{seed}, after action {index}: {} ({}, radiant {}) into {} ({}, radiant {}); \
+                         (dealt, taken, kills, survives, pops, kills_and_survives), the AI's then the \
+                         forecast's; {} attacks judged, {} cards met so far",
+                        attacker.id,
+                        attacker.def_id,
+                        attacker.radiant,
+                        target.id,
+                        target.def_id,
+                        target.radiant,
+                        tally.judged,
+                        tally.met.len(),
+                    );
+                    // R9320000: what the Cleave deals each neighbor, by its id, and the shields it pops.
+                    let splashed = splashes(state, attacker, target, &read);
+                    let ours: IndexMap<&str, (i32, bool)> = splashed
+                        .iter()
+                        .map(|hit| {
+                            let dealt = on_unit(hit.blow.dealt, &hit.side);
+                            (hit.unit.id.as_str(), (dealt, hit.blow.pops_shield))
+                        })
+                        .collect();
+                    let theirs: IndexMap<&str, (i32, bool)> = entry
+                        .splash
+                        .iter()
+                        .map(|hit| (hit.instance_id.as_str(), (hit.dealt, hit.pops)))
+                        .collect();
+                    assert_eq!(
+                        ours, theirs,
+                        "{seed}, after action {index}: the splash of {} ({}) into {} ({}); (dealt, pops) by \
+                         neighbor, the AI's then the forecast's",
+                        attacker.id, attacker.def_id, target.id, target.def_id,
+                    );
+                    tally.splashes += ours.len();
+                    if !read.lands {
+                        let unstopped = blow(&read.a, read.combat.hit, read.combat.poisonous, &read.t);
+                        if unstopped.dealt > 0 || unstopped.pops_shield {
+                            tally.stopped += 1;
+                        }
+                    }
+                    tally.judged += 1;
                 }
             }
         }
+    }
+
+    /// R4171000: `forecast_agreement_game` on `FORECAST_AGREEMENT_GAMES` or more games, until its floors are met.
+    #[test]
+    fn r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games() {
+        jackioh_cards::register_all();
+        let mut tally = ForecastTally::default();
+        for game in 0..FORECAST_AGREEMENT_MAX_GAMES {
+            let floors_met = tally.judged >= FORECAST_AGREEMENT_MIN_ATTACKS
+                && tally.met.len() >= FORECAST_AGREEMENT_MIN_CARDS
+                && tally.stopped >= FORECAST_AGREEMENT_MIN_STOPPED;
+            if game >= FORECAST_AGREEMENT_GAMES && floors_met {
+                break;
+            }
+            forecast_agreement_game(game, &mut tally);
+        }
         let counts = format!(
-            "{judged} attacks judged, {} cards met, {stopped} stopped blows",
-            met.len()
+            "{} attacks judged, {} cards met, {} stopped blows",
+            tally.judged,
+            tally.met.len(),
+            tally.stopped
         );
-        assert!(judged >= FORECAST_AGREEMENT_MIN_ATTACKS, "{counts}");
-        assert!(met.len() >= FORECAST_AGREEMENT_MIN_CARDS, "{counts}");
-        assert!(stopped >= FORECAST_AGREEMENT_MIN_STOPPED, "{counts}");
+        assert!(tally.judged >= FORECAST_AGREEMENT_MIN_ATTACKS, "{counts}");
+        assert!(tally.met.len() >= FORECAST_AGREEMENT_MIN_CARDS, "{counts}");
+        assert!(tally.stopped >= FORECAST_AGREEMENT_MIN_STOPPED, "{counts}");
+    }
+
+    /// R9320000: the wide sweep's games a third, and its first, past the ones a pull request plays. In
+    /// thirds, so the test runner plays them side by side.
+    const FORECAST_SWEEP_GAMES: usize = 100;
+    const FORECAST_SWEEP_FIRST: usize = 100;
+
+    fn forecast_sweep(third: usize) {
+        jackioh_cards::register_all();
+        let first = FORECAST_SWEEP_FIRST + third * FORECAST_SWEEP_GAMES;
+        let mut tally = ForecastTally::default();
+        for game in first..first + FORECAST_SWEEP_GAMES {
+            forecast_agreement_game(game, &mut tally);
+        }
+        assert!(tally.judged >= FORECAST_AGREEMENT_MIN_ATTACKS, "{}", tally.judged);
+        assert!(tally.splashes > 0, "no Cleave in {FORECAST_SWEEP_GAMES} games");
+        println!(
+            "games {first} to {}: {} attacks judged, {} cards met, {} stopped blows, {} splashes",
+            first + FORECAST_SWEEP_GAMES - 1,
+            tally.judged,
+            tally.met.len(),
+            tally.stopped,
+            tally.splashes
+        );
+    }
+
+    #[test]
+    #[ignore = "daily: 100 games; r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games plays 16 per pull request"]
+    fn r9320000_the_trade_reads_agree_with_the_combat_forecast_on_a_wide_sweep_one() {
+        forecast_sweep(0);
+    }
+
+    #[test]
+    #[ignore = "daily: 100 games; r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games plays 16 per pull request"]
+    fn r9320000_the_trade_reads_agree_with_the_combat_forecast_on_a_wide_sweep_two() {
+        forecast_sweep(1);
+    }
+
+    #[test]
+    #[ignore = "daily: 100 games; r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games plays 16 per pull request"]
+    fn r9320000_the_trade_reads_agree_with_the_combat_forecast_on_a_wide_sweep_three() {
+        forecast_sweep(2);
+    }
+
+    /// VG #162 Joule, a 6/12 (Radiant 12/24) with near-attack Armor 5 (Radiant 10).
+    const JOULE: &str = "vainglorious-162";
+    /// VG #28 Tension Bow: its side's first attack each turn crits.
+    const TENSION_BOW: &str = "vainglorious-028";
+    /// S #136 Magic Module, a 4/3 with Spell Damage +2.
+    const MAGIC_MODULE: &str = "stinkyscape-136";
+    /// IA #168 Impenetrable: its caster's Units are Immune until their next turn (R4591004).
+    const IMPENETRABLE: &str = "infiniteassault-168";
+    /// FvH #100.2 Human Golem, a 4/4 Immune to Felinors (R5237010).
+    const HUMAN_GOLEM: &str = "felinorsvshumans-100-2";
+    /// R9320000: the faces of Joule, each with an attacker's Attack its near Armor holds and its Health does not.
+    const JOULE_FACES: [(bool, i32, i32); 2] = [(false, 13, 8), (true, 25, 15)];
+
+    /// `def` with these stats in `lane`.
+    fn body(def: &str, attack: i32, health: i32, lane: i32) -> Value {
+        json!({ "def": def, "lane": lane, "statsOverride": { "attack": attack, "health": health } })
+    }
+
+    fn joule_at(lane: i32, radiant: bool) -> Value {
+        json!({ "def": JOULE, "lane": lane, "radiant": radiant })
+    }
+
+    fn sides(p1: Value, p2: Value) -> Scenario {
+        jackioh_cards::register_all();
+        scenario(json!({ "p1": { "field": p1 }, "p2": { "field": p2 } }))
+    }
+
+    /// The forecast of the attack of p1's Unit in `from` on p2's in `to`, held to the AI's `fight` and splash.
+    fn agreed(s: &Scenario, from: i32, to: i32) -> jackioh_engine::AttackForecast {
+        let state = s.state();
+        let (a, t) = (s.unit_at(PlayerId::P1, from), s.unit_at(PlayerId::P2, to));
+        let entry = combat_forecast(state, PlayerId::P1)
+            .attacks
+            .into_iter()
+            .find(|entry| entry.attacker_id == a.id && entry.target_id == t.id)
+            .expect("the attack is forecast");
+        let read = fight(state, &a, &t);
+        assert_eq!(
+            (read.out.dealt, read.back.dealt, read.kills, !read.dies),
+            (entry.dealt, entry.taken, entry.kills, entry.survives),
+            "from lane {from} to {to}: {entry:?}"
+        );
+        let splashed: Vec<(String, i32, bool)> = splashes(state, &a, &t, &read)
+            .into_iter()
+            .map(|hit| (hit.unit.id, hit.blow.dealt, hit.blow.kills))
+            .collect();
+        let forecast: Vec<(String, i32, bool)> = entry
+            .splash
+            .iter()
+            .map(|hit| (hit.instance_id.clone(), hit.dealt, hit.kills))
+            .collect();
+        assert_eq!(splashed, forecast, "from lane {from} to {to}: {entry:?}");
+        entry
+    }
+
+    /// The tier of that attack in the move order (1: a kill it survives).
+    fn tier(s: &Scenario, from: i32, to: i32) -> i32 {
+        let (a, t) = (s.unit_at(PlayerId::P1, from), s.unit_at(PlayerId::P2, to));
+        attack_tier(s.state(), PlayerId::P1, &a.id, &t.id)
+    }
+
+    /// Whether the static trade counts a kill by that attack's Cleave.
+    fn splash_kills(s: &Scenario, from: i32, to: i32) -> bool {
+        let (a, t) = (s.unit_at(PlayerId::P1, from), s.unit_at(PlayerId::P2, to));
+        trade_value(s.state(), &a, &t.id, Prices::NONE).splash_kills
+    }
+
+    /// R9320000, R7772002: from Joule's lane or the one beside it the hit leaves him standing; two away it kills.
+    #[test]
+    fn r9320000_joules_near_armor_holds_against_an_attack_from_a_near_lane() {
+        for (radiant, attack, near_dealt) in JOULE_FACES {
+            for (from, near) in [(1, true), (2, true), (3, false)] {
+                let s = sides(
+                    json!([body(VANILLA, attack, 25, from)]),
+                    json!([joule_at(1, radiant)]),
+                );
+                let entry = agreed(&s, from, 1);
+                let dealt = if near { near_dealt } else { attack };
+                assert_eq!(
+                    (entry.dealt, entry.kills),
+                    (dealt, !near),
+                    "radiant {radiant}, from {from}"
+                );
+                assert_eq!(
+                    tier(&s, from, 1),
+                    if near { 4 } else { 1 },
+                    "radiant {radiant}, from {from}"
+                );
+            }
+        }
+    }
+
+    /// R9320000, R346: Pierce skips it.
+    #[test]
+    fn r9320000_a_pierce_attacker_skips_joules_near_armor() {
+        for (radiant, attack, _) in JOULE_FACES {
+            let mut s = sides(
+                json!([body(VANILLA, attack, 25, 1)]),
+                json!([joule_at(1, radiant)]),
+            );
+            let attacker = s.unit_at(PlayerId::P1, 1).id;
+            s.card_mut(&attacker).granted_keywords.push(Keyword::Pierce);
+            let entry = agreed(&s, 1, 1);
+            assert_eq!((entry.dealt, entry.kills), (attack, true), "radiant {radiant}");
+            assert_eq!(tier(&s, 1, 1), 1, "radiant {radiant}");
+        }
+    }
+
+    /// R9320000, R7772002: attacking from the lane across, he takes the whole strike back.
+    #[test]
+    fn r9320000_joules_strike_back_meets_no_near_armor() {
+        for (radiant, attack, _) in JOULE_FACES {
+            let s = sides(
+                json!([joule_at(1, radiant)]),
+                json!([body(VANILLA, attack, 99, 1)]),
+            );
+            let entry = agreed(&s, 1, 1);
+            assert_eq!(
+                (entry.taken, entry.survives),
+                (attack, false),
+                "radiant {radiant}"
+            );
+        }
+    }
+
+    /// `sides`, with Mr. Vanilla's scripts replaced by "Affected by Spell Damage" (R5865219): no shipped Unit
+    /// has it, but a fusion can.
+    fn spell_struck(p1: Value, p2: Value) -> Scenario {
+        jackioh_cards::register_all();
+        let affected = jackioh_engine::Script {
+            static_flags: Some(jackioh_engine::StaticFlags {
+                affected_by_spell_damage: Some(true),
+                ..jackioh_engine::StaticFlags::default()
+            }),
+            ..jackioh_engine::Script::default()
+        };
+        let mut scripts = jackioh_cards::scripts_of();
+        scripts.insert(
+            VANILLA.to_string(),
+            jackioh_engine::CardScripts {
+                base: affected.clone(),
+                radiant: affected,
+            },
+        );
+        jackioh_engine::testkit::register_scripts(scripts);
+        scenario(json!({ "p1": { "field": p1 }, "p2": { "field": p2 } }))
+    }
+
+    /// R9320000, R5865945: raised by its own side's Spell Damage only, and never from an Attack of 0.
+    #[test]
+    fn r9320000_a_unit_affected_by_spell_damage_strikes_and_strikes_back_raised() {
+        let module = json!({ "def": MAGIC_MODULE, "lane": 5 });
+        for (attack, own, dealt) in [(4, true, 6), (4, false, 4), (0, true, 0)] {
+            let struck = json!([body(VANILLA, attack, 20, 1), module]);
+            let other = json!([body(OOMEN, 1, 20, 1), module]);
+            let bare = |field: &Value| json!([field[0]]);
+            let (mine, theirs) = if own {
+                (struck.clone(), bare(&other))
+            } else {
+                (bare(&struck), other.clone())
+            };
+            if attack > 0 {
+                let s = spell_struck(mine.clone(), theirs.clone());
+                assert_eq!(agreed(&s, 1, 1).dealt, dealt, "attack {attack}, own {own}");
+            }
+            let s = spell_struck(theirs, mine);
+            assert_eq!(agreed(&s, 1, 1).taken, dealt, "strike back {attack}, own {own}");
+        }
+    }
+
+    /// p1's `attack`/40 Nurse Cleaver in `lane`.
+    fn cleaver_at(attack: i32, lane: i32) -> Value {
+        body(CLEAVER, attack, 40, lane)
+    }
+
+    /// R9320000, R7772002: the Cleave's hits are the attacker's own, so Joule's near Armor meets them.
+    #[test]
+    fn r9320000_a_cleave_beside_joule_meets_his_near_armor() {
+        for (radiant, attack, near_dealt) in JOULE_FACES {
+            for (from, near) in [(2, true), (4, false)] {
+                let s = sides(
+                    json!([cleaver_at(attack, from)]),
+                    json!([joule_at(1, radiant), body(OOMEN, 1, 99, 2)]),
+                );
+                let entry = agreed(&s, from, 2);
+                let dealt = if near { near_dealt } else { attack };
+                assert_eq!(entry.splash[0].dealt, dealt, "radiant {radiant}, from {from}");
+                assert_eq!(splash_kills(&s, from, 2), !near, "radiant {radiant}, from {from}");
+            }
+        }
+    }
+
+    /// R9320000, R7619006: a 4/20 with Cleave kills the 1/6 beside its target only by the raise.
+    #[test]
+    fn r9320000_a_cleave_of_a_unit_affected_by_spell_damage_splashes_raised() {
+        for (own, dealt) in [(true, 6), (false, 4)] {
+            let mut mine = vec![body(VANILLA, 4, 20, 1)];
+            if own {
+                mine.push(json!({ "def": MAGIC_MODULE, "lane": 5 }));
+            }
+            let mut s = spell_struck(json!(mine), json!([body(OOMEN, 1, 6, 1), body(OOMEN, 1, 99, 2)]));
+            let attacker = s.unit_at(PlayerId::P1, 1).id;
+            s.card_mut(&attacker).granted_keywords.push(Keyword::Cleave);
+            assert_eq!(agreed(&s, 1, 2).splash[0].dealt, dealt, "own {own}");
+            assert_eq!(splash_kills(&s, 1, 2), own, "own {own}");
+        }
+    }
+
+    /// R9320000: a neighbor whose side is Immune (R4591004), then one immune to the attacker's tag (R5237010).
+    #[test]
+    fn r9320000_a_cleave_beside_an_immune_unit_deals_it_nothing() {
+        jackioh_cards::register_all();
+        for immune in [false, true] {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "field": [cleaver_at(9, 1)], "library": [VANILLA, VANILLA] },
+                "p2": {
+                    "field": [body(OOMEN, 1, 6, 1), body(OOMEN, 1, 99, 2)],
+                    "hand": [IMPENETRABLE], "mana": 10, "library": [VANILLA, VANILLA, VANILLA],
+                },
+            }));
+            if immune {
+                s.play(IMPENETRABLE, json!({}));
+            }
+            s.end_turn();
+            assert_eq!(s.state().active, PlayerId::P1);
+            assert_eq!(agreed(&s, 1, 2).splash[0].dealt, if immune { 0 } else { 9 });
+            assert_eq!(splash_kills(&s, 1, 2), !immune, "Immune {immune}");
+        }
+        for (attacker, immune) in [(BIG_FELINOR, true), (VANILLA, false)] {
+            let mut s = sides(
+                json!([body(attacker, 9, 40, 1)]),
+                json!([{ "def": HUMAN_GOLEM, "lane": 1 }, body(BIG_FELINOR, 1, 99, 2)]),
+            );
+            let id = s.unit_at(PlayerId::P1, 1).id;
+            s.card_mut(&id).granted_keywords.push(Keyword::Cleave);
+            // The Golem has Taunt, so its neighbor needs it to be attacked.
+            let target = s.unit_at(PlayerId::P2, 2).id;
+            s.card_mut(&target).granted_keywords.push(Keyword::Taunt);
+            assert_eq!(
+                agreed(&s, 1, 2).splash[0].dealt,
+                if immune { 0 } else { 9 },
+                "{attacker}"
+            );
+            assert_eq!(splash_kills(&s, 1, 2), !immune, "{attacker}");
+        }
+    }
+
+    /// R9320000, R5865608: the AI reads an unspent rider's crit, which the forecast leaves out (R5865607), so
+    /// the seeded comparison skips it; spent, the two agree.
+    #[test]
+    fn r9320000_a_pending_tension_bow_crit_is_still_read_as_a_crit() {
+        jackioh_cards::register_all();
+        let mut s = scenario(json!({
+            "p1": {
+                "field": [body(VANILLA, 4, 20, 1)],
+                "backrow": [{ "def": TENSION_BOW, "faceUp": true, "lane": 1 }],
+            },
+            "p2": { "field": [body(OOMEN, 1, 20, 1)] },
+        }));
+        let (a, t) = (s.unit_at(PlayerId::P1, 1), s.unit_at(PlayerId::P2, 1));
+        assert!(pending_rider(s.state(), &a).0);
+        let entry = combat_forecast(s.state(), PlayerId::P1)
+            .attacks
+            .into_iter()
+            .find(|entry| entry.target_id == t.id)
+            .expect("the attack is forecast");
+        assert_eq!((fight(s.state(), &a, &t).out.dealt, entry.dealt), (8, 4));
+        let turn = json!(s.state().turn);
+        s.card_mut(TENSION_BOW)
+            .memory
+            .insert(jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY.to_string(), turn);
+        assert_eq!(agreed(&s, 1, 1).dealt, 4, "spent");
     }
 }
 
