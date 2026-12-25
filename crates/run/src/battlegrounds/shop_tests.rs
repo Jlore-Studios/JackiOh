@@ -6,10 +6,7 @@ use super::content::{BgAugmentTier, BgBackrowKind, BgTrigger};
 use super::rules::Source;
 use super::testing::Lobby;
 use super::{BgAction, BgHeld, BgStanding, BgStep, BgTribe, bg_step, bg_view};
-use crate::config::{
-    BG_BACKROW_SLOTS, BG_GOLD_MAX, BG_HAND_MAX, BG_LANES, BG_POOL_COPIES, BG_SHOP_UNITS, BG_TIER_MAX,
-    BG_UPGRADE_COST,
-};
+use crate::config::{BG_BACKROW_SLOTS, BG_HAND_MAX, BG_LANES, BG_SHOP_UNITS, BG_TIER_MAX, BG_UPGRADE_COST};
 
 /// A plain body with no rule.
 const BODY: &str = "bg-spikey-steven";
@@ -173,7 +170,7 @@ fn bg3_units_move_between_lanes_and_change_places() {
 }
 
 #[test]
-fn bg4_three_copies_fuse_into_a_radiant_with_its_buffs_and_a_find() {
+fn r9249002_three_copies_fuse_into_a_radiant_with_its_buffs_and_a_find() {
     let mut lobby = Lobby::new("triple", 2);
     let one = lobby.field(0, BODY, 1);
     let two = lobby.field(0, BODY, 2);
@@ -352,7 +349,7 @@ fn bg4_plagiarized_units_fuse_and_get_cheaper_together() {
 }
 
 #[test]
-fn bg4_end_of_turn_is_the_shops_close() {
+fn r9249004_end_of_turn_is_the_shops_close() {
     let mut lobby = rich("end-of-turn");
     let seedling = lobby.field(0, "bg-plagiarized-seedling-mind", 1);
     let juicer = lobby.field(0, "bg-joon-juicer", 2);
@@ -414,7 +411,7 @@ fn a_dormant_unit_holds_its_lane_and_sits_its_rounds_out() {
 }
 
 #[test]
-fn bg5_a_trap_is_gone_after_its_combat_and_a_field_spell_stays() {
+fn r9249003_a_trap_is_gone_after_its_combat_and_a_field_spell_stays() {
     let mut lobby = rich("backrow");
     lobby.seat_mut(0).tier = 2;
     let trap = lobby.give(0, "bg-plagiarized-false-positive");
@@ -716,7 +713,7 @@ fn bg7_an_unseen_trap_is_hidden_from_its_own_player() {
 }
 
 #[test]
-fn a_combat_rule_changes_the_warband_and_nothing_in_the_shop() {
+fn r9249005_a_combat_rule_changes_the_warband_and_nothing_in_the_shop() {
     let mut lobby = with_hero("fender", "bg-hero-big-d-fender");
     let taunt = lobby.field(0, "bg-nuestro-hogar-nuestras-tumbas", 1);
     lobby.field(0, BODY, 2);
@@ -794,7 +791,7 @@ fn bg8_augments_change_the_shop_as_they_say() {
 fn bg8_a_picked_augment_acts_at_once_or_when_it_says() {
     let pick = |id: &str, round: i32| {
         let mut lobby = Lobby::new(id, 2);
-        lobby.to_round(round);
+        lobby.reach(round);
         lobby.seat_mut(0).offer = Some(super::BgOffer {
             options: vec![id.into()],
             swapped: vec![false],
@@ -807,7 +804,7 @@ fn bg8_a_picked_augment_acts_at_once_or_when_it_says() {
     let lobby = pick("bg-aug-deal-with-the-devil", 3);
     assert_eq!(lobby.seat(0).tier, 3);
     let mut lobby = pick("bg-aug-delivery-window", 3);
-    lobby.to_round(6);
+    lobby.reach(6);
     assert!(lobby.seat(0).hand.is_empty());
     lobby.next_shop();
     let gift = &lobby.seat(0).hand[0];
@@ -829,7 +826,7 @@ fn bg8_a_picked_augment_acts_at_once_or_when_it_says() {
 }
 
 #[test]
-fn bg8_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
+fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
     for seed in 0..20 {
         let mut lobby = Lobby::new(&format!("offers-{seed}"), 4);
         for own in &mut lobby.state.seats {
@@ -917,7 +914,7 @@ fn bg8_one_tier_sequence_a_lobby_by_its_weights() {
 }
 
 #[test]
-fn bg3_the_pool_runs_dry_and_says_nothing() {
+fn r9249001_a_dry_pool_shows_less_and_a_named_unit_holds_no_copy() {
     let mut lobby = rich("dry");
     for left in lobby.state.pool.values_mut() {
         *left = 0;
@@ -939,6 +936,7 @@ fn bg3_the_pool_runs_dry_and_says_nothing() {
     .expect("a refresh of what is left");
     // Only what the shop itself gave back is there to draw.
     assert!(next.seats[0].shop.units.len() <= shown.len());
-    assert_eq!(BG_POOL_COPIES.len() as i32, BG_TIER_MAX);
-    assert_eq!(BG_GOLD_MAX, 10);
+    // A card that names a Unit still gives it, made of no copy.
+    let named = super::rules::Table::new(&lobby.state, &lobby.content).take(BODY);
+    assert_eq!((named.id.as_str(), named.copies, named.created), (BODY, 0, false));
 }
