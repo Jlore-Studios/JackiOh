@@ -33590,6 +33590,9 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-25T02:06:25Z",
+      "requeued": {
+        "fb496aa0dabaaf13acc5c851b3f3a008f7dd70d2": "fc7b6341796809b35aae669876787dfab6f7f5f1"
+      },
       "run_id": "51706844933",
       "runs_on": "ubuntu-latest",
       "session": {
