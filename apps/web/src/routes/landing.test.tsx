@@ -16,7 +16,7 @@ import { cardDetailChunk, resetCardDetailPrefetchForTests } from "../cards/inspe
 import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
 import { INSPECT_DETAIL, INSPECT_HOVER } from "../cards/inspect/testids.ts";
-import { formatNumber } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { REDUCED_MOTION_QUERY } from "../settings/motion.ts";
@@ -936,5 +936,101 @@ describe("R765 the main menu's live-game banner", () => {
     render(<Home />);
     await screen.findByTestId(landingTestid.signIn, undefined, SLOW);
     expect(screen.queryByTestId(gameBannerTestid.live)).toBeNull();
+  });
+});
+
+// #9230: what the game is, below the first screen, for a visitor with no account.
+
+const ABOUT_LINKS = [
+  ["Practice", paths.practice],
+  ["Tutorial", paths.tutorial],
+  ["Almanac", paths.almanac],
+  ["Patch notes", paths.patchNotes],
+] as const;
+
+describe("R9230000 the home page says what the game is", () => {
+  it("R9230000 signed out, the home page describes the game and links Practice, the Tutorial, the Almanac and the patch notes", async () => {
+    render(<LandingRoute />);
+    const about = await screen.findByTestId(landingTestid.about, undefined, SLOW);
+    expect(landing()).toHaveAttribute("data-account", "anonymous");
+    expect(about).toHaveAccessibleName("About JackiOh");
+    expect(about.firstElementChild).toHaveTextContent("JackiOh is a 1v1 card game where you summon Units into lanes");
+    expect(within(about).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      "How it plays",
+      "Ways to play",
+    ]);
+    const links = within(about).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual(ABOUT_LINKS);
+    // R2122000: a row of controls, not running text, so each takes 44 px under a finger (spec 47 measures it).
+    for (const link of links) expect(link.closest("p, label"), link.textContent).toBeNull();
+    // Below the first screen: the hero is unchanged and the floor follows.
+    expect(about.previousElementSibling).toHaveClass("landing-hero");
+    expect(about.nextElementSibling).toHaveClass("landing-floor");
+
+    for (const [name, path] of ABOUT_LINKS) {
+      at("/");
+      const notPrevented = fireEvent.click(within(about).getByRole("link", { name }), { button: 0 });
+      expect(window.location.pathname, name).toBe(path);
+      expect(notPrevented, name).toBe(false);
+    }
+  });
+
+  it("R9230000 signed in, and while the account loads, the home page draws no About section", async () => {
+    const none = (): void => {
+      expect(screen.queryByTestId(landingTestid.about)).toBeNull();
+    };
+
+    // Loading, past the slow notice that offers Account.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    signIn();
+    serve("hang");
+    render(<LandingRoute />);
+    expect(landing()).toHaveAttribute("data-account", "loading");
+    none();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(GATE_SLOW_NOTICE_SECONDS * 1000);
+    });
+    expect(screen.getByTestId(landingTestid.account)).toBeInTheDocument();
+    none();
+    cleanup();
+    vi.useRealTimers();
+
+    // Signed in, its own token: the hanging read above is still in flight for the first.
+    window.localStorage.clear();
+    signIn("answered-token");
+    serve("active");
+    render(<LandingRoute />);
+    await waitFor(() => {
+      expect(landing()).toHaveAttribute("data-account", "signed-in");
+    }, SLOW);
+    none();
+    cleanup();
+
+    // A failed read with a stored session counts as signed in.
+    window.localStorage.clear();
+    signIn("another-token");
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+    render(<LandingRoute />);
+    await waitFor(() => {
+      expect(landing()).toHaveAttribute("data-account", "signed-in");
+    }, SLOW);
+    none();
+  });
+
+  it("R9230000 the About section follows a language switch", async () => {
+    render(<LandingRoute />);
+    const about = await screen.findByTestId(landingTestid.about, undefined, SLOW);
+    try {
+      await act(async () => {
+        await setLocale("zh-CN");
+      });
+      expect(within(about).getByRole("heading", { name: "玩法规则" })).toBeInTheDocument();
+      expect(within(about).getByRole("link", { name: "练习模式" })).toHaveAttribute("href", paths.practice);
+      expect(about).not.toHaveTextContent("How it plays");
+    } finally {
+      act(() => {
+        resetLocaleForTests();
+      });
+    }
   });
 });

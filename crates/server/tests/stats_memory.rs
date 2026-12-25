@@ -365,9 +365,9 @@ fn r7748000_the_snapshot_and_its_cut_hold_no_more_when_the_kept_patches_double()
     };
 
     let ratio = |large: isize, small: isize| large as f64 / small.max(1) as f64;
-    // The kept snapshot holds two totals per card and key whatever the patches; the folded one a total per
-    // play version span, so it may grow as its play versions do (each micro here plays `MEMORY_MICRO_PLAYS`
-    // more cards).
+    // The kept snapshot holds two totals per card and key whatever the patches, and, short of games, one more
+    // for each further window a micro opens in reach (R9292000); the folded one a total per play version span, so it
+    // may grow as its play versions do (each micro here plays `MEMORY_MICRO_PLAYS` more cards).
     let more_plays = *large_plays as f64 / *small_plays as f64;
     for (name, small, large, allowed) in [
         ("kept", small_kept, large_kept, MEMORY_DOUBLED_SLACK),

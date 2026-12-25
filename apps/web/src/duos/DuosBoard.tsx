@@ -544,7 +544,7 @@ export function DuosBoard({
         {!replay ? (
           <button
             type="button"
-            className="duos-both-toggle"
+            className="duos-both-toggle button-toggle"
             data-testid={duosTestid.both}
             aria-pressed={both}
             onClick={() => {
@@ -595,7 +595,7 @@ export function DuosBoard({
       replay={replay}
       musicKey={musicKey}
       drainWhenHidden={drainWhenHidden ?? !replay}
-      wearCosmetics
+      wearCosmetics={!replay}
       error={error ?? null}
       autoEndTurn={false}
       resultForm="chip"

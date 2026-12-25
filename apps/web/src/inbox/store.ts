@@ -6,7 +6,8 @@
 // A read that fails keeps the answer before it (an error never empties the inbox) and is marked failed until the
 // next one answers (R5857000), so the panel can tell a list not read yet from one with nothing in it. A refresh
 // within `INBOX_MIN_GAP_MS` of the last is skipped unless forced; the polls and a social read that lands ask
-// unforced, the player's own changes force. The friends read goes through `noteFriends`, so the Friends badge
+// unforced, the player's own changes force. R9213000: inside the gap, a `dailyWaiting` other than the one at the
+// last send reads the daily list alone. The friends read goes through `noteFriends`, so the Friends badge
 // counts the requests this read held, as a screen that read the list would (rule 7: the lists are the server's).
 
 import { useEffect, useSyncExternalStore } from "react";
@@ -18,7 +19,7 @@ import { readSession } from "../net/session.ts";
 import { getFriends, getSharedReplays, type FriendsList, type SharedReplay } from "../net/social.ts";
 import { readStoredJson, setStored } from "../net/storage.ts";
 import { pollWhileVisible } from "../game/net.ts";
-import { noteFriends, onFriendsPush } from "../together/socialPoll.ts";
+import { noteFriends, onFriendsPush, socialDailyWaiting } from "../together/socialPoll.ts";
 import { INBOX_MIN_GAP_MS, INBOX_POLL_MS, INBOX_SEEN_KEY, INBOX_SEEN_MAX } from "./config.ts";
 import { forgetInvites } from "./invites.ts";
 
@@ -68,10 +69,14 @@ export function inboxStatus(inbox: InboxReads): { checking: boolean; unchecked: 
 let reads: InboxReads = freshReads();
 const listeners = new Set<() => void>();
 let owner: string | null = null;
-/** When the last refresh started; unforced refreshes inside `INBOX_MIN_GAP_MS` of it are skipped. */
+/** When the last refresh of all three started; unforced ones inside `INBOX_MIN_GAP_MS` of it are skipped. */
 let lastAt = Number.NEGATIVE_INFINITY;
+/** R9213000: the social read's `dailyWaiting` when the daily list was last asked for. */
+let askedWaiting = 0;
 /** Counts the refreshes started and the clearings made, so an answer to an older one is dropped. */
 let generation = 0;
+/** The same for the daily list, which is also read alone (R9213000). */
+let dailyGeneration = 0;
 /** Screens polling now: the interval and the push listener run while there is one. */
 let pollers = 0;
 let stopPolling: (() => void) | null = null;
@@ -85,11 +90,25 @@ function publish(next: InboxReads): void {
 
 export function clearInbox(): void {
   generation += 1;
+  dailyGeneration += 1;
   owner = null;
   lastAt = Number.NEGATIVE_INFINITY;
   forgetInvites();
   if (reads.daily !== null || reads.friends !== null || reads.shared !== null || reads.failed.size > 0)
     publish({ ...reads, daily: null, friends: null, shared: null, failed: new Set() });
+}
+
+/** R9213000: reads the daily list alone, leaving `lastAt` to the reads of all three. */
+async function refreshDaily(waiting: number): Promise<void> {
+  askedWaiting = waiting;
+  dailyGeneration += 1;
+  const started = dailyGeneration;
+  const [daily] = await Promise.allSettled([attempt(getDaily)]);
+  if (started !== dailyGeneration) return;
+  const failed = new Set(reads.failed);
+  if (daily.status === "fulfilled") failed.delete("daily");
+  else failed.add("daily");
+  publish({ ...reads, daily: daily.status === "fulfilled" ? daily.value : reads.daily, failed });
 }
 
 /**
@@ -106,14 +125,24 @@ export async function refreshInbox(force = false): Promise<void> {
   if (owner !== null && owner !== account) clearInbox();
   owner = account;
   const now = Date.now();
-  if (!force && now - lastAt < INBOX_MIN_GAP_MS) return;
+  const waiting = socialDailyWaiting();
+  if (!force && now - lastAt < INBOX_MIN_GAP_MS) {
+    // Recorded as it is sent, so a list that fails is not asked for again until the count moves again.
+    if (waiting !== askedWaiting) await refreshDaily(waiting);
+    return;
+  }
   lastAt = now;
+  askedWaiting = waiting;
   generation += 1;
+  dailyGeneration += 1;
   const started = generation;
+  const dailyStarted = dailyGeneration;
   const [daily, friends, shared] = await Promise.allSettled([attempt(getDaily), attempt(getFriends), attempt(getSharedReplays)]);
   if (started !== generation) return;
   if (friends.status === "fulfilled") noteFriends(friends.value);
   const sharedList = shared.status === "fulfilled" && Array.isArray(shared.value.shared) ? shared.value.shared : null;
+  // R9213000: a later read of the daily list alone owns its answer and its mark.
+  const dailyLatest = dailyStarted === dailyGeneration;
   const answered: Record<InboxSource, boolean> = {
     daily: daily.status === "fulfilled",
     friends: friends.status === "fulfilled",
@@ -121,10 +150,10 @@ export async function refreshInbox(force = false): Promise<void> {
   };
   publish({
     ...reads,
-    daily: daily.status === "fulfilled" ? daily.value : reads.daily,
+    daily: dailyLatest && daily.status === "fulfilled" ? daily.value : reads.daily,
     friends: friends.status === "fulfilled" ? friends.value : reads.friends,
     shared: sharedList ?? reads.shared,
-    failed: new Set(INBOX_SOURCES.filter((source) => !answered[source])),
+    failed: new Set(INBOX_SOURCES.filter((source) => (source === "daily" && !dailyLatest ? reads.failed.has(source) : !answered[source]))),
   });
 }
 
@@ -139,6 +168,7 @@ export function markSeen(keys: readonly string[]): void {
 
 export function resetInboxForTests(): void {
   generation += 1;
+  dailyGeneration += 1;
   owner = null;
   lastAt = Number.NEGATIVE_INFINITY;
   forgetInvites();

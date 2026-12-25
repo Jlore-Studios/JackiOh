@@ -63,6 +63,9 @@ export const dailyTestid = {
   /** Whoever holds the move, and its time left: `data-holder` (`you|opponent|none`), `data-urgent`. */
   clock: "daily-clock",
   nextGame: "daily-next-game",
+  /** R9238000: shows the opponent's last turn again; `skipTurn` in its place while their moves play. */
+  replayTurn: "daily-replay-turn",
+  skipTurn: "daily-skip-turn",
   rematch: "daily-rematch",
   watchReplay: "daily-watch-replay",
   olderCatalog: "daily-older-catalog",

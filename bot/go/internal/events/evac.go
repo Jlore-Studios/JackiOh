@@ -28,7 +28,10 @@ package events
 // every one ahead of it, on `gh-readonly-queue/<base>/pr-<n>-<sha>`, <sha> being the commit the
 // build stands on: the head of the build ahead of it, or the base branch's own for the first. So
 // the current build of each pull request is its newest on that commit; any other was rebuilt
-// (ci.yml's `queue-supersede` cancels it) and is never looked at. A job that failed in the k-th
+// (ci.yml's `queue-supersede` cancels it) and is never looked at. The name alone does not tell them
+// apart: a pull request built again on the same commit gets the same one, and until CI lists that
+// build its last is the newest (#9245 went out for an old failure, 2026-12-25). So only a build whose
+// own commit is the head of a queue ref now is read. A job that failed in the k-th
 // build may have failed for a pull request ahead of it, whose changes that build holds too, and
 // then the queue takes that one out and builds the k-th again without it. So a failure is the
 // k-th's own only when every build ahead of it has already passed that job (or skipped it, or
@@ -176,6 +179,9 @@ func EvacQueue(ctx *hctx.Context) []string {
 	if !look && !slices.ContainsFunc(entries, func(e gh.QueueEntry) bool { return unbuiltAfter(e, now) }) {
 		return nil
 	}
+	// Read after the runs and the order, so a build the queue has replaced by now is not among them.
+	refs := ctx.GH.QueueRefs(ctx.Cfg.DefaultBranch)
+	builds = slices.DeleteFunc(builds, func(b *groupBuild) bool { return !slices.Contains(refs, py.Str(b.run.Get("head_sha"))) })
 	base := ctx.GH.BranchSHA(ctx.Cfg.DefaultBranch)
 	var ahead []*groupBuild
 	for _, entry := range entries {

@@ -259,6 +259,8 @@ describe("#8771 hover leaves a picked control alone", () => {
     ...["dungeon-relic", "dungeon-preset", "dungeon-card", "segmented__item", "stats-chip", "craft-block", "sandbox-panel__pick"].map(
       (className) => ({ name: className, className, attribute: "aria-pressed" }),
     ),
+    // R9217000: alone and on a role.
+    ...["button-toggle", "button-secondary button-toggle"].map((className) => ({ name: className, className, attribute: "aria-pressed" })),
     { name: "tabs__tab", className: "tabs__tab", attribute: "aria-selected" },
     // A bare button is what the generic rule alone draws.
     ...["aria-pressed", "aria-selected", "data-selected"].map((attribute) => ({
@@ -304,6 +306,58 @@ describe("#8771 hover leaves a picked control alone", () => {
       const hovered = drawn(c.className, c.attribute, "false", true);
       expect(hovered, c.name).not.toBe(drawn(c.className, c.attribute, "false", false));
       expect(hovered, c.name).toBe(expected);
+    }
+  });
+
+  type Toggle = { tag?: string; host?: string; className: string; pressed: "true" | "false"; hovered?: boolean };
+
+  /** The border, background and ink of a control with `aria-pressed`, inside `host`. */
+  function skinOf({ host = "app-shell tavern", className, pressed, hovered = false }: Toggle): string {
+    const wrapper = document.createElement("div");
+    wrapper.className = host;
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = className;
+    control.setAttribute("aria-pressed", pressed);
+    if (hovered) control.classList.add(HOVERED);
+    wrapper.append(control);
+    document.body.append(wrapper);
+    const style = getComputedStyle(control);
+    const skin = ["border-bottom-color", "background", "color"].map((property) => style.getPropertyValue(property)).join(" / ");
+    wrapper.remove();
+    return skin;
+  }
+
+  const TOGGLES = ["button-toggle", "button-secondary button-toggle"];
+
+  it("R9217000 a button-toggle that is on draws the Segmented's chosen border, background and ink", () => {
+    const chosen = skinOf({ className: "segmented__item", pressed: "true" });
+    for (const className of TOGGLES) {
+      expect(skinOf({ className, pressed: "true" }), className).toBe(chosen);
+      const off = skinOf({ className, pressed: "false" }).split(" / ");
+      const [border, background] = chosen.split(" / ");
+      expect(off[0], `${className}: border when off`).not.toBe(border);
+      expect(off[1], `${className}: background when off`).not.toBe(background);
+    }
+  });
+
+  it("R9217000 on the board a button-toggle takes the board's own selected color", () => {
+    const board = document.createElement("style");
+    board.textContent = readSheet("src/game/board.css").replace(/^@import [^;]+;$/gm, "");
+    document.head.prepend(board);
+    try {
+      const chosen = skinOf({ host: "board", className: "segmented__item", pressed: "true" });
+      expect(chosen, "the board's --selected is not the menus'").not.toBe(skinOf({ className: "segmented__item", pressed: "true" }));
+      for (const className of TOGGLES) expect(skinOf({ host: "board", className, pressed: "true" }), className).toBe(chosen);
+    } finally {
+      board.remove();
+    }
+  });
+
+  it("R9217000 the lobby's Ready button keeps the secondary look, hovered or not", () => {
+    for (const hovered of [false, true]) {
+      const off = skinOf({ className: "button-secondary", pressed: "false", hovered });
+      expect(skinOf({ className: "button-secondary", pressed: "true", hovered }), `hovered: ${String(hovered)}`).toBe(off);
     }
   });
 });
