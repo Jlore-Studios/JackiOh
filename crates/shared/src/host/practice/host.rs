@@ -675,12 +675,7 @@ impl PracticeHost {
         let Some(asked) = &self.config.puzzle else {
             return false;
         };
-        if self.is_over() || self.log.is_empty() {
-            return false;
-        }
-        let nonce = format!("{HUMAN_NONCE}{}", self.human_count);
-        let submit = Action::new(ActionBody::EndTurn, self.human_seat(), nonce);
-        puzzle::submit_solves(asked, &self.log, submit)
+        !self.is_over() && puzzle::submit_solves(asked, &self.log)
     }
 
     // The sequence clock (R1563006)

@@ -4,7 +4,9 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use jackioh_engine::{Action, CreateGameOptions, GameState, ShippedCatalog, catalog_for, with_shipped};
+use jackioh_engine::{
+    Action, ActionBody, CreateGameOptions, GameState, ShippedCatalog, catalog_for, with_shipped,
+};
 use jackioh_run::puzzle::{Puzzle, Verdict, judge};
 
 use super::types::PracticeConfig;
@@ -89,8 +91,16 @@ pub(super) fn refold(puzzle: &Puzzle, log: &[Action]) -> Result<GameState, Strin
     Ok(state)
 }
 
-/// R9269002: whether `submit` after `log` solves the puzzle, by the judge.
-pub(super) fn submit_solves(puzzle: &Puzzle, log: &[Action], submit: Action) -> bool {
+/// R9269002: whether Submit after `log` solves the puzzle, by the judge. An empty log is the opening, which
+/// never says so.
+pub(super) fn submit_solves(puzzle: &Puzzle, log: &[Action]) -> bool {
+    let Some(last) = log.last() else {
+        return false;
+    };
+    // Only asked, never played, so its nonce need only be one the log does not hold.
+    let mut submit = last.clone();
+    submit.body = ActionBody::EndTurn;
+    submit.nonce.push_str("-submit");
     let mut log = log.to_vec();
     log.push(submit);
     verdict(puzzle, &log).solved
