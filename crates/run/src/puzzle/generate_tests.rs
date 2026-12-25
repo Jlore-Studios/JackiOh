@@ -1,7 +1,7 @@
 //! §17.5, R8354000, R8354001, R8354003, R8354004, R8354005, R8354006, R8354007: the generator on the real
 //! catalog, the tier checks on hand-built candidates, its seeds, and the solver's end states and long lines.
 
-use super::generate::{check, deals_on, past};
+use super::generate::{check, deals_on, past, submit_alone};
 use super::*;
 use crate::config::{
     EASY_GOAL_SLACK, EXTREME_NICHE_CARDS, EXTREME_SOLUTION_ACTIONS, GENERATOR_MAX_CANDIDATES,
@@ -58,9 +58,9 @@ const HARD_SEEDS: [(GoalFamily, &str); 5] = [
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON, and over Medium's and Hard's. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x59ac_5a52_c746_2e2e;
-const MEDIUM_SWEEP_GOLDEN: u64 = 0x3103_e64d_7fa7_4e70;
-const HARD_SWEEP_GOLDEN: u64 = 0x4c71_3714_7bce_bfea;
+const EASY_SWEEP_GOLDEN: u64 = 0x14d7_f458_65fc_efac;
+const MEDIUM_SWEEP_GOLDEN: u64 = 0xe50c_83e8_1fc2_5fd5;
+const HARD_SWEEP_GOLDEN: u64 = 0xe835_6106_a2de_e259;
 
 /// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
@@ -259,6 +259,7 @@ const MORE: &str = "more than one winning end state";
 const RNG: &str = "a winning line draws from the Rng";
 const ORDER: &str = "the line's order share is over its tier's cap";
 const FEW_CARDS: &str = "the line uses too few of the solution's cards";
+const SUBMIT: &str = "Submit alone reaches the goal";
 const FEW_ACTIONS: &str = "the line takes too few actions";
 const NO_NICHE: &str = "the line plays too few niche cards";
 const UNFINISHED: &str = "the search did not finish";
@@ -291,6 +292,28 @@ fn r8354000_the_medium_checks_on_hand_built_candidates() {
     let medium = failed(Tier::Medium, &rolled, SOLVER_NODES_MEDIUM);
     assert!(medium.contains(&RNG) && !medium.contains(&MORE), "{medium:?}");
     assert!(!failed(Tier::Hard, &rolled, SOLVER_NODES_MEDIUM).contains(&RNG));
+}
+
+/// R8367002: a goal the position already meets is no puzzle, though a line of moves meets it as well.
+#[test]
+fn r8367002_a_goal_submit_alone_reaches_is_dropped() {
+    let mut puzzle = lethal(
+        "submit-alone",
+        json!({ "field": [VANILLA, VANILLA, VANILLA], "health": 20 }),
+        12,
+    );
+    assert!(!failed(Tier::Easy, &puzzle, SOLVER_NODES_EASY).contains(&SUBMIT));
+    puzzle.goal = Goal::ReachHealth { n: 20 };
+    for tier in [Tier::Easy, Tier::Medium, Tier::Hard] {
+        let failed = failed(tier, &puzzle, SOLVER_NODES_EASY);
+        assert!(failed.contains(&SUBMIT), "{tier:?}: {failed:?}");
+    }
+    puzzle.goal = Goal::ReachHealth { n: 21 };
+    assert_eq!(
+        submit_alone(&puzzle.position, puzzle.goal),
+        Ok(false),
+        "one more is out of its reach"
+    );
 }
 
 /// R8354000: Hard's own checks, its fewest actions and its niche card.

@@ -95,6 +95,11 @@
 //!  - Chrome pin (#8652, follow-up to #8639): each `e2e/cypress.config.ts` pin comment names every
 //!    `BROKEN_CHROME_MAJORS` major as `Chrome <major>`, and no other major, so the reasons move with
 //!    the list instead of going stale again (CLAUDE.md rule 15).
+//!  - Kept state (#8855, R8855000): every card script that writes its own memory declares a `preview` or
+//!    `tallies`, or is in `MEMORY_WITH_NO_PREVIEW` with its reason.
+//!  - Held effects (R9127000): every card script whose live code calls `for_rest_of_game`, and each Call to
+//!    Chaos whose engine entry does, is in exactly one of the AI's `AI_HELD_EFFECT_CARDS` and
+//!    `HELD_EFFECT_WAIVED` (`crates/ai/src/config.rs`), and neither list names any other card.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1003,6 +1008,7 @@ const RUST_GROUPS: &[(&str, &[&str])] = &[
     ("rust_ai", &["jackioh-ai"]),
     ("rust_ai_slow", &["jackioh-ai"]),
     ("rust_tools_wasm", &[]),
+    ("rust_sims", &[]),
 ];
 
 static SCRATCH: AtomicUsize = AtomicUsize::new(0);
@@ -1258,6 +1264,7 @@ fn ci_scope_narrows_a_patches_ship_to_the_groups_that_read_what_it_writes() {
             "rust_cards",
             "rust_server",
             "rust_tools_wasm",
+            "rust_sims",
             // On for every diff past the skip list (#6039).
             "jackioh_build",
             "jackioh_checks"
@@ -11304,4 +11311,309 @@ fn e2e_chrome_pin_comment_scan_finds_a_stale_wording_and_passes_a_true_one() {
         chrome_pin_comment_problems("config.browsers = browsers;\n", &broken).len(),
         1
     );
+}
+
+/// R9127000: the engine files whose live code starts a rest-of-game effect, with the card whose entry each
+/// is; `effects/delay.rs` defines the verb.
+const HELD_EFFECT_ENGINE_STARTERS: &[(&str, Option<&str>)] = &[
+    ("crates/engine/src/effects/delay.rs", None),
+    (
+        "crates/engine/src/subsystems/call_to_chaos_meditative.rs",
+        Some("meditative-095"),
+    ),
+    (
+        "crates/engine/src/subsystems/call_to_chaos_scape.rs",
+        Some("stinkyscape-151"),
+    ),
+    (
+        "crates/engine/src/subsystems/call_to_chaos_training_grounds.rs",
+        Some("traininggrounds-039"),
+    ),
+];
+
+/// Whether `text`'s live code (no comment, no `#[cfg(test)]` item) calls `for_rest_of_game`.
+fn starts_held_effect(text: &str) -> bool {
+    let live = without_test_items(&without_line_comments(text));
+    live.match_indices("for_rest_of_game").any(|(at, name)| {
+        !live[..at].chars().next_back().is_some_and(is_identifier)
+            && live[at + name.len()..].trim_start().starts_with('(')
+    })
+}
+
+/// A card script's `pub const ID`.
+fn script_id(text: &str) -> Option<&str> {
+    text.lines()
+        .find_map(|line| line.strip_prefix("pub const ID: &str = \""))?
+        .split('"')
+        .next()
+}
+
+/// What `listed` and `waived` get wrong about the cards `scripts` (path, text) and `engine` start effects on.
+fn held_effect_list_problems(
+    scripts: &[(String, String)],
+    engine: &[&str],
+    listed: &[&str],
+    waived: &[(&str, &str)],
+) -> Vec<String> {
+    let mut starters: BTreeSet<String> = engine.iter().map(|id| (*id).to_string()).collect();
+    let mut problems = Vec::new();
+    for (path, text) in scripts.iter().filter(|(_, text)| starts_held_effect(text)) {
+        match script_id(text) {
+            Some(id) => {
+                starters.insert(id.to_string());
+            }
+            None => problems.push(format!(
+                "{path} starts a rest-of-game effect and has no `pub const ID`"
+            )),
+        }
+    }
+    for id in &starters {
+        let lists = listed.iter().filter(|card| *card == id).count()
+            + waived.iter().filter(|(card, _)| card == id).count();
+        if lists != 1 {
+            problems.push(format!(
+                "{id} starts a rest-of-game effect and is in {lists} entries of the two lists"
+            ));
+        }
+    }
+    for id in listed.iter().chain(waived.iter().map(|(card, _)| card)) {
+        if !starters.contains(*id) {
+            problems.push(format!("{id} starts no rest-of-game effect: drop its entry"));
+        }
+    }
+    for (id, reason) in waived {
+        if reason.trim().is_empty() {
+            problems.push(format!("{id} is waived with no reason"));
+        }
+    }
+    problems
+}
+
+fn texts_under(dir: &str) -> Vec<(String, String)> {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(dir), &mut files);
+    files
+        .iter()
+        .map(|file| {
+            let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+            (path, fs::read_to_string(file).unwrap_or_default())
+        })
+        .collect()
+}
+
+#[test]
+fn held_effect_starters_are_listed_or_waived() {
+    let scripts = texts_under(CARD_SCRIPTS);
+    assert!(
+        scripts.len() > CARD_SCRIPT_FILES,
+        "only {} scripts",
+        scripts.len()
+    );
+    let mut engine: Vec<String> = texts_under("crates/engine/src")
+        .into_iter()
+        .filter(|(_, text)| starts_held_effect(text))
+        .map(|(path, _)| path)
+        .collect();
+    engine.sort();
+    let known: Vec<&str> = HELD_EFFECT_ENGINE_STARTERS
+        .iter()
+        .map(|(path, _)| *path)
+        .collect();
+    assert_eq!(
+        engine, known,
+        "the engine files that start a rest-of-game effect: name each new one's card in HELD_EFFECT_ENGINE_STARTERS"
+    );
+    let calls: Vec<&str> = HELD_EFFECT_ENGINE_STARTERS
+        .iter()
+        .filter_map(|(_, card)| *card)
+        .collect();
+    let problems = held_effect_list_problems(
+        &scripts,
+        &calls,
+        jackioh_ai::AI_HELD_EFFECT_CARDS,
+        jackioh_ai::HELD_EFFECT_WAIVED,
+    );
+    assert!(
+        problems.is_empty(),
+        "a card whose play starts a rest-of-game effect goes in AI_HELD_EFFECT_CARDS, any other that starts one \
+         in HELD_EFFECT_WAIVED with why (R9127000, crates/ai/src/config.rs): {problems:?}"
+    );
+}
+
+#[test]
+fn held_effect_scan_names_a_card_in_neither_list() {
+    let script = |id: &str, body: &str| {
+        (
+            format!("{id}.rs"),
+            format!(
+                "use jackioh_engine::effects::for_rest_of_game;\npub const ID: &str = \"{id}\";\n{body}\n"
+            ),
+        )
+    };
+    let scripts = [
+        script("made-up-001", "fn cry() { for_rest_of_game(args) }"),
+        script("made-up-002", "fn cry() { effects::for_rest_of_game(args) }"),
+        script("made-up-003", "// for_rest_of_game(args)"),
+        script(
+            "made-up-004",
+            "#[cfg(test)]\nmod tests { fn t() { for_rest_of_game(args) } }",
+        ),
+    ];
+    let problems = |listed: &[&str], waived: &[(&str, &str)]| {
+        held_effect_list_problems(&scripts, &["made-up-005"], listed, waived)
+    };
+    let waived = [("made-up-002", "its Death"), ("made-up-005", "one entry of ten")];
+    assert!(problems(&["made-up-001"], &waived).is_empty());
+    for (listed, waived, named) in [
+        (&[][..], &waived[..], "made-up-001"),
+        (&["made-up-001", "made-up-002"][..], &waived[..], "made-up-002"),
+        (&["made-up-001", "made-up-003"][..], &waived[..], "made-up-003"),
+        (&["made-up-001", "made-up-004"][..], &waived[..], "made-up-004"),
+        (&["made-up-001"][..], &waived[..1], "made-up-005"),
+        (
+            &["made-up-001"][..],
+            &[waived[0], ("made-up-005", " ")][..],
+            "made-up-005",
+        ),
+    ] {
+        let found = problems(listed, waived);
+        assert!(found.len() == 1 && found[0].contains(named), "{named}: {found:?}");
+    }
+}
+
+/// R8855000: how a card script writes its own memory.
+const MEMORY_WRITES: [&str; 4] = ["remember", "remember_onto", "remember_random", "first_time"];
+
+/// R8855000: how one shows it.
+const STATE_SHOWN: [&str; 4] = ["preview:", "preview,", "tallies:", "tallies,"];
+
+/// R8855000: the scripts whose memory no preview shows, with the reason (`docs/card-state-audit.md`).
+const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
+    ("classic/c005_tesla.rs", "its fused text and copies show it"),
+    ("classic/c028_second_wind.rs", "one resolution holds it"),
+    (
+        "classic/c065_ace_in_the_hole.rs",
+        "it lasts to the end of the turn that wrote it",
+    ),
+    ("classic/c074_corpse_plantation.rs", "the cards it names light up"),
+    ("classic/c079_risky_die.rs", "one resolution holds it"),
+    ("classic_plus/c032_2_brawl.rs", "one resolution holds it"),
+    (
+        "felinors_vs_humans/c108_rush_token_boss.rs",
+        "one resolution holds it",
+    ),
+    (
+        "infinite_assault/c112_evolutionary_loop.rs",
+        "#8855's second part",
+    ),
+    (
+        "meditative/c004_juicy_kumquat_melon.rs",
+        "one resolution holds it",
+    ),
+    ("meditative_plus/c003_wondrous_wand.rs", "one resolution holds it"),
+    ("stinkyscape/c023_warp_disruptor.rs", "it answers no summon twice"),
+    ("stinkyscape/c131_spacerace_stimulus.rs", "its copies show it"),
+    ("stinkyscape/t_anomaly_found.rs", "one resolution holds it"),
+    (
+        "stinkyscape_plus/c006_2_stinky_cheese.rs",
+        "its stats and keywords show it",
+    ),
+    (
+        "stinkyscape_plus/c055_thorium_reactor.rs",
+        "one resolution holds it",
+    ),
+    ("stinkyscape_plus/c120_crawler.rs", "a kept script's"),
+    (
+        "vainglorious/c054_viola.rs",
+        "its keywords and its list of Notes show it",
+    ),
+    (
+        "vainglorious/c080_3_mechanic_break_v1.rs",
+        "its face prints the one effect",
+    ),
+    (
+        "vainglorious/c081_3_mimicked_shadowreaper.rs",
+        "its Activate button shows it",
+    ),
+    ("vainglorious/c096_heros_journey.rs", "its quest shows it"),
+    ("vainglorious/c121_cull.rs", "its quest shows it"),
+    (
+        "vainglorious/c126_entrench.rs",
+        "the Locked zones and its button show it",
+    ),
+    ("vainglorious/c153_rona.rs", "one resolution holds it"),
+    (
+        "vainglorious/c190_deal_with_the_devil.rs",
+        "its text keeps the odds secret",
+    ),
+    (
+        "vainglorious/c200_in_pursuit_of_arcane_dust.rs",
+        "its quest shows it",
+    ),
+];
+
+/// The write of its own memory a card script makes while it declares nothing to show it.
+fn unshown_memory(source: &str) -> Option<&'static str> {
+    let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
+    let writes = |word: &str| code.iter().any(|line| names_word(line, word));
+    if STATE_SHOWN.iter().any(|shown| writes(shown)) {
+        return None;
+    }
+    MEMORY_WRITES.into_iter().find(|write| writes(write))
+}
+
+#[test]
+fn r8855000_every_script_that_keeps_something_shows_it_or_says_why() {
+    let scripts = repo().join(CARD_SCRIPTS);
+    let mut files = Vec::new();
+    rust_sources(&scripts, &mut files);
+    assert!(files.len() > CARD_SCRIPT_FILES, "only {} files", files.len());
+    let silent: BTreeMap<String, &str> = files
+        .iter()
+        .filter_map(|file| {
+            let write = unshown_memory(&fs::read_to_string(file).unwrap_or_default())?;
+            let path = file.strip_prefix(&scripts).unwrap_or(file);
+            Some((path.display().to_string(), write))
+        })
+        .collect();
+    let excepted: BTreeSet<&str> = MEMORY_WITH_NO_PREVIEW.iter().map(|(path, _)| *path).collect();
+    let missing: Vec<_> = silent
+        .iter()
+        .filter(|(path, _)| !excepted.contains(path.as_str()))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "a card script keeps something in its memory and shows it nowhere (R8855000): give it a `preview` \
+         (crates/cards/src/live_counts.rs) or `tallies`, or list it in MEMORY_WITH_NO_PREVIEW with the \
+         reason: {missing:?}"
+    );
+    let stale: Vec<_> = excepted
+        .iter()
+        .filter(|path| !silent.contains_key(**path))
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "MEMORY_WITH_NO_PREVIEW names a script that needs no exception: {stale:?}"
+    );
+}
+
+#[test]
+fn r8855000_the_scan_finds_a_keeper_that_shows_nothing() {
+    for write in MEMORY_WRITES {
+        let bare =
+            format!("fn face() -> Script {{\n    let kept = {write}(key);\n    Script::default()\n}}\n");
+        assert_eq!(unshown_memory(&bare), Some(write));
+        for shown in [
+            "Script { preview: Some(p()) }",
+            "Script { preview, ..s }",
+            "Script { tallies: Some(t()) }",
+        ] {
+            assert_eq!(unshown_memory(&format!("{bare}fn shown() {{ {shown} }}\n")), None);
+        }
+        let other = format!("{bare}fn boards() {{ Script {{ mode_preview: None }} }}\n");
+        assert_eq!(unshown_memory(&other), Some(write), "another hook is no preview");
+        let aside = format!("// {write}\n#[cfg(test)]\nmod tests {{\n    fn t() {{ {write}(key); }}\n}}\n");
+        assert_eq!(unshown_memory(&aside), None, "a comment and a test keep nothing");
+    }
 }

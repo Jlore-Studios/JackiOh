@@ -202,12 +202,12 @@ fn run_engine_hook_unreported<T: OwedHook>(
     crate::prompts::run_resumable_list(&mut ctx, &plan, effects, paused)
 }
 
-/// R49: Deft gives an attack and a switch, read through §10.4's layers so a granted Deft counts.
+/// R49: Deft gives an attack and a switch, a granted one too (§10.4).
 fn has_two_exertions(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
     auras.unit_has(unit, KeywordKind::Deft)
 }
 
-/// R636: attacks a turn, two with Windfury, through the layers (§10.4) so a mid-turn grant counts at once.
+/// R636: attacks a turn, two with Windfury, a mid-turn grant included (§10.4).
 pub fn attacks_per_turn(state: &GameState, unit: &CardInstance) -> i32 {
     attacks_per_turn_in(&AuraTable::per_read(state), unit)
 }
@@ -346,8 +346,8 @@ pub fn is_active_on_field(state: &GameState, unit: &CardInstance) -> bool {
 }
 
 /// R446: a carried Unit (Classic+ #33) is out of all combat, even forced (R53); its Taunt binds no one (§4.2
-/// step 3).
-fn carried_out_of_combat(state: &GameState, unit: &CardInstance) -> bool {
+/// step 3). The AI's Taunt walk reads it too.
+pub fn carried_out_of_combat(state: &GameState, unit: &CardInstance) -> bool {
     crate::zones::is_carried(state, unit)
 }
 
@@ -428,7 +428,7 @@ pub fn switch_position(
     let from = unit.position.unwrap_or(Position::Atk);
     let to = options.to.unwrap_or_else(|| position_after_switch(&unit));
 
-    // R91: the position held does nothing, checked before the exertion as there is no switch to refuse.
+    // R91: the position held does nothing, checked before the exertion.
     if to == from {
         return Ok(());
     }
@@ -453,6 +453,13 @@ pub const FROZEN_REFUSAL: &str = "that Unit is Frozen";
 
 /// R5865963 (VG #80.3): a Unit given Ignores Taunt, by `rememberOnto`; R78 clears it.
 pub const IGNORES_TAUNT_KEY: &str = "ignoresTaunt";
+
+/// §4.2 step 3: whether `attacker` Ignores Taunt, printed (R3560007) or given (R5865963). The AI's Taunt walk
+/// reads it too.
+pub fn ignores_taunt(state: &GameState, attacker: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true)
+        || attacker.memory.get(IGNORES_TAUNT_KEY) == Some(&Value::Bool(true))
+}
 
 /// §4.2 step 1 in order, after §3.2's "on the field": the order picks which reason a unit failing several
 /// reports (R6).
@@ -608,9 +615,7 @@ pub fn why_cannot_attack_in(
     }
 
     // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007; given, R5865963).
-    let ignores = crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true)
-        || attacker.memory.get(IGNORES_TAUNT_KEY) == Some(&Value::Bool(true));
-    let wall = if ignores {
+    let wall = if ignores_taunt(state, attacker) {
         Vec::new()
     } else {
         taunt_wall(auras, attacker, enemy)
@@ -2821,7 +2826,7 @@ impl OwedHook for OwedAfterAttacked {
     const MARK: HookKind = HookKind::AfterAttacked;
 }
 
-/// Whether this card still stands on its stay since the check's mark, as `run_after_attack` judges.
+/// Whether this card still stands on its stay since the check's mark.
 fn fought_on(state: &GameState, since: u32, id: &str) -> bool {
     find_instance(state, id).is_some_and(|live| {
         is_active_on_field(state, live) && !crate::stays::left_field_after(state, since, &live.id)
@@ -2917,7 +2922,7 @@ pub fn ally_attacked_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAt
     })
 }
 
-/// What an owed `@allyAttacked` carries: the declaration and the holders still to answer in R68's order.
+/// An owed `@allyAttacked`'s declaration and the holders still to answer, in R68's order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAllyAttacked {
@@ -2949,7 +2954,12 @@ fn run_ally_attacks(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &st
     };
     let holders: Vec<CardInstance> = crate::damage::acting_texts_of(sink.state, attacker.controller)
         .into_iter()
-        .filter(|card| crate::scripts::script_of(sink.state, card).ally_attacks.is_some())
+        .filter(|card| {
+            crate::scripts::script_of(sink.state, *card)
+                .ally_attacks
+                .is_some()
+        })
+        .cloned()
         .collect();
     for holder in holders {
         if sink.state.result.is_some()
@@ -3001,8 +3011,8 @@ fn ally_attacked_holders(state: &GameState, open: &DeclaredAttack) -> Vec<String
     };
     crate::damage::acting_texts_of(state, instance.controller)
         .into_iter()
-        .filter(|card| crate::scripts::script_of(state, card).ally_attacked.is_some())
-        .map(|card| card.id)
+        .filter(|card| crate::scripts::script_of(state, *card).ally_attacked.is_some())
+        .map(|card| card.id.clone())
         .collect()
 }
 
@@ -3131,7 +3141,7 @@ fn destroyed_an_enemy(sink: &EngineSink<'_>, attacker: &CardInstance, from: usiz
         })
 }
 
-/// What an owed `@allyAttack` carries: the facts and the holders still to answer in R68's order.
+/// An owed `@allyAttack`'s facts and the holders still to answer, in R68's order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct OwedAllyAttack {
@@ -3164,8 +3174,8 @@ impl OwedHook for OwedAllyAttack {
 fn ally_attack_holders(state: &GameState, player: PlayerId) -> Vec<String> {
     crate::damage::acting_texts_of(state, player)
         .into_iter()
-        .filter(|card| crate::scripts::script_of(state, card).ally_attack.is_some())
-        .map(|card| card.id)
+        .filter(|card| crate::scripts::script_of(state, *card).ally_attack.is_some())
+        .map(|card| card.id.clone())
         .collect()
 }
 

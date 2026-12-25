@@ -287,9 +287,9 @@ describe("#7105 the counter chips and the Rift flag open their notes on tap", ()
     mockDesktop();
     render(withCatalog(<Hero view={bothCountered(2)} side="you" />));
     for (const [selector, words] of [
-      [".hero-burn", "Burn counters"],
-      [".hero-toxic", "Toxic counters"],
-      [".hero-woozy", "Woozy counter"],
+      [".hero-burn", "Burn Counters"],
+      [".hero-toxic", "Toxic Counters"],
+      [".hero-woozy", "Woozy Counter"],
     ] as const) {
       const chip = document.querySelector(`[data-testid="hero-you"] ${selector}`) as HTMLElement;
       expect(chip.getAttribute("title")).toBe(words);

@@ -68,7 +68,7 @@ no screen shows, still use filters).
 
 The colors are one palette (#2105): `src/palette.css`, imported by `index.css` after the fonts. A board stylesheet (`index.css`, `buttons.css`, and `src/game/`'s but the deck builder's and `table.css`) names a palette color, or `color-mix()`es one, and never states a color of its own. Meaning stays in tokens that name palette colors: `--you`, `--opponent`, `--legal`, `--selected` and `--radiant` in `index.css`, the glows in `game/highlights.css`. `src/palette.test.ts` checks this, and holds every other stylesheet to its count in `UNMIGRATED`. Its colours are the table's materials, none of them Tailwind's defaults (R5012000); the card art paints from its own palette, `SCENE_PALETTE` (`src/cards/art/scene.ts`), and an owned look (`cards/cosmetics.css`, `game/table.css`'s playmats, a card version's finish) keeps the colours it had.
 
-The text is one type scale (#2107, #5013): `src/typescale.css`, imported by `index.css` after the palette, nine sizes from `--type-2xs` (10px, card faces only) to `--type-4xl` (30px), the page's body being `--type-lg` (16px) and the board's `--type-md` (14px, `.app-shell--wide`). Each but `--type-md` has an em form, `--type-<step>-em`, the step over 14px, for text that scales with its box (the board, a card), where `--type-md`'s is `inherit`. No stylesheet outside `src/cards/` names a step under 11px. Headings, dialog titles, the result's word, banners, and a card face's name and rules text are set in `--font-display`; numbers, controls and dense lists stay in `--font-text`. A label is in sentence case unless it is one of the small-caps labels `index.css` styles in one rule at one letter-spacing, or a card face's printed inscription: `src/typography.test.ts` holds each sheet to its count of capitalised selectors in `UPPERCASE` (at most 20 in all) and checks the display face. The faces are `fonts.css`'s four families: `--font-display`, `--font-text`, `--font-mono` and `--font-signature`, the self-hosted Dancing Script (OFL) a Mythic full art signs its card's name in (R2655003), and beside it the sets' signature hands, `--font-signature-<face>` (R2715002: Kaushan Script, Pinyon Script, Mr Dafoe, Nanum Brush Script, Sedgwick Ave Display and Permanent Marker, each self-hosted with its licence, `cards/signatureFaces.ts` naming which set or card signs in which). A board stylesheet gives every `font-size` a step (a `clamp()` or `max()` may hold a viewport or container term beside one), every `font-family` a family or `inherit`, and `font` only `inherit`. `src/typescale.test.ts` checks this, holds every other stylesheet to its count in `UNSCALED` (at most 216 in all, and falling), and keeps `src/game/`'s components from setting a size or a face inline.
+The text is one type scale (#2107, #5013, R8857001): `src/typescale.css`, imported by `index.css` after the palette, twelve sizes from `--type-2xs` (10px, card faces only) to `--type-7xl` (120px, the landing's wordmark), six weights (`--weight-*`) and six letter spacings (`--tracking-*`), the page's body being `--type-lg` (16px) and the board's `--type-md` (14px, `.app-shell--wide`). Each but `--type-md` has an em form, `--type-<step>-em`, the step over 14px, for text that scales with its box (the board, a card), where `--type-md`'s is `inherit`. No stylesheet outside `src/cards/` names a step under 11px. Headings, dialog titles, the result's word, banners, and a card face's name and rules text are set in `--font-display`; numbers, controls and dense lists stay in `--font-text`. A label is in sentence case unless it is one of the small-caps labels `index.css` styles in one rule at one letter-spacing, or a card face's printed inscription: `src/typography.test.ts` holds each sheet to its count of capitalised selectors in `UPPERCASE` (at most 20 in all) and checks the display face. The faces are `fonts.css`'s four families: `--font-display`, `--font-text`, `--font-mono` and `--font-signature`, the self-hosted Dancing Script (OFL) a Mythic full art signs its card's name in (R2655003), and beside it the sets' signature hands, `--font-signature-<face>` (R2715002: Kaushan Script, Pinyon Script, Mr Dafoe, Nanum Brush Script, Sedgwick Ave Display and Permanent Marker, each self-hosted with its licence, `cards/signatureFaces.ts` naming which set or card signs in which). A stylesheet gives every `font-size` a step (a `clamp()` or `max()` may hold a viewport or container term beside one), every `font-family` a family or `inherit`, every `font-weight` and `letter-spacing` a token, and `font` only `inherit`; a sheet in `src/cards/` may also size text as a share of the card, down to a `--card-floor-*`. `src/typescale.test.ts` checks this, and keeps `src/game/`'s components from setting a size or a face inline.
 
 The surfaces are one token scale (#2109, #5015): `src/surfaces.css`, imported by `index.css` after the type scale, names the corner scale (xs 2px, sm 4px, md 6px, lg 10px, nothing larger: tight corners for wood and brass), the pill (chips, badges and toggles), the round (coins, gems, avatars and dots) and the settings switch's track, then a card face's own cuts, kept as its frame art is cut, and the shapes the effects and the table's marks draw; then four neutral shadow depths and twenty-one stacking levels, each layer holding its level's current number so stacking order is unchanged. No stylesheet but `surfaces.css` writes a `border-radius` length: every one is `0`, `inherit` or `var(--radius-*)`, and the pill appears only in the rules `PILL_RULES` lists. A board stylesheet also gives every neutral `box-shadow` a shadow (glows and selection rings keep their own), every `z-index` a layer, and keeps a background gradient only where it means something: card faces, the main button's `--primary-face*` and the table. Everything else is flat. `src/surfaces.test.ts` checks this, and keeps `src/game/`'s components from setting a radius, a shadow, a layer or a gradient inline. Every other stylesheet, the menus' among them, is held to its count of raw shadows, layers and gradients in `UNTOKENED_SURFACES`: a sheet that moves values onto the tokens lowers its number, and none gains one (the dungeon's sheets state none).
 
@@ -421,8 +421,8 @@ present for exactly that window.
 
 - The picker (`Prompt.tsx`) keeps its testids (`prompt-modal` with `data-prompt-kind="mulligan"`,
   `prompt-option-<id>`, `prompt-submit`); its confirm reads "Ready". Under the cards,
-  `mulligan-opponent-status` (`data-ready="true|false"`) says "Opponent is choosing…" or holds
-  `mulligan-opponent-ready`, "Opponent is ready".
+  `mulligan-opponent-status` (`data-ready="true|false"`) says "Your opponent is choosing…" or holds
+  `mulligan-opponent-ready`, "Your opponent is ready".
 - After Ready, until the game starts: `mulligan-waiting`, "Waiting for your opponent…", with the
   hand and each card stamped Keep or Redraw from `kept` (`mulligan-waiting-card-<id>`,
   `data-verdict`; `data-returning` counts the cards going back). It has no `data-prompt-kind`, so no
@@ -472,7 +472,7 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
-**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS.
+**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/RushPlay.tsx`) draws `rush-leave-dialog`.
 
 **A draw offer is a question with two answers** (SPEC §2.5, R36, R269). Only the active player
 offers, and `view.drawOffer = { by }` stands on both seats until the offer is answered or lapses at
@@ -583,7 +583,7 @@ A press on a row, ⋯, Escape and Back close the menu, and the menu and the shop
 On a phone (`game/phoneBar.ts`, board.css's two phone layouts) the control bar keeps to one row: End
 turn, the Marketplace toggle while the view carries a marketplace, the log toggle, ⋯ and the gear, with
 Friends a row of the menu. Where the controls have a column (a desktop's sidebar, a tablet's rail) they
-read: the turn plate (Turn N, whose turn and the route's `turnNote`, practice's "AI is thinking…"), the
+read: the turn plate (Turn N, whose turn and the route's `turnNote`, practice's "The AI is thinking…"), the
 route's `matchStatus`, End turn, then one row of icon buttons of one size, ⋯, the mute, Friends and the
 gear; ⋯'s menu opens down over the log on a desktop. Wherever the plate shows (`TURN_PLATE_QUERY`,
 `useTurnPlate`), End turn reads its action in every state, sunk and disabled until it can be pressed
@@ -684,7 +684,10 @@ mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds eac
 Both deployed builds are `production` mode, so neither serves the dev-only routes; `build:staging`
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
 variable. Cloudflare serves `dist/` (wrangler.jsonc): `public/_redirects` routes the screens,
-`public/_headers` sends the security headers, and the build fills its CSP's `connect-src` with its
+each public one to a page of its own that `static-pages.ts` writes (`PUBLIC_PAGES`), one with
+nothing to index to the build's `noindex` page (`NOINDEX_FILE`), and only `/` and the screens
+`robots.txt` blocks to `/` (R9229000). `public/_headers` sends the security headers, and the build
+fills its CSP's `connect-src` with its
 own hosts (`static-pages.ts` `connectSources`): `'self'`, its `VITE_SUPABASE_URL` and `wss://` on
 its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
@@ -751,7 +754,7 @@ Replays (SPEC §9.3, §9.9, R768, R768000) open from three places: `/replays` (`
 the practice games kept on the device and, signed in, the account's online games a page at a time, a tavern menu like the others with Open replay JSON a button in its page header and each game a card whose answers wrap under its words (R7362001; an account
 that owes the age check or the terms meets the consent screen there first, R970000; closing a replay returns
 to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000;
-`?match=<id>`, which the account's Watch replay leads to, opens that online game once the list holds it,
+`?match=<id>`, which the account's Watch the replay leads to, opens that online game once the list holds it,
 and closing it leaves plain `/replays`, R9056000); the
 practice result dialog and an online match's result panel offer "Watch the replay" (step 0) and "Share the
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
@@ -935,7 +938,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         (#1650), for this screen, the account, Play, the board and a ranked match's
                         result panel, where rank/RankMoves.tsx draws each seat's crest before and after
                         under the reason, keeping its room until the record lands (R2388000, #8996);
-                        rank/LadderRow.tsx is a ladder's row, this screen's and `/arena`'s (#8997);
+                        rank/LadderRow.tsx is a ladder's row, this screen's, `/arena`'s (#8997) and the
+                        puzzle leaderboards' (#9174);
                         rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
@@ -944,7 +948,7 @@ routes/account.tsx      /account (#3733, R3733000): a profile header (the last g
                         security, Notifications, Privacy & data, Delete account; only the open one mounts); the
                         list beside the section over 600 px, the list and then one section on a phone; the history
                         is GET /api/replays worded by routes/replayWords.ts, shared with /replays, each row's
-                        Watch replay opening that game there (R9056000)
+                        Watch the replay opening that game there (R9056000)
 routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): four tabs over the whole window,
                         Cards, Decks, Cosmetics and Progress, by `?section=` (net/navigate.ts `useSearch`; Cards
                         when it names none), the route holding the Cards and Cosmetics tabs' search and filters so
@@ -1103,7 +1107,8 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         Cosmetics and Tokens sections, `storefront.css` the frame)
 ```
 
-A practice game offers the account's complete saved decks by name, read from `GET /api/decks`.
+A practice game offers the account's complete saved decks by name, read from `GET /api/decks`. The setup
+remembers a saved deck by its id, not its place in that list (R9143000).
 
 **A deletion is undone, not asked** (R2119000, `undo/`). Delete deck, Delete trio and
 Remove on a friend's row take the item off the screen at once and show a toast, "Deck
@@ -1173,7 +1178,7 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
                          device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types
@@ -1231,7 +1236,9 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          2v2: its code with Copy and Copy link, its seats (player, presence, the host's
                          crown, the deck state; an empty seat invites a friend; co-op's other two the
                          AI's; a 2v2's four in two team rows, Switch team for a guest, the host's Move
-                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready, the
+                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready
+                         (a 1v1's picker, and a classic 1v1 room's join card, start on the deck or trio used last,
+                         kept once the server takes it, R9176000; co-op and 2v2 keep their own), the
                          friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
@@ -1337,7 +1344,8 @@ routes (net/navigate.ts paths, public/_redirects, behind the gate as /together i
 net/daily.ts             fetch wrappers for every daily route, typed
 daily/NewDailyDialog.tsx challenge any friend (online or not) or find an opponent, with daily/DailyFields.tsx:
                          the mode, its deck or lean, and the time per move on the segmented toggle; as a
-                         rematch, only the deck or lean, to the finished game's opponent
+                         rematch, only the deck or lean, to the finished game's opponent; a send the server
+                         takes is remembered, as is an Accept's deck (R9176000, `together/challengeChoice.ts`)
 daily/NotificationSettings.tsx  email and push on or off, and (R4039001) desktop notifications while JackiOh is
                          open, this browser's own (`inbox/desktop.ts`; a refused permission leaves them off
                          and says so); a server with no mailer (`emailAvailable` false) shows no email toggle,
@@ -1522,7 +1530,7 @@ src/tutorial/
                             board (R2434003; a panel above the board on phones)
   TutorialPath.tsx          the lesson path at the top of the lobby (locked / open / done), with Hide / Show
                             tutorial (R322; its look in path-visibility.css)
-  TutorialHud.tsx TutorialResult.tsx   the lesson's HUD (step counter, Field Guide, Exit tutorial) and its result
+  TutorialHud.tsx TutorialResult.tsx   the lesson's HUD (step counter, Field Guide, Leave tutorial) and its result
                             dialog, which names what the game did not show found (R314)
   FieldGuide.tsx            the Field Guide's button and dialog, from the HUD and the path's header (R2205002)
   progress.ts               completed lessons, the Hide/Show choice, and the Field Guide's found entries and the
@@ -1542,7 +1550,7 @@ src/tutorial/
   completes when the view shows it done. There is no Skip step, and nothing needs one (R314): only
   a tip or an `info` step holds the AI, and each shows "Got it"; an action step never holds it; a
   step expires after `TUTORIAL_STEP_TURNS_MAX` of the player's own turns (the lesson's `final` step
-  ends with the game); and Exit tutorial is in the HUD throughout. Nothing strands a lesson.
+  ends with the game); and Leave tutorial is in the HUD throughout. Nothing strands a lesson.
 - A `moment` step (R2205000) asks a question with nothing pointed at, and is done once the view
   shows the player found what it sets up (`discoveries.ts`, read from the fresh events, the view
   and the public catalog). Its hint escalates a level per own turn it stays unfound, or per Hint
@@ -1739,7 +1747,10 @@ apostrophe there or in a dictionary key, and no straight double quote there. Its
 sentence case, one name per page, one verb per action, and bans arrow characters in translations,
 held by guards against Title Case labels outside their allowlist. The site and its images carry
 no tagline (#4653): where a sentence is needed, write a plain description of the game, and do
-not add one back.
+not add one back. The one exception (#9229, R9229000) is the `<title>` of `/`, `JackiOh: 1v1 card
+game in your browser`, which the owner allows for search engines only: it is in `index.html` and
+`documentTitleFor("/")` (with its `zh-CN.json` entry), and nowhere else, not `og:title`, the manifest,
+`og.png`, the wordmark, a heading or any copy a player reads on the page.
 
 ## Internationalisation
 

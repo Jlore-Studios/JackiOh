@@ -1,9 +1,8 @@
 //! The read-only board queries a card script asks with (BUILD M3-T1, SPEC §10.9), beside `zones.rs` and
 //! `layers.rs` (§10.4).
 //!
-//! §10.9 forbids a hook writing state, and BUILD M3-T1 bars card files from `state.players[…]`, so
-//! `PlayerState` can change shape without editing cards. Every function returns numbers, booleans or a fresh
-//! copy, never a reference to write through. `catalog::query` asks §5.1's card pool, this module the board.
+//! §10.9 forbids a hook writing state, and BUILD M3-T1 bars card files from `state.players[…]`: every
+//! function returns a value or a fresh copy. `catalog::query` asks §5.1's card pool, this module the board.
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -28,7 +27,7 @@ use crate::wire::{
 };
 use crate::zones::{BOTH_ROWS, OffFieldZone, active_units_of, card_at, slot_of, stands_in_backrow};
 
-/// A hero's block as a card may see it (§10.1), copied so a script cannot write through it.
+/// A hero's block (§10.1), copied so a script cannot write through it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct HeroView {
@@ -90,7 +89,7 @@ pub fn starting_health_of(state: &GameState, player: PlayerId) -> i32 {
     }
 }
 
-/// The live pile, private because it would hand a card file a `push` into a zone; every export copies.
+/// The live pile, private: a card file could `push` into it; every export copies.
 fn pile_of(state: &GameState, player: PlayerId, zone: OffFieldZone) -> &Vec<CardInstance> {
     let side = &state.players[player];
     match zone {
@@ -101,7 +100,7 @@ fn pile_of(state: &GameState, player: PlayerId, zone: OffFieldZone) -> &Vec<Card
     }
 }
 
-/// A copy of one of a player's off-field piles, in zone order (`library[0]` the top, §3).
+/// A copy of a player's off-field pile, in zone order (`library[0]` the top, §3).
 pub fn zone_cards(state: &GameState, player: PlayerId, zone: OffFieldZone) -> Vec<CardInstance> {
     pile_of(state, player, zone).clone()
 }
@@ -272,7 +271,7 @@ pub fn market_credits_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].market_credits.unwrap_or(0)
 }
 
-/// The mana this player holds unspent, as `turnEnded.unspentMana` records it (R62, R280). Public (§10.8).
+/// This player's unspent mana, as `turnEnded.unspentMana` records it (R62, R280). Public (§10.8).
 pub fn unspent_mana_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].mana.current
 }
@@ -314,8 +313,7 @@ pub fn played_earlier<'a>(state: &GameState, player: PlayerId, card: impl Into<C
     }
 }
 
-/// Whether this player played this card this turn (§5.1's "add this back" spells, R68); owner and controller
-/// can differ.
+/// Whether this player, owner or not, played this card this turn (§5.1's "add this back" spells, R68).
 pub fn was_played_this_turn<'a>(state: &GameState, player: PlayerId, card: impl Into<CardOrId<'a>>) -> bool {
     let id = match card.into() {
         CardOrId::Card(card) => card.id.as_str(),
@@ -487,6 +485,18 @@ pub fn tags_of(state: &GameState, card: &CardInstance) -> Vec<Tag> {
     tags
 }
 
+/// Whether `tags_of` holds `tag`, with no list built.
+pub fn has_tag(state: &GameState, card: &CardInstance, tag: Tag) -> bool {
+    crate::catalog::def_of(Some(state), &card.def_id)
+        .tags
+        .contains(&tag)
+        || card
+            .granted_tags
+            .as_deref()
+            .is_some_and(|granted| granted.contains(&tag))
+        || (card.chinese == Some(true) && tag == CHINESE_TAG)
+}
+
 /// §6.1, R1438: a card's Lucky X: its face's print (B3.4) plus every Lucky given (B5 E38). R5236020: less
 /// every Unlucky, so below 0 rolls as the worst of the extra rolls. R6554000: the two cancel.
 pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
@@ -531,12 +541,12 @@ pub fn face_lucky_cancelled(card: &CardInstance) -> i32 {
     crate::luck::face_offsets(card).0
 }
 
-/// MD-B6, R943: whether the card is Created — minted after the decks were built.
+/// MD-B6, R943: whether the card was minted after the decks were built.
 pub fn is_created(card: &CardInstance) -> bool {
     card.created == Some(true)
 }
 
-/// MD-B6, R943: the ids of the Created cards in the player's library, top (next drawn) first.
+/// MD-B6, R943: the ids of the Created cards in the player's library, top first.
 pub fn created_in_library(state: &GameState, player: PlayerId) -> Vec<String> {
     state.players[player]
         .library
@@ -562,7 +572,7 @@ pub fn turns_started_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].turns_started
 }
 
-/// B5 E4, R451: a copy of the last Spell either player played, as recorded, or `None`.
+/// B5 E4, R451: a copy of the last Spell either player played.
 pub fn last_spell_played(state: &GameState) -> Option<PlayRecord> {
     state.last_spell.clone()
 }
@@ -885,11 +895,11 @@ pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
     }
     let mut sum = 0;
     for card in crate::damage::acting_texts_of(state, player) {
-        for text in crate::scripts::texts_of(state, &card) {
+        for text in crate::scripts::texts_of(state, card) {
             let Some(printed) = text.flags.luck else {
                 continue;
             };
-            sum += crate::params::declared_or(state, &card, "luck", printed);
+            sum += crate::params::declared_or(state, card, "luck", printed);
         }
     }
     sum
@@ -900,7 +910,7 @@ pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
 pub fn heal_multiplier_of(state: &GameState, player: PlayerId) -> i32 {
     let mut multiple: i32 = 1;
     for card in crate::damage::acting_texts_of(state, player) {
-        for text in crate::scripts::texts_of(state, &card) {
+        for text in crate::scripts::texts_of(state, card) {
             if text.flags.doubles_healing == Some(true) {
                 multiple = multiple.saturating_mul(crate::config::HEAL_MULTIPLIER);
             }
@@ -1516,6 +1526,7 @@ fn units_in_check_order(state: &GameState) -> Vec<CardInstance> {
     active_first(state)
         .into_iter()
         .flat_map(|player| crate::state_check::units_of(state, player))
+        .cloned()
         .collect()
 }
 
@@ -1528,7 +1539,7 @@ fn layers_read_the_board(state: &GameState) -> bool {
         || PLAYER_IDS.into_iter().any(|player| {
             crate::state_check::units_of(state, player)
                 .iter()
-                .any(|unit| !unit.vanilla && crate::scripts::script_of(state, unit).set_stat.is_some())
+                .any(|unit| !unit.vanilla && crate::scripts::script_of(state, *unit).set_stat.is_some())
         })
 }
 

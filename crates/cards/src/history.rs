@@ -6,17 +6,18 @@
 //! `record_at`, R3882000, `past_scripts`), walked from `PAST_FROM`, the oldest version the browser
 //! carries, so the browser and the server read one past.
 
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
-use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
+use jackioh_engine::effects::{SummonFittingArgs, cards_in_card_scope, set_cost_mod, summon_fitting};
+use jackioh_engine::market_auras::{destroyed_a_unit, destroyer_as_it_is_now};
 use jackioh_engine::prelude::{
-    CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameState, GrantKeywordArgs,
-    Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone, ZoneSlot,
-    active_units_of, adjacent, aura_hook, card_at, condition_hook, current_stats, first_entry_zone,
-    grant_keyword, hook, in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param,
-    row_size, slot_of, tags_of,
+    CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameEvent, GameEventType,
+    GameState, GrantKeywordArgs, Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl,
+    TargetSpec, TriggerWhen, Zone, ZoneSlot, active_units_of, adjacent, aura_hook, card_at, condition_hook,
+    current_stats, first_entry_zone, grant_keyword, hook, in_units_row_or_standing, is_simple,
+    is_starship_piece, opponent_of, param, row_size, slot_of, tags_of,
 };
 use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
@@ -390,6 +391,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::ID,
         "fragment:a-met-mighty-condition-always-plays-mighty-and-a-mighty",
         crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::script_before_8513,
+    ),
+    // #9119 (R7782009).
+    (
+        crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::ID,
+        "fragment:call-to-chaos-glorious-edition-s-quest-runs-its-cry",
+        crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::script_before_9119,
     ),
     // #7370 (R7370001).
     (
@@ -933,7 +940,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         c046_circadian_halfcycler::ID,
         "v0.6.4c",
-        c046_circadian_halfcycler::script_v0_6_4c,
+        circadian_halfcycler_v0_6_4c,
     ),
     (
         c080_the_last_voyage::ID,
@@ -3445,6 +3452,22 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:joule-s-blast-celeste-s-fallen-star-and-thieves-gloves-meet",
         crate::scripts::vainglorious::c162_joule::script_before_8820,
     ),
+    // #8974 (R8974000, R8974001).
+    (
+        crate::scripts::vainglorious::c121_cull::ID,
+        "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits",
+        cull_before_8974,
+    ),
+    (
+        crate::scripts::vainglorious::c187_halcyon_fold::ID,
+        "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits",
+        halcyon_fold_before_8974,
+    ),
+    (
+        crate::scripts::vainglorious::c219_sovereigns_rise::ID,
+        "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits",
+        sovereigns_rise_before_8974,
+    ),
     // #8973; the engine's half is `COPIES_KEEP_NUMBERS_KEY`'s.
     (
         crate::scripts::vainglorious::c093_crystal_infusion::ID,
@@ -3530,7 +3553,134 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:astrophage-gains-only-the-stats-it-really-steals",
         crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118,
     ),
+    // R767000, R2179002: traps on a played Unit answered one cast on draw or on discard.
+    (
+        crate::scripts::core::c041_sheepish::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        sheepish_before_9116,
+    ),
+    (
+        crate::scripts::training_grounds::c014_explosive_trap::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        explosive_runes_before_9116,
+    ),
+    (
+        crate::scripts::infinite_assault::c043_cognitive_dissonance::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        cognitive_dissonance_before_9116,
+    ),
+    (
+        crate::scripts::infinite_assault::c188_overfitting::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        overfitting_before_9116,
+    ),
+    // R767000, R9180000: the seven cards as they were before #9180. S #158 declared `stratos` through
+    // v0.8.2: a second row.
+    (c158_stratos_swarm::ID, "v0.8.2", stratos_swarm_before_9180),
+    (
+        c081_deadmans_hand::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        deadmans_hand_before_9180,
+    ),
+    (
+        c024_book_of_knowledge::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        book_of_knowledge_before_9180,
+    ),
+    (
+        c158_stratos_swarm::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        stratos_swarm_before_9180,
+    ),
+    (
+        c046_circadian_halfcycler::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        circadian_halfcycler_before_9180,
+    ),
+    (
+        crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        high_rolling_initiate_before_9180,
+    ),
+    (
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        gachaholics_anonymous_before_9180,
+    ),
+    (
+        crate::scripts::vainglorious::c202_paper_weights::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        paper_weights_before_9180,
+    ),
+    // R767000: issue #8853, the Radiant pass (R8853000).
+    (
+        crate::scripts::core::t_sheep::ID,
+        "fragment:the-radiant-pass",
+        sheep_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape::c134_felinor_containment_chamber::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape::c134_felinor_containment_chamber::script_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c035_scatter::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape_plus::c035_scatter::script_before_8853,
+    ),
+    (
+        crate::scripts::infinite_assault::c098_echo_chamber::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::infinite_assault::c098_echo_chamber::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c009_slumbering_husk::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c009_slumbering_husk::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c038_miho::ID,
+        "fragment:the-radiant-pass",
+        miho_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c072_ringo::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c072_ringo::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c150_munion_seed::ID,
+        "fragment:the-radiant-pass",
+        munion_seed_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c194_diamond_hands::ID,
+        "fragment:the-radiant-pass",
+        diamond_hands_before_8853,
+    ),
 ];
+
+/// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
+/// paid no one. This and the two below sit here so their cards' files keep their code lines (R5558000).
+pub(crate) fn cull_before_8974() -> CardScripts {
+    let mut scripts = crate::scripts::vainglorious::c121_cull::script();
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        for trigger in &mut script.triggers {
+            if trigger.on.contains(&GameEventType::Destroyed) {
+                *trigger = trigger.clone().with_when(|ctx, event| {
+                    destroyed_a_unit(ctx.state, event)
+                        && destroyer_as_it_is_now(ctx.state, event) == Some(ctx.controller)
+                });
+            }
+        }
+    }
+    scripts
+}
 
 /// R8973000, R767000: the fragment a copy keeps its card's printed numbers from. The rule is the engine's, on
 /// every copy path and both play logs, so a version before it folds under a catalog that drops them
@@ -3562,6 +3712,37 @@ pub(crate) fn aura_by_controller(mut scripts: CardScripts) -> CardScripts {
         });
     }
     scripts
+}
+
+/// R767000, R8974000: `scripts` with its Cry summoning `list`, the Flexible cards in turn.
+fn summons_in_turn(mut scripts: CardScripts, list: fn(&EffectContext<'_>) -> Vec<String>) -> CardScripts {
+    for (script, radiant) in [(&mut scripts.base, false), (&mut scripts.radiant, true)] {
+        script.cry = Some(hook(move |ctx| {
+            vec![summon_fitting(SummonFittingArgs {
+                def_ids: list(&*ctx),
+                player: None,
+                radiant: Some(radiant),
+                flexible_in_turn: Some(true),
+            })]
+        }));
+    }
+    scripts
+}
+
+/// R767000, R8974000: VG #187 before #8974.
+pub(crate) fn halcyon_fold_before_8974() -> CardScripts {
+    use crate::scripts::vainglorious::c187_halcyon_fold::{SUMMONS, script};
+    summons_in_turn(script(), |_ctx| {
+        SUMMONS.iter().map(|def_id| def_id.to_string()).collect()
+    })
+}
+
+/// R767000, R8974000: VG #219 before #8974.
+pub(crate) fn sovereigns_rise_before_8974() -> CardScripts {
+    use crate::scripts::vainglorious::c219_sovereigns_rise::{script, summons};
+    summons_in_turn(script(), |ctx| {
+        summons(param(ctx, "turrets"), param(ctx, "armories"))
+    })
 }
 
 fn metal_jacket_before_8972() -> CardScripts {
@@ -3606,6 +3787,41 @@ fn brazen_billy_before_8972() -> CardScripts {
 
 fn in_too_deep_before_8972() -> CardScripts {
     aura_by_controller(crate::scripts::classic::c090_in_too_deep::script())
+}
+
+/// R767000, R2179002: `scripts` with each condition reading a cast on draw's `cardResolved` as a play's,
+/// as before #9116. Built here, as `aura_by_controller` is (R5558000).
+fn answering_casts_on_draw(mut scripts: CardScripts) -> CardScripts {
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        for trigger in &mut script.triggers {
+            trigger.when = trigger.when.take().map(|when| -> TriggerWhen {
+                Arc::new(move |ctx, event| {
+                    let mut played = event.clone();
+                    if let GameEvent::CardResolved { on_draw, .. } = &mut played {
+                        *on_draw = None;
+                    }
+                    when(ctx, &played)
+                })
+            });
+        }
+    }
+    scripts
+}
+
+fn sheepish_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::core::c041_sheepish::script())
+}
+
+fn explosive_runes_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::training_grounds::c014_explosive_trap::script())
+}
+
+fn cognitive_dissonance_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::infinite_assault::c043_cognitive_dissonance::script())
+}
+
+fn overfitting_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::infinite_assault::c188_overfitting::script())
 }
 
 // R767000, R8975000: what five cards read before #8975: a card's anchor lane alone. Their older kept scripts
@@ -3710,16 +3926,87 @@ pub(crate) fn high_rolling_initiate_before_8905() -> CardScripts {
 /// R767000, R8905000.
 pub(crate) fn gachaholics_anonymous_before_8905() -> CardScripts {
     use crate::query::benefit_from_luck_before_8905 as pool;
-    use crate::scripts::vainglorious::c170_gachaholics_anonymous::face;
+    use crate::scripts::vainglorious::c170_gachaholics_anonymous::{RADIANT_LUCKY_MOST_BEFORE_8853, face};
     CardScripts {
-        base: face(false, pool),
-        radiant: face(true, pool),
+        base: face(None, pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853), pool),
     }
 }
 
 /// R767000, R8905000.
 pub(crate) fn paper_weights_before_8905() -> CardScripts {
     use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c202_paper_weights::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R9180000: M #81 before #9180, here to keep its file at 60 code lines (R5558000).
+pub(crate) fn deadmans_hand_before_9180() -> CardScripts {
+    use crate::scripts::meditative::c081_deadmans_hand::deadmans_hand;
+    CardScripts {
+        base: deadmans_hand(false, true, false),
+        radiant: deadmans_hand(true, true, false),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn book_of_knowledge_before_9180() -> CardScripts {
+    crate::scripts::classic::c024_book_of_knowledge::book(false)
+}
+
+/// R767000, R9180000.
+pub(crate) fn stratos_swarm_before_9180() -> CardScripts {
+    use crate::scripts::stinkyscape::c158_stratos_swarm::swarm;
+    CardScripts {
+        base: swarm(false, false),
+        radiant: swarm(true, false),
+    }
+}
+
+/// R767000: S #46 through v0.6.4c, which summoned one Interceptor.
+pub(crate) fn circadian_halfcycler_v0_6_4c() -> CardScripts {
+    use crate::scripts::stinkyscape::c046_circadian_halfcycler::face;
+    CardScripts {
+        base: face(false, false, false),
+        radiant: face(true, false, false),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn circadian_halfcycler_before_9180() -> CardScripts {
+    use crate::scripts::stinkyscape::c046_circadian_halfcycler::face;
+    CardScripts {
+        base: face(false, true, false),
+        radiant: face(true, true, false),
+    }
+}
+
+/// R767000, R9180000: with the luck-based pool of before #9180.
+pub(crate) fn high_rolling_initiate_before_9180() -> CardScripts {
+    use crate::query::benefit_from_luck_before_9180 as pool;
+    use crate::scripts::vainglorious::c105_high_rolling_initiate::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn gachaholics_anonymous_before_9180() -> CardScripts {
+    use crate::query::benefit_from_luck_before_9180 as pool;
+    use crate::scripts::vainglorious::c170_gachaholics_anonymous::{RADIANT_LUCKY_MOST_BEFORE_8853, face};
+    CardScripts {
+        base: face(None, pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853), pool),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn paper_weights_before_9180() -> CardScripts {
+    use crate::query::benefit_from_luck_before_9180 as pool;
     use crate::scripts::vainglorious::c202_paper_weights::face;
     CardScripts {
         base: face(false, pool),
@@ -3989,7 +4276,47 @@ pub(crate) fn miho_before_8513() -> CardScripts {
 /// here as `miho_before_8513` is. It covers the cards that roll too: their scripts note a failure, and the game
 /// counts it only under a Miho without this mark.
 pub(crate) fn miho_before_8907() -> CardScripts {
-    jackioh_engine::heroic::rolled_only_mighty(crate::scripts::vainglorious::c038_miho::script())
+    jackioh_engine::heroic::rolled_only_mighty(miho_before_8853())
+}
+
+/// R767000, R8853000: the Sheep Token whose Radiant face was worth 3 Tributes. Built here, as are the three
+/// below, so no card's code lines cross a level (R5558000).
+pub(crate) fn sheep_before_8853() -> CardScripts {
+    use crate::scripts::core::t_sheep::sheep;
+    const RADIANT_WORTH: i32 = 3;
+    CardScripts {
+        base: sheep(jackioh_engine::config::SHEEP_TRIBUTE_VALUE),
+        radiant: sheep(RADIANT_WORTH),
+    }
+}
+
+/// R767000, R8853000: VG #38 Miho, whose Radiant face was Mighty after one Unlucky.
+pub(crate) fn miho_before_8853() -> CardScripts {
+    use crate::scripts::vainglorious::c038_miho::{UNLUCKY, face};
+    const RADIANT_UNLUCKY: i32 = 1;
+    CardScripts {
+        base: face(UNLUCKY),
+        radiant: face(RADIANT_UNLUCKY),
+    }
+}
+
+/// R767000, R8853000: VG #150 Munion Seed, whose faces both grew by the base face's number.
+pub(crate) fn munion_seed_before_8853() -> CardScripts {
+    use crate::scripts::vainglorious::c150_munion_seed::{GROWTH, seed};
+    CardScripts {
+        base: seed(GROWTH),
+        radiant: seed(GROWTH),
+    }
+}
+
+/// R767000, R8853000: VG #194 Diamond Hands, whose Radiant face gained 10 Credits.
+pub(crate) fn diamond_hands_before_8853() -> CardScripts {
+    use crate::scripts::vainglorious::c194_diamond_hands::{CREDITS, hands};
+    const RADIANT_CREDITS: i32 = 10;
+    CardScripts {
+        base: hands(CREDITS[0], false),
+        radiant: hands(RADIANT_CREDITS, true),
+    }
 }
 
 /// R767000, R5865659: VG #56 Healing Flask before its Activate declared the Book's target (#8684), built
@@ -6453,6 +6780,80 @@ mod tests {
         }
     }
 
+    /// R9180000, R767000, R4779000.
+    #[test]
+    fn r9180000_r767000_games_before_it_fold_the_seven_cards_under_the_kept_scripts() {
+        const KEY: &str =
+            "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler";
+        let kept: [KeptScript; 7] = [
+            (c081_deadmans_hand::ID, KEY, deadmans_hand_before_9180),
+            (c024_book_of_knowledge::ID, KEY, book_of_knowledge_before_9180),
+            (c158_stratos_swarm::ID, KEY, stratos_swarm_before_9180),
+            (
+                c046_circadian_halfcycler::ID,
+                KEY,
+                circadian_halfcycler_before_9180,
+            ),
+            (
+                crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+                KEY,
+                high_rolling_initiate_before_9180,
+            ),
+            (
+                crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+                KEY,
+                gachaholics_anonymous_before_9180,
+            ),
+            (
+                crate::scripts::vainglorious::c202_paper_weights::ID,
+                KEY,
+                paper_weights_before_9180,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let mut order = HISTORY.order.clone();
+        let mut fragments = HISTORY.fragments.clone();
+        if !fragments.values().any(|shipped| shipped == stem) {
+            order.push("next".to_string());
+            fragments.insert("next".to_string(), stem.to_string());
+        }
+        let shipped_as = order
+            .iter()
+            .position(|version| fragments.get(version).is_some_and(|shipped| shipped == stem))
+            .expect("shipped, or added above");
+        let keys: Vec<Option<usize>> = KEPT_SCRIPTS
+            .iter()
+            .map(|(_, key, _)| resolve_kept_key(key, &order, &fragments))
+            .collect();
+        let row = |version: &str, id: &str| covering_at(&order, KEPT_SCRIPTS, &keys, version, id);
+        let newest_before = &order[shipped_as - 1];
+        for (id, key, script) in kept {
+            let at = row(newest_before, id).unwrap_or_else(|| panic!("{id}: no kept row"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
+        // S #158 declared `stratos` through v0.8.2, `least` and `most` from v0.8.2b.
+        let swarm = c158_stratos_swarm::ID;
+        for (version, key) in [("v0.6.9o", "v0.8.2"), ("v0.8.2", "v0.8.2"), ("v0.8.2b", KEY)] {
+            let at = row(version, swarm).unwrap_or_else(|| panic!("{version}: no kept row"));
+            assert_eq!(KEPT_SCRIPTS[at].1, key, "{version}");
+            assert!(
+                std::ptr::fn_addr_eq(
+                    KEPT_SCRIPTS[at].2,
+                    stratos_swarm_before_9180 as fn() -> CardScripts
+                ),
+                "{version}"
+            );
+        }
+    }
+
     /// R5475000, R767000, R4779000: read off the shipped history, so it holds while the fragment is
     /// pending and once it ships.
     #[test]
@@ -6535,6 +6936,37 @@ mod tests {
         }
     }
 
+    /// R7782009, R767000, R4779000.
+    #[test]
+    fn r7782009_r767000_games_before_it_fold_call_to_chaos_glorious_under_the_kept_script() {
+        const KEY: &str = "fragment:call-to-chaos-glorious-edition-s-quest-runs-its-cry";
+        let id = crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts =
+            crate::scripts::vainglorious::c193_call_to_chaos_glorious_edition::script_before_9119;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
     #[test]
     fn r3541000_r767000_games_before_it_fold_astrophage_under_the_kept_script() {
         const KEY: &str = "fragment:astrophage-gains-only-the-stats-it-really-steals";
@@ -6590,6 +7022,43 @@ mod tests {
                 Some(at),
                 "{version} runs the build's script"
             );
+        }
+    }
+
+    /// R8974000, R8974001: the three #8974 keeps, as the test above reads its row.
+    #[test]
+    fn r8974000_r767000_games_before_it_fold_the_three_under_their_kept_scripts() {
+        const KEY: &str = "fragment:sovereigns-rise-and-halcyon-fold-summon-every-card-that-fits";
+        use crate::scripts::vainglorious::{c121_cull, c187_halcyon_fold, c219_sovereigns_rise};
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        type Kept = fn() -> CardScripts;
+        let rows: [(&str, Kept); 3] = [
+            (c121_cull::ID, cull_before_8974),
+            (c187_halcyon_fold::ID, halcyon_fold_before_8974),
+            (c219_sovereigns_rise::ID, sovereigns_rise_before_8974),
+        ];
+        for (id, kept) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
         }
     }
 
@@ -6794,6 +7263,105 @@ mod tests {
                     kept_row(at_5966, id),
                     Some(before_5966),
                     "{id}: {at_5966} ran #5888's script"
+                );
+            }
+        }
+    }
+
+    /// R767000, R8853000: #9180 and #8853 both keep Gachaholics Anonymous. As above, #9180's row comes first:
+    /// it holds the script before either, #8853's the one with #9180's pool.
+    #[test]
+    fn r8853000_r767000_gachaholics_anonymous_folds_9180_s_row_first() {
+        crate::register_all();
+        let id = crate::scripts::vainglorious::c170_gachaholics_anonymous::ID;
+        let row = |stem: &str| {
+            KEPT_SCRIPTS
+                .iter()
+                .position(|(kept_id, key, _)| *kept_id == id && *key == format!("{FRAGMENT_KEY}{stem}"))
+                .unwrap_or_else(|| panic!("a row kept under {stem}"))
+        };
+        let before_9180 =
+            row("lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler");
+        let before_8853 = row("the-radiant-pass");
+        let at_9180 = kept_version(before_9180).expect("#9180's key stands for a version");
+        assert_eq!(
+            kept_row(at_9180, id),
+            Some(before_9180),
+            "{at_9180} ran the script before both"
+        );
+        let at_8853 = kept_version(before_8853).expect("#8853's key stands for a version");
+        if at_8853 != at_9180 {
+            assert_eq!(
+                kept_row(at_8853, id),
+                Some(before_8853),
+                "{at_8853} ran #9180's script"
+            );
+        }
+    }
+
+    #[test]
+    fn r2179002_r767000_games_before_it_spring_the_four_traps_on_a_unit_cast_on_draw() {
+        const KEY: &str = "fragment:sheepish-explosive-runes-cognitive-dissonance-and";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 4] = [
+            (crate::scripts::core::c041_sheepish::ID, sheepish_before_9116),
+            (
+                crate::scripts::training_grounds::c014_explosive_trap::ID,
+                explosive_runes_before_9116,
+            ),
+            (
+                crate::scripts::infinite_assault::c043_cognitive_dissonance::ID,
+                cognitive_dissonance_before_9116,
+            ),
+            (
+                crate::scripts::infinite_assault::c188_overfitting::ID,
+                overfitting_before_9116,
+            ),
+        ];
+        for (id, before) in kept {
+            for radiant in [false, true] {
+                crate::under_kept_all(vec![(id, before())], || {
+                    // p1 draws the Cast on draw Unit (C+ #26 Tommy Tempo) as its turn starts.
+                    let mut s = crate::scenario(serde_json::json!({
+                        "active": "p2",
+                        "p1": { "library": ["classicplus-026", "core-008", "core-008"] },
+                        "p2": {
+                            "backrow": [{ "def": id, "radiant": radiant, "faceUp": false, "lane": 1 }],
+                            "hand": ["core-008"],
+                            "library": ["core-008", "core-008"],
+                        },
+                    }));
+                    s.end_turn();
+                    assert!(
+                        s.events().iter().any(
+                            |event| matches!(event, GameEvent::TrapFired { def_id, .. } if def_id == id)
+                        ),
+                        "{id} radiant={radiant}: the kept script answers the cast on draw"
+                    );
+                });
+            }
+        }
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
                 );
             }
         }

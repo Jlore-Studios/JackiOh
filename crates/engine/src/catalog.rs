@@ -20,6 +20,7 @@ use crate::config::{
     GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, MINION_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
     WARHERO_TAG_DEF_ID,
 };
+use crate::id_table::{IdTable, Place};
 use crate::rng::Rng;
 use crate::script::CardScripts;
 use crate::state::GameState;
@@ -82,6 +83,8 @@ struct Registered {
     defs: CardDefs,
     version: String,
     index: indexmap::IndexMap<String, usize, IdHash>,
+    /// `index`, read first (#9284).
+    table: IdTable,
     code_blocks: CodeBlocks,
 }
 
@@ -122,8 +125,10 @@ fn registered() -> &'static CardDefs {
 /// use the testkit's override (SURFACE §8).
 pub fn register_catalog(defs: CardDefs, catalog_version: &str, code_blocks: CodeBlocks) {
     let index = defs.keys().enumerate().map(|(at, id)| (id.clone(), at)).collect();
+    let table = IdTable::new(defs.keys().map(String::as_str));
     let _ = REGISTERED.set(Registered {
         defs,
+        table,
         version: catalog_version.to_string(),
         index,
         code_blocks,
@@ -195,10 +200,23 @@ pub fn catalog_version() -> &'static str {
 /// A definition by id: the state's transient ones, the catalog, then under `testkit` a stand-in (#3486) no
 /// pool reader reaches.
 pub fn find_def<'a>(state: Option<&'a GameState>, def_id: &str) -> Option<&'a CardDef> {
-    if let Some(def) = state.and_then(|state| state.transient_defs.get(def_id)) {
+    if let Some(state) = state
+        && let Some(def) = transient_def(state, def_id)
+    {
         return Some(def);
     }
     catalog_def(def_id).or_else(|| stand_in(def_id))
+}
+
+/// Up to this many transient definitions are compared one by one, cheaper than hashing the id (#9284).
+const TRANSIENT_SCAN: usize = 8;
+
+fn transient_def<'a>(state: &'a GameState, def_id: &str) -> Option<&'a CardDef> {
+    let defs = &state.transient_defs;
+    if defs.len() > TRANSIENT_SCAN {
+        return defs.get(def_id);
+    }
+    defs.iter().find(|(id, _)| *id == def_id).map(|(_, def)| def)
 }
 
 /// #3486: the testkit's stand-in for an id.
@@ -214,6 +232,17 @@ fn stand_in(_def_id: &str) -> Option<&'static CardDef> {
 
 /// `find_def`'s catalog lookup: a past id's def (R3538002), else the searched catalog.
 fn catalog_def(def_id: &str) -> Option<&'static CardDef> {
+    // The build's own catalog first, where nearly every read ends (#9284).
+    if folding().is_none()
+        && test_override().is_none()
+        && let Some(registered) = REGISTERED.get()
+    {
+        match registered.table.place_of(def_id) {
+            Place::At(at) => return registered.defs.get_index(at).map(|(_, def)| def),
+            Place::Nowhere => return None,
+            Place::Unread => {}
+        }
+    }
     if split_past_id(def_id).is_some() {
         return past_def(def_id);
     }
@@ -388,7 +417,12 @@ pub fn register_past_versions(versions: PastVersions) {
 
 /// R3538002: split a past id into card and version; `None` otherwise.
 pub fn split_past_id(def_id: &str) -> Option<(&str, &str)> {
-    if fused_head_len(def_id).is_some() || def_id.starts_with(CRAFT_ID_PREFIX) {
+    // Every lookup asks this and nearly no id has the mark, so all its bytes are read at once, with no early
+    // exit, which the compiler turns into a few vector steps.
+    let marked = def_id
+        .bytes()
+        .fold(false, |marked, byte| marked | (byte == PAST_ID_MARK as u8));
+    if !marked || fused_head_len(def_id).is_some() || def_id.starts_with(CRAFT_ID_PREFIX) {
         return None;
     }
     def_id.split_once(PAST_ID_MARK)
@@ -1013,6 +1047,13 @@ pub fn made_by_a_rule(def: &CardDef) -> bool {
     RULE_MADE_DEF_IDS.contains(&def.id.as_str())
 }
 
+/// R3538002: whether a query's `entry` names `def_id`: the id itself, or the card a past id belongs to.
+fn names_card(entry: &str, def_id: &str) -> bool {
+    // The prefix first: a query asks this of every card.
+    def_id.starts_with(entry)
+        && (entry == def_id || (split_past_id(entry).is_none() && past_card_of(def_id) == entry))
+}
+
 fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -> bool {
     // R674: Glitch is in no pool, even one taking every token (R673). R1857001: nor the Dormant Starship.
     if made_by_a_rule(def) && !as_list(&args.def_id).contains(&def.id) {
@@ -1052,17 +1093,13 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
 
     // R3538002: a card id in `defId` names its past ids too.
     let def_ids = as_list(&args.def_id);
-    if !def_ids.is_empty()
-        && !def_ids.iter().any(|entry| {
-            entry == &def.id || (split_past_id(entry).is_none() && past_card_of(&def.id) == entry)
-        })
-    {
+    if !def_ids.is_empty() && !def_ids.iter().any(|entry| names_card(entry, &def.id)) {
         return false;
     }
     // R387, §5.1: never the generating card, nor its past ids (R3538002).
     if as_list(&args.exclude_def_id)
         .iter()
-        .any(|entry| entry == &def.id || (split_past_id(entry).is_none() && past_card_of(&def.id) == entry))
+        .any(|entry| names_card(entry, &def.id))
     {
         return false;
     }

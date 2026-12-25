@@ -352,7 +352,7 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     }
   });
 
-  it("R314 without Skip step no step strands the player: no Skip in the HUD or the bubble, Got it moves an info step on, and Exit tutorial is in the HUD", async () => {
+  it("R314 without Skip step no step strands the player: no Skip in the HUD or the bubble, Got it moves an info step on, and Leave tutorial is in the HUD", async () => {
     await startLesson();
     const hud = screen.getByTestId(tutorialTestid.hud);
     const coach = (): HTMLElement => screen.getByTestId(tutorialTestid.coach);
@@ -363,7 +363,7 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
       expect(within(hud).queryAllByText(/skip/i)).toEqual([]);
       expect(within(coach()).queryAllByText(/skip/i)).toEqual([]);
     };
-    const exit = within(hud).getByRole("button", { name: "Exit tutorial" });
+    const exit = within(hud).getByRole("button", { name: "Leave tutorial" });
     expect(exit).toBe(screen.getByTestId(tutorialTestid.exit));
     noSkip();
 
@@ -377,7 +377,7 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     // "End your turn" asks for an action: no button in the bubble, and still no Skip, but Exit.
     expect(within(coach()).queryAllByRole("button")).toEqual([]);
     noSkip();
-    expect(within(hud).getByRole("button", { name: "Exit tutorial" })).toBe(exit);
+    expect(within(hud).getByRole("button", { name: "Leave tutorial" })).toBe(exit);
   });
 
   it("a holdAi step holds the AI until Got it", async () => {
@@ -396,7 +396,7 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     expect(host.requests.some((body) => body.type === "aiStep")).toBe(true);
   });
 
-  it("Exit tutorial asks first mid-lesson; Keep playing stays, Leave goes back to the lesson path", async () => {
+  it("Leave tutorial asks first mid-lesson; Keep playing stays, Leave goes back to the lesson path", async () => {
     await startLesson();
     const exit = screen.getByTestId(tutorialTestid.exit);
     expect(exit).toHaveAttribute("aria-haspopup", "dialog");

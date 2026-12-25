@@ -43,7 +43,7 @@ function drawsOf(full: string): number {
 }
 
 const lost = (n: number): GameEvent => ({ type: "healthLost", player: "p1", amount: n });
-const said = (n: number): string => `You lost ${String(n)} health`;
+const said = (n: number): string => `You lost ${String(n)} Health`;
 
 describe("#8219 the log's mounted rows keep their identity", () => {
   it("#8219 focusing and blurring a log line redraws no unchanged row", () => {
@@ -64,7 +64,7 @@ describe("#8219 the log's mounted rows keep their identity", () => {
   it("#8219 a locale switch redraws the rows in the new language", async () => {
     const view = withEvents(baseView(), [lost(1), lost(2)]);
     const { rerender } = render(<Log view={view} />);
-    expect(screen.getByTestId(testid.log).textContent).toContain("You lost 1 health");
+    expect(screen.getByTestId(testid.log).textContent).toContain("You lost 1 Health");
 
     await act(async () => {
       await setLocale("zh-CN");

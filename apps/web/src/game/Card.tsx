@@ -430,7 +430,8 @@ function Card(props: CardProps): ReactElement {
 
   const marks = card === null ? [] : marksOf(unit ?? card);
   // #2270: the view's Brittle count, never the keyword's printed number (CLAUDE.md rule 7), on the field only.
-  const brittleLast = card !== null && (form === "minion" || form === "compact") && (unit?.brittle ?? card.brittle) === BRITTLE_LAST_COUNT;
+  const onField = form === "minion" || form === "compact";
+  const brittleLast = card !== null && onField && (unit?.brittle ?? card.brittle) === BRITTLE_LAST_COUNT;
   // #2437: the face's Temporary count, which only a hand card's carries, at its last.
   const temporaryLast = card !== null && face.temporary === TEMPORARY_LAST_COUNT;
   const spent = unit !== undefined && unit !== null && isSpent(unit, acting);
@@ -449,7 +450,7 @@ function Card(props: CardProps): ReactElement {
     mythicInHand: card !== null && props.className?.split(" ").includes("card-hand") === true && frameRarity(face) === "Mythic",
     faceDown: card === null ? (faceDown === undefined ? null : "back") : props.unrevealed === true ? "unrevealed" : null,
     countered: card?.counteredOnPlay === true,
-    dormant: unit !== undefined && unit !== null && face.dormant !== null,
+    dormant: onField && face.dormant !== null,
   });
   const rootRef = useRef<HTMLDivElement>(null);
   const engaged = useHostEngaged(rootRef, loops.cost > 0, `${form}:${faceDown === undefined ? "" : "facedown"}`);
@@ -521,7 +522,7 @@ function Card(props: CardProps): ReactElement {
           )}
           {faceDown.plague === undefined ? null : (
             // R471: the badge a face-up card's Plague Counters wear (board.css `.counter-plague`).
-            <BadgeBubble note={t("Plague counters")} className="counter counter-plague" data-counter="plague" title={t("Plague counters")} aria-hidden="true">
+            <BadgeBubble note={t("Plague Counters")} className="counter counter-plague" data-counter="plague" title={t("Plague Counters")} aria-hidden="true">
               {formatNumber(faceDown.plague)}
             </BadgeBubble>
           )}
@@ -643,7 +644,7 @@ function Card(props: CardProps): ReactElement {
       <EventTag host={testId} animating={animatingEvent} />
 
       {counters?.plague !== undefined && (
-        <BadgeBubble note={t("Plague counters")} className="counter counter-plague" data-counter="plague" title={t("Plague counters")}>
+        <BadgeBubble note={t("Plague Counters")} className="counter counter-plague" data-counter="plague" title={t("Plague Counters")}>
           {formatNumber(counters.plague)}
         </BadgeBubble>
       )}
@@ -651,25 +652,25 @@ function Card(props: CardProps): ReactElement {
         // R372: the grade by the letter the view names it with (E to S); the number is a fallback
         // for a view that names none.
         <BadgeBubble
-          note={counters.gradeLetter === undefined ? t("Grade counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
+          note={counters.gradeLetter === undefined ? t("Grade Counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
           className="counter counter-grade"
           data-counter="grade"
           data-grade={counters.grade}
           data-grade-letter={counters.gradeLetter}
-          title={counters.gradeLetter === undefined ? t("Grade counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
+          title={counters.gradeLetter === undefined ? t("Grade Counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
         >
           {counters.gradeLetter ?? formatNumber(counters.grade)}
         </BadgeBubble>
       )}
       {counters?.burn !== undefined && (
         // R3540000: the Burn the Unit takes once at the end of the turn (R4154000; board.css `.counter-burn`).
-        <BadgeBubble note={t("Burn counters")} className="counter counter-burn" data-counter="burn" title={t("Burn counters")}>
+        <BadgeBubble note={t("Burn Counters")} className="counter counter-burn" data-counter="burn" title={t("Burn Counters")}>
           {formatNumber(counters.burn)}
         </BadgeBubble>
       )}
       {counters?.toxic !== undefined && (
         // R3540000: and its Toxic (board.css `.counter-toxic`).
-        <BadgeBubble note={t("Toxic counters")} className="counter counter-toxic" data-counter="toxic" title={t("Toxic counters")}>
+        <BadgeBubble note={t("Toxic Counters")} className="counter counter-toxic" data-counter="toxic" title={t("Toxic Counters")}>
           {formatNumber(counters.toxic)}
         </BadgeBubble>
       )}

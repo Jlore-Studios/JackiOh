@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>JackiOh</title>
-    <meta name="description" content="JackiOh is a 1v1 card game where you summon units into lanes and set traps face down. Play the AI in your browser with no account, or play friends online with an invite code." />
+    <title>JackiOh: 1v1 card game in your browser</title>
+    <meta name="description" content="JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code." />
     <meta name="theme-color" content="#120b07" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- The two upright web faces (src/fonts.css), asked for before the CSS that names them. -->
@@ -17,7 +17,7 @@
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="JackiOh" />
-    <meta property="og:description" content="JackiOh is a 1v1 card game where you summon units into lanes and set traps face down. Play the AI in your browser with no account, or play friends online with an invite code." />
+    <meta property="og:description" content="JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code." />
     <meta property="og:url" content="https://staging.jackioh.com/" />
     <meta property="og:image" content="https://staging.jackioh.com/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -30,10 +30,22 @@
         "@type": "VideoGame",
         "name": "JackiOh",
         "url": "https://staging.jackioh.com/",
-        "description": "JackiOh is a 1v1 card game where you summon units into lanes and set traps face down. Play the AI in your browser with no account, or play friends online with an invite code.",
+        "description": "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.",
+        "image": "https://staging.jackioh.com/og.png",
+        "inLanguage": ["en", "zh-CN"],
+        "genre": "Card game",
         "gamePlatform": "Web browser",
         "playMode": ["SinglePlayer", "MultiPlayer"],
-        "applicationCategory": "Game"
+        "applicationCategory": "Game",
+        "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "JackiOh",
+        "url": "https://staging.jackioh.com/"
       }
     </script>
   </head>
@@ -50,7 +62,7 @@
             </div>
             <div class="landing-fan" aria-hidden="true"></div>
             <nav class="landing-ctas" aria-label="Play">
-              <a class="landing-cta landing-cta--primary" href="/practice">Play vs AI</a>
+              <a class="landing-cta landing-cta--primary" href="/practice">Play against the AI</a>
               <p class="landing-cta-note">No account needed. Pick a difficulty and play.</p>
               <noscript>
                 <p class="landing-cta-note">JackiOh runs in your browser and needs JavaScript turned on.</p>

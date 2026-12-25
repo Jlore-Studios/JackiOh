@@ -1336,6 +1336,7 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.wide = None;
     // R1174000: Frozen too.
     instance.frozen = None;
+    instance.frozen_turns = None;
     // R3548001: a card back is stamped again.
     instance.woozy = None;
     // R5238001: a secret grant's disguise, with its hidden keyword.
@@ -1466,7 +1467,7 @@ fn left_the_field(state: &mut GameState, instance_id: &str) {
 /// §2.3: X, the embiggen price and a face-down play (R783004) are chosen at play (else X is 0 and embiggen the
 /// base price, R65), so a card leaving the resolving zone, or its hand or graveyard before step 4 places it
 /// (R226), drops them, as R78's reset does.
-fn end_play_choices(instance: &mut CardInstance) {
+pub(crate) fn end_play_choices(instance: &mut CardInstance) {
     instance.x = None;
     instance.embiggened = None;
     // R3554003: and its cast's half, as R78's reset does.
@@ -1596,7 +1597,7 @@ pub fn move_to_zone(
     options: MoveToZoneOptions,
 ) -> MoveResult {
     *instance = live_or(state, instance);
-    let from = instance.zone.z();
+    let (from, held_by) = (instance.zone.z(), instance.zone.player());
     let was_on_field = from == ZoneName::Field;
     let token = is_unit_token(state, instance);
     let keeper = graveyard_keeper(instance, zone);
@@ -1605,8 +1606,9 @@ pub fn move_to_zone(
     if was_on_field {
         left_the_field(state, &instance.id);
     }
-    // R226, R454: a card a Tribute's Death or a hook moves out of the zone it is played from is not played.
-    if !was_on_field && from != zone.zone_name() {
+    // R226, R454: a card a Tribute's Death or a hook moves out of the pile it is played from is not played. A
+    // pile is its owner's, so one its new owner did not hold goes to another pile, hand to hand too.
+    if !was_on_field && (from != zone.zone_name() || held_by != instance.owner) {
         end_play_choices(instance);
     }
 
@@ -1714,7 +1716,7 @@ pub fn units_on_field_of(state: &GameState, player: PlayerId) -> Vec<&CardInstan
     // Read off the rows, not `slots_of` and `card_at`: auras ask on every unit read, so build only what is
     // returned.
     let side = &state.players[player];
-    let mut units: Vec<&CardInstance> = Vec::new();
+    let mut units: Vec<&CardInstance> = Vec::with_capacity(UNIT_ZONES as usize);
     for lane in 1..=UNIT_ZONES {
         let top = lane_index(lane)
             .and_then(|index| side.units.get(index))
@@ -1810,7 +1812,7 @@ pub enum StandingAt {
 pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let among_units = standing == StandingAt::AmongUnits;
-    let mut out: Vec<&CardInstance> = Vec::new();
+    let mut out: Vec<&CardInstance> = Vec::with_capacity((UNIT_ZONES + BACKROW_ZONES) as usize);
     for lane in 1..=UNIT_ZONES {
         if let Some(top) = lane_index(lane)
             .and_then(|index| side.units.get(index))

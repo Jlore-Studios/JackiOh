@@ -6,7 +6,7 @@
   gap: var(--space-3);
   max-width: 60ch;
   font-size: var(--type-lg);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.4;
   text-align: start;
 }
@@ -35,7 +35,7 @@
   margin: 0;
   color: var(--radiant);
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .plain-card__text {

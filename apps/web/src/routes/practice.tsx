@@ -32,7 +32,7 @@ import { FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
 import { ECONOMY_LIVE } from "@jackioh/server-config";
 import { FORMAT_ALL, LEAN_NEWEST, formatField, isFormatPick, isLeanPick } from "@jackioh/shared";
-import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
+import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, SandboxOp } from "@jackioh/shared";
 
 import { deckCosmeticsOf } from "../cards/cosmetics.ts";
 import { FullArtAllowed } from "../cards/fullArt.ts";
@@ -65,12 +65,13 @@ import {
 } from "../practice/config.ts";
 import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
+import { usePracticeDevHandle } from "../practice/devHandle.ts";
 import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue } from "../practice/decks.ts";
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import { registeredCatalog } from "../wasm/index.ts";
 import { practicePortraits, usePracticeEmotes } from "../practice/emotes.ts";
-import { randomDeckLean, type PracticeDebug, type PracticeDeckChoice, type PracticeStartConfig } from "../practice/protocol.ts";
+import { randomDeckLean, type PracticeStartConfig } from "../practice/protocol.ts";
 import { clearPracticeResume, readPracticeResumeState, writePracticeResume } from "../practice/resume.ts";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { SANDBOX_HOLD, sandboxAction } from "../practice/sandbox.ts";
@@ -105,22 +106,6 @@ import { readStoredJson, setStored } from "../net/storage.ts";
 
 /** The dev handle exists only outside a production build, like `window.__jackioh`. */
 const DEV_ONLY = import.meta.env.MODE !== "production";
-
-// the dev handle (spec 13's replay check)
-
-type PracticeDevHandle = {
-  snapshot(): Promise<PracticeDebug>;
-  readonly aiSeat: PlayerId | null;
-  readonly thinking: boolean;
-  readonly view: PlayerView | null;
-};
-
-declare global {
-  interface Window {
-    /** Set only when MODE !== "production". */
-    __jackiohPractice?: PracticeDevHandle;
-  }
-}
 
 // URL params
 
@@ -193,18 +178,20 @@ function pacingFor(params: PracticeParams): PracticePacing {
  * `leanSet` is the "More cards from" pick (R1373, R924000), kept whichever deck was picked. A setup
  * kept before the picker holds R1373's `leanNewest`, read as "newest" when on. R6372000: `format` is the Format
  * pick, practice's own (R2031000, apart from the online pick), absent for All sets and for a setup kept before it.
+ * R9143000: `deck` is random or a preset; a saved deck is `deckId`, and a place kept before that is ignored.
  */
-type StoredSetup = { difficulty?: Difficulty; deck?: string; leanSet?: LeanPick; format?: FormatPick };
+type StoredSetup = { difficulty?: Difficulty; deck?: string; deckId?: string; leanSet?: LeanPick; format?: FormatPick };
 
 function readStoredSetup(): StoredSetup {
   // A private window, blocked site data or malformed JSON: nothing is remembered.
   return readStoredJson<StoredSetup>(
     PRACTICE_SETUP_KEY,
-    ({ difficulty, deck, leanSet, leanNewest, format }) => {
+    ({ difficulty, deck, deckId, leanSet, leanNewest, format }) => {
       const lean = isLeanPick(leanSet) ? leanSet : leanNewest === true ? LEAN_NEWEST : undefined;
       return {
         ...(isDifficulty(difficulty) ? { difficulty } : {}),
-        ...(typeof deck === "string" && isDeckValue(deck) ? { deck } : {}),
+        ...(typeof deck === "string" && isAutostartDeckValue(deck) ? { deck } : {}),
+        ...(typeof deckId === "string" && deckId !== "" ? { deckId } : {}),
         ...(lean === undefined ? {} : { leanSet: lean }),
         ...(isFormatPick(format) ? { format } : {}),
       };
@@ -213,22 +200,23 @@ function readStoredSetup(): StoredSetup {
   );
 }
 
-function writeStoredSetup(
-  difficulty: Difficulty,
-  deck: PracticeDeckChoice,
-  lean: LeanPick | null,
-  format: FormatPick,
-): void {
+/** R9143000: what the setup remembers of the deck: a saved one by its id, never its place in the list. */
+function rememberedDeck(choice: PracticeSetupChoice): { deck: string } | { deckId: string } {
+  return choice.deckId === undefined ? { deck: deckChoiceValue(choice.deck) } : { deckId: choice.deckId };
+}
+
+function writeStoredSetup(choice: PracticeSetupChoice): void {
+  const lean = choice.leanSet ?? null;
   // Remembering the setup is a convenience; a refusal costs nothing.
   setStored(
     PRACTICE_SETUP_KEY,
     // R1373, R924000: the pick only when there is one; a setup without it reads as none.
     JSON.stringify({
-      difficulty,
-      deck: deckChoiceValue(deck),
+      difficulty: choice.difficulty,
+      ...rememberedDeck(choice),
       ...(lean === null ? {} : { leanSet: lean }),
       // R6372000: All sets is left off, as the wire leaves it.
-      ...formatField(format),
+      ...formatField(choice.format ?? FORMAT_ALL),
     }),
   );
 }
@@ -308,6 +296,7 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
                 decks: decks.map((deck) => {
                   const cosmetics = deckCosmeticsOf(deck);
                   return {
+                    id: deck.id,
                     name: deck.name,
                     cards: [...deck.cards],
                     portrait: deck.portrait ?? null,
@@ -464,9 +453,12 @@ function PracticeScreen({
   const resolveInitial = useCallback(
     (ignoreUrl: boolean) => {
       const stored = readStoredSetup();
+      const urlDeck = ignoreUrl ? undefined : params.deck;
       return {
         difficulty: (ignoreUrl ? undefined : params.difficulty) ?? stored.difficulty ?? PRACTICE_DEFAULT_DIFFICULTY,
-        deck: (ignoreUrl ? undefined : params.deck) ?? stored.deck ?? "random",
+        deck: urlDeck ?? stored.deck ?? "random",
+        // R9143000: the URL's deck wins, so the remembered id stays behind.
+        ...(urlDeck === undefined && stored.deckId !== undefined ? { deckId: stored.deckId } : {}),
         leanSet: stored.leanSet ?? null,
         format: stored.format ?? FORMAT_ALL,
       };
@@ -636,26 +628,7 @@ function PracticeScreen({
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
   usePacedTable(boardRoot, controller, held);
 
-  // The dev handle for spec 13's replay check; never in a production build.
-  useEffect(() => {
-    if (!DEV_ONLY || controller === null) return;
-    const handle: PracticeDevHandle = {
-      snapshot: () => controller.debug(),
-      get aiSeat() {
-        return controller.getState().aiSeat;
-      },
-      get thinking() {
-        return controller.getState().thinking;
-      },
-      get view() {
-        return controller.getState().snapshot?.view ?? null;
-      },
-    };
-    window.__jackiohPractice = handle;
-    return () => {
-      if (window.__jackiohPractice === handle) delete window.__jackiohPractice;
-    };
-  }, [controller]);
+  usePracticeDevHandle(controller);
   // The tutorial's handle for the e2e lesson spec, under the same rule.
   useTutorialDevHandle(tracker, game?.lesson ?? null);
 
@@ -737,12 +710,13 @@ function PracticeScreen({
 
   const onStart = useCallback(
     (choice: PracticeSetupChoice) => {
-      writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null, choice.format ?? FORMAT_ALL);
+      writeStoredSetup(choice);
       // The stored setup's mirror: the next setup screen mounts from this, and `onStart`
       // is its only writer, so after a Start the stored setup wins over the URL.
       setInitial({
         difficulty: choice.difficulty,
-        deck: deckChoiceValue(choice.deck),
+        deck: "random",
+        ...rememberedDeck(choice),
         leanSet: choice.leanSet ?? null,
         format: choice.format ?? FORMAT_ALL,
       });
@@ -775,7 +749,7 @@ function PracticeScreen({
     setGame(savedGame);
   }, [savedGame]);
 
-  /** "New game" or "Menu" mid-game asks first; the question belongs to its game, so no other inherits it. */
+  /** "New game" or "Main menu" mid-game asks first; the question belongs to its game, so no other inherits it. */
   const [leaveAskedFor, setLeaveAskedFor] = useState<{ game: PracticeStartConfig; to: PracticeLeaveTo } | null>(null);
   const onAskNewGame = useCallback(() => {
     if (game !== null) setLeaveAskedFor({ game, to: "setup" });
@@ -852,7 +826,7 @@ function PracticeScreen({
     keepAsSaved(game);
   }, [game, onNewGame, keepAsSaved]);
 
-  /** "Exit tutorial" in the middle of a lesson asks first, as "New game" does. */
+  /** "Leave tutorial" in the middle of a lesson asks first, as "New game" does. */
   const onAskExitLesson = useCallback(() => {
     if (game !== null) setLeaveAskedFor({ game, to: "lessons" });
   }, [game]);
@@ -1081,17 +1055,17 @@ function PracticeScreen({
               )}
               {saveUnkept ? (
                 <p className="notice" data-testid={practiceTestid.resumeUnkept} role="status">
-                  {t("This device could not keep the saved game, so Resume lasts only until you reload.")}
+                  {t("This device couldn't keep the saved game, so Resume lasts only until you reload.")}
                 </p>
               ) : null}
               {resumeLost ? (
                 <p className="notice" data-testid={practiceTestid.resumeLost} role="status">
-                  {t("Your saved game could not be picked up again, so it has been dropped.")}
+                  {t("Your saved game couldn't be picked up again, so it has been dropped.")}
                 </p>
               ) : null}
               {resumeUnopened ? (
                 <p className="notice" data-testid={practiceTestid.resumeUnopened} role="status">
-                  {t("Your saved game could not be opened just now. Try Resume again.")}
+                  {t("Your saved game couldn't be opened just now. Try Resume again.")}
                 </p>
               ) : null}
               <LiveGameBanner game={liveGame} />
@@ -1208,12 +1182,12 @@ function PracticeScreen({
         title={t("Main menu")}
         onClick={result === null ? onAskMenu : onMenu}
       >
-        {t("Menu")}
+        {t("Main menu")}
       </button>
     </>
   );
   const modifierCount = (snapshot.view.you.modifiers?.length ?? 0) + (snapshot.view.opponent.modifiers?.length ?? 0);
-  // R7329000: "AI is thinking…" is the turn plate's, so the status line is the modifiers' alone.
+  // R7329000: "The AI is thinking…" is the turn plate's, so the status line is the modifiers' alone.
   const showStatus = modifierCount > 0;
   const unearned =
     earning !== null && earning.game === game && earning.earning.kind === "unearned" && unearnedAckedFor !== game
@@ -1256,7 +1230,7 @@ function PracticeScreen({
             <>
               {startUnkept ? (
                 <p className="notice" data-testid={practiceTestid.startUnkept} role="status">
-                  {t("This device could not keep this game, so a reload will lose it.")}
+                  {t("This device couldn't keep this game, so a reload will lose it.")}
                 </p>
               ) : null}
               {unearned === null ? null : (

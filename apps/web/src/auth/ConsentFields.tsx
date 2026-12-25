@@ -23,7 +23,7 @@ export function birthOf(answer: BirthAnswer): { birthYear: number; birthMonth: n
 
 export const CONSENT_MESSAGES = {
   birthMissing: "Choose the month and year you were born.",
-  agreeMissing: "Tick the box to agree to the Terms and the Privacy Policy.",
+  agreeMissing: "Check the box to agree to the Terms of service and the Privacy policy.",
 } as const;
 
 export type BirthMonthYearProps = {

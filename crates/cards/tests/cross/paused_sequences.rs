@@ -2342,6 +2342,48 @@ mod r226_10_1_a_card_being_played_is_never_left_in_two_zones_by_a_question_its_t
         assert_eq!((card.x, card.embiggened), (None, None));
         assert!(card.set_as.is_none());
     }
+
+    /// R226: nor does one that Death gives to the opponent, whose hand is another pile, alone or by a swap of hands.
+    #[test]
+    fn r226_a_card_its_tribute_s_death_gives_the_opponent_keeps_no_choice_of_the_play_r78() {
+        register_all();
+        for swapped in [false, true] {
+            let mut s = scenario(
+                json!({ "p1": { "hand": [RENO], "library": [RENO], "mana": 4 }, "p2": { "hand": [RENO] } }),
+            );
+            fixture_faces(
+                s.state_mut(),
+                "edge-9137-tribute-x",
+                "Unit",
+                same(Script { static_flags: flags(json!({ "tributeX": true })), ..Script::default() }),
+                json!({ "stats": { "attack": 3, "health": 3 } }),
+            );
+            let played = in_hand(&mut s, "edge-9137-tribute-x", P1);
+            let given = played.id.clone();
+            fixture_faces(
+                s.state_mut(),
+                "edge-9137-giving-death",
+                "Unit",
+                same(Script {
+                    death: Some(hook(move |_ctx| {
+                        vec![if swapped {
+                            effects::swap_hands(json_as(json!({})))
+                        } else {
+                            effects::give_from_hand(json_as(json!({ "from": "self", "ids": [given] })))
+                        }]
+                    })),
+                    ..Script::default()
+                }),
+                json!({ "stats": { "attack": 1, "health": 1 } }),
+            );
+            let fodder = place_fixture(&mut s, "edge-9137-giving-death", P1, Row::Units, 1);
+
+            s.play(&played.id, json!({ "zone": 2, "x": 1, "tributes": [fodder.id] }));
+
+            assert_eq!(piles_holding(s.state(), &played.id), ["p2.hand"], "swapped: {swapped}");
+            assert_eq!(s.card(&played.id).x, None, "swapped: {swapped}");
+        }
+    }
 }
 
 // 6. The step-4 loop a trigger's question interrupted still checks before the Cry (R59, R118)
@@ -2581,7 +2623,7 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
     use super::*;
 
     #[test]
-    fn r70_r427_a_cast_on_draw_unit_the_opponent_s_sheepish_answers_is_a_sheep_once_its_cry_has_resolved_r17_10_5_step_7()
+    fn r70_r427_a_unit_a_card_casts_the_opponent_s_sheepish_answers_is_a_sheep_once_its_cry_has_resolved_r17_10_5_step_7()
      {
         register_all();
         let mut g = scenario(json!({
@@ -2590,10 +2632,9 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
         }));
         fixture_card(
             &mut g,
-            "edge-r9-cod-unit",
+            "edge-r9-cast-unit",
             "Unit",
             Script {
-                static_flags: flags(json!({ "castOnDraw": true })),
                 cry: Some(hook(|_ctx| {
                     vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 })))]
                 })),
@@ -2601,14 +2642,32 @@ mod r70_r17_r427_a_cast_unit_and_sheepish {
             },
             1,
         );
-        let cod = into_library(&mut g, "edge-r9-cod-unit", 0);
+        // A cast by another card is a play; a cast on draw is none, and leaves Sheepish set (R2179002).
+        fixture_card(
+            &mut g,
+            "edge-r9-caster",
+            "Spell",
+            Script {
+                cry: Some(hook(|_ctx| {
+                    vec![effects::cast_new(effects::CastNewArgs {
+                        def: effects::CastNewDef::Id("edge-r9-cast-unit".to_string()),
+                        radiant: None,
+                        how: effects::CastHow::default(),
+                    })]
+                })),
+                ..Script::default()
+            },
+            1,
+        );
+        let spell = in_hand(&mut g, "edge-r9-caster", P1);
 
-        g.start_turn();
+        g.play(&spell.id, json!({}));
         assert!(g.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
         assert_eq!(g.unit(P1, 1).map(|card| card.def_id.clone()), Some("core-t-sheep".to_string()));
-        assert!(g.events().iter().any(
-            |event| matches!(event, GameEvent::Transformed { instance_id, .. } if *instance_id == cod.id)
-        ));
+        assert!(g.events().iter().any(|event| matches!(
+            event,
+            GameEvent::Transformed { from_def_id, .. } if from_def_id == "edge-r9-cast-unit"
+        )));
         // R427: a cast is a play (R70); Sheepish answers its resolution after the Cry: the 5 landed.
         g.expect_health(P2, 25);
         let types = types_of(g.events());
@@ -3247,4 +3306,51 @@ mod paused_action_states_3678 {
         assert_eq!(paused_action(&s), (false, 0, 0));
         refuses_everything_after(&s);
     }
+}
+
+/// §10.5 step 2, I16: a Tribute's Death that asks holds the play open, its card still in hand and stamped Mighty (fuzz
+/// seed 8047); the same stamp with no play open is a finding.
+#[test]
+fn i16_admits_a_mighty_stamp_while_a_question_its_tribute_asked_holds_the_play_open() {
+    const CATHERINE: &str = "vainglorious-044";
+    const ASKER: &str = "i16-asker";
+    register_all();
+    let mut s = scenario(json!({
+        "p1": { "hand": [{ "def": CATHERINE, "radiant": true }], "library": [RENO, RENO], "mana": 10 },
+        "p2": { "hand": [RENO], "library": [RENO, RENO] },
+    }));
+    fixture(
+        &mut s,
+        ASKER,
+        CardType::Unit,
+        Script {
+            death: Some(hook(|_ctx| {
+                vec![effects::choose_mode(json_as(
+                    json!({ "options": ["ok", "no"], "step": "answered", "prompt": "i16: a question" }),
+                ))]
+            })),
+            resume: IndexMap::from([("answered", hook(|_ctx| vec![]))]),
+            ..Script::default()
+        },
+        Some(AttackHealth { attack: 1, health: 1 }),
+    );
+    let asker = place_fixture(&mut s, ASKER, P1, Row::Units, 1);
+    s.play(CATHERINE, json!({ "embiggen": true, "modes": ["mighty"], "tributes": [asker.id] }));
+    let i16 = |s: &Scenario| -> Vec<String> {
+        create_invariant_monitor(s.state())
+            .after(&[], s.state())
+            .into_iter()
+            .filter(|finding| finding.starts_with("I16"))
+            .collect()
+    };
+
+    assert!(s.state().pending.is_some(), "setup: the Death asked");
+    let catherine = s.hand(P1).into_iter().find(|card| card.def_id == CATHERINE);
+    assert_eq!(catherine.expect("setup: still in hand").embiggened, Some(true));
+    assert_eq!(i16(&s), Vec::<String>::new());
+
+    s.state_mut().work.clear();
+    let found = i16(&s);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("still holds embiggened"), "{found:?}");
 }

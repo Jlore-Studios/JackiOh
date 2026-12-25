@@ -5,6 +5,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { DECK_SIZE } from "@jackioh/engine/config";
+
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { currentTitleFor } from "../net/head.ts";
@@ -12,6 +14,7 @@ import { paths } from "../net/navigate.ts";
 import type { DailyGameSummary, DailyInvite, DailyList, DailySettings } from "../net/daily.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { expectLoadFailed } from "../test/failed.ts";
+import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "../together/challengeChoice.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
 import { onNotificationGonePush, reloadSocial } from "../together/socialPoll.ts";
@@ -151,12 +154,12 @@ describe("#3727 the Daily screen", () => {
     expect(within(yourMove).getAllByTestId(dailyTestid.gameRow).map((row) => row.getAttribute("data-match-id"))).toEqual(["soon", "late"]);
 
     const late = within(rowOf("late")).getByTestId(dailyTestid.timeLeft);
-    expect(late).toHaveTextContent("Your move · 1d 4h left");
+    expect(late).toHaveTextContent("Your move · 1 d 4 h left");
     expect(late).toHaveAttribute("data-urgent", "false");
     const soon = within(rowOf("soon")).getByTestId(dailyTestid.timeLeft);
-    expect(soon).toHaveTextContent("Your move · 1h left");
+    expect(soon).toHaveTextContent("Your move · 1 h left");
     expect(soon).toHaveAttribute("data-urgent", "true");
-    expect(within(rowOf("theirs")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Their move · 2d 0h left");
+    expect(within(rowOf("theirs")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Their move · 2 d 0 h left");
     expect(within(rowOf("done")).getByTestId(dailyTestid.timeLeft)).toHaveTextContent("Lost on time");
 
     const row = rowOf("late");
@@ -695,6 +698,89 @@ describe("a refused accept's alert follows its pick", () => {
   });
 });
 
+describe("R9175000 a daily challenge's format", () => {
+  async function openAccept(over: Partial<DailyInvite>): Promise<{ server: ReturnType<typeof serve>; dialog: HTMLElement }> {
+    const base = list();
+    const server = serve({ list: { ...base, challenges: { incoming: [invite("ch-in", over)], outgoing: [] } }, dailyWaiting: 2 }, (call) =>
+      call.method === "POST" && call.path === "/api/daily/challenges/ch-in/accept" ? { status: 201, body: { matchId: "m-acc" } } : undefined,
+    );
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.accept)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.accept));
+    const dialog = await screen.findByTestId(dailyTestid.acceptDialog, undefined, SLOW);
+    return { server, dialog };
+  }
+
+  async function accepted(server: ReturnType<typeof serve>, dialog: HTMLElement): Promise<unknown> {
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.acceptSend));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily/m-acc");
+    }, SLOW);
+    return server.to("POST", "/api/daily/challenges/ch-in/accept")[0]?.body;
+  }
+
+  it("R9175000 a daily challenge or seek names its format on its row, and All sets names none", async () => {
+    const base = list();
+    serve({
+      list: {
+        ...base,
+        challenges: {
+          incoming: [invite("ch-core", { format: "core" }), invite("ch-all")],
+          outgoing: [invite("ch-out", { from: ME, to: ANN, format: "random" })],
+        },
+        seeks: [invite("sk", { kind: "seek", from: ME, to: null, format: "core" })],
+      },
+      dailyWaiting: 2,
+    });
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.inviteRow, undefined, SLOW);
+    const row = (id: string): HTMLElement =>
+      must(
+        screen.getAllByTestId(dailyTestid.inviteRow).find((entry) => entry.getAttribute("data-invite-id") === id),
+        `the row of ${id}`,
+      );
+    expect(within(row("ch-core")).getByTestId(dailyTestid.inviteFormat)).toHaveTextContent("Core");
+    expect(within(row("ch-out")).getByTestId(dailyTestid.inviteFormat)).toHaveTextContent("Random format");
+    expect(within(row("sk")).getByTestId(dailyTestid.inviteFormat)).toHaveTextContent("Core");
+    expect(within(row("ch-all")).queryByTestId(dailyTestid.inviteFormat)).toBeNull();
+    expect(row("ch-core")).toHaveTextContent("All random · 1 day per move");
+  });
+
+  it("R9175000 accepting a Core challenge shows the format read-only and offers only its sets", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const { server, dialog } = await openAccept({ format: "core" });
+    const format = within(dialog).getByTestId<HTMLSelectElement>(dailyTestid.format);
+    expect(format.value).toBe("core");
+    expect(format).toBeDisabled();
+    const lean = await within(dialog).findByTestId<HTMLSelectElement>(dailyTestid.lean, undefined, SLOW);
+    expect([...lean.options].map((option) => option.value)).toEqual(["", "newest", "Core"]);
+    expect(lean.value).toBe("");
+    expect(await accepted(server, dialog)).toEqual({ mode: "random" });
+    expect(window.localStorage.getItem("jackioh.play.leanSet")).toBe("Stinkyscape");
+  });
+
+  it("R9175000 a challenge that names no format offers every set, whatever Format this device last picked", async () => {
+    window.localStorage.setItem("jackioh.play.format", "core");
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const { server, dialog } = await openAccept({});
+    expect(within(dialog).queryByTestId(dailyTestid.format)).toBeNull();
+    const lean = await within(dialog).findByTestId<HTMLSelectElement>(dailyTestid.lean, undefined, SLOW);
+    expect(lean.value).toBe("Stinkyscape");
+    expect(await accepted(server, dialog)).toEqual({ mode: "random", leanSet: "Stinkyscape" });
+  });
+
+  it("R9175000 a Random format challenge filters nothing", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const { server, dialog } = await openAccept({ format: "random" });
+    const format = within(dialog).getByTestId<HTMLSelectElement>(dailyTestid.format);
+    expect(format.value).toBe("random");
+    expect(format).toBeDisabled();
+    expect(await accepted(server, dialog)).toEqual({ mode: "random", leanSet: "Stinkyscape" });
+  });
+});
+
 describe("R192 the daily decks read waits out a rate limit", () => {
   async function openBo1(decks: Reply): Promise<{ reads: () => number; dialog: HTMLElement }> {
     const server = serve({ list: list(), dailyWaiting: 2 }, (call) =>
@@ -789,5 +875,115 @@ describe("R7364000 New daily game's failed reads", () => {
     expect(root).toHaveAttribute("role", "alert");
     expect(root).toHaveClass("failed-state--compact");
     expect(within(root).getByTestId(loadFailedTestid.detail)).toHaveTextContent("The decks are out of reach.");
+  });
+});
+
+describe("R9176000 daily games open on the deck used last", () => {
+  const complete = (id: string) => ({
+    id,
+    name: `Deck ${id}`,
+    cards: Array.from({ length: DECK_SIZE }, (_, index) => `card-${String(index)}`),
+    catalogVersion: "v1",
+    portrait: null,
+    createdAt: 0,
+    updatedAt: 0,
+  });
+  const THREE = { ...DECKS, decks: [complete("d-one"), complete("d-two"), complete("d-three")] };
+  const CHALLENGES = "/api/daily/challenges";
+  const SEEKS = "/api/daily/seeks";
+  const ACCEPT = "/api/daily/challenges/ch-in/accept";
+
+  function serveThree(answer: (call: Call) => Reply | undefined) {
+    const incoming = { ...list(), challenges: { incoming: [invite("ch-in", { mode: "bo1" })], outgoing: [] } };
+    return serve({ list: incoming, dailyWaiting: 2 }, (call) =>
+      call.method === "GET" && call.path === "/api/decks" ? { status: 200, body: THREE } : answer(call),
+    );
+  }
+
+  /** Opens `opener`'s dialog, once its decks are read and its send is ready. */
+  async function open(opener: string, dialogId: string, sendId: string): Promise<HTMLElement> {
+    await waitFor(() => {
+      expect(screen.getByTestId(opener)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(opener));
+    const dialog = await screen.findByTestId(dialogId, undefined, SLOW);
+    await within(dialog).findByTestId(dailyTestid.deck, undefined, SLOW);
+    await waitFor(() => {
+      expect(within(dialog).getByTestId(sendId)).toBeEnabled();
+    }, SLOW);
+    return dialog;
+  }
+
+  const openNew = () => open(dailyTestid.newGame, dailyTestid.dialog, dailyTestid.send);
+  const openAccept = () => open(dailyTestid.accept, dailyTestid.acceptDialog, dailyTestid.acceptSend);
+  const deckOf = (dialog: HTMLElement): HTMLSelectElement => within(dialog).getByTestId<HTMLSelectElement>(dailyTestid.deck);
+
+  for (const [name, kind, path] of [
+    ["challenge", "friend", CHALLENGES],
+    ["seek", "queue", SEEKS],
+  ] as const) {
+    it(`R9176000 a daily game started with the third deck makes the next New daily game and Accept open on it (a ${name})`, async () => {
+      const server = serveThree((call) => (call.method === "POST" && call.path === path ? { status: 201, body: { id: "x-1" } } : undefined));
+      render(<DailyRoute />);
+      await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+      const first = await openNew();
+      fireEvent.click(within(first).getByTestId(dailyKindTestid(kind)));
+      expect(deckOf(first).value).toBe("d-one");
+      fireEvent.change(deckOf(first), { target: { value: "d-three" } });
+      fireEvent.click(within(first).getByTestId(dailyTestid.send));
+      await waitFor(() => {
+        expect(screen.queryByTestId(dailyTestid.dialog)).toBeNull();
+      }, SLOW);
+      expect(server.to("POST", path)).toHaveLength(1);
+      expect(readChallengeChoice()).toEqual({ mode: "bo1", deckId: "d-three", trioId: null });
+
+      const next = await openNew();
+      expect(deckOf(next).value).toBe("d-three");
+      fireEvent.click(within(next).getByTestId(dailyTestid.close));
+      const accept = await openAccept();
+      expect(deckOf(accept).value).toBe("d-three");
+    });
+  }
+
+  it("R9176000 accepting a daily challenge keeps its deck and leaves the remembered mode", async () => {
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "bo3", deckId: "d-one", trioId: "t-two" }));
+    serveThree((call) => (call.method === "POST" && call.path === ACCEPT ? { status: 201, body: { matchId: "m-acc" } } : undefined));
+    render(<DailyRoute />);
+    const dialog = await openAccept();
+    fireEvent.change(deckOf(dialog), { target: { value: "d-three" } });
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.acceptSend));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily/m-acc");
+    }, SLOW);
+    expect(readChallengeChoice()).toEqual({ mode: "bo3", deckId: "d-three", trioId: "t-two" });
+  });
+
+  it("R9176000 a refused daily start or accept remembers nothing new", async () => {
+    const before = JSON.stringify({ mode: "bo1", deckId: "d-one", trioId: "t-two" });
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, before);
+    const server = serveThree((call) => (call.method === "POST" ? refusal(409, "no", "Not now.") : undefined));
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+
+    const made = await openNew();
+    fireEvent.change(deckOf(made), { target: { value: "d-three" } });
+    for (const [kind, path] of [
+      ["friend", CHALLENGES],
+      ["queue", SEEKS],
+    ] as const) {
+      fireEvent.click(within(made).getByTestId(dailyKindTestid(kind)));
+      fireEvent.click(within(made).getByTestId(dailyTestid.send));
+      expect(await within(made).findByTestId(dailyTestid.dialogError, undefined, SLOW)).toHaveTextContent("Not now.");
+      expect(server.to("POST", path)).toHaveLength(1);
+      expect(window.localStorage.getItem(CHALLENGE_CHOICE_KEY)).toBe(before);
+    }
+    fireEvent.click(within(made).getByTestId(dailyTestid.close));
+
+    const accept = await openAccept();
+    fireEvent.change(deckOf(accept), { target: { value: "d-three" } });
+    fireEvent.click(within(accept).getByTestId(dailyTestid.acceptSend));
+    expect(await within(accept).findByTestId(dailyTestid.dialogError, undefined, SLOW)).toHaveTextContent("Not now.");
+    expect(server.to("POST", ACCEPT)).toHaveLength(1);
+    expect(window.localStorage.getItem(CHALLENGE_CHOICE_KEY)).toBe(before);
   });
 });

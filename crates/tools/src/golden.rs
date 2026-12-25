@@ -2276,15 +2276,14 @@ mod tests {
 
         jackioh_cards::register_all();
         let out = std::env::temp_dir().join(format!("jackioh-radiant-test-{}.jsonl", std::process::id()));
-        let seeds: Vec<u32> = (1..=40).collect();
-        record_seeds(&seeds, &ids(&["core-002"]), &[], true, &out).expect("recorded");
-        let text = fs::read_to_string(&out).expect("the traces");
-        let _ = fs::remove_file(&out);
-        let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines.len(), 40);
         let (mut resolved, mut resolved_radiant) = (0usize, 0usize);
-        for line in lines {
-            let game: Value = serde_json::from_str(line).expect("a game");
+        // To the first game that resolves the card Radiant.
+        for k in 1..=40 {
+            record_seeds(&[k], &ids(&["core-002"]), &[], true, &out).expect("recorded");
+            let text = fs::read_to_string(&out).expect("the traces");
+            let _ = fs::remove_file(&out);
+            assert_eq!(text.lines().count(), 1, "seed {k}");
+            let game: Value = serde_json::from_str(&text).expect("a game");
             let args: CreateGameArgs = serde_json::from_value(game["args"].clone()).expect("its args");
             let marks = args
                 .deck_marks
@@ -2320,6 +2319,7 @@ mod tests {
             }
             if radiant_here {
                 resolved_radiant += 1;
+                break;
             }
         }
         assert!(resolved > 0, "the control: the forced games play the card");

@@ -1,5 +1,5 @@
 // #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
-// and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move.
+// and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move. R9110000: leaving asks nothing.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,8 +86,12 @@ function open(path: string, host: PuzzleHost = puzzleHost()): PuzzleHost {
   return host;
 }
 
+/** Waits for a Submit that can be pressed: between two puzzles the finished board stays, taking none. */
 async function submit(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByTestId(testid.endTurn));
+  await waitFor(() => {
+    expect(screen.getByTestId(testid.endTurn)).toBeEnabled();
+  });
+  fireEvent.click(screen.getByTestId(testid.endTurn));
   return screen.findByTestId(puzzlesTestid.result);
 }
 
@@ -346,6 +350,61 @@ describe("the puzzle on the board", () => {
   });
 });
 
+describe("between two puzzles", () => {
+  it("Next puzzle in Infinite keeps the board until the next one is ready", async () => {
+    serve();
+    const host = open("/puzzles/infinite");
+    await submit();
+    const board = screen.getByTestId(puzzlesTestid.board);
+    const release = host.hold("start");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1", "next-2"]);
+    });
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(board).toHaveAttribute("data-puzzle", "next-1");
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(screen.queryByTestId(puzzlesTestid.loading)).toBeNull();
+    expect(screen.getByTestId(testid.endTurn)).toBeDisabled();
+    release();
+    await waitFor(() => {
+      expect(board).toHaveAttribute("data-puzzle", "next-2");
+    });
+    expect(await submit()).toHaveAttribute("data-solved", "true");
+    expect(host.acts().filter((action) => action.type === "endTurn")).toHaveLength(2);
+  });
+
+  it("the first puzzle shows the setup screen", async () => {
+    serve();
+    const host = puzzleHost();
+    const release = host.hold("start");
+    open("/puzzles/infinite", host);
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1"]);
+    });
+    expect(screen.getByTestId(puzzlesTestid.loading)).toHaveTextContent("Setting up the puzzle");
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    release();
+    expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-1");
+  });
+
+  it("a next puzzle that fails to start shows the failure, and Try again the setup screen", async () => {
+    serve();
+    const host = open("/puzzles/infinite");
+    await submit();
+    host.failNext("start", "the puzzle could not be built");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    expect(await screen.findByTestId(puzzlesTestid.failed)).toHaveTextContent("could not be built");
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    const release = host.hold("start");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.retry));
+    expect(await screen.findByTestId(puzzlesTestid.loading)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    release();
+    expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-2");
+  });
+});
+
 describe("the Daily puzzle", () => {
   it("shows the day's marks and the streak, plays a tier as a daily and comes back to the day", async () => {
     const server = serve();
@@ -451,6 +510,19 @@ describe("the Daily puzzle", () => {
     await waitFor(() => {
       expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
     });
+  });
+});
+
+describe("R9110000 leaving a puzzle with nothing to lose", () => {
+  it.each([
+    ["Infinite", "/puzzles/infinite", "/puzzles"],
+    ["Daily", "/puzzles/daily?tier=hard", "/puzzles/daily"],
+  ])("the %s puzzle asks nothing", async (_mode, path, back) => {
+    serve();
+    open(path);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(screen.queryByTestId(puzzlesTestid.leaveDialog)).toBeNull();
+    expect(window.location.pathname + window.location.search).toBe(back);
   });
 });
 
@@ -607,7 +679,7 @@ describe("a puzzle's result", () => {
     await tryAgain();
     host.failNext("puzzleReport", "the judge stopped");
     fireEvent.click(screen.getByTestId(testid.endTurn));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The puzzle's result could not be read: the judge stopped");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The puzzle's result couldn't be read: the judge stopped");
     await pastTheResultTimer();
     expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
     expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);

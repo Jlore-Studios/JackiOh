@@ -247,7 +247,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       {shownReport !== null && "error" in shownReport ? (
         <>
           <p className="result-overlay__note" data-testid={fightTestid.reportError} role="alert">
-            {t("The fight's result could not be read: {reason}", { reason: t(shownReport.error) })}
+            {t("The fight's result couldn't be read: {reason}", { reason: t(shownReport.error) })}
           </p>
           <TryAgainButton onRetry={onRetryReport} testId={fightTestid.reportRetry} />
         </>

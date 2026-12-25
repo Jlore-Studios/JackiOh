@@ -225,3 +225,30 @@ fn r8907000_counting_draws_no_more_random_numbers() {
         }
     }
 }
+
+/// R9180000: a Radiant chance is no Unlucky outcome (R5865402): the cue would tell which hidden copy stayed
+/// plain.
+#[test]
+fn r9180000_a_deadmans_hand_copy_that_stays_plain_counts_none() {
+    let (mut plain, mut radiant) = (0, 0);
+    for seed in 0..SEEDS {
+        let mut s = scenario(json!({
+            "seed": format!("r9180000-deadman-{seed}"),
+            "p1": { "hand": [MIHO, "meditative-081", FILLER], "mana": 10, "library": [FILLER, FILLER] },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+        }));
+        s.play("meditative-081", json!({ "embiggen": true }));
+        assert_eq!(counts(&s), (0, 0, 0), "seed {seed}");
+        for event in s.events() {
+            let GameEvent::ShuffledIn { instance_id, .. } = event else {
+                continue;
+            };
+            if s.card(instance_id.as_str()).radiant {
+                radiant += 1;
+            } else {
+                plain += 1;
+            }
+        }
+    }
+    assert!(plain > 0 && radiant > 0, "{plain} plain, {radiant} Radiant");
+}

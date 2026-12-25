@@ -293,7 +293,7 @@ pub fn run_constants() -> RunConstants;
 pub struct RunShopPrices {          // what a shop's services cost, the ones `apply` spends
     pub remove_coins: i32,          // after the shop discount
     pub radiant_tickets: i32, pub buff_tickets: i32,
-    pub level_tickets: Vec<Option<i32>>, // per relic held; None at RUN_ARTIFACT_LEVEL_MAX
+    pub level_tickets: Vec<Option<i32>>, // per relic held; None at RUN_ARTIFACT_LEVEL_MAX or a level that changes nothing (R9179000)
     pub stock_coins: Vec<i32>,      // per stock item, after the discount; empty outside a shop
 }
 pub fn run_shop_prices(state: &RunState, content: &RunContent) -> RunShopPrices;

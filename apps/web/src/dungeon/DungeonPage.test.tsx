@@ -106,7 +106,7 @@ describe("B19 the page's screens", () => {
 
     // R2972000
     fireEvent.click(byId(dungeonTestid.abandonRun));
-    expect(byId(dungeonTestid.abandonAsk)).toHaveTextContent("Abandon this run? It ends here and cannot be undone.");
+    expect(byId(dungeonTestid.abandonAsk)).toHaveTextContent("Abandon this run? It ends here and can't be undone.");
     expect(screen.queryByTestId(dungeonTestid.saved)).not.toBeNull();
 
     fireEvent.click(byId(dungeonTestid.abandonConfirm));

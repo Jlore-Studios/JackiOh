@@ -260,13 +260,19 @@ function openMatchAtTurnOne(seed: string): void {
 }
 
 describe("20 — both seats mulligan at once, Concede asks first, and a draw offer is answered", () => {
+  // The E2E server outlives a spec, so a game the specs before this one left would refuse the lobby (409, #9246).
+  beforeEach(() => {
+    cy.freeAccount(accounts.p1());
+    cy.freeAccount(accounts.p2());
+  });
+
   it("R265 seat 2 answers first: the browser's picker stays open and says so, and its Ready starts the game", () => {
     openMatch(SEEDS.seatTwoFirst);
 
     cy.waitForPrompt("mulligan");
     cy.get(ts(gameTestid.mulliganOpponentStatus))
       .should("have.attr", "data-ready", "false")
-      .and("contain.text", "Opponent is choosing");
+      .and("contain.text", "Your opponent is choosing");
     cy.get(ts(PROMPT_SUBMIT)).should("have.text", "Ready");
     browserShowsMulliganClock();
 
@@ -312,7 +318,7 @@ describe("20 — both seats mulligan at once, Concede asks first, and a draw off
       .find(ts(gameTestid.mulliganOpponentStatus))
       .should("have.attr", "data-ready", "true")
       .find(ts(gameTestid.mulliganOpponentReady))
-      .should("have.text", "Opponent is ready");
+      .should("have.text", "Your opponent is ready");
     cy.get(ts(gameTestid.mulliganWaiting)).should("not.exist");
     browserShowsMulliganClock();
     cy.then(() => {

@@ -58,7 +58,7 @@ describe("#2115 the deck preview's card list", () => {
 
   it("#2115 a failed card list stays a sentence", () => {
     render(<DeckPreview title="Test" identity="Test" cards={["core-001"]} defs={null} defsFailed onRetry={() => undefined} />);
-    expect(screen.getByText("The card list could not be loaded; the deck still plays.")).toBeInTheDocument();
+    expect(screen.getByText("The card list didn't load; the deck still plays.")).toBeInTheDocument();
     expect(screen.getByTestId(practiceTestid.defsRetry)).toBeInTheDocument();
     expect(screen.queryByTestId(skeletonTestid.root)).toBeNull();
     expect(screen.queryByText("Loading the card list…")).toBeNull();

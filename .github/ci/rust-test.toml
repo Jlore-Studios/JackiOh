@@ -83,9 +83,9 @@ cache = "ai"
 build = "server"
 cache = "server"
 
-# The two `server practice` groups, on the engine and the cards at Cargo.toml's opt-level 2: other
-# flags than `server`'s, so a build of their own, on the same dependencies. It runs them itself: the
-# build takes 5 to 6 minutes and the job that ran them took about 80 s (queue builds of 12-24, #8349).
+# `server practice`, on the engine and the cards at Cargo.toml's opt-level 2: other flags than
+# `server`'s, so a build of its own, on the same dependencies. It runs it itself: the build takes 5 to 6
+# minutes and the tests less than one (#8349, #9215).
 [[build]]
 build = "server practice"
 cache = "server"
@@ -161,18 +161,17 @@ test = "-p jackioh-cards --test cards"
 doc = "-p jackioh-cards"
 binaries = "jackioh-cards cards"
 
-# The server's tests in four groups by test name, all on the `rust_server` line, in two builds:
+# The server's tests in three groups by test name, all on the `rust_server` line, in two builds:
 # in one group they took the job past seven minutes, over three of them compiling and three and a
 # half running (#2223). `server` runs every test whose path holds no
-# `api::`, `server api` the API's but the practice claims', and the two `server practice` groups
-# those, the ones named for a ruling (`api::practice::r`) apart from the rest: each claim has the
-# server re-run a whole practice game's AI. Only the lib and the `server` binary hold `api::` tests,
+# `api::`, `server api` the API's but the practice claims', and `server practice` those, in one
+# process: they share one won game (`honest_win`), which each process plays for itself (#9215). Only the lib and the `server` binary hold `api::` tests,
 # and only `server` holds `api::practice::` ones (crates/server/README.md), so a test elsewhere whose
 # path held either would run in no group: name none so. `server` and `server api` build the engine
 # and the cards at opt-level 1, as `engine rules` does: their tests play few games, and at 2 they
-# compiled 14 s longer and ran no faster. The two `server practice` groups keep Cargo.toml's
-# opt-level 2, where each claim's replayed game runs fastest (#3314), so they compile apart from the
-# other two and together with each other, and run in the job that compiled them.
+# compiled 14 s longer and ran no faster. `server practice` keeps Cargo.toml's opt-level 2, where its
+# games run fastest (#3314), so it compiles apart from the other two and runs in the job that
+# compiled it.
 [[group]]
 group = "server"
 build = "server"
@@ -189,13 +188,7 @@ test = "-p jackioh-server --lib --test server --config profile.test.package.jack
 group = "server practice"
 build = "server practice"
 scope = "server"
-test = "-p jackioh-server --test server -- api::practice:: --skip api::practice::r"
-
-[[group]]
-group = "server practice rulings"
-build = "server practice"
-scope = "server"
-test = "-p jackioh-server --test server -- api::practice::r"
+test = "-p jackioh-server --test server -- api::practice::"
 
 # The AI's integration tests in two binaries (#873): `ai`, and the modules that play the most games
 # at AI_GATE_BUDGET, in `ai_slow`, whose many-game sweeps run daily (`#[ignore]`, super.yml's `daily
@@ -219,8 +212,9 @@ scope = "ai_slow"
 test = "-p jackioh-ai --test ai_slow"
 
 # The tools' unit tests, the `jackioh` binary's (about 160 s of games on four threads), in three
-# groups by test name, all on the `rust_tools_wasm` line and in one build: in one group they took
-# the job past seven minutes (#1929). A name filter matches anywhere
+# groups by test name, in one build: in one group they took the job past seven minutes (#1929). The
+# other three play games, so they run on `rust_sims`, the simulations' line, and not for a change only
+# acceptance.rs's scans read (#9215). A name filter matches anywhere
 # in a test's path, so `tools, wasm` skips exactly what the other three run (`fuzz::` matches
 # `duos_fuzz::` too). Those two run the binary alone (`--bin jackioh`), so a test elsewhere (an
 # integration test, a doc test) whose path held `fuzz::` or `selfplay::` would run in no group: name
@@ -231,14 +225,14 @@ test = "-p jackioh-ai --test ai_slow"
 group = "tools fuzz"
 build = "tools"
 job = "tools"
-scope = "tools_wasm"
+scope = "sims"
 test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- fuzz:: --skip duos_fuzz::"
 
 [[group]]
 group = "tools duos, selfplay"
 build = "tools"
 job = "tools"
-scope = "tools_wasm"
+scope = "sims"
 test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- duos_fuzz:: selfplay::"
 
 # assault_sim's tests (#7788), its r4583000 bands each a rayon fan-out over every core, in a job of
@@ -251,7 +245,7 @@ test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude j
 group = "tools assault"
 build = "tools"
 job = "tools assault"
-scope = "tools_wasm"
+scope = "sims"
 test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- assault_sim::"
 
 [[group]]

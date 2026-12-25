@@ -235,9 +235,17 @@ fn sort_in_creation_order(cards: &mut Vec<&CardInstance>) {
     });
 }
 
-/// The cards of `player`'s library, oldest first.
-pub(crate) fn library_in_creation_order(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
-    let mut cards: Vec<&CardInstance> = state.players[player].library.iter().collect();
+/// The cards of `player`'s library that `keep` takes, oldest first.
+pub(crate) fn library_in_creation_order(
+    state: &GameState,
+    player: PlayerId,
+    keep: impl Fn(&CardInstance) -> bool,
+) -> Vec<&CardInstance> {
+    let mut cards: Vec<&CardInstance> = state.players[player]
+        .library
+        .iter()
+        .filter(|card| keep(card))
+        .collect();
     sort_in_creation_order(&mut cards);
     cards
 }

@@ -76,7 +76,7 @@
 
 .lane-pick-tip-label {
   color: var(--selected);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .lane-pick-tip-detail {

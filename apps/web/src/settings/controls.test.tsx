@@ -165,7 +165,7 @@ describe("the effects selects", () => {
       "Fire, sparks, light rays and the board shake. Off keeps the card motion only.",
     );
     expect(screen.getByTestId("setting-fxBigMoments")).toHaveAccessibleDescription(
-      "The biggest moments hold the board for a beat; a tap, a click or Space skips one. Short holds them briefly, Off not at all.",
+      "The biggest moments hold the board for a beat; a tap or Space skips one. Short holds them briefly, Off not at all.",
     );
   });
 
@@ -294,7 +294,7 @@ describe("R6984000 the card controls' refused writes", () => {
       write();
       expect(readCardSettings()[setting]).not.toBe(CARD_SETTINGS_DEFAULTS[setting]);
       expect(isCardSettingsUnsaved()).toBe(true);
-      expect(screen.getByTestId(`storage-notice-${setting}`)).toHaveTextContent("This device could not keep this setting");
+      expect(screen.getByTestId(`storage-notice-${setting}`)).toHaveTextContent("This device couldn't keep this setting");
     } finally {
       setItem.mockRestore();
     }
@@ -333,7 +333,7 @@ describe("R669 the Vibration switch", () => {
       const switchEl = screen.getByRole("switch", { name: "Vibration" }) as HTMLInputElement;
       expect(switchEl).toBeDisabled();
       expect(switchEl).toHaveAccessibleDescription(
-        "This device cannot vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.",
+        "This device can't vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.",
       );
       fireEvent.click(switchEl);
       expect(readHapticsSettings().vibration).toBe(true);
@@ -356,7 +356,7 @@ describe("R669 the Vibration switch", () => {
       expect(switchEl.checked).toBe(false);
       expect(readHapticsSettings().vibration).toBe(false);
       expect(isHapticsSettingsUnsaved()).toBe(true);
-      expect(screen.getByTestId("storage-notice-vibration")).toHaveTextContent("This device could not keep this setting");
+      expect(screen.getByTestId("storage-notice-vibration")).toHaveTextContent("This device couldn't keep this setting");
       expect(window.localStorage.getItem(HAPTICS_SETTINGS_KEY)).toBeNull();
     } finally {
       setItem.mockRestore();
