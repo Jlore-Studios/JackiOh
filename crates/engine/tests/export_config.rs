@@ -167,7 +167,6 @@ fn engine_config_ts() -> String {
             Some("readonly string[]"),
             &FELINOR_COMPANION_RARE_DEF_IDS,
         ),
-        // R9199000: the lanes The Gauntlet traps, which its arena aura spans.
         constant("GAUNTLET_LANES", Some("readonly number[]"), &GAUNTLET_LANES),
         constant("GIGA_RUSH_ODDS_DENOMINATOR", None, &GIGA_RUSH_ODDS_DENOMINATOR),
         constant("GLITCH_ODDS_DENOMINATOR", None, &GLITCH_ODDS_DENOMINATOR),
@@ -316,6 +315,5 @@ fn the_constants_are_sorted_and_carry_config_rs_values() {
         text.contains("export const DIFFICULTIES: readonly Difficulty[] = [\"easy\",\"medium\",\"hard\"];\n")
     );
     assert!(text.contains("export const OPENING_DRAW: readonly [number, ...number[]] = [3,4];\n"));
-    // R9199000: the lanes the client draws The Gauntlet's boundary around.
     assert!(text.contains("export const GAUNTLET_LANES: readonly number[] = [2,3,4];\n"));
 }
