@@ -186,12 +186,11 @@ fn wear_hero_armor(sink: &mut DamageSink<'_>, target: &DamageTarget, absorbed: i
 
 /// Cards acting on a player's side (§3.2): pile tops, carried Units (R446), a backrow Unit (R1081000),
 /// backrow cards but a face-down Trap (R33, R1487000).
-pub(crate) fn acting_texts_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
+pub(crate) fn acting_texts_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits)
         .into_iter()
         // R1487000: face-down text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))
-        .cloned()
         .collect()
 }
 
@@ -200,7 +199,7 @@ fn hero_guards_of(state: &GameState, player: PlayerId) -> Vec<HeroGuard> {
     acting_texts_of(state, player)
         .iter()
         .flat_map(
-            |card| match crate::scripts::script_of(state, card).hero_guard.clone() {
+            |card| match crate::scripts::script_of(state, *card).hero_guard.clone() {
                 Some(guard) => guard(HookArgs {
                     state,
                     self_: card,
@@ -284,8 +283,8 @@ pub fn hero_damage_divisor(state: &GameState, player: PlayerId) -> i32 {
         })
 }
 
-/// §4.4 steps 2 and 3 on a hero: Armor (unless pierced, R346), E6's divisors rounded up once (R463), the cap.
-/// Every reader shares it (R44).
+/// §4.4 steps 2 and 3 on a hero: Armor (unless pierced, R346), E6's divisors rounded up once (R463), the cap
+/// (R44).
 pub fn hero_hit_amount(state: &GameState, player: PlayerId, amount: i32, pierce: bool) -> i32 {
     hero_hit_amount_worn(state, player, amount, pierce, 0)
 }
@@ -333,7 +332,6 @@ impl HeroHitSteps {
         } else {
             (amount - (self.armor - worn.clamp(0, self.own_armor.max(0)))).max(0)
         };
-        // Rounded up, on a non-negative amount and a divisor of at least 1.
         let divided = (after_armor + self.divisor - 1) / self.divisor;
         // R5865201: the percent cut, rounded down, then the caps.
         let divided = crate::items::cut_hero_hit(divided, self.cut);
@@ -391,9 +389,8 @@ pub fn spell_damage_of(state: &GameState, player: PlayerId) -> i32 {
 }
 
 /// R7773001 (VG #103): `spell_damage_of` with each Unit's keywords read before layer 5
-/// (`layers::keywords_before_auras`), for an aura that counts its controller's Spell Damage: reading the
-/// Units through every layer there would ask that aura again and recurse. An aura lending a Unit Spell Damage
-/// is the one source it leaves out.
+/// (`layers::keywords_before_auras`), for an aura that counts its controller's Spell Damage and would
+/// otherwise recurse. An aura lending a Unit Spell Damage is the one source it leaves out.
 pub fn spell_damage_before_auras(state: &GameState, player: PlayerId) -> i32 {
     spell_damage_reading(state, player, |unit| {
         crate::layers::keywords_before_auras(state, unit)
@@ -422,7 +419,7 @@ fn spell_damage_reading(
         {
             continue;
         }
-        for keyword in crate::layers::card_keywords(state, &card) {
+        for keyword in crate::layers::card_keywords(state, card) {
             if let Keyword::SpellDamage { n } = keyword {
                 total += n;
             }
@@ -445,12 +442,12 @@ fn spell_damage_auras_for(state: &GameState, player: PlayerId) -> i32 {
     let mut total = 0;
     for side in crate::wire::PLAYER_IDS {
         for card in acting_texts_of(state, side) {
-            for text in crate::scripts::texts_of(state, &card) {
+            for text in crate::scripts::texts_of(state, card) {
                 let Some(aura) = text.flags.spell_damage_aura else {
                     continue;
                 };
                 if side == player || aura.both == Some(true) {
-                    total += crate::params::declared_or(state, &card, "spellDamage", aura.amount).max(0);
+                    total += crate::params::declared_or(state, card, "spellDamage", aura.amount).max(0);
                 }
             }
         }
@@ -529,7 +526,7 @@ pub fn pierces(state: &GameState, source: Option<&CardInstance>, flags: Option<&
     source.is_some_and(|source| pierces_in(&crate::layers::unit_view(state, source).keywords))
 }
 
-/// `pierces` of a hit with no `ignore_armor`, over the source's layered keywords, already read.
+/// `pierces` with no `ignore_armor`, over the source's layered keywords.
 pub fn pierces_in(keywords: &[Keyword]) -> bool {
     has_keyword(keywords, KeywordKind::Pierce)
 }
@@ -567,7 +564,7 @@ fn land_hit(
     land(sink, args, amount_in, redirects, caught, false).dealt
 }
 
-/// What one instance dealt, and the Trample excess it held back (R1848001's neighbour hits).
+/// What one instance dealt, and the Trample excess held back (R1848001).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Landed {
     dealt: i32,
@@ -1327,12 +1324,12 @@ fn pool_soak(state: &GameState, player: PlayerId, amount: i32) -> Vec<PoolSoak> 
         if rest <= 0 {
             break;
         }
-        let Some(pool) = crate::scripts::flags_of(state, &card).damage_pool else {
+        let Some(pool) = crate::scripts::flags_of(state, card).damage_pool else {
             continue;
         };
         // R386: the card's declared `pool` where it has one.
-        let cap = crate::params::declared_or(state, &card, "pool", pool).max(0);
-        let used = damage_pool_used(state, &card);
+        let cap = crate::params::declared_or(state, card, "pool", pool).max(0);
+        let used = damage_pool_used(state, card);
         let take = rest.min(cap - used);
         if take <= 0 {
             continue;
@@ -1497,7 +1494,17 @@ fn own_turn_redirect(
     }
     let mut rest = amount;
     let mut dealt = 0;
-    for card in acting_texts_of(sink.state, player) {
+    // Copied: each hit moved changes the board.
+    let redirecting: Vec<CardInstance> = acting_texts_of(sink.state, player)
+        .into_iter()
+        .filter(|card| {
+            crate::scripts::flags_of(sink.state, card)
+                .own_turn_redirect
+                .is_some()
+        })
+        .cloned()
+        .collect();
+    for card in redirecting {
         if rest <= 0 {
             break;
         }

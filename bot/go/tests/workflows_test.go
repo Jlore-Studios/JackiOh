@@ -64,7 +64,7 @@ func workflowsSelftest(t *testing.T) string {
 	return workflowsJob(t, workflowsRead(t, "ci.yml"), "bot-selftest")
 }
 
-const workflowsActionlintEveryWorkflow = "rhysd/actionlint:1.7.7 -color $(ls .github/workflows/*.yml)"
+const workflowsActionlintEveryWorkflow = "rhysd/actionlint:1.7.10 -color $(ls .github/workflows/*.yml)"
 
 // workflowsLinted is linted(): whether bot selftest's actionlint reads the workflow `name`.
 func workflowsLinted(t *testing.T, name string) bool {

@@ -42,6 +42,7 @@ fn tommy(attack: bool) -> CardScripts {
             }
             effects
         })),
+        preview: Some(crate::live_counts::mana_lost()),
         ..Script::default()
     };
 
@@ -57,6 +58,7 @@ fn tommy(attack: bool) -> CardScripts {
             }
             effects
         })),
+        preview: Some(crate::live_counts::mana_lost()),
         ..Script::default()
     };
 

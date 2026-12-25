@@ -2,8 +2,9 @@
 
 use jackioh_cards::code_lines::rolls_with_luck;
 use jackioh_cards::query::{
-    benefit_from_luck, benefit_from_luck_before_8905, benefit_from_spell_damage, benefits_from_luck,
-    benefits_from_spell_damage, changed_frequently, frequently_changed, luck_based, past_versions_of, query,
+    benefit_from_luck, benefit_from_luck_before_8905, benefit_from_luck_before_9180,
+    benefit_from_spell_damage, benefits_from_luck, benefits_from_spell_damage, changed_frequently,
+    frequently_changed, luck_based, past_versions_of, query,
 };
 use jackioh_cards::{LUCK_ROLLERS, register_all, text_or_number_changes, text_or_number_changes_of};
 use jackioh_engine::catalog::{deckable, past_card_of, past_ids_of, registered_catalog, split_past_id};
@@ -67,11 +68,28 @@ fn r7768001_the_luck_pool_is_the_cards_a_roll_of_which_reads_luck() {
 #[test]
 fn r8905000_api_key_fishing_and_selective_breeding_join_the_luck_pool_and_the_kept_pool_leaves_them_out() {
     register_all();
-    let now = members(&benefit_from_luck());
+    let now = members(&benefit_from_luck_before_9180());
     let before = members(&benefit_from_luck_before_8905());
     let added: Vec<&String> = now.iter().filter(|id| !before.contains(id)).collect();
     assert_eq!(added, ["core-042", "meditative-021"]);
     assert!(before.iter().all(|id| now.contains(id)), "it loses none");
+}
+
+#[test]
+fn r9180000_the_four_join_the_luck_pool_and_both_kept_pools_leave_them_out() {
+    register_all();
+    let now = members(&benefit_from_luck());
+    let before = members(&benefit_from_luck_before_9180());
+    let added: Vec<&str> = now.iter().filter(|id| !before.contains(id)).map(String::as_str).collect();
+    let four = ["classic-024", "meditative-081", "stinkyscape-046", "stinkyscape-158"];
+    assert_eq!(added, four);
+    assert!(before.iter().all(|id| now.contains(id)), "it loses none");
+    let older = members(&benefit_from_luck_before_8905());
+    assert!(four.iter().all(|id| !older.iter().any(|member| member == id)));
+    // R8341001, R8341002: Transmutable Toxins and Patch Tuesday Exploit keep their uniform pick.
+    for id in ["classicplus-053-5", "classicplus-004"] {
+        assert!(!LUCK_ROLLERS.contains(&id), "{id}");
+    }
 }
 
 #[test]

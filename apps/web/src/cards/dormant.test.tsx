@@ -1,20 +1,25 @@
 // #2435: a Dormant card on the field is unmistakable — greyed and dimmed past "Can't attack"
 // over its whole face and bound by the night-violet seal, under the state rail (DormantSeal.tsx,
-// dormant.css, MinionFace.tsx's `data-dormant`).
+// dormant.css, MinionFace.tsx's `data-dormant`). #9200: a Dormant backrow card the same (CardFace.tsx).
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { BackrowView } from "@jackioh/shared";
 
 import { testid } from "../game/contract.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { renderBoard } from "../test/board.tsx";
-import { baseView, emptySide, unit } from "../test/fixtures.ts";
+import { baseView, emptySide, faceDownBackrow, faceUpBackrow, unit } from "../test/fixtures.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { must } from "../test/stubServer.ts";
+import { CardFace } from "./CardFace.tsx";
 import { DORMANT_DIM, DORMANT_GREY, DORMANT_PULSE_MS } from "./constants.ts";
+import { HOVER_DELAY_MS } from "./inspect/constants.ts";
+import { INSPECT_HOVER, INSPECT_SHEET } from "./inspect/testids.ts";
 import { faceModel } from "./model.ts";
 
 const DORMANT_GLYPH = "\u263E\uFE0E";
@@ -240,5 +245,127 @@ describe("#2435 a Dormant card's treatment", () => {
     const launched = faceOf("u4");
     expect(launched.hasAttribute("data-dormant")).toBe(false);
     expect(launched.querySelector(".cf-dormant")).toBeNull();
+  });
+});
+
+type FaceUp = Extract<BackrowView, { faceDown: false }>;
+
+/** #9200: a face-up backrow card of p1 or p2. */
+function backrowCard(owner: "p1" | "p2", instanceId: string, over: Partial<FaceUp> = {}): BackrowView {
+  return faceUpBackrow(owner, { instanceId, defId: "stinkyscape-023", cost: 3, ...over });
+}
+
+function boardWithBackrow(yours: (BackrowView | null)[], theirs: (BackrowView | null)[] = []) {
+  const row = (cards: (BackrowView | null)[]) => [...cards, null, null, null, null, null].slice(0, 5);
+  return baseView({
+    you: emptySide("p1", { backrow: row(yours) }),
+    opponent: emptySide("p2", { hand: { count: 0 }, backrow: row(theirs) }),
+  });
+}
+
+/** `id`'s face wears `data-dormant` as `value` and one seal inside its `.cf-scale`. */
+function expectSealed(id: string, value: string): void {
+  const face = faceOf(id);
+  expect(face.getAttribute("data-dormant")).toBe(value);
+  const seals = face.querySelectorAll(".cf-dormant");
+  expect(seals.length).toBe(1);
+  expect(seals[0]?.parentElement?.classList.contains("cf-scale")).toBe(true);
+}
+
+function expectUnsealed(root: Element): void {
+  expect(root.hasAttribute("data-dormant")).toBe(false);
+  expect(root.querySelector(".cf-dormant")).toBeNull();
+}
+
+describe("#9200 a Dormant backrow card's treatment", () => {
+  it("#9200 a Dormant Field Spell in the backrow, with a countdown or none, on either seat, wears data-dormant and the seal; an awake one wears neither", () => {
+    renderBoard(
+      boardWithBackrow(
+        [backrowCard("p1", "b1", { slumber: { turns: 2 } }), backrowCard("p1", "b2", { slumber: {} }), backrowCard("p1", "b3")],
+        [backrowCard("p2", "b4", { slumber: { turns: 1 } }), backrowCard("p2", "b5", { slumber: {} }), backrowCard("p2", "b6")],
+      ),
+    );
+    expectSealed("b1", "2");
+    expectSealed("b2", "true");
+    expectUnsealed(faceOf("b3"));
+    expectSealed("b4", "1");
+    expectSealed("b5", "true");
+    expectUnsealed(faceOf("b6"));
+    expect(faceOf("b1").getAttribute("data-layout")).toBe("compact");
+  });
+
+  it("#9200 a fired face-up Trap and Field Trap with slumber wear the seal", () => {
+    renderBoard(
+      boardWithBackrow([
+        backrowCard("p1", "b1", { defId: "core-041", type: "Trap", slumber: {} }),
+        backrowCard("p1", "b2", { defId: "core-018", type: "Field Trap", slumber: { turns: 1 } }),
+      ]),
+    );
+    expectSealed("b1", "true");
+    expectSealed("b2", "1");
+  });
+
+  it("#9200 a face-down backrow card, a back or the viewer's own unrevealed one, wears neither", () => {
+    const board = renderBoard(
+      boardWithBackrow(
+        [backrowCard("p1", "b1", { defId: "core-041", type: "Trap", unrevealed: true })],
+        [faceDownBackrow],
+      ),
+    );
+    expectUnsealed(faceOf("b1"));
+    const back = must(board.querySelector<HTMLElement>('[data-face-down="true"].card-backrow'), "the opponent's back");
+    expectUnsealed(back);
+    expect(board.querySelector(".cf-dormant")).toBeNull();
+    expect(board.querySelector(".card-backrow[data-dormant], .card-backrow .cf[data-dormant]")).toBeNull();
+  });
+
+  it("#9200 the backrow seal is aria-hidden, adds no text and leaves the Dormant badge's words unchanged", () => {
+    renderBoard(boardWithBackrow([backrowCard("p1", "b1", { slumber: { turns: 2 } })]));
+    const face = faceOf("b1");
+    const seal = must(face.querySelector<HTMLElement>(".cf-dormant"), "b1's seal");
+    expect(seal.getAttribute("aria-hidden")).toBe("true");
+    expect(seal.textContent).toBe("");
+    expect(seal.querySelector("text, title")).toBeNull();
+    const badge = must(face.querySelector<HTMLElement>('.cf-state[data-state="dormant"]'), "b1's badge");
+    expect(badge.textContent).toBe(`${DORMANT_GLYPH}2`);
+    expect(badge.getAttribute("aria-label")).toBe(dormantWords(2));
+  });
+
+  it("#9200 the state rail, Dormant and Brittle badges both, comes after the backrow seal and paints over it", () => {
+    renderBoard(boardWithBackrow([backrowCard("p1", "b1", { slumber: { turns: 2 }, brittle: 3 })]));
+    const face = faceOf("b1");
+    const seal = must(face.querySelector<HTMLElement>(".cf-dormant"), "b1's seal");
+    for (const state of ["dormant", "brittle"]) {
+      const badge = must(face.querySelector<HTMLElement>(`.cf-state[data-state="${state}"]`), `b1's ${state} badge`);
+      expect(badge.closest(".cf-dormant")).toBeNull();
+      expect((seal.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    }
+    const sealZ = Number(declOf(ruleBody(dormantCss, ".cf .cf-dormant"), "z-index"));
+    const railZ = Number(declOf(ruleBody(cardstateCss, ".cf .cf-states"), "z-index"));
+    expect(sealZ).toBeLessThanOrEqual(railZ);
+  });
+
+  it("#9200 no seal on the hover preview, the inspect sheet or a compact face off the board", () => {
+    renderBoard(boardWithBackrow([backrowCard("p1", "b1", { slumber: { turns: 2 } })]));
+    const card = screen.getByTestId(testid.card("b1"));
+    fireEvent.pointerEnter(card, { pointerType: "mouse", pointerId: 1, isPrimary: true });
+    act(() => {
+      vi.advanceTimersByTime(HOVER_DELAY_MS);
+    });
+    const preview = screen.getByTestId(INSPECT_HOVER);
+    expect(preview.querySelector(".cf")).not.toBeNull();
+    expect(preview.querySelector(".cf-dormant, .cf[data-dormant]")).toBeNull();
+    fireEvent.pointerLeave(card, { pointerType: "mouse", pointerId: 1, isPrimary: true });
+
+    fireEvent.keyDown(card, { key: "i" });
+    const sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet.querySelector(".cf")).not.toBeNull();
+    expect(sheet.querySelector(".cf-dormant, .cf[data-dormant]")).toBeNull();
+    cleanup();
+
+    const face = faceModel({ defId: "stinkyscape-023", radiant: false, inPlay: { dormant: { turns: 2 } } });
+    const { container } = render(<CardFace face={face} layout="compact" />);
+    expect(container.querySelector('.cf-state[data-state="dormant"]')).not.toBeNull();
+    expectUnsealed(must(container.querySelector<HTMLElement>(".cf"), "the face off the board"));
   });
 });
