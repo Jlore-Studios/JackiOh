@@ -63992,6 +63992,10 @@
       "9318": {
         "at": "2026-12-25T14:27:36Z",
         "why": "Confirmed: nothing in crates/ai/src reads a LethalHit guard, and the walk wears an Indestructible Taunt down as if it could break (evaluate.rs:3462, 3586), though R5865966 lets mk3's walls keep Taunt. Keep it to guards atop their pile (R1842001), and check the hot walk's cost."
+      },
+      "9319": {
+        "at": "2026-12-25T14:27:39Z",
+        "why": "Confirmed: face_threat_from (evaluate.rs:3088) and coming_attackers (6551) read only active_units_of, so a face-up Sorrow Blade in the backrow counts 0, though it attacks from its turn's start (R383, R1062). Keep the first version to its own stats, and check animated_share isn't paid twice."
       }
     },
     "auto_approved": [
