@@ -1,6 +1,4 @@
-//! `combat` on the real catalog: the order of attacks, §4.2's targets, keywords, Deaths, traps, auras and
-//! prompts in a fight with no player, its ends, and a sweep of random boards of every shipping Unit and backrow
-//! card.
+//! `combat` on the real catalog, and a sweep of random boards of every shipping Unit and backrow card.
 
 use std::collections::BTreeSet;
 
@@ -24,10 +22,9 @@ const VAIN_GOLEM: &str = "vainglorious-192-1";
 const ROCK: &str = "core-066";
 /// Core #14, Jlockeed's Weapons: "Aura: Your Units have +1 Attack, Rush and First Strike."
 const WEAPONS: &str = "core-014";
-/// Felinors vs Humans #124, False Positive: "Reveals when an enemy Unit attacks: Cancel the attack and Freeze
-/// the attacker."
+/// Felinors vs Humans #124, False Positive: cancels an attack and Freezes the attacker.
 const FALSE_POSITIVE: &str = "felinorsvshumans-124";
-/// Training Grounds #13, Explosive Trap: "Reveals when an enemy Unit attacks your hero", which none here does.
+/// Training Grounds #13, Explosive Trap, which waits for an attack on a hero.
 const EXPLOSIVE_TRAP: &str = "traininggrounds-013";
 /// Core #65, Anguish Amulet: "Start of turn: Choose one", one choice of which summons.
 const AMULET: &str = "core-065";
@@ -42,14 +39,12 @@ const VIRUS: &str = "meditative-049-2";
 const STRATOS: &str = "stinkyscape-068";
 /// Vainglorious #125, Blackfeather: a 1/6 Evasive.
 const BLACKFEATHER: &str = "vainglorious-125";
-/// Classic+ #51, Jlockeed's J15 Fighter: Flying, Ranged, Evasive and flagged "can't be attacked".
+/// Classic+ #51, Jlockeed's J15 Fighter: Flying, Ranged, Evasive.
 const J15: &str = "classicplus-051";
 /// Felinors vs Humans #97, Paltry Felinor: a 1/1, "Death: Summon a random (3) Cost Unit. It is Dormant…"
 const PALTRY: &str = "felinorsvshumans-097";
 
-/// Random boards the sweep fights.
 const SWEEP_SEEDS: usize = 300;
-/// The seeds a drawn choice is watched over.
 const DRAW_SEEDS: usize = 40;
 const LANES: i32 = 5;
 /// One in this many of the sweep's cards is Radiant.
@@ -200,7 +195,6 @@ fn the_side_left_standing_wins_and_its_survivors_keep_their_wounds() {
         .find(|unit| unit.from == Some(0))
         .expect("the 6/11 lives");
     assert_eq!((hurt.attack, hurt.max_health, hurt.lane), (6, 11, 2));
-    // The input is whole for the next round.
     assert_eq!(given.p2, warband);
 }
 
@@ -359,7 +353,6 @@ fn r9249020_a_death_summons_onto_the_row_and_what_it_summons_attacks() {
     assert_eq!(fought.result.winner, Winner::P1);
     let ping = &fought.result.survivors.p1[0];
     assert_eq!((ping.card.as_str(), ping.from), (PING, None));
-    // It entered this turn, and a skirmish has no summoning sickness.
     let attackers: Vec<&String> = fought
         .events()
         .filter_map(|event| match event {
@@ -409,7 +402,6 @@ fn r9249021_a_trap_answers_a_declared_attack_and_a_frozen_unit_loses_its_turn_to
             _ => None,
         })
         .collect();
-    // The trap is spent by its one firing.
     assert_eq!(
         marks,
         [
@@ -631,7 +623,6 @@ fn a_replay_hides_the_other_sides_traps_and_its_views_share_a_window() {
         assert_eq!(opening.contains(FALSE_POSITIVE), seat == PlayerId::P2);
         for (at, pair) in replay.steps.windows(2).enumerate() {
             assert_eq!(pair[1].step, at + 1);
-            // What a client diffs: the older view's newest events open the newer one's window.
             let kept = fought.steps[at].len();
             let new = fought.steps[at + 1].len();
             assert!(new > 0 && pair[1].view.events.len() <= kept + new);

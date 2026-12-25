@@ -3,11 +3,10 @@ import type { WarbandCard } from "./WarbandCard";
 import type { WarbandUnit } from "./WarbandUnit";
 
 /**
- * One side of a combat. A combat reads it and never writes it, so a board is whole again afterwards.
+ * One side of a combat, which never writes it.
  */
 export type Warband = { units: Array<WarbandUnit>, backrow?: Array<WarbandCard>, 
 /**
- * The hero's health as the board shows it, `BG_HERO_HEALTH` when absent; card text moves it in the combat
- * (never below 1) and the result ignores it.
+ * The hero's health on the board, `BG_HERO_HEALTH` when absent; the result ignores it.
  */
 health?: number, };

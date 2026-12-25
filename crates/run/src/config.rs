@@ -639,7 +639,7 @@ pub const PUZZLE_RUSH_SEED_PREFIX: &str = "puzzle-rush-";
 /// The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible,
 /// high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84.
 pub const BG_ATTACK_CAP: usize = 100;
-/// The hero health a combat's board shows when its warband names none; no rule of the mode reads it.
+/// The hero health a combat's board shows when its warband names none.
 pub const BG_HERO_HEALTH: i32 = HERO_HEALTH;
 
 /// Tests only (here and below): the whole-run walks' tuning (`walk_tests`). Each is `#[cfg(test)]`, so the
