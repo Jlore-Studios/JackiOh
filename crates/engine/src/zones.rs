@@ -1714,7 +1714,7 @@ pub fn units_on_field_of(state: &GameState, player: PlayerId) -> Vec<&CardInstan
     // Read off the rows, not `slots_of` and `card_at`: auras ask on every unit read, so build only what is
     // returned.
     let side = &state.players[player];
-    let mut units: Vec<&CardInstance> = Vec::new();
+    let mut units: Vec<&CardInstance> = Vec::with_capacity(UNIT_ZONES as usize);
     for lane in 1..=UNIT_ZONES {
         let top = lane_index(lane)
             .and_then(|index| side.units.get(index))
@@ -1810,7 +1810,7 @@ pub enum StandingAt {
 pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let among_units = standing == StandingAt::AmongUnits;
-    let mut out: Vec<&CardInstance> = Vec::new();
+    let mut out: Vec<&CardInstance> = Vec::with_capacity((UNIT_ZONES + BACKROW_ZONES) as usize);
     for lane in 1..=UNIT_ZONES {
         if let Some(top) = lane_index(lane)
             .and_then(|index| side.units.get(index))
