@@ -34263,6 +34263,20 @@
         "why": "none of the rule's five lines hold: one client component (PuzzleBoard.tsx), its two test files, one spec sentence and a README clause, with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9220,
+          9201,
+          9191
+        ],
+        "building": [],
+        "ends": "2026-12-25T05:23:47Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/puzzles/Rush.test.tsx"
+        ],
+        "since": "2026-12-25T03:23:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T03:04:28Z",
