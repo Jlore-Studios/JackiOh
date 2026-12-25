@@ -33236,16 +33236,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/cards/src/history.rs"
+          ],
+          "from": "4133c146536ca245b4a2aa7dbc0d27e8ef586f98",
+          "main": "261cbed368c8d2b4c705e3f3b9d783406cf18675"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "51674090002",
+            "run": "51696700931",
             "tier": "strong"
           }
         ],
-        "sha": "4133c146536ca245b4a2aa7dbc0d27e8ef586f98",
+        "sha": "510143c929053766e46ee405851a600fb7ea09ff",
         "tiers": {
           "claude": "strong"
         }
