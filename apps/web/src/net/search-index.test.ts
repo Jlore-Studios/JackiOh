@@ -1,10 +1,12 @@
-// #3485: what Google should index, held to the files that serve it. Every sitemap.xml URL is
+// #3485, #9229: what Google should index, held to the files that serve it. Every sitemap.xml URL is
 // https:// and its own canonical (head.ts `canonicalUrlFor`), every sitemap page but `/` has a 200
 // rewrite rule (`public/_redirects`, whose emitted-page shape cloudflare-serve.test.ts pins), and the
 // account-gated screens (main.tsx's `Gated` screens with no public content) stay out of the sitemap
 // and are disallowed in `public/robots.txt` on purpose: a signed-out crawler gets sent to /login in
 // JS, which Search Console records as "Page with redirect". `/creator` is no route and falls through
-// to the 404 page (no rule, no canonical, R3127000's noindex page).
+// to the 404 page (no rule, no canonical, R3127000's noindex page). R9229000: no screen but `/` and
+// the ones robots.txt blocks is served `/`'s HTML; a screen with nothing to index is served the
+// build's `noindex` page.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { PUBLIC_PAGES, listedPages, sitemapXml } from "../../static-pages.ts";
+import { NOINDEX_FILE, PUBLIC_PAGES, listedPages, sitemapXml } from "../../static-pages.ts";
 import { canonicalUrlFor } from "./head.ts";
 import { paths } from "./navigate.ts";
 
@@ -37,7 +39,6 @@ const disallows = readFileSync(join(PUBLIC, "robots.txt"), "utf8")
 const GATED_FIXED = [
   paths.invite,
   paths.decks,
-  paths.play,
   paths.account,
   paths.leaderboard,
   paths.collection,
@@ -47,15 +48,32 @@ const GATED_FIXED = [
 ];
 const GATED_PREFIXES = ["/match/", "/series/", "/watch/", "/duos/", "/lobby/", "/daily/"];
 
+/** R9229000: the screens with nothing to index. */
+const NOTHING_TO_INDEX = [
+  paths.replays,
+  paths.resetPassword,
+  paths.dungeonStats,
+  paths.assault,
+  paths.puzzlesRush,
+  paths.puzzlesBattle,
+];
+
+/** Robots prefix rules: a `Disallow` value blocks every path that starts with it. */
+const disallowed = (path: string): boolean => disallows.some((line) => path.startsWith(line));
+
 const locsOf = (sitemap: string): string[] =>
   [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/gu)].map((match) => match[1] ?? "");
 
 describe("the indexed pages (#3485)", () => {
   it("every sitemap URL is https and its own canonical (sitemap-https-and-own-canonical)", () => {
     const origin = "https://jackioh.com";
-    const sitemap = sitemapXml(listedPages(PUBLIC_PAGES), origin);
+    const sitemap = sitemapXml(PUBLIC_PAGES, origin);
     const locs = locsOf(sitemap);
-    expect(locs).toEqual(listedPages(PUBLIC_PAGES).map((page) => `${origin}${page.path}`));
+    expect(locs).toEqual(
+      listedPages(PUBLIC_PAGES)
+        .filter((page) => page.path !== paths.login)
+        .map((page) => `${origin}${page.path}`),
+    );
     for (const page of PUBLIC_PAGES) {
       expect(canonicalUrlFor(page.path, origin), page.path).toBe(`${origin}${page.path}`);
     }
@@ -86,13 +104,7 @@ describe("the indexed pages (#3485)", () => {
   });
 
   it("every gated route is disallowed (gated-routes-disallowed)", () => {
-    for (const fixed of GATED_FIXED) {
-      // Robots prefix rules: a `Disallow` value blocks every path that starts with it.
-      expect(
-        disallows.some((line) => fixed === line || fixed.startsWith(line)),
-        fixed,
-      ).toBe(true);
-    }
+    for (const fixed of GATED_FIXED) expect(disallowed(fixed), fixed).toBe(true);
     for (const prefix of GATED_PREFIXES) {
       expect(disallows, prefix).toContain(prefix);
     }
@@ -107,6 +119,31 @@ describe("the indexed pages (#3485)", () => {
         `${path} is disallowed`,
       ).toBe(false);
     }
+  });
+
+  it("R9229000 serves /'s HTML only at / and where robots.txt blocks", () => {
+    const home = rules.filter(([, to]) => to === "/").map(([from = ""]) => from);
+    expect(home.length).toBeGreaterThan(0);
+    for (const from of home) expect(disallowed(from), `${from} is served as / and crawled`).toBe(true);
+  });
+
+  it("R9229000 sends each screen with nothing to index to the noindex page, and lets a crawler read it", () => {
+    const target = `/${NOINDEX_FILE.replace(/index\.html$/u, "")}`;
+    const rows = new Set(rules.map(([from = "", to = "", status = ""]) => `${from} ${to} ${status}`));
+    for (const path of NOTHING_TO_INDEX) {
+      for (const spelling of [path, `${path}/`]) {
+        expect(rows.has(`${spelling} ${target} 200`), spelling).toBe(true);
+        expect(disallowed(spelling), `${spelling} is blocked, so its noindex is never read`).toBe(false);
+      }
+      expect(PUBLIC_PAGES.map((page) => page.path), path).not.toContain(path);
+    }
+    const sent = rules.filter(([, to]) => to === target).map(([from = ""]) => from.replace(/\/$/u, ""));
+    expect([...new Set(sent)].sort()).toEqual([...NOTHING_TO_INDEX].sort());
+  });
+
+  it("R9229000 allows /play, whose signed-out hub links the solo modes", () => {
+    expect(disallowed(paths.play)).toBe(false);
+    expect(locsOf(sitemapXml(PUBLIC_PAGES, "https://jackioh.com"))).toContain(`https://jackioh.com${paths.play}`);
   });
 
   it("/creator falls to the 404 page (creator-falls-to-404)", () => {

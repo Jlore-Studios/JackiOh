@@ -1,5 +1,5 @@
 // #2435: an `awakened` entry breaks the Dormant seal (animations.css) and `data-awakening`
-// holds it gone until the board catches up, through a Starship's launch (awakening.ts).
+// holds it gone until the board catches up, through a Starship's launch (awakening.ts). #9200: a backrow card's too.
 
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -15,7 +15,7 @@ import Game from "./Game.tsx";
 import { awakeningsFrom } from "./awakening.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { renderBoard } from "../test/board.tsx";
-import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
+import { baseView, emptySide, faceUpBackrow, unit, withEvents } from "../test/fixtures.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { must } from "../test/stubServer.ts";
 const STARSHIP_GLYPH = "\u2604\uFE0E";
@@ -175,5 +175,53 @@ describe("#2435 the release keyframes", () => {
 
   it("#2435 a card the burst awakened holds its seal gone after its entry", () => {
     expect(/\[data-awakening\]:not\(\[data-animating="awakened"\]\)\s*\.cf-dormant\s*\{[^}]*?opacity:\s*0;/.test(css)).toBe(true);
+  });
+});
+
+/** #9200: a board with one Field Spell in p1's backrow, Dormant or awake, and a unit to animate after it. */
+function backrowBoard(dormant: boolean, events: GameEvent[]) {
+  const spell = faceUpBackrow("p1", { instanceId: "b1", defId: "stinkyscape-023", ...(dormant ? { slumber: { turns: 1 } } : {}) });
+  return withEvents(
+    baseView({
+      you: emptySide("p1", { units: [unit("p1", { instanceId: "u2" }), null, null, null, null], backrow: [spell, null, null, null, null] }),
+      opponent: emptySide("p2", { hand: { count: 0 } }),
+    }),
+    events,
+  );
+}
+
+const BACKROW_AWAKENED: GameEvent = { type: "awakened", player: "p1", instanceId: "b1", defId: "stinkyscape-023" };
+
+describe("#9200 an awakened backrow card", () => {
+  it("#9200 an awakening on a backrow Field Spell plays the seal's release, then the board catches up", () => {
+    const { rerender } = render(<Game view={backrowBoard(true, START)} legal={[]} onAction={vi.fn()} />);
+    rerender(<Game view={backrowBoard(false, [...START, BACKROW_AWAKENED])} legal={[]} onAction={vi.fn()} />);
+    const card = screen.getByTestId(testid.card("b1"));
+    expect(card).toHaveAttribute("data-animating", "awakened");
+    expect(card).toHaveAttribute("data-awakening", "true");
+    expect(card.querySelector(".cf .cf-dormant")).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(ANIMATIONS.awakened.durationMs);
+    });
+    const after = screen.getByTestId(testid.card("b1"));
+    expect(after).not.toHaveAttribute("data-animating");
+    expect(after).not.toHaveAttribute("data-awakening");
+    expect(after.querySelector(".cf-dormant")).toBeNull();
+    expect(after.querySelector(".cf[data-dormant]")).toBeNull();
+  });
+
+  it("#9200 data-awakening holds a backrow card's seal gone while a later entry of the burst plays", () => {
+    const buffed: GameEvent = { type: "buffed", instanceId: "u2", attack: 1, health: 1 };
+    const { rerender } = render(<Game view={backrowBoard(true, START)} legal={[]} onAction={vi.fn()} />);
+    rerender(<Game view={backrowBoard(false, [...START, BACKROW_AWAKENED, buffed])} legal={[]} onAction={vi.fn()} />);
+    act(() => {
+      vi.advanceTimersByTime(ANIMATIONS.awakened.durationMs);
+    });
+    expect(screen.getByTestId(testid.card("u2"))).toHaveAttribute("data-animating", "buffed");
+    const card = screen.getByTestId(testid.card("b1"));
+    expect(card).not.toHaveAttribute("data-animating");
+    expect(card).toHaveAttribute("data-awakening", "true");
+    expect(card.querySelector(".cf .cf-dormant")).not.toBeNull();
   });
 });

@@ -1,26 +1,32 @@
-//! C #24 Book of Knowledge (SPEC §8.6 row 24; R58, R317, R386, R767000, R60, R97, R831001, R3139000, R7203003).
+//! C #24 Book of Knowledge (SPEC §8.6 row 24; R58, R317, R386, R767000, R60, R97, R831001, R3139000, R7203003,
+//! R9180000).
 //! "Draw N" is N separate draws (§2.4, R58) through `effects/draw` (hand burn R4, R317, draw limit
 //! R457); this file names the count only: `least` plus one match-rng coin flip per card up to
 //! `most`, rolled as the Spell resolves. Both are declared numbers (R386) read through `param`, and a
-//! Nerf that crossed them rolls between the two. Both faces run one script. `script_v0_5_9f` is kept
-//! for replays that drew a fixed `draw` (R767000).
+//! Nerf that crossed them rolls between the two. The whole count is one roll at the card's net luck
+//! (`lucky_on` plus `luck_of`), the higher kept (R9180000). Both faces run one script. `script_v0_5_9f`
+//! is kept for replays that drew a fixed `draw` (R767000).
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-024";
 
-/// "Draw `least`-`most`": `least`, and one flip of the match rng for each card past it up to `most`.
-fn roll(rng: &mut Rng, least: i32, most: i32) -> i32 {
+/// "Draw `least`-`most`": `least`, and one flip of the match rng for each card past it up to `most`, all
+/// of it rolled again per point of `lucky` (R9180000).
+fn roll(rng: &mut Rng, least: i32, most: i32, lucky: i32) -> i32 {
     let (lo, hi) = if least <= most { (least, most) } else { (most, least) };
-    lo + (lo..hi).map(|_| rng.int(2)).sum::<i32>()
+    rng.lucky(lucky, |rng| lo + (lo..hi).map(|_| rng.int(2)).sum::<i32>(), i32::max)
 }
 
-pub fn script() -> CardScripts {
+/// `net_luck` off is the plain roll the kept script runs.
+pub(crate) fn book(net_luck: bool) -> CardScripts {
     let base = Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let (least, most) = (param(&*ctx, "least"), param(&*ctx, "most"));
-            let count = roll(&mut *ctx.rng, least, most);
+            let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = if net_luck { lucky } else { 0 };
+            let count = roll(&mut *ctx.rng, least, most, lucky);
             vec![draw(json_as(json!({ "count": count })))]
         })),
         ..Script::default()
@@ -28,6 +34,10 @@ pub fn script() -> CardScripts {
     // Same script on both faces: `param` reads `least` and `most` off the running face.
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    book(true)
 }
 
 /// R767000: kept for replays through v0.5.9f, which drew its declared `draw` with no roll.
@@ -285,6 +295,102 @@ mod tests {
                 s.play(BOOK, json!({}));
 
                 assert_eq!(def_ids(&s.hand(P1)), vec![A, B, C, D, E, F, G]);
+            }
+        }
+    }
+
+    mod r9180000_net_luck {
+        use super::*;
+
+        const INITIATE: &str = "vainglorious-105";
+        const MECHANIC_BREAK: &str = "vainglorious-080-5";
+        const SEED: &str = "classic-024-net-luck";
+
+        fn board(radiant: bool, extra: Value) -> Scenario {
+            let mut hand = vec![card_spec(BOOK, radiant)];
+            hand.extend(extra.as_array().cloned().unwrap_or_default());
+            scenario(json!({
+                "seed": SEED,
+                "p1": { "hand": hand, "mana": 20, "library": [A, B, C, D, E, F, G] },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }))
+        }
+
+        /// The cards drawn and the rng draws.
+        fn read_from(s: &mut Scenario, cursor: u32) -> (usize, u32) {
+            let library = s.pile(P1, "library").len();
+            s.state_mut().rng_cursor = cursor;
+            s.play(BOOK, json!({}));
+            (library - s.pile(P1, "library").len(), s.state().rng_cursor - cursor)
+        }
+
+        /// The first cursor whose rolls, each the cards past the low end over `flips` coins, are `rolls`.
+        fn cursor_rolling(flips: u32, rolls: &[i32]) -> u32 {
+            cursor_where(SEED, |cursor| {
+                let mut rng = Rng::new(SEED, cursor);
+                rolls.iter().all(|want| (0..flips).map(|_| rng.int(2)).sum::<i32>() == *want)
+            })
+        }
+
+        /// Three rolls, only the last the most.
+        fn check_last_kept(board: impl Fn(bool) -> Scenario) {
+            assert_eq!(read_from(&mut board(false), cursor_rolling(1, &[0, 0, 1])), (3, 3));
+            assert_eq!(read_from(&mut board(true), cursor_rolling(2, &[0, 1, 2])), (6, 6));
+        }
+
+        #[test]
+        fn r9180000_given_lucky_keeps_the_better_roll() {
+            check_last_kept(|radiant| {
+                let mut s = board(radiant, json!([]));
+                crate::give_lucky(&mut s, BOOK, 2);
+                s
+            });
+        }
+
+        #[test]
+        fn r9180000_high_rolling_initiates_lucky_2_rolls_twice_more() {
+            check_last_kept(|radiant| {
+                let mut s = board(radiant, json!([INITIATE]));
+                s.play(INITIATE, json!({}));
+                s
+            });
+        }
+
+        #[test]
+        fn r9180000_unlucky_1_keeps_the_worse_roll() {
+            let unlucky = |radiant: bool| {
+                let mut s = board(radiant, json!([]));
+                s.card_mut(BOOK).granted_keywords.push(Keyword::Unlucky { n: 1 });
+                s
+            };
+            assert_eq!(read_from(&mut unlucky(false), cursor_rolling(1, &[1, 0])), (2, 2));
+            assert_eq!(read_from(&mut unlucky(true), cursor_rolling(2, &[2, 0])), (4, 4));
+        }
+
+        #[test]
+        fn r9180000_infinite_luck_rolls_120_more() {
+            for (radiant, most, flips) in [(false, 3, 1), (true, 6, 2)] {
+                let mut s = board(radiant, json!([card_spec(MECHANIC_BREAK, true)]));
+                s.play(MECHANIC_BREAK, json!({ "modes": ["Infinite luck"] }));
+                assert_eq!(read_from(&mut s, 0), (most, 121 * flips), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9180000_r767000_with_no_luck_it_plays_as_the_kept_script() {
+            crate::register_all();
+            let kept = crate::history::book_of_knowledge_before_9180;
+            for n in 0..24 {
+                for radiant in [false, true] {
+                    let run = |lucky: i32| {
+                        let mut s = board(radiant, json!([]));
+                        crate::give_lucky(&mut s, BOOK, lucky);
+                        (read_from(&mut s, n * 7), s.state().rng_cursor)
+                    };
+                    let live = run(0);
+                    assert_eq!(crate::under_kept(BOOK, kept(), || run(0)), live, "{n} {radiant}");
+                    assert_eq!(crate::under_kept(BOOK, kept(), || run(2)), live, "{n} {radiant} Lucky");
+                }
             }
         }
     }

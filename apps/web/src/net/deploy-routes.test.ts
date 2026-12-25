@@ -95,6 +95,26 @@ describe("public/_redirects", () => {
     expect(dailyIdOf(paths.dailyGame(id))).toBe(id);
   });
 
+  it("R9229000 serves each public screen its own file, at either spelling", () => {
+    for (const path of [
+      paths.play,
+      paths.tutorial,
+      paths.dungeon,
+      paths.tower,
+      paths.towerInfiniteAssault,
+      paths.purchases,
+      paths.puzzles,
+      paths.puzzlesInfinite,
+      paths.puzzlesDaily,
+      paths.puzzlesHall,
+      paths.puzzlesLeaderboards,
+    ]) {
+      expect(EMITTED.has(path), path).toBe(true);
+      expect(rules.find(([from]) => from === path), path).toEqual([path, `${path}/`, "200"]);
+      expect(servedByApp(`${path}/`), `${path}/`).toBe(true);
+    }
+  });
+
   it("leaves every other path to the 404 page", () => {
     for (const path of [
       "/polish-website-404-check-7f3a9c",

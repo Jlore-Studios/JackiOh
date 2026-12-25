@@ -2741,7 +2741,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row("112.10", "Viral Module", c(4), T::Unit, &[G::Token], R::Token, st(1, 3), st(2, 6)),
     row("112.11", "Perfect Module", c(4), T::Unit, &[G::Token], R::Token, st(3, 2), st(6, 4)),
     row("112.12", "Debuff Module", c(5), T::Unit, &[G::Token], R::Token, st(6, 2), st(12, 4)),
-    row("112.13", "Indestructible Module", c(6), T::Unit, &[G::Token], R::Token, st(2, 2), st(20, 20)),
+    row("112.13", "Indestructible Module", c(6), T::Unit, &[G::Token], R::Token, st(2, 2), st(6, 6)),
     row("113", "Ball Knower", c(1), T::Unit, &[G::Human], R::Epic, st(1, 1), st(2, 2)),
     row("114", "Kethspiracy", c(1), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("115", "Chaos Vending Machine", c(3), T::FieldSpell, &[], R::Legendary, NO_STATS, NO_STATS),

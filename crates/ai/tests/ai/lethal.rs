@@ -104,8 +104,10 @@ fn ready_gap_by_legal_actions(state: &GameState, seat: PlayerId) -> f64 {
             };
             // R636: once per attack left this turn.
             let spent = unit.exertion.attacks.unwrap_or(i32::from(unit.exertion.attacked));
-            for _ in spent..attacks_per_turn(state, unit) {
-                attacks.push((unit, attack, may_hit_hero));
+            // R8389002: a Flail unit's attack on a hero is its last, so one at most lands there.
+            let ends_on_hero = unit.attack_ramp.and_then(|ramp| ramp.ends_on_hero) == Some(true);
+            for made in spent..attacks_per_turn(state, unit) {
+                attacks.push((unit, attack, may_hit_hero && (made == spent || !ends_on_hero)));
             }
         }
     }
@@ -226,6 +228,40 @@ mod the_lethal_solvers_walks {
         let mut states: Vec<GameState> = vec![wide_board()];
         states.extend(random_policy_states("lethal-ready-gap", 12, 600));
         assert!(ready_gap_agrees_on(&states) > 0);
+    }
+
+    #[test]
+    fn r8389002_r8389001_ready_gap_agrees_with_legal_actions_on_a_flail_and_a_barred_unit() {
+        register_cards();
+        let board = |theirs: Value| {
+            let s = scenario(json!({
+                "seed": "lethal-flail", "active": AI, "turn": 9,
+                "p1": { "field": ["stand-in (1) 5/5"] },
+                "p2": { "field": theirs, "health": 12 },
+            }));
+            (s.unit_at(AI, 1).id, s.state().clone())
+        };
+        let mut states: Vec<GameState> = Vec::new();
+        for theirs in [json!([]), json!(["stand-in (1) 0/5 Taunt"])] {
+            let (id, mut state) = board(theirs);
+            find_instance_mut(&mut state, &id).expect("the 5/5").attack_ramp = Some(json_as(
+                json!({ "attacks": 3, "percent": 15, "endsOnHero": true }),
+            ));
+            assert_eq!(ready_gap(&state, AI), 7.0);
+            states.push(state);
+        }
+        let (id, mut barred) = board(json!(["stand-in (1) 0/5"]));
+        let turn = barred.turn;
+        find_instance_mut(&mut barred, &id)
+            .expect("the 5/5")
+            .memory
+            .insert(
+                jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY.to_string(),
+                json!(turn),
+            );
+        assert_eq!(ready_gap(&barred, AI), 12.0);
+        states.push(barred);
+        assert_eq!(ready_gap_agrees_on(&states), 2);
     }
 
     /// Holds `ready_gap` to the reference on each state from both seats; how many had an attack to count.
