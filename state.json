@@ -38690,6 +38690,7 @@
       "queued_at": "2026-12-25T17:26:18Z",
       "run_id": "51821915920",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1560,
       "started_at": "2026-12-25T17:27:59Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65415,9 +65416,33 @@
         "title": "Patch: the Puzzles screens hold their place while they load, instead of printing Loading lines and pushing the buttons down",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "1f9394bc3a6c1bc21181328fc1fda823affe80d5",
+        "issue": 9338,
+        "merged_at": "2026-12-25T19:02:06Z",
+        "n": 1560,
+        "pr": 9346,
+        "queued_at": "2026-12-25T19:02:06Z",
+        "sha": "68b72f6280a933f5226b6cc3ecf80fb89b39279c",
+        "status": "queued",
+        "title": "Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it",
+        "tries": 0
       }
     ],
-    "count": 1559
+    "count": 1560
   },
   "statistics": {
     "at": "2026-12-25T19:00:20Z"
