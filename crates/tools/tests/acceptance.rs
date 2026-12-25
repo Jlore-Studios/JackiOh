@@ -920,24 +920,37 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
     ("subsystems/twice_forward.rs", &["classicplus-074"]),
 ];
 
-/// `text` above its tests, without its comment lines and the functions that build a `PreviewHook`: what a
-/// number's key counts as read in. A preview only shows a number (Plagiarism Bot's cap moved there alone).
+/// `text` above its tests, without its comment lines, the functions that build a `PreviewHook` and a script's
+/// `preview` field: what a number's key counts as read in. A preview only shows a number (Plagiarism Bot's cap
+/// moved there alone).
 fn read_code(text: &str) -> String {
     let code = text.split("#[cfg(test)]").next().unwrap_or(text);
     let mut kept = Vec::new();
     let mut in_preview = false;
+    // The indent of the `preview` field being skipped, which its last line shares.
+    let mut field: Option<usize> = None;
     for line in code.lines().filter(|line| !line.trim_start().starts_with("//")) {
-        let opens = line.starts_with("fn ") || line.starts_with("pub");
-        in_preview = if opens {
-            line.contains("-> PreviewHook")
-        } else {
-            in_preview
-        };
-        if !in_preview {
+        let indent = line.len() - line.trim_start().len();
+        if line.starts_with("fn ") || line.starts_with("pub") {
+            in_preview = line.contains("-> PreviewHook");
+        }
+        if line.trim_start().starts_with("preview: ") {
+            field = Some(indent);
+        }
+        if !in_preview && field.is_none() {
             kept.push(line);
+        }
+        if field == Some(indent) && line.ends_with(',') {
+            field = None;
         }
     }
     kept.join("\n")
+}
+
+#[test]
+fn r8854001_the_read_scan_leaves_out_a_preview() {
+    let script = "fn shown() -> PreviewHook {\n    \"a\"\n}\nfn face() -> Script {\n    preview: some(|ctx| {\n        \"b\",\n    }),\n    preview: one(\"c\"),\n    cry: \"d\",\n}";
+    assert_eq!(read_code(script), "fn face() -> Script {\n    cry: \"d\",\n}");
 }
 
 /// The words of `code` that a module's name could be: what a script uses is one of them.
