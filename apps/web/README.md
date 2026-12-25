@@ -92,7 +92,9 @@ as the shell does takes `one-screen__stack`. Inside the menus' shell "the window
 scrolls as it did. The deck builder and the almanac do the same on a phone (`deckbuilder.css`,
 `workshop.css`, `almanac.css`), as they already did on a desktop. No type shrinks to make it fit.
 The tavern home alone may be two screens tall (#1576). e2e spec `46` visits every menu at every
-size and fails when the page is taller or wider than its allowance.
+size and fails when the page is taller or wider than its allowance; it runs daily, so
+`src/shell/oneScreen.test.ts` fails a pull request whose tavern menu's root is not `one-screen`
+with a `one-screen__body`, unless the file is listed there with its reason.
 
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
@@ -334,7 +336,7 @@ game's paid result, which `announceWallet()` with no balance calls; it also has 
 
 A move between two menus cross-fades (R2117000): `net/navigate.ts`'s `showMove` runs it inside `document.startViewTransition`, the render flushed with `flushSync`. A move into or out of a board's route (`isBoardPath`), off a board on screen, within one screen, under Reduce motion (`settings/motion.ts`) or without the API is drawn at once; a move the leave guard holds (R1754000) waits for it.
 
-A tab left open across a deploy loads the next build on its next menu move (R4605000): the build writes `dist/version.json` naming its entry script, the tab checks it when it wakes (at most once per `UPDATE_CHECK_MIN_MS`), and with an update waiting the move is a full page load to the target instead — the cross-fade above is skipped and the tab-memory read cache starts empty, one extra read per screen once. Never over a board: moves stay in place until it is gone. A screen that still fails on a stale chunk reloads once by itself, bounded by a `sessionStorage` key per entry.
+A tab left open across a deploy loads the next build on its next menu move (R4605000): the build writes `dist/version.json` naming its entry script, the tab checks it when it wakes (at most once per `UPDATE_CHECK_MIN_MS`), and with an update waiting the move is a full page load to the target instead — the cross-fade above is skipped and the tab-memory read cache starts empty, one extra read per screen once. Never over a board: moves stay in place until it is gone. A screen that still fails on a stale chunk reloads once by itself, bounded by a `sessionStorage` key per entry, and so does a puzzle of a catalog version the build does not carry (R9308000): both ask `claimUpdateReload` (`net/update.ts`).
 
 An `<a>` to a screen of the app (`href={paths.…}` or an address starting with `/`) carries `onClick={followInApp(…)}` (`routes/nav.tsx`), which moves in place and leaves a modified or middle click to the browser, or opens a new tab (`target="_blank"`); a bare one reloads the site, emptying the read cache and reloading the engine. `src/in-app-links.test.ts` holds it, with the links that load the page on purpose (`FULL_LOADS`) and why.
 
@@ -869,7 +871,7 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
-shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay stands in for it
+shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
@@ -1183,7 +1185,8 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          device (R9113000). A line waiting on the player's numbers keeps its room, unseen
                          (held.ts, R9218000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode, holding the finished board, which takes no move, until the next puzzle is ready. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready; a puzzle newer than the
+                         build loads the newer one or says so (R9308000). RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types

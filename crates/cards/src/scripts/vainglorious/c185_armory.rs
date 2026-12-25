@@ -17,7 +17,7 @@ const HERO_IMMUNE_AT: i32 = 3;
 /// R7772001: its controller's hero Immune to damage while they have `HERO_IMMUNE_AT` Armories acting.
 fn hero_immune() -> HeroGuardHook {
     read_hook(|args: HookArgs<'_>| {
-        if standing_named(args.state, args.self_.controller, ID) < HERO_IMMUNE_AT {
+        if standing_named(args.state, args.self_.controller, ID) < param_or(&args, "armoriesHeld", HERO_IMMUNE_AT) {
             return Vec::new();
         }
         vec![HeroGuard {
@@ -54,7 +54,7 @@ fn face(radiant: bool) -> Script {
         death: Some(hook(move |ctx| summon_random_minions(ctx, 1, radiant, 0))),
         preview: Some(anywhere(|ctx| {
             let armories = standing_named(ctx.state, ctx.controller, ID);
-            [of_goal("or more", armories, HERO_IMMUNE_AT)]
+            [of_goal("or more", armories, param_or(ctx, "armoriesHeld", HERO_IMMUNE_AT))]
         })),
         ..Script::default()
     }

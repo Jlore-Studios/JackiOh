@@ -153,8 +153,8 @@ pub(crate) const CLASSIC_HASH: &str = "3ea2e4f4";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "a0e27efa";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8851.
-pub(crate) const STINKYSCAPE_HASH: &str = "6d7d9f98";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #9157.
+pub(crate) const STINKYSCAPE_HASH: &str = "2dc0e1a6";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");

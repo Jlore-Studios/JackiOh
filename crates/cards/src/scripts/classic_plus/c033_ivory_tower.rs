@@ -485,9 +485,9 @@ mod tests {
                 crate::register_all();
                 let (s, tower, _rider) = tower_with(TOE_CRACKER, TowerOptions { radiant: true, ..TowerOptions::default() });
                 // Toe Cracker's Radiant Aura is "cost (0)", its base "(2) less": the Radiant one, on both faces.
-                assert!(text_of(&s, &tower).contains("Aura: Your Traps cost (0)."));
+                assert!(text_of(&s, &tower).contains("Aura: Your Traps cost ({trapSetCost})."));
                 let base = def_of(Some(s.state()), &s.card(&tower).def_id).base.text.clone();
-                assert!(base.contains("Aura: Your Traps cost (0).") && !base.contains("less"), "{base}");
+                assert!(base.contains("Aura: Your Traps cost ({trapSetCost}).") && !base.contains("less"), "{base}");
             }
 
             #[test]

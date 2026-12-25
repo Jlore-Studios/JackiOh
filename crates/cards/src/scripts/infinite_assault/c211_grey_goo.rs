@@ -22,6 +22,7 @@ fn goo(picks: i32) -> Script {
             .into_iter()
             .filter(|card| !jackioh_engine::layers::is_immutable(ctx.state, card))
             .collect();
+            let picks = param_or(&*ctx, "transforms", picks);
             // R4593007: every candidate taken draws no rng; one of two is a uniform pick.
             let ids: Vec<String> = if neighbours.len() as i32 <= picks {
                 neighbours.iter().map(|card| card.id.clone()).collect()

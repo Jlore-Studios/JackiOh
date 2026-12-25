@@ -26,11 +26,11 @@ fn synthetic_data(radiant: bool) -> Script {
             let mut args = json!({
                 "query": { "set": SET, "tags": [TAG] },
                 "count": room,
-                "temporary": true,
             });
             if radiant {
                 args["costMod"] = json!(-param(&*ctx, "discount"));
             }
+            let args = crate::query::with_temporary(args, param_or(&*ctx, "temporary", 1));
             vec![add_random_from_catalog(json_as(args))]
         })),
         ..Script::default()

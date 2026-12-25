@@ -69,10 +69,10 @@ fn option_keywords() -> ConditionalKeywordsHook {
     })
 }
 
-fn add_note(def_id: &str, radiant: bool, free: bool) -> Effect {
+fn add_note(def_id: &str, radiant: bool, cost: Option<i32>) -> Effect {
     let mut args = json!({ "defId": def_id, "radiant": radiant });
-    if free {
-        args["costOverride"] = json!(0);
+    if let Some(cost) = cost {
+        args["costOverride"] = json!(cost);
     }
     add_to_hand(json_as(args))
 }
@@ -81,15 +81,16 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let until = turns_started_of(ctx.state, ctx.controller) + IMMUNE_TURNS;
     let mut effects = vec![remember(json_as(json!({ "key": IMMUNE_KEY, "value": until })))];
     if radiant {
+        let cost = param_or(&*ctx, "setCost", 0);
         for (def_id, radiant_note) in
             [(HARMONY_NOTE, false), (DISCORD_NOTE, false), (HARMONY_NOTE, true), (DISCORD_NOTE, true)]
         {
-            effects.push(add_note(def_id, radiant_note, true));
+            effects.push(add_note(def_id, radiant_note, Some(cost)));
         }
     } else {
         for _ in 0..param(ctx, "notes") {
             let note = ctx.rng.pick(&[HARMONY_NOTE, DISCORD_NOTE]).copied().unwrap_or(HARMONY_NOTE);
-            effects.push(add_note(note, false, false));
+            effects.push(add_note(note, false, None));
         }
     }
     effects.extend(heroic_option_effects(ctx, &OPTIONS, |_| Vec::new()));

@@ -17,7 +17,7 @@ fn professor_curvature() -> Script {
     Script {
         cry: Some(hook(|ctx| {
             vec![add_cost_rule(json_as(json!({
-                "rule": { "minCost": TARGET_COST, "amount": -param(&*ctx, "discount") },
+                "rule": { "minCost": param_or(&*ctx, "minCost", TARGET_COST), "amount": -param(&*ctx, "discount") },
                 "lasts": "used",
             })))]
         })),

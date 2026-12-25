@@ -107,6 +107,7 @@ fn supplies_step(ctx: &mut EffectContext<'_>, buffs: i32) -> Vec<Effect> {
         "costOverride": cost,
     })))];
     if buffs > 0 {
+        let buffs = param_or(&*ctx, "times", buffs);
         // R8341009: each card that arrived, in the order it did; a burned one is Buffed nowhere (§2.4).
         effects.push(for_each_card(ForEachCardArgs {
             cards: Arc::new(move |now: &mut EffectContext<'_>| {
@@ -426,13 +427,13 @@ mod tests {
         fn r386_the_embiggened_combat_numbers_read_through_param() {
             let mut s = game("m+004-tuned-embiggened-combat", false, json!({}), json!({ "field": [] }));
             let drop = s.hand(P1)[0].id.clone();
-            assert_eq!(crate::upgrade_number(&mut s, &drop, "embiggenedDamage"), 10);
+            assert_eq!(crate::upgrade_number(&mut s, &drop, "embiggenedDamage"), 11);
             assert_eq!(crate::degrade_number(&mut s, &drop, "embiggenedTurns"), 6);
             cast(&mut s, COMBAT, true);
             pass_own_turns(&mut s, 5);
             assert_eq!(health(&s, P2), 30, "six turns now");
             pass_own_turns(&mut s, 1);
-            assert_eq!(health(&s, P2), 20);
+            assert_eq!(health(&s, P2), 19);
         }
 
         #[test]

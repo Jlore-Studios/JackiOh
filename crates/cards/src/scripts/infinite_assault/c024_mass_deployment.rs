@@ -15,8 +15,8 @@ const HIGHEST: i32 = 3;
 
 fn mass_deployment(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            (LOWEST..=HIGHEST)
+        cry: Some(hook(move |ctx| {
+            (LOWEST..=param_or(&*ctx, "costLimit", HIGHEST))
                 .map(|cost| {
                     summon_random_with(json_as(json!({
                         "query": { "set": SET, "type": "Unit", "cost": cost },

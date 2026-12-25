@@ -149,14 +149,14 @@ mod tests {
         #[test]
         fn r4992000_a_buff_to_damage_changes_the_badge_and_the_hit() {
             let mut s = dealt(false, "doomsday-buff");
-            // One better step of the declared `damage` (the step is 2, higher is better).
+            // One better step of the declared `damage` (the step is 5, higher is better).
             s.card_mut(ID).tuning = Some(json_as(json!({ "numbers": { "damage": 1 } })));
             s.play(ID, json!({ "zone": 1 }));
-            assert_badge_counts_down_once(&mut s, 22);
+            assert_badge_counts_down_once(&mut s, 25);
             for _ in 0..3 {
                 next_turn_of(&mut s, P1);
             }
-            assert_eq!(hero(&s), HERO_HEALTH - 22);
+            assert_eq!(hero(&s), HERO_HEALTH - 25);
         }
 
         #[test]
