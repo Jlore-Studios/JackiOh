@@ -34829,6 +34829,17 @@
         "c:8055747368"
       ],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9141
+        ],
+        "building": [],
+        "ends": "2026-12-25T06:27:01Z",
+        "paths": [
+          "spec/08-catalog/8.11-training-grounds.md"
+        ],
+        "since": "2026-12-25T04:27:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T04:22:45Z",
