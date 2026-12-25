@@ -34370,6 +34370,13 @@
     "9218": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T03:24:55Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the hard lines holds: a client-only change to five Puzzles screens, their stylesheet, tests and one ruling note, 14 files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
