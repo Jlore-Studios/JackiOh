@@ -368,6 +368,29 @@ pub(crate) fn under_kept_as<T>(
     jackioh_engine::with_shipped(Some(shipped), run)
 }
 
+/// R8854001: `id` declares exactly these numbers, each its key and what the base and Radiant faces print.
+#[cfg(test)]
+pub(crate) fn declares(id: &str, numbers: &[(&str, i32, i32)]) {
+    let def = card_def(id);
+    let declared: Vec<(&str, i32, i32)> = def
+        .params
+        .iter()
+        .flatten()
+        .map(|param| (param.key.as_str(), param.base, param.radiant))
+        .collect();
+    assert_eq!(declared, numbers, "{id}");
+}
+
+/// R8854001: `under_kept_as`'s catalog before #8854 declared `keys`.
+#[cfg(test)]
+pub(crate) fn undeclared(keys: &'static [&'static str]) -> impl FnOnce(&mut CardDef) {
+    |def| {
+        if let Some(params) = &mut def.params {
+            params.retain(|param| !keys.contains(&param.key.as_str()));
+        }
+    }
+}
+
 /// R1081000: moves Unit `id` to backrow `lane` as a Flying Unit.
 #[cfg(test)]
 pub(crate) fn stand_in_backrow(s: &mut jackioh_engine::testkit::Scenario, id: &str, lane: i32) {

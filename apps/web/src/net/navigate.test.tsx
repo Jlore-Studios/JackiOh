@@ -3,7 +3,7 @@
 // A separate file from `liveGame.test.tsx`, which mocks `navigate`.
 
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MATCH_FOUND_NAV_DELAY_MS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
@@ -149,6 +149,25 @@ describe("R1754000 a page that holds work a move would lose is asked before it i
     unmount();
     expect(navigate(paths.collection)).toBe(true);
     expect(window.location.pathname).toBe(paths.collection);
+  });
+
+  it("R1754000 useLeaveGuard holds a move made as soon as its screen is on the page", () => {
+    at(paths.collection);
+    const moved: boolean[] = [];
+    function Guarded(): ReactElement {
+      const [leaving] = useLeaveGuard(true);
+      return <p data-testid="asked">{leaving === null ? "no" : "yes"}</p>;
+    }
+    function Page(): ReactElement {
+      useLayoutEffect(() => {
+        moved.push(navigate("/decks"));
+      }, []);
+      return <Guarded />;
+    }
+    render(<Page />);
+    expect(moved).toEqual([false]);
+    expect(window.location.pathname).toBe(paths.collection);
+    expect(screen.getByTestId("asked")).toHaveTextContent("yes");
   });
 
   it("R1754000 useLeaveGuard holds from the frame that draws the stake, and lets go in the one that ends it", () => {

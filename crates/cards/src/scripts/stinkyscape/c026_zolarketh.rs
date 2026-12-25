@@ -24,8 +24,8 @@ const CRY_PIECE: &str = "piece";
 const GAINED_KEY: &str = "gainedPieceActivate";
 const TRIBUTE: i32 = 2;
 const TRIBUTE_V0_6_9G: i32 = 1;
-const PIECES: usize = 2;
-const PIECES_BEFORE_5700: usize = 1;
+const PIECES: i32 = 2;
+const PIECES_BEFORE_5700: i32 = 1;
 
 fn summoned_universities(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*ctx.state;
@@ -136,11 +136,11 @@ fn zolarketh(radiant: bool, current: bool) -> Script {
     }
 }
 
-fn gained_end_of_turn(ctx: &mut EffectContext<'_>, radiant: bool, pieces: usize) -> Vec<Effect> {
+fn gained_end_of_turn(ctx: &mut EffectContext<'_>, radiant: bool, pieces: i32) -> Vec<Effect> {
     let chose_it = ctx
         .live_self()
         .is_some_and(|me| me.memory.get(GAINED_KEY).and_then(Value::as_bool) == Some(true));
-    if chose_it { (0..pieces).map(|_| summon_piece(radiant)).collect() } else { vec![] }
+    if chose_it { (0..param_or(&*ctx, "pieces", pieces)).map(|_| summon_piece(radiant)).collect() } else { vec![] }
 }
 
 fn gained_ability(radiant: bool) -> ActivationDecl {
@@ -163,7 +163,7 @@ fn gained_ability(radiant: bool) -> ActivationDecl {
     }
 }
 
-fn chooses(radiant: bool, pieces: Option<usize>, tribute: Option<i32>) -> Script {
+fn chooses(radiant: bool, pieces: Option<i32>, tribute: Option<i32>) -> Script {
     Script {
         static_flags: tribute.map(|tribute| StaticFlags {
             tribute: Some(tribute),
@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn r767000_the_script_kept_for_v0_6_5b_takes_no_tribute() {
-        crate::under_kept(ID, script_v0_6_5b(), || {
+        crate::under_kept_as(ID, script_v0_6_5b(), crate::undeclared(&["pieces"]), || {
             let mut s = board(false, json!([]));
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 0);
             s.play(ID, json!({ "zone": 1, "modes": [CRY_PIECE] }));
@@ -386,7 +386,7 @@ mod tests {
 
     #[test]
     fn r5700004_r767000_the_script_kept_before_issue_5700_summons_one() {
-        crate::under_kept(ID, script_before_5700(), || {
+        crate::under_kept_as(ID, script_before_5700(), crate::undeclared(&["pieces"]), || {
             for radiant in [false, true] {
                 let mut s = paying(radiant, json!([]));
                 cry(&mut s, CRY_PIECE);

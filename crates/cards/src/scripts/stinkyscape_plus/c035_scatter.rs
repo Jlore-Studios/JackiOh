@@ -42,12 +42,14 @@ fn scatter(uses: i32, least: i32, most: i32) -> Script {
         can_activate: None,
         has: None,
         run: hook(move |ctx| {
+            let least = param_or(&*ctx, "least", least);
+            let most = param_or(&*ctx, "most", most);
             // R987: the card's Lucky now plus its controller's Luck, as Flak reads it.
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
                 + luck_of(&*ctx.state, ctx.controller);
             vec![damage_all(json_as(json!({
                 "amount": least,
-                "odds": odds(least, most),
+                "odds": odds(least, most.max(least)),
                 "lucky": lucky,
                 "side": "enemy",
                 "heroes": true,
@@ -234,7 +236,7 @@ mod tests {
 
         #[test]
         fn r767000_the_script_before_8853_rolls_1_to_3() {
-            crate::under_kept(ID, script_before_8853(), || {
+            crate::under_kept_as(ID, script_before_8853(), crate::undeclared(&["least", "most"]), || {
                 scatter_as_foreseen(
                     true,
                     "s035-kept",

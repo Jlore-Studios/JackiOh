@@ -17,10 +17,10 @@ const RADIANT_PICKS: i32 = 2;
 /// R1872001: equip a random [Radiant] Miner into this[, twice].
 fn prospect(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             let mut args = json!({ "query": crate::query::miners(), "pick": "random" });
             if radiant {
-                args["times"] = json!(RADIANT_PICKS);
+                args["times"] = json!(param_or(&*ctx, "miners", RADIANT_PICKS));
                 args["radiant"] = json!(true);
             }
             vec![equip_picks(json_as(args))]

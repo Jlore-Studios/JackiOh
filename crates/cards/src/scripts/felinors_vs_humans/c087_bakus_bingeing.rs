@@ -43,6 +43,7 @@ fn bingeing(discounts_odd: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let mana = param(&*ctx, "mana");
+            let discount = param_or(&*ctx, "discount", ODD_DISCOUNT);
             let mut effects = vec![
                 // One draw per card, read once as the clause begins (R66, R113).
                 for_each_card(ForEachCardArgs {
@@ -57,10 +58,10 @@ fn bingeing(discounts_odd: bool) -> Script {
             if discounts_odd {
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(odd_cards),
-                    each: Arc::new(|instance_id: &str| {
+                    each: Arc::new(move |instance_id: &str| {
                         set_cost_mod(json_as(json!({
                             "target": { "of": "instance", "instanceId": instance_id },
-                            "amount": -ODD_DISCOUNT,
+                            "amount": -discount,
                         })))
                     }),
                 }));

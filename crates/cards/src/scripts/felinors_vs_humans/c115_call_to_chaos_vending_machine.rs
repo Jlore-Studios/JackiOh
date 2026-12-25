@@ -1,4 +1,4 @@
-//! FvH #115 Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R384, R5236000, R5236001, R5236002, R5236003,
+//! FvH #115 Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R8854001, R384, R5236000, R5236001, R5236002, R5236003,
 //! R5236004, R3869001, R656, R28, R1748003, R5700051, R767000, R3044000).
 //! One Activate once a turn (R384), `cost.mana` 2 on both faces. Durability is the engine's keyword
 //! (R5236000-R5236004). The run: `cast_random` of one card from `call_to_chaos_editions()`, its base face, the
@@ -18,14 +18,15 @@ fn face(radiant: bool, now: bool) -> Script {
     let vend = ActivationDecl {
         id: "vend".to_string(),
         label: match (radiant, now) {
-            (true, true) => "Pay (2) to cast a random Radiant Call to Chaos",
+            (true, true) => "Pay to cast a random Radiant Call to Chaos",
             (true, false) => "Cast a random Call to Chaos",
-            (false, _) => "Pay (2) to cast a random Call to Chaos",
+            (false, _) => "Pay to cast a random Call to Chaos",
         }
         .to_string(),
         uses: ActivationUses::Count(USES),
         cost: (!radiant || now).then(|| ActivationCost {
             mana: Some(PRICE),
+            mana_param: Some("chaosPrice"),
             ..ActivationCost::default()
         }),
         targets: Vec::new(),
@@ -166,8 +167,9 @@ mod tests {
     }
 
     #[test]
-    fn declares_no_tuned_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
+    fn r8854001_declares_its_price() {
+        crate::register_all();
+        crate::declares(ID, &[("chaosPrice", 2, 2)]);
     }
 
     mod base {

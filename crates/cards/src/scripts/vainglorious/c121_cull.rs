@@ -298,8 +298,8 @@ mod tests {
         let mut s = cull(false, 10);
         step_param(s.card_mut(ID), "kills", -1);
         step_param(s.card_mut(ID), "reward", 1);
-        let reward = "Gain 51 Credits, then Tribute this".to_string();
-        assert_eq!(shown(&s, &s.card(ID).id), ("Destroy 9 Units".to_string(), 9, 9, reward));
+        let reward = "Gain 63 Credits, then Tribute this".to_string();
+        assert_eq!(shown(&s, &s.card(ID).id), ("Destroy 8 Units".to_string(), 8, 8, reward));
         s.expect_in_zone(ID, "field");
         step_param(s.card_mut(ID), "kills", -9);
         assert_eq!(shown(&s, &s.card(ID).id).0, "Destroy 1 Unit");
@@ -321,7 +321,7 @@ mod tests {
             let big = s.unit_at(P1, lane).id;
             s.attack(&big, s.unit_at(P2, lane));
             let reward = "Gain 50 Credits, then Tribute this".to_string();
-            assert_eq!(shown(&s, &id), ("Destroy 9 Units".to_string(), lane, 9, reward), "{}", s.card(&id).def_id);
+            assert_eq!(shown(&s, &id), ("Destroy 8 Units".to_string(), lane, 8, reward), "{}", s.card(&id).def_id);
             if let Some(other) = others.get(lane as usize - 1) {
                 let fuse = fuse_cards(json_as(json!({ "targetInstanceId": id, "instanceIds": [other] })));
                 crate::run_as(&mut s, fuse, P1);

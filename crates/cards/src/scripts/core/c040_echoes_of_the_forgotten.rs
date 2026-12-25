@@ -1,4 +1,4 @@
-//! #40 Echoes of the Forgotten (SPEC §8.2; R275, R280, R72): radiant changes only the multiple.
+//! #40 Echoes of the Forgotten (SPEC §8.2; R63, R275, R280, R72): radiant changes only the multiple.
 //! `preview` is the damage if the controller's turn started now (`damage_now`); the exile count is public
 //! (§3). "Cards in exile" is YOUR OWN pile, never the game-wide `counters.exiled` (R55) or the opponent's.
 //! ORDER: the damage is counted BEFORE the new card enters exile, so this turn's exile pays out next
@@ -31,10 +31,15 @@ impl<T: Copy> PerFace<T> {
 
 const PER_EXILED_CARD: PerFace<i32> = PerFace { base: 1, radiant: 2 };
 
-const FORMULA: PerFace<&str> = PerFace {
-    base: "the cards in your exile",
-    radiant: "twice the cards in your exile",
-};
+/// The words of the face's formula, its multiple as the face fills it (R386).
+fn formula(face: FaceKind, multiple: i32) -> String {
+    let cards = "the cards in your exile";
+    match (face, multiple) {
+        (FaceKind::Base, _) => cards.to_string(),
+        (FaceKind::Radiant, 1) => format!("1 time {cards}"),
+        (FaceKind::Radiant, n) => format!("{n} times {cards}"),
+    }
+}
 
 /// The damage if the hook runs now, from your own exile pile before anything new enters it, via the
 /// engine's read-only `zoneCount` (R72).
@@ -44,9 +49,9 @@ fn damage_now(state: &GameState, controller: PlayerId, per_card: i32) -> i32 {
 
 fn echoes_of_the_forgotten(face: FaceKind) -> Script {
     let per_card = PER_EXILED_CARD.of(face);
-    let formula = FORMULA.of(face);
     Script {
         start_of_turn: Some(hook(move |ctx| {
+            let per_card = param_or(&*ctx, "exileTimes", per_card);
             vec![
                 damage(json_as(json!({
                     "to": { "of": "enemyHero" },
@@ -57,8 +62,9 @@ fn echoes_of_the_forgotten(face: FaceKind) -> Script {
             ]
         })),
         preview: Some(condition_hook(move |ctx| {
+            let per_card = param_or(&ctx, "exileTimes", per_card);
             vec![PreviewValue {
-                label: formula.to_string(),
+                label: formula(face, per_card),
                 value: damage_now(ctx.state, ctx.controller, per_card),
                 display: None,
                 ids: None,
