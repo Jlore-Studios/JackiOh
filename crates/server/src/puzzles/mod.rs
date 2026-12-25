@@ -35,6 +35,7 @@ use jackioh_run::config::PUZZLE_LOG_MAX_ACTIONS;
 use jackioh_run::puzzle::{Puzzle, ServeCheck, Tier, Verdict, band, judge, revalidate};
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO, rate_game_scored};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::actor::engine::{self, Pinned};
 use crate::api::http::{
@@ -43,10 +44,10 @@ use crate::api::http::{
 };
 use crate::app::{App, now_ms};
 use crate::config::{
-    MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES,
-    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING, PUZZLE_SERVE_TRIES,
-    PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY, RUSH_DURATION_MS,
-    RUSH_STARTS_PER_HOUR, RUSH_SUBMITS_PER_HOUR,
+    MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_CHECKED_MEMORY_MAX, PUZZLE_GUEST_PER_HOUR,
+    PUZZLE_LOG_MAX_BYTES, PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING,
+    PUZZLE_SERVE_TRIES, PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY,
+    RUSH_DURATION_MS, RUSH_STARTS_PER_HOUR, RUSH_SUBMITS_PER_HOUR,
 };
 
 /// Migration 0124's `puzzles.kind`.
@@ -316,8 +317,8 @@ impl PickQuery {
     }
 }
 
-/// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers and
-/// the Daily puzzles it is making.
+/// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers, the
+/// puzzles it has checked and the Daily puzzles it is making.
 pub struct PuzzleState {
     open: AtomicBool,
     /// What `puzzles.pool` makes puzzles with (R8356003).
@@ -329,6 +330,8 @@ pub struct PuzzleState {
     pub rush_starts: RateLimiter,
     pub rush_submits: RateLimiter,
     served: Mutex<IndexMap<(String, String), i64>>,
+    /// R9315000: the stored puzzles that passed the serve check, by `checked_key`, and the hash each reached.
+    checked: Mutex<IndexMap<[u8; 32], String>>,
     pub daily: daily::DailyMaker,
     /// R8359003: the players waiting for a rated Rush battle.
     pub battle_queue: battles::BattleQueue,
@@ -374,6 +377,7 @@ impl PuzzleState {
             rush_starts: create_rate_limiter(RUSH_STARTS_PER_HOUR, MS_PER_HOUR),
             rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             served: Mutex::new(IndexMap::new()),
+            checked: Mutex::new(IndexMap::new()),
             daily: daily::DailyMaker::new(),
             battle_queue: battles::BattleQueue::default(),
             boards: boards::KeptBoards::default(),
@@ -426,6 +430,20 @@ impl PuzzleState {
         lock(&self.served)
             .get(&(profile.to_string(), puzzle.to_string()))
             .copied()
+    }
+
+    /// R9315000: remembers a pass, the oldest dropped past `PUZZLE_CHECKED_MEMORY_MAX`.
+    fn note_checked(&self, key: [u8; 32], final_hash: &str) {
+        let mut checked = lock(&self.checked);
+        checked.insert(key, final_hash.to_string());
+        while checked.len() > PUZZLE_CHECKED_MEMORY_MAX {
+            checked.shift_remove_index(0);
+        }
+    }
+
+    /// R9315000: the hash the serve check reached on the puzzle of `key`, if it passed in this process.
+    fn checked(&self, key: &[u8; 32]) -> Option<String> {
+        lock(&self.checked).get(key).cloned()
     }
 }
 
@@ -589,11 +607,36 @@ async fn serve_check(app: &Arc<App>, puzzle: &Puzzle) -> ServeCheck {
     })
 }
 
+/// R9315000: what a pass of the serve check is remembered by: a digest of the stored puzzle but for the two
+/// fields the check never reads, its rating (the live one, which each rated attempt moves) and its
+/// solution's hash (which a pass brings up to date). None for a puzzle that does not serialize, which is
+/// checked every time.
+fn checked_key(puzzle: &Puzzle) -> Option<[u8; 32]> {
+    let mut read = puzzle.clone();
+    read.rating = 0;
+    if let Some(solution) = read.solution.as_mut() {
+        solution.final_hash.clear();
+    }
+    let bytes = serde_json::to_vec(&read).ok()?;
+    Some(Sha256::digest(&bytes).into())
+}
+
 /// R8356000: a stored puzzle put through the serve check before it is shown: the row with its hash brought
-/// up to date and stored, or None once it is marked retired. A check that changes nothing, the usual one,
-/// opens no transaction.
+/// up to date and stored, or None once it is marked retired. A puzzle that already passed in this process is
+/// not folded again (R9315000). A check that changes nothing, the usual one, opens no transaction.
 async fn check_stored(app: &Arc<App>, mut row: PuzzleRow) -> Result<Option<PuzzleRow>, ApiError> {
-    match serve_check(app, &row.puzzle).await {
+    let key = checked_key(&row.puzzle);
+    let check = match key.and_then(|key| app.puzzles.checked(&key)) {
+        Some(final_hash) => ServeCheck::Ok { final_hash },
+        None => {
+            let check = serve_check(app, &row.puzzle).await;
+            if let (Some(key), ServeCheck::Ok { final_hash }) = (key, &check) {
+                app.puzzles.note_checked(key, final_hash);
+            }
+            check
+        }
+    };
+    match check {
         ServeCheck::Ok { final_hash } => {
             let stored = row
                 .puzzle
@@ -1018,4 +1061,25 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
         log: solution.log,
         final_hash: solution.final_hash,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r9315000_the_memory_drops_its_oldest_past_the_bound() {
+        let state = PuzzleState::new(false, jackioh_run::puzzle::generate);
+        let key = |n: usize| -> [u8; 32] { Sha256::digest(n.to_le_bytes()).into() };
+        for n in 0..=PUZZLE_CHECKED_MEMORY_MAX {
+            state.note_checked(key(n), "a-hash");
+        }
+        assert_eq!(lock(&state.checked).len(), PUZZLE_CHECKED_MEMORY_MAX);
+        assert_eq!(state.checked(&key(0)), None);
+        assert_eq!(state.checked(&key(1)).as_deref(), Some("a-hash"));
+        assert_eq!(
+            state.checked(&key(PUZZLE_CHECKED_MEMORY_MAX)).as_deref(),
+            Some("a-hash")
+        );
+    }
 }

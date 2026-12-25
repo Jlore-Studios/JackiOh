@@ -15,7 +15,9 @@ use jackioh_server::puzzles::PuzzleRow;
 use serde_json::{Value, json};
 
 use crate::support::common::{bot_call, code_is, mint_bot};
-use crate::support::deps::{call, empty_test_app, json_request, record_logs, send};
+use crate::support::deps::{
+    TestAppOptions, call, empty_test_app, json_request, record_logs, send, test_app_with,
+};
 use crate::support::engine::install_panicking_plays;
 use crate::support::puzzles::{SPELL, line_of, seed, seed_puzzle, solved_puzzle, spell_puzzle};
 use crate::support::store::{Account, account, advance, fake_lock, q};
@@ -182,6 +184,94 @@ async fn r8356000_a_changed_hash_is_stored() {
     let row = stored(&app, "puzzle-rehashed").await;
     assert!(row.retired_at.is_none(), "{row:?}");
     assert_eq!(row.puzzle.solution.map(|solution| solution.final_hash), Some(real));
+}
+
+/// From here on, a fold of `spell_puzzle`'s line panics and is counted.
+fn count_folds() -> Arc<AtomicUsize> {
+    let runs = Arc::new(AtomicUsize::new(0));
+    install_panicking_plays(&[SPELL.to_string()], Arc::clone(&runs));
+    runs
+}
+
+#[tokio::test]
+async fn r9315000_a_second_serve_of_an_unchanged_puzzle_folds_nothing() {
+    let (app, who) = solver().await;
+    seed_puzzle(&app, spell_puzzle("puzzle-once", Tier::Easy), 950.0).await;
+    assert_eq!(next_id(&app, &who).await, "puzzle-once");
+    let runs = count_folds();
+    assert_eq!(next_id(&app, &who).await, "puzzle-once");
+    let (status, body) = next(&app, None).await;
+    assert_eq!((status, &body["puzzle"]["id"]), (200, &json!("puzzle-once")), "{body}");
+    assert_eq!(runs.load(Ordering::SeqCst), 0);
+    assert!(stored(&app, "puzzle-once").await.retired_at.is_none());
+}
+
+#[tokio::test]
+async fn r9315000_a_moved_rating_or_hash_is_no_new_puzzle() {
+    let (app, who) = solver().await;
+    let puzzle = spell_puzzle("puzzle-moved", Tier::Easy);
+    let real = puzzle.solution.as_ref().expect("a solution").final_hash.clone();
+    seed_puzzle(&app, puzzle, 950.0).await;
+    assert_eq!(next_id(&app, &who).await, "puzzle-moved");
+    let runs = count_folds();
+    for held in &mut fake_lock(&app).await.tables.puzzles.puzzles {
+        // As the Postgres store reads it, where the puzzle's rating is its live one.
+        held.puzzle.rating += 1;
+        if let Some(solution) = held.puzzle.solution.as_mut() {
+            solution.final_hash = "a-hash-from-elsewhere".to_string();
+        }
+    }
+    assert_eq!(next_id(&app, &who).await, "puzzle-moved");
+    assert_eq!(runs.load(Ordering::SeqCst), 0);
+    let row = stored(&app, "puzzle-moved").await;
+    assert_eq!(row.puzzle.solution.map(|solution| solution.final_hash), Some(real));
+}
+
+#[tokio::test]
+async fn r9315000_changed_contents_are_checked_again() {
+    let (app, who) = solver().await;
+    seed(&app, "puzzle-edited", Tier::Easy, 990.0).await;
+    let good = seed(&app, "puzzle-good", Tier::Easy, 950.0).await;
+    assert_eq!(next_id(&app, &who).await, "puzzle-edited");
+    for held in &mut fake_lock(&app).await.tables.puzzles.puzzles {
+        if held.puzzle.id == "puzzle-edited"
+            && let Some(solution) = held.puzzle.solution.as_mut()
+        {
+            solution.log.clear();
+        }
+    }
+    assert_eq!(next_id(&app, &who).await, good.puzzle.id);
+    let retired = stored(&app, "puzzle-edited").await;
+    assert_eq!(retired.retired_reason.as_deref(), Some("rules_changed"), "{retired:?}");
+}
+
+#[tokio::test]
+async fn r9315000_a_new_app_checks_every_puzzle_again() {
+    let (app, who) = solver().await;
+    seed_puzzle(&app, spell_puzzle("puzzle-again", Tier::Easy), 950.0).await;
+    assert_eq!(next_id(&app, &who).await, "puzzle-again");
+    let runs = count_folds();
+    // The next build's process: the same store, nothing remembered.
+    let restarted = test_app_with(TestAppOptions {
+        db: Some(app.db.clone()),
+        skip_fixtures: true,
+        ..TestAppOptions::default()
+    })
+    .await;
+    let (status, body) = next(&restarted, None).await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+    assert!(stored(&app, "puzzle-again").await.retired_at.is_some());
+}
+
+#[tokio::test]
+async fn r9315000_a_retired_puzzle_is_never_served_from_the_memory() {
+    let (app, who) = solver().await;
+    seed(&app, "puzzle-gone", Tier::Easy, 990.0).await;
+    let good = seed(&app, "puzzle-good", Tier::Easy, 950.0).await;
+    assert_eq!(next_id(&app, &who).await, "puzzle-gone");
+    q!(app, puzzles_retire("puzzle-gone", 5, "rules_changed"));
+    assert_eq!(next_id(&app, &who).await, good.puzzle.id);
 }
 
 #[tokio::test]
