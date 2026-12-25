@@ -37013,6 +37013,17 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          9222
+        ],
+        "ends": "2026-12-25T14:07:59Z",
+        "from_run": "51779556198",
+        "head": "92410cc8423826e52a2abeba49a42daea8f4e2a8",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-25T12:07:59Z"
       }
     },
     "9299": {
