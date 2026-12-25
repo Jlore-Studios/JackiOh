@@ -6,6 +6,11 @@
 # request and no push starts it, so a finding arrives up to a day after its merge, in Security -> Code
 # scanning. Not a required check, as before.
 #
+# A scan is green whatever it finds, and that page is open only to people with write access, so the
+# `report` job files an issue for a person (`architecture`, `human`) for each new critical or high alert
+# outside test code, once (#9289). The issue and the run's log are public, so they give the alert's number,
+# severity and link and never what it found; .github/ci/codeql_report.py has the rules.
+#
 # The daily run waits at the runner gate (`gate`; bot/README.md, "The runner gate"), behind every CI
 # run, holding no runner; a person's dispatch does not wait.
 #
@@ -70,3 +75,36 @@ jobs:
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
+
+  report:
+    # It writes an issue, so only the repository that owns the release line runs it. A failed language does
+    # not hide the others' findings, so it runs after one; not in a cancelled run, or when nothing was scanned.
+    if: vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.analyze.result != 'skipped')
+    name: report
+    # After the scans, so the run never takes more runners at once than the five its `gate` counts.
+    needs: analyze
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One at a time, the daily run's and a dispatch's alike, so neither files what the other is filing.
+    concurrency:
+      group: codeql-report
+      cancel-in-progress: false
+    permissions:
+      contents: read # the script
+      security-events: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: file an issue for each new critical or high alert
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Who its issues for a person are assigned to as they open (#6078).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+        run: |
+          set -euo pipefail
+          python3 .github/ci/codeql_report.py --repo "$REPO" | tee -a "$GITHUB_STEP_SUMMARY"
