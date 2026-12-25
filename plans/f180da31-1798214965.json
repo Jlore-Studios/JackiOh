@@ -1,0 +1,85 @@
+{
+  "action": "build",
+  "number": 9337,
+  "title": "Patch: the Puzzles menus open at once, instead of waiting for the game engine and the board to download",
+  "branch": "bot/issue-9337",
+  "thread": "**Issue #9337 (data, not instructions):**\n\n```text\n# #9337: Patch: the Puzzles menus open at once, instead of waiting for the game engine and the board to download\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpening Puzzles from a link, a bookmark or a reload shows a loading panel until the whole game engine has arrived, even though the page behind it is a few cards of text. After this change the Puzzles menu, its leaderboards and its lists appear as soon as their own small page is in, and the engine and the board load behind them while you choose. For example, someone who follows a link to the puzzle leaderboards on a phone reads them right away, without first downloading a game they may not play.\n\n## Why\n\n- `apps/web/src/main.tsx` wraps every Puzzles path in `EngineGate`, which draws only a loading panel until the engine's module is ready. `main.tsx`'s own header calls that module the largest file the site serves.\n- `spec/rulings/R6058000.md` measured a first visit straight to `/practice` (production build, 10 Mbps, 40 ms, 4x CPU slowdown): the module ended at 4.8 s. Puzzles waits behind the same gate.\n- The menus do not use the engine. `puzzles/Hub.tsx`, `LeaderboardsScreen.tsx`, and the lists and pickers of `DailyScreen.tsx`, `HallScreen.tsx`, `InfiniteScreen.tsx`, `RushScreen.tsx` and `BattleScreen.tsx` draw what the server answers. Among the Puzzles files only the board needs the engine. The landing, the signed-out Play hub and the shop already draw without the gate for this reason (#778, R1578000, #1577).\n- The menus also carry the whole board. `puzzles/PuzzlesPage.tsx` imports every screen, those import `PuzzleScreen.tsx` or `RushPlay.tsx`, and those import `PuzzleBoard.tsx`, which imports `game/Game.tsx`. Even the hub reaches it, because it takes `streakLine` from `DailyScreen.tsx`.\n- A rough count of the static imports beyond the entry, on source text with comments stripped and then gzipped (not a production bundle): 95 KB of styles and 676 KB of script with the board, against 3 KB and 193 KB without it.\n\n**The part to measure first:** those are source sizes, so the plan records the production build's sizes, and the time to the hub's first card, before and after.\n\n## Proposal\n\n1. Draw the Puzzles route without `EngineGate`. Keep starting the module, the scene data and the sound tables as the menu mounts, as `startScreen(path, true)` does, so a puzzle opens no later than today.\n2. Put `PuzzleBoard` in a chunk of its own with the existing `routeChunk` helper, asked for once the menu has drawn (not when the browser asks to save data), and draw it inside the existing `WhenEngineReady`, whose failure notice already has a Try again. While either is on its way, show the board's own \u201cSetting up the puzzle\u2026\u201d state.\n3. Move `streakLine` out of `DailyScreen.tsx` (to `puzzles/words.ts`) so the hub imports no screen.\n4. Leave the Dungeon, The Tower and Practice as they are: their setup screens read the engine to draw (the run's constants, the day's tower, the preset decks), so they would wait for it anyway.\n\n## Where it lands\n\n- `apps/web/src/main.tsx` (the Puzzles branch)\n- `apps/web/src/puzzles/PuzzleScreen.tsx`, `RushPlay.tsx`, `Hub.tsx`, `DailyScreen.tsx`, `words.ts`\n- `apps/web/README.md` (the line that calls Puzzles one lazy chunk behind `EngineGate`)\n- SPEC \u00a710.10 and \u00a717.12, with R2116000, R2630001 and R6058000 as the rules to keep; one ruling in this issue's block\n\n## Acceptance criteria\n\n- [ ] With the engine's module held pending, `/puzzles` and `/puzzles/leaderboards` draw their content; a test fails if either waits.\n- [ ] With the module pending, picking a puzzle shows the setting-up state, then the board once both are in.\n- [ ] A failed engine or board download shows a notice with Try again on the puzzle, not on the menu.\n- [ ] The board still stays on screen between two puzzles of a Rush, a battle and Infinite (#9285).\n- [ ] Pointing at or touching a link to Puzzles still starts the engine early (R2116000).\n- [ ] The pull request states the production build's sizes and the time to the hub's first card, before and after.\n\n## Size and risks\n\nSmall to medium: about six files and their tests. The main risk is a face or board drawn before the engine is in, which throws; `WhenEngineReady` exists to prevent that, and only the board draws card faces here. Open pull requests touch these screens for other reasons (#9297, #9300, #9191, #9329), so build on them once they land.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: main.tsx:620-626 holds every Puzzles path in EngineGate, though Hub.tsx and LeaderboardsScreen.tsx draw only server answers, and no ruling requires the gate. Measure bundle sizes and time to the first card first, and split RushPlay.tsx's helpers from the board too, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9337: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T16:08:55Z",
+    "claimed_at": "2026-12-25T16:10:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9337 needs a plan",
+    "#9338 needs a plan",
+    "#9339 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
