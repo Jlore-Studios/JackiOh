@@ -68401,24 +68401,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-25T18:32:44Z,claude-8,ping,before,51829650068,20,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T18:33:18Z,claude-8,stream,call,51829650068,21,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T18:47:33Z,claude-8,stream,call,51829650068,22,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T19:00:16Z,claude-8,stream,call,51829650068,22,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T19:00:31Z,claude-8,stream,call,51829650068,23,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T19:01:46Z,claude-8,stream,call,51829650068,24,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T19:02:16Z,claude-8,stream,call,51829650068,25,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T19:04:16Z,claude-8,stream,call,51829650068,26,2026-12-25T21:00:00Z,,,allowed,85,,",
-      "2026-12-25T18:16:20Z,claude-4,ping,before,51827564670,2,2026-12-25T23:00:00Z,,,allowed,70,,",
-      "2026-12-25T18:28:07Z,claude-4,stream,call,51827564670,3,2026-12-25T23:00:00Z,,,allowed,70,,",
-      "2026-12-25T18:37:53Z,claude-4,stream,call,51827564670,4,2026-12-25T23:00:00Z,,,allowed,70,,"
-    ],
-    "runs": [
-      "2026-12-25T19:04:39Z,51829650068,claude-8,sonnet+opus,revise,9348,medium,approved,,19.3,50,23082,2535700,2.2658,20,26,,,1.8,claude-8,fresh,,2,,,",
-      "2026-12-25T19:05:36Z,51827564670,claude-4,sonnet+opus,revise,9301,medium,built,,24.2,12,4427,1221954,3.2584,2,4,,,2.2,claude-4,resumed,,1,,,"
-    ]
-  },
   "version": 1
 }
