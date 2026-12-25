@@ -35219,11 +35219,14 @@
         ],
         "building": [],
         "ends": "2026-12-25T15:18:41Z",
+        "lifted": true,
+        "lifted_at": "2026-12-25T15:21:17Z",
         "paths": [
           "crates/cards/src/history.rs",
           "spec/08-catalog/8.14-felinors-vs-humans.md"
         ],
-        "since": "2026-12-25T13:18:41Z"
+        "since": "2026-12-25T13:18:41Z",
+        "why": "it waited 120 minutes behind #9141, #9187, #9293 and #9325, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
