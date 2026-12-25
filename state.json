@@ -39340,17 +39340,14 @@
     "what": "revise #9191 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-25T17:29:25Z",
+    "at": "2026-12-25T17:47:23Z",
     "notes": [
-      "delivered revise #9170 on claude-1 (run 51815223147): approved",
-      "delivered revise #9299 on claude-6 (run 51814025998): built",
-      "delivered build #9337 on claude-8 (run 51812371232): built",
-      "started review #9299 on claude-6 (run 51822819937)",
-      "started review #9348 on claude-8 (run 51822985688)",
-      "started revise #9344 on claude-1 (run 51823144031)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9320 behind #9170 and #9344 (`crates/ai/src/candidates.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 11:53 at most; #9321 behind #9170 and #9344 (`crates/ai/src/candidates.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 11:53 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 15 waiting run(s); 15 wait for room (143 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered revise #9301 on claude-4 (run 51819429824): built",
+      "started review #9301 on claude-4 (run 51824769917)",
+      "started revise #9191 on claude-7 (run 51824912227)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 2 of 15 waiting run(s) (run 51818147431 on patches/spec-fold-618406d4, 13 job(s), run 51818349091 on claude/happy-faraday-7gjtoi, 47 job(s)); 13 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40056,7 +40053,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-25T17:29:25Z",
+  "loop_tick": "2026-12-25T17:47:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
