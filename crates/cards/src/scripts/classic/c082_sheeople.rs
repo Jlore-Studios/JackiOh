@@ -1,4 +1,4 @@
-//! C #82 Sheeople (SPEC §8.6 row 82; §2.5, §3.2, §7, R101, R386).
+//! C #82 Sheeople (R8853000; SPEC §8.6 row 82; §2.5, §3.2, §7, R101, R386).
 //! The worth is the Sheep Token's static flag, read by `playChoices.tributeValueOf` through the
 //! declared `worth`, toward a play's Tribute X only; a script's Tribute counts units (C #21
 //! Turtinator's counts it once). Tributing is a death (§6.2), so the draw happens then.
@@ -291,7 +291,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_a_2_2_worth_3_alone_it_pays_a_tribute_3_and_tributing_it_draws_3() {
+        fn is_a_2_2_worth_4_alone_it_pays_a_tribute_3_and_tributing_it_draws_4() {
             let mut s = scenario(json!({
                 "p1": { "hand": [GOLEM, ANCHOR], "field": [card_spec(SHEEOPLE, true)], "library": lib(4) },
                 "p2": { "hand": [ANCHOR] }
@@ -304,7 +304,8 @@ mod tests {
             s.play(GOLEM, json!({ "tributes": [sheeople.id] }));
 
             s.expect_in_zone(GOLEM, "field");
-            assert_eq!(draws_by(s.events(), P1), 3);
+            assert_eq!(tribute_value_of(s.state(), &sheeople), 4);
+            assert_eq!(draws_by(s.events(), P1), 4);
         }
 
         #[test]
@@ -328,7 +329,7 @@ mod tests {
         }
 
         #[test]
-        fn r386_a_degrade_of_its_draw_draws_2() {
+        fn r386_a_degrade_of_its_draw_draws_3() {
             let mut s = scenario(json!({
                 "active": "p2",
                 "p1": { "hand": [FILLER], "field": [card_spec(SHEEOPLE, true)], "library": lib(4) },
@@ -339,7 +340,7 @@ mod tests {
             let sheeople = s.card(SHEEOPLE).clone();
             s.play(HIT_JOB, json!({ "targets": pick::instance(&sheeople) }));
 
-            assert_eq!(draws_by(s.events(), P1), 2);
+            assert_eq!(draws_by(s.events(), P1), 3);
         }
     }
 }
