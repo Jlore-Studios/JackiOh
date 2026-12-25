@@ -36374,24 +36374,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "51778377221",
-            "tier": "strong"
-          }
-        ],
-        "sha": "ce607e66016eb399ca4ad15ae513a11532ee9903",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "6f7b50d5698a296d29dcce4cc01cf4a493418c36",
+        "tiers": {}
       }
     },
     "9291": {
