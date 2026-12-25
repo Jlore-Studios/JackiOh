@@ -940,7 +940,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         c046_circadian_halfcycler::ID,
         "v0.6.4c",
-        c046_circadian_halfcycler::script_v0_6_4c,
+        circadian_halfcycler_v0_6_4c,
     ),
     (
         c080_the_last_voyage::ID,
@@ -3574,6 +3574,44 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
         overfitting_before_9116,
     ),
+    // R767000, R9180000: the seven cards as they were before #9180. S #158 declared `stratos` through
+    // v0.8.2: a second row.
+    (c158_stratos_swarm::ID, "v0.8.2", stratos_swarm_before_9180),
+    (
+        c081_deadmans_hand::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        deadmans_hand_before_9180,
+    ),
+    (
+        c024_book_of_knowledge::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        book_of_knowledge_before_9180,
+    ),
+    (
+        c158_stratos_swarm::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        stratos_swarm_before_9180,
+    ),
+    (
+        c046_circadian_halfcycler::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        circadian_halfcycler_before_9180,
+    ),
+    (
+        crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        high_rolling_initiate_before_9180,
+    ),
+    (
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        gachaholics_anonymous_before_9180,
+    ),
+    (
+        crate::scripts::vainglorious::c202_paper_weights::ID,
+        "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
+        paper_weights_before_9180,
+    ),
 ];
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -3847,6 +3885,77 @@ pub(crate) fn gachaholics_anonymous_before_8905() -> CardScripts {
 /// R767000, R8905000.
 pub(crate) fn paper_weights_before_8905() -> CardScripts {
     use crate::query::benefit_from_luck_before_8905 as pool;
+    use crate::scripts::vainglorious::c202_paper_weights::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R9180000: M #81 before #9180, here to keep its file at 60 code lines (R5558000).
+pub(crate) fn deadmans_hand_before_9180() -> CardScripts {
+    use crate::scripts::meditative::c081_deadmans_hand::deadmans_hand;
+    CardScripts {
+        base: deadmans_hand(false, true, false),
+        radiant: deadmans_hand(true, true, false),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn book_of_knowledge_before_9180() -> CardScripts {
+    crate::scripts::classic::c024_book_of_knowledge::book(false)
+}
+
+/// R767000, R9180000.
+pub(crate) fn stratos_swarm_before_9180() -> CardScripts {
+    use crate::scripts::stinkyscape::c158_stratos_swarm::swarm;
+    CardScripts {
+        base: swarm(false, false),
+        radiant: swarm(true, false),
+    }
+}
+
+/// R767000: S #46 through v0.6.4c, which summoned one Interceptor.
+pub(crate) fn circadian_halfcycler_v0_6_4c() -> CardScripts {
+    use crate::scripts::stinkyscape::c046_circadian_halfcycler::face;
+    CardScripts {
+        base: face(false, false, false),
+        radiant: face(true, false, false),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn circadian_halfcycler_before_9180() -> CardScripts {
+    use crate::scripts::stinkyscape::c046_circadian_halfcycler::face;
+    CardScripts {
+        base: face(false, true, false),
+        radiant: face(true, true, false),
+    }
+}
+
+/// R767000, R9180000: with the luck-based pool of before #9180.
+pub(crate) fn high_rolling_initiate_before_9180() -> CardScripts {
+    use crate::query::benefit_from_luck_before_9180 as pool;
+    use crate::scripts::vainglorious::c105_high_rolling_initiate::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn gachaholics_anonymous_before_9180() -> CardScripts {
+    use crate::query::benefit_from_luck_before_9180 as pool;
+    use crate::scripts::vainglorious::c170_gachaholics_anonymous::face;
+    CardScripts {
+        base: face(false, pool),
+        radiant: face(true, pool),
+    }
+}
+
+/// R767000, R9180000.
+pub(crate) fn paper_weights_before_9180() -> CardScripts {
+    use crate::query::benefit_from_luck_before_9180 as pool;
     use crate::scripts::vainglorious::c202_paper_weights::face;
     CardScripts {
         base: face(false, pool),
@@ -6577,6 +6686,80 @@ mod tests {
                     "{id} at {version}"
                 );
             }
+        }
+    }
+
+    /// R9180000, R767000, R4779000.
+    #[test]
+    fn r9180000_r767000_games_before_it_fold_the_seven_cards_under_the_kept_scripts() {
+        const KEY: &str =
+            "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler";
+        let kept: [KeptScript; 7] = [
+            (c081_deadmans_hand::ID, KEY, deadmans_hand_before_9180),
+            (c024_book_of_knowledge::ID, KEY, book_of_knowledge_before_9180),
+            (c158_stratos_swarm::ID, KEY, stratos_swarm_before_9180),
+            (
+                c046_circadian_halfcycler::ID,
+                KEY,
+                circadian_halfcycler_before_9180,
+            ),
+            (
+                crate::scripts::vainglorious::c105_high_rolling_initiate::ID,
+                KEY,
+                high_rolling_initiate_before_9180,
+            ),
+            (
+                crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+                KEY,
+                gachaholics_anonymous_before_9180,
+            ),
+            (
+                crate::scripts::vainglorious::c202_paper_weights::ID,
+                KEY,
+                paper_weights_before_9180,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let mut order = HISTORY.order.clone();
+        let mut fragments = HISTORY.fragments.clone();
+        if !fragments.values().any(|shipped| shipped == stem) {
+            order.push("next".to_string());
+            fragments.insert("next".to_string(), stem.to_string());
+        }
+        let shipped_as = order
+            .iter()
+            .position(|version| fragments.get(version).is_some_and(|shipped| shipped == stem))
+            .expect("shipped, or added above");
+        let keys: Vec<Option<usize>> = KEPT_SCRIPTS
+            .iter()
+            .map(|(_, key, _)| resolve_kept_key(key, &order, &fragments))
+            .collect();
+        let row = |version: &str, id: &str| covering_at(&order, KEPT_SCRIPTS, &keys, version, id);
+        let newest_before = &order[shipped_as - 1];
+        for (id, key, script) in kept {
+            let at = row(newest_before, id).unwrap_or_else(|| panic!("{id}: no kept row"));
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, key));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, script), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
+        // S #158 declared `stratos` through v0.8.2, `least` and `most` from v0.8.2b.
+        let swarm = c158_stratos_swarm::ID;
+        for (version, key) in [("v0.6.9o", "v0.8.2"), ("v0.8.2", "v0.8.2"), ("v0.8.2b", KEY)] {
+            let at = row(version, swarm).unwrap_or_else(|| panic!("{version}: no kept row"));
+            assert_eq!(KEPT_SCRIPTS[at].1, key, "{version}");
+            assert!(
+                std::ptr::fn_addr_eq(
+                    KEPT_SCRIPTS[at].2,
+                    stratos_swarm_before_9180 as fn() -> CardScripts
+                ),
+                "{version}"
+            );
         }
     }
 
