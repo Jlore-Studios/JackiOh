@@ -17,6 +17,7 @@ import { BackLink } from "../routes/nav.tsx";
 import { useWhenPlayable } from "./boardChunk.ts";
 import { RUSH_KINDS } from "./config.ts";
 import { LeaveQuestion } from "./LeaveQuestion.tsx";
+import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { RushPlay } from "./RushPlay.tsx";
 import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
@@ -87,6 +88,7 @@ function StartFailed({ failure }: { failure: ReadFailure }): ReactElement {
 function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElement {
   const own = useRead("own", getOwnPuzzles);
   const { start, starting, waiting, failure } = useStart(onStarted);
+  const numbers = own.kind === "ready" ? own.value : OWN_STAND_IN;
   return (
     <>
       <p>
@@ -112,7 +114,7 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
             >
               <span className="puzzles-card__name">{rushName(rush)}</span>
               {rush === "mixed" ? <span className="puzzles-card__line">{t("Starts easy and gets harder.")}</span> : null}
-              {own.kind === "ready" ? <span className="puzzles-card__note">{t("Your best: {score}", { score: formatNumber(own.value.rushBest[rush]) })}</span> : null}
+              <span {...heldLine(own.kind !== "ready", "puzzles-card__note")}>{t("Your best: {score}", { score: formatNumber(numbers.rushBest[rush]) })}</span>
             </button>
           </li>
         ))}
@@ -133,7 +135,7 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
 function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => void }): ReactElement {
   const own = useRead<OwnPuzzles>(`own ${run.id}`, getOwnPuzzles);
   const { start, starting, waiting, failure } = useStart(onStarted);
-  const best = own.kind === "ready" ? own.value.rushBest[run.rush] : null;
+  const best = (own.kind === "ready" ? own.value : OWN_STAND_IN).rushBest[run.rush];
   return (
     <section className="panel puzzles-panel" data-testid={puzzlesTestid.rushEnd}>
       <h2>{t("Rush over: {rush}", { rush: rushName(run.rush) })}</h2>
@@ -142,11 +144,9 @@ function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => vo
         <span>{t("Answered: {count}", { count: formatNumber(run.k) })}</span>
         <span data-testid={puzzlesTestid.rushStrikes}>{strikesText(run.strikes)}</span>
       </p>
-      {best === null ? null : (
-        <p data-testid={puzzlesTestid.rushBest}>
-          {run.score > 0 && run.score >= best ? t("That's your best so far.") : t("Your best: {score}", { score: formatNumber(best) })}
-        </p>
-      )}
+      <p data-testid={own.kind === "ready" ? puzzlesTestid.rushBest : undefined} {...heldLine(own.kind !== "ready")}>
+        {run.score > 0 && run.score >= best ? t("That's your best so far.") : t("Your best: {score}", { score: formatNumber(best) })}
+      </p>
       {failure === null ? null : <StartFailed failure={failure} />}
       {waiting ? <SettingUpPuzzle /> : null}
       <p className="puzzles-own">

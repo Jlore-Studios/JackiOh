@@ -1636,6 +1636,9 @@ pub const PUZZLE_VERIFY_CONCURRENCY: usize = 2;
 pub const PUZZLE_MIN_MS_PER_ACTION: i64 = 400;
 /// R8356001: the (account, puzzle) serves this server remembers, to time an attempt by its own clock.
 pub const PUZZLE_SERVED_MEMORY_MAX: usize = 20_000;
+/// R9315000: the stored puzzles that passed the serve check this server remembers, the oldest dropped: the
+/// pool stops at three tiers of `PUZZLE_POOL_TIER_MAX`, so this holds it and the Dailies' besides.
+pub const PUZZLE_CHECKED_MEMORY_MAX: usize = 2_000;
 /// R8356002: a player's puzzle rating before their first rated attempt, the ladder's start. PUBLIC.
 pub const PUZZLE_PLAYER_START_RATING: f64 = RATING_START;
 /// R8356002: a new puzzle's deviation, around the rating its generator gave it.

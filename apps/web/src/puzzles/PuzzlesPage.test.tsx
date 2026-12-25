@@ -1,6 +1,10 @@
 // #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
 // and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move. R9110000: leaving asks nothing.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,11 +14,13 @@ import { announceAccountChange } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { HISTORY_TURNS, pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
+import { expectSkeleton } from "../test/skeleton.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
 import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, PUZZLE_TIER_KEY, type PickedTier } from "./config.ts";
 import { daysBefore } from "./DailyScreen.tsx";
+import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
@@ -143,6 +149,121 @@ describe("the hub", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+});
+
+describe("R9218000 the player's numbers arriving after the screen", () => {
+  const PICKED = PICKED_TIERS.length;
+
+  it("R9218000 the hub holds the rating, the streak and both cards' notes until they arrive", async () => {
+    const own = heldReply();
+    const daily = heldReply();
+    serve({ "GET /api/puzzles/me": () => own.reply, "GET /api/puzzles/daily": () => daily.reply });
+    open("/puzzles");
+    const hub = await screen.findByTestId(puzzlesTestid.hub);
+    const rating = lineIn(hub, ".puzzles-own");
+    const today = lineIn(screen.getByTestId(puzzlesTestid.daily), ".puzzles-card__note");
+    const hall = lineIn(screen.getByTestId(puzzlesTestid.hall), ".puzzles-card__note");
+    const lines = [rating, today, hall];
+    const beside = lines.map((line) => line.parentElement?.children.length);
+    for (const line of lines) expectHeld(line);
+    for (const value of [puzzlesTestid.rating, puzzlesTestid.streak]) expect(screen.queryByTestId(value)).toBeNull();
+    expect(screen.getByTestId(puzzlesTestid.daily)).not.toHaveAccessibleName(/Solved today/u);
+
+    own.release({ status: 200, body: { ...OWN, hallSolved: 4 } });
+    daily.release({ status: 200, body: { day: DAY, puzzles: [slot("easy", "solved"), slot("medium", "failed"), slot("hard")] } });
+    expect(await screen.findByTestId(puzzlesTestid.rating)).toHaveTextContent("1,040");
+    expect(screen.getByTestId(puzzlesTestid.streak)).toHaveTextContent("2 days");
+    await waitFor(() => {
+      expectShown(today);
+    });
+    for (const line of lines) expectShown(line);
+    expect(today).toHaveTextContent(`Solved today: 1 of ${String(PICKED)}`);
+    expect(hall).toHaveTextContent("Solved: 4");
+    expect(lineIn(hub, ".puzzles-own"), "filled where it stood").toBe(rating);
+    expect(lines.map((line) => line.parentElement?.children.length)).toEqual(beside);
+  });
+
+  it("R9218000 the Daily puzzle shows a skeleton, and holds the streak's line", async () => {
+    const own = heldReply();
+    const daily = heldReply();
+    serve({ "GET /api/puzzles/me": () => own.reply, "GET /api/puzzles/daily": () => daily.reply });
+    open("/puzzles/daily");
+    const page = await screen.findByTestId(puzzlesTestid.dailyScreen);
+    const loading = within(page).getByTestId(puzzlesTestid.loading);
+    expectSkeleton(loading, "rows");
+    expect(loading).toHaveTextContent("Loading the day's puzzles…");
+    const streak = lineIn(page, ".puzzles-held");
+    const beside = streak.parentElement?.children.length;
+    expectHeld(streak);
+    expect(screen.queryByTestId(puzzlesTestid.dailyStreak)).toBeNull();
+
+    daily.release({ status: 200, body: { day: DAY, puzzles: [slot("easy"), slot("medium"), slot("hard")] } });
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    expect(within(page).queryByTestId(puzzlesTestid.loading)).toBeNull();
+    expectHeld(streak);
+    own.release({ status: 200, body: OWN });
+    expect(await screen.findByTestId(puzzlesTestid.dailyStreak), "filled where it stood").toBe(streak);
+    expectShown(streak);
+    expect(streak).toHaveTextContent("2 days");
+    expect(streak.parentElement?.children).toHaveLength(beside ?? 0);
+  });
+
+  it("R9218000 a failed read of the player's numbers leaves the hub's and the Daily puzzle's lines held", async () => {
+    const down = (): Reply => refusal(500, "internal", "down");
+    const server = serve({ "GET /api/puzzles/me": down, "GET /api/puzzles/daily": down });
+    open("/puzzles");
+    const hub = await screen.findByTestId(puzzlesTestid.hub);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/me")).toHaveLength(1);
+    });
+    await settle();
+    const lines = [
+      lineIn(hub, ".puzzles-own"),
+      lineIn(screen.getByTestId(puzzlesTestid.daily), ".puzzles-card__note"),
+      lineIn(screen.getByTestId(puzzlesTestid.hall), ".puzzles-card__note"),
+    ];
+    for (const line of lines) expectHeld(line);
+    for (const value of [puzzlesTestid.rating, puzzlesTestid.streak]) expect(screen.queryByTestId(value)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    cleanup();
+
+    const again = serve({ "GET /api/puzzles/me": down });
+    open("/puzzles/daily");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    await waitFor(() => {
+      expect(again.to("GET", "/api/puzzles/me")).toHaveLength(1);
+    });
+    await settle();
+    expectHeld(lineIn(screen.getByTestId(puzzlesTestid.dailyScreen), ".puzzles-held"));
+    expect(screen.queryByTestId(puzzlesTestid.dailyStreak)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("R9218000 a guest's hub and Daily puzzle hold no line", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = serve();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/daily")).toHaveLength(1);
+    });
+    await settle();
+    expect(document.querySelector(".puzzles-held, .puzzles-own, .puzzles-card__note")).toBeNull();
+    cleanup();
+
+    open("/puzzles/daily");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    expect(document.querySelector(".puzzles-held")).toBeNull();
+    expect(screen.queryByTestId(puzzlesTestid.dailyStreak)).toBeNull();
+    expect(server.to("GET", "/api/puzzles/me")).toHaveLength(0);
+  });
+
+  it("R9218000 a held line keeps its room", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "puzzles.css"), "utf8");
+    // Unseen, not taken out of the layout.
+    expect(/\.puzzles-held\s*\{([^}]*)\}/u.exec(css)?.[1]?.trim()).toBe("visibility: hidden;");
   });
 });
 

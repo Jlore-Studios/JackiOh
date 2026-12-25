@@ -1,7 +1,8 @@
 // R2122000 (#2122, #7439): the hit-area measure itself (support/hitAreas.ts), which spec 47 and friends-screen.cy.tsx
 // hold every menu to. A tap band (a link's ::before) that a scrolling region clips at its edge takes no tap past that
 // edge, so it covers nothing there: /login's footer, at the foot of its region over a phone's tab bar, read as
-// covering the tab bar until the measure clipped the band as the browser does.
+// covering the tab bar until the measure clipped the band as the browser does. The root's and the body's overflow
+// is the window's and clips no box of theirs: a control a scrolled page shows is measured (#9230).
 
 import { hitAreaProblems } from "../../support/hitAreas.ts";
 
@@ -43,7 +44,32 @@ function mountProbe(clips: boolean): void {
 
 const covers = (win: Window) => hitAreaProblems(win).filter((problem) => problem.startsWith(`${LINK}: its hit area covers`));
 
+const FAR = "probe-far";
+
+/** index.css's shape: a root and a body one window tall, the body hiding sideways overflow, and a narrow button below the first window. */
+function mountScrolledProbe(): void {
+  cy.viewport(390, 844);
+  cy.mount(
+    <div>
+      <style>{`html, body { height: 100%; margin: 0; } body { overflow-x: hidden; } [data-testid="${FAR}"]::before { content: none; }`}</style>
+      <div style={{ height: "1500px" }} />
+      <button data-testid={FAR} type="button" style={{ width: "20px", height: "20px", padding: 0 }}>
+        x
+      </button>
+    </div>,
+  );
+  cy.get(`[data-testid="${FAR}"]`).scrollIntoView().should("be.visible");
+}
+
 describe("the hit-area measure (R2122000)", () => {
+  it("R2122000 a control scrolled to, past the body's one window, is measured", () => {
+    mountScrolledProbe();
+    cy.window().should((win) => {
+      expect(win.scrollY, "the page is scrolled").to.be.greaterThan(0);
+      expect(hitAreaProblems(win), "what the measure says of the probe").to.include(`${FAR}: its hit area is 20.0x20.0 px, short of 44 px down`);
+    });
+  });
+
   it("R2122000 a band its scrolling region clips covers nothing past the region's edge", () => {
     mountProbe(true);
     cy.window().then((win) => {

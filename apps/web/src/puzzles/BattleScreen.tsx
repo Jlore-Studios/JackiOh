@@ -20,6 +20,7 @@ import { followChallenge } from "../together/follow.ts";
 import { noteRushOver, reloadSocial } from "../together/socialPoll.ts";
 import { useWhenPlayable } from "./boardChunk.ts";
 import { RUSH_TICK_MS } from "./config.ts";
+import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { moveLine } from "./PuzzleResult.tsx";
 import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { secondsLeft } from "./RushClock.tsx";
@@ -127,9 +128,9 @@ function Lobby(): ReactElement {
   return (
     <div className="puzzles-panel" data-testid={puzzlesTestid.battleLobby}>
       <p>{t("You and an opponent play the same Mixed Rush at the same time. The most solved wins.")}</p>
-      {own.kind === "ready" ? (
-        <p data-testid={puzzlesTestid.battleRating}>{t("Your battle rating: {rating}", { rating: formatNumber(own.value.battleRating) })}</p>
-      ) : null}
+      <p data-testid={own.kind === "ready" ? puzzlesTestid.battleRating : undefined} {...heldLine(own.kind !== "ready")}>
+        {t("Your battle rating: {rating}", { rating: formatNumber((own.kind === "ready" ? own.value : OWN_STAND_IN).battleRating) })}
+      </p>
       {failure === null ? null : (
         <p className="notice" role="alert">
           {t(failure.message)}
