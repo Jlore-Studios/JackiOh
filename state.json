@@ -34819,7 +34819,9 @@
     },
     "9234": {
       "action": "plan",
-      "asks": [],
+      "asks": [
+        "c:8055747368"
+      ],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -34828,7 +34830,9 @@
       "owner": "claude-3",
       "owner_since": "2026-12-25T04:13:34Z",
       "owner_why": "it plans it",
-      "pending_request": false,
+      "pending_at": "2026-12-25T04:21:42Z",
+      "pending_by": "jgoetzmann",
+      "pending_request": true,
       "provider": "claude-3",
       "queued_at": "2026-12-25T04:07:31Z",
       "requested_by": "jgoetzmann",
