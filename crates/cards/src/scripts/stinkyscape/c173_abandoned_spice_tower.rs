@@ -41,7 +41,7 @@ fn face(radiant: bool, cost: Option<i32>) -> Script {
             (0..param(&*ctx, "spices"))
                 .map(|_| {
                     add_to_hand(json_as(
-                        json!({ "defId": SPICE, "radiant": radiant, "costOverride": cost }),
+                        json!({ "defId": SPICE, "radiant": radiant, "costOverride": cost.map(|cost| param_or(&*ctx, "setCost", cost)) }),
                     ))
                 })
                 .collect()

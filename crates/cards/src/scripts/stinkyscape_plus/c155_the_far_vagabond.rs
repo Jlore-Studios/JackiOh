@@ -19,8 +19,8 @@ const RADIANT_LAUNCH_PRICE: i32 = 0;
 
 fn vagabond(price: i32, blueprints: fn() -> Vec<StarshipBlueprint>, radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            let mut args = json!({ "blueprints": blueprints(), "count": 1, "price": price });
+        cry: Some(hook(move |ctx| {
+            let mut args = json!({ "blueprints": blueprints(), "count": 1, "price": param_or(&*ctx, "setCost", price) });
             if radiant {
                 args["radiant"] = json!(true);
             }
@@ -212,7 +212,7 @@ mod tests {
     /// R767000: the script kept for v0.7.0 and before launched for (3), its Radiant face's Starship plain.
     #[test]
     fn r767000_the_kept_script_launches_for_3_and_its_radiant_starship_is_plain() {
-        crate::under_kept(ID, super::script_before_5382(), || {
+        crate::under_kept_as(ID, super::script_before_5382(), crate::undeclared(&["setCost"]), || {
             let mut s = vagabonding(false);
             s.play(VAGABOND, json!({}));
             let ship = dormant_starship_of(s.state(), P1).cloned().expect("a Terminus Starship");

@@ -63,10 +63,9 @@ fn rounds(least: i32, most: i32, lucky: i32, left: i32, heroes: bool, weights: [
 /// The Activate, `times` rounds.
 fn flak(uses: i32, heroes: bool, weights: [i32; 3], times: i32) -> ActivationDecl {
     let enemies = if heroes { "each enemy" } else { "each enemy Unit" };
-    let times_label = if times == ROUNDS { "two times" } else { "three times" };
     ActivationDecl {
         id: "flak".into(),
-        label: format!("Deal random damage to {enemies}, {times_label}"),
+        label: format!("Deal random damage to {enemies}"),
         uses: ActivationUses::Count(uses),
         cost: None,
         targets: vec![],
@@ -77,7 +76,7 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3], times: i32) -> ActivationDec
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
                 + luck_of(&*ctx.state, ctx.controller);
             let (least, most) = (param(&*ctx, "least"), param(&*ctx, "most"));
-            rounds(least, most, lucky, times, heroes, weights)
+            rounds(least, most, lucky, param_or(&*ctx, "rounds", times), heroes, weights)
         }),
     }
 }
@@ -216,7 +215,7 @@ mod tests {
 
         #[test]
         fn r5691006_the_script_kept_before_issue_5691_fires_three_rounds() {
-            crate::under_kept(ID, script_before_5691(), || {
+            crate::under_kept_as(ID, script_before_5691(), crate::undeclared(&["rounds"]), || {
                 let mut s = fam::flak_on(ID, "s061-kept-5691", false, fam::flak_walls());
                 fam::flak_fire(&mut s, ID, fam::FLAK_BASE_RANGE, BASE_LUCKY, ROUNDS_BEFORE_5691);
             });
@@ -316,7 +315,7 @@ mod tests {
             let mut s = fam::flak_on(ID, "s061-radiant-5700", true, fam::flak_walls());
             let got = fam::flak_fire(&mut s, ID, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, 3);
             assert_eq!(got.len(), 3 * 2);
-            crate::under_kept(ID, script_before_5700(), || {
+            crate::under_kept_as(ID, script_before_5700(), crate::undeclared(&["rounds"]), || {
                 let mut s = fam::flak_on(ID, "s061-radiant-kept-5700", true, fam::flak_walls());
                 let got = fam::flak_fire(&mut s, ID, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, 2);
                 assert_eq!(got.len(), 2 * 2);

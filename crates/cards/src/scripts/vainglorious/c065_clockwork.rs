@@ -14,9 +14,10 @@ fn face() -> Script {
     Script {
         end_of_turn: Some(hook(|ctx| {
             let printed = param_or(&*ctx, "times", TIMES);
+            let discount = param_or(&*ctx, "discount", DISCOUNT);
             let times = improved_by_spell_damage(ctx.state, ctx.controller, printed);
             (0..times)
-                .map(|_| discount_random_in_hand(json_as(json!({ "amount": DISCOUNT }))))
+                .map(move |_| discount_random_in_hand(json_as(json!({ "amount": discount }))))
                 .collect()
         })),
         ..Script::default()
