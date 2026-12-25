@@ -36881,6 +36881,15 @@
       "failures": 0,
       "feedback_since": "2026-12-25T18:14:31Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-25T19:05:36Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- DONE. Code complete since pass 1; pass 2 fixed the comment-density failure. Passes 3 and 4 got the same CI run id 51804616172 again, with pre-fix byte counts (477325/3740515): it tests the old commit, nothing to fix in code.\n\n## Log\n- 18:17 on 7390d4b50: comments check ok (127368 vs 127522 ppm). Running whole tools tests, fmt, clippy, spec check.\n- 18:5x tools 1289 passed, 0 failed, 27 ignored; fmt, clippy -p tools, spec check done. No code change.\n",
+        "provider": "claude-4",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- said: This is run 51804616172 again, and it reports exactly the byte counts from before my fix (477,325 of 3,740,515). That means it tested the old commit, not the current head. I'm confirming that the ratchet and the related tests pass on `7390d4b50`.\n- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status --short; git log --oneline -8; date -u; git rev-list --count HEAD..origin/main; git diff --stat 135e6cc6e..HEAD -- crates/tools scripts | cat; c\u2026\n- Bash: {\"command\": \"printf '## State\\\\n- DONE. Code complete since pass 1; pass 2 fixed the comment-density failure. Passes 3 and 4 got the same CI run id 51804616172 again, with pre-fix byte counts (477325\u2026\n- Bash: {\"command\": \"for i in $(seq 1 116); do grep -q \\\"^exit \\\" /tmp/tools_9301c.log 2>/dev/null && break; sleep 5; done; grep -E \\\"^test result|FAILED|panicked|^exit|Finished|Running\\\" /tmp/tools_9301c.lo\u2026\n- Bash: {\"command\": \"for i in $(seq 1 117); do grep -q \\\"^exit \\\" /tmp/tools_9301c.log && break; sleep 5; done; grep -E \\\"^test result|FAILED|panicked|^exit|Finished|Running\\\" /tmp/tools_9301c.log | tail -12\u2026\n- Bash: {\"command\": \"for i in $(seq 1 117); do grep -q \\\"^exit \\\" /tmp/tools_9301c.log && break; sleep 5; done; grep \\\"^exit\\\" /tmp/tools_9301c.log; grep -E \\\"^test result\\\" /tmp/tools_9301c.log | awk '{p+=$\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | grep -v \\\"Compiling\\\\|Checking\\\" | tail -4; cargo run -q -p jackioh-tools -- spec chec\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily fuzz plays new games each week instead of the same ones every day\"} --> ## What changed - **Daily fuzz:** shard 1 still starts at seed 1. Shards 2 to K now move on each week, for both the 1v1 and Duos ranges, so no two weeks share their seeds.\u2026"
+      },
       "interruptions": 0,
       "issue": 9227,
       "kind": "revise",
