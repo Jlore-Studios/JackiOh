@@ -39372,7 +39372,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T19:25:45Z",
       "issue": 9321,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f1ee735eead14126b72c927fba0000f6b984fa3b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
