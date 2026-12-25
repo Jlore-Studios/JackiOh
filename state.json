@@ -33786,6 +33786,7 @@
       "queued_at": "2026-12-25T07:16:20Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
+        "a4579452c38fade9d783a2148802402bda3a8c7f": "5c400134c8dc7361dfc0a941824738290aeb0f68",
         "fb496aa0dabaaf13acc5c851b3f3a008f7dd70d2": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
       "round_tier": "medium",
