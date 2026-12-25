@@ -35390,7 +35390,8 @@
         "tiers": {
           "claude": "strong"
         }
-      }
+      },
+      "waiting_comment": 8059398280
     },
     "9246": {
       "action": "build",
