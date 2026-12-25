@@ -7505,9 +7505,9 @@ fn to_bot_row(row: &PgRow) -> Result<BotRow, StoreError> {
     })
 }
 
-pub async fn bots_list(t: &mut PgTx<'_>) -> Result<Vec<BotRow>, StoreError> {
-    run_as(t, None).await?;
-    let rows = sqlx::query(
+/// The columns and joins `to_bot_row` reads, for `bots_list` and `bots_get_many`.
+macro_rules! bot_select {
+    () => {
         "select b.profile_id, b.strength, b.speed, b.persona, b.active_from_hour, b.active_hours,
                 b.decks, b.decks_catalog_version, b.trio, b.trio_catalog_version, b.retired_at,
                 b.grinding, b.grind_wins, b.cosmetics, p.created_at, p.current_match_id, r.rating,
@@ -7515,9 +7515,31 @@ pub async fn bots_list(t: &mut PgTx<'_>) -> Result<Vec<BotRow>, StoreError> {
            from public.bots b
            join public.profiles p on p.id = b.profile_id
            left join public.bot_ratings r on r.bot_id = b.profile_id::text and r.format = 'constructed'
-           left join public.bot_ratings a on a.bot_id = b.profile_id::text and a.format = 'random'
-          order by p.created_at, b.profile_id",
-    )
+           left join public.bot_ratings a on a.bot_id = b.profile_id::text and a.format = 'random'"
+    };
+}
+
+pub async fn bots_list(t: &mut PgTx<'_>) -> Result<Vec<BotRow>, StoreError> {
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(bot_select!(), " order by p.created_at, b.profile_id"))
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
+    rows.iter().map(to_bot_row).collect()
+}
+
+pub async fn bots_get_many(t: &mut PgTx<'_>, profile_ids: &[String]) -> Result<Vec<BotRow>, StoreError> {
+    // A non-uuid id names no bot and Postgres would refuse it.
+    let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        bot_select!(),
+        " where b.profile_id = any($1::uuid[]) order by p.created_at, b.profile_id"
+    ))
+    .bind(ids)
     .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;

@@ -7,9 +7,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-194";
 
-/// The declared `credits` each face prints (R386).
-pub(crate) const CREDITS: i32 = 1;
-const RADIANT_CREDITS: i32 = 3;
+/// The declared `credits` each face prints (R386): base, Radiant.
+pub(crate) const CREDITS: [i32; 2] = [1, 3];
 
 pub(crate) fn hands(credits: i32, draws: bool) -> Script {
     Script {
@@ -25,8 +24,8 @@ pub(crate) fn hands(credits: i32, draws: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: hands(CREDITS, false),
-        radiant: hands(RADIANT_CREDITS, true),
+        base: hands(CREDITS[0], false),
+        radiant: hands(CREDITS[1], true),
     }
 }
 

@@ -4178,7 +4178,7 @@ pub(crate) fn diamond_hands_before_8853() -> CardScripts {
     use crate::scripts::vainglorious::c194_diamond_hands::{CREDITS, hands};
     const RADIANT_CREDITS: i32 = 10;
     CardScripts {
-        base: hands(CREDITS, false),
+        base: hands(CREDITS[0], false),
         radiant: hands(RADIANT_CREDITS, true),
     }
 }
