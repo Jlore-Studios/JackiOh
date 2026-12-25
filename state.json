@@ -64100,24 +64100,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9308": {
-        "at": "2026-12-25T14:16:11Z",
-        "why": "Confirmed: pool.rs:84 makes puzzles under the server's version, puzzle.rs:32 refuses one the tab lacks, and PuzzleBoard.tsx:215-218 prints it with a Try again that restarts the same build. No ruling covers it. Share main.tsx:227-235's reload in one helper; keep the once-per-entry guard."
-      },
-      "9309": {
-        "at": "2026-12-25T14:16:14Z",
-        "why": "Confirmed: DragLayer.tsx:714-726 idles any selection on a contextmenu, whatever the pointer, and useInspectTrigger.tsx:308 only prevents the touch one, so it reaches the window. The idle return at :722 also skips press = null. No ruling chose this. Keep it to that one handler and its tests."
-      },
-      "9310": {
-        "at": "2026-12-25T14:16:17Z",
-        "why": "Confirmed: TileScreens.tsx:177 has no disabled test and :91 checks only Tickets, lib.rs:1626 and :1987 print ids, and the start refusals lack zh-CN entries. Keep to refusals the screens can send. RunScreen.test.tsx:1118 expects Radiant cards enabled in these lists, so update it on purpose."
-      },
-      "9311": {
-        "at": "2026-12-25T14:16:19Z",
-        "why": "Confirmed: purchases.tsx:316 freezes the access token in state and useRead (:67-94) resends it on every Try again, with no renewal on a 401; the page never uses useAccount. withSession (gate.ts) reads and renews at each call. Keep R1665000: signed out, no request."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
@@ -64151,7 +64134,11 @@
       "2026-12-25T03:49:24Z",
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
-      "2026-12-25T13:48:11Z"
+      "2026-12-25T13:48:11Z",
+      "2026-12-25T14:16:22Z",
+      "2026-12-25T14:16:22Z",
+      "2026-12-25T14:16:22Z",
+      "2026-12-25T14:16:22Z"
     ],
     "decided": [
       {
