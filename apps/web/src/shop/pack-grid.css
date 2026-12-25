@@ -41,7 +41,7 @@
 }
 
 .shop-tile__name {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .shop-tile__price {

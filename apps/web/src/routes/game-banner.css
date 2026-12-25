@@ -36,16 +36,16 @@
 .tavern .game-banner .game-banner__title {
   margin: 0;
   color: var(--tavern-gold-pale);
-  font-family: var(--tavern-serif);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: normal;
 }
 
 .tavern .game-banner .game-banner__body {
   margin: 2px 0 0;
   color: inherit;
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 
 /* The way back: the tavern's gold call to action, sized for a notice rather than a screen. Its skin
@@ -64,10 +64,10 @@
   padding: 8px 20px;
   border-width: 2px;
   border-radius: var(--radius-md);
-  font-family: var(--tavern-serif);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-open);
   line-height: 1.2;
   cursor: var(--cursor-glove-point, pointer);
   transition: transform 90ms ease-out, filter 140ms ease-out;
@@ -105,7 +105,7 @@
 /* R5381000: the line Abandon leaves when the game could not be given up. */
 .tavern .game-banner .game-banner__failed {
   color: var(--tavern-gold-pale);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* ---- "Match found!" over any screen ------------------------------------------------------ */
@@ -131,7 +131,7 @@
     linear-gradient(90deg, color-mix(in srgb, var(--pal-brass-500) 20%, transparent), color-mix(in srgb, var(--pal-brass-500) 8%, transparent)),
     color-mix(in srgb, var(--pal-wood-900) 95%, transparent);
   color: var(--tavern-parchment);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   box-shadow: 0 10px 28px color-mix(in srgb, var(--pal-black) 55%, transparent);
 }
 

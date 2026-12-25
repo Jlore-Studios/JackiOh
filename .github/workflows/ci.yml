@@ -221,6 +221,7 @@ jobs:
       rust_ai: ${{ steps.scope.outputs.rust_ai }}
       rust_ai_slow: ${{ steps.scope.outputs.rust_ai_slow }}
       rust_tools_wasm: ${{ steps.scope.outputs.rust_tools_wasm }}
+      rust_sims: ${{ steps.scope.outputs.rust_sims }}
       jackioh_build: ${{ steps.scope.outputs.jackioh_build }}
       jackioh_checks: ${{ steps.scope.outputs.jackioh_checks }}
       daily_tests: ${{ steps.scope.outputs.daily_tests }}
@@ -234,8 +235,16 @@ jobs:
       e2e_new: ${{ steps.scope.outputs.e2e_new }}
       bot: ${{ steps.scope.outputs.bot }}
       after_queue: ${{ steps.scope.outputs.after_queue }}
-      rust_test_build: ${{ steps.matrix.outputs.rust_test_build }}
-      rust_test: ${{ steps.matrix.outputs.rust_test }}
+      rust_test_build_others: ${{ steps.matrix.outputs.rust_test_build_others }}
+      rust_test_others: ${{ steps.matrix.outputs.rust_test_others }}
+      rust_test_build_engine_rules: ${{ steps.matrix.outputs.rust_test_build_engine_rules }}
+      rust_test_engine_rules: ${{ steps.matrix.outputs.rust_test_engine_rules }}
+      rust_test_build_cards_ai: ${{ steps.matrix.outputs.rust_test_build_cards_ai }}
+      rust_test_cards_ai: ${{ steps.matrix.outputs.rust_test_cards_ai }}
+      rust_test_build_server: ${{ steps.matrix.outputs.rust_test_build_server }}
+      rust_test_server: ${{ steps.matrix.outputs.rust_test_server }}
+      rust_test_build_tools: ${{ steps.matrix.outputs.rust_test_build_tools }}
+      rust_test_tools: ${{ steps.matrix.outputs.rust_test_tools }}
       rust_build_binaries: ${{ steps.matrix.outputs.rust_build_binaries }}
       web_left_out: ${{ steps.matrix.outputs.web_left_out }}
       db_suites: ${{ steps.matrix.outputs.db_suites }}
@@ -476,7 +485,7 @@ jobs:
   rust-test-build:
     name: rust (build tests ${{ matrix.build }})
     needs: [changes, gate]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_build != '[]' }}
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_build_others != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -484,8 +493,8 @@ jobs:
       matrix:
         # Each entry's build, artifact, cache, lines and parts (each part's name, scope, test, doc
         # and binaries), from the `changes` job's `matrix` step.
-        include: ${{ fromJSON(needs.changes.outputs.rust_test_build) }}
-    steps:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_build_others) }}
+    steps: &rust-test-build-steps
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
@@ -528,7 +537,7 @@ jobs:
   rust-test:
     name: rust (test ${{ matrix.group }})
     needs: [changes, gate, rust-test-build]
-    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test != '[]' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_others != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -536,8 +545,8 @@ jobs:
       matrix:
         # Each entry's group (the job's name), build, artifact, lines and parts (each part's name,
         # scope, test, shard and shards), from the `changes` job's `matrix` step.
-        include: ${{ fromJSON(needs.changes.outputs.rust_test) }}
-    steps:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_others) }}
+    steps: &rust-test-steps
       - uses: actions/checkout@v7
       # The toolchain without the Rust cache: nothing here compiles the workspace. Two tests of the
       # tools' acceptance.rs run cargo themselves, here, in whichever job their names hash to: `cargo
@@ -569,6 +578,105 @@ jobs:
         uses: ./.github/actions/failures
         with:
           job: rust (test ${{ matrix.group }})
+
+  # The pairs of .github/ci/matrix.py's PAIRS (#9215): a build and the jobs that run what it compiled, which
+  # wait for no other build. The steps are the two jobs' above. A pair more goes here, in `needs` and
+  # `PAIRS` of `rust` below, and in PAIRS.
+  rust-test-build-engine-rules:
+    name: rust (build tests ${{ matrix.build }})
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_build_engine_rules != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_build_engine_rules) }}
+    steps: *rust-test-build-steps
+
+  rust-test-engine-rules:
+    name: rust (test ${{ matrix.group }})
+    needs: [changes, gate, rust-test-build-engine-rules]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_engine_rules != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_engine_rules) }}
+    steps: *rust-test-steps
+
+  rust-test-build-cards-ai:
+    name: rust (build tests ${{ matrix.build }})
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_build_cards_ai != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_build_cards_ai) }}
+    steps: *rust-test-build-steps
+
+  rust-test-cards-ai:
+    name: rust (test ${{ matrix.group }})
+    needs: [changes, gate, rust-test-build-cards-ai]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_cards_ai != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_cards_ai) }}
+    steps: *rust-test-steps
+
+  rust-test-build-server:
+    name: rust (build tests ${{ matrix.build }})
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_build_server != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_build_server) }}
+    steps: *rust-test-build-steps
+
+  rust-test-server:
+    name: rust (test ${{ matrix.group }})
+    needs: [changes, gate, rust-test-build-server]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_server != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_server) }}
+    steps: *rust-test-steps
+
+  rust-test-build-tools:
+    name: rust (build tests ${{ matrix.build }})
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_build_tools != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_build_tools) }}
+    steps: *rust-test-build-steps
+
+  rust-test-tools:
+    name: rust (test ${{ matrix.group }})
+    needs: [changes, gate, rust-test-build-tools]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_tools != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_tools) }}
+    steps: *rust-test-steps
 
   # The release binaries, built once for the run, each in a job of its own and side by side
   # (#2540): `jackioh` (the CLI the checks and the classifier run, and e2e spec 01's and 13's replay
@@ -678,7 +786,7 @@ jobs:
       # seeds 1-200 are among their first FUZZ_SLICE_SEEDS (#6032). One difference comes with it: a
       # slice forgives a seed that fails on the base's build too, and this step does not.
       - name: fuzz, seeds 1-200
-        if: ${{ needs.changes.outputs.jackioh_checks != 'false' && (needs.changes.outputs.rust_tools_wasm != 'true' || github.event_name == 'pull_request') }}
+        if: ${{ needs.changes.outputs.jackioh_checks != 'false' && (needs.changes.outputs.rust_sims != 'true' || github.event_name == 'pull_request') }}
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
@@ -698,13 +806,13 @@ jobs:
   # is built here), and only a seed that passes there fails the job, so a red main never blocks every
   # merge behind it. Never on a pull request, whose authors iterate; in the queue, and on a push to
   # main or a dispatch whose scope still holds it (a push the queue built has run it, main_scope.py),
-  # whenever `rust_tools_wasm` is on: every change to what a fuzz game plays (the engine, the cards
+  # whenever `rust_sims` is on (#9215): every change to what a fuzz game plays (the engine, the cards
   # and their data, the AI, the tools). About 0.25 s a 1v1 seed and 1.3 s a Duos seed on this build
   # (the tools crate at opt-level 0): 400 + 400 + 50 a shard is about five minutes.
   rust-fuzz-slice:
     name: rust (fuzz slice ${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [changes, rust-build]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_tools_wasm == 'true' && github.event_name != 'pull_request' }}
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_sims == 'true' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -1167,7 +1275,7 @@ jobs:
 
   rust:
     name: rust
-    needs: [changes, rust-lint, rust-test-build, rust-test, rust-build, rust-checks, rust-fuzz-slice, rust-fuzz-full, rust-daily, rust-pool-probe, rust-classify]
+    needs: [changes, rust-lint, rust-test-build, rust-test, rust-test-build-engine-rules, rust-test-engine-rules, rust-test-build-cards-ai, rust-test-cards-ai, rust-test-build-server, rust-test-server, rust-test-build-tools, rust-test-tools, rust-build, rust-checks, rust-fuzz-slice, rust-fuzz-full, rust-daily, rust-pool-probe, rust-classify]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1177,10 +1285,9 @@ jobs:
           FULL: ${{ needs.changes.outputs.full }}
           CLIPPY: ${{ needs.changes.outputs.clippy }}
           LINT: ${{ needs.rust-lint.result }}
-          TEST_BUILD: ${{ needs.rust-test-build.result }}
-          TEST_BUILD_MATRIX: ${{ needs.changes.outputs.rust_test_build }}
-          TEST: ${{ needs.rust-test.result }}
-          TEST_MATRIX: ${{ needs.changes.outputs.rust_test }}
+          NEEDS: ${{ toJSON(needs) }}
+          # The pairs of build and test jobs (matrix.py's PAIRS), `others` the one with no suffix.
+          PAIRS: others engine-rules cards-ai server tools
           BUILD: ${{ needs.rust-build.result }}
           CHECKS: ${{ needs.rust-checks.result }}
           CHECKS_SCOPE: ${{ needs.changes.outputs.jackioh_checks }}
@@ -1191,12 +1298,12 @@ jobs:
           DAILY_SCOPE: ${{ needs.changes.outputs.daily_tests }}
           PROBE: ${{ needs.rust-pool-probe.result }}
           PROBE_SCOPE: ${{ needs.changes.outputs.pool_probe }}
-          TOOLS: ${{ needs.changes.outputs.rust_tools_wasm }}
+          SIMS: ${{ needs.changes.outputs.rust_sims }}
           CLASSIFY: ${{ needs.rust-classify.result }}
           EVENT: ${{ github.event_name }}
           PULL: ${{ github.event_name == 'pull_request' && github.base_ref != '_production' }}
         run: |
-          echo "full=$FULL clippy=$CLIPPY lint=$LINT test_build=$TEST_BUILD test=$TEST build=$BUILD jackioh_checks=$CHECKS_SCOPE checks=$CHECKS slice=$SLICE fuzz_full=$FUZZ_FULL_SCOPE/$FUZZ_FULL daily_tests=$DAILY_SCOPE/$DAILY pool_probe=$PROBE_SCOPE/$PROBE classify=$CLASSIFY"
+          echo "full=$FULL clippy=$CLIPPY lint=$LINT build=$BUILD jackioh_checks=$CHECKS_SCOPE checks=$CHECKS slice=$SLICE fuzz_full=$FUZZ_FULL_SCOPE/$FUZZ_FULL daily_tests=$DAILY_SCOPE/$DAILY pool_probe=$PROBE_SCOPE/$PROBE classify=$CLASSIFY"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
@@ -1210,18 +1317,19 @@ jobs:
           # (#6084). A skip passes only for the matrix that is exactly empty, which `changes` wrote
           # itself: any job that started must have passed, and a matrix that is missing or unreadable
           # is not empty.
-          if [ "$TEST_BUILD_MATRIX" = '[]' ]; then
-            echo "nothing any Rust test group reads changed: no build of the tests (scripts/ci-scope.sh)"
-            test "$TEST_BUILD" = skipped
-          else
-            test "$TEST_BUILD" = success
-          fi
-          if [ "$TEST_MATRIX" = '[]' ]; then
-            echo "nothing any Rust test group reads changed: no test job (scripts/ci-scope.sh)"
-            test "$TEST" = skipped
-          else
-            test "$TEST" = success
-          fi
+          for pair in $PAIRS; do
+            suffix=$([ "$pair" = others ] || echo "-$pair")
+            for kind in rust-test-build rust-test; do
+              result=$(jq -r --arg job "$kind$suffix" '.[$job].result' <<< "$NEEDS")
+              held=$(jq -r --arg name "$kind-$pair" '.changes.outputs[$name | gsub("-"; "_")]' <<< "$NEEDS")
+              echo "$kind$suffix: $result"
+              if [ "$held" = '[]' ]; then
+                test "$result" = skipped
+              else
+                test "$result" = success
+              fi
+            done
+          done
           # `jackioh` is built on every full run (`jackioh_build`), so the build never skips here.
           test "$BUILD" = success
           # On a push to main after a merge-queue build that passed them, the checks are off
@@ -1231,10 +1339,10 @@ jobs:
           else
             test "$CHECKS" = success
           fi
-          # The fuzz slice runs in the queue, never on a pull request, and only on `rust_tools_wasm`.
+          # The fuzz slice runs in the queue, never on a pull request, and only on `rust_sims`.
           if [ "$EVENT" = pull_request ]; then
             echo "the fuzz slice runs in the merge queue, not on a pull request"
-          elif [ "$TOOLS" = false ]; then
+          elif [ "$SIMS" = false ]; then
             echo "nothing a fuzz game plays changed: the fuzz slice skipped (scripts/ci-scope.sh)"
           else
             test "$SLICE" = success
@@ -1616,7 +1724,7 @@ jobs:
       - name: actionlint
         run: |
           # shellcheck disable=SC2046 # one argument per workflow on purpose.
-          docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color $(ls .github/workflows/*.yml)
+          docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.10 -color $(ls .github/workflows/*.yml)
 
   # ------------------------------------------------------------------------------------------------
   # e2e smoke

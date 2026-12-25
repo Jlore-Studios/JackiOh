@@ -2,7 +2,7 @@
 // (R3324003). While it is pressed every face on the page prints its normal face, its words on it (`FullArtAllowed`
 // false, R1108000), whatever the Full-art cards setting or a pick says. It is the pages' own choice, one for both, kept
 // on the device: it never writes the Full-art cards setting, so a game's faces are as they were. CLAUDE.md rule 7.
-// R3939000: the Statistics page's card breakdown, a dialog that covers the header, holds it too, below View in Almanac.
+// R3939000: the Statistics page's card breakdown, a dialog that covers the header, holds it too, below View in the Almanac.
 
 import type { ReactElement, ReactNode } from "react";
 
@@ -19,7 +19,7 @@ export const CARD_TEXT_KEY = "jackioh.cardText";
 export const cardTextTestid = {
   /** R3838000: the button in the page's header. */
   toggle: "card-text-toggle",
-  /** R3939000: the button in the Statistics breakdown, below View in Almanac. */
+  /** R3939000: the button in the Statistics breakdown, below View in the Almanac. */
   dialog: "card-text-toggle-dialog",
 } as const;
 

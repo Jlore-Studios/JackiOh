@@ -36,14 +36,14 @@
 
 .xp-reveal__level {
   justify-self: start;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   transform-origin: 0 50%;
   font-variant-numeric: tabular-nums;
 }
 
 .xp-reveal__heading {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: var(--type-md);
 }
 
 .xp-reveal__quest {

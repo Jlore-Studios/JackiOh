@@ -63,7 +63,7 @@ export function screenNameFor(path: string): string | null {
     case paths.dungeon:
       return "Dungeon run";
     case paths.dungeonStats:
-      return "Dungeon run stats";
+      return "Dungeon run statistics";
     case paths.tower:
       return "The Tower";
     case paths.towerInfiniteAssault:

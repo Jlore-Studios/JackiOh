@@ -192,7 +192,7 @@
   margin: 0 0 4px;
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .inspect-printed-text {
@@ -242,7 +242,7 @@
   margin: 0 0 6px;
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .inspect-refs-faces {
@@ -281,8 +281,8 @@
 
 .inspect-glossary-label {
   color: var(--radiant, var(--pal-gold-300));
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-open);
 }
 
 .inspect-glossary-rule {
@@ -324,7 +324,7 @@
   background: var(--bg-sunken, var(--pal-wood-900));
   color: var(--text, var(--pal-slate-100));
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -495,7 +495,7 @@
 .inspect-detail-caption {
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .inspect-detail-face--radiant .inspect-detail-caption {
@@ -544,7 +544,7 @@
   margin: 0;
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .inspect-rules-line,
@@ -558,7 +558,7 @@
   margin-right: 6px;
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .inspect-rules-line--radiant,
@@ -575,7 +575,7 @@
 .inspect-rules .cf-term,
 .inspect-long .cf-term {
   color: var(--pal-white);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 /* R277 on a dark panel: the same gold, bold, underlined mark as on the face, in the bright gold
@@ -629,7 +629,7 @@
 
 .inspect-stats-title {
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-dim, var(--pal-slate-400));
 }
 
@@ -652,12 +652,12 @@
 
 .inspect-stats-metric-value {
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .inspect-stats-sample-hint {
   font-size: var(--type-xs);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--text-dim, var(--pal-slate-400));
 }
 
@@ -939,7 +939,7 @@
 .inspect-tuned-ribbon {
   margin: 0 0 4px;
   font-size: var(--type-xs);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .inspect-tuned-changes,
@@ -955,7 +955,7 @@
 .inspect-tuned-glyph {
   display: inline-block;
   min-width: 1.2em;
-  font-weight: 900;
+  font-weight: var(--weight-black);
 }
 
 .inspect-tuned[data-tuned="upgraded"] .inspect-tuned-ribbon .inspect-tuned-glyph,
@@ -991,7 +991,7 @@
   flex: none;
   width: 20px;
   height: 20px;
-  font-weight: 900;
+  font-weight: var(--weight-black);
 }
 
 .inspect-state-glyph > .cf-icon {
@@ -1037,7 +1037,7 @@
   margin: 4px 0 0;
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-xs);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wide);
 }
 
 /* Over the board, a panel of its own as the glossary has, so the line reads on any background. */
@@ -1113,14 +1113,14 @@
 .inspect-list-title {
   margin: 0;
   font-size: var(--type-md);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-open);
 }
 
 .inspect-list-count {
   color: var(--radiant, var(--pal-gold-300));
   font-size: var(--type-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1171,7 +1171,7 @@
   box-shadow: 0 1px 4px color-mix(in srgb, var(--pal-black) 60%, transparent);
   color: var(--pal-slate-900);
   font-size: var(--type-md);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
   text-align: center;
@@ -1378,7 +1378,7 @@
   background: color-mix(in srgb, var(--pal-wood-900) 92%, transparent);
   color: var(--pal-slate-100);
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.25;
   text-align: left;
 }
@@ -1386,7 +1386,7 @@
 /* R1046: the reveal timing under the note, in the same stamp. */
 .inspect-note-detail {
   display: block;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .inspect-note > .cf-icon {
@@ -1441,12 +1441,12 @@
 
 .inspect-facedown-title {
   font-size: var(--type-lg);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .inspect-facedown-cost,
 .inspect-facedown-plague {
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 /* R437: the marks the view passes for a back, in words, one per line like a face-up card's states. */
@@ -1469,7 +1469,7 @@
 }
 
 .inspect-quest-progress {
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1505,7 +1505,7 @@
 }
 
 .inspect-quest-stage-name {
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .inspect-quest-stage-goals {

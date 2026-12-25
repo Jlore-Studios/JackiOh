@@ -16,6 +16,8 @@ export const dailyTestid = {
   timeLeft: "daily-time-left",
   /** One per challenge or seek: `data-invite-id`, `data-kind`, `data-direction` (`incoming|outgoing|seek`). */
   inviteRow: "daily-invite-row",
+  /** R9175000: a challenge's or seek's format badge (none for All sets). */
+  inviteFormat: "daily-invite-format",
   accept: "daily-accept",
   decline: "daily-decline",
   cancel: "daily-cancel",

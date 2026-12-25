@@ -674,7 +674,7 @@ function MatchHistory({
               </span>
               {why === null ? (
                 <a className="button-secondary" href={replayPath(row.matchId)} onClick={followInApp(replayPath(row.matchId))}>
-                  {t("Watch replay")}
+                  {t("Watch the replay")}
                 </a>
               ) : (
                 <span className="account-history__why">{why}</span>

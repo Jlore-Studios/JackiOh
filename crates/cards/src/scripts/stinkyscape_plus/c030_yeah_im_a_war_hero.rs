@@ -6,6 +6,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{on_field, once};
+
 pub const ID: &str = "stinkyscapeplus-030";
 
 /// R3553002: the first draw each turn is a Warhero Token; the source's face picks the token.
@@ -15,6 +17,9 @@ fn war_hero() -> Script {
             warhero_draws: Some(true),
             ..StaticFlags::default()
         }),
+        preview: Some(on_field(|ctx| {
+            [once("The first card you draw each turn", draws_this_turn(ctx.state, ctx.controller) > 0)]
+        })),
         ..Script::default()
     }
 }

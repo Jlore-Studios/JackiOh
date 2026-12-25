@@ -372,8 +372,8 @@ fn quest_words_now(state: &GameState, card: &CardInstance, id: &str, words: &str
 }
 
 /// R9022000: the progress and goal the card shows; a counted `byEffect` goal's are its own count, capped, and
-/// its number, which complete nothing (`complete` reads `quest_goal_of`).
-fn shown_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDef) -> (i32, i32) {
+/// its number, which complete nothing (`complete` reads `quest_goal_of`). R9126000: the AI reads it too.
+pub fn shown_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDef) -> (i32, i32) {
     let QuestGoal::ByEffect {
         counted: Some(counted),
     } = &quest.goal
@@ -633,6 +633,20 @@ fn complete_open_on(sink: &mut EngineSink<'_>, card_id: &str) {
     }
 }
 
+/// R9126000: mark `card_id`'s open quest `quest_id` alone met, for `notice_quests`; nothing if it is not open.
+/// No card does this: the AI prices one quest's reward with it.
+pub fn complete_quest(sink: &mut EngineSink<'_>, card_id: &str, quest_id: &str) {
+    let Some(mut memory) = find_instance(sink.state, card_id).and_then(quest_memory_of) else {
+        return;
+    };
+    let open = memory.active.iter().any(|id| id == quest_id);
+    if !open || memory.met.iter().any(|id| id == quest_id) {
+        return;
+    }
+    memory.met.push(quest_id.to_string());
+    store_memory(sink.state, card_id, &memory);
+}
+
 /// R1854001 (Stinkyscape #6 Tylannt): `player`'s face-up Quest-tagged quest cards acting on the field, in
 /// lane order: the Quests `player` is on (R7867000).
 pub fn quests_of(state: &GameState, player: PlayerId) -> Vec<String> {
@@ -671,16 +685,15 @@ fn quest_cards_in_order(state: &GameState) -> Vec<CardInstance> {
     let sides = active_first(state);
     let mut out: Vec<CardInstance> = Vec::new();
     for player in sides {
-        let units: Vec<CardInstance> = active_units_of(state, player).into_iter().cloned().collect();
+        let units = active_units_of(state, player);
         // R1081000: a backrow Unit once.
-        let backrow: Vec<CardInstance> = backrow_cards_of(state, player)
+        let backrow: Vec<&CardInstance> = backrow_cards_of(state, player)
             .into_iter()
             .filter(|card| !units.iter().any(|unit| unit.id == card.id))
-            .cloned()
             .collect();
         for card in units.into_iter().chain(backrow) {
-            if quest_book_of(state, &card).is_some() {
-                out.push(card);
+            if quest_book_of(state, card).is_some() {
+                out.push(card.clone());
             }
         }
     }
