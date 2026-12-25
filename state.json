@@ -33886,6 +33886,8 @@
       }
     },
     "9203": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T23:30:16Z",
@@ -33899,8 +33901,11 @@
         "trail": "matBadge\\\\|perMoveRowText\\\\|^import\\\\|MODE_WORDS\\\" apps/web/src/inbox/InboxPanel.tsx; grep -rn \\\"FormatBadg\u2026\n- Bash: {\"command\": \"sed -n 280,340p apps/web/src/inbox/InboxPanel.tsx; sed -n 55,110p apps/web/src/game/FormatPicker.tsx; cat apps/web/src/wire/formats.ts; sed -n 340,375p apps/web/src/together/ChallengeToa\u2026\n- Bash: {\"command\": \"cat apps/web/src/daily/DailyRoute.test.tsx | sed -n 1,200p; grep -n \\\"it(\\\\\\\"\\\\|describe(\\\\|R637\\\\|refused accept\\\" apps/web/src/daily/DailyRoute.test.tsx; grep -n \\\"it(\\\\\\\"\\\\|describe(\\\u2026\n- Bash: {\"command\": \"sed -n 300,335p apps/web/src/daily/DailyRoute.test.tsx; sed -n 440,480p apps/web/src/daily/DailyRoute.test.tsx; sed -n 640,700p apps/web/src/daily/DailyRoute.test.tsx; sed -n 88,106p app\u2026\n- Bash: {\"command\": \"cat crates/server/tests/api/daily.rs | sed -n 1,260p; grep -n \\\"^fn \\\\|^async fn \\\\|^pub\\\\|R637\\\\|async fn r\\\\|daily_invite\\\\|fn \\\" crates/server/tests/api/daily.rs | head -80\"}\n- Bash: {\"command\": \"ls spec/rulings/R9175*.md spec/pending/ 2>&1 | tail -20; cat spec/rulings/R6371000.md; grep -n \\\"R6371000\\\\|challenge\\\" spec/09-architecture/9.13-daily-games.md; grep -n \\\"api/daily\\\\b\\\\\u2026\n- said: The plan matches the code I've read: `invite_json` sends no format, and `acceptBodyOf` sends the lean unfiltered. I'm building it as written, server first, then the client and spec.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=\\\"\\\"\\\"## State\\n- Build pass (sonnet). Plan below is being implemented as written. No earlier code on branch.\\n- Done: read code\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, a, b, c=1):\\n s=open(p).read()\\n assert s.count(a)==c, (p,a,s.count(a))\\n open(p,'w').write(s.replace(a,b))\\np='crates/server/src/daily/games.rs'\\nsub(p,'Ac\u2026\n- Bash: {\"command\": \"sed -n 5440,5470p crates/server/src/db/fake.rs; sed -n 5782,5812p crates/server/src/db/fake.rs; grep -n \\\"DailyTables\\\\|pub daily\\\" crates/server/src/db/fake.rs | head; grep -rn \\\"\\\\.dai\u2026\n- Bash: {\"command\": \"grep -n \\\"fake_deck\\\\|\\\\\\\"bo1\\\\\\\"\\\\|deckId\\\" crates/server/tests/api/daily.rs | head -20; grep -n \\\"fn fake_deck\\\\|fn install_test_cards\\\" -A20 crates/server/tests/support/engine.rs | he\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\\\\"/api/daily/challenges\\\\\\\"\\\\|\\\\\\\"/api/decks\\\\\\\"\\\" crates/server/tests/api/*.rs | grep -i \\\"bo1\\\\|decks\\\\\\\"\\\" | head; grep -rn \\\"\\\\\\\"bo1\\\\\\\", \\\\\\\"deckId\\\\\\\"\\\\|\\\\\\\"mode\\\\\\\": \u2026\n- Bash: {\"command\": \"grep -rn \\\"uuid(900)\\\" crates/server/tests/api/challenges.rs | head -5; grep -rn \\\"fn seed_deck\\\\|seed_deck(\\\" crates/server/tests/support crates/server/tests/api/challenges.rs | head -5\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\\\\"deckId\\\\\\\": \\\" crates/server/tests/api/queue*.rs crates/server/tests/api/rooms*.rs 2>/dev/null | head -5; ls crates/server/tests/api/ crates/server/tests/support/; grep -n\u2026\n- Bash: {\"command\": \"sed -n 30,70p crates/server/tests/api/queue.rs; grep -n \\\"fn save_deck\\\\|fn deck_of\\\\|fn a_deck\\\\|fn make_deck\\\\|deck_id = \\\" crates/server/tests/api/queue.rs | head; grep -n \\\"async fn \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, a, b, c=1):\\n s=open(p).read()\\n assert s.count(a)==c, (p,a,s.count(a))\\n open(p,'w').write(s.replace(a,b))\\np='crates/server/tests/api/daily.rs'\\nsub(p,'''\u2026\n- Bash: {\"command\": \"grep -n \\\"fn own_cards\\\\|fn grant\\\\|collection_grant\\\\|fn seed_collection\\\\|fn give\\\\|entitlement\\\\|L5\\\" crates/server/tests/support/store.rs crates/server/tests/support/common.rs | head\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, a, b, c=1):\\n s=open(p).read()\\n assert s.count(a)==c, (p,a,s.count(a))\\n open(p,'w').write(s.replace(a,b))\\np='crates/server/tests/api/daily.rs'\\nsub(p,'''\u2026\n- said: Both server tests pass. Now the client.\n- Bash: {\"command\": \"grep -rn \\\"acceptBodyOf\\\\|DailyInvite\\\\b\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v test\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, a, b, c=1):\\n s=open(p).read()\\n assert s.count(a)==c, (p,a,s.count(a))\\n open(p,'w').write(s.replace(a,b))\\n\\np='apps/web/src/net/daily.ts'\\nsub(p,''' mode\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/daily/DailyRoute.test.tsx src/inbox/InboxBell.test.tsx 2>&1 | tail -40 && pnpm --dir apps/web typecheck 2>&1 | tail -5 && pnpm exec eslint apps/web/src/daily\u2026\n- said: The client is done: the 66 tests in the two touched web test files pass, and typecheck and eslint are clean. Next: the ruling, spec clause and docs.\n- Bash: {\"command\": \"grep -n \\\"inviteRow\\\\|inboxTestid\\\\|checking:\\\\|unchecked\\\" e2e/support/testids.ts | head; grep -rn \\\"e2e/support/testids\\\" apps/web/src --include=*.test.* | head -3; cat spec/pending/91\u2026\n- Bash: {\"command\": \"grep -rn \\\"dailyTestid\\\\|inboxTestid\\\" e2e/support apps/web/src/routes/practice.test.tsx | head; sed -n 1493p docs/v0.3.0/SURFACE.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, a, b, c=1):\\n s=open(p).read()\\n assert s.count(a)==c, (p,a,s.count(a))\\n open(p,'w').write(s.replace(a,b))\\n\\nopen('spec/rulings/R9175000.md','w').write(''\u2026\n- said: Spec, comment and format checks pass. Now clippy, the whole daily server suite, and the classify claim check.\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -10; cargo test -p jackioh-server --test server daily 2>&1 | tail -10; git status --porcelain -- apps/web/src/wire\u2026\n- Bash: {\"command\": \"git diff apps/web/src/daily/DailyFields.tsx apps/web/src/daily/DailyRoute.tsx crates/server/src; timeout 590 node bot/web-gate.mjs origin/main 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('## Plan')\\ns=\\\"\\\"\\\"## State\\n- DONE. Plan implemented as written (server, client, tests, R9175000, pending/9175.md, docs). N\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets\"} --> A daily All random challenge or seek now names its format before anyone accepts it, and the accept window offers only the sets that can be dealt. Before \u2026"
       },
       "issue": 9175,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T00:34:39Z",
         "from_run": "51686630170",
         "gates": [
           {
@@ -34025,7 +34030,11 @@
         "source": "build",
         "until": "2026-12-25T01:03:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-25T00:33:31Z",
+      "run_id": "pending:9823d17c-1798158845",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17812850502,
@@ -34043,6 +34052,9 @@
         "provider": "claude-3",
         "run": "51686630170"
       },
+      "started_at": "2026-12-25T00:34:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34056,9 +34068,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T00:23:24Z",
+    "at": "2026-12-25T00:34:39Z",
     "url": "",
-    "what": "review #9202 on claude-8"
+    "what": "review #9203 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-25T00:22:51Z",
