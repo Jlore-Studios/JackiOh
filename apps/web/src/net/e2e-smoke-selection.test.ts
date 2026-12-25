@@ -117,8 +117,9 @@ const P5624 = [
   "spec/rulings/R5571000.md",
 ];
 
-// #9226 replays: what #8265 (the stats page's tabs), and #8669 (a marked card's cost) changed, the files a test or
-// a stylesheet of the client's reads.
+// #9226 replays: what #8265 (the stats page's tabs) and #8669 (a marked card's cost) changed. #8265's SPEC note,
+// rulings and docs page are left out: no spec is mapped to them or names them, and a docs path spelled here has
+// ci-scope.test.ts ask CI to run web for it.
 const P8265 = [
   "apps/web/src/i18n/zh-CN.json",
   "apps/web/src/routes/stats.css",
@@ -130,7 +131,6 @@ const P8265 = [
   "apps/web/src/stats/testids.ts",
   "apps/web/src/stats/traits.ts",
   "apps/web/src/test/touchTitles.registry.ts",
-  "docs/implicit-states.md",
   "spec/pending/8229.md",
 ];
 const P8669 = [
