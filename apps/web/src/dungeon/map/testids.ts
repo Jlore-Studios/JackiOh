@@ -77,6 +77,9 @@ export const dungeonMapTestid = {
   shop: "dungeon-run-shop",
   shopStock: (index: number): string => `dungeon-run-shop-stock-${String(index)}`,
   shopBuy: (index: number): string => `dungeon-run-shop-buy-${String(index)}`,
+  /** #9338: the control that picks what a tap on the deck does; only the picked action's card ids are drawn. */
+  shopActions: "dungeon-run-shop-actions",
+  shopAction: (action: "remove" | "radiant" | "buff"): string => `dungeon-run-shop-action-${action}`,
   shopRemove: (index: number): string => `dungeon-run-shop-remove-${String(index)}`,
   shopRadiant: (index: number): string => `dungeon-run-shop-radiant-${String(index)}`,
   shopBuff: (index: number): string => `dungeon-run-shop-buff-${String(index)}`,
@@ -87,6 +90,8 @@ export const dungeonMapTestid = {
   /** B30: the campfire. */
   campfire: "dungeon-run-campfire",
   campfireMaxHp: "dungeon-run-campfire-max-hp",
+  campfireActions: "dungeon-run-campfire-actions",
+  campfireAction: (action: "remove" | "radiant" | "buff"): string => `dungeon-run-campfire-action-${action}`,
   campfireRadiant: (index: number): string => `dungeon-run-campfire-radiant-${String(index)}`,
   campfireBuff: (index: number): string => `dungeon-run-campfire-buff-${String(index)}`,
   /** B30: toggle a deck card for removal. */

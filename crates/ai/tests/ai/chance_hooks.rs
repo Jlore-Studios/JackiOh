@@ -8,6 +8,8 @@ use super::support::{AI, act, decision_prices_at, register_cards};
 const THORIUM_REACTOR: &str = "stinkyscapeplus-055";
 const TWO: &str = "stand-in (2) 2/3";
 const LIB: &str = "stand-in (9) 1/1";
+/// The AI's own draws: within its crystals, so what they count in hand is no part of the choice (R9124000).
+const OWN_LIBRARY: [&str; 10] = ["stand-in (4) 1/1"; 10];
 const CURSORS: u32 = 4;
 const TURN_ACTIONS: usize = 10;
 const DOOMED_LIFE: i32 = 26;
@@ -23,7 +25,7 @@ fn scene(life: i32) -> GameState {
             "hand": [THORIUM_REACTOR, TWO],
             "mana": 4,
             "health": life,
-            "library": [LIB, LIB, LIB, LIB, LIB, LIB, LIB, LIB, LIB, LIB],
+            "library": OWN_LIBRARY,
         },
         "p2": { "hand": [LIB], "field": [TWO], "library": [LIB, LIB, LIB, LIB, LIB, LIB, LIB, LIB, LIB, LIB] },
     }))
