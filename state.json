@@ -60620,7 +60620,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9212": {
+        "at": "2026-12-25T02:39:47Z",
+        "why": "Confirmed: none of the 11 sentences matches zh-CN.json, and PackOpening.tsx:1211 glues the count on before t() at :952. Cover every case left at once: also check puzzles/mod.rs:461 (guest limit), :540, :741, :968 and rush.rs:214. Add no scan."
+      }
+    },
     "auto_approved": [
       "2026-12-24T06:19:57Z",
       "2026-12-24T06:19:57Z",
