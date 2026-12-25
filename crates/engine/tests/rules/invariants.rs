@@ -251,6 +251,50 @@ fn i6_a_hook_marker_naming_a_readable_card_s_former_definition_hides_nothing() {
     );
 }
 
+/// R9157001: Units fused together are a token, so S #135 taking it beneath a Sack ends it (R11), in sight of
+/// both seats. It is judged by what it left as, not by the card it was before the Fuse.
+#[test]
+fn r9157001_a_fused_token_taken_beneath_a_card_was_public_as_it_went() {
+    let mut state = playing("i6-held-token");
+    let mut defs = catalog_override().expect("the fixture catalog").clone();
+    let mut fused = defs["fx-30"].clone();
+    fused.id = "fx-998".to_string();
+    fused.token = true;
+    defs.insert(fused.id.clone(), fused);
+    register_catalog(defs);
+    let mut found = |left_as: &str| {
+        state.applied.push(AppliedAction {
+            nonce: format!("i6-held-{left_as}"),
+            events: vec![
+                GameEvent::HookResolving {
+                    source_id: "gone".to_string(),
+                    def_id: "fx-30".to_string(),
+                    controller: P1,
+                    hook: HookKind::Cry,
+                    hidden_from: None,
+                },
+                GameEvent::Held {
+                    player: P1,
+                    instance_id: "gone".to_string(),
+                    def_id: left_as.to_string(),
+                    holder_id: "holder".to_string(),
+                },
+            ],
+            causes: Vec::new(),
+        });
+        let view = view_for(&state, P2);
+        let legal = legal_actions(&state, P2);
+        invariant("I6", hidden_information_violations(&state, P2, &view, &legal))
+    };
+    assert_eq!(found("fx-998"), Vec::<String>::new());
+    // A card that is no token waits in `held`; one in no pile went unseen, and stays hidden.
+    let hidden = found("fx-30");
+    assert!(
+        hidden.iter().any(|finding| finding.contains("\"gone\"")),
+        "{hidden:?}"
+    );
+}
+
 // I12: a switch and an attack share exertion unless the Unit has Deft (§4.1, R49, R636)
 
 fn exertion_state(seed: &str, attacker_def: &str) -> (GameState, String, String) {

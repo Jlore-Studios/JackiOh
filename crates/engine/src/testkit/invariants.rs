@@ -2895,7 +2895,7 @@ pub fn offered_target_findings(state: &GameState) -> Vec<String> {
 }
 
 /// The events that take a card out of a zone and name the definition it left as (`Lineage::gone_as`).
-const LEAVING_EVENTS: [&str; 5] = ["destroyed", "exiled", "burned", "discarded", "bounced"];
+const LEAVING_EVENTS: [&str; 6] = ["destroyed", "exiled", "burned", "discarded", "bounced", "held"];
 
 /// Where a card an id names stands for one viewer (`standing_of`'s answer).
 struct Standing {
