@@ -16,10 +16,11 @@
 # pushed and opened with BOT_GITHUB_TOKEN because a pull request opened with GITHUB_TOKEN starts no
 # workflow, so the checks branch protection requires would never report.
 #
-# A run supersedes every promotion still open: it starts from a newer main, whose pending/ still
-# holds their fragments, so it ships all of them, and it closes the older pull requests. Merging
-# the promotion deletes the fragments, which touches pending/ and runs this again; with nothing
-# pending it opens nothing.
+# A push leaves an open promotion that can still merge itself to land (scripts/patches-ship.sh, `leave`):
+# a newer one would start its checks over. Any other run supersedes every promotion still open: it starts
+# from a newer main, whose pending/ still holds their fragments, so it ships all of them, and it closes
+# the older pull requests. Merging the promotion deletes the fragments, which touches pending/ and runs
+# this again, for what came in since; with nothing pending it opens nothing.
 #
 # The day's patch (#3944, R3944000): `patches ship` names only majors and micros, and once a day, at
 # CUT_CRON (03:41 UTC: its pull request lands before promote-staging.yml's 05:05 or 06:05 move, which
@@ -114,7 +115,19 @@ jobs:
           ref: main
           fetch-depth: 0
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+      # Before the build, which a run that leaves the open promotion to land does not need.
+      - name: leave a promotion that is landing
+        id: landing
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          leave=$(bash scripts/patches-ship.sh leave)
+          echo "leave=$leave" >> "$GITHUB_OUTPUT"
+          [ -z "$leave" ] || echo "An open promotion can still merge itself; its merge ships the rest."
       - uses: ./.github/actions/setup
+        if: steps.landing.outputs.leave != 'true'
         with:
           node: "false"
 
@@ -123,6 +136,7 @@ jobs:
       - name: ship
         id: ship
         shell: bash
+        if: steps.landing.outputs.leave != 'true'
         run: cargo jackioh patches ship | tee "$RUNNER_TEMP/ship.log"
 
       # R3944000: the day's patch, after the ship so it rolls up what the ship named. The scheduled run
@@ -131,6 +145,7 @@ jobs:
       - name: cut the day's patch
         id: cut
         shell: bash
+        if: steps.landing.outputs.leave != 'true'
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           EVENT: ${{ github.event_name }}
@@ -158,6 +173,7 @@ jobs:
       # scripts/patches-ship.sh is the logic (read its header): it waits out a rate limit once, and a
       # second ship from the same commit of main pushes nothing it pushed already (#6163).
       - name: open the promotion pull request
+        if: steps.landing.outputs.leave != 'true'
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           CUT_MODE: ${{ steps.cut.outputs.mode }}

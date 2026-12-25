@@ -7,7 +7,8 @@
 export type RunShopPrices = { removeCoins: number, radiantTickets: number, buffTickets: number, 
 /**
  * Tickets for each held relic's next level in `state.artifacts`' order (`RUN_LEVEL_TICKETS` times its
- * level); `None` at `RUN_ARTIFACT_LEVEL_MAX`.
+ * level); `None` at `RUN_ARTIFACT_LEVEL_MAX`, and where the next level would change nothing
+ * (R9179000).
  */
 levelTickets: Array<number | null>, 
 /**
