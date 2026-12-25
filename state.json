@@ -34815,7 +34815,7 @@
       "taken_asks": []
     },
     "9235": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -34847,22 +34847,22 @@
         "trail": "e.test,fullArtBoard.test,de\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; cat apps/web/src/cards/fullArt.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; cat apps/web/src/cards/MinionFace.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/spec/rulings; cat R3046000.md R3339000.md R2940001.md R4596000.md R3343000.md; ls | grep R9235; ls ../pending | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 1,464p apps/web/src/cards/versions.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 330,847p apps/web/src/cards/CardFace.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; grep -rnE \\\"data-version|data-set-accent|data-frame-style\\\" --include=*.css . | cut -c1-230; cat cards/glitch.css | head -114\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; grep -rnE \\\"useCardLook|useCosmeticAppearance|useStarshipLook|TheirCopyContext|<TheirCopy|useSurfaceFinish|cosmeticAttributes\\\" --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; sed -n 320,345p cards/cards.css; echo ------; sed -n 1125,1310p cards/cards.css; echo -----; sed -n 1425,1560p cards/cards.css; ec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; grep -nE \\\"cf--minion|data-layout=\\\\\\\"minion\\\\\\\"|cf--compact|data-art-first|cf-portrait\\\" cards/*.css game/*.css | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; sed -n 560,860p game/Card.tsx; sed -n 730,883p cards/cosmetics.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; cat cards/fullArtBoard.test.tsx | sed -n 1,420p; cat game/wearer.ts* | head -120\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; echo \\\"== MinionFace uses\\\"; grep -rnE \\\"<MinionFace|onBoard|layout=\\\\\\\"compact\\\\\\\"|\\\\\\\"compact\\\\\\\"\\\" --include=*.tsx --include=*.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; sed -n 1905,2300p cards/cards.css\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235/apps/web/src; sed -n 1295,1425p cards/cards.css; grep -n \\\"hasDepth\\\\|hasArtPlanes\\\" -r cards --include=*.ts --include=*.tsx | grep -v test; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; grep -rnE \\\"patches/pending|fragment\\\" docs/issues-and-patches.md | head -20; ls crates/cards/patches | head; ls crates/cards/patches/pending 2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; grep -nE \\\"opponentCosmetics|card-opponent|boardNames|card-board-names|toHaveLength\\\" apps/web/src/settings/{slots.test.ts,wiring.test.tsx,acco\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; grep -nE \\\"opponents' cosmetics|board face|on the board|R3339000|R3046000|R4596000\\\" spec/10-engine-guide/10.10-client-rendering.md spec/09-arc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 415,895p apps/web/src/cards/fullArtBoard.test.tsx | grep -nE \\\"it\\\\(|describe\\\\(|data-version|picture\\\" | cut -c1-260; grep -nE \\\"it\\\\(|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 244,330p apps/web/src/game/Card.tsx; grep -n \\\"TYPE_FORM\\\\|boardFormOf\\\" -r apps/web/src --include=*.ts --include=*.tsx | head; grep -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 9p spec/10-engine-guide/10.10-client-rendering.md | cut -c1-2500; echo; sed -n 49p spec/10-engine-guide/10.10-client-rendering.md | cut \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; python3 - <<'E'\\nimport json,re\\nc=json.load(open('crates/shared/cosmetics.json'))\\nprint(type(c), (list(c.keys()) if isinstance(c,dict) else '\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 625,720p e2e/cypress/component/full-art-board.cy.tsx; grep -n \\\"seat loadout\\\\|loadouts\\\" apps/web/src/game/cosmetics.test.tsx | head -2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; grep -rn \\\"full-art-board.cy\\\\|full-art-board\\\" --include=* . --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git -l | head; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 975,1030p apps/web/src/cards/CardFace.test.tsx; grep -nE \\\"data-version=\\\\\\\\\\\\\\\\?\\\\\\\"version-(extended-art|out-of-frame|immersive)\\\" -r \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; grep -n -B3 -A6 \\\"full-art-board\\\" e2e/scripts/spec-map.json | head -30; sed -n 180,190p e2e/README.md; sed -n 578,625p apps/web/src/cards/card\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 200,420p apps/web/src/cards/art/CardArt.tsx; sed -n 183,200p apps/web/src/cards/art/ART.md; grep -n \\\"evidenceShot\\\" e2e/cypress/compone\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9235/.bot-plan.md\", \"content\": \"## Decisions\\n\\nGoverning: \\u00a710.10, \\u00a714.2; R3046000, R3339000, R2940001, R4596000, R3340000, R3343001, R18340\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; git status --short; wc -w .bot-plan.md; grep -n '\\\"traininggrounds-025\\\"' crates/cards/catalog.json | head -2; grep -n \\\"setmark.css\\\\|cards.cs\u2026\n- said: The plan is drafted. One last check: whether those per-sheet counts in `palette.test.ts` and `surfaces.test.ts` are ceilings the builder must not raise.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; sed -n 55,78p apps/web/src/palette.test.ts; sed -n 1,36p apps/web/src/surfaces.test.ts; grep -n \\\"toBeLessThan\\\\|toEqual\\\\|toBe(\\\" apps/web/src\u2026\n- said: They are ceilings: a sheet may not gain a raw shadow, layer or gradient. I'm changing the plan so the CSS works within the counts and both files stay out of it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9235; python3 - <<'E'\\np='.bot-plan.md'\\ns=open(p).read()\\nrow=\\\"| `apps/web/src/palette.test.ts`, `apps/web/src/surfaces.test.ts` | change | per-she\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-25T04:04:31Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-25T06:52:39Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_at": "2026-12-25T04:08:38Z",
       "pending_by": "jgoetzmann",
-      "pending_request": true,
+      "pending_request": false,
       "planned_at": "2026-12-25T04:17:24Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "51721594853",
+      "provider": "claude-4",
+      "run_id": "pending:ed975b29-1798181475",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-25T04:04:31Z",
+      "started_at": "2026-12-25T06:52:39Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -35800,9 +35800,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T06:28:22Z",
+    "at": "2026-12-25T06:52:39Z",
     "url": "",
-    "what": "revise #9222 on claude-8"
+    "what": "build #9235 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T06:46:16Z",
