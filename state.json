@@ -39860,6 +39860,8 @@
       }
     },
     "9372": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T22:29:28Z",
@@ -39873,8 +39875,11 @@
         "trail": "\\|daily:\\\\|reproduce\\\\|mod ' crates/tools/src/assault_sim.rs\"}\n- Bash: {\"command\": \"sed -n 18,60p crates/tools/src/run_sim.rs; grep -n 'DAILY_SEEDS\\\\|daily:\\\\|reproduce\\\\|clock\\\\|--from\\\\|^fn \\\\|^pub fn \\\\|^mod \\\\|^use ' crates/tools/src/run_sim.rs\"}\n- Bash: {\"command\": \"sed -n 130,300p crates/tools/src/fuzz.rs; echo -----; sed -n 10220,10370p crates/tools/src/fuzz.rs; sed -n 1,60p crates/tools/src/fused_pairs.rs; cat crates/tools/src/dates.rs 2>/dev/nul\u2026\n- Bash: {\"command\": \"cat spec/pending/9230.md spec/pending/9312.md; ls spec/rulings | grep -E 'R9(2|3)'; cat spec/rulings/$(ls spec/rulings | grep -E 'R9(2|3)' | head -1); grep -n 'Adding a ruling' -A45 spec\u2026\n- Bash: {\"command\": \"sed -n 105,150p crates/tools/src/assault_sim.rs; sed -n 185,300p crates/tools/src/assault_sim.rs; sed -n 405,520p crates/tools/src/assault_sim.rs; sed -n 745,830p crates/tools/src/assaul\u2026\n- Bash: {\"command\": \"sed -n 965,1140p crates/tools/src/run_sim.rs; sed -n 2385,2430p crates/tools/src/run_sim.rs; grep -n 'sweep(' crates/tools/src/run_sim.rs crates/tools/src/assault_sim.rs; sed -n 500,600p\u2026\n- Bash: {\"command\": \"grep -n 'fuzz_full\\\\|mod tests' -B2 -A12 scripts/ci-scope.sh | head -120; grep -n 'assault_sim\\\\|run_sim\\\\|fuzz --daily\\\\|--daily' -r .github scripts crates/tools/tests docs bot/README.m\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9227/92ace951-9a4f-4332-90e8-3a48b87c8cb8/tasks/bcpo9q1xs.output; grep -rn 'daily: None\\\\|daily: Some\\\\|minutes: None' crates/tools\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='.bot-notes.md'; s=open(p).read()\\ns+='''\\n## State\\n- 2026-12-25 build after re-plan, from `main` 48c86fc39. Base density of crates/tools: 127460 ppm (4775\u2026\n- said: `fuzz.rs` is in place. Now the sweeps, the binary test, the README and the ruling, in one batch.\n- Bash: {\"command\": \"python3 - <<'E'\\ndef edit(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a); s=s.replace(a,b)\\n open(p,'w').write(s)\\nedit('crates/tools/src/fuzz.r\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R9227000.md'; s=open(p).read()\\nfor a,b in [(\\\"a pool that grows may bring some seeds back, dealt from another pool.\\\",\\\"a pool that shrinks, or a smalle\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9227 && cargo build --release -p jackioh-tools > /tmp/rel 2>&1; tail -2 /tmp/rel; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $B comm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9227 && cargo clippy -p jackioh-tools --all-targets -- -D warnings > /tmp/clippy 2>&1; echo \\\"clippy exit $?\\\"; tail -15 /tmp/clippy\", \"timeout\": 180\u2026\n- Bash: {\"command\": \"CARGO_MANIFEST_DIR=$PWD /home/runner/work/JackiOh/JackiOh/target/debug/deps/acceptance-f77b5035f631d2c5 > /tmp/acc 2>&1; echo \\\"acceptance exit $?\\\"; tail -40 /tmp/acc\", \"timeout\": 18000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9227; git status --short; git diff crates/tools/src/fused_pairs.rs crates/tools/README.md | grep '^[+-]' | cut -c1-120; grep -n 'mutable\\\\|SystemTime\u2026\n- Bash: {\"command\": \"sed -i \\\"s/^\\\\/\\\\/\\\\/ Today's number: .*/\\\\/\\\\/\\\\/ Today's number: the days since the epoch. The one reading of the clock, which only picks a day's games./\\\" crates/tools/src/fused_pairs\u2026\n- said: Clippy passes. When the release build and the acceptance suite finish, I'll run the two daily sweeps I changed, both at once.\n- Bash: {\"command\": \"for i in $(seq 115); do grep -q 'exit' /tmp/claude-1001/-home-runner-work--temp-work-item-9227/92ace951-9a4f-4332-90e8-3a48b87c8cb8/tasks/bl2pj3skm.output && grep -q 'duos_seeds' /tmp/cl\u2026\n- said: The comment density fell from 127,460 to 127,252 ppm, and every check so far passes. Now the two changed daily sweeps at full budget, with two threads each so four cores aren't oversubscribed.\n- Bash: {\"command\": \"echo \\\"- clippy, acceptance (179), r9227000 tests, spec/comments/patches/catalog checks all green; ppm 127252 vs 127460. Running both daily sweeps --ignored (/tmp/d1 assault, /tmp/d2 run\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9227; git diff crates/tools/src/assault_sim.rs crates/tools/src/run_sim.rs crates/tools/tests spec; cat .bot-notes.md | tail -14; wc -c spec/rulings/\u2026\n- said: The diff reads right. I'll wait for the sweeps, then run the sims' ordinary tests.\n- Bash: {\"command\": \"for i in $(seq 118); do grep -q '^exit' /tmp/d1 && grep -q '^exit' /tmp/d2 && break; sleep 5; done; tail -3 /tmp/d1 /tmp/d2\", \"timeout\": 600000}\n- tool error: Exit code 1 error: unexpected argument '-3' found tip: to pass '-3' as a value, use '-- -3' Usage: tail [OPTION]... [FILE]... For more information, try '--help'.\n- said: Both sweeps finished. I'll read their results, then rebuild (one comment changed since the last build) and run the ordinary tests of the modules I touched, all in one go.\n- Bash: {\"command\": \"grep -h 'days from\\\\|runs from\\\\|test result\\\\|^exit\\\\|panicked\\\\|again:' /tmp/d1 /tmp/d2; cd /home/runner/work/_temp/work/item-9227; timeout 590 cargo test -p jackioh-tools --bin jackio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9227; echo \\\"- both sweeps done; last: cargo test --bin jackioh assault_sim:: run_sim:: fused_pairs:: fuzz_daily_size (/tmp/t3)\\\" >> .bot-notes.md; c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9227; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $B comments check; $B comments report --json | grep -A4 crates/tools; $B spec check\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-notes.md'; s=open(p).read()\\ns=s.replace(\\\"- Doing: fuzz.rs, then sims, tests, README, R9227000. Nothing departs from the plan so far.\\\",\\\"- DONE, nothing left: \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily fuzz plays new games each week instead of the same ones every day\"} --> The daily fuzz now plays new seeds each week. Shard 1 stays on seed 1, and shards 2 to K move on together every Monday at 00:00 UTC. The two daily sweeps move with the wee\u2026"
       },
       "issue": 9227,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T23:31:26Z",
         "from_run": "51857628622",
         "gates": [
           {
@@ -39993,7 +39998,11 @@
         "source": "build",
         "until": "2026-12-25T23:59:57Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-25T23:29:57Z",
+      "run_id": "pending:b3650628-1798241441",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17879106684,
@@ -40011,6 +40020,9 @@
         "provider": "claude-8",
         "run": "51857628622"
       },
+      "started_at": "2026-12-25T23:31:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40024,9 +40036,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T23:21:18Z",
+    "at": "2026-12-25T23:31:26Z",
     "url": "",
-    "what": "revise #9355 on claude-1"
+    "what": "review #9372 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T23:20:56Z",
