@@ -39020,7 +39020,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T19:16:45Z",
       "issue": 9320,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "4b653b27ed5aecf67585cbf65fe4f0ec721acc41",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
