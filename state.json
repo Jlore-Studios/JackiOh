@@ -34366,6 +34366,8 @@
       "suggestion": true
     },
     "9220": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T02:13:00Z",
@@ -34379,8 +34381,11 @@
         "trail": "LobbyScreen.tsx | sed -n '1,120p;600,1120p'; grep -n \\\"rememberCoop\\\\|COOP_DECK_KEY\\\\|firstDeck\\\\|firstTrio\\\\|startingPick\\\\|YourDeck\\\\|remember\\\\|pickDeck\\\\|pi\u2026\n- Bash: {\"command\": \"sed -n '600,800p' apps/web/src/lobby/LobbyScreen.tsx\"}\n- Bash: {\"command\": \"sed -n '800,1100p' apps/web/src/lobby/LobbyScreen.tsx; grep -n \\\"rememberCoop\\\\|COOP_DECK_KEY\\\\|firstDeck\\\\|firstTrio\\\\|startingPick\\\\|YourDeck\\\\|remember\\\\|pickDeck\\\\|pickTrio\\\\|challen\u2026\n- Bash: {\"command\": \"ls apps/web/src/daily apps/web/src/together apps/web/src/lobby; grep -n \\\"R1831000\\\\|R2094000\\\\|R3730006\\\\|R5801001\\\" -r apps/web/src spec/rulings spec/09-architecture | head -60\"}\n- Bash: {\"command\": \"cat spec/rulings/R1831000.md spec/rulings/R2094000.md spec/rulings/R3730006.md spec/rulings/R5801001.md; ls spec/pending; cargo jackioh spec next 9176 2>&1 | tail -3\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat apps/web/src/lobby/LobbyScreen.test.tsx | sed -n '1,330p'; wc -l apps/web/src/lobby/LobbyScreen.test.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"describe(\\\\|it(\\\\|afterEach\\\\|beforeEach\\\\|COOP_DECK_KEY\\\\|R5801001\\\\|R2094000\\\\|R3730006\\\" apps/web/src/lobby/LobbyScreen.test.tsx\"}\n- Bash: {\"command\": \"sed -n '640,780p' apps/web/src/lobby/LobbyScreen.test.tsx; sed -n '1150,1175p;1355,1435p' apps/web/src/lobby/LobbyScreen.test.tsx; cat apps/web/src/lobby/coopDeck.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/daily/DailyRoute.test.tsx | sed -n '1,200p'; wc -l apps/web/src/daily/DailyRoute.test.tsx apps/web/src/daily/DailyBoard.test.tsx apps/web/src/together/ChallengeDialog.te\u2026\n- Bash: {\"command\": \"grep -n \\\"describe(\\\\|it(\\\\|afterEach\\\\|beforeEach\\\\|CHALLENGE\\\\|localStorage\\\\|Rematch\\\\|rematch\\\\|stubServer\\\\|getDecks\\\\|api/decks\\\" apps/web/src/daily/DailyBoard.test.tsx | head -60;\u2026\n- Bash: {\"command\": \"grep -n \\\"DailyChoice\\\\b\\\\|type DailyMode\\\\|DAILY_MODES\\\\|createDailyChallenge\\\\|createDailySeek\\\" -A6 apps/web/src/net/daily.ts | head -60; grep -n \\\"type ModeChoice\\\" -A12 apps/web/src\u2026\n- Bash: {\"command\": \"sed -n '420,530p' apps/web/src/daily/DailyBoard.test.tsx; sed -n '90,125p' apps/web/src/daily/DailyBoard.test.tsx; sed -n '270,480p' apps/web/src/daily/DailyRoute.test.tsx; sed -n '588,7\u2026\n- Bash: {\"command\": \"grep -n \\\"DECK_SIZE\\\" apps/web/src/together/*.test.tsx apps/web/src/lobby/*.test.tsx apps/web/src/daily/*.test.tsx | head; grep -n \\\"DailyBoard\\\\b\\\\|NewDailyDialog\\\\|LobbyScreen\\\\|challe\u2026\n- said: The plan matches the code, so I'm building it as written. No code has changed yet; the four source edits are next, then tests and the ruling.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n s = s.replace(old, new)\\n open(path, \\\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-8/claude/projects/-home-runner-work--temp-work-item-9176/1c1a442b-fd1c-45aa-9c31-40cca0eae244/tool-results/bz1t6w2v6.txt\"}\n- Bash: {\"command\": \"grep -n \\\"const run = \\\\|const run=\\\\|function run\\\\b\\\" -A40 apps/web/src/lobby/LobbyScreen.tsx | head -60; sed -n '1231,1245p;1335,1360p' apps/web/README.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\").write(s.replace(old, new))\\np=\\\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R9176000.md <<'EOF'\\n---\\nid: R9176000\\ntitle: \\\"Daily games and private 1v1 lobbies open on the deck used last (issue #9176; widens R1831000)\\\"\\ncards: \\\"\\u00a79.5, \\\u2026\n- said: The code, ruling and spec edits are in. Now writing the tests, with three complete `DECK_SIZE` decks so a \"default\" assertion can't pass by accident.\n- Bash: {\"command\": \"sed -n '770,860p' apps/web/src/lobby/LobbyScreen.test.tsx; grep -rn \\\"DECK_SIZE\\\" apps/web/src --include=*.test.tsx | head -5; grep -n \\\"function verdictFor\\\" -A20 apps/web/src/lobby/Lob\u2026\n- Bash: {\"command\": \"grep -rn \\\"function verdictFor\\\\|verdictFor\\\" apps/web/src/lobby/LobbyScreen.tsx | head -3; grep -rn \\\"export function verdictFor\\\" -A25 apps/web/src | head -40; grep -n \\\"resolve\\\\|wasm\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\").write(s.replace(old, new))\\np =\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\").write(s.replace(old, new))\\np =\u2026\n- said: All 190 tests in the four files pass. Next I'm checking that the new tests actually fail against the old source, by temporarily reversing just the four source files.\n- Bash: {\"command\": \"d=$(mktemp -d) && git diff -- apps/web/src/daily/NewDailyDialog.tsx apps/web/src/daily/DailyRoute.tsx apps/web/src/together/ChallengeDialog.tsx apps/web/src/lobby/LobbyScreen.tsx > \\\"$d/\u2026\n- said: Against the old source, 10 new tests fail, and the three that pass are guards for behavior that already held. The fix is restored. Now running the spec, comment, type, lint and web gates.\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -8; cargo jackioh comments check 2>&1 | tail -8; cargo fmt --check && echo fmt-ok; pnpm --dir apps/web typecheck 2>&1 | tail -15; pnpm exec eslint ap\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/webgate.log 2>&1; echo \\\"exit $?\\\"; tail -30 /tmp/webgate.log; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ns = open(\\\".bot-notes.md\\\").read()\\nstate = \\\"\\\"\\\"## State\\n\\n- DONE (build pass, sonnet): plan built as written, no departures: 4 source files, challengeChoice commen\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: daily games and private 1v1 lobbies open on the deck you used last, not the first in your list\"} --> Daily games, private 1v1 lobbies and the classic 1v1 room's join card now save the deck or trio you use and start on it next time. Co-op and 2v2 keep th\u2026"
       },
       "issue": 9176,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T02:51:16Z",
         "from_run": "51707550612",
         "gates": [
           {
@@ -34505,7 +34510,11 @@
         "source": "build",
         "until": "2026-12-25T03:19:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-25T02:49:12Z",
+      "run_id": "pending:b9a9e42b-1798167007",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17819666747,
@@ -34523,6 +34532,9 @@
         "provider": "claude-8",
         "run": "51707550612"
       },
+      "started_at": "2026-12-25T02:51:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34536,9 +34548,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T02:44:52Z",
+    "at": "2026-12-25T02:51:16Z",
     "url": "",
-    "what": "plan #9213 on claude-3"
+    "what": "review #9220 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T02:38:03Z",
