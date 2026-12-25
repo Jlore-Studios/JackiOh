@@ -41,6 +41,7 @@ use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{DAILY_RECENT_FINISHED, DAILY_SETTLE_ATTEMPTS};
 use crate::daily::invites::{format_pick_of, stored_choice};
 use crate::daily::told::{Told, tell};
+use crate::daily::turn::seen_on_board;
 use crate::db::store::{
     DailyGameRow, DailyInviteKind, DailyInviteRow, MatchActionRow, MatchCheckpointRow, MatchRow, MatchStatus,
     Profile, QueueMode, StartMatchInput, StoreError, Tx,
@@ -79,7 +80,7 @@ impl Loaded {
     }
 }
 
-fn home_of(daily: &DailyGameRow, profile_id: &str) -> Option<PlayerId> {
+pub(crate) fn home_of(daily: &DailyGameRow, profile_id: &str) -> Option<PlayerId> {
     if daily.players.0 == profile_id {
         Some(PlayerId::P1)
     } else if daily.players.1 == profile_id {
@@ -109,23 +110,27 @@ fn lost_on_time(board: &DailyBoard) -> bool {
         .is_some_and(|result| result.reason == GameOverReason::Disconnect)
 }
 
-struct Stored {
-    match_row: MatchRow,
-    daily: DailyGameRow,
+pub(crate) struct Stored {
+    pub match_row: MatchRow,
+    pub daily: DailyGameRow,
     log: Vec<MatchActionRow>,
     saved: Option<MatchCheckpointRow>,
 }
 
 /// What a player's answer reads beside the game.
 #[derive(Default)]
-struct Around {
+pub(crate) struct Around {
     opponent: Option<Profile>,
     running: Vec<DailyGameRow>,
 }
 
 impl Stored {
-    fn moves_gone(&self) -> bool {
+    pub fn moves_gone(&self) -> bool {
         self.daily.ended_at.is_some() && self.log.is_empty()
+    }
+
+    pub fn last_seq(&self) -> i64 {
+        self.log.last().map_or(0, |row| row.seq)
     }
 }
 
@@ -141,7 +146,7 @@ async fn load_unboxed(app: &Arc<App>, match_id: &str) -> Result<Option<Loaded>, 
 }
 
 /// The game's rows and, for `reader` when they play it, what their answer reads beside them.
-async fn read_stored(
+pub(crate) async fn read_stored(
     app: &Arc<App>,
     match_id: &str,
     reader: Option<&str>,
@@ -178,7 +183,7 @@ async fn read_stored(
     Ok(Some((stored, around)))
 }
 
-fn fold_stored<'a>(app: &'a Arc<App>, stored: Stored) -> Boxed<'a, Result<Loaded, ApiError>> {
+pub(crate) fn fold_stored<'a>(app: &'a Arc<App>, stored: Stored) -> Boxed<'a, Result<Loaded, ApiError>> {
     Box::pin(fold_stored_unboxed(app, stored))
 }
 
@@ -778,6 +783,23 @@ fn forecast_of(pinned: Pinned, state: &EngineState, seat: PlayerId, legal: &[Act
     forecast
 }
 
+/// R9238000: whether `daily::turn` has something of the opponent's to show `seat`, read off the log alone:
+/// `new` when they acted since `seat` did, `seen` when they only have before, else `none`. A hint for the
+/// client to ask by: after R677's swap `daily::turn` decides.
+fn opponent_turn_of(log: &[MatchActionRow], seat: PlayerId) -> &'static str {
+    let mut shown = log
+        .iter()
+        .rev()
+        .map(|row| &row.action)
+        .filter(|action| seen_on_board(&action.body) && !matches!(action.body, ActionBody::Mulligan { .. }))
+        .map(|action| action.player_id != seat);
+    match shown.next() {
+        Some(true) => "new",
+        Some(false) if shown.any(|theirs| theirs) => "seen",
+        _ => "none",
+    }
+}
+
 fn game_json(
     app: &App,
     loaded: &Loaded,
@@ -814,6 +836,7 @@ fn game_json(
         "legal": to_json(&legal)?,
         "forecast": to_json(&forecast)?,
         "seq": loaded.last_seq(),
+        "opponentTurn": opponent_turn_of(&loaded.log, seat),
         "holds": to_json(&loaded.daily.clock.holds)?,
         "hasMove": loaded.daily.clock.has_move(seat),
         "perMoveDays": loaded.daily.per_move_days,

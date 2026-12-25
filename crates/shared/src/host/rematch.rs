@@ -360,17 +360,9 @@ pub fn next_seats(
             &mut Rng::new(&format!("{seed}:{stream}"), 0),
             DECK_SIZE,
             &AiDeckOptions {
-                banned: Some(vec![]),
-                include: None,
-                theme: None,
-                mana_cap: None,
-                boost: None,
                 lean_set: lean.and_then(|lean| lean.resolve_in(format)),
-                gated_sets: Some(vec![]),
-                strength: Some(0.0),
-                win_rates: None,
                 format,
-                even: false,
+                ..AiDeckOptions::player()
             },
         )
     };
