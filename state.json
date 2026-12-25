@@ -60063,41 +60063,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T06:14:00Z",
-        "every": 5,
-        "findings": 0,
-        "head": "37cb1ff958768de08e1030105793c493d57b2b79",
-        "issue": 7657,
-        "merged_at": "2026-12-16T06:06:26Z",
-        "n": 1045,
-        "pr": 7677,
-        "queued_at": "2026-12-16T06:06:26Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49732523182",
-        "sha": "0d4578255adb17b58ae073bc40e95578a27ecc24",
-        "started_at": "2026-12-16T06:10:25Z",
-        "status": "done",
-        "title": "Patch: canceling an expired room answers it is gone, like every other door",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-1",
@@ -63579,7 +63544,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-25T13:56:06Z",
         "every": 5,
+        "findings": 0,
         "head": "40e98db66d2b977c0032bfec29e86fc645d4b116",
         "issue": 9226,
         "merged_at": "2026-12-25T13:42:06Z",
@@ -63592,12 +63559,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:ccb54156-1798206610",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51795158281",
         "sha": "5268c0ad6c611677b9552331046dd9ba1b3873c4",
         "started_at": "2026-12-25T13:51:03Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a pull request's browser check plays the specs that name what it changed first",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1546
