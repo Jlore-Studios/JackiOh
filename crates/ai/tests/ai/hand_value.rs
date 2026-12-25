@@ -246,6 +246,8 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
     const PILE_ON: &str = "classic-060";
     /// Meditative #74 Montaña Giant, (8), (1) less for each card in its holder's hand.
     const GIANT: &str = "meditative-074";
+    /// IA #58 Overclocked Core: its holder's Spells cost (1) less.
+    const OVERCLOCKED_CORE: &str = "infiniteassault-058";
     const NINE_SPELL: &str = "stand-in (9) Spell";
     const TWO_SPELL: &str = "stand-in (2) Spell";
     /// (1) Spell: discard a card of your choice.
@@ -359,6 +361,28 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
         assert!(taken(&holding(&[GIANT])) > 0.0);
         let cheap = holding(&[GIANT, TWO_SPELL, TWO_SPELL, TWO_SPELL, TWO_SPELL]);
         assert_eq!(taken(&cheap), 0.0, "its own text brings it within reach");
+    }
+
+    #[test]
+    fn r9124000_a_price_aura_counts_only_once_it_makes_the_card_castable() {
+        let under_core = |id: &str| {
+            let mut state = holding(&[id]);
+            state.players[AI].units[0] = scenario(json!({
+                "seed": "r9124000-core", "active": AI, "turn": 9, "p1": { "field": [OVERCLOCKED_CORE] },
+            }))
+            .state()
+            .players[AI]
+                .units[0]
+                .clone();
+            let price = effective_cost(&state, &state.players[AI].hand[0], CostOptions::default());
+            (state, price)
+        };
+        let (nine, price) = under_core(NINE_SPELL);
+        assert_eq!(price, 8, "the Aura reaches it");
+        close(taken(&nine), taken(&holding(&[NINE_SPELL])));
+        let (five, price) = under_core("stand-in (5) Spell");
+        assert_eq!(price, 4, "castable");
+        assert_eq!(taken(&five), 0.0);
     }
 
     #[test]
