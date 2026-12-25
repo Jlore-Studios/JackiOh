@@ -120,26 +120,6 @@
   font-weight: 700;
 }
 
-.puzzle-boards__rows {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.puzzle-boards__rows :is(th, td) {
-  padding: var(--space-2) var(--space-3);
-  text-align: start;
-}
-
-.puzzle-boards__rows :is(th, td):last-child {
-  text-align: end;
-}
-
-.puzzle-boards__rows tr[data-you="you"] {
-  color: var(--selected);
-  font-weight: 700;
-}
-
 /* The Puzzle Hall of Fame: each card back at a card's shape beside its bar. */
 .puzzle-reward,
 .puzzle-earned__back {
