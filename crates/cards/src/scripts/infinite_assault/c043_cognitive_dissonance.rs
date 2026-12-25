@@ -3,7 +3,8 @@
 //! or Reborn: none is a play, R1, R61). A `run` returning `[]` still consumes the trap, so every condition
 //! lives in `when`. `transform_random` (R4586009) draws from the shipped sets' Units (R380) at the played
 //! card's printed cost (R65) minus the declared step (R1748003), keeping the face (R4577006); with no
-//! Unit at that cost, below (0) among them, nothing changes (R129); Immutable refuses it (R23).
+//! Unit at that cost, below (0) among them, nothing changes (R129); Immutable refuses it (R23). A Unit cast
+//! on draw or on discard is no play and leaves it set (R2179002).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::left_field_since_resolved;
@@ -15,7 +16,8 @@ fn opponents_unit(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved { player, permanent, .. } = event else {
         return false;
     };
-    if *player == ctx.controller {
+    // R2179002: a card cast on draw is no play.
+    if *player == ctx.controller || cast_on_draw_event(event) {
         return false;
     }
     if played_type_of(&*ctx.state, event) != Some(CardType::Unit) {

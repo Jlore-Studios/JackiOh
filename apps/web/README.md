@@ -935,7 +935,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         (#1650), for this screen, the account, Play, the board and a ranked match's
                         result panel, where rank/RankMoves.tsx draws each seat's crest before and after
                         under the reason, keeping its room until the record lands (R2388000, #8996);
-                        rank/LadderRow.tsx is a ladder's row, this screen's and `/arena`'s (#8997);
+                        rank/LadderRow.tsx is a ladder's row, this screen's, `/arena`'s (#8997) and the
+                        puzzle leaderboards' (#9174);
                         rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
