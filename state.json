@@ -38923,6 +38923,13 @@
         "sha": "1f9394bc3a6c1bc21181328fc1fda823affe80d5",
         "tiers": {}
       }
+    },
+    "9348": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T16:10:33Z",
+      "issue": 9337,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
