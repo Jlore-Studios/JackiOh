@@ -35741,12 +35741,12 @@
       "live": "fixing-ci",
       "merge_owner": "claude-1",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-25T08:21:22Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "51750282510",
+      "run_id": "pending:fb530b80-1798187096",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -35766,7 +35766,7 @@
         "run": "51750282510"
       },
       "source": "ci",
-      "started_at": "2026-12-25T07:49:34Z",
+      "started_at": "2026-12-25T08:26:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -36204,9 +36204,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T08:07:09Z",
+    "at": "2026-12-25T08:26:08Z",
     "url": "",
-    "what": "spot-check #9011 on claude-8"
+    "what": "revise #9268 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T08:12:39Z",
