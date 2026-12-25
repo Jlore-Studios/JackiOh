@@ -37573,6 +37573,13 @@
     "9318": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T14:54:18Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2 (the AI): it changes the evaluation's Taunt walk in crates/ai/src/evaluate.rs, which feeds threat, pressure, wall switches and the lethal solver's gap"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
