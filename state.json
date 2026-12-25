@@ -37470,6 +37470,13 @@
     "9310": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T14:35:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the hard lines holds: about eight client files (two disabled tests, one refusal-naming helper, dictionary entries and tests), with no engine, AI, migration or cross-crate design work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
