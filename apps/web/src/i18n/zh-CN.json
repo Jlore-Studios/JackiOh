@@ -5211,5 +5211,19 @@
   "Leave this Rush?": "离开这场冲刺？",
   "The clock keeps running. What you solved so far still counts.": "计时不会停止。已经解开的残局仍然计入成绩。",
   "Leave this battle?": "离开这场对决？",
-  "It goes on without you. What you solved so far still counts.": "对决会在你离开后继续进行。已经解开的残局仍然计入成绩。"
+  "It goes on without you. What you solved so far still counts.": "对决会在你离开后继续进行。已经解开的残局仍然计入成绩。",
+  "You're playing a game right now.": "你正在进行对局。",
+  "no puzzle is ready for a Rush battle; try again soon": "暂时没有可用于冲刺对决的残局；请稍后再试",
+  "no such Rush battle": "没有这场冲刺对决",
+  "too many Puzzle Rushes; try again later": "残局冲刺过于频繁；请稍后再试",
+  "no such Puzzle Rush": "没有这场残局冲刺",
+  "attempt that puzzle first": "请先尝试这道残局",
+  "no solution is shown while you play a Rush battle; finish it first": "冲刺对决进行中不显示解法；请先完成对决",
+  "your Puzzle Rush is waiting on that puzzle; answer it first": "你的残局冲刺正在等你解这道残局；请先作答",
+  "no such replay": "没有这个回放",
+  "this match has not finished": "这场对局尚未结束",
+  "too many replay requests; slow down": "回放请求过于频繁；请慢一点",
+  "other replays are opening right now; try again in a moment": "其他回放正在打开中；请稍后再试",
+  "that month and year of birth cannot be right": "这个出生年月不可能是正确的",
+  "{reason} ({count} left)": "{reason}（还剩 {count} 包）"
 }

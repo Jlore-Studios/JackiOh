@@ -693,6 +693,24 @@ describe("R711000 internationalisation and reader language", () => {
       "economy/packs.rs": ["no unopened pack of that kind", "not enough Jlore for a card pack", "Packs can't be opened all at once yet."],
       "economy/news.rs": ["That reward is already claimed.", "That news isn't posted.", "That news has expired."],
       "api/news.rs": ["News rewards can't be claimed yet."],
+      "puzzles/battles.rs": [
+        "You're playing a game right now.",
+        "no puzzle is ready for a Rush battle; try again soon",
+        "no such Rush battle",
+      ],
+      "puzzles/rush.rs": ["too many Puzzle Rushes; try again later", "no such Puzzle Rush"],
+      "puzzles/mod.rs": [
+        "attempt that puzzle first",
+        "no solution is shown while you play a Rush battle; finish it first",
+        "your Puzzle Rush is waiting on that puzzle; answer it first",
+      ],
+      "api/replays.rs": [
+        "no such replay",
+        "this match has not finished",
+        "too many replay requests; slow down",
+        "other replays are opening right now; try again in a moment",
+      ],
+      "api/consent.rs": ["that month and year of birth cannot be right"],
     };
     const rows = Object.entries(REFUSALS).flatMap(([file, sentences]) => sentences.map((sentence) => ({ file, sentence })));
     expect(rows.filter(({ sentence }) => t(sentence) !== sentence)).toEqual([]);
