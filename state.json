@@ -39375,6 +39375,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9363": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T19:40:04Z",
+      "issue": 9305,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
