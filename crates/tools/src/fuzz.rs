@@ -166,6 +166,14 @@
 //! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds; time is the one limit
 //! (K and T: scripts/super-limits.toml). Each wave's summary has `Coverage::deals_line`.
 //!
+//! # The daily run's week (R9227000)
+//!
+//! A seed's decks move only when the pool does, so a plan that always started at seed 1 dealt the same
+//! games day after day. Shard 1 still does: it holds the merge queue's seeds (`scripts/fuzz-slice.sh`),
+//! so a day's break there is traced to its commits. Shards 2 to K start further on by the week's number
+//! times the seeds those shards play, in both waves, so together they play one block no other week plays
+//! while the size stays the same. The clock only picks the seeds; `--week N` prints week N's plan.
+//!
 //! # Pool coverage (#2426)
 //!
 //! Each wave reports, over the passing games, the dealt ids no `CardPlayed`, `TrapFired` or
@@ -257,6 +265,10 @@ pub struct Args {
     /// The `--daily` shard's job's time limit, in minutes.
     #[arg(long, requires = "daily")]
     pub minutes: Option<u32>,
+    /// The week whose `--daily` plan to print, counted from Monday 2026-12-21 (week 0): this week's by
+    /// default (R9227000).
+    #[arg(long, requires = "daily")]
+    pub week: Option<u32>,
 }
 
 /// Runs the gate, or with `--handicap` the handicapped wave, `--duos` the Duos wave or `--regress` the
@@ -268,7 +280,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     }
     if let (Some(shard), Some(minutes)) = (&args.daily, args.minutes) {
         let (shard, shards) = daily_shard(shard)?;
-        let plan = daily_plan(FUZZ_POOL.len(), shard, shards, minutes).map_err(anyhow::Error::msg)?;
+        let week = args.week.unwrap_or_else(this_week);
+        let plan = daily_plan(FUZZ_POOL.len(), shard, shards, minutes, week).map_err(anyhow::Error::msg)?;
         print!("{}", plan.lines());
         return Ok(());
     }
@@ -617,6 +630,41 @@ impl DailyPlan {
     }
 }
 
+/// Week 0's Monday, 2026-12-21, in days since the epoch (R9227000). The daily runs' weeks count from it,
+/// each turning on a Monday at 00:00 UTC.
+pub(crate) const DAILY_FIRST_MONDAY: u64 = 20_808;
+
+/// The days in a week.
+const DAYS_PER_WEEK: u64 = 7;
+
+/// The week `day` (days since the epoch) falls in; a day before `DAILY_FIRST_MONDAY` is in week 0.
+pub(crate) fn week_of(day: u64) -> u32 {
+    let weeks = day.saturating_sub(DAILY_FIRST_MONDAY) / DAYS_PER_WEEK;
+    u32::try_from(weeks).unwrap_or(u32::MAX)
+}
+
+/// This week's number, by the clock, which only picks the seeds the daily runs play.
+pub(crate) fn this_week() -> u32 {
+    week_of(fused_pairs::today())
+}
+
+/// The first seed of 1-based shard `shard` of `shards` in `week`, each playing `per` seeds (R9227000):
+/// shard 1's is 1; the others start `week` blocks of `shards - 1` shards further on. Err when its last
+/// seed is no `u32`.
+fn daily_from(shard: u32, shards: u32, per: u32, week: u32) -> Result<u32, String> {
+    let weeks_past = if shard == 1 { 0 } else { u64::from(week) };
+    let block = u64::from(shards.saturating_sub(1)) * u64::from(per);
+    weeks_past
+        .checked_mul(block)
+        .and_then(|past| past.checked_add(u64::from(shard - 1) * u64::from(per) + 1))
+        .filter(|from| {
+            from.checked_add(u64::from(per.saturating_sub(1)))
+                .is_some_and(|last| last <= u64::from(u32::MAX))
+        })
+        .and_then(|from| u32::try_from(from).ok())
+        .ok_or_else(|| format!("week {week}'s seeds pass {}, the last there is", u32::MAX))
+}
+
 /// One of `shards` shards' minutes, by the estimates above.
 fn daily_shard_minutes(seeds: u32, shards: u32) -> u64 {
     let ms = u64::from(seeds.div_ceil(shards)) * DAILY_PAIR_MS_A_SEED
@@ -628,9 +676,16 @@ fn daily_shard_minutes(seeds: u32, shards: u32) -> u64 {
 /// A minute in milliseconds.
 const MS_PER_MINUTE: u64 = 60_000;
 
-/// Shard `shard` of `shards` (1-based) of the daily run on `pool` cards (R6079000), each the same count
-/// rounded up. Err, asking for shards, when one would pass `minutes`: the size is not for trimming.
-pub fn daily_plan(pool: usize, shard: u32, shards: u32, minutes: u32) -> Result<DailyPlan, String> {
+/// Shard `shard` of `shards` (1-based) of the daily run on `pool` cards (R6079000) in week `week`
+/// (R9227000), each the same count rounded up. Err, asking for shards, when one would pass `minutes`: the
+/// size is not for trimming.
+pub fn daily_plan(
+    pool: usize,
+    shard: u32,
+    shards: u32,
+    minutes: u32,
+    week: u32,
+) -> Result<DailyPlan, String> {
     if shards == 0 || shard == 0 || shard > shards {
         return Err(format!(
             "--daily must be \"k/K\" with 1 ≤ k ≤ K, not {shard}/{shards}"
@@ -654,9 +709,9 @@ pub fn daily_plan(pool: usize, shard: u32, shards: u32, minutes: u32) -> Result<
     let per = seeds.div_ceil(shards);
     let duos_per = DAILY_DUOS_SEEDS.div_ceil(shards);
     Ok(DailyPlan {
-        from: (shard - 1) * per + 1,
+        from: daily_from(shard, shards, per, week)?,
         seeds: per,
-        duos_from: (shard - 1) * duos_per + 1,
+        duos_from: daily_from(shard, shards, duos_per, week)?,
         duos_seeds: duos_per,
     })
 }
@@ -9514,6 +9569,7 @@ pub(crate) mod tests {
                 json: false,
                 daily: None,
                 minutes: None,
+                week: None,
             }
         }
 
@@ -10226,7 +10282,7 @@ pub(crate) mod tests {
                 let mut next = 1;
                 let mut duos_next = 1;
                 for shard in 1..=shards {
-                    let plan = daily_plan(1_279, shard, shards, u32::MAX).expect("no time limit");
+                    let plan = daily_plan(1_279, shard, shards, u32::MAX, 0).expect("no time limit");
                     assert_eq!((plan.from, plan.duos_from), (next, duos_next), "{shard}/{shards}");
                     next += plan.seeds;
                     duos_next += plan.duos_seeds;
@@ -10241,7 +10297,7 @@ pub(crate) mod tests {
                 );
             }
             assert_eq!(
-                daily_plan(1_279, 2, 4, 122).expect("four shards fit").lines(),
+                daily_plan(1_279, 2, 4, 122, 0).expect("four shards fit").lines(),
                 "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\n"
             );
             assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
@@ -10249,15 +10305,129 @@ pub(crate) mod tests {
                 assert!(daily_shard(bad).is_err(), "{bad}");
             }
             for (shard, shards) in [(0, 4), (5, 4), (1, 0)] {
-                assert!(daily_plan(1_279, shard, shards, 90).is_err(), "{shard}/{shards}");
+                assert!(
+                    daily_plan(1_279, shard, shards, 90, 0).is_err(),
+                    "{shard}/{shards}"
+                );
             }
+        }
+
+        /// One week's ranges, `(from, last)` a shard, of each wave: 1v1, then Duos.
+        fn week_ranges(pool: usize, shards: u32, week: u32) -> [Vec<(u32, u32)>; 2] {
+            let plans: Vec<DailyPlan> = (1..=shards)
+                .map(|shard| daily_plan(pool, shard, shards, u32::MAX, week).expect("no time limit"))
+                .collect();
+            [
+                plans.iter().map(|p| (p.from, p.from + (p.seeds - 1))).collect(),
+                plans
+                    .iter()
+                    .map(|p| (p.duos_from, p.duos_from + (p.duos_seeds - 1)))
+                    .collect(),
+            ]
+        }
+
+        #[test]
+        fn r9227000_shard_1_stays_and_the_others_play_one_unbroken_block() {
+            for shards in 1..=9 {
+                for week in [0, 1, 2, 3, 52, 2_600] {
+                    for (wave, ranges) in week_ranges(1_279, shards, week).into_iter().enumerate() {
+                        let at = format!("wave {wave}, {shards} shards, week {week}: {ranges:?}");
+                        assert_eq!(ranges[0].0, 1, "{at}");
+                        let rest = &ranges[1..];
+                        assert!(rest.windows(2).all(|pair| pair[1].0 == pair[0].1 + 1), "{at}");
+                        assert!(rest.iter().all(|&(from, _)| from > ranges[0].1), "{at}");
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn r9227000_two_weeks_share_only_shard_1s_seeds() {
+            for shards in 1..=9 {
+                for (early, late) in [(0, 1), (1, 2), (0, 7), (51, 52), (3, 2_600)] {
+                    let pairs = week_ranges(1_279, shards, early)
+                        .into_iter()
+                        .zip(week_ranges(1_279, shards, late));
+                    for (first, second) in pairs {
+                        assert_eq!(first[0], second[0], "shard 1 of {shards} moved");
+                        for &(a, b) in &first[1..] {
+                            for &(c, d) in &second {
+                                assert!(
+                                    b < c || d < a,
+                                    "{shards} shards, weeks {early} and {late}: {a}..={b} meets {c}..={d}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            // A week's block starts where the week before ended.
+            let [plain, duos] = week_ranges(1_279, 7, 4);
+            let [next_plain, next_duos] = week_ranges(1_279, 7, 5);
+            assert_eq!(next_plain[1].0, plain[6].1 + 1);
+            assert_eq!(next_duos[1].0, duos[6].1 + 1);
+        }
+
+        #[test]
+        fn r9227000_the_week_moves_no_count_and_no_time_estimate() {
+            for shard in 1..=7 {
+                let first = daily_plan(1_279, shard, 7, 90, 0).expect("seven shards fit");
+                let later = daily_plan(1_279, shard, 7, 90, 41).expect("seven shards fit");
+                assert_eq!(
+                    (first.seeds, first.duos_seeds),
+                    (later.seeds, later.duos_seeds),
+                    "shard {shard}"
+                );
+            }
+            assert_eq!(
+                daily_plan(1_279, 2, 4, 121, 0),
+                daily_plan(1_279, 2, 4, 121, 41),
+                "the too-few-minutes message"
+            );
+        }
+
+        #[test]
+        fn r9227000_a_week_turns_on_monday_and_starts_at_zero() {
+            for (day, week) in [
+                (0, 0),
+                (20_807, 0),
+                (20_808, 0),
+                (20_814, 0),
+                (20_815, 1),
+                (20_822, 2),
+            ] {
+                assert_eq!(week_of(day), week, "day {day}");
+            }
+            // 1970-01-01 was a Thursday, so a Monday is 4 past a multiple of 7.
+            assert_eq!(DAILY_FIRST_MONDAY % DAYS_PER_WEEK, 4);
+        }
+
+        #[test]
+        fn r9227000_fifty_years_of_weeks_fit_at_twice_the_pool() {
+            let pool = 2 * FUZZ_POOL.len();
+            for shards in 1..=9 {
+                for shard in 1..=shards {
+                    let plan = daily_plan(pool, shard, shards, u32::MAX, 50 * 53);
+                    assert!(plan.is_ok(), "{shard}/{shards}: {plan:?}");
+                }
+            }
+            let message = daily_plan(pool, 2, 7, u32::MAX, u32::MAX).expect_err("no such seeds");
+            assert!(message.contains("week 4294967295"), "{message}");
+            assert_eq!(
+                daily_plan(pool, 1, 7, u32::MAX, u32::MAX).map(|plan| plan.from),
+                Ok(1),
+                "shard 1 does not move"
+            );
+            // The last seed there is may be a range's last, and no further.
+            assert_eq!(daily_from(2, 2, 5, 858_993_457), Ok(u32::MAX - 4));
+            assert!(daily_from(2, 2, 5, 858_993_458).is_err());
         }
 
         /// R6079000, #5265: a change that outgrows the daily shards fails its own pull request.
         #[test]
         fn r6079000_the_days_fuzz_fits_its_shards_and_minutes_at_todays_pool() {
             let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
-            if let Err(message) = daily_plan(FUZZ_POOL.len(), 1, shards, minutes) {
+            if let Err(message) = daily_plan(FUZZ_POOL.len(), 1, shards, minutes, this_week()) {
                 panic!("{message}");
             }
         }
@@ -10267,8 +10437,8 @@ pub(crate) mod tests {
         fn r6079000_fifty_more_cards_change_the_size_the_tool_reports_and_fail_nothing() {
             let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
             let pool = FUZZ_POOL.len();
-            let today = daily_plan(pool, shards, shards, minutes).expect("today's pool fits");
-            let grown = daily_plan(pool + 50, shards, shards, minutes).expect("fifty more cards fit");
+            let today = daily_plan(pool, shards, shards, minutes, 0).expect("today's pool fits");
+            let grown = daily_plan(pool + 50, shards, shards, minutes, 0).expect("fifty more cards fit");
             assert_eq!(daily_seeds(pool + 50) - daily_seeds(pool), 780);
             assert!(
                 grown.seeds > today.seeds,
@@ -10299,8 +10469,8 @@ pub(crate) mod tests {
         fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
             // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms and the setup: 122 minutes.
             assert_eq!(daily_shard_minutes(19_953, 4), 122);
-            assert!(daily_plan(1_279, 1, 4, 122).is_ok());
-            let message = daily_plan(1_279, 1, 4, 121).expect_err("121 minutes are one short");
+            assert!(daily_plan(1_279, 1, 4, 122, 0).is_ok());
+            let message = daily_plan(1_279, 1, 4, 121, 0).expect_err("121 minutes are one short");
             for part in [
                 "1279 cards",
                 "19953 seeds",
@@ -10312,7 +10482,7 @@ pub(crate) mod tests {
             ] {
                 assert!(message.contains(part), "{part}: {message}");
             }
-            let message = daily_plan(1_279, 1, 4, 2).expect_err("two minutes fit no count");
+            let message = daily_plan(1_279, 1, 4, 2, 0).expect_err("two minutes fit no count");
             assert!(
                 message.contains("no count up to 64 fits: raise its `minutes` too"),
                 "{message}"
