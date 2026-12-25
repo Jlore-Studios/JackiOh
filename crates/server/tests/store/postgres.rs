@@ -117,7 +117,7 @@ create or replace function probe.record_session() returns trigger
 language plpgsql as $$
 begin
   insert into probe.session_log (who, role_setting, uid, ip_hash)
-  values (current_user, current_setting('role', true), auth.uid()::text::uuid, new.ip_hash);
+  values (current_user, current_setting('role', true), auth.uid(), new.ip_hash);
   return new;
 end $$;
 drop trigger if exists code_attempts_session_probe on public.code_attempts;
@@ -153,7 +153,10 @@ async fn setup() -> Option<Ctx> {
     sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE)).execute(&admin).await.expect("truncate");
     seed_cards(&admin).await;
     crate::store::contract::seed_starter_cards(&admin).await;
-    sqlx::raw_sql(PROBE_SETUP).execute(&admin).await.expect("the session probe");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(PROBE_SETUP))
+        .execute(&admin)
+        .await
+        .expect("the session probe");
     sqlx::raw_sql("truncate probe.session_log").execute(&admin).await.expect("truncate the probe");
     // One pooled connection, so "the role and the claim do not leak" is measured on the SAME
     // connection, not a lucky second one.
@@ -394,13 +397,12 @@ mod the_acting_role {
             let Tx::Pg(t) = &mut tx else {
                 panic!("the Postgres store opens a Postgres transaction");
             };
-            let row = sqlx::query(
-                "select current_setting('request.jwt.claim.sub', true) as sub, \
-                 current_setting('role', true) as role",
-            )
-            .fetch_one(&mut **t)
-            .await
-            .expect("read the session");
+            let row =
+                sqlx::query("select current_setting($1, true) as sub, current_setting('role', true) as role")
+                    .bind(jackioh_server::db::kind::current().subject_setting())
+                    .fetch_one(&mut **t)
+                    .await
+                    .expect("read the session");
             assert_eq!(row.try_get::<String, _>("sub").expect("sub"), subject);
             assert_eq!(row.try_get::<String, _>("role").expect("role"), acting().1);
             // Dropped uncommitted: rolled back.
@@ -1465,7 +1467,6 @@ mod migrate_on_a_wake {
     use sqlx::Connection;
     use sqlx::postgres::PgConnection;
 
-    const BOOTSTRAP: &str = include_str!("../db/bootstrap.sql");
     /// The case's database, made and dropped.
     macro_rules! probe {
         () => {
@@ -1522,21 +1523,26 @@ mod migrate_on_a_wake {
     #[tokio::test]
     async fn a_second_migrate_reads_the_ledger_once_and_a_pending_or_edited_file_still_takes_the_locked_way()
     {
-        let Some(url) = database_url().filter(|_| !crate::store::on_amplify()) else {
+        let Some(url) = database_url() else {
             return;
         };
         let probe_url = url_for(&url, PROBE);
-        let admin = PgPool::connect(&url).await.expect("the admin connection");
+        let superuser_url = crate::store::superuser_url(&url);
+        let admin = PgPool::connect(&superuser_url).await.expect("the superuser's connection");
         sqlx::raw_sql(DROP_STALE_PROBE)
             .execute(&admin)
             .await
             .expect("an earlier run's probe database is dropped");
         sqlx::raw_sql(CREATE_PROBE).execute(&admin).await.expect("the probe database is made");
-        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
-        sqlx::raw_sql(BOOTSTRAP).execute(&mut probe).await.expect("the Supabase-managed pieces");
+        let mut probe =
+            PgConnection::connect(&url_for(&superuser_url, PROBE)).await.expect("the probe connection");
+        sqlx::raw_sql(crate::store::managed_pieces()).execute(&mut probe).await.expect("the managed pieces");
         probe.close().await.expect("the probe connection closes");
 
         let mut every_file: Vec<String> = MIGRATIONS.iter().map(|(name, _)| name.to_string()).collect();
+        if crate::store::on_amplify() {
+            every_file.push(jackioh_server::db::kind::AMPLIFY_FIRST_NAME.to_string());
+        }
         every_file.sort();
         assert_eq!(
             migrate(&probe_url, &jackioh_server::seal::EngineKeys::default()).await.expect("a first migrate"),
@@ -1629,6 +1635,7 @@ mod r5717000_sealed_at_rest {
 
     use super::*;
     use crate::store::{test_only_engine_key, test_only_engine_keys};
+    use jackioh_server::db::kind::{AMPLIFY_FIRST, AMPLIFY_FIRST_NAME, query_text};
     use jackioh_server::db::migrate::{
         LEDGER, MIGRATIONS, SEAL_BEFORE, check_sealing_keys, checksum, migrate,
     };
@@ -1820,11 +1827,12 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
 
     #[tokio::test]
     async fn r5717002_the_migration_seals_the_rows_in_the_clear_and_drops_the_plain_columns() {
-        let Some(url) = database_url().filter(|_| !crate::store::on_amplify()) else {
+        let Some(url) = database_url() else {
             return;
         };
         let probe_url = url_for(&url, probe!());
-        let admin = PgPool::connect(&url).await.expect("the admin connection");
+        let superuser_url = crate::store::superuser_url(&url);
+        let admin = PgPool::connect(&superuser_url).await.expect("the superuser's connection");
         sqlx::raw_sql(concat!("drop database if exists ", probe!(), " with (force)"))
             .execute(&admin)
             .await
@@ -1833,12 +1841,29 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             .execute(&admin)
             .await
             .expect("the probe database");
-        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
-        sqlx::raw_sql(include_str!("../db/bootstrap.sql"))
-            .execute(&mut probe)
+        let mut managed = PgConnection::connect(&url_for(&superuser_url, probe!()))
             .await
-            .expect("the Supabase-managed pieces");
+            .expect("the superuser's probe connection");
+        sqlx::raw_sql(crate::store::managed_pieces())
+            .execute(&mut managed)
+            .await
+            .expect("the managed pieces");
+        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
         sqlx::raw_sql(LEDGER).execute(&mut probe).await.expect("the ledger");
+        if crate::store::on_amplify() {
+            sqlx::raw_sql(AMPLIFY_FIRST).execute(&mut probe).await.expect("Amplify's first file");
+            sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
+                .bind(AMPLIFY_FIRST_NAME)
+                .bind(checksum(AMPLIFY_FIRST))
+                .execute(&mut probe)
+                .await
+                .expect("its ledger row");
+            sqlx::raw_sql(include_str!("../sql/00_amplify_accounts.sql"))
+                .execute(&mut managed)
+                .await
+                .expect("the tests' accounts");
+        }
+        managed.close().await.expect("the superuser's probe connection closes");
         let mut files: Vec<(&str, &str)> = MIGRATIONS.to_vec();
         files.sort_by(|a, b| a.0.cmp(b.0));
         let from_seal: Vec<String> = files
@@ -1848,7 +1873,10 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             .collect();
         assert_eq!(from_seal.first().map(String::as_str), Some(SEAL_BEFORE));
         for (name, sql) in files.into_iter().take_while(|(name, _)| *name != SEAL_BEFORE) {
-            sqlx::raw_sql(sql).execute(&mut probe).await.unwrap_or_else(|error| panic!("{name}: {error}"));
+            sqlx::raw_sql(query_text(sql))
+                .execute(&mut probe)
+                .await
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
             sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
                 .bind(name)
                 .bind(checksum(sql))

@@ -89,10 +89,7 @@ async fn player_stats_reads_through_their_indexes() {
         .execute(&admin)
         .await
         .expect("truncate every table");
-    sqlx::raw_sql(AssertSqlSafe(format!("begin; {SEED} commit;")))
-        .execute(&admin)
-        .await
-        .expect("seed profiles and player_stats");
+    super::as_superuser(&url, format!("begin; {SEED} commit;")).await;
     let seeded: i64 = sqlx::query_scalar("select count(*) from public.profiles")
         .fetch_one(&admin)
         .await

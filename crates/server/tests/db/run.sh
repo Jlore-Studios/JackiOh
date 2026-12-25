@@ -166,6 +166,7 @@ while [ "$k" -le "$SHARDS" ]; do
   (
     # shellcheck disable=SC2046
     DATABASE_URL="postgres://$LOGIN@127.0.0.1:$PORT/$db" \
+      DATABASE_SUPERUSER_URL="postgres://postgres:postgres@127.0.0.1:$PORT/$db" \
       run_tests -- --exact --test-threads=1 $(cat "$LOGDIR/shard_$k.txt") >"$LOGDIR/shard_$k.log" 2>&1
   ) &
   pids="$pids $!"

@@ -119,10 +119,7 @@ async fn r6026000_every_daily_figure_read_is_served_by_its_index() {
         .execute(&admin)
         .await
         .expect("truncate every table");
-    sqlx::raw_sql(AssertSqlSafe(format!("begin; {SEED} commit;")))
-        .execute(&admin)
-        .await
-        .expect("seed the tables a build reads");
+    super::as_superuser(&url, format!("begin; {SEED} commit;")).await;
     let seeded: i64 = sqlx::query_scalar("select count(*) from public.results")
         .fetch_one(&admin)
         .await
