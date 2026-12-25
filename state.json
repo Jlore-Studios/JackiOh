@@ -36610,17 +36610,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/cards/CardFace.tsx"
+          ],
+          "from": "bd2753d22b05c8fec0cb94ad4f9e539d7f317be2",
+          "main": "9456c0178cf0d2fa7fd804f7ad99dc1fab4cf37f"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "51758753598",
+            "provider": "claude-3",
+            "run": "51766524498",
             "tier": "strong"
           }
         ],
-        "sha": "bd2753d22b05c8fec0cb94ad4f9e539d7f317be2",
+        "sha": "b43c37408e3d0e6f3d404f4fa563748e18bd8e83",
         "tiers": {
           "claude": "strong"
         }
