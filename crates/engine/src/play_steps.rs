@@ -1595,7 +1595,8 @@ fn land_frozen(sink: &mut EngineSink<'_>, id: &str) {
     if let Some(live) = find_instance_mut(sink.state, id) {
         live.memory.shift_remove(crate::effects::FREEZE_ON_LANDING);
     }
-    crate::freeze::freeze_unit(sink, id);
+    // The mark names no player to count this Freeze for (R7759003).
+    let _ = crate::freeze::freeze_unit(sink, id);
 }
 
 /// Every card acting on the field: Stack pile tops and the backrow; one dormant under a pile is off it (§3.2,
