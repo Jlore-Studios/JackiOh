@@ -42,6 +42,24 @@
 # at a name another tool uses.
 set -e
 
+# #9323: every check runs on both databases the server supports until production leaves Supabase, one after
+# the other: `supabase` (Postgres 16) with 00_supabase_stub.sql, and `amplify` (Postgres 17) with
+# 00_amplify_stub.sql, where the migrations run as `amplify_admin`, not as a superuser, under the names
+# `db::kind` gives them (its test holds AMPLIFY_NAMES to it). `DB_KIND=amplify sh …` runs one alone.
+if [ -z "${DB_KIND:-}" ]; then
+  for kind in supabase amplify; do
+    echo "=== $kind ==="
+    DB_KIND=$kind sh "$0" || exit 1
+  done
+  exit 0
+fi
+AMPLIFY_NAMES='s/auth\.users/app.auth_users/g; s/auth\.uid()/app.auth_uid()/g'
+case "$DB_KIND" in
+  supabase) IMAGE=postgres:16 MIGRATE_AS=postgres ;;
+  amplify) IMAGE=postgres:17 MIGRATE_AS=amplify_admin ;;
+  *) echo "FAIL: DB_KIND is supabase or amplify, not $DB_KIND" >&2; exit 1 ;;
+esac
+
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/../../../.." && pwd)
 SQL="$REPO/crates/server/tests/sql"
 MIGRATIONS="$REPO/crates/server/migrations"
@@ -51,7 +69,7 @@ PSQL="docker exec $CONTAINER psql -U postgres -v ON_ERROR_STOP=1 -q"
 failed=0
 
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres postgres:16 >/dev/null
+docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres "$IMAGE" >/dev/null
 # Ready means the real server. The image's entrypoint first starts a temporary one for its own
 # setup, which answers on the socket but not on TCP and then shuts down, cutting off whatever is
 # connected (#100). Asked over TCP, pg_isready hears only the real server.
@@ -72,11 +90,18 @@ fi
 
 docker exec "$CONTAINER" psql -U postgres -q -c 'create database jackioh' >/dev/null
 
-for f in "$SQL"/*.sql "$MIGRATIONS"/*.sql; do
-  docker cp "$f" "$CONTAINER":/tmp/ >/dev/null
-done
+FILES=$(mktemp -d)
+trap 'rm -rf "$FILES"' EXIT
+cp "$SQL"/*.sql "$MIGRATIONS"/*.sql "$REPO"/crates/server/amplify/*.sql "$FILES"/
+if [ "$DB_KIND" = amplify ]; then
+  for f in "$SQL"/[0-9]*.sql "$MIGRATIONS"/*.sql; do
+    case "$f" in */00_*) ;; *) sed "$AMPLIFY_NAMES" "$f" >"$FILES/$(basename "$f")" ;; esac
+  done
+fi
+chmod -R a+rX "$FILES"
+docker cp "$FILES"/. "$CONTAINER":/tmp/ >/dev/null
 
-$PSQL -d jackioh -f /tmp/00_supabase_stub.sql >/dev/null
+$PSQL -d jackioh -f "/tmp/00_${DB_KIND}_stub.sql" >/dev/null
 
 # One migration file, applied the way src/db/migrate.rs applies it: inside a
 # transaction of its own, so a file lands whole or not at all. "Clean" means
@@ -84,7 +109,7 @@ $PSQL -d jackioh -f /tmp/00_supabase_stub.sql >/dev/null
 # drop-if-exists on a first run.
 apply_migration() {
   printf '%s: ' "$1"
-  out=$($PSQL -d jackioh -1 -f "/tmp/$1.sql" 2>&1 |
+  out=$(docker exec "$CONTAINER" psql -U "$MIGRATE_AS" -v ON_ERROR_STOP=1 -q -d jackioh -1 -f "/tmp/$1.sql" 2>&1 |
     grep -v "does not exist, skipping" | grep -v "^$" || true)
   if [ -z "$out" ]; then
     echo "clean"
@@ -125,6 +150,12 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0115_notifications_lobby_invite_idx 0116_quest_replaces_index 0117_bot_tokens 0118_bot_conduct 0119_bot_standing 0120_bot_arena 0121_bot_people 0122_drop_dev_stats 0123_bot_arena_ticket_catalog \
   0124_puzzles 0125_daily_puzzle_replacement 0126_rush_runs 0127_rush_battles 0128_token_seats_ai 0129_puzzle_boards \
   0130_puzzle_log_retention"
+
+if [ "$DB_KIND" = amplify ]; then
+  echo "--- the stand-in for auth.users ---"
+  apply_migration 0000_auth_users
+  $PSQL -d jackioh -f /tmp/00_amplify_accounts.sql
+fi
 
 echo "--- migrations 0001-0006 ---"
 for f in $APPLIED; do
@@ -172,7 +203,8 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          52_v0_5_13_retcon 53_daily_games 54_lobbies 55_two_v_two 56_daily_email_days 57_notifications \
          58_moderation_audit 59_stats_answers 60_card_tallies 61_card_rollups 62_run_daily \
          63_admin_daily 64_formats 65_bot_tokens 66_bot_conduct 67_bot_standing 68_bot_arena 69_bot_people 70_drop_dev_stats \
-         71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles 76_token_seats_ai; do
+         71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles 76_token_seats_ai \
+         77_amplify_accounts; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \

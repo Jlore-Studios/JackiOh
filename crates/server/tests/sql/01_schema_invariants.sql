@@ -851,7 +851,7 @@ declare
   --   2. its SECURITY DEFINER flag is what it should be — losing DEFINER breaks the RPC,
   --      gaining it turns a helper into an escalation;
   --   3. no *other* SECURITY DEFINER function has appeared in app unreviewed.
-  expected constant text[][] := array[
+  expected text[][] := array[
     ['append_match_action',         'definer'],
     ['assert_catalog_version',      'definer'],
     ['claim_ticket_pair',           'definer'],
@@ -908,6 +908,11 @@ declare
   stray    text;
   i int;
 begin
+  -- #9323, Amplify alone: the signed-in account as our uuid. DEFINER because a policy runs it as
+  -- `authenticated`, which may not read the accounts (77 asserts it cannot).
+  if to_regprocedure('app.auth_uid()') is not null then
+    expected := expected || array[['auth_uid', 'definer']];
+  end if;
   for i in 1 .. array_length(expected, 1) loop
     fn_name := expected[i][1];
     fn_kind := expected[i][2];
@@ -1427,7 +1432,7 @@ select p.proname as function_name,
  where n.nspname in ('public', 'app')
    and p.prosecdef
    and coalesce(g.rolname, 'PUBLIC') in ('anon', 'authenticated', 'PUBLIC')
-   and not (n.nspname = 'app' and p.proname = 'profile_is_active' and p.pronargs = 0
+   and not (n.nspname = 'app' and p.proname in ('profile_is_active', 'auth_uid') and p.pronargs = 0
             and coalesce(g.rolname, 'PUBLIC') = 'authenticated')
  order by 1, 2;
 do $$
@@ -1440,6 +1445,8 @@ begin
   -- it, and it is DEFINER so it reads public.profiles (0001) without
   -- recursing into policies. Any other grantee (anon, PUBLIC), any overload
   -- with arguments, and any other function still fail this check.
+  -- #9323: on Amplify app.auth_uid(), zero-argument too, joins it for the same reason: the policies call
+  -- it, and it answers the caller's own uuid and nothing else.
   -- app.current_profile_id() is also granted to authenticated but is
   -- SECURITY INVOKER, so it is out of this check's scope.
   -- No synthetic probe: the schema itself is the failing case until 0094 —
@@ -1456,7 +1463,7 @@ begin
    where n.nspname in ('public', 'app')
      and p.prosecdef
      and coalesce(g.rolname, 'PUBLIC') in ('anon', 'authenticated', 'PUBLIC')
-     and not (n.nspname = 'app' and p.proname = 'profile_is_active' and p.pronargs = 0
+     and not (n.nspname = 'app' and p.proname in ('profile_is_active', 'auth_uid') and p.pronargs = 0
               and coalesce(g.rolname, 'PUBLIC') = 'authenticated');
   if offenders is not null then
     raise exception
@@ -1941,7 +1948,7 @@ begin
      and roles && array['anon', 'authenticated', 'public']::name[]
      and not (
        (qual = 'true' and tablename = any (open_tables))
-       or qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)'
+       or qual ~ '\m(app\.current_profile_id|auth[._]uid)\(\)'
      );
   if offenders is not null then
     raise exception 'FAIL (CHECK 31): client read policy not scoped to the reader: %', offenders;
@@ -1967,7 +1974,7 @@ begin
     from pg_policies
    where schemaname = 'public' and cmd = 'SELECT'
      and roles && array['authenticated']::name[]
-     and qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)';
+     and qual ~ '\m(app\.current_profile_id|auth[._]uid)\(\)';
   if scoped = 0 then
     raise exception 'FAIL (CHECK 31): no reader-scoped policy at all, so this check measured nothing';
   end if;
