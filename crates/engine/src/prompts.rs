@@ -298,7 +298,7 @@ fn clamp(value: i32, low: i32, high: i32) -> i32 {
 
 /// R5710000: `holder` is asked off turn: not active, and setup is over (R265, R224).
 pub fn asked_off_turn(state: &GameState, holder: PlayerId) -> bool {
-    // A skirmish has no player to ask, so each of its prompts is one.
+    // R9249020
     if state.skirmish.is_some() {
         return true;
     }

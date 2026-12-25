@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use jackioh_engine::catalog::{registered_catalog, set_is_open};
 use jackioh_engine::rng::Rng;
-use jackioh_engine::state::{GameState, every_instance, find_instance};
+use jackioh_engine::state::{GameState, every_instance, find_instance, find_instance_mut};
 use jackioh_engine::wire::{AttackHealth, CardDef, CardType, GameEvent, Keyword, PlayerId, Row, Winner};
 
 use super::combat::*;
@@ -517,6 +517,26 @@ fn r9249023_units_that_cannot_attack_stand_off_and_units_that_cannot_die_reach_t
         (result.winner, result.end, result.attacks),
         (Winner::Draw, CombatEnd::AttackCap, BG_ATTACK_CAP)
     );
+}
+
+#[test]
+fn r9249023_units_frozen_again_on_every_thaw_reach_the_cap_too() {
+    let still = || side(vec![unit(2, 1, 9, &[]), unit(4, 1, 9, &[])]);
+    let mut steps = 0;
+    // No card freezes a Unit as it thaws, so the watcher does.
+    let result = fight_out(&input("refrozen", still(), still()), &mut |state| {
+        steps += 1;
+        for card in ["c1", "c2", "c3", "c4"] {
+            find_instance_mut(state, card).expect("a Unit").frozen = Some(1);
+        }
+    })
+    .expect("a fight");
+    assert_eq!(
+        (result.winner, result.end, result.attacks),
+        (Winner::Draw, CombatEnd::AttackCap, 0)
+    );
+    // The board and each side's start of combat, then the thaws.
+    assert_eq!(steps, 3 + BG_ATTACK_CAP);
 }
 
 #[test]

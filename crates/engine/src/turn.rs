@@ -297,8 +297,7 @@ fn begin_turn(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     crate::causes::close(sink, frame);
 }
 
-/// A skirmish's start of combat for `player` (`skirmish.rs`): R62's stages from the Brittle tick on, in the
-/// turn both sides share, with no refresh and no draw (`draw::draw_blocked`).
+/// R62's stages from the Brittle tick on, for a skirmish.
 pub(crate) fn start_skirmish_side(sink: &mut EngineSink, player: PlayerId) {
     let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
     sink.state.phase = Phase::Start;
