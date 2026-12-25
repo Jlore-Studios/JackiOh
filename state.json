@@ -38581,13 +38581,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9369,
           9360,
-          9348,
-          9231
+          9348
         ],
-        "building": [
-          9231
-        ],
+        "building": [],
         "ends": "2026-12-26T00:29:14Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
