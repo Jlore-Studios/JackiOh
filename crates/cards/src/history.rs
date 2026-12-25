@@ -3680,6 +3680,29 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:personal-trainer-and-bulwark-totem",
         bulwark_totem_before_9070,
     ),
+    // R767000, R7784010, R9305000, R9305001: Radiant Midas passed the backrow by, Radiant Scout Mine took a
+    // standing Unit, and Radiant Grumpjaw read a token's printed 0/0.
+    // Scout Mine declared no `brittle` through v0.9.0b, so those two have their own row.
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        "v0.9.0b",
+        crate::scripts::vainglorious::c115_scout_mine::script_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c035_grumpjaw::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c115_scout_mine::script_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+    ),
 ];
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -7415,6 +7438,50 @@ mod tests {
                 });
             }
         }
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r9305000_r767000_games_before_it_fold_the_three_under_their_kept_scripts() {
+        const KEY: &str = "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 3] = [
+            (
+                crate::scripts::vainglorious::c035_grumpjaw::ID,
+                crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
+            ),
+            (
+                crate::scripts::vainglorious::c115_scout_mine::ID,
+                crate::scripts::vainglorious::c115_scout_mine::script_before_9305,
+            ),
+            (
+                crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+                crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+            ),
+        ];
         let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
         let order = &HISTORY.order;
         let shipped_as = order

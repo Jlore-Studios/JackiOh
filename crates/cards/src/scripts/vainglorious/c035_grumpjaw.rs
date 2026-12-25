@@ -1,29 +1,40 @@
-//! SPEC §8.16 VG #35 Grumpjaw (R5865100, R5865208, R1850003, R5865851, R5865856). Activate Attack, in place of
-//! an attack: Stack one declared other, mutable Unit of either side beneath it (`hold_beneath`); unstacked, it
-//! returns to its owner (R5865851). Radiant also gives Grumpjaw that Unit's printed Attack and Health for good.
+//! SPEC §8.16 VG #35 Grumpjaw (R5865100, R5865208, R1850003, R5865851, R5865856, R9305001, R175, R349,
+//! R767000). Activate Attack, in place of an attack: Stack one declared other, mutable Unit of either side beneath
+//! it (`hold_beneath`); unstacked, it returns to its owner (R5865851). Radiant also gives Grumpjaw that Unit's
+//! printed Attack and Health for good, a unit token's being the X/X it was summoned as, as it wears it (R175,
+//! R349, R9305001; `script_before_9305` reads its printed face).
 
 use jackioh_engine::effects::{HoldArgs, HoldRelease, hold_beneath};
+use jackioh_engine::layers::worn_stats_override;
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::copied_token_face;
 
 pub const ID: &str = "vainglorious-035";
 
 /// The target check: no Immutable Unit.
 const MUTABLE: &str = "mutable";
 
-/// The chosen Unit's printed (Attack, Health), by the face it is.
-fn printed_stats(ctx: &EffectContext<'_>) -> Option<(i32, i32)> {
+/// The chosen Unit's printed (Attack, Health), by the face it is; `summoned`: a unit token's are the X/X it was
+/// summoned as, not a later Set Stats', doubled where it wears them so (R175, R349, R9305001).
+fn printed_stats(ctx: &EffectContext<'_>, summoned: bool) -> Option<(i32, i32)> {
     let Some(Selection::Instance { instance_id }) = ctx.targets.first() else {
         return None;
     };
     let card = find_instance(ctx.state, instance_id)?;
     let def = jackioh_engine::catalog::find_def(Some(ctx.state), &card.def_id)?;
+    let token = copied_token_face(ctx.state, card).and_then(|face| face.stats_override);
+    if summoned && token.is_some() {
+        let mut as_summoned = card.clone();
+        as_summoned.stats_override = token;
+        return worn_stats_override(def, &as_summoned).map(|stats| (stats.attack, stats.health));
+    }
     let face = if card.radiant { &def.radiant } else { &def.base };
     Some((face.attack.unwrap_or(0), face.health.unwrap_or(0)))
 }
 
-fn swallow(ctx: &EffectContext<'_>, gains: bool) -> Vec<Effect> {
+fn swallow(ctx: &EffectContext<'_>, gains: bool, summoned: bool) -> Vec<Effect> {
     let mut effects = Vec::new();
-    if gains && let Some((attack, health)) = printed_stats(ctx) {
+    if gains && let Some((attack, health)) = printed_stats(ctx, summoned) {
         effects.push(buff(BuffArgs {
             target: TargetSpec::SelfCard,
             attack: Some(attack),
@@ -38,7 +49,8 @@ fn swallow(ctx: &EffectContext<'_>, gains: bool) -> Vec<Effect> {
     effects
 }
 
-fn face(gains: bool) -> Script {
+/// `summoned`: #9305's token stats (R9305001).
+fn face(gains: bool, summoned: bool) -> Script {
     let label = if gains {
         "Activate Attack: Stack a Unit under this and gain its stats"
     } else {
@@ -58,7 +70,7 @@ fn face(gains: bool) -> Script {
             modes: vec![],
             can_activate: None,
             has: None,
-            run: hook(move |ctx| swallow(&*ctx, gains)),
+            run: hook(move |ctx| swallow(&*ctx, gains, summoned)),
         }],
         target_checks: IndexMap::from([(
             MUTABLE,
@@ -77,19 +89,30 @@ fn face(gains: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// Before #9305, kept for replays.
+pub fn script_before_9305() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
+    use jackioh_engine::effects::set_stats_all;
 
     use super::ID;
 
     const ENEMY: &str = "stand-in (1) 3/5";
     const IMMUTABLE: &str = "stand-in (1) 3/5 Immutable";
+    const BREAD: &str = "core-t-bread";
+    const GHOUL: &str = "core-t-ghoul";
 
     fn board(radiant: bool, theirs: Value) -> Scenario {
         let mut s = crate::scenario(json!({
@@ -160,6 +183,71 @@ mod tests {
     #[test]
     fn radiant_it_stacks_it_and_gains_its_printed_stats() {
         check(true, (3, 5));
+    }
+
+    /// Grumpjaw's gain from swallowing the Unit `theirs` sets on p2's side, after `prepare`.
+    fn gain_from(theirs: Value, prepare: impl FnOnce(&mut Scenario, &str)) -> (i32, i32) {
+        let mut s = board(true, theirs);
+        let grump = s.unit_at(P1, 1).id;
+        let target = s.unit_at(P2, 1).id;
+        prepare(&mut s, target.as_str());
+        let before = stats(&s, grump.as_str());
+        stack(&mut s, grump.as_str(), target.as_str());
+        let after = stats(&s, grump.as_str());
+        (after.0 - before.0, after.1 - before.1)
+    }
+
+    /// `def`'s token on p2's side, summoned `x`/`x` as §6.3's Bread and Ghoul Tokens are.
+    fn token(def: &str, x: i32, radiant: bool) -> Value {
+        json!([{ "def": def, "radiant": radiant, "position": "ATK", "statsOverride": { "attack": x, "health": x } }])
+    }
+
+    #[test]
+    fn r9305001_radiant_gains_a_tokens_summoned_stats() {
+        let mut s = board(true, token(BREAD, 6, false));
+        let grump = s.unit_at(P1, 1).id;
+        let bread = s.unit_at(P2, 1).id;
+        assert_eq!(stats(&s, grump.as_str()), (6, 20));
+        stack(&mut s, grump.as_str(), bread.as_str());
+        assert_eq!(stats(&s, grump.as_str()), (12, 26));
+    }
+
+    #[test]
+    fn r9305001_a_radiant_ghoul_token_gives_its_doubled_stats() {
+        assert_eq!(gain_from(token(GHOUL, 3, true), |_, _| {}), (6, 6));
+    }
+
+    #[test]
+    fn r9305001_an_ordinary_unit_gives_its_printed_stats() {
+        let buffed = gain_from(json!([{ "def": ENEMY, "position": "ATK" }]), |s, id| {
+            s.card_mut(id).buffs.attack = 4;
+        });
+        assert_eq!(buffed, (3, 5), "its buff is left out");
+        let set = gain_from(
+            json!([{ "def": ENEMY, "position": "ATK", "statsOverride": { "attack": 9, "health": 9 } }]),
+            |_, _| {},
+        );
+        assert_eq!(set, (3, 5), "no token: the printed face");
+    }
+
+    #[test]
+    fn r9305001_a_token_set_to_other_stats_gives_its_summoned_ones() {
+        let gained = gain_from(token(BREAD, 6, false), |s, id| {
+            crate::run_as(
+                s,
+                set_stats_all(json_as(json!({ "side": "any", "attack": 1, "health": 1 }))),
+                P1,
+            );
+            assert_eq!(stats(s, id), (1, 1), "PREMISE: the token is set to 1/1");
+        });
+        assert_eq!(gained, (6, 6));
+    }
+
+    #[test]
+    fn r9305001_the_kept_script_reads_the_printed_face() {
+        crate::under_kept(ID, super::script_before_9305(), || {
+            assert_eq!(gain_from(token(BREAD, 6, false), |_, _| {}), (0, 0));
+        });
     }
 
     #[test]

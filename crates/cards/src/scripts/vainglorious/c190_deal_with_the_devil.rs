@@ -1,13 +1,16 @@
 //! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010,
-//! R8389003, R767000).
+//! R8389003, R767000, R177, R4665000).
 //! Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
 //! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
 //! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
 //! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
 //! Since #8566 (R8566015, R8566016): Payday Loan stops crystal growth, and Midas's Touch lasts;
 //! `script_before_balance_vg_ii` keeps the deals before.
+//! Since #9305 (R7784010): Radiant Midas's Touch also reaches its Field Spells and Traps in play, face-down ones
+//! included, only Units gaining Fragile; `script_before_9305` keeps the deals before.
 
 use jackioh_engine::effects::chosen_options;
+use jackioh_engine::plague::reachable_permanents_on_field;
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::zone_cards;
 use jackioh_engine::zones::OffFieldZone;
@@ -55,8 +58,9 @@ fn midas_touch(instance_id: &str, unit: bool) -> Vec<Effect> {
     effects
 }
 
-/// `lasts`: #8566's watch over every later summon and play (R8566016).
-fn midas(ctx: &EffectContext<'_>, radiant: bool, lasts: bool) -> Vec<Effect> {
+/// `lasts`: #8566's watch over every later summon and play (R8566016); `every_permanent`: #9305's reach over
+/// the Radiant face's Field Spells and Traps in play (R7784010).
+fn midas(ctx: &EffectContext<'_>, radiant: bool, lasts: bool, every_permanent: bool) -> Vec<Effect> {
     let player = ctx.controller;
     let units: Vec<String> = jackioh_engine::zones::active_units_of(&*ctx.state, player)
         .into_iter()
@@ -66,6 +70,14 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool, lasts: bool) -> Vec<Effect> {
     if radiant {
         for zone in [OffFieldZone::Hand, OffFieldZone::Library] {
             made.extend(zone_cards(ctx.state, player, zone).iter().map(|card| card.id.clone()));
+        }
+        if every_permanent {
+            let others: Vec<String> = reachable_permanents_on_field(ctx.state, player)
+                .into_iter()
+                .filter(|card| card.controller == player && !units.contains(&card.id))
+                .map(|card| card.id.clone())
+                .collect();
+            made.extend(others);
         }
     }
     let mut effects: Vec<Effect> = made
@@ -160,17 +172,28 @@ fn payday_loan(ctx: &EffectContext<'_>, no_growth: bool) -> Vec<Effect> {
     ]
 }
 
-/// `balance_vg_ii`: #8566's deals (R8566015, R8566016).
-fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, balance_vg_ii: bool) -> Vec<Effect> {
+/// `balance_vg_ii`: #8566's deals (R8566015, R8566016); `every_permanent`: #9305's Midas's Touch.
+fn deal_effects(
+    ctx: &mut EffectContext<'_>,
+    deal: i32,
+    radiant: bool,
+    balance_vg_ii: bool,
+    every_permanent: bool,
+) -> Vec<Effect> {
     match deal {
         METAL_FLESH => metal_flesh(ctx),
-        MIDAS => midas(ctx, radiant, balance_vg_ii),
+        MIDAS => midas(ctx, radiant, balance_vg_ii, every_permanent),
         CROWDSOURCED => crowdsourced(radiant),
         _ => payday_loan(ctx, balance_vg_ii),
     }
 }
 
-fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, balance_vg_ii: bool) -> Vec<Effect> {
+fn take_a_deal(
+    ctx: &mut EffectContext<'_>,
+    radiant: bool,
+    balance_vg_ii: bool,
+    every_permanent: bool,
+) -> Vec<Effect> {
     let chosen = chosen_options(ctx)
         .into_iter()
         .next()
@@ -180,12 +203,12 @@ fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, balance_vg_ii: bool) 
         None => (ctx.sink.rng.int(DEALS), true),
     };
     let mut effects = vec![option_taken_cue(DEAL_NAMES[deal as usize], random)];
-    effects.extend(deal_effects(ctx, deal, radiant, balance_vg_ii));
+    effects.extend(deal_effects(ctx, deal, radiant, balance_vg_ii, every_permanent));
     effects
 }
 
-/// `choose`: #8389's declared modes; `balance_vg_ii`: #8566's deals.
-fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
+/// `choose`: #8389's declared modes; `balance_vg_ii`: #8566's deals; `every_permanent`: #9305's Midas's Touch.
+fn face(radiant: bool, choose: bool, balance_vg_ii: bool, every_permanent: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             cast_on_discard: Some(true),
@@ -203,10 +226,10 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
         },
         cry: Some(hook(move |ctx| {
             if choose {
-                return take_a_deal(ctx, radiant, balance_vg_ii);
+                return take_a_deal(ctx, radiant, balance_vg_ii, every_permanent);
             }
             let deal = ctx.sink.rng.int(DEALS);
-            deal_effects(ctx, deal, radiant, balance_vg_ii)
+            deal_effects(ctx, deal, radiant, balance_vg_ii, every_permanent)
         })),
         resume: IndexMap::from([(
             MIDAS_STEP,
@@ -231,23 +254,31 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true, true),
-        radiant: face(true, true, true),
+        base: face(false, true, true, true),
+        radiant: face(true, true, true, true),
     }
 }
 
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
-        base: face(false, false, false),
-        radiant: face(true, false, false),
+        base: face(false, false, false, false),
+        radiant: face(true, false, false, false),
     }
 }
 
 /// Before #8566, kept for replays.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
-        base: face(false, true, false),
-        radiant: face(true, true, false),
+        base: face(false, true, false, false),
+        radiant: face(true, true, false, false),
+    }
+}
+
+/// Before #9305, kept for replays.
+pub fn script_before_9305() -> CardScripts {
+    CardScripts {
+        base: face(false, true, true, false),
+        radiant: face(true, true, true, false),
     }
 }
 
@@ -392,6 +423,143 @@ mod tests {
             assert!(card.radiant, "{}", card.def_id);
         }
         assert!(s.unit_at(P1, 1).radiant);
+    }
+
+    /// core-006, a Field Spell, and core-041, a Trap.
+    const FIELD_SPELL: &str = "core-006";
+    const TRAP: &str = "core-041";
+    const OTHER_TRAP: &str = "stand-in (1) Trap";
+
+    /// Midas's Touch with a face-up Field Spell and a set Trap on each side's backrow.
+    fn devil_over_a_backrow(radiant: bool, trap_radiant: bool) -> Scenario {
+        let backrow = |trap: Value| json!([{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }, trap]);
+        let mut s = scenario(json!({
+            "seed": "devil-backrow",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, SPELL],
+                "field": [WALL],
+                "backrow": backrow(json!({ "def": TRAP, "faceUp": false, "lane": 2, "radiant": trap_radiant })),
+                "library": filler(4),
+                "mana": 5,
+            },
+            "p2": {
+                "backrow": backrow(json!({ "def": OTHER_TRAP, "faceUp": false, "lane": 2 })),
+                "library": filler(4),
+            },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        s
+    }
+
+    fn backrow_card(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
+        s.backrow(player, lane).expect("a backrow card")
+    }
+
+    fn fragile(s: &Scenario, card: &CardInstance) -> bool {
+        card.granted_keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Fragile)
+            || jackioh_engine::layers::unit_has(s.state(), card, KeywordKind::Fragile)
+    }
+
+    #[test]
+    fn r7784010_radiant_midas_reaches_field_spells_and_set_traps_without_fragile() {
+        let s = devil_over_a_backrow(true, false);
+        for lane in [1, 2] {
+            let card = backrow_card(&s, P1, lane);
+            assert!(card.radiant, "{}", card.def_id);
+            assert!(!fragile(&s, &card), "only Units gain Fragile: {}", card.def_id);
+            assert!(!backrow_card(&s, P2, lane).radiant, "the opponent's stays");
+        }
+        assert_ne!(backrow_card(&s, P1, 2).face_up, Some(true), "the Trap stays face-down");
+        assert!(fragile(&s, &s.unit_at(P1, 1)), "the Unit still gains it");
+    }
+
+    #[test]
+    fn r7784010_base_midas_leaves_the_backrow_alone() {
+        let s = devil_over_a_backrow(false, false);
+        for lane in [1, 2] {
+            assert!(!backrow_card(&s, P1, lane).radiant);
+        }
+    }
+
+    #[test]
+    fn r7784010_r177_midas_does_not_tell_the_opponent_about_a_set_trap() {
+        // The view carries the redacted events of the play too.
+        let told = |trap_radiant: bool| js(&devil_over_a_backrow(true, trap_radiant).view(P2)).to_string();
+        let view = told(false);
+        assert!(view.contains("radiantSet"), "PREMISE: the view carries the Make Radiants: {view}");
+        assert!(!view.contains(TRAP), "{view}");
+        assert_eq!(told(true), view, "nor whether it was Radiant before");
+    }
+
+    /// R4665000: S #9 Ticketed stacked on its own Unit lies on the unit zone, a Field Spell in play.
+    #[test]
+    fn r7784010_r4665000_radiant_midas_reaches_a_field_spell_lying_on_a_unit_zone() {
+        const TICKETED: &str = "stinkyscape-009";
+        let mut s = scenario(json!({
+            "seed": "devil-lying",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": true }, TICKETED, SPELL],
+                "field": [WALL, VANILLA],
+                "library": filler(4),
+                "mana": 10,
+            },
+            "p2": { "library": filler(4) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        let covered = s.unit_at(P1, 2).id;
+        s.play(TICKETED, json!({ "targets": pick::id(&covered) }));
+        let lying = s.card(TICKETED).clone();
+        assert!(
+            jackioh_engine::zones::lies_on_unit_zone(s.state(), &lying),
+            "PREMISE: it lies there"
+        );
+        s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        let lying = s.card(lying.id.as_str()).clone();
+        assert!(lying.radiant);
+        assert!(!fragile(&s, &lying));
+    }
+
+    /// Radiant under `kept`, a Field Spell and a set Trap beside the Wall. `declares`: it takes a declared
+    /// deal (R8389003); before that it rolled one.
+    fn kept_midas(seed: &str, declares: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": {
+                "hand": [{ "def": ID, "radiant": true }, SPELL],
+                "field": [WALL],
+                "backrow": [{ "def": FIELD_SPELL, "faceUp": true }, { "def": TRAP, "faceUp": false }],
+                "library": filler(4),
+                "mana": 5,
+            },
+            "p2": { "library": filler(4) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        let named = if declares {
+            json!({ "modes": [DEAL_NAMES[MIDAS as usize]] })
+        } else {
+            json!({})
+        };
+        s.play(ID, named);
+        s
+    }
+
+    #[test]
+    fn r7784010_the_kept_scripts_leave_the_backrow_alone() {
+        for (before, declares) in [
+            (script_before_balance_vg_i as fn() -> CardScripts, false),
+            (script_before_balance_vg_ii, true),
+            (script_before_9305, true),
+        ] {
+            crate::under_kept(ID, before(), || {
+                // Midas's Touch alone turns the Wall Radiant.
+                let seed = seed_where("devil-backrow-kept", |seed| kept_midas(seed, declares).unit_at(P1, 1).radiant);
+                let s = kept_midas(&seed, declares);
+                for lane in [1, 2] {
+                    assert!(!backrow_card(&s, P1, lane).radiant);
+                }
+            });
+        }
     }
 
     #[test]

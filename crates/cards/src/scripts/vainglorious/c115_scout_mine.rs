@@ -1,13 +1,14 @@
 //! SPEC §8.16 VG #115 Scout Mine (R5865100, R7774010, R1125, R427, R385, R61, R227).
-//! Also R8566011.
+//! Also R8566011, R9305000, R1081000, R767000.
 //! `scoutsPlays` as VG #114 Scout Trap (R7774010). It answers §10.5 step 7's `cardResolved` (R427) of an
 //! opponent's backrow card (a Field Spell, Trap or Field Trap) the Pareto judge called optimal, still on
-//! the field: it is given Brittle 1 (R385); the Radiant face gives every backrow card of theirs Brittle 1.
+//! the field: it is given Brittle 1 (R385); the Radiant face gives every backrow card of theirs Brittle 1, a
+//! Unit standing there being none (R1081000, R9305000; `script_before_9305` reached it).
 //! Every other play leaves it armed (R61).
 
 use jackioh_engine::effects::give_brittle;
 use jackioh_engine::prelude::*;
-use jackioh_engine::zones::{card_at, slots_of};
+use jackioh_engine::zones::{card_at, is_standing_unit, slots_of};
 
 use crate::query::BACKROW_TYPES;
 use crate::scripts::vainglorious::c114_scout_trap::scouted_play;
@@ -20,7 +21,8 @@ fn brittle(id: &str, n: i32) -> Effect {
     give_brittle(json_as(json!({ "instanceId": id, "n": n })))
 }
 
-fn scout_mine(every: bool) -> Script {
+/// `standing_too`: before #9305, a Unit standing in their backrow was taken as a backrow card (R9305000).
+fn scout_mine(every: bool, standing_too: bool) -> Script {
     let trigger = TriggerDef::new("scout-mine", &[GameEventType::CardResolved], move |ctx, event| {
         let GameEvent::CardResolved { instance_id, player, .. } = event else {
             return Vec::new();
@@ -30,6 +32,7 @@ fn scout_mine(every: bool) -> Script {
             slots_of(*player, Row::Backrow)
                 .into_iter()
                 .filter_map(|slot| card_at(ctx.state, slot))
+                .filter(|card| standing_too || !is_standing_unit(ctx.state, card))
                 .map(|card| brittle(&card.id, n))
                 .collect()
         } else {
@@ -49,8 +52,16 @@ fn scout_mine(every: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: scout_mine(false),
-        radiant: scout_mine(true),
+        base: scout_mine(false, false),
+        radiant: scout_mine(true, false),
+    }
+}
+
+/// Before #9305, kept for replays.
+pub fn script_before_9305() -> CardScripts {
+    CardScripts {
+        base: scout_mine(false, true),
+        radiant: scout_mine(true, true),
     }
 }
 
@@ -151,6 +162,60 @@ mod tests {
             assert!(!set(&s), "it fired");
             assert_eq!(brittle_at(&s, 1), Some(super::super::BRITTLE));
             assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+        }
+
+        const TURRET: &str = "vainglorious-132";
+
+        /// A Scout Mine set, their Turret standing in lane 2 beside the Trap in lane 1.
+        fn mined_beside_a_turret() -> Scenario {
+            let mut s = crate::scenario(json!({
+                "seed": "scout-mine-turret",
+                "active": "p2",
+                "p1": {
+                    "hand": [FILLER],
+                    "backrow": [{ "def": ID, "radiant": true, "faceUp": false }],
+                    "library": filler(6),
+                },
+                "p2": {
+                    "hand": [FIELD_SPELL, FILLER],
+                    "field": [{ "def": TURRET, "lane": 2 }],
+                    "backrow": [{ "def": STANDING, "faceUp": false, "lane": 1 }],
+                    "library": filler(6),
+                },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let turret = s.unit_at(P2, 2).id;
+            crate::stand_in_backrow(&mut s, &turret, 2);
+            let turret = s.backrow(P2, 2).expect("the Turret");
+            assert!(
+                jackioh_engine::zones::is_standing_unit(s.state(), &turret),
+                "PREMISE: a Unit stands in their backrow"
+            );
+            s
+        }
+
+        #[test]
+        fn r9305000_radiant_passes_a_unit_standing_in_the_backrow_by() {
+            let mut s = mined_beside_a_turret();
+            s.play(FIELD_SPELL, json!({ "zone": 4 }));
+            assert!(!set(&s), "it fired");
+            assert_eq!(brittle_at(&s, 1), Some(super::super::BRITTLE));
+            assert_eq!(brittle_at(&s, 4), Some(super::super::BRITTLE));
+            assert_eq!(brittle_at(&s, 2), None, "a Unit is no backrow card (R1081000)");
+            s.end_turn();
+            s.end_turn();
+            assert!(s.backrow(P2, 2).is_some_and(|card| card.def_id == TURRET), "it still stands");
+        }
+
+        #[test]
+        fn r9305000_the_kept_script_still_reaches_it() {
+            crate::under_kept(ID, super::super::script_before_9305(), || {
+                let mut s = mined_beside_a_turret();
+                s.play(FIELD_SPELL, json!({ "zone": 4 }));
+                assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+            });
         }
     }
 }

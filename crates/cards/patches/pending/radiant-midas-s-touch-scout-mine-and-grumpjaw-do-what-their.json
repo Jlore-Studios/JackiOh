@@ -1,0 +1,22 @@
+{
+  "title": "Patch: Radiant Midas's Touch, Scout Mine and Grumpjaw do what their cards say",
+  "sources": "#9305",
+  "notes": "Three script fixes on the Radiant face (R7784010 amended, R9305000, R9305001). No printed text or number changes. Scout Mine is claimed by its kept script alone (R4844000): no classify game reaches its change.",
+  "player": {
+    "title": "Midas's Touch, Scout Mine and Grumpjaw fixes",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Radiant Midas's Touch now also makes your Field Spells and Traps in play Radiant, face-down ones included.",
+      "Radiant Scout Mine no longer gives Brittle to a Unit standing in the opponent's backrow.",
+      "Radiant Grumpjaw now gains a swallowed token's stats, such as a Bread Token's, instead of nothing."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "vainglorious-190",
+    "vainglorious-035"
+  ]
+}
