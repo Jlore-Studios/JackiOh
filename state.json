@@ -38060,6 +38060,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "49bcad247f90c9b35b3e68f3f0120f89a6415d4a"
       },
+      "closed_at": "2026-12-25T20:09:24Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -38071,6 +38072,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
