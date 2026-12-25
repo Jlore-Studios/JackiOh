@@ -1560,6 +1560,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::e2e::post_daily_clock),
     ),
+    // #8367's fixed puzzles, E2E mode only.
+    (
+        "POST",
+        crate::puzzles::e2e::E2E_PUZZLES_PATH,
+        AuthLevel::None,
+        h!(crate::puzzles::e2e::post_puzzles),
+    ),
     (
         "POST",
         "/api/client-errors",
@@ -1882,7 +1889,7 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
             "admin.daily",
             loops::spawn_supervised("admin.daily", app.clone(), crate::admin::daily::run_builds),
         ),
-        // R8356003: keeps Easy's rating buckets stocked, up to a ceiling; runs nothing while closed.
+        // R8356003, R9092000: stocks the pool and makes the day's puzzles; runs nothing while closed.
         (
             "puzzles.pool",
             loops::spawn_supervised("puzzles.pool", app.clone(), crate::puzzles::pool::run_pool),

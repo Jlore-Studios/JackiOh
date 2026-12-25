@@ -1,5 +1,5 @@
 // #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
-// and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move.
+// and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move. R9110000: leaving asks nothing.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +13,7 @@ import { settle } from "../test/settle.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
-import { PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS } from "./config.ts";
+import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, PUZZLE_TIER_KEY, type PickedTier } from "./config.ts";
 import { daysBefore } from "./DailyScreen.tsx";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
@@ -101,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   at("/");
@@ -119,6 +120,81 @@ describe("the hub", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+});
+
+describe("the difficulty the hub opens on", () => {
+  const shown = (): PickedTier[] => PICKED_TIERS.filter((tier) => screen.getByTestId(puzzlesTestid.tier(tier)).getAttribute("aria-pressed") === "true");
+  const asked = (server: StubServer): (string | null | undefined)[] => server.to("GET", "/api/puzzles/next").map((call) => call.query.get("tier"));
+
+  it("R9113000 the hub opens on the difficulty last picked there", async () => {
+    const server = serve();
+    open("/puzzles");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.tier("hard")));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    await screen.findByTestId(puzzlesTestid.board);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["hard"]);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    await waitFor(() => {
+      expect(asked(server)).toEqual(["hard", "hard"]);
+    });
+  });
+
+  it("R9113000 a difficulty picked on Infinite's own switch is the one the hub shows", async () => {
+    const server = serve({ "GET /api/puzzles/next": () => refusal(503, "unavailable", "none") });
+    open("/puzzles");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.infinite));
+    await screen.findByTestId(puzzlesTestid.noPuzzle);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("medium")));
+    await waitFor(() => {
+      expect(asked(server)).toEqual(["easy", "medium"]);
+    });
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.hub)).toBeInTheDocument();
+    expect(shown()).toEqual(["medium"]);
+  });
+
+  it("R9113000 a first visit, a blocked storage and an unknown stored value each show Easy", async () => {
+    serve();
+    const opensOnEasy = async (): Promise<void> => {
+      open("/puzzles");
+      await screen.findByTestId(puzzlesTestid.hub);
+      expect(shown()).toEqual(["easy"]);
+      cleanup();
+    };
+    await opensOnEasy();
+    for (const stored of ["{not json", '{"tier":"mixed"}', '{"tier":"hallOfFame"}', '"hard"', "{}"]) {
+      window.localStorage.setItem(PUZZLE_TIER_KEY, stored);
+      await opensOnEasy();
+    }
+    window.localStorage.setItem(PUZZLE_TIER_KEY, JSON.stringify({ tier: "hard" }));
+    for (const method of ["getItem", "setItem"] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    }
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["easy"]);
+    // A refused write leaves the switch working for as long as the page is open.
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
+    expect(shown()).toEqual(["hard"]);
+  });
+
+  it("R9113000 an address's difficulty wins over the stored one, and is not kept", async () => {
+    window.localStorage.setItem(PUZZLE_TIER_KEY, JSON.stringify({ tier: "hard" }));
+    const server = serve();
+    for (const path of ["/puzzles/infinite?tier=medium", "/puzzles/infinite"]) {
+      open(path);
+      await screen.findByTestId(puzzlesTestid.board);
+      cleanup();
+    }
+    expect(asked(server)).toEqual(["medium", "easy"]);
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(shown()).toEqual(["hard"]);
   });
 });
 
@@ -336,7 +412,7 @@ describe("the Daily puzzle", () => {
     expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-day-hard");
   });
 
-  it("R8360002 the archive lists the days before today, says a past day is unrated and an unopened one has none", async () => {
+  it("R8360002 the archive lists the days before today, says a past day is unrated and one with no puzzles has none", async () => {
     serve({
       "GET /api/puzzles/daily": (call) => (call.query.get("day") === "2026-12-21" ? refusal(404, "not_found", "none that day") : undefined),
       "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ rated: false, rating: null, puzzleRating: null }) }),
@@ -348,7 +424,7 @@ describe("the Daily puzzle", () => {
     expect(days[0]).toBe("2026-12-22");
     for (const day of days) expect(screen.getByTestId(puzzlesTestid.dailyPast(day))).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-21")));
-    expect(await screen.findByTestId(puzzlesTestid.dailyNone)).toBeInTheDocument();
+    expect(await screen.findByTestId(puzzlesTestid.dailyNone)).toHaveTextContent("No Daily puzzle was made that day, so there is none to play.");
     fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast("2026-12-22")));
     fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
     await submit();
@@ -375,6 +451,19 @@ describe("the Daily puzzle", () => {
     await waitFor(() => {
       expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
     });
+  });
+});
+
+describe("R9110000 leaving a puzzle with nothing to lose", () => {
+  it.each([
+    ["Infinite", "/puzzles/infinite", "/puzzles"],
+    ["Daily", "/puzzles/daily?tier=hard", "/puzzles/daily"],
+  ])("the %s puzzle asks nothing", async (_mode, path, back) => {
+    serve();
+    open(path);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(screen.queryByTestId(puzzlesTestid.leaveDialog)).toBeNull();
+    expect(window.location.pathname + window.location.search).toBe(back);
   });
 });
 

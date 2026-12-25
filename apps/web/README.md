@@ -472,7 +472,7 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
-**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS.
+**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/RushPlay.tsx`) draws `rush-leave-dialog`.
 
 **A draw offer is a question with two answers** (SPEC §2.5, R36, R269). Only the active player
 offers, and `view.drawOffer = { by }` stands on both seats until the offer is answered or lapses at
@@ -1170,7 +1170,8 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
   /puzzles/hall-of-fame
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
-                         DailyScreen.tsx. PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
+                         DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
+                         device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
@@ -1684,7 +1685,9 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
-  `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
+  `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
+  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`, and
+  `net/first-load.test.ts` keeps them out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the

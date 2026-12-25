@@ -1,20 +1,23 @@
 //! §17.10: the Daily puzzle (`src/puzzles/daily.rs`, migration 0125; issue #8357): the day's stream
-//! (R8357000), its own day, the grace and the streak (R8357001), and the archive (R8357002), on a paused
-//! clock with a stub generator.
+//! (R8357000), its own day, the grace and the streak (R8357001), the archive (R8357002) and the pool loop's
+//! making (R9092000), on a paused clock with a stub generator.
 
 use std::sync::{Arc, Mutex, mpsc};
+use std::time::Duration;
 
 use jackioh_run::puzzle::{GoalFamily, Tier};
 use jackioh_server::admin::daily::{day_of, parse_day};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     DAILY_PUZZLE_GRACE_MS, MS_PER_DAY, MS_PER_HOUR, PUZZLE_DAILY_TRIES, PUZZLE_DAILY_WAIT_MS,
-    PUZZLE_GUEST_PER_HOUR,
+    PUZZLE_GUEST_PER_HOUR, PUZZLE_POOL_PASS_MS,
 };
+use jackioh_server::puzzles::pool::run_pool;
 use jackioh_server::puzzles::{PuzzleKind, PuzzleProfile, PuzzleRow, TierCounts};
 use serde_json::{Value, json};
+use tokio::task::JoinHandle;
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::deps::{call, empty_test_app, live_app};
 use crate::support::puzzles::{Asked, daily_stub, line_of, stub_generated};
 use crate::support::store::{Account, account, advance, fake_lock, q};
 
@@ -28,7 +31,7 @@ async fn solver_with(
     keep: impl Fn(&str, Tier) -> bool + Send + Sync + 'static,
 ) -> (Arc<App>, Account, Asked) {
     tokio::time::pause();
-    let app = empty_test_app().await;
+    let app = live_app().await;
     let who = account(&app, 1, "Solver").await;
     let (generator, asked) = daily_stub(keep);
     app.puzzles.daily.set_generator(generator);
@@ -478,4 +481,134 @@ async fn r8357002_a_guest_is_answered_and_nothing_is_stored() {
         assert_eq!(daily(&app, None, None).await.0, 200);
     }
     assert_eq!(daily(&app, None, None).await.0, 429);
+}
+
+/// The pool loop after its first turn: the paused clock stands while a turn works.
+async fn looping(app: &Arc<App>) -> JoinHandle<()> {
+    let looping = tokio::spawn(run_pool(Arc::clone(app)));
+    tokio::time::sleep(Duration::from_millis(1)).await;
+    looping
+}
+
+async fn next_turn() {
+    tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS + 1)).await;
+}
+
+/// The stored rows by day and tier: the walks race to insert, so the store's order is not the tiers'.
+async fn by_slot(app: &App) -> Vec<PuzzleRow> {
+    let mut rows = stored(app).await;
+    rows.sort_by_key(|row| (row.day.clone(), row.daily_tier.map(|tier| tier as u8)));
+    rows
+}
+
+async fn slots(app: &App) -> Vec<(Option<String>, Option<Tier>, String, String)> {
+    by_slot(app).await.into_iter().map(|row| (row.day, row.daily_tier, row.puzzle.id, row.seed)).collect()
+}
+
+fn days_and_tiers(rows: &[PuzzleRow]) -> Vec<(PuzzleKind, Option<String>, Option<Tier>)> {
+    rows.iter().map(|row| (row.kind, row.day.clone(), row.daily_tier)).collect()
+}
+
+fn three_of(day: &str) -> Vec<(PuzzleKind, Option<String>, Option<Tier>)> {
+    [Tier::Easy, Tier::Medium, Tier::Hard]
+        .map(|tier| (PuzzleKind::Daily, Some(day.to_string()), Some(tier)))
+        .to_vec()
+}
+
+#[tokio::test]
+async fn r9092000_one_turn_stores_the_days_three_before_any_request() {
+    let (app, who, asked) = solver().await;
+    let day = today();
+    let started = now_ms();
+    let looping = looping(&app).await;
+    assert!(now_ms() - started < PUZZLE_POOL_PASS_MS as i64, "more than one turn");
+    let rows = by_slot(&app).await;
+    assert_eq!(days_and_tiers(&rows), three_of(&day));
+    assert_eq!(asked.lock().expect("asked").len(), 3);
+    let body = served(&app, &who, None).await;
+    let held: Vec<Option<String>> = rows.into_iter().map(|row| Some(row.puzzle.id)).collect();
+    assert_eq!(ids(&body).to_vec(), held);
+    next_turn().await;
+    assert_eq!(asked.lock().expect("asked").len(), 3);
+    assert_eq!(stored(&app).await.len(), 3);
+    looping.abort();
+}
+
+#[tokio::test]
+async fn r9092000_the_loop_makes_what_a_first_request_would() {
+    let keep = |seed: &str, tier: Tier| !(tier == Tier::Medium && seed.ends_with("-0"));
+    let (by_loop, _, _) = solver_with(keep).await;
+    let by_request = empty_test_app().await;
+    let who = account(&by_request, 1, "Solver").await;
+    let (generator, _) = daily_stub(keep);
+    by_request.puzzles.daily.set_generator(generator);
+    let looping = looping(&by_loop).await;
+    served(&by_request, &who, None).await;
+    let made = slots(&by_loop).await;
+    assert_eq!(made.len(), 3, "{made:?}");
+    assert_eq!(made, slots(&by_request).await);
+    assert!(
+        made.iter().any(|(_, tier, _, seed)| *tier == Some(Tier::Medium) && seed.ends_with("-medium-1")),
+        "{made:?}"
+    );
+    looping.abort();
+}
+
+#[tokio::test]
+async fn r9092000_a_new_day_gets_its_three_and_no_later_day_any() {
+    let (app, _, _) = solver().await;
+    let first = today();
+    let looping = looping(&app).await;
+    let before = slots(&app).await;
+    move_to(tomorrow_start() - 2 * PUZZLE_POOL_PASS_MS as i64).await;
+    next_turn().await;
+    assert_eq!(today(), first);
+    assert_eq!(slots(&app).await, before);
+    move_to(tomorrow_start()).await;
+    next_turn().await;
+    let second = today();
+    assert_ne!(second, first);
+    let rows = by_slot(&app).await;
+    assert_eq!(days_and_tiers(&rows), [three_of(&first), three_of(&second)].concat());
+    assert_eq!(slots(&app).await[..3], before[..]);
+    looping.abort();
+}
+
+#[tokio::test]
+async fn r9092000_a_request_during_the_loops_walk_joins_it() {
+    let (app, who, _) = solver().await;
+    let (release, gate) = mpsc::channel::<()>();
+    let gate = Mutex::new(gate);
+    let asked: Asked = Arc::default();
+    let noted = Arc::clone(&asked);
+    app.puzzles.daily.set_generator(Arc::new(move |seed: &str, tier, family, _version: &str| {
+        noted.lock().expect("asked").push((seed.to_string(), tier, family));
+        if tier == Tier::Easy {
+            // Released by the test, or by its sender dropping.
+            let _ = gate.lock().expect("the gate").recv();
+        }
+        stub_generated(seed, tier)
+    }));
+    let looping = tokio::spawn(run_pool(Arc::clone(&app)));
+    while asked.lock().expect("asked").is_empty() {
+        tokio::task::yield_now().await;
+    }
+    let request = tokio::spawn({
+        let app = Arc::clone(&app);
+        let token = who.token.clone();
+        async move { daily(&app, Some(&token), None).await }
+    });
+    // Lets the request reach its wait.
+    for _ in 0..100 {
+        tokio::task::yield_now().await;
+    }
+    assert!(!request.is_finished() && stored(&app).await.is_empty());
+    release.send(()).expect("the walk waits");
+    let (status, body) = request.await.expect("the request");
+    assert_eq!(status, 200, "{body}");
+    assert!(ids(&body).iter().all(Option::is_some), "{body}");
+    assert_eq!(days_and_tiers(&by_slot(&app).await), three_of(&today()));
+    let tiers: Vec<Tier> = asked.lock().expect("asked").iter().map(|(_, tier, _)| *tier).collect();
+    assert_eq!(tiers, [Tier::Easy, Tier::Medium, Tier::Hard]);
+    looping.abort();
 }

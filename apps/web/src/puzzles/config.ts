@@ -3,8 +3,8 @@
 import type { RushKind } from "../net/puzzles.ts";
 import type { PuzzleTier } from "../wire/generated/PuzzleTier.ts";
 
-/** #8351: off until part 16 opens the mode; a dev or e2e build serves the route whatever this says. */
-export let PUZZLES_OPEN = false;
+/** #8351: whether players see the mode; a dev or e2e build serves the route whatever this says. */
+export let PUZZLES_OPEN = true;
 
 export function setPuzzlesOpenForTests(open: boolean): void {
   PUZZLES_OPEN = open;
@@ -13,6 +13,8 @@ export function setPuzzlesOpenForTests(open: boolean): void {
 /** The tiers a player picks from, easiest first; the Hall of Fame's own is not one. */
 export type PickedTier = Exclude<PuzzleTier, "hallOfFame">;
 export const PICKED_TIERS: readonly PickedTier[] = ["easy", "medium", "hard"];
+/** R9113000: where this device keeps the difficulty last picked. */
+export const PUZZLE_TIER_KEY = "jackioh.puzzles.tier";
 
 /** R8360002: past days the Daily puzzle's archive lists. */
 export const PUZZLE_ARCHIVE_DAYS = 14;

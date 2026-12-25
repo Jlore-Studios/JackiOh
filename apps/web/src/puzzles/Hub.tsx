@@ -9,7 +9,7 @@ import { BackLink } from "../routes/nav.tsx";
 import type { PickedTier } from "./config.ts";
 import { streakLine } from "./DailyScreen.tsx";
 import { puzzlesTestid } from "./testids.ts";
-import { TierPicker } from "./TierPicker.tsx";
+import { storedTier, TierPicker } from "./TierPicker.tsx";
 import { useRead } from "./useRead.ts";
 
 type HubCard = { testid: string; name: string; line: string; note?: string | null; href: string };
@@ -35,7 +35,7 @@ function Card({ card }: { card: HubCard }): ReactElement {
 
 export function Hub({ who }: { who: Puzzler }): ReactElement {
   useLocale();
-  const [tier, setTier] = useState<PickedTier>("easy");
+  const [tier, setTier] = useState<PickedTier>(storedTier);
   const own = useRead(who === "account" ? "own" : null, getOwnPuzzles);
   const daily = useRead(`daily ${who}`, () => getDailyPuzzles(who, null));
   const solvedToday = daily.kind === "ready" ? daily.value.puzzles.filter((slot) => slot.state === "solved").length : null;
@@ -62,7 +62,7 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
     {
       testid: puzzlesTestid.hall,
       name: t("Puzzle hall of fame"),
-      line: t("Hand-made puzzles, each with one answer."),
+      line: t("Twenty chosen puzzles, each with one answer."),
       note: own.kind === "ready" && own.value.hallSolved > 0 ? t("Solved: {score}", { score: formatNumber(own.value.hallSolved) }) : null,
       href: paths.puzzlesHall,
     },

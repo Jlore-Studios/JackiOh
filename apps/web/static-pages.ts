@@ -16,7 +16,7 @@ import { shellTestid } from "./src/auth/testids.ts";
 import { developersSections, OPENAPI_PATH, REFERENCE_BOT_URL, type DevelopersBlock } from "./src/bots/developers.ts";
 import { motifFor } from "./src/cards/art/motifs.ts";
 import { installSceneData } from "./src/cards/art/scene.ts";
-import { ALT_SCENE_RECIPES, drawFigure, SCENE_KIT, SCENE_RECIPES } from "./src/cards/art/sceneData.ts";
+import { SCENE_TABLES } from "./src/cards/art/sceneData.ts";
 import { proceduralArtUri } from "./src/cards/art/svg.ts";
 import { compositionFor, themeFor } from "./src/cards/art/themes.ts";
 import { almanacSets, almanacShelf } from "./src/game/deckbuilder/shelf.ts";
@@ -33,7 +33,7 @@ import type { CardCost, CardDefs } from "./src/wire/index.ts";
 
 // #4222: the static pages render outside every gate, so the scene tables their faces draw through are installed here, as `src/test/setup.ts`
 // does for jsdom. Build-time only: this module never ships to the client.
-installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES });
+installSceneData(SCENE_TABLES);
 
 export type PublicPage = {
   readonly path: string;
@@ -251,8 +251,8 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     ) +
     section(
       "AI opponents",
-      "<p>When no one near your rank is available, ranked may match you against an AI opponent. Nothing in " +
-        "the game marks which opponents are AI.</p>",
+      "<p>When no one near your rank is available, ranked or a Rush battle may match you against an AI " +
+        "opponent. Nothing in the game marks which opponents are AI.</p>",
     ) +
     section(
       "No guarantees",

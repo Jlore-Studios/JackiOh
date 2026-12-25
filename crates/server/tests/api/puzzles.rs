@@ -76,10 +76,10 @@ async fn r8356000_a_served_puzzle_never_carries_its_solution() {
 async fn r8356000_next_never_repeats_an_attempted_puzzle_and_keeps_to_the_band() {
     tokio::time::pause();
     let (app, who) = solver().await;
-    // A new player's 1000 is Easy's top (400 to 1000): the window is 850 to 1000.
+    // A new player's 1000 is Easy's top (400 to 1000).
     let near = seed(&app, "puzzle-near", Tier::Easy, 950.0).await;
     let far = seed(&app, "puzzle-far", Tier::Easy, 900.0).await;
-    seed(&app, "puzzle-out-of-spread", Tier::Easy, 700.0).await;
+    seed(&app, "puzzle-under-the-band", Tier::Easy, 399.0).await;
     seed(&app, "puzzle-medium", Tier::Medium, 1000.0).await;
     assert_eq!(next_id(&app, &who).await, near.puzzle.id);
     // Asked again before an attempt, the same puzzle: a reload skips nothing.
@@ -101,18 +101,32 @@ async fn r8356000_next_never_repeats_an_attempted_puzzle_and_keeps_to_the_band()
 }
 
 #[tokio::test]
-async fn r8356000_next_picks_the_nearest_within_the_spread_and_none_outside_it() {
+async fn r8367001_next_picks_the_nearest_however_far_off_it_is_rated() {
     let (app, who) = solver().await;
     seed(&app, "puzzle-b", Tier::Easy, 900.0).await;
     seed(&app, "puzzle-a", Tier::Easy, 900.0).await;
     seed(&app, "puzzle-low", Tier::Easy, 849.0).await;
     // Ties go by id.
     assert_eq!(next_id(&app, &who).await, "puzzle-a");
-    let empty = empty_test_app().await;
-    let lone = account(&empty, 2, "Lone").await;
-    seed(&empty, "puzzle-low", Tier::Easy, 849.0).await;
-    let (status, body) = next(&empty, Some(&lone.token)).await;
-    assert_eq!(status, 503, "{body}");
+    // Easy's puzzles are mostly rated near its floor, far under a new player's 1000.
+    let stocked = empty_test_app().await;
+    let lone = account(&stocked, 2, "Lone").await;
+    seed(&stocked, "puzzle-floor", Tier::Easy, 410.0).await;
+    seed(&stocked, "puzzle-low", Tier::Easy, 508.0).await;
+    assert_eq!(next_id(&stocked, &lone).await, "puzzle-low");
+}
+
+#[tokio::test]
+async fn r8367001_a_guest_is_served_near_the_start_first_and_else_anywhere_in_the_band() {
+    let app = empty_test_app().await;
+    seed(&app, "puzzle-low", Tier::Easy, 508.0).await;
+    let (status, body) = next(&app, None).await;
+    assert_eq!((status, &body["puzzle"]["id"]), (200, &json!("puzzle-low")), "{body}");
+    seed(&app, "puzzle-near", Tier::Easy, 950.0).await;
+    for _ in 0..8 {
+        let (status, body) = next(&app, None).await;
+        assert_eq!((status, &body["puzzle"]["id"]), (200, &json!("puzzle-near")), "{body}");
+    }
 }
 
 #[tokio::test]
