@@ -3,10 +3,11 @@
 //! the pull request that adds a card to its pool does. super.yml's daily tests job runs it (#4181);
 //! `sh scripts/pool-probe.sh` runs the same suites by hand, and ci.yml its cards leg in shards (#6114).
 //! Its legs there are kept by hand, so tests here hold them to the probe tests below (#6648) and hold the
-//! daily legs to every crate, once (#8286).
+//! daily legs to every crate with a daily test, once (#8286, #9332).
 
+use std::collections::BTreeSet;
 use std::io::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// The probe's shared flags: every test run whatever fails, offline, uncoloured; the four probes at
@@ -566,28 +567,72 @@ fn probe_legs(workflow: &str) -> Result<Vec<(String, String)>, String> {
         .collect())
 }
 
-/// Every package of the workspace, by the `name` of each manifest its `members` hold.
-fn workspace_packages() -> Vec<String> {
+/// A package of the workspace, by its manifest's `name` and folder.
+struct Package {
+    name: String,
+    dir: PathBuf,
+}
+
+fn workspace_packages() -> Vec<Package> {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let mut manifests: Vec<std::path::PathBuf> = std::fs::read_dir(&crates)
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(&crates)
         .expect("crates/ reads")
-        .map(|entry| entry.expect("an entry of crates/").path().join("Cargo.toml"))
-        .filter(|manifest| manifest.is_file())
+        .map(|entry| entry.expect("an entry of crates/").path())
+        .filter(|dir| dir.join("Cargo.toml").is_file())
         .collect();
-    manifests.push(crates.join("wasm/core/Cargo.toml"));
-    let mut names: Vec<String> = manifests
-        .iter()
-        .map(|manifest| {
-            let text = std::fs::read_to_string(manifest).expect("the manifest reads");
-            python_str(&text, "name")
+    dirs.push(crates.join("wasm/core"));
+    let mut packages: Vec<Package> = dirs
+        .into_iter()
+        .map(|dir| {
+            let text = std::fs::read_to_string(dir.join("Cargo.toml")).expect("the manifest reads");
+            Package {
+                name: python_str(&text, "name"),
+                dir,
+            }
         })
         .collect();
-    names.sort_unstable();
-    names
+    packages.sort_unstable_by(|a, b| a.name.cmp(&b.name));
+    packages
+}
+
+/// Every Rust source under `dir`, with its text.
+fn rust_sources(dir: &Path, out: &mut Vec<(PathBuf, String)>) {
+    for entry in std::fs::read_dir(dir).expect("a source folder reads") {
+        let path = entry.expect("an entry of a source folder").path();
+        if path.is_dir() {
+            if !path.ends_with("target") {
+                rust_sources(&path, out);
+            }
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            let text = std::fs::read_to_string(&path).expect("a source reads");
+            out.push((path, text));
+        }
+    }
+}
+
+/// The packages whose `sources` hold a daily test, marked as .github/ci/daily_tests.py's `MARK_LINE` reads
+/// it. A file is its nearest package's: `crates/wasm/core` is one inside `crates/wasm`.
+fn packages_with_daily_tests(sources: &[(PathBuf, String)], workspace: &[Package]) -> BTreeSet<String> {
+    sources
+        .iter()
+        .filter(|(_, text)| {
+            text.lines()
+                .any(|line| line.trim_start().starts_with("#[ignore = \"daily:"))
+        })
+        .map(|(path, _)| {
+            workspace
+                .iter()
+                .filter(|package| path.starts_with(&package.dir))
+                .max_by_key(|package| package.dir.components().count())
+                .unwrap_or_else(|| panic!("{} is in no package", path.display()))
+                .name
+                .clone()
+        })
+        .collect()
 }
 
 /// The packages a leg's cargo `targets` name: each `-p`, or `--workspace` but each `--exclude`.
-fn packages_of(targets: &str, workspace: &[String]) -> Vec<String> {
+fn packages_of(targets: &str, workspace: &[Package]) -> Vec<String> {
     let words: Vec<&str> = targets.split_whitespace().collect();
     let after = |flag: &str| -> Vec<&str> {
         words
@@ -602,14 +647,19 @@ fn packages_of(targets: &str, workspace: &[String]) -> Vec<String> {
     let excluded = after("--exclude");
     workspace
         .iter()
+        .map(|package| package.name.clone())
         .filter(|name| !excluded.contains(&name.as_str()))
-        .cloned()
         .collect()
 }
 
-/// Each package of `workspace` that not exactly one of super.yml's legs runs, the probe's own aside, with
-/// the legs that do (#8286).
-fn daily_leg_gaps(workflow: &str, workspace: &[String]) -> Result<Vec<String>, String> {
+/// Each package of `workspace` that the wrong number of super.yml's legs runs, the probe's own aside, with
+/// the legs that do (#8286): one that holds a `daily` test runs in exactly one, any other in at most one, so a
+/// leg need not compile test binaries it has nothing to run in (#9332).
+fn daily_leg_gaps(
+    workflow: &str,
+    workspace: &[Package],
+    daily: &BTreeSet<String>,
+) -> Result<Vec<String>, String> {
     let legs: Vec<(String, Vec<String>)> = daily_legs(workflow)?
         .into_iter()
         .filter(|leg| !leg.targets.contains(PROBE_TARGET))
@@ -617,13 +667,14 @@ fn daily_leg_gaps(workflow: &str, workspace: &[String]) -> Result<Vec<String>, S
         .collect();
     Ok(workspace
         .iter()
-        .filter_map(|name| {
+        .filter_map(|Package { name, .. }| {
             let runs: Vec<&str> = legs
                 .iter()
                 .filter(|(_, packages)| packages.contains(name))
                 .map(|(key, _)| key.as_str())
                 .collect();
-            (runs.len() != 1).then(|| format!("{name}: {runs:?}"))
+            let fits = runs.len() == 1 || (runs.is_empty() && !daily.contains(name));
+            (!fits).then(|| format!("{name}: {runs:?}"))
         })
         .collect())
 }
@@ -734,25 +785,79 @@ fn a_drifted_probe_leg_names_the_unpaired_test_or_leg() {
 fn every_crates_daily_tests_run_in_exactly_one_leg() {
     let (_, workflow) = read_probe_files();
     let workspace = workspace_packages();
-    assert!(
-        workspace.iter().any(|name| name == "jackioh-wasm-core"),
-        "{workspace:?}"
-    );
+    let mut sources = Vec::new();
+    rust_sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join(".."), &mut sources);
+    let daily = packages_with_daily_tests(&sources, &workspace);
+    for name in [
+        "jackioh-ai",
+        "jackioh-run",
+        "jackioh-server",
+        "jackioh-shared",
+        "jackioh-tools",
+    ] {
+        assert!(daily.contains(name), "{name}: {daily:?}");
+    }
     assert_eq!(
-        daily_leg_gaps(&workflow, &workspace).expect("legs read"),
+        daily_leg_gaps(&workflow, &workspace, &daily).expect("legs read"),
         Vec::<String>::new()
     );
-    for (from, to, gap) in [
-        (
-            "-p jackioh-ai --tests",
-            "-p jackioh-run --tests",
-            "jackioh-ai: []",
-        ),
-        ("--exclude jackioh-ai ", "", r#"jackioh-ai: ["ai", "crates"]"#),
+}
+
+/// A workflow of the AI's, the tools' and one more daily leg, whose cargo targets are `crates`.
+fn workflow_with(crates: &str) -> String {
+    let mut workflow = "jobs:\n  daily-tests:\n    strategy:\n      matrix:\n        include:\n".to_string();
+    for (key, targets) in [
+        ("ai", "-p jackioh-ai --tests"),
+        ("crates", crates),
+        ("tools", "-p jackioh-tools --tests"),
     ] {
-        let drifted = workflow.replacen(from, to, 1);
-        assert_ne!(drifted, workflow, "{from} is no longer in {WORKFLOW}");
-        let gaps = daily_leg_gaps(&drifted, &workspace).expect("legs read");
-        assert!(gaps.iter().any(|line| line == gap), "{from}: {gaps:?}");
+        workflow.push_str(&format!(
+            "          - key: {key}\n            targets: \"{targets}\"\n"
+        ));
     }
+    workflow
+}
+
+#[test]
+fn a_leg_gap_names_the_package_and_its_legs() {
+    const WHOLE: &str = "--workspace --exclude jackioh-ai --exclude jackioh-tools --tests";
+    const NARROW: &str = "-p jackioh-run -p jackioh-shared -p jackioh-server --tests";
+    let workspace = workspace_packages();
+    let holding = |files: &[&str]| {
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let sources: Vec<(PathBuf, String)> = files
+            .iter()
+            .map(|file| {
+                (
+                    crates.join(file),
+                    "#[test]\n    #[ignore = \"daily: a sweep\"]\nfn a() {}\n".to_string(),
+                )
+            })
+            .collect();
+        packages_with_daily_tests(&sources, &workspace)
+    };
+    let today = [
+        "ai/src/a.rs",
+        "run/src/a.rs",
+        "server/tests/a.rs",
+        "shared/tests/a.rs",
+        "tools/src/a.rs",
+    ];
+    let gaps = |targets: &str, planted: &[&str]| {
+        let files = [&today[..], planted].concat();
+        daily_leg_gaps(&workflow_with(targets), &workspace, &holding(&files)).expect("legs read")
+    };
+    assert_eq!(gaps(WHOLE, &[]), Vec::<String>::new());
+    assert_eq!(gaps(NARROW, &[]), Vec::<String>::new());
+    assert_eq!(
+        gaps(&WHOLE.replace("--exclude jackioh-ai ", ""), &[]),
+        [r#"jackioh-ai: ["ai", "crates"]"#]
+    );
+    assert_eq!(
+        gaps(&NARROW.replace("-p jackioh-shared ", ""), &[]),
+        ["jackioh-shared: []"]
+    );
+    // The first daily test of a package no leg runs, and of the package inside `crates/wasm`.
+    assert_eq!(gaps(NARROW, &["cards/src/a.rs"]), ["jackioh-cards: []"]);
+    assert_eq!(gaps(NARROW, &["wasm/core/src/a.rs"]), ["jackioh-wasm-core: []"]);
 }
