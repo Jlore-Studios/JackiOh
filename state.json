@@ -37659,6 +37659,13 @@
     "9316": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T14:47:22Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one admin Worker file's cache, one sentence of UI, their tests and a README paragraph; no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
