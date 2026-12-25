@@ -33844,6 +33844,7 @@
       "queued_at": "2026-12-25T00:33:31Z",
       "run_id": "51694914034",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1525,
       "started_at": "2026-12-25T00:34:39Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -60969,9 +60970,33 @@
         "title": "Patch: the AI values a start-of-turn effect by what it gives each turn, not the same amount for every card",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "9183d1d6a2cd2e878ec611871f70ef3c4abcf7e9",
+        "issue": 9175,
+        "merged_at": "2026-12-25T03:02:44Z",
+        "n": 1525,
+        "pr": 9203,
+        "queued_at": "2026-12-25T03:02:44Z",
+        "sha": "371efba4e7727684a998e1f0916f636c756412c8",
+        "status": "queued",
+        "title": "Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets",
+        "tries": 0
       }
     ],
-    "count": 1524
+    "count": 1525
   },
   "statistics": {
     "at": "2026-12-25T02:54:45Z"
