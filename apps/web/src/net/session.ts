@@ -1,6 +1,6 @@
 // Rule 7: tokens are not game state; browser storage stays here. Per-tab `sessionStorage` (R632) wins over
 // the M8 fixture in `localStorage` (A6), which no production build reads: each read of it sits behind
-// `import.meta.env.MODE !== "production"`, which Vite folds away there, as apps/admin/src/session.ts does
+// `import.meta.env.MODE !== "production"`, which Vite folds away there
 // (scripts/check-production-bundle.mjs refuses a bundle that still names it). Pending addresses are
 // non-secret; recovery stays per tab (R193).
 

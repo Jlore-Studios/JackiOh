@@ -65,8 +65,6 @@ export default defineConfig({
     expose: {
       apiUrl: process.env.E2E_API_URL ?? "http://localhost:8787",
       wsUrl: process.env.E2E_WS_URL ?? "ws://localhost:8787/ws/match",
-      // Spec 49: the dev dashboard's client (apps/admin), served apart from the player site.
-      adminUrl: process.env.E2E_ADMIN_URL ?? "http://localhost:5174",
     },
     async setupNodeEvents(on, config) {
       registerTasks(on, config);

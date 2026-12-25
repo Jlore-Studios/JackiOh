@@ -285,6 +285,7 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 - **The execution** ([[R9269003]]). A solved Submit plays a volley from the solver's hero at the enemy's, which shatters, before the result shows; reduced motion or effects off plays none. A Rush does not wait for it.
 - **The solution** ([[R8360003]]) is played on the board a move at a time, from the opening.
 - **The Daily puzzle's screen** ([[R8360002]]) has the day's three with their marks, the streak, and the days before it, read again once a try is answered ([[R9032000]]).
+- **While a screen loads** ([[R9218000]]), a line waiting on the player's numbers keeps its room, and the Daily puzzle and the Hall of Fame show a skeleton.
 - **Puzzle Rush** ([[R8361000]]) picks one of the four with the player's bests, then plays the run its address names: the server's countdown, the score and the strikes beside the board, each Submit sent at once and the next puzzle dealt with the answer. Its end gives the score, the strikes and the best, and offers another. A run reached again is read from the server ([[R9032000]]). Leaving while the run is unfinished asks first ([[R9110000]]).
 - **A Rush battle** ([[R8361001]]) is reached from the rated queue's screen or a friend's challenge ([[R8361002]]). It shows its countdown, the same board with both sides' scores and strikes, read every `RUSH_BATTLE_POLL_MS`, then who won, what decided it and a rated battle's rating move. Leaving before the player's own run or the battle is over asks first ([[R9110000]]).
 

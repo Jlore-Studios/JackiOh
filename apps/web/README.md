@@ -158,7 +158,10 @@ motion and drawn the same on every screen, in the tavern or not, on a menu or th
 `button-secondary` (on a `<button>` or an `<a>`), `button-danger` (`--danger`'s red, for the act that
 cannot be taken back: Concede, Delete account, Leave game, Leave fight) and `link-button` (a quiet text
 action). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
-(size, margin, place), and the tavern only sizes its buttons. `src/buttons.test.ts` checks this: it draws
+(size, margin, place), and the tavern only sizes its buttons. A button that stays on and keeps its words
+(the shop's 1, 5 and 10, the Daily puzzle's past day, Both boards, the Collection's Show Radiant) also
+names `button-toggle`, which draws `aria-pressed="true"` as the `Segmented`'s chosen item (R9217000).
+`src/buttons.test.ts` checks this: it draws
 each role inside and outside `.tavern`, finds no other sheet restating a role's skin or that of a one-off
 it replaced, and holds the button skins that remain no role's (the top bar's, card-like tiles, pressed
 toggles) to each sheet's count in `UNROLED`.
@@ -1177,7 +1180,8 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
                          DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
-                         device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
+                         device (R9113000). A line waiting on the player's numbers keeps its room, unseen
+                         (held.ts, R9218000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode, holding the finished board, which takes no move, until the next puzzle is ready: it
                          submits a board that Submit solves (R9269002) and asks `Game` for the execution of a solved

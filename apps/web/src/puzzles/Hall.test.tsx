@@ -17,7 +17,9 @@ import { clearReadCache } from "../net/readCache.ts";
 import { pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
 import { setReducedMotion } from "../test/setup.ts";
+import { expectSkeleton } from "../test/skeleton.ts";
 import { at, meBody, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
+import { heldReply } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
 
@@ -156,6 +158,19 @@ afterEach(() => {
 });
 
 describe("the Puzzle Hall of Fame", () => {
+  it("R9218000 the Hall of Fame shows a skeleton while it is read", async () => {
+    const hall = heldReply();
+    serve([hall.reply]);
+    open();
+    const page = await screen.findByTestId(puzzlesTestid.hallScreen);
+    const loading = within(page).getByTestId(puzzlesTestid.loading);
+    expectSkeleton(loading, "rows");
+    expect(loading).toHaveTextContent("Loading the hall of fame…");
+    hall.release({ status: 200, body: hallOf(3) });
+    expect(await screen.findByTestId(puzzlesTestid.hallSolved)).toHaveTextContent("Solved: 3 of 20");
+    expect(within(page).queryByTestId(puzzlesTestid.loading)).toBeNull();
+  });
+
   it("R8366000 has a tile per puzzle in order, with its title, rating and mark, every one open", async () => {
     serve([hallOf(2)]);
     open();

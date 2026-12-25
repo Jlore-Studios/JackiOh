@@ -2415,7 +2415,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     const storage = memoryStorage(new Map<string, unknown>([[WAKES_KEY, WAKES]]));
     const { env } = awakeEnv(serverWith(false, storage));
 
-    const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${AWAKE_PATH}`));
+    const answer = await admin(env).fetch(new Request(`https://admin.internal${AWAKE_PATH}`));
 
     expect(answer.status).toBe(200);
     expect(answer.headers.get("Cache-Control")).toBe("no-store");
@@ -2453,7 +2453,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
   it("through the binding answers any other method 405, without asking the object", async () => {
     const { env, get } = awakeEnv(serverWith(false));
 
-    const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${AWAKE_PATH}`, { method: "POST" }));
+    const answer = await admin(env).fetch(new Request(`https://admin.internal${AWAKE_PATH}`, { method: "POST" }));
 
     expect(answer.status).toBe(405);
     expect(await answer.text()).toBe("Method not allowed");
@@ -2466,11 +2466,11 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     const { env, get } = awakeEnv(serverWith(false));
 
     // `AWAKE_PATH` is no server route (serverRoutes.ts), so it is answered before the gate, never refused by it.
-    expect((await admin(env).fetch(new Request(`https://admin.jackioh.com${AWAKE_PATH}`))).status).toBe(200);
+    expect((await admin(env).fetch(new Request(`https://admin.internal${AWAKE_PATH}`))).status).toBe(200);
     get.mockClear();
 
     for (const path of ["/api/.env", "/api/admin/nope"]) {
-      const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${path}`));
+      const answer = await admin(env).fetch(new Request(`https://admin.internal${path}`));
       expect(answer.status, path).toBe(404);
     }
     expect(get).not.toHaveBeenCalled();
@@ -2487,7 +2487,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     expect(get).not.toHaveBeenCalled();
     expect(library.fetch).not.toHaveBeenCalled();
 
-    const answer = await admin(env).fetch(new Request("https://admin.jackioh.com/api/admin/me", { headers }));
+    const answer = await admin(env).fetch(new Request("https://admin.internal/api/admin/me", { headers }));
 
     expect(answer).toBe(LISTENING);
     expect(library.fetch).toHaveBeenCalledOnce();
@@ -2535,7 +2535,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     const { env } = awakeEnv(serverWith(true));
 
     for (const [method, path] of DASHBOARD_ROUTES) {
-      const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${path}`, { method }));
+      const answer = await admin(env).fetch(new Request(`https://admin.internal${path}`, { method }));
       expect(answer, `${method} ${path}`).toBe(LISTENING);
     }
 
