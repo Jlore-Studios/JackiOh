@@ -37,7 +37,7 @@ export function LoadoutErrorList({
         ))}
       </ul>
       {collectionRead ? null : (
-        <p className="ws-hint">{t("Your collection couldn't be loaded, so cards you don't own aren't flagged here.")}</p>
+        <p className="ws-hint">{t("Your collection didn't load, so cards you don't own aren't flagged here.")}</p>
       )}
     </>
   );

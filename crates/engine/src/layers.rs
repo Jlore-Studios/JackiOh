@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::brittle_count::active_brittle_count;
 use crate::catalog::def_of;
 use crate::config::{BACKROW_ZONES, FIENDER_STATS_MODE, RADIANT_FALLBACK_FACTOR, UNIT_ZONES};
-use crate::script::{AuraEntry, AuraHook, HookArgs, StatMod};
+use crate::script::{AuraEntry, AuraHook, HookArgs, Log2Utility, StatMod};
 use crate::state::{CardInstance, GameState, ModifierKind, Position};
 use crate::tuning::tuned_keywords;
 use crate::wire::{
@@ -409,21 +409,33 @@ pub(crate) struct SourcedAura<'a> {
     pub(crate) entry: AuraEntry<'a>,
 }
 
+/// What the board's texts lend a unit read, off one walk of `aura_sources`: the auras' entries in its order,
+/// each hook asked once, and the acting "log 2 utility" texts (R5237011, R5237012).
+struct BoardAuras<'a> {
+    entries: Vec<SourcedAura<'a>>,
+    log2: Vec<(PlayerId, Log2Utility)>,
+}
+
 /// Every aura source's entries, in `aura_sources` order, each hook asked once.
 pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
+    board_auras(state).entries
+}
+
+fn board_auras(state: &GameState) -> BoardAuras<'_> {
     let mut entries: Vec<SourcedAura<'_>> = Vec::new();
+    let mut log2: Vec<(PlayerId, Log2Utility)> = Vec::new();
     for source in aura_sources(state) {
         // §6.1/§6.3: Vanilla clears scripts, auras included (§10.9); it still receives.
         if source.vanilla {
             continue;
         }
         let script = crate::scripts::script_of(state, source);
+        log2.extend(crate::numbers::log2_utility_in(&script).map(|mode| (source.controller, mode)));
         let Some(aura) = script.aura.as_ref() else {
             continue;
         };
         // R3554003: on a slashed board an aura reaches only its own half.
-        let slashed = state.slashed_lane.is_some();
-        let from = source.clone();
+        let slashed = state.slashed_lane.is_some().then(|| source.clone());
         let source_id: &str = source.id.as_str();
         entries.extend(
             aura(HookArgs {
@@ -434,13 +446,12 @@ pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
             })
             .into_iter()
             .map(|entry| {
-                if !slashed {
+                let Some(from) = slashed.clone() else {
                     return SourcedAura {
                         source: source_id,
                         entry,
                     };
-                }
-                let from = from.clone();
+                };
                 let applies = entry.applies;
                 let entry = AuraEntry {
                     applies: Box::new(move |unit: &CardInstance| {
@@ -455,7 +466,7 @@ pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
             }),
         );
     }
-    entries
+    BoardAuras { entries, log2 }
 }
 
 /// The contributions of `entries` reaching `unit` (own aura only with `own_only`, R5113000). `applies` must
@@ -466,11 +477,6 @@ fn mods_of(entries: &[SourcedAura<'_>], unit: &CardInstance, own_only: bool) -> 
         .filter(|sourced| (!own_only || sourced.source == unit.id) && (sourced.entry.applies)(unit))
         .map(|sourced| sourced.entry.mod_.clone())
         .collect()
-}
-
-/// Aura contributions for one unit, every source asked anew.
-fn aura_mods(state: &GameState, unit: &CardInstance, own_only: bool) -> Vec<StatMod> {
-    mods_of(&aura_entries(state), unit, own_only)
 }
 
 /// R1180002 (Meditative+ #7): "Aura: Your Spells have <keyword>.": each Spell in its controller's resolving
@@ -523,7 +529,7 @@ pub fn your_units<'a>(args: &HookArgs<'a>) -> Box<dyn Fn(&CardInstance) -> bool 
 /// so is not a cache (CLAUDE.md rule 4).
 pub struct AuraTable<'a> {
     state: &'a GameState,
-    entries: Option<Vec<SourcedAura<'a>>>,
+    entries: Option<BoardAuras<'a>>,
     kept: Vec<(&'a CardInstance, UnitView)>,
 }
 
@@ -531,7 +537,7 @@ impl<'a> AuraTable<'a> {
     pub fn new(state: &'a GameState) -> AuraTable<'a> {
         AuraTable {
             state,
-            entries: Some(aura_entries(state)),
+            entries: Some(board_auras(state)),
             kept: Vec::new(),
         }
     }
@@ -570,7 +576,7 @@ impl<'a> AuraTable<'a> {
             Some((_, view)) => Cow::Borrowed(view),
             None => Cow::Owned(layered_view(
                 instance,
-                compute_layers(self.state, instance, self.entries.as_deref()),
+                compute_layers(self.state, instance, self.entries.as_ref()),
             )),
         }
     }
@@ -616,8 +622,8 @@ pub(crate) fn player_may_grant(auras: &AuraTable<'_>, player: PlayerId, kind: Ke
                     .is_some_and(|keywords| has_keyword(keywords, kind))
         })
     };
-    match auras.entries.as_deref() {
-        Some(entries) => grants(entries),
+    match auras.entries.as_ref() {
+        Some(board) => grants(&board.entries),
         None => grants(&aura_entries(state)),
     }
 }
@@ -709,7 +715,7 @@ const _: () = assert!(
 );
 
 /// §10.4's five layers, attack unfloored. Layer 5 reads `AuraTable` entries when given.
-fn compute_layers(state: &GameState, instance: &CardInstance, table: Option<&[SourcedAura<'_>]>) -> Layered {
+fn compute_layers(state: &GameState, instance: &CardInstance, table: Option<&BoardAuras<'_>>) -> Layered {
     compute_layers_on(state, instance, table, false)
 }
 
@@ -717,7 +723,7 @@ fn compute_layers(state: &GameState, instance: &CardInstance, table: Option<&[So
 fn compute_layers_on(
     state: &GameState,
     instance: &CardInstance,
-    table: Option<&[SourcedAura<'_>]>,
+    table: Option<&BoardAuras<'_>>,
     as_it_died: bool,
 ) -> Layered {
     let printed = face_of(state, instance);
@@ -759,15 +765,20 @@ fn compute_layers_on(
 
     // Layer 5: auras. None reaches a card dormant under a pile, "not on the field for effects" (§3.2, R13;
     // #46 would kill it), nor a Dormant one (R1839000).
-    let auras: Vec<StatMod> =
-        if (!as_it_died && is_dormant(state, instance)) || crate::slumber::is_slumbering(instance) {
-            Vec::new()
-        } else {
-            match table {
-                Some(entries) => mods_of(entries, instance, immutable),
-                None => aura_mods(state, instance, immutable),
-            }
-        };
+    let asleep = (!as_it_died && is_dormant(state, instance)) || crate::slumber::is_slumbering(instance);
+    // With no table every source is asked anew.
+    let asked: BoardAuras<'_>;
+    let board: Option<&BoardAuras<'_>> = match table {
+        None if !asleep => {
+            asked = board_auras(state);
+            Some(&asked)
+        }
+        table => table,
+    };
+    let auras: Vec<StatMod> = match board {
+        Some(board) if !asleep => mods_of(&board.entries, instance, immutable),
+        _ => Vec::new(),
+    };
     for modifier in &auras {
         attack += modifier.attack.unwrap_or(0);
         max_health += modifier.max_health.unwrap_or(0);
@@ -776,9 +787,7 @@ fn compute_layers_on(
         listed.extend(modifier.keywords.iter().flatten().cloned());
     }
     // R7771003: a rank's bonus keywords, an aura's (VG #210), so not on an Immutable or Dormant card.
-    if !immutable
-        && !((!as_it_died && is_dormant(state, instance)) || crate::slumber::is_slumbering(instance))
-    {
+    if !immutable && !asleep {
         listed.extend(crate::ranks::bonus_keywords(state, instance));
     }
     // R4508000: every Immune to Spells is above (no lend gives it).
@@ -848,7 +857,11 @@ fn compute_layers_on(
 
     // R5237011, R5237012: "log 2 utility" (FvH #92) counts finished stats as bit lengths, so 0 Health dies
     // (§4.5).
-    if crate::numbers::log2_utility_reaches_stats(state, instance) {
+    let counted_as_bits = match board {
+        Some(board) => crate::numbers::log2_utility_counts_stats(&board.log2, instance),
+        None => crate::numbers::log2_utility_reaches_stats(state, instance),
+    };
+    if counted_as_bits {
         attack = crate::numbers::log2_utility(attack);
         max_health = crate::numbers::log2_utility(max_health);
     }

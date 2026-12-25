@@ -30,7 +30,10 @@ pub fn is_face_down(state: &GameState, card: &CardInstance) -> bool {
 /// stay live (R1149000). A `Script::live_face_down` card (R767000) and the AI's placeholder (R185) never
 /// sleep.
 pub fn lasting_text_dormant(state: &GameState, card: &CardInstance) -> bool {
-    crate::catalog::find_def(Some(state), &card.def_id).is_some()
+    // Its own marks first: most cards end here, and every unit read asks this of each backrow card.
+    card.face_up != Some(true)
+        && card.revealed != Some(true)
+        && crate::catalog::find_def(Some(state), &card.def_id).is_some()
         && is_face_down(state, card)
         && !crate::scripts::script_of(state, card).live_face_down
 }

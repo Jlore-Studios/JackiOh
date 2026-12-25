@@ -276,7 +276,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
       {shownReport !== null && "error" in shownReport ? (
         <>
           <p className="result-overlay__note" data-testid={assaultFightTestid.reportError} role="alert">
-            {t("The fight's result could not be read: {reason}", { reason: t(shownReport.error) })}
+            {t("The fight's result couldn't be read: {reason}", { reason: t(shownReport.error) })}
           </p>
           <TryAgainButton onRetry={onRetryReport} testId={assaultFightTestid.reportRetry} />
         </>

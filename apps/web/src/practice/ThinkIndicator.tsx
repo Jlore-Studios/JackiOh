@@ -1,4 +1,4 @@
-// "AI is thinking…" (§9.9): `practice-thinking` exists exactly while the AI owes an action. The orb is
+// "The AI is thinking…" (§9.9): `practice-thinking` exists exactly while the AI owes an action. The orb is
 // aria-hidden: the status text is the whole accessible content.
 
 import type { ReactElement } from "react";
@@ -16,7 +16,7 @@ export function ThinkIndicator({ thinking }: ThinkIndicatorProps): ReactElement 
       <span className="practice-thinking__orb" aria-hidden="true">
         <span className="practice-thinking__core" />
       </span>
-      <span className="practice-thinking__text">{t("AI is thinking…")}</span>
+      <span className="practice-thinking__text">{t("The AI is thinking…")}</span>
     </span>
   );
 }

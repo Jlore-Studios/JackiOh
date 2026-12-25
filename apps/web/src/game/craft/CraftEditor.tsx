@@ -701,7 +701,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
                           title={hint(
                             takes
                               ? keywordPriceText(row.kind)
-                              : t("A {type} cannot take {keyword}", { type: typeName(recipe.type), keyword: keywordName(row.kind) }),
+                              : t("A {type} can't take {keyword}", { type: typeName(recipe.type), keyword: keywordName(row.kind) }),
                           )}
                           onClick={() =>
                             clickGuard(() => {
@@ -715,7 +715,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
                               setRecipe((prev) => (takesKeyword(prev.type, row.kind) ? toggleKeyword(prev, row.kind) : prev));
                             })
                           }
-                          onPointerDown={(event) => beginDrag(event, { from: "palette-effect", verb: "grantKeyword" }, t("Give a unit {keyword}", { keyword: keywordName(row.kind) }))}
+                          onPointerDown={(event) => beginDrag(event, { from: "palette-effect", verb: "grantKeyword" }, t("Give a Unit {keyword}", { keyword: keywordName(row.kind) }))}
                         >
                           {keywordName(row.kind)}
                           {` · ${keywordPriceText(row.kind)}`}
@@ -726,7 +726,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
                   {refusedKeyword !== null && !takesKeyword(recipe.type, refusedKeyword) && (
                     // The palette is not drawn from scratch (R1182002), so this line needs no scratch guard.
                     <p className="craft-keyword-reason" data-testid={testid.craftKeywordReason} role="status">
-                      {t("A {type} cannot take {keyword}", { type: typeName(recipe.type), keyword: keywordName(refusedKeyword) })}
+                      {t("A {type} can't take {keyword}", { type: typeName(recipe.type), keyword: keywordName(refusedKeyword) })}
                     </p>
                   )}
                 </section>

@@ -159,7 +159,7 @@ it("#7890 unavailable saved decks with a retry offer Try again, which re-reads t
     <DeckPicker date={DAY.date} saved={{ kind: "unavailable", retry }} choice={choice} onChange={onChange} />,
   );
 
-  expect(screen.getByTestId(assaultTestid.deckSaved)).toHaveTextContent(/could not be loaded/);
+  expect(screen.getByTestId(assaultTestid.deckSaved)).toHaveTextContent(/didn't load/);
   const button = screen.getByTestId(assaultTestid.savedRetry);
   expect(button).toHaveTextContent(/^Try again$/);
   fireEvent.click(button);
@@ -176,7 +176,7 @@ it("#7890 unavailable saved decks with a retry offer Try again, which re-reads t
     />,
   );
   expect(screen.getByTestId(assaultTestid.option("saved", 0)).closest("label")).toHaveTextContent("My Deck");
-  expect(screen.queryByText(/could not be loaded/)).toBeNull();
+  expect(screen.queryByText(/didn't load/)).toBeNull();
 });
 
 it("#7890 unavailable saved decks without a retry show the message alone", () => {
@@ -184,7 +184,7 @@ it("#7890 unavailable saved decks without a retry show the message alone", () =>
     <DeckPicker date={DAY.date} saved={{ kind: "unavailable" }} choice={dayDeckChoice(DAY.date)} onChange={vi.fn()} />,
   );
 
-  expect(screen.getByTestId(assaultTestid.deckSaved)).toHaveTextContent(/could not be loaded/);
+  expect(screen.getByTestId(assaultTestid.deckSaved)).toHaveTextContent(/didn't load/);
   expect(screen.queryByTestId(assaultTestid.savedRetry)).toBeNull();
 });
 

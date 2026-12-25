@@ -68,6 +68,8 @@ use jackioh_engine::SetName;
 // Sweep of record: 2026-12-24 (UTC), `cargo jackioh sweep`, pass 1 over 7 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 7 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-12-24-2.md
 // Sweep of record: 2026-12-24 (UTC), `cargo jackioh sweep`, pass 1 over 7 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 7 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-25.md
+// Sweep of record: 2026-12-25 (UTC), `cargo jackioh sweep`, pass 1 over 9 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 9 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
 /// R186: defId → why the AI never deals it to itself; each reason starts "<SweepFlag>: <tier>: ". Sorted
@@ -77,40 +79,12 @@ use jackioh_engine::SetName;
 /// R5679005; the 2026-12-15 sweep, R7563000) are in the reports under training/history/ and in git log.
 pub const SHADOW_BAN: &[(&str, &str)] = &[
     (
-        "felinorsvshumans-034",
-        "timeout: easy: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "felinorsvshumans-114",
-        "timeout: hard (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "felinorsvshumans-115",
-        "timeout: easy (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
         "felinorsvshumans-173",
-        "timeout, neverPlayed: hard: affordable in hand on 39 turns and playable on 39 over 24 pass-2 games, never played; hard (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "felinorsvshumans-183",
-        "timeout: hard (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+        "neverPlayed: hard: affordable in hand on 43 turns and playable on 43 over 24 pass-2 games, never played",
     ),
     (
         "meditative-026",
         "neverPlayed: easy (Radiant): affordable in hand on 24 turns and playable on 23 over 24 pass-2 games, never played",
-    ),
-    (
-        "meditativeplus-022",
-        "timeout: hard: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
-    ),
-    (
-        "stinkyscape-004",
-        "neverPlayed: hard (Radiant): affordable in hand on 36 turns and playable on 36 over 24 pass-2 games, never played",
-    ),
-    (
-        "stinkyscape-022",
-        "timeout: easy: 2 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
         "stinkyscapeplus-052",
@@ -127,10 +101,6 @@ pub const SHADOW_BAN: &[(&str, &str)] = &[
     (
         "stinkyscapeplus-081",
         "error, neverPlayed: hard: affordable in hand on 39 turns and playable on 32 over 24 pass-2 games, never played; hard (Radiant): 1 engine or search error(s) over 32 games, affordable in hand on 50 turns and playable on 28 over 24 pass-2 games, never played",
-    ),
-    (
-        "stinkyscapeplusplus-041",
-        "neverPlayed: hard: affordable in hand on 21 turns and playable on 27 over 460 pass-2 games, never played",
     ),
 ];
 
@@ -460,6 +430,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 106 plays over 415 games",
     ),
     (
+        "felinorsvshumans-034",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 10 plays over 24 games; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -3.8; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -4.3; pass 2 cleared: 7 plays over 24 games",
+    ),
+    (
         "felinorsvshumans-036",
         "at risk: hard: pass 1 affordable on 22 turns and playable on 21 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 67 plays over 412 games",
     ),
@@ -546,6 +520,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "felinorsvshumans-104",
         "at risk: hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 16.6; hard (Radiant): pass 1 affordable on 24 turns and playable on 24 over 8 games, never played",
+    ),
+    (
+        "felinorsvshumans-114",
+        "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard: pass 1 affordable on 23 turns and playable on 23 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 2 affordable on 37 turns and playable on 37 over 24 games, played 1 time(s), mean evaluate change -1.3",
     ),
     (
         "felinorsvshumans-121",
@@ -650,6 +628,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "felinorsvshumans-180",
         "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 34.8; pass 2 cleared: 11 plays over 24 games; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 35.2; pass 2 cleared: 95 plays over 536 games",
+    ),
+    (
+        "felinorsvshumans-183",
+        "at risk: easy: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 6.7; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "felinorsvshumans-186",
@@ -772,12 +754,20 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: hard: pass 1 affordable on 9 turns over 8 games, played 1 time(s), mean evaluate change 1.3",
     ),
     (
+        "meditativeplus-022",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 3.1; pass 2 cleared: 2 plays over 24 games",
+    ),
+    (
         "meditativeplus-023",
         "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -0.6; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -1.0; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "stinkyscape-002",
         "at risk: hard: pass 1 affordable on 7 turns over 8 games, played 1 time(s), mean evaluate change 148.4",
+    ),
+    (
+        "stinkyscape-004",
+        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 5 plays over 37 games; easy (Radiant): pass 2 affordable on 17 turns and playable on 17 over 24 games, never played, no play had odds 0.19 at its base face's 5 play(s) on 53 playable turns, above 0.05; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 affordable on 57 turns and playable on 57 over 40 games, played 1 time(s), mean evaluate change -2.2; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 affordable on 24 turns and playable on 24 over 24 games, never played, no play had odds 0.65 at its base face's 1 play(s) on 57 playable turns, above 0.05",
     ),
     (
         "stinkyscape-008",
@@ -798,6 +788,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "stinkyscape-019",
         "at risk: easy: pass 1 affordable on 24 turns over 8 games, played 1 time(s), mean evaluate change -2.6; hard: pass 1 affordable on 7 turns over 8 games, never played; pass 2 affordable on 38 turns over 24 games, played 1 time(s), mean evaluate change 0.8",
+    ),
+    (
+        "stinkyscape-022",
+        "at risk: easy (Radiant): pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "stinkyscape-024",

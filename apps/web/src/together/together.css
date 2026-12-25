@@ -61,7 +61,7 @@
 
 .tavern.together-screen .together-panel__heading {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--type-lg);
 }
 
 .tavern.together-screen .together-add {
@@ -109,7 +109,7 @@
   margin: 0;
   color: var(--text-dim);
   font-size: var(--type-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* Under `.together-group` so it outweighs index.css's `.app-shell button` (padding, weight), which the page is inside. */
@@ -179,7 +179,7 @@
 
 .together-row__status {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--type-sm);
 }
 
 /* R3732002: a row's ⋯ menu (FriendMenu.tsx): the button, and the list under it, over what follows. */
@@ -261,8 +261,8 @@
   border-radius: var(--radius-pill);
   background: var(--opponent);
   color: var(--pal-white);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--type-xs);
+  font-weight: var(--weight-bold);
   line-height: 18px;
   text-align: center;
 }
@@ -363,7 +363,7 @@
 .chat-message__meta {
   margin: 2px 0 0;
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: var(--type-xs);
 }
 
 .chat-panel__error {
@@ -414,7 +414,7 @@
   min-width: 34px;
   min-height: 30px;
   padding: 4px 9px;
-  font-size: 17px;
+  font-size: var(--type-xl);
   line-height: 1;
 }
 
@@ -473,7 +473,7 @@
 
 .friends-panel__label {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--type-sm);
 }
 
 /* #3955: 44 px tall, so index.css's hit-area band (for controls under 44 px) is not drawn over the Offline toggle. */

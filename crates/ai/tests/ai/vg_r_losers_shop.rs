@@ -281,14 +281,21 @@ fn r7995004_hard_casts_kys_archive_and_answers_both_discovers() {
             turn.state.pending.is_none(),
             "Radiant {radiant}: both Discovers answered"
         );
-        let version = turn
-            .state
-            .players
-            .p1
+        // Which card it takes follows the roll, and one that costs 0 it may play at once.
+        let p1 = &turn.state.players.p1;
+        let fielded = p1
+            .units
+            .iter()
+            .flatten()
+            .flatten()
+            .chain(p1.backrow.iter().flatten());
+        let version = p1
             .hand
             .iter()
+            .chain(fielded)
+            .chain(&p1.graveyard)
             .find(|card| past_card_of(&card.def_id) != card.def_id)
-            .unwrap_or_else(|| panic!("Radiant {radiant}: a past version in hand: {:?}", trace(&turn)));
+            .unwrap_or_else(|| panic!("Radiant {radiant}: a past version added: {:?}", trace(&turn)));
         assert_eq!(version.radiant, radiant, "on the cast's face");
     }
 }

@@ -642,7 +642,7 @@ describe("R3932000 a dungeon fight has a Menu button that asks before it leaves"
     await screen.findByTestId(fightTestid.screen);
 
     const menu = screen.getByTestId(fightTestid.menu);
-    expect(menu).toHaveTextContent("Menu");
+    expect(menu).toHaveTextContent("Main menu");
     expect(menu).toHaveAttribute("aria-label", "Main menu");
     expect(menu).toHaveAttribute("title", "Main menu");
     expect(menu).toHaveAttribute("aria-haspopup", "dialog");

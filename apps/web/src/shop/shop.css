@@ -21,7 +21,7 @@
 }
 
 .shop-wallet {
-  font-size: 19px;
+  font-size: var(--type-xl);
   color: var(--tavern-gold-pale);
   font-variant-numeric: tabular-nums;
 }

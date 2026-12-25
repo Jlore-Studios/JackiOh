@@ -73,7 +73,7 @@ pub fn market_shape_for(state: &GameState, player: PlayerId) -> MarketShape {
     let mut merged = MarketShape::default();
     for side in [player, opponent_of(player)] {
         for card in crate::damage::acting_texts_of(state, side) {
-            let Some(shape) = crate::scripts::flags_of(state, &card).market_shape else {
+            let Some(shape) = crate::scripts::flags_of(state, card).market_shape else {
                 continue;
             };
             if side != player && shape.both_players != Some(true) {

@@ -300,7 +300,7 @@ describe("R883 the palettes offer what the card's type takes", () => {
     const taunt = screen.getByRole("button", { name: /^Taunt ·/ });
     const lifesteal = screen.getByRole("button", { name: /^Lifesteal ·/ });
     expect(taunt.getAttribute("aria-disabled")).toBe("true");
-    expect(taunt.getAttribute("title")).toBe("A Spell cannot take Taunt");
+    expect(taunt.getAttribute("title")).toBe("A Spell can't take Taunt");
     expect(lifesteal.getAttribute("aria-disabled")).toBe("false");
 
     fireEvent.click(taunt);
@@ -322,10 +322,10 @@ describe("R883 the palettes offer what the card's type takes", () => {
     expect(screen.queryByTestId("craft-keyword-reason")).toBeNull();
     fireEvent.click(taunt);
 
-    expect(screen.getByTestId("craft-keyword-reason")).toHaveTextContent("A Spell cannot take Taunt");
+    expect(screen.getByTestId("craft-keyword-reason")).toHaveTextContent("A Spell can't take Taunt");
     expect(taunt.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByLabelText("Chosen keywords")).toBeNull();
-    expect(taunt.getAttribute("title")).toBe("A Spell cannot take Taunt");
+    expect(taunt.getAttribute("title")).toBe("A Spell can't take Taunt");
     expect(taunt.getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -335,7 +335,7 @@ describe("R883 the palettes offer what the card's type takes", () => {
 
     fireEvent.click(screen.getByTestId("craft-preset-1"));
     fireEvent.click(screen.getByRole("button", { name: /^Taunt ·/ }));
-    expect(screen.getByTestId("craft-keyword-reason")).toHaveTextContent("A Spell cannot take Taunt");
+    expect(screen.getByTestId("craft-keyword-reason")).toHaveTextContent("A Spell can't take Taunt");
 
     fireEvent.click(screen.getByTestId("craft-preset-0"));
     expect(screen.queryByTestId("craft-keyword-reason")).toBeNull();
@@ -371,7 +371,7 @@ describe("R883 the palettes offer what the card's type takes", () => {
     expect(screen.queryByTestId("craft-keyword-reason")).toBeNull();
   });
 
-  it("R883 a drag from an aria-disabled keyword still snaps a Give a unit a keyword effect under the hat", () => {
+  it("R883 a drag from an aria-disabled keyword still snaps a Give a Unit a keyword effect under the hat", () => {
     const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
     render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
 
@@ -385,7 +385,7 @@ describe("R883 the palettes offer what the card's type takes", () => {
     } finally {
       restore();
     }
-    expect(screen.getByLabelText("Give a unit a keyword under When cast")).toBeInTheDocument();
+    expect(screen.getByLabelText("Give a Unit a keyword under When cast")).toBeInTheDocument();
     expect(screen.queryByLabelText("Chosen keywords")).toBeNull();
   });
 

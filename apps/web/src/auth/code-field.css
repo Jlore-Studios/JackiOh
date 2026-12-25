@@ -43,9 +43,9 @@
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
   color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: clamp(15px, 4.2vw, 19px);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: clamp(var(--type-md), 4.2vw, var(--type-xl));
+  font-weight: var(--weight-semibold);
   line-height: 1;
   transition: border-color 120ms, box-shadow 120ms, background-color 120ms;
 }
@@ -150,7 +150,7 @@
   -webkit-text-fill-color: transparent;
   caret-color: transparent;
   font: inherit;
-  font-size: 16px; /* 16px keeps iOS from zooming the page on focus */
+  font-size: var(--type-lg); /* 16px keeps iOS from zooming the page on focus */
   cursor: text;
   outline: none;
   box-shadow: none;
@@ -187,7 +187,7 @@
 }
 
 .code-field__progress {
-  font-size: 12px;
+  font-size: var(--type-sm);
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -198,7 +198,7 @@
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--opponent) 10%, var(--bg-sunken));
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -268,7 +268,7 @@
   gap: 6px 12px;
   min-width: 0;
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: var(--type-md);
 }
 
 /* The address is the point of the line, so it is never cut: a long one wraps, anywhere. */
@@ -291,7 +291,7 @@
 }
 
 .invite-screen__attempts {
-  font-size: 13px;
+  font-size: var(--type-md);
 }
 
 .invite-screen__attempts[data-remaining="0"] {
@@ -299,7 +299,7 @@
 }
 
 .invite-screen__help {
-  font-size: 13px;
+  font-size: var(--type-md);
 }
 
 /* The field's label, for a screen reader only: the screen's title ("Enter your invite code") sits
@@ -320,7 +320,7 @@
 /* Where a code comes from, under Redeem and set apart by a hairline like the sign-in board's
    links: help for whoever has no code, never in the way of whoever has one. */
 .invite-screen__where {
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.5;
 }
 
@@ -357,7 +357,7 @@
   border-radius: var(--radius-md);
   background: linear-gradient(180deg, var(--pal-wood-950), var(--tavern-well));
   color: var(--tavern-gold-pale);
-  font-size: clamp(16px, 4.4vw, 21px);
+  font-size: clamp(var(--type-lg), 4.4vw, var(--type-2xl));
   box-shadow: inset 0 2px 6px color-mix(in srgb, var(--pal-black) 65%, transparent), 0 1px 0 color-mix(in srgb, var(--pal-brass-200) 5%, transparent);
   transition: border-color 140ms, box-shadow 140ms, background-color 140ms;
 }
@@ -445,7 +445,7 @@
 
 .tavern.app-shell .invite-screen__email {
   color: var(--tavern-gold-pale);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .tavern.app-shell .invite-screen__help {
@@ -481,7 +481,7 @@
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
   .tavern .code-field__segment {
     min-height: 46px;
-    font-size: 18px;
+    font-size: var(--type-xl);
   }
 
   .tavern.app-shell .invite-screen__attempts {
@@ -500,7 +500,7 @@
   gap: 8px;
   margin-top: 4px;
   color: color-mix(in srgb, var(--tavern-parchment) 85%, transparent);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .tavern.app-shell .invite-screen__attempts::before {
@@ -549,6 +549,6 @@
 
 .tavern.app-shell .invite-screen__refusal > .invite-screen__wait {
   color: var(--tavern-gold-pale);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }

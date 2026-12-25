@@ -11,10 +11,24 @@ pub const ID: &str = "vainglorious-055";
 const USES: i32 = 1;
 const RADIANT_USES: i32 = 2;
 
+fn at_units(uses: i32) -> Script {
+    let mut face = crystal::script().base;
+    for zap in &mut face.activations {
+        zap.uses = ActivationUses::Count(uses);
+        zap.targets = vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))];
+        zap.can_activate = Some(condition_hook(|c| {
+            [PlayerId::P1, PlayerId::P2]
+                .into_iter()
+                .any(|player| !active_units_of(c.state, player).is_empty())
+        }));
+    }
+    face
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: crystal::face(&["unit"], USES),
-        radiant: crystal::face(&["unit"], RADIANT_USES),
+        base: at_units(USES),
+        radiant: at_units(RADIANT_USES),
     }
 }
 

@@ -397,7 +397,7 @@ describe("R5857000 Equip or buy while the tokens are unread or unreadable", () =
     });
     await screenOf(owning(VERSION_SKETCH_ID));
     const missing = screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ID));
-    expect(missing).toHaveTextContent("Your tokens could not be read.");
+    expect(missing).toHaveTextContent("Your tokens didn't load.");
     expect(missing).not.toHaveTextContent("No token you hold covers it");
     expect(screen.getByTestId(T.looksBuy(VERSION_SKETCH_FULL_ART_ID))).toBeDisabled();
     up = true;
@@ -415,7 +415,7 @@ describe("R5857000 Equip or buy while the tokens are unread or unreadable", () =
       return undefined;
     });
     await screenOf(owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID));
-    expect(screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toHaveTextContent("Your tokens could not be read.");
+    expect(screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toHaveTextContent("Your tokens didn't load.");
     expect(screen.getByTestId(T.looksRetry(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toBeInTheDocument();
   });
 });
@@ -525,7 +525,7 @@ describe("R3349000 a level bought on the Equip or buy screen reveals the card we
   });
 
   it("R3349000 a refused Chase Shard buy plays no reveal and marks nothing", async () => {
-    const refused = refusal(400, "bad_request", "the Chase Shard bar is not full");
+    const refused = refusal(400, "bad_request", "the Chase Shard bar isn't full");
     const chaseId = VERSION_SKETCH_FULL_ART_ANIMATED_ID;
     const chaseStub = server({ shardFull: true, chase: refused });
     await screenOf(owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID));

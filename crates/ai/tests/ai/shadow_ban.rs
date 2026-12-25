@@ -2894,7 +2894,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     /// R5679005: the four lifted cards. R7563000: a later sweep watches them, so they leave the unban lane.
     #[test]
-    fn r5679005_r7563000_r8388000_the_four_swept_again_stay_out_and_only_the_2026_12_19_bans_hold() {
+    fn r5679005_r7563000_r8388000_the_four_swept_again_stay_out_and_no_stinkyscape_plus_plus_ban_is_left() {
         jackioh_cards::register_all();
         for def_id in [
             "stinkyscapeplusplus-005",
@@ -2918,22 +2918,22 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             .copied()
             .filter(|def_id| def_of(None, def_id).set == SetName::StinkyscapePlusPlus)
             .collect();
-        assert_eq!(
-            banned,
-            ["stinkyscapeplusplus-041"],
-            "the 2026-12-19 sweep's Stinkyscape++ ban that stands (R8388000)"
+        assert!(
+            banned.is_empty(),
+            "the last of the 2026-12-19 sweep's Stinkyscape++ bans (R8388000) is cleared (R9186000): {banned:?}"
         );
     }
 
-    /// The count: 10 rows of 2026-12-15 and 50 of 2026-12-19, less those cleared since: 27 Vainglorious
-    /// (R8000000, R8001000), 4 (R8388000), 6 (R8927000), 7 (R9018000) and 2 (R9089000).
+    /// The count: 10 rows of 2026-12-15, less 6 cleared since (R9186000), and 50 of 2026-12-19, less those
+    /// cleared since: 27 Vainglorious (R8000000, R8001000), 4 (R8388000), 6 (R8927000), 7 (R9018000),
+    /// 2 (R9089000) and 2 (R9186000).
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
         assert_eq!(
             SHADOW_BAN.len(),
-            10 + (50 - 27 - 4 - 6 - 7 - 2),
+            (10 - 6) + (50 - 27 - 4 - 6 - 7 - 2 - 2),
             "{SHADOW_BAN_IDS:?}"
         );
         for def_id in [
@@ -3025,7 +3025,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R9089000: seven `neverPlayed` bans judged again, and the cards the run did not reach.
+    /// R9089000: seven `neverPlayed` bans judged again; R9186000 judges the nine cards the run did not reach.
     #[test]
     fn r9089000_the_cards_swept_again_hold_the_verdicts_of_the_new_record() {
         let row = |table: &[(&str, &'static str)], def_id: &str| {
@@ -3054,20 +3054,40 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             assert_eq!(row(SHADOW_BAN, def_id), None, "{def_id}: lifted");
             assert!(row(SHADOW_WATCH, def_id).is_some(), "{def_id}: watched");
         }
-        for def_id in [
+    }
+
+    /// R9186000: the nine cards R9089000's sweep did not reach.
+    #[test]
+    fn r9186000_the_cards_swept_again_hold_the_verdicts_of_the_new_record() {
+        let row = |table: &[(&str, &'static str)], def_id: &str| {
+            table
+                .iter()
+                .find(|(id, _)| *id == def_id)
+                .map(|(_, reason)| *reason)
+        };
+        let ego_death = "felinorsvshumans-173";
+        let reason = row(SHADOW_BAN, ego_death).expect("FvH #173: banned again");
+        assert!(
+            reason.starts_with("neverPlayed: hard: "),
+            "no slow decision is left: {reason}"
+        );
+        assert_eq!(row(SHADOW_WATCH, ego_death), None, "banned, so not watched");
+        let watched = [
             "felinorsvshumans-034",
             "felinorsvshumans-114",
-            "felinorsvshumans-115",
-            "felinorsvshumans-173",
             "felinorsvshumans-183",
             "meditativeplus-022",
             "stinkyscape-004",
             "stinkyscape-022",
-            "stinkyscapeplusplus-041",
-        ] {
-            assert!(
-                row(SHADOW_BAN, def_id).is_some(),
-                "{def_id}: not swept, so its ban stands"
+        ];
+        let cleared = ["felinorsvshumans-115", "stinkyscapeplusplus-041"];
+        for def_id in watched.into_iter().chain(cleared) {
+            assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
+            assert_eq!(row(SHADOW_BAN, def_id), None, "{def_id}: no longer banned");
+            assert_eq!(
+                row(SHADOW_WATCH, def_id).is_some(),
+                watched.contains(&def_id),
+                "{def_id}: watched when at risk, and in neither table when cleared"
             );
         }
     }
