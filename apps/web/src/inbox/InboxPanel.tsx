@@ -19,6 +19,7 @@ import { isUrgent, moveLine, perMoveRowText } from "../daily/order.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { formatList, t, useLocale } from "../i18n/i18n.ts";
 import { declineDailyChallenge } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
@@ -304,7 +305,10 @@ function DailyChallengeRow({ item, panel }: { item: Item<"dailyChallenge">; pane
         <span>
           <Named text={t("{name} challenged you")} name={invite.from.username} />
         </span>
-        <span className="inbox-row__meta">{`${t(MODE_WORDS[invite.mode])} · ${perMoveRowText(invite.perMoveDays)}`}</span>
+        <span className="inbox-row__meta">
+          {`${t(MODE_WORDS[invite.mode])} · ${perMoveRowText(invite.perMoveDays)}`}{" "}
+          <FormatBadge format={invite.format} testid={inboxTestid.format} />
+        </span>
       </span>
       <span className="together-row__actions">
         {/* Accepting asks for a deck, so it happens on the Daily screen (its Accept dialog). */}

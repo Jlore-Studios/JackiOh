@@ -695,6 +695,89 @@ describe("a refused accept's alert follows its pick", () => {
   });
 });
 
+describe("R9175000 a daily challenge's format", () => {
+  async function openAccept(over: Partial<DailyInvite>): Promise<{ server: ReturnType<typeof serve>; dialog: HTMLElement }> {
+    const base = list();
+    const server = serve({ list: { ...base, challenges: { incoming: [invite("ch-in", over)], outgoing: [] } }, dailyWaiting: 2 }, (call) =>
+      call.method === "POST" && call.path === "/api/daily/challenges/ch-in/accept" ? { status: 201, body: { matchId: "m-acc" } } : undefined,
+    );
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.accept)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.accept));
+    const dialog = await screen.findByTestId(dailyTestid.acceptDialog, undefined, SLOW);
+    return { server, dialog };
+  }
+
+  async function accepted(server: ReturnType<typeof serve>, dialog: HTMLElement): Promise<unknown> {
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.acceptSend));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily/m-acc");
+    }, SLOW);
+    return server.to("POST", "/api/daily/challenges/ch-in/accept")[0]?.body;
+  }
+
+  it("R9175000 a daily challenge or seek names its format on its row, and All sets names none", async () => {
+    const base = list();
+    serve({
+      list: {
+        ...base,
+        challenges: {
+          incoming: [invite("ch-core", { format: "core" }), invite("ch-all")],
+          outgoing: [invite("ch-out", { from: ME, to: ANN, format: "random" })],
+        },
+        seeks: [invite("sk", { kind: "seek", from: ME, to: null, format: "core" })],
+      },
+      dailyWaiting: 2,
+    });
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.inviteRow, undefined, SLOW);
+    const row = (id: string): HTMLElement =>
+      must(
+        screen.getAllByTestId(dailyTestid.inviteRow).find((entry) => entry.getAttribute("data-invite-id") === id),
+        `the row of ${id}`,
+      );
+    expect(within(row("ch-core")).getByTestId(dailyTestid.inviteFormat)).toHaveTextContent("Core");
+    expect(within(row("ch-out")).getByTestId(dailyTestid.inviteFormat)).toHaveTextContent("Random format");
+    expect(within(row("sk")).getByTestId(dailyTestid.inviteFormat)).toHaveTextContent("Core");
+    expect(within(row("ch-all")).queryByTestId(dailyTestid.inviteFormat)).toBeNull();
+    expect(row("ch-core")).toHaveTextContent("All random · 1 day per move");
+  });
+
+  it("R9175000 accepting a Core challenge shows the format read-only and offers only its sets", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const { server, dialog } = await openAccept({ format: "core" });
+    const format = within(dialog).getByTestId<HTMLSelectElement>(dailyTestid.format);
+    expect(format.value).toBe("core");
+    expect(format).toBeDisabled();
+    const lean = await within(dialog).findByTestId<HTMLSelectElement>(dailyTestid.lean, undefined, SLOW);
+    expect([...lean.options].map((option) => option.value)).toEqual(["", "newest", "Core"]);
+    expect(lean.value).toBe("");
+    expect(await accepted(server, dialog)).toEqual({ mode: "random" });
+    expect(window.localStorage.getItem("jackioh.play.leanSet")).toBe("Stinkyscape");
+  });
+
+  it("R9175000 a challenge that names no format offers every set, whatever Format this device last picked", async () => {
+    window.localStorage.setItem("jackioh.play.format", "core");
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const { server, dialog } = await openAccept({});
+    expect(within(dialog).queryByTestId(dailyTestid.format)).toBeNull();
+    const lean = await within(dialog).findByTestId<HTMLSelectElement>(dailyTestid.lean, undefined, SLOW);
+    expect(lean.value).toBe("Stinkyscape");
+    expect(await accepted(server, dialog)).toEqual({ mode: "random", leanSet: "Stinkyscape" });
+  });
+
+  it("R9175000 a Random format challenge filters nothing", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const { server, dialog } = await openAccept({ format: "random" });
+    const format = within(dialog).getByTestId<HTMLSelectElement>(dailyTestid.format);
+    expect(format.value).toBe("random");
+    expect(format).toBeDisabled();
+    expect(await accepted(server, dialog)).toEqual({ mode: "random", leanSet: "Stinkyscape" });
+  });
+});
+
 describe("R192 the daily decks read waits out a rate limit", () => {
   async function openBo1(decks: Reply): Promise<{ reads: () => number; dialog: HTMLElement }> {
     const server = serve({ list: list(), dailyWaiting: 2 }, (call) =>

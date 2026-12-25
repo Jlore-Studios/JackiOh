@@ -17,6 +17,8 @@ export const inboxTestid = {
   unchecked: "inbox-unchecked",
   retry: "inbox-retry",
   left: "inbox-left",
+  /** R9175000: a daily challenge row's format badge (none for All sets). */
+  format: "inbox-format",
   accept: "inbox-accept",
   lobby: "inbox-lobby",
   decline: "inbox-decline",

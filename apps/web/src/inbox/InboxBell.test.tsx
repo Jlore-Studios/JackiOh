@@ -793,6 +793,32 @@ describe("R3729002 the other kinds in the inbox", () => {
   );
 });
 
+describe("R9175000 a daily challenge's format in the inbox", () => {
+  it(
+    "R9175000 a daily challenge's inbox row names its format, and All sets names none",
+    async () => {
+      signIn("tok-inbox");
+      const incoming = [{ ...dailyChallenge("dc-core"), format: "core" as const }, dailyChallenge("dc-all")];
+      serve(world({ daily: { games: [], challenges: { incoming, outgoing: [] }, seeks: [], waiting: 0 } }));
+      shell();
+      const panel = await openPanel();
+      const keyed = (key: string): HTMLElement | undefined =>
+        within(panel)
+          .queryAllByTestId(inboxTestid.item)
+          .find((entry) => entry.getAttribute("data-key") === key);
+      await waitFor(() => {
+        expect(keyed("dailyChallenge:dc-core")).toBeDefined();
+        expect(keyed("dailyChallenge:dc-all")).toBeDefined();
+      }, SOON);
+      const core = must(keyed("dailyChallenge:dc-core"), "the Core challenge");
+      expect(within(core).getByTestId(inboxTestid.format)).toHaveTextContent("Core");
+      expect(core).toHaveTextContent("All random · 3 days per move");
+      expect(within(must(keyed("dailyChallenge:dc-all"), "the All sets challenge")).queryByTestId(inboxTestid.format)).toBeNull();
+    },
+    TEST_MS,
+  );
+});
+
 describe("R3729002 what the bell reads", () => {
   it(
     "R3729002 the lists are read at the first social read, not again within INBOX_MIN_GAP_MS, and again at the poll",

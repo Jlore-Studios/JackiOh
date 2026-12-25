@@ -117,13 +117,13 @@ fn full() -> ApiResult {
     )
 }
 
-fn stored_choice(row: &DailyInviteRow) -> Result<FrozenChoice, ApiError> {
+pub(crate) fn stored_choice(row: &DailyInviteRow) -> Result<FrozenChoice, ApiError> {
     serde_json::from_value(row.choice.clone())
         .map_err(|error| ApiError::internal(format!("daily invite {} holds no choice: {error}", row.id)))
 }
 
 /// R6370000: a frozen choice's format pick, `all` for a deck.
-fn format_pick_of(choice: &FrozenChoice) -> FormatPick {
+pub(crate) fn format_pick_of(choice: &FrozenChoice) -> FormatPick {
     match choice {
         FrozenChoice::Random { format, .. } => *format,
         FrozenChoice::Bo1 { .. } | FrozenChoice::Bo3 { .. } => FormatPick::All,
