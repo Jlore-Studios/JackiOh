@@ -8,6 +8,7 @@ import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
 import {
+  ADMIN_PREFIX,
   EDGE_CACHED_READ,
   PLAY_RATES_EDGE_FRESH_SECONDS,
   STATS_CACHED_READ,
@@ -17,6 +18,7 @@ import {
   DAILY_SWEEP_CRON,
   forServer,
   HEALTH_PATH,
+  isAdminPath,
   isEdgeCachedRead,
   MODULE_CACHE_CONTROL,
   READY_PATH,
@@ -197,6 +199,26 @@ describe("the server's probes the Worker calls", () => {
 
   it.each([HEALTH_PATH, READY_PATH])("the server routes %s, unauthenticated", (path) => {
     expect(routes).toContain(`("GET", "${path}", AuthLevel::None,`);
+  });
+});
+
+describe("R9312000 R7089000 the dev dashboard stays gone", () => {
+  it("R9312000 R7089000 has no app, no address, no Access application and no deploy", () => {
+    expect(existsSync(join(ROOT, "apps/admin"))).toBe(false);
+    for (const file of [
+      "infra/cloudflare.json",
+      "pnpm-workspace.yaml",
+      ".github/workflows/deploy-staging.yml",
+      ".github/workflows/promote-production.yml",
+    ]) {
+      expect(readFileSync(join(ROOT, file), "utf8"), file).not.toMatch(/apps\/admin|jackioh-admin|admin(-staging)?\.jackioh\.com/);
+    }
+  });
+
+  it("R9312000 answers its API 404 on the site: no Worker binds the entrypoint that would", () => {
+    expect(isAdminPath(`${ADMIN_PREFIX}me`)).toBe(true);
+    const wrangler = readFileSync(join(ROOT, "wrangler.jsonc"), "utf8");
+    expect(wrangler).not.toMatch(/"entrypoint"/);
   });
 });
 

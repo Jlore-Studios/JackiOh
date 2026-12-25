@@ -1192,7 +1192,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
   match snapshot and polls neither GET while its open socket has sent one.
 - **The dev dashboard's player lookups** (#6080, R6080000): two more `Active` routes in `api/admin.rs`,
   behind `admin_caller` as every `/api/admin/*` route is, which nothing sends since
-  the dashboard's app went (RNNN). `GET /api/admin/players?name=` → `{ players, more }`, each player
+  the dashboard's app went (R9312000). `GET /api/admin/players?name=` → `{ players, more }`, each player
   `{ profileId, username, createdAt, lastSeenAt, rating: { constructed, random }, banned }` (each rating
   `{ rating, deviation, volatility }`, `lastSeenAt` `null` when never seen), at most `ADMIN_PLAYERS_PAGE`;
   a name under `ADMIN_PLAYERS_NAME_MIN_LENGTH` is 400. `GET /api/admin/players/:profileId/matches?before=`

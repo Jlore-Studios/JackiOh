@@ -1519,7 +1519,7 @@ AB22 (AB for Abandon).
 
 ## 29. The dev dashboard's poll
 
-Gone with the dev dashboard's app (RNNN). The number stays, so the others keep theirs.
+Gone with the dev dashboard's app (R9312000). The number stays, so the others keep theirs.
 
 ## 30. The recent-games list's pages
 
@@ -1593,7 +1593,7 @@ the replay player).
 
 ## 32. A dev's watched game
 
-Gone with the dev dashboard's app (RNNN). The number stays, so the others keep theirs.
+Gone with the dev dashboard's app (R9312000). The number stays, so the others keep theirs.
 
 ## 33. The server's seat ledger
 
@@ -1702,7 +1702,7 @@ Its rows are AU1 to AU10 (AU for the app update).
 
 ## 36. The admin Worker's Access keys
 
-Gone with the dev dashboard's app (RNNN). The number stays, so the others keep theirs.
+Gone with the dev dashboard's app (R9312000). The number stays, so the others keep theirs.
 
 ## 37. A daily game's reminder email and push
 
