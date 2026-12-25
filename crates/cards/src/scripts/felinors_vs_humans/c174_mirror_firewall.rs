@@ -17,6 +17,7 @@ const RADIANT_MULTIPLE: i32 = 2;
 fn mirror(multiple: i32) -> Script {
     Script {
         after_attacked: Some(hook(move |ctx| {
+            let multiple = param_or(&*ctx, "multiple", multiple);
             let Some(facts) = after_attacked_of(&*ctx) else {
                 return vec![];
             };

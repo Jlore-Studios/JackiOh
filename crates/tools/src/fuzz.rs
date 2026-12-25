@@ -5589,7 +5589,8 @@ pub(crate) mod tests {
                 || check_replay(&setup, &run).unwrap_or_else(|failure| panic!("{}", failure.message));
             restart(handed()).unwrap_or_else(|failure| panic!("{}", failure.message));
             let mut tampered = handed();
-            tampered.state.players[PlayerId::P1].hero.health += 1;
+            // Play never rewrites the seed; a health point it can erase (#9332).
+            tampered.state.seed.push_str("-tampered");
             let Err(failure) = restart(tampered) else {
                 panic!("a restart from a tampered state must fail");
             };

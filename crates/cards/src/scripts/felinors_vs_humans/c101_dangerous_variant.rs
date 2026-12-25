@@ -1,9 +1,9 @@
-//! SPEC §8.14 FvH #101 Dangerous Variant (R5235000, R62, R60, R65, R659, R1, R23, R129, R9131013,
+//! SPEC §8.14 FvH #101 Dangerous Variant (R8854001, R5235000, R62, R60, R65, R659, R1, R23, R129, R9131013,
 //! R767000).
 //! At the start of its controller's turn, on the field (R62): a Discover (§6.3, R9131013) and a `transform` of
 //! itself into the Unit picked, `script_before_9131`'s `transform_random` into a random one; a non-token Unit of the shipped sets printed at (4) (R60, R65), Radiant face for the
 //! Radiant Variant. The new body is a new arrival, summoning sick (R659), no Cry (R1). Immutable refuses it
-//! (R23), and an empty pool changes nothing (R129). The (4) is the pool's price, no tuned number.
+//! (R23), and an empty pool changes nothing (R129). The (4), the pool's price, is the declared `cost`.
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, transform, transform_random};
 use jackioh_engine::prelude::*;
@@ -17,17 +17,14 @@ const NEW_COST: i32 = 4;
 const CHOSEN: &str = "chosen";
 
 fn variant(radiant: bool) -> Script {
-    let prompt = if radiant {
-        "Discover a Radiant (4) Cost Unit to Transform this into"
-    } else {
-        "Discover a (4) Cost Unit to Transform this into"
-    };
+    let face = if radiant { "Radiant " } else { "" };
     Script {
-        start_of_turn: Some(hook(move |_ctx| {
+        start_of_turn: Some(hook(move |ctx| {
+            let cost = param_or(&*ctx, "cost", NEW_COST);
             vec![discover_from_catalog(json_as(json!({
                 "step": CHOSEN,
-                "query": { "type": "Unit", "cost": NEW_COST },
-                "prompt": prompt,
+                "query": { "type": "Unit", "cost": cost },
+                "prompt": format!("Discover a {face}({cost}) Cost Unit to Transform this into"),
             })))]
         })),
         resume: IndexMap::from([(
@@ -53,10 +50,10 @@ fn variant(radiant: bool) -> Script {
 
 fn random_variant(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| {
+        start_of_turn: Some(hook(move |ctx| {
             vec![transform_random(json_as(json!({
                 "target": { "of": "self" },
-                "query": { "type": "Unit", "cost": NEW_COST },
+                "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", NEW_COST) },
                 "radiant": radiant,
             })))]
         })),
@@ -146,8 +143,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn declares_no_tuned_numbers() {
-            assert!(crate::card_def(ID).params.is_none());
+        fn r8854001_declares_the_cost_it_becomes() {
+            crate::register_all();
+            crate::declares(ID, &[("cost", 4, 4)]);
         }
 
         #[test]

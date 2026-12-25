@@ -24,7 +24,7 @@ fn travertine(radiant: bool) -> Script {
                 let stacks = param(&*ctx, "stacks");
                 (1..=stacks).map(|count| add_stack(radiant, count)).collect()
             } else {
-                vec![add_stack(radiant, NORMAL_TEMPORARY)]
+                vec![add_stack(radiant, param_or(&*ctx, "temporary", NORMAL_TEMPORARY))]
             }
         })),
         ..Script::default()
@@ -107,9 +107,9 @@ mod tests {
         #[test]
         fn r1748000_the_embiggened_count_moves_with_a_buff() {
             let mut s = holding("fvh016-buff", false);
-            assert_eq!(crate::upgrade_number(&mut s, ID, "stacks"), 7);
+            assert_eq!(crate::upgrade_number(&mut s, ID, "stacks"), 8);
             s.play(ID, json!({ "embiggen": true }));
-            assert_eq!(counts(&s, false), vec![1, 2, 3, 4, 5, 6, 7]);
+            assert_eq!(counts(&s, false), vec![1, 2, 3, 4, 5, 6, 7, 8]);
         }
     }
 

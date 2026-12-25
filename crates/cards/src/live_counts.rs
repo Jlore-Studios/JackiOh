@@ -193,6 +193,7 @@ pub fn hand_discarded(label: &'static str) -> PreviewHook {
 /// The returns by Reborn a card has used, of `returns` a game, by `key`'s name of each.
 pub fn returns_used(returns: i32, key: fn(&str, i32) -> String) -> PreviewHook {
     on_field(move |ctx| {
+        let returns = param_or(ctx, "returns", returns);
         let spent = |n: &i32| once_a_game_used(ctx.state, ctx.controller, &key(&ctx.self_.id, *n));
         [of_goal(
             "a game",

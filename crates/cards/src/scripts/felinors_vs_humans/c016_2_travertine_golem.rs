@@ -16,7 +16,7 @@ fn golem(times: i32) -> Script {
         aura: Some(aura_hook(move |ctx| {
             let cap = param(&ctx, "cap");
             let x = float_last_turn(ctx.state, ctx.self_.controller)
-                .saturating_mul(times)
+                .saturating_mul(param_or(&ctx, "floatTimes", times))
                 .min(cap)
                 .max(0);
             if x == 0 {
@@ -135,9 +135,9 @@ mod tests {
         #[test]
         fn r386_the_cap_moves_with_a_nerf() {
             let mut s = golem_board("fvh016-2-nerf", true, 6);
-            assert_eq!(crate::degrade_number(&mut s, ID, "cap"), 9);
+            assert_eq!(crate::degrade_number(&mut s, ID, "cap"), 8);
             s.end_turn();
-            assert_eq!(attack_and_armor(&mut s), (9, 9));
+            assert_eq!(attack_and_armor(&mut s), (8, 8));
         }
     }
 }

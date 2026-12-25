@@ -21,15 +21,17 @@ export type TowerContext = {
   record: AssaultRecord;
 };
 
-type ResultFrameProps = { children: ReactNode };
+/** R1581000: `refusalLine` is the page's, drawn above the scrolling region. */
+type ResultFrameProps = { children: ReactNode; refusalLine: ReactNode };
 
-function ResultFrame({ children }: ResultFrameProps): ReactElement {
+function ResultFrame({ children, refusalLine }: ResultFrameProps): ReactElement {
   return (
-    <div className="app-shell tavern assault-screen" data-testid={assaultTestid.result}>
+    <div className="app-shell tavern assault-screen one-screen" data-testid={assaultTestid.result}>
       <BackLink to={paths.tower} title={t("The Tower")} />
-      <section className="panel panel--auth assault-panel">
+      {refusalLine}
+      <section className="panel panel--auth assault-panel one-screen__frame">
         <Wordmark />
-        {children}
+        <div className="one-screen__body one-screen__stack">{children}</div>
       </section>
     </div>
   );
@@ -47,10 +49,12 @@ function RecordLine({ record }: { record: AssaultRecord }): ReactElement {
 }
 
 export function AfterLevelScreen(
-  { beaten, next, tower, onContinue }: { beaten: number; next: number; tower?: TowerContext; onContinue(): void },
+  { beaten, next, tower, onContinue, refusalLine }: {
+    beaten: number; next: number; tower?: TowerContext; onContinue(): void; refusalLine?: ReactNode;
+  },
 ): ReactElement {
   return (
-    <ResultFrame>
+    <ResultFrame refusalLine={refusalLine}>
       <h2>{t("Level {level} beaten", { level: formatNumber(beaten) })}</h2>
       <p>{t("The next enemy is waiting at level {level}.", { level: formatNumber(next) })}</p>
       {/* #8350: the climber moves up one floor, from the one just beaten to the next. */}
@@ -61,10 +65,12 @@ export function AfterLevelScreen(
 }
 
 export function LostScreen(
-  { record, tower, onTryAgain, onBack }: { record: AssaultRecord; tower?: TowerContext; onTryAgain(): void; onBack(): void },
+  { record, tower, onTryAgain, onBack, refusalLine }: {
+    record: AssaultRecord; tower?: TowerContext; onTryAgain(): void; onBack(): void; refusalLine?: ReactNode;
+  },
 ): ReactElement {
   return (
-    <ResultFrame>
+    <ResultFrame refusalLine={refusalLine}>
       <h2>{t("The Assault repelled you")}</h2>
       <p>{t("Your record is kept. Start again from level 1 or your highest checkpoint.")}</p>
       <RecordLine record={record} />
@@ -81,10 +87,12 @@ export function LostScreen(
 }
 
 export function RepelledScreen(
-  { record, turns, tower, onBack }: { record: AssaultRecord; turns: number; tower?: TowerContext; onBack(): void },
+  { record, turns, tower, onBack, refusalLine }: {
+    record: AssaultRecord; turns: number; tower?: TowerContext; onBack(): void; refusalLine?: ReactNode;
+  },
 ): ReactElement {
   return (
-    <ResultFrame>
+    <ResultFrame refusalLine={refusalLine}>
       <h2>{t("Assault repelled")}</h2>
       <p>
         {assaultTurnsWord(turns)}
@@ -97,9 +105,11 @@ export function RepelledScreen(
   );
 }
 
-export function AbandonedScreen({ record, onBack }: { record: AssaultRecord; onBack(): void }): ReactElement {
+export function AbandonedScreen(
+  { record, onBack, refusalLine }: { record: AssaultRecord; onBack(): void; refusalLine?: ReactNode },
+): ReactElement {
   return (
-    <ResultFrame>
+    <ResultFrame refusalLine={refusalLine}>
       <h2>{t("Attempt abandoned")}</h2>
       <p>{t("The day's record is kept.")}</p>
       <RecordLine record={record} />

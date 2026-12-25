@@ -53,26 +53,32 @@ fn frozen_event(instance_id: &str, added: bool) -> GameEvent {
 }
 
 /// §6.3 Freeze: at `thaw_turn`, keeping the later thaw. The caller checked it is a field Unit (never a hero).
-pub fn freeze_unit(sink: &mut EngineSink<'_>, instance_id: &str) {
-    freeze_stamped(sink, instance_id, false);
+/// Returns whether the Freeze landed, a Unit already Frozen included: a refused one (R7781000) counts nothing
+/// (R7759003).
+#[must_use]
+pub fn freeze_unit(sink: &mut EngineSink<'_>, instance_id: &str) -> bool {
+    freeze_stamped(sink, instance_id, false)
 }
 
 /// R1848000: thaw `FROZEN_FOREVER`, which no cleanup reaches nor later freeze lowers.
-pub fn freeze_unit_forever(sink: &mut EngineSink<'_>, instance_id: &str) {
-    freeze_stamped(sink, instance_id, true);
+/// Returns whether it landed, as `freeze_unit`.
+#[must_use]
+pub fn freeze_unit_forever(sink: &mut EngineSink<'_>, instance_id: &str) -> bool {
+    freeze_stamped(sink, instance_id, true)
 }
 
 /// R8341003: "Freeze for N turns": through `turns` of its controller's cleanups (`TURNS_PER_ROUND` apart),
-/// the later thaw kept; 1 is §6.3's Freeze.
-pub fn freeze_unit_for(sink: &mut EngineSink<'_>, instance_id: &str, turns: i32) {
+/// the later thaw kept; 1 is §6.3's Freeze. Returns whether it landed, as `freeze_unit`.
+#[must_use]
+pub fn freeze_unit_for(sink: &mut EngineSink<'_>, instance_id: &str, turns: i32) -> bool {
     let Some(unit) = find_instance(sink.state, instance_id) else {
-        return;
+        return false;
     };
     if cant_be_frozen(sink.state, unit) {
-        return;
+        return false;
     }
     let thaw = thaw_after(sink.state, unit, turns);
-    stamp(sink, instance_id, thaw, (turns > 1).then_some(turns));
+    stamp(sink, instance_id, thaw, (turns > 1).then_some(turns))
 }
 
 /// R7759003: whether the game counts Freezes and Vanillas of enemy cards: once one is counted, or while a
@@ -111,26 +117,26 @@ pub fn cant_be_frozen(state: &GameState, unit: &CardInstance) -> bool {
     crate::scripts::flags_of(state, unit).cant_be_frozen == Some(true)
 }
 
-fn freeze_stamped(sink: &mut EngineSink<'_>, instance_id: &str, forever: bool) {
+fn freeze_stamped(sink: &mut EngineSink<'_>, instance_id: &str, forever: bool) -> bool {
     let Some(unit) = find_instance(sink.state, instance_id) else {
-        return;
+        return false;
     };
     if cant_be_frozen(sink.state, unit) {
-        return;
+        return false;
     }
     let thaw = if forever {
         FROZEN_FOREVER
     } else {
         thaw_turn(sink.state, unit)
     };
-    stamp(sink, instance_id, thaw, None);
+    stamp(sink, instance_id, thaw, None)
 }
 
 /// The later thaw is kept with its own length (`turns`, `None` for one turn or forever); of two alike, the
 /// longer (R9243000).
-fn stamp(sink: &mut EngineSink<'_>, instance_id: &str, thaw: i32, turns: Option<i32>) {
+fn stamp(sink: &mut EngineSink<'_>, instance_id: &str, thaw: i32, turns: Option<i32>) -> bool {
     let Some(live) = find_instance_mut(sink.state, instance_id) else {
-        return;
+        return false;
     };
     let (kept, length) = live
         .frozen
@@ -138,6 +144,7 @@ fn stamp(sink: &mut EngineSink<'_>, instance_id: &str, thaw: i32, turns: Option<
     live.frozen = Some(kept);
     live.frozen_turns = length;
     sink.events.push(frozen_event(instance_id, true));
+    true
 }
 
 /// R1174000: unfreeze a Unit staying on the field (a Vanilla), with its `marked` thaw.
