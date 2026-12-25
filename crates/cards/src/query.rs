@@ -511,9 +511,26 @@ pub fn benefit_from_luck() -> CardQuery {
     deckable_where(benefits_from_luck)
 }
 
-/// R8905000, R767000: the luck-based pool of before #8905, for the kept scripts of VG #105, #170 and #202.
+/// R9180000: M #81, C #24, S #158 and S #46, which read luck from #9180 on.
+const JOINED_BY_9180: [&str; 4] = [
+    "meditative-081",
+    "classic-024",
+    "stinkyscape-158",
+    "stinkyscape-046",
+];
+
+/// R9180000, R767000: the luck-based pool of before #9180, for the kept scripts of VG #105, #170 and #202.
+pub fn benefit_from_luck_before_9180() -> CardQuery {
+    deckable_where(|def| !JOINED_BY_9180.contains(&def.id.as_str()) && benefits_from_luck(def))
+}
+
+/// R8905000, R767000: the pool of before #8905, the same three's: less #8905's two and #9180's four.
 pub fn benefit_from_luck_before_8905() -> CardQuery {
-    deckable_where(|def| !matches!(def.id.as_str(), "meditative-021" | "core-042") && benefits_from_luck(def))
+    deckable_where(|def| {
+        !matches!(def.id.as_str(), "meditative-021" | "core-042")
+            && !JOINED_BY_9180.contains(&def.id.as_str())
+            && benefits_from_luck(def)
+    })
 }
 
 /// R7768003 (VG #217): changed in `FREQUENTLY_CHANGED_MIN` versions or more, with a past version to offer.

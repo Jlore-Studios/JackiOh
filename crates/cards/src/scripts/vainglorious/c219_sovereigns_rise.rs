@@ -1,5 +1,6 @@
-//! SPEC §8.16 VG #219 Sovereigns Rise (R5865100, R55, R1, R7770005, R7770006, R7777003).
-//! #187's `cost_after_turns` (R7777003); `summon_fitting` of the list (R7770006), no Cry (R1).
+//! SPEC §8.16 VG #219 Sovereigns Rise (R5865100, R55, R1, R7770005, R7770006, R8974000, R7777003, R767000).
+//! #187's `cost_after_turns` (R7777003); `summon_fitting` of the list (R7770006, R8974000), no Cry (R1).
+//! `history::sovereigns_rise_before_8974` keeps the order before #8974 for replays.
 
 use jackioh_engine::effects::{SummonFittingArgs, summon_fitting};
 use jackioh_engine::prelude::*;
@@ -15,7 +16,7 @@ pub const BLACKCLAW: &str = "vainglorious-189";
 pub const GHOSTWING: &str = "vainglorious-188";
 
 /// The list in its printed order: `turrets` Turrets, `armories` Armories, then one each of the rest.
-fn summons(turrets: i32, armories: i32) -> Vec<String> {
+pub(crate) fn summons(turrets: i32, armories: i32) -> Vec<String> {
     let mut list: Vec<&str> = vec![TURRET; turrets.max(0) as usize];
     list.extend(vec![ARMORY; armories.max(0) as usize]);
     list.extend([VAIN_CRYSTAL, BLACKCLAW, GHOSTWING]);
@@ -28,8 +29,8 @@ fn rise(radiant: bool, printed_cost: i32) -> Script {
         cry: Some(hook(move |ctx| {
             vec![summon_fitting(SummonFittingArgs {
                 def_ids: summons(param(&*ctx, "turrets"), param(&*ctx, "armories")),
-                player: None,
                 radiant: Some(radiant),
+                ..Default::default()
             })]
         })),
         ..Script::default()
@@ -46,7 +47,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{BLACKCLAW, GHOSTWING, ID, TURRET};
+    use super::{ARMORY, BLACKCLAW, GHOSTWING, ID, TURRET, VAIN_CRYSTAL};
     use crate::testing::*;
     use jackioh_engine::mana::effective_cost;
 
@@ -69,26 +70,66 @@ mod tests {
         assert_eq!(cost(&board(false, 30, json!([]))), 0);
     }
 
-    fn the_lane_bound_go_first_then_the_rest_left_to_right(radiant: bool) {
-        let mut s = board(radiant, 8, json!([]));
+    /// P1's unit row and backrow after the play, each by lane.
+    fn rows(s: &Scenario) -> [Vec<Option<String>>; 2] {
+        let lanes = 1..=UNIT_ZONES;
+        [
+            lanes.clone().map(|lane| s.unit(P1, lane).map(|card| card.def_id)).collect(),
+            lanes.map(|lane| s.backrow(P1, lane).map(|card| card.def_id)).collect(),
+        ]
+    }
+
+    /// R8974000: all eight, the Crystal in the unit row and the Armories behind.
+    #[test]
+    fn r8974000_an_empty_board_takes_all_eight() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, 8, json!([]));
+            s.play(ID, json!({}));
+            let on = |def_id: &str| Some(def_id.to_string());
+            assert_eq!(
+                rows(&s),
+                [
+                    vec![on(VAIN_CRYSTAL), on(GHOSTWING), on(BLACKCLAW), on(TURRET), on(TURRET)],
+                    vec![on(ARMORY), on(ARMORY), on(ARMORY), None, None],
+                ],
+                "radiant {radiant}"
+            );
+            assert!((1..=UNIT_ZONES).all(|lane| s.unit_at(P1, lane).radiant == radiant));
+            assert!((1..=3).all(|lane| s.backrow(P1, lane).is_some_and(|card| card.radiant == radiant)));
+        }
+    }
+
+    /// R8974000: with no unit zone left only the Flexible cards arrive, in their printed order.
+    #[test]
+    fn r8974000_a_full_unit_row_leaves_the_backrow_to_the_flexible_cards() {
+        let mut s = board(false, 8, json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]));
         s.play(ID, json!({}));
-        let row: Vec<String> = (1..=UNIT_ZONES).map(|lane| s.unit_at(P1, lane).def_id).collect();
-        assert_eq!(row[2], BLACKCLAW, "Blackclaw takes lane 3");
-        assert_eq!(row[1], GHOSTWING, "Ghostwing takes lane 2");
-        assert_eq!(row[0], TURRET);
-        assert_eq!(row[3], TURRET);
-        assert_eq!(row[4], super::ARMORY, "the board fills up with the first Armory");
-        assert!((1..=UNIT_ZONES).all(|lane| s.unit_at(P1, lane).radiant == radiant));
+        let on = |def_id: &str| Some(def_id.to_string());
+        assert_eq!(
+            rows(&s)[1],
+            vec![on(TURRET), on(TURRET), on(ARMORY), on(ARMORY), on(ARMORY)]
+        );
     }
 
+    /// R767000: a game before #8974 loses the Vain Crystal, as it did.
     #[test]
-    fn base_summons_where_each_fits_best() {
-        the_lane_bound_go_first_then_the_rest_left_to_right(false);
-    }
-
-    #[test]
-    fn radiant_summons_them_radiant() {
-        the_lane_bound_go_first_then_the_rest_left_to_right(true);
+    fn r8974000_r767000_the_kept_script_plays_as_before() {
+        for radiant in [false, true] {
+            crate::under_kept(ID, crate::history::sovereigns_rise_before_8974(), || {
+                let mut s = board(radiant, 8, json!([]));
+                s.play(ID, json!({}));
+                let on = |def_id: &str| Some(def_id.to_string());
+                assert_eq!(
+                    rows(&s),
+                    [
+                        vec![on(TURRET), on(GHOSTWING), on(BLACKCLAW), on(TURRET), on(ARMORY)],
+                        vec![on(ARMORY), on(ARMORY), None, None, None],
+                    ],
+                    "radiant {radiant}"
+                );
+                assert_eq!(s.unit_at(P1, 1).radiant, radiant);
+            });
+        }
     }
 
     /// R7770006: a lane-bound card whose lanes are taken is not summoned.
