@@ -3,8 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use jackioh_engine::wire::{Keyword, KeywordKind};
+use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::wire::{CardDef, CardFace, FaceKind, Keyword, KeywordKind, fill_params};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 use crate::config::{BG_RADIANT_FACTOR, BG_UNIT_PRICE};
 
@@ -557,9 +559,7 @@ pub struct BgUnit {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
     pub extra_keywords: Vec<Keyword>,
-    #[serde(default)]
     pub text: String,
-    #[serde(default)]
     pub radiant_text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -760,7 +760,7 @@ fn face_rules<'a>(base: &'a [BgRule], radiant_rules: Option<&'a [BgRule]>, radia
 }
 
 /// The Units' files, one a tribe (a Unit of two tribes is in its first's) and one for the tribeless.
-const UNIT_FILES: [&str; 6] = [
+pub(super) const UNIT_FILES: [&str; 6] = [
     include_str!("content/units/human.json"),
     include_str!("content/units/felinor.json"),
     include_str!("content/units/plagiarized.json"),
@@ -768,32 +768,88 @@ const UNIT_FILES: [&str; 6] = [
     include_str!("content/units/monster.json"),
     include_str!("content/units/tribeless.json"),
 ];
+pub(super) const BACKROW_FILE: &str = include_str!("content/backrow.json");
 
-fn by_id<T: serde::de::DeserializeOwned>(files: &[&str], id_of: fn(&T) -> &str) -> BTreeMap<String, T> {
+/// Keywords that mean nothing in this mode, so no entry has them.
+pub(super) const IDLE_KEYWORDS: [&str; 5] = ["Can't Defend", "Stack", "Tradable", "Flashback", "Brittle"];
+
+/// The entries as their files write them.
+pub(super) fn written(files: &[&str]) -> Vec<Map<String, Value>> {
+    files
+        .iter()
+        .flat_map(|file| {
+            serde_json::from_str::<Vec<Map<String, Value>>>(file).expect("Battlegrounds content is valid")
+        })
+        .collect()
+}
+
+fn card_of(entry: &Map<String, Value>) -> &'static CardDef {
+    let def = entry["def"].as_str().expect("a def is a string");
+    registered_catalog()
+        .get(def)
+        .unwrap_or_else(|| panic!("no card is {def}"))
+}
+
+/// A face whose words an entry leaves out says its card's own, so a card reworded in the card game is reworded here.
+fn with_its_cards_words(mut entry: Map<String, Value>) -> Map<String, Value> {
+    let card = card_of(&entry);
+    for (key, face) in [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)] {
+        entry
+            .entry(key)
+            .or_insert_with(|| fill_params(card, face, None).into());
+    }
+    entry
+}
+
+/// Its card's keywords on each face, less the idle ones, and its `extraKeywords`.
+fn with_its_cards_keywords(mut unit: BgUnit) -> BgUnit {
+    let card = &registered_catalog()[&unit.def];
+    let of = |face: &CardFace| {
+        let printed = face
+            .keywords
+            .iter()
+            .filter(|keyword| !IDLE_KEYWORDS.contains(&keyword.kind().as_str()));
+        printed.chain(&unit.extra_keywords).cloned().collect()
+    };
+    (unit.keywords, unit.radiant_keywords) = (of(&card.base), of(&card.radiant));
+    unit
+}
+
+fn by_id<T: serde::de::DeserializeOwned>(
+    entries: impl IntoIterator<Item = Map<String, Value>>,
+    id_of: fn(&T) -> &str,
+) -> BTreeMap<String, T> {
     let mut out = BTreeMap::new();
-    for file in files {
-        let entries: Vec<T> = serde_json::from_str(file).expect("Battlegrounds content is valid");
-        for entry in entries {
-            let id = id_of(&entry).to_string();
-            assert!(out.insert(id.clone(), entry).is_none(), "two entries are {id}");
-        }
+    for entry in entries {
+        let entry: T = serde_json::from_value(Value::Object(entry)).expect("Battlegrounds content is valid");
+        let id = id_of(&entry).to_string();
+        assert!(out.insert(id.clone(), entry).is_none(), "two entries are {id}");
     }
     out
 }
 
-/// The mode's content, parsed per call as the Assault's is (`assault::content`): a host keeps it.
+/// The mode's content, parsed per call as the Assault's is (`assault::content`): a host keeps it. The cards are
+/// registered first: an entry reads its card's words and keywords.
 pub fn bg_content() -> BgContent {
+    let units = written(&UNIT_FILES).into_iter().map(with_its_cards_words);
+    let backrow = written(&[BACKROW_FILE]).into_iter().map(with_its_cards_words);
     BgContent {
-        units: by_id(&UNIT_FILES, |unit: &BgUnit| &unit.id),
-        spells: by_id(&[include_str!("content/spells.json")], |spell: &BgSpell| {
-            &spell.id
-        }),
-        backrow: by_id(&[include_str!("content/backrow.json")], |card: &BgBackrow| {
-            &card.id
-        }),
-        heroes: by_id(&[include_str!("content/heroes.json")], |hero: &BgHero| &hero.id),
-        augments: by_id(&[include_str!("content/augments.json")], |augment: &BgAugment| {
-            &augment.id
-        }),
+        units: by_id(units, |unit: &BgUnit| &unit.id)
+            .into_iter()
+            .map(|(id, unit)| (id, with_its_cards_keywords(unit)))
+            .collect(),
+        spells: by_id(
+            written(&[include_str!("content/spells.json")]),
+            |spell: &BgSpell| &spell.id,
+        ),
+        backrow: by_id(backrow, |card: &BgBackrow| &card.id),
+        heroes: by_id(
+            written(&[include_str!("content/heroes.json")]),
+            |hero: &BgHero| &hero.id,
+        ),
+        augments: by_id(
+            written(&[include_str!("content/augments.json")]),
+            |augment: &BgAugment| &augment.id,
+        ),
     }
 }

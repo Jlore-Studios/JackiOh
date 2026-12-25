@@ -55,8 +55,6 @@
     "tribes": ["Human"],
     "attack": 1,
     "health": 1,
-    "keywords": [{"kind": "Taunt"}, {"kind": "Divine Shield"}, {"kind": "Reborn"}, {"kind": "Can't attack"}],
-    "radiantKeywords": [{"kind": "Taunt"}, {"kind": "Divine Shield"}, {"kind": "Reborn"}, {"kind": "Can't attack"}],
     "text": "Can't attack, Taunt, Divine Shield, Reborn",
     "radiantText": "Can't attack, Taunt, Divine Shield, Reborn\nDeath: Summon a base Right-house defender."
   },
@@ -68,8 +66,6 @@
     "tribes": ["Human"],
     "attack": 2,
     "health": 3,
-    "text": "Cry: Give adjacent Units +1/+1 and Taunt.",
-    "radiantText": "Cry: Give adjacent Units +2/+2, Divine Shield and Taunt.",
     "rules": [{"on": "cry", "effects": [{"type": "buff", "to": {"who": "adjacent"}, "attack": 1, "health": 1, "keywords": [{"kind": "Taunt"}]}]}],
     "radiantRules": [{"on": "cry", "effects": [{"type": "buff", "to": {"who": "adjacent"}, "attack": 2, "health": 2, "keywords": [{"kind": "Divine Shield"}, {"kind": "Taunt"}]}]}]
   },
@@ -80,11 +76,7 @@
     "tier": 2,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 3,
-    "keywords": [{"kind": "Pierce"}],
-    "radiantKeywords": [{"kind": "Pierce"}],
-    "text": "Pierce\nAfter you summon a Unit, deal 1 damage to a random enemy.",
-    "radiantText": "Pierce\nAfter you summon a Unit, deal 3 damage to a random enemy."
+    "health": 3
   },
   {
     "id": "bg-cosplayer",
@@ -93,10 +85,7 @@
     "tier": 2,
     "tribes": ["Human", "Felinor"],
     "attack": 1,
-    "health": 2,
-    "radiantKeywords": [{"kind": "Rush"}],
-    "text": "Has +1/+1 for each other Felinor or Human on the field.",
-    "radiantText": "Rush\nHas +2/+2 for each other Felinor or Human on the field."
+    "health": 2
   },
   {
     "id": "bg-group-leader",
@@ -105,9 +94,7 @@
     "tier": 3,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 4,
-    "text": "Aura: Your other Units have +1 Attack.",
-    "radiantText": "Aura: Your other Units have +2 Attack."
+    "health": 4
   },
   {
     "id": "bg-arm-of-the-jempire",
@@ -116,9 +103,7 @@
     "tier": 3,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 5,
-    "text": "When one of your Taunt Units is attacked, give it +2 Attack.",
-    "radiantText": "When one of your Taunt Units is attacked, give it +5 Attack."
+    "health": 5
   },
   {
     "id": "bg-joon-juicer",
@@ -141,8 +126,6 @@
     "tribes": ["Human"],
     "attack": 3,
     "health": 1,
-    "text": "Death: Give your Units Divine Shield.",
-    "radiantText": "Cry: Give your Units Divine Shield.\nDeath: Give your Units Divine Shield.",
     "radiantRules": [{"on": "cry", "effects": [{"type": "buff", "to": {"who": "board"}, "keywords": [{"kind": "Divine Shield"}]}]}]
   },
   {
@@ -166,7 +149,6 @@
     "tribes": ["Human"],
     "attack": 6,
     "health": 7,
-    "text": "Aura: Your Humans have Poisonous.",
     "radiantText": "Aura: Your Humans have Poisonous."
   },
   {
@@ -176,10 +158,7 @@
     "tier": 6,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 3,
-    "radiantKeywords": [{"kind": "Reborn"}],
-    "text": "Death: Make your other Units Radiant.",
-    "radiantText": "Reborn\nDeath: Make your other Units Radiant."
+    "health": 3
   },
   {
     "id": "bg-felinor-fiender",

@@ -1,6 +1,6 @@
 //! The content is sound data over the real catalog, and the cards it ships fight as their texts say.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::state::GameState;
@@ -10,7 +10,8 @@ use jackioh_engine::wire::{
 
 use super::combat::{CombatInput, Warband, WarbandCard, WarbandUnit, run_combat, watch_combat};
 use super::content::{
-    BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTrigger, BgUnit, bg_content,
+    BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTrigger, BgUnit,
+    IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
 };
 use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
 
@@ -18,9 +19,6 @@ fn content() -> BgContent {
     jackioh_cards::register_all();
     bg_content()
 }
-
-/// What a printed face may say that means nothing in this mode, so an entry leaves it out.
-const IDLE_KEYWORDS: [&str; 5] = ["Can't Defend", "Stack", "Tradable", "Flashback", "Brittle"];
 
 fn effects_of(rules: &[BgRule]) -> Vec<&BgEffect> {
     fn inner(effect: &BgEffect) -> Vec<&BgEffect> {
@@ -158,29 +156,38 @@ fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
     }
 }
 
-/// The card game rebalances a card on its own, and here its script plays with it, so an entry in the card's own words
-/// keeps them on both faces. A line that means nothing in this mode may be left out.
+/// The card game rewords and rebalances a card on its own, and here its script plays with it. So an entry that copies
+/// its card's words or keywords is refused: left out of the file, they are read from the card and cannot fall behind.
 #[test]
-fn bg4_an_entry_in_its_cards_own_words_has_its_radiant_words_too() {
+fn bg4_an_entry_copies_no_words_or_keywords_of_its_card() {
     let content = content();
     let catalog = registered_catalog();
     let units = content.units.values();
     let backrow = content.backrow.values();
-    let entries: Vec<_> = units
-        .map(|unit| (&unit.id, &unit.def, &unit.text, &unit.radiant_text))
-        .chain(backrow.map(|card| (&card.id, &card.def, &card.text, &card.radiant_text)))
-        .filter(|(_, def, text, _)| **text == fill_params(&catalog[*def], FaceKind::Base, None))
+    let says: BTreeMap<_, _> = units
+        .map(|unit| (&unit.id, [&unit.text, &unit.radiant_text]))
+        .chain(backrow.map(|card| (&card.id, [&card.text, &card.radiant_text])))
         .collect();
-    assert!(entries.len() > 20, "{} entries", entries.len());
-    for (id, def, _, radiant) in entries {
-        let card = fill_params(&catalog[def], FaceKind::Radiant, None);
-        for line in radiant.lines() {
-            assert!(
-                card.lines().any(|own| own == line),
-                "{id}: its card's Radiant face does not say {line:?}"
-            );
+    let mut read = 0;
+    for entry in written(&UNIT_FILES).into_iter().chain(written(&[BACKROW_FILE])) {
+        let (id, def) = (entry["id"].as_str().unwrap(), entry["def"].as_str().unwrap());
+        assert!(
+            !entry.contains_key("keywords") && !entry.contains_key("radiantKeywords"),
+            "{id}: its keywords are its card's; write another in extraKeywords"
+        );
+        let faces = [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)];
+        for ((key, face), said) in faces.into_iter().zip(says[&id.to_string()]) {
+            let card = fill_params(&catalog[def], face, None);
+            match entry.get(key) {
+                Some(own) => assert_ne!(*own, card, "{id}: {key} is its card's own, so leave it out"),
+                None => {
+                    assert_eq!(*said, card, "{id}: {key}");
+                    read += 1;
+                }
+            }
         }
     }
+    assert!(read > 40, "{read} faces read from their cards");
 }
 
 #[test]

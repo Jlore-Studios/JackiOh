@@ -19,11 +19,7 @@
     "tier": 1,
     "tribes": ["Plagiarized"],
     "attack": 1,
-    "health": 3,
-    "keywords": [{"kind": "Taunt"}],
-    "radiantKeywords": [{"kind": "Taunt"}],
-    "text": "Taunt. Death: Deal 2 damage to a random enemy Unit.",
-    "radiantText": "Taunt. Death: Deal 4 damage to a random enemy Unit."
+    "health": 3
   },
   {
     "id": "bg-plagiarized-patient-machine",
@@ -45,8 +41,6 @@
     "tribes": ["Plagiarized"],
     "attack": 1,
     "health": 2,
-    "text": "End of turn: Gain +1/+1.",
-    "radiantText": "End of turn: Gain +2/+2.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
   },
@@ -57,9 +51,7 @@
     "tier": 2,
     "tribes": ["Plagiarized"],
     "attack": 2,
-    "health": 3,
-    "text": "The first time a friendly Unit dies, gain +2/+2 and Reborn.",
-    "radiantText": "The first time a friendly Unit dies, gain +4/+4 and Reborn."
+    "health": 3
   },
   {
     "id": "bg-plagiarized-glitch-specter",
@@ -68,10 +60,7 @@
     "tier": 2,
     "tribes": ["Plagiarized"],
     "attack": 4,
-    "health": 1,
-    "radiantKeywords": [{"kind": "Lifesteal"}],
-    "text": "Evasive and First Strike while you have a face-down card.",
-    "radiantText": "Lifesteal\nEvasive and First Strike while you have a face-down card."
+    "health": 1
   },
   {
     "id": "bg-plagiarized-cluster-drone",
@@ -80,9 +69,7 @@
     "tier": 3,
     "tribes": ["Plagiarized"],
     "attack": 3,
-    "health": 2,
-    "text": "Death: Deal 2 damage to all enemy Units.",
-    "radiantText": "Death: Deal 4 damage to all enemy Units."
+    "health": 2
   },
   {
     "id": "bg-plagiarized-revenant-process",
@@ -91,11 +78,7 @@
     "tier": 3,
     "tribes": ["Plagiarized"],
     "attack": 4,
-    "health": 2,
-    "keywords": [{"kind": "Reborn"}],
-    "radiantKeywords": [{"kind": "Reborn"}],
-    "text": "Reborn\nWhen this returns by Reborn, gain +3/+3.",
-    "radiantText": "Reborn\nWhen this returns by Reborn, gain +6/+6."
+    "health": 2
   },
   {
     "id": "bg-plagiarized-mirror-firewall",
@@ -104,11 +87,7 @@
     "tier": 3,
     "tribes": ["Plagiarized"],
     "attack": 2,
-    "health": 6,
-    "keywords": [{"kind": "Taunt"}],
-    "radiantKeywords": [{"kind": "Taunt"}],
-    "text": "Taunt\nAfter this is attacked, deal damage to the attacker equal to the damage this took.",
-    "radiantText": "Taunt\nAfter this is attacked, deal damage to the attacker equal to twice the damage this took."
+    "health": 6
   },
   {
     "id": "bg-plagiarized-overparameterized",
@@ -154,10 +133,6 @@
     "tier": 5,
     "tribes": ["Plagiarized"],
     "attack": 4,
-    "health": 8,
-    "keywords": [{"kind": "Taunt"}],
-    "radiantKeywords": [{"kind": "Taunt"}],
-    "text": "Taunt\nAura: Your Created Units have +2/+2.",
-    "radiantText": "Taunt\nAura: Your Created Units have +4/+4."
+    "health": 8
   }
 ]

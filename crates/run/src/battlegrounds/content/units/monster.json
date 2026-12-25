@@ -32,11 +32,7 @@
     "tier": 2,
     "tribes": ["Monster"],
     "attack": 4,
-    "health": 4,
-    "keywords": [{"kind": "Rush"}],
-    "radiantKeywords": [{"kind": "Rush"}],
-    "text": "Rush",
-    "radiantText": "Rush"
+    "health": 4
   },
   {
     "id": "bg-direwolf",
@@ -45,11 +41,7 @@
     "tier": 3,
     "tribes": ["Monster"],
     "attack": 4,
-    "health": 2,
-    "keywords": [{"kind": "Rush"}, {"kind": "Frenzy"}, {"kind": "First Strike"}],
-    "radiantKeywords": [{"kind": "Rush"}, {"kind": "Frenzy"}, {"kind": "First Strike"}],
-    "text": "Rush, Frenzy, First Strike",
-    "radiantText": "Rush, Frenzy, First Strike"
+    "health": 2
   },
   {
     "id": "bg-the-propagations-wasp",
@@ -58,9 +50,7 @@
     "tier": 4,
     "tribes": ["Monster"],
     "attack": 2,
-    "health": 3,
-    "text": "After this attacks, summon a copy of this and gain Flying.",
-    "radiantText": "After this attacks, summon a copy of this and gain Flying."
+    "health": 3
   },
   {
     "id": "bg-rampaging-rhino",
@@ -70,8 +60,6 @@
     "tribes": ["Monster"],
     "attack": 4,
     "health": 7,
-    "keywords": [{"kind": "Rush"}, {"kind": "Windfury"}],
-    "radiantKeywords": [{"kind": "First Strike"}, {"kind": "Rush"}, {"kind": "Windfury"}],
     "text": "Rush, Windfury",
     "radiantText": "Rush, Windfury, First Strike"
   },
@@ -82,9 +70,7 @@
     "tier": 4,
     "tribes": ["Monster"],
     "attack": 4,
-    "health": 4,
-    "text": "The first time a friendly Unit dies, gain “Death: Resummon that Unit.”",
-    "radiantText": "The first time a friendly Unit dies, gain “Death: Resummon that Unit. Make it Radiant.”"
+    "health": 4
   },
   {
     "id": "bg-gargantuar",
@@ -93,9 +79,7 @@
     "tier": 4,
     "tribes": ["Monster"],
     "attack": 8,
-    "health": 9,
-    "text": "After this attacks, Freeze this.\nThe first time this falls below half Health, summon an Imp.",
-    "radiantText": "The first time this falls below half Health, summon a Radiant Imp."
+    "health": 9
   },
   {
     "id": "bg-krul",
@@ -104,11 +88,7 @@
     "tier": 5,
     "tribes": ["Monster"],
     "attack": 2,
-    "health": 10,
-    "keywords": [{"kind": "Rush"}, {"kind": "Windfury"}, {"kind": "Frenzy"}],
-    "radiantKeywords": [{"kind": "Rush"}, {"kind": "Windfury"}, {"kind": "Frenzy"}],
-    "text": "Rush, Windfury, Frenzy\nAfter this attacks, gain +1 Attack.",
-    "radiantText": "Rush, Windfury, Frenzy\nAfter this attacks, gain +2 Attack."
+    "health": 10
   },
   {
     "id": "bg-sheep-token",
@@ -118,6 +98,8 @@
     "tribes": ["Monster"],
     "attack": 1,
     "health": 1,
+    "text": "",
+    "radiantText": "",
     "token": true
   }
 ]

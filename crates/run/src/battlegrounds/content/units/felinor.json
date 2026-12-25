@@ -7,8 +7,6 @@
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 2,
-    "text": "Cry: Summon a copy of this.",
-    "radiantText": "Cry: Summon a copy of this.",
     "rules": [{"on": "cry", "effects": [{"type": "summonCopy", "to": {"who": "this"}}]}]
   },
   {
@@ -19,8 +17,6 @@
     "tribes": ["Felinor"],
     "attack": 2,
     "health": 1,
-    "keywords": [{"kind": "Reborn"}],
-    "radiantKeywords": [{"kind": "Reborn"}],
     "text": "Reborn",
     "radiantText": "Reborn"
   },
@@ -56,11 +52,7 @@
     "tier": 2,
     "tribes": ["Felinor", "Fleet"],
     "attack": 2,
-    "health": 2,
-    "keywords": [{"kind": "Starship Piece"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}],
-    "text": "Starship Piece\nDeath: Summon a Felinor Token with this Unit's Attack and Health.",
-    "radiantText": "Starship Piece\nDeath: Summon a Felinor Token with this Unit's Attack and Health. Give it Divine Shield."
+    "health": 2
   },
   {
     "id": "bg-growing-felinor",
@@ -70,7 +62,6 @@
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 1,
-    "radiantKeywords": [{"kind": "Rush"}],
     "text": "Death: Summon a Growing Felinor Sr.",
     "radiantText": "Rush\nDeath: Summon a Radiant Growing Felinor Sr."
   },
@@ -81,9 +72,7 @@
     "tier": 5,
     "tribes": ["Felinor"],
     "attack": 9,
-    "health": 9,
-    "text": "Death: Summon a Shrinking Felinor with this Unit's base stats −3/−3.",
-    "radiantText": "Death: Summon a Shrinking Felinor with this Unit's base stats −3/−3."
+    "health": 9
   },
   {
     "id": "bg-miss-mrow",
@@ -92,11 +81,7 @@
     "tier": 5,
     "tribes": ["Felinor"],
     "attack": 1,
-    "health": 1,
-    "keywords": [{"kind": "Can't attack"}],
-    "radiantKeywords": [{"kind": "Rush"}],
-    "text": "Can't attack\nDeath: Steal the Unit that destroyed this.",
-    "radiantText": "Rush\nDeath: Steal the Unit that destroyed this."
+    "health": 1
   },
   {
     "id": "bg-felinor-token",
@@ -106,8 +91,6 @@
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 1,
-    "radiantKeywords": [{"kind": "Rush"}],
-    "radiantText": "Rush",
     "token": true
   }
 ]

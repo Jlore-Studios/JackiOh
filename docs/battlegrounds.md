@@ -112,6 +112,8 @@ All of the above are strawmen.
   script, unchanged; what it does **in the shop** is the entry's own list of shop rules (below). A card whose
   combat text has to change, and a brand-new card, is a card of the **Battlegrounds set**, a single-player set no
   deck, pack or pool ever reaches (as Infinite Assault is, R4577000).
+  An entry whose words are its card's own leaves `text` and `radiantText` out, and never lists the card's
+  keywords: both are read from the card, so a card reworded in the card game is reworded here. A copy fails a test.
 - **A Cry** happens when the Unit is played from hand in the shop, never in combat, and is written as shop rules.
 - **Tribes.** Five, all in every game, plus tribeless Units: see the content files for the lists.
 - **Radiant copies.** Three copies of a Unit across your hand and board fuse at once into its Radiant copy: twice

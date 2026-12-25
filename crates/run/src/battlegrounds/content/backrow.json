@@ -5,9 +5,7 @@
     "def": "felinorsvshumans-124",
     "kind": "trap",
     "tier": 1,
-    "price": 1,
-    "text": "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker.",
-    "radiantText": "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker. Then set a Figment."
+    "price": 1
   },
   {
     "id": "bg-plagiarized-honeypot-protocol",
@@ -15,9 +13,7 @@
     "def": "felinorsvshumans-148",
     "kind": "trap",
     "tier": 2,
-    "price": 1,
-    "text": "Reveals when an enemy Unit attacks: Summon a Decoy Server. Redirect the attack to it.",
-    "radiantText": "Reveals when an enemy Unit attacks: Summon a Radiant Decoy Server. Redirect the attack to it."
+    "price": 1
   },
   {
     "id": "bg-pocket-peptides",
@@ -25,9 +21,7 @@
     "def": "stinkyscape-138",
     "kind": "trap",
     "tier": 2,
-    "price": 1,
-    "text": "Reveals when a friendly Unit would die in combat: Cast CN Peptides on it.",
-    "radiantText": "Reveals when a friendly Unit would die in combat: Cast a Radiant CN Peptides on each of your Units."
+    "price": 1
   },
   {
     "id": "bg-traitorous-blood",
@@ -35,9 +29,7 @@
     "def": "meditative-064",
     "kind": "trap",
     "tier": 3,
-    "price": 2,
-    "text": "Reveals when an enemy Unit with an adjacent Unit attacks: Redirect the attack to that adjacent Unit.",
-    "radiantText": "Reveals when an enemy Unit with an adjacent Unit attacks: Redirect the attack to that adjacent Unit. Then summon a copy of each Unit that combat destroyed."
+    "price": 2
   },
   {
     "id": "bg-plagiarized-redundant-copy",
@@ -45,9 +37,7 @@
     "def": "felinorsvshumans-133",
     "kind": "trap",
     "tier": 3,
-    "price": 2,
-    "text": "Reveals when a friendly Unit dies: Summon a copy of it.",
-    "radiantText": "Reveals when a friendly Unit dies: Summon a copy of it with +2/+2."
+    "price": 2
   },
   {
     "id": "bg-plagiarized-swarm-shield",
@@ -55,9 +45,7 @@
     "def": "felinorsvshumans-136",
     "kind": "trap",
     "tier": 3,
-    "price": 2,
-    "text": "Reveals when an enemy Unit attacks: Summon three Workers. Give them Taunt.",
-    "radiantText": "Reveals when an enemy Unit attacks: Summon three Radiant Workers. Give them Taunt."
+    "price": 2
   },
   {
     "id": "bg-mana-well",
@@ -107,9 +95,7 @@
     "def": "vainglorious-026",
     "kind": "fieldSpell",
     "tier": 3,
-    "price": 4,
-    "text": "Aura: Your Units have Crit +25.",
-    "radiantText": "Aura: Your Units have Crit +60."
+    "price": 4
   },
   {
     "id": "bg-level-up",
@@ -117,9 +103,7 @@
     "def": "traininggrounds-031",
     "kind": "fieldSpell",
     "tier": 5,
-    "price": 5,
-    "text": "After a friendly Unit attacks, if it destroyed an enemy Unit, it becomes Radiant.",
-    "radiantText": "After a friendly Unit attacks, it becomes Radiant."
+    "price": 5
   },
   {
     "id": "bg-jlockeeds-weapons",
@@ -127,8 +111,6 @@
     "def": "core-014",
     "kind": "fieldSpell",
     "tier": 6,
-    "price": 5,
-    "text": "Aura: Your Units have +1 Attack, Rush and First Strike.",
-    "radiantText": "Aura: Your Units have +3 Attack, Rush and First Strike."
+    "price": 5
   }
 ]

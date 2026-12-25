@@ -5,11 +5,7 @@
     "def": "traininggrounds-006",
     "tier": 2,
     "attack": 2,
-    "health": 3,
-    "keywords": [{"kind": "Divine Shield"}],
-    "radiantKeywords": [{"kind": "Divine Shield"}],
-    "text": "Divine Shield",
-    "radiantText": "Divine Shield"
+    "health": 3
   },
   {
     "id": "bg-nuestro-hogar-nuestras-tumbas",
@@ -18,8 +14,6 @@
     "tier": 3,
     "attack": 2,
     "health": 3,
-    "keywords": [{"kind": "Taunt"}, {"kind": "Reborn"}],
-    "radiantKeywords": [{"kind": "Taunt"}, {"kind": "Reborn"}, {"kind": "Divine Shield"}],
     "text": "Taunt, Reborn",
     "radiantText": "Taunt, Divine Shield, Reborn"
   },
@@ -29,10 +23,7 @@
     "def": "meditative-072",
     "tier": 3,
     "attack": 2,
-    "health": 2,
-    "radiantKeywords": [{"kind": "Cleave"}],
-    "text": "Whenever this damages a Unit, exile that Unit.",
-    "radiantText": "Cleave\nWhenever this damages a Unit, exile that Unit."
+    "health": 2
   },
   {
     "id": "bg-jilliax",
@@ -41,8 +32,6 @@
     "tier": 4,
     "attack": 3,
     "health": 3,
-    "keywords": [{"kind": "Rush"}, {"kind": "Taunt"}, {"kind": "Lifesteal"}, {"kind": "Divine Shield"}],
-    "radiantKeywords": [{"kind": "Rush"}, {"kind": "Taunt"}, {"kind": "Lifesteal"}, {"kind": "Divine Shield"}, {"kind": "Reborn"}],
     "text": "Rush, Taunt, Lifesteal, Divine Shield",
     "radiantText": "Rush, Taunt, Lifesteal, Divine Shield, Reborn"
   },
@@ -52,11 +41,7 @@
     "def": "classic-073",
     "tier": 4,
     "attack": 3,
-    "health": 5,
-    "keywords": [{"kind": "Rush"}, {"kind": "Cleave"}, {"kind": "Lifesteal"}],
-    "radiantKeywords": [{"kind": "Charge"}, {"kind": "Cleave"}, {"kind": "Lifesteal"}],
-    "text": "Rush, Cleave, Lifesteal",
-    "radiantText": "Charge, Cleave, Lifesteal"
+    "health": 5
   },
   {
     "id": "bg-unan",
@@ -65,10 +50,7 @@
     "tier": 5,
     "attack": 2,
     "health": 14,
-    "keywords": [{"kind": "Armor", "n": 1}],
-    "radiantKeywords": [{"kind": "Armor", "n": 4}],
-    "text": "Armor 1\nAura: Lethal damage your other Units would take is redirected to this.",
-    "radiantText": "Armor 4\nAura: Lethal damage your hero or your other Units would take is redirected to this."
+    "text": "Armor 1\nAura: Lethal damage your other Units would take is redirected to this."
   },
   {
     "id": "bg-azoth",

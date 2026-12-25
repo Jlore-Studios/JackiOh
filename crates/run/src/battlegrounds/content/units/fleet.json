@@ -6,11 +6,7 @@
     "tier": 1,
     "tribes": ["Fleet"],
     "attack": 3,
-    "health": 3,
-    "keywords": [{"kind": "Starship Piece"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}],
-    "text": "Starship Piece",
-    "radiantText": "Starship Piece"
+    "health": 3
   },
   {
     "id": "bg-ultralight-chassis",
@@ -19,11 +15,7 @@
     "tier": 1,
     "tribes": ["Fleet"],
     "attack": 3,
-    "health": 1,
-    "keywords": [{"kind": "Starship Piece"}, {"kind": "Rush"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}, {"kind": "Rush"}],
-    "text": "Starship Piece, Rush",
-    "radiantText": "Starship Piece, Rush"
+    "health": 1
   },
   {
     "id": "bg-shield-booster",
@@ -32,11 +24,7 @@
     "tier": 1,
     "tribes": ["Fleet"],
     "attack": 1,
-    "health": 1,
-    "keywords": [{"kind": "Starship Piece"}, {"kind": "Divine Shield"}, {"kind": "Armor", "n": 1}],
-    "radiantKeywords": [{"kind": "Starship Piece"}, {"kind": "Divine Shield"}, {"kind": "Armor", "n": 2}],
-    "text": "Starship Piece, Divine Shield, Armor 1",
-    "radiantText": "Starship Piece, Divine Shield, Armor 2"
+    "health": 1
   },
   {
     "id": "bg-spacemine",
@@ -45,11 +33,7 @@
     "tier": 2,
     "tribes": ["Fleet"],
     "attack": 4,
-    "health": 1,
-    "keywords": [{"kind": "Starship Piece"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}],
-    "text": "Starship Piece\nDeath: Deal damage equal to its Attack to a random enemy.",
-    "radiantText": "Starship Piece\nDeath: Deal damage equal to its Attack to 2 random enemies."
+    "health": 1
   },
   {
     "id": "bg-flaming-rounds",
@@ -58,11 +42,7 @@
     "tier": 2,
     "tribes": ["Fleet"],
     "attack": 3,
-    "health": 2,
-    "keywords": [{"kind": "Starship Piece"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}],
-    "text": "Starship Piece\nDamage also Burns 2.",
-    "radiantText": "Starship Piece\nDamage also Burns 4."
+    "health": 2
   },
   {
     "id": "bg-shield-amplifier",
@@ -71,11 +51,7 @@
     "tier": 2,
     "tribes": ["Fleet"],
     "attack": 1,
-    "health": 2,
-    "keywords": [{"kind": "Starship Piece"}, {"kind": "Divine Shield"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}, {"kind": "Divine Shield"}],
-    "text": "Starship Piece, Divine Shield\nAfter this survives an attack, gain +2/+2.",
-    "radiantText": "Starship Piece, Divine Shield\nAfter this survives an attack, gain +4/+4."
+    "health": 2
   },
   {
     "id": "bg-stratos",
@@ -84,11 +60,7 @@
     "tier": 2,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 1,
-    "keywords": [{"kind": "Flying"}, {"kind": "Ranged"}],
-    "radiantKeywords": [{"kind": "Flying"}, {"kind": "Ranged"}],
-    "text": "Flying, Ranged",
-    "radiantText": "Flying, Ranged"
+    "health": 1
   },
   {
     "id": "bg-servo-surge",
@@ -97,11 +69,7 @@
     "tier": 3,
     "tribes": ["Fleet"],
     "attack": 3,
-    "health": 3,
-    "keywords": [{"kind": "Starship Piece"}, {"kind": "Windfury"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}, {"kind": "Windfury"}],
-    "text": "Starship Piece, Windfury",
-    "radiantText": "Starship Piece, Windfury"
+    "health": 3
   },
   {
     "id": "bg-hull-booster",
@@ -110,11 +78,7 @@
     "tier": 3,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 4,
-    "keywords": [{"kind": "Starship Piece"}, {"kind": "Armor", "n": 2}],
-    "radiantKeywords": [{"kind": "Starship Piece"}, {"kind": "Armor", "n": 4}],
-    "text": "Starship Piece, Armor 2",
-    "radiantText": "Starship Piece, Armor 4"
+    "health": 4
   },
   {
     "id": "bg-reality-stabilizer",
@@ -123,11 +87,7 @@
     "tier": 4,
     "tribes": ["Fleet"],
     "attack": 3,
-    "health": 8,
-    "keywords": [{"kind": "Immutable"}, {"kind": "Starship Piece"}, {"kind": "Taunt"}],
-    "radiantKeywords": [{"kind": "Immutable"}, {"kind": "Immune to Spells"}, {"kind": "Starship Piece"}, {"kind": "Taunt"}],
-    "text": "Starship Piece, Immutable, Taunt",
-    "radiantText": "Immutable, Immune to Spells, Starship Piece, Taunt"
+    "health": 8
   },
   {
     "id": "bg-overdrive-module",
@@ -137,8 +97,6 @@
     "tribes": ["Fleet"],
     "attack": 4,
     "health": 4,
-    "keywords": [{"kind": "Starship Piece"}, {"kind": "Reborn"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}, {"kind": "Reborn"}],
     "text": "Starship Piece, Reborn",
     "radiantText": "Starship Piece, Reborn"
   },
@@ -149,11 +107,7 @@
     "tier": 5,
     "tribes": ["Fleet"],
     "attack": 6,
-    "health": 5,
-    "keywords": [{"kind": "Starship Piece"}, {"kind": "Ranged"}, {"kind": "Windfury"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}, {"kind": "Ranged"}, {"kind": "Rush"}, {"kind": "Windfury"}],
-    "text": "Starship Piece, Windfury, Ranged",
-    "radiantText": "Starship Piece, Rush, Windfury, Ranged"
+    "health": 5
   },
   {
     "id": "bg-paragon-mk2",
@@ -162,11 +116,7 @@
     "tier": 5,
     "tribes": ["Fleet"],
     "attack": 7,
-    "health": 2,
-    "keywords": [{"kind": "Charge"}, {"kind": "Flying"}, {"kind": "Ranged"}, {"kind": "Divine Shield"}],
-    "radiantKeywords": [{"kind": "Charge"}, {"kind": "Flying"}, {"kind": "Ranged"}, {"kind": "Divine Shield"}, {"kind": "Pierce"}],
-    "text": "Charge, Flying, Ranged, Divine Shield",
-    "radiantText": "Charge, Flying, Ranged, Pierce, Divine Shield"
+    "health": 2
   },
   {
     "id": "bg-splicing-matrix",
@@ -176,8 +126,6 @@
     "tribes": ["Fleet"],
     "attack": 4,
     "health": 4,
-    "keywords": [{"kind": "Starship Piece"}],
-    "radiantKeywords": [{"kind": "Starship Piece"}],
     "text": "Starship Piece\nWhen launched, summon a copy of its Starship.",
     "radiantText": "Starship Piece\nWhen launched, summon 2 copies of its Starship."
   }
