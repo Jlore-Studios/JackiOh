@@ -31907,21 +31907,22 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
+            "crates/ai/tests/ai/vg_quests.rs",
             "spec/09-architecture/9.9-practice-ai.md"
           ],
-          "from": "9ca3d8c3c5b5d01fc44cfe0d9db1bcd8ea2fc169",
-          "main": "c459e65364350f6be5f6f4c2e3e2e2c6004c85a4"
+          "from": "1b1a175b077c9b459a271f729eb00454788f6ca1",
+          "main": "adabe005a2448fcd9815208e0ea63bc7e6eede3e"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "51705436751",
+            "run": "51751156011",
             "tier": "strong"
           }
         ],
-        "sha": "1b1a175b077c9b459a271f729eb00454788f6ca1",
+        "sha": "e5f93705c1c66e52e7bbb711287b6ab8f1a0975f",
         "tiers": {
           "claude": "strong"
         }
