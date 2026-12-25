@@ -36230,7 +36230,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-25T08:27:20Z",
+      "feedback_since": "2026-12-25T10:04:24Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9026,
@@ -36262,11 +36262,11 @@
         "provider": "claude-8",
         "run": "51728184024"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-25T10:04:24Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
