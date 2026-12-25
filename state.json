@@ -31924,33 +31924,13 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "crates/ai/tests/ai/vg_quests.rs",
-            "spec/09-architecture/9.9-practice-ai.md"
-          ],
-          "from": "1b1a175b077c9b459a271f729eb00454788f6ca1",
-          "main": "adabe005a2448fcd9815208e0ea63bc7e6eede3e"
-        },
+        "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "51751156011",
-            "tier": "strong"
-          }
-        ],
-        "sha": "e5f93705c1c66e52e7bbb711287b6ab8f1a0975f",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "82e1b8e5e15df2648f81791aea3f9dedbe42c9b4",
+        "tiers": {}
       }
     },
     "9171": {
