@@ -64060,6 +64060,10 @@
       "9309": {
         "at": "2026-12-25T14:16:14Z",
         "why": "Confirmed: DragLayer.tsx:714-726 idles any selection on a contextmenu, whatever the pointer, and useInspectTrigger.tsx:308 only prevents the touch one, so it reaches the window. The idle return at :722 also skips press = null. No ruling chose this. Keep it to that one handler and its tests."
+      },
+      "9310": {
+        "at": "2026-12-25T14:16:17Z",
+        "why": "Confirmed: TileScreens.tsx:177 has no disabled test and :91 checks only Tickets, lib.rs:1626 and :1987 print ids, and the start refusals lack zh-CN entries. Keep to refusals the screens can send. RunScreen.test.tsx:1118 expects Radiant cards enabled in these lists, so update it on purpose."
       }
     },
     "auto_approved": [
