@@ -24,6 +24,9 @@
 # scripts only scripts/mutants.sh's copy of the tree lets cargo-mutants find) and the Worker's, so a
 # broken setting shows before it merges.
 #
+# Both wait at the runner gate (`gate`; bot/README.md, "The runner gate"), behind every CI run, holding no
+# runner (#9282); a dispatch, a person's, does not.
+#
 # A scheduled run is red for one of two things, and only the second is news (#6034): an area job that
 # measured nothing, or `report`'s floor naming an area under its line. The first four (weeks 2967 to
 # 2970) were red for the first every week, each cause fixed in scripts/mutants.sh's sizes and caps:
@@ -133,10 +136,25 @@ jobs:
             echo "size=$size"
           } | tee -a "$GITHUB_OUTPUT"
 
+  # Its name carries about how many runners the run takes at once, which the gate reads (`cigate.Size`):
+  # `areas` and three Rust and three web jobs, or a pull request's two and one.
+  gate:
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    name: runner gate (${{ github.event_name == 'pull_request' && 4 || 7 }} jobs)
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ github.event_name != 'workflow_dispatch' && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - run: echo "The runners have room for the mutants."
+
   areas:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: the areas
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -163,7 +181,7 @@ jobs:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.rust != '[]')
     name: cargo-mutants (${{ matrix.area }} ${{ matrix.shard }})
-    needs: plan
+    needs: [plan, gate]
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -203,7 +221,7 @@ jobs:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.web != '[]')
     name: stryker (${{ matrix.area }} ${{ matrix.shard }})
-    needs: plan
+    needs: [plan, gate]
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:

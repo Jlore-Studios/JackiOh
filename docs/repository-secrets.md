@@ -109,8 +109,7 @@ GitHub's runners have no IPv6.
 
 | Variable | What it is | Read by |
 | --- | --- | --- |
-| `CI_GATE_ENVIRONMENT` | `ci-runners`, the environment the runner gate holds CI in ([bot/README.md](../bot/README.md), The runner gate). Deleting it turns the gate off | ci, super |
-| `CODEQL_WORKFLOW` | `true` runs CodeQL from `codeql.yml` (#9215): set it once the repository's CodeQL default setup is off, since GitHub refuses a workflow's results while that is on. Unset, the workflow skips every job | codeql |
+| `CI_GATE_ENVIRONMENT` | `ci-runners`, the environment the runner gate holds CI in ([bot/README.md](../bot/README.md), The runner gate). Deleting it turns the gate off | ci, codeql, dependency-audit, mutants, super, sweep |
 | `GATHER_ON_PATCH` | `false` turns the gather lane off | gather |
 | `HYGIENE_REPORT_ISSUE` | `true` opens the weekly hygiene report as an issue of its own (`human`, assigned to nobody) beside the run's summary; unset, it is the summary alone. The owners' pick (#6035; [bot/README.md](../bot/README.md), The report) | hygiene |
 | `HUMAN_ALERT_ASSIGNEES` | The logins, comma-separated, that an issue a workflow opens for a person is assigned to as it opens (#6078; `infra/github.json` holds it, and `bot/go/tests/human_alert_test.go` the workflows to it). Unset, such an issue opens assigned to nobody and its run warns. | bot-broke, bot-commands, bot-night, bot-status, cf-spend, db-size, deploy-staging, gather, gather-production, hygiene, owner-check, patches-ship, promote-production, promote-staging, releases, spec-fold, sweep, winrates-refresh |
