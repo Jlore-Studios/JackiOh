@@ -600,6 +600,8 @@ describe("42 Friends — friends, chat and challenges between two accounts", () 
     cy.get(ts(EMOTE_BUBBLE), { timeout: BUBBLE_GONE_TIMEOUT_MS }).should("not.exist");
 
     // R644: the opponent's portrait opens a menu whose one item mutes them for the rest of the match.
+    // R2785000: a click while a set piece holds the board only skips it, and the deal's first turn may play one.
+    cy.settled();
     cy.get(OPPONENT_PORTRAIT).click();
     cy.get(`${ts(heroId("opponent"))} ${ts(EMOTE_MUTE_MENU)}`).should("be.visible");
     cy.get(ts(EMOTE_MUTE)).click();
