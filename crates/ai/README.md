@@ -134,9 +134,10 @@ keeper's card on the side it died on and a unit token at its summoned X/X, `rebo
 #4798, off in `GREEDY_EVAL`, and less what its Death leaves behind, R2424000; plus a Trample
 attacker's excess on the hero and a Lifesteal attacker's heal, #1820, which its hit on the hero counts
 too, #3858; an attacker a First Strike defender destroys first earning no chip and no shield pop, since
-`fight` reads a blow that never lands as none, R4171000), and once none is worth making, or facing lethal
-against its best attack (R4187000), the switches to Defense Position its own evaluation prefers, and
-in the first case its switches back to Attack Position of units without Deft too, up to
+`fight` reads a blow that never lands as none, R4171000; its blows and `splashes`' Cleave hits meet
+near-attack Armor and Immunity and are raised by Spell Damage as the combat forecast's are, R9320000), and
+once none is worth making, or facing lethal against its best attack (R4187000), the switches to Defense
+Position its own evaluation prefers, and in the first case its switches back to Attack Position of units without Deft too, up to
 `AI_REPLY.attack_switches`, R4433000; known plays and Activates together take at most
 `AI_REPLY.play_steps` of its `AI_REPLY.max_steps` steps, so its attacks keep the rest, and a reply
 whose steps run out still ends its turn, in up to `AI_REPLY.close_steps` more, R4810000) on every

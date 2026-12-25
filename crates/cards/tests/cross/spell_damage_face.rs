@@ -133,3 +133,89 @@ fn r8393000_shown_equals_dealt_split_hit() {
     assert_eq!(hits.len(), 3, "its three missiles each land");
     assert!(hits.iter().all(|hit| *hit == 1 + raise), "each hit is the shown {}: {hits:?}", 1 + raise);
 }
+
+/// R8855001: what each seat's view raises on p1's backrow card in `lane`.
+fn raised_on_field(s: &Scenario, lane: i32) -> [Option<i32>; 2] {
+    let id = s.backrow(P1, lane).expect("it stands").id;
+    let find = |side: &[Option<jackioh_engine::wire::BackrowView>]| {
+        side.iter().flatten().find_map(|card| match card {
+            jackioh_engine::wire::BackrowView::Public(card) if card.instance_id == id => card.spell_damage,
+            _ => None,
+        })
+    };
+    [find(&s.view(P1).you.backrow), find(&s.view(P2).opponent.backrow)]
+}
+
+#[test]
+fn r8855001_a_card_improved_by_spell_damage_is_raised_on_the_field_as_it_acts() {
+    jackioh_cards::register_all();
+    const CRYSTAL_BIT: &str = "vainglorious-053";
+    const FROSTBURN: &str = "vainglorious-059";
+    for radiant in [false, true] {
+        let mut s = scenario(json!({
+            "p1": {
+                "backrow": [{ "def": CRYSTAL_BIT, "radiant": radiant }, FROSTBURN, INTROSPECTION],
+                "field": [FELINOR],
+                "hand": [CRYSTAL_BIT, FILLER],
+                "library": [FILLER, FILLER, FILLER],
+            },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
+        }));
+        let raise = jackioh_engine::damage::spell_damage_of(s.state(), P1);
+        assert!(raise >= 3, "both crystals' and the Felinor's");
+        assert_eq!(raised_on_field(&s, 1), [Some(raise); 2], "both seats read it");
+        assert_eq!(raised_on_field(&s, 2), [Some(raise); 2]);
+        assert_eq!(raised_on_field(&s, 3), [None; 2], "it is not improved by Spell Damage");
+        assert_eq!(shown(&s, CRYSTAL_BIT), [None], "it stays as printed in hand");
+
+        const PRINTED: i32 = 1;
+        let before = s.state().players[P2].hero.health;
+        let crystal = s.backrow(P1, 1).expect("it stands");
+        s.activate(&crystal, json!({ "targets": [{ "pick": "hero", "player": P2 }] }));
+        assert_eq!(before - s.state().players[P2].hero.health, PRINTED + raise, "it deals what it shows");
+    }
+}
+
+#[test]
+fn r8855001_every_crystal_improved_by_spell_damage_is_raised_on_both_faces() {
+    jackioh_cards::register_all();
+    let improved: Vec<_> = jackioh_cards::CATALOG
+        .iter()
+        .filter(|(_, def)| {
+            def.type_ != jackioh_engine::CardType::Spell && def.base.text.contains("Improved by Spell Damage")
+        })
+        .map(|(id, _)| id.as_str())
+        .collect();
+    assert_eq!(improved.len(), 7, "{improved:?}");
+    for id in improved {
+        for radiant in [false, true] {
+            let s = scenario(json!({
+                "p1": { "backrow": [{ "def": id, "radiant": radiant }], "library": [FILLER, FILLER] },
+                "p2": { "library": [FILLER, FILLER] },
+            }));
+            let raise = jackioh_engine::damage::spell_damage_of(s.state(), P1);
+            assert!(raise > 0, "{id}: its own Spell Damage");
+            assert_eq!(raised_on_field(&s, 1), [Some(raise); 2], "{id}");
+        }
+    }
+}
+
+/// R33: set by a Buff's Cloaked (R2727000), as a Field Spell is public otherwise.
+#[test]
+fn r8855001_a_face_down_one_tells_its_controller_alone() {
+    jackioh_cards::register_all();
+    const CRYSTAL_BIT: &str = "vainglorious-053";
+    let mut s = scenario(json!({
+        "p1": { "hand": [CRYSTAL_BIT], "field": [FELINOR], "mana": 10, "library": [FILLER, FILLER] },
+        "p2": { "library": [FILLER, FILLER] },
+    }));
+    let held = s.hand(P1)[0].id.clone();
+    s.card_mut(held.as_str()).tuning = Some(jackioh_engine::wire::view::Tuning {
+        add_keywords: Some(vec![Keyword::Cloaked]),
+        ..Default::default()
+    });
+    s.play(CRYSTAL_BIT, json!({ "zone": 1, "row": "backrow", "faceDown": "cloaked" }));
+    let raise = jackioh_engine::damage::spell_damage_of(s.state(), P1);
+    assert!(raise > 0, "the Felinor's");
+    assert_eq!(raised_on_field(&s, 1), [Some(raise), None], "a card back says nothing");
+}

@@ -1239,7 +1239,7 @@ pub(crate) fn core_board_pools() -> (Vec<String>, Vec<String>) {
     (core(&BOARD_POOL), core(&FUSABLE_UNITS))
 }
 
-/// R23, R4353000, R9131000: a card the engine holds Immutable on either face is never fused.
+/// R23, R4353000, R9131000: never fuses a card Immutable on either face.
 pub(crate) fn is_immutable(def: &CardDef) -> bool {
     [false, true]
         .into_iter()
