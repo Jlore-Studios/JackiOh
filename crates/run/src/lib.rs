@@ -9,6 +9,7 @@
 //! Campaign run is checked before it pays (DR1).
 
 pub mod assault;
+pub mod battlegrounds;
 pub mod config;
 mod fight;
 pub mod puzzle;
