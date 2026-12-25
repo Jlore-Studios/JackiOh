@@ -33243,25 +33243,28 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-1",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/puzzles/Leaderboards.test.tsx"
+            "apps/web/src/assault/AssaultPage.tsx",
+            "apps/web/src/assault/day/Briefing.tsx",
+            "apps/web/src/assault/day/DayScreen.tsx",
+            "apps/web/src/dungeon/start/StartScreen.tsx"
           ],
-          "from": "c077128172509f4cccb3c3c507be1ae76debd4b0",
-          "main": "62a67f0993fad082d219a729f62142d3474a918f"
+          "from": "26a27fc59578826d5a152723c375ecb711aaff4c",
+          "main": "9b8989b7e2c90a3489ec3e1e4c52fcc1b46fdd10"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-6",
-            "run": "51701498945",
+            "provider": "claude-1",
+            "run": "51718588548",
             "tier": "strong"
           }
         ],
-        "sha": "26a27fc59578826d5a152723c375ecb711aaff4c",
+        "sha": "cbbcb82d3e5434847d9442181623698a0d4e5f12",
         "tiers": {
           "claude": "strong"
         }
