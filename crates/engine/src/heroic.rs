@@ -247,7 +247,7 @@ pub(crate) fn record_options(state: &mut GameState, instance_id: &str, modes: &[
 
 /// The running face's terms, if it prints any.
 pub fn mighty_terms(state: &GameState, card: &CardInstance) -> Option<MightyTerms> {
-    crate::scripts::flags_of(state, card).mighty
+    crate::scripts::flags_of(state, card).mighty.clone()
 }
 
 pub fn has_mighty_terms(state: &GameState, card: &CardInstance) -> bool {
@@ -479,7 +479,8 @@ fn any_unlucky_terms(state: &GameState, keep: fn(&MightyTerms) -> bool) -> bool 
             script
                 .flags()
                 .mighty
-                .is_some_and(|terms| terms.unlucky.is_some() && keep(&terms))
+                .as_ref()
+                .is_some_and(|terms| terms.unlucky.is_some() && keep(terms))
         })
     })
 }
