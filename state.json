@@ -34429,7 +34429,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-25T06:28:22Z",
+      "feedback_since": "2026-12-25T09:54:49Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9214,
@@ -34464,7 +34464,7 @@
         "provider": "claude-8",
         "run": "51739694022"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-25T09:54:49Z",
       "stop_requested": false,
       "taken_asks": [],
