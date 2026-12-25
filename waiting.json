@@ -1,12 +1,12 @@
 {
- "at": "2026-12-24T16:56:15Z",
+ "at": "2026-12-25T16:57:35Z",
  "waiting": [
   {
    "assignees": [
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 22,
+   "days": 23,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
@@ -16,30 +16,10 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 5,
-   "number": 8386,
-   "title": "Patch: CI's rust (test tools assault k/K) job takes over 10 minutes",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8386"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 3,
+   "days": 4,
    "number": 8582,
    "title": "Production: commits on main are not live yet",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/8582"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 2,
-   "number": 8741,
-   "title": "Patch: CI's rust (fuzz slice k/K) job takes over 10 minutes",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8741"
   }
  ]
 }
