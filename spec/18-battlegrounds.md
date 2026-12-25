@@ -60,7 +60,9 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 - **Before the first round** each player is offered `BG_HERO_OPTIONS` heroes and picks one ([[§18.6]]).
 - **A round** is a shop and then a combat, in this order: its pairs are drawn ([[§18.9]]); gold is dealt; what was put off to this round happens; "start of turn" rules run; the shop is filled; an augment is offered on its rounds ([[§18.7]]); players shop; the shop closes; "end of turn" rules run; unspent gold is lost; the warbands fight; damage lands; the dead are placed; "won", "lost" and "died" rules run; Traps are discarded; the next round starts.
+- **Chance** ([[R9249010]]) comes from the lobby's seed and from a salt the host adds to each step as it happens, so nothing a player has seen says what comes next. The log holds the salts, and folds to the same game.
 - **No clock in the rules.** A phase ends when the host says so: when its time is up, or once everyone still playing is Ready. The time is `BG_HERO_SECONDS` for the heroes and, for a shop, `BG_SHOP_SECONDS` and `BG_SHOP_SECONDS_STEP` more each round up to `BG_SHOP_SECONDS_MAX`, with `BG_AUGMENT_SECONDS` more on an augment round. **The shop's time starts after the combat has been watched**, never during it.
+- **An action names what it acts on**: the card, hero or augment, and for Ready the round and phase, so one that arrives late is refused rather than done to something else. A player may take `BG_ACTIONS_MAX` actions a shop.
 - **What a player leaves open is settled for them** as the phase ends ([[R9249000]]): the first hero, the first augment, the first card of each find.
 - **Gold** is `BG_GOLD_START` on round 1 and `BG_GOLD_STEP` more each round, `BG_GOLD_MAX` at most.
 - A game still going after round `BG_ROUNDS_MAX` ends there, the living ranked as the dead are.
@@ -86,7 +88,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 - **Slots** open with the tavern tier: `BG_BACKROW_SLOTS`. A card may be set over another, which is lost.
 - **A Trap** is armed for the next combat only and discarded after it, sprung or not ([[R9249003]]). **Field Spells and Field Traps** are permanent.
-- One Trap or Field Trap of each name at a time.
+- One Trap or Field Trap of each name at a time. A Trap armed in secret does not count: a refusal would name it.
 - **No Trap prevents a player from going out.** One may turn a lost combat into a tie or a win; none stops the damage of a lost one.
 
 ### 18.5 Tavern spells
@@ -128,7 +130,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 
 ### 18.11 Bots
 
-A bot takes the actions a person may, by rules of thumb, reading its own seat and of the others only what [[§18.10]] shows: never by the card game's search AI (`crates/ai`), and never more than `BG_BOT_ACTIONS_MAX` a shop. Its strength is an index into `BG_BOT_NOISE`. A person who leaves is played by a bot from the next shop on, and may take the seat back.
+A bot takes the actions a person may, by rules of thumb, reading its own seat and of the others only what [[§18.10]] shows: never by the card game's search AI (`crates/ai`), and never more than `BG_BOT_ACTIONS_MAX` a shop. Its strength is an index into `BG_BOT_NOISE`. A person who leaves is played by a bot from the next shop on, and may take the seat back; the host hands the seat over when that shop starts.
 
 ### 18.12 What is built
 
