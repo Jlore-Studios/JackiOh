@@ -36599,7 +36599,7 @@
       }
     },
     "9297": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -36624,21 +36624,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9218,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-25T14:08:10Z",
       "round_tier": "medium",
-      "run_id": "51798041698",
+      "run_id": "pending:06fbae2c-1798222120",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1555,
-      "started_at": "2026-12-25T14:14:33Z",
+      "started_at": "2026-12-25T18:09:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -39068,9 +39069,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T18:01:46Z",
+    "at": "2026-12-25T18:09:25Z",
     "url": "",
-    "what": "revise #9335 on claude-6"
+    "what": "spot-check #9297 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T18:01:24Z",
@@ -65456,7 +65457,15 @@
         "n": 1555,
         "pr": 9297,
         "queued_at": "2026-12-25T17:59:47Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:06fbae2c-1798222120",
         "sha": "5b785c2c7b10c659aacf95fd13830e3285829c98",
+        "started_at": "2026-12-25T18:09:25Z",
         "status": "queued",
         "title": "Patch: the Puzzles screens hold their place while they load, instead of printing Loading lines and pushing the buttons down",
         "tries": 0
