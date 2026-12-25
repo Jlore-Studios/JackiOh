@@ -35329,6 +35329,13 @@
       "queued_at": "2026-12-25T05:05:53Z",
       "requested_by": "squishy-squooby",
       "stop_requested": false
+    },
+    "9266": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T04:03:41Z",
+      "issue": 9229,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
