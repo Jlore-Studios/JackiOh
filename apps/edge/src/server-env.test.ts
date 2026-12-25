@@ -32,6 +32,9 @@ const RUNTIME_ONLY: Record<string, string> = {
   CATALOG_VERSION: "the Worker intentionally sends no catalog version; the server keeps its compiled-in one",
   // #9323: unset is Supabase, which every site is on. The change that lets a site run on Amplify passes it.
   DATABASE_KIND: "no site is on Amplify yet, and unset is Supabase",
+  AWS_ACCESS_KEY_ID: "read only when DATABASE_KIND is amplify",
+  AWS_SECRET_ACCESS_KEY: "read only when DATABASE_KIND is amplify",
+  AWS_REGION: "read only when DATABASE_KIND is amplify",
 };
 
 function serverOnlyEnvVars(): string[] {

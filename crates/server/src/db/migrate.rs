@@ -9,6 +9,7 @@ use anyhow::{anyhow, bail};
 use sqlx::{AssertSqlSafe, Connection, PgConnection, Postgres, Transaction};
 
 use crate::db::kind::{self, AMPLIFY_FIRST, AMPLIFY_FIRST_NAME, DATABASE_KIND, DatabaseKind};
+use crate::db::token;
 use crate::seal::{self, EngineKeys, KeyId, sealed_key_id};
 
 /// Every migration, `(filename, contents)`, sorted. A new one also adds its checksum to
@@ -803,7 +804,8 @@ pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &Engin
 /// Applies every pending migration, then `check_sealing_keys`; answers the files applied, in order.
 pub async fn migrate(connection_string: &str, keys: &EngineKeys) -> anyhow::Result<Vec<String>> {
     let kind = kind::current();
-    let mut client = PgConnection::connect(connection_string)
+    let options = token::connect_options(connection_string).await?;
+    let mut client = PgConnection::connect_with(&options)
         .await
         .map_err(|e| anyhow!(error_message(&e)))?;
     let mut applied: Vec<String> = Vec::new();

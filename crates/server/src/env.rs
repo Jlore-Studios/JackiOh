@@ -16,6 +16,7 @@ use crate::config::{
     MAX_TRUSTED_PROXY_HOPS,
 };
 use crate::db::kind::{DATABASE_KIND, DatabaseKind};
+use crate::db::token::{AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, TokenSource};
 use crate::seal::{EngineKey, EngineKeys};
 
 /// The deployment environment.
@@ -236,6 +237,9 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "SUPABASE_SECRET_KEY",
     "DATABASE_URL",
     DATABASE_KIND,
+    AWS_ACCESS_KEY_ID,
+    AWS_SECRET_ACCESS_KEY,
+    AWS_REGION,
     "SUPABASE_JWKS_URL",
     "SUPABASE_JWT_SECRET",
     "CODE_PEPPER",
@@ -661,8 +665,14 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     }
 
     // #9323: read by `db::kind::current`, and refused here before anything runs on a guess.
-    if let Err(problem) = DatabaseKind::parse(read(DATABASE_KIND)) {
-        problems.push(problem);
+    match DatabaseKind::parse(read(DATABASE_KIND)) {
+        Err(problem) => problems.push(problem),
+        Ok(DatabaseKind::Supabase) => {}
+        Ok(DatabaseKind::Amplify) => {
+            if let Err(missing) = TokenSource::from_env(|name| source.get(name).cloned()) {
+                problems.extend(missing);
+            }
+        }
     }
 
     let jwks_url_raw = read("SUPABASE_JWKS_URL");

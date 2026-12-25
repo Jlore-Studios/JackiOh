@@ -183,7 +183,8 @@ pub async fn seed_catalog(
     entries: &[CatalogEntry],
 ) -> Result<usize> {
     check_tags(entries)?;
-    let mut client = PgConnection::connect(connection_string).await?;
+    let mut client =
+        PgConnection::connect_with(&crate::db::token::connect_options(connection_string).await?).await?;
     let written = write_catalog(&mut client, catalog_version, entries).await;
     let closed = client.close().await;
     let written = written?;

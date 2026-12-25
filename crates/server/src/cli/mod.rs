@@ -49,7 +49,7 @@ pub fn engine_keys() -> anyhow::Result<std::sync::Arc<crate::seal::EngineKeys>> 
 pub async fn connect_one(connection_string: &str) -> anyhow::Result<Db> {
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(1)
-        .connect(connection_string)
+        .connect_with(crate::db::token::connect_options(connection_string).await?)
         .await
         .map_err(|error| anyhow!("{error}"))?;
     Ok(Db::Pg(pool, engine_keys()?))
