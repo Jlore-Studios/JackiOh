@@ -33812,7 +33812,7 @@
         "by": "`claude` (strong)",
         "sha": "c4f9821d4f94e3ae189fd7a33843de400bb33e74"
       },
-      "died": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T07:42:25Z",
