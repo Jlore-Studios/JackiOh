@@ -38303,7 +38303,7 @@
       }
     },
     "9335": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -38326,21 +38326,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9214,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-25T16:33:46Z",
       "round_tier": "strong",
-      "run_id": "51826005036",
+      "run_id": "pending:6a5af1b4-1798231403",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1565,
-      "started_at": "2026-12-25T18:01:46Z",
+      "started_at": "2026-12-25T20:44:07Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -39369,9 +39370,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T20:29:59Z",
+    "at": "2026-12-25T20:44:07Z",
     "url": "",
-    "what": "revise #9348 on claude-8"
+    "what": "spot-check #9335 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T20:33:49Z",
@@ -65762,7 +65763,15 @@
         "n": 1565,
         "pr": 9335,
         "queued_at": "2026-12-25T20:09:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:6a5af1b4-1798231403",
         "sha": "3a97bdcf95f71d112495a5bcd28be614dad69c32",
+        "started_at": "2026-12-25T20:44:07Z",
         "status": "queued",
         "title": "Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again",
         "tries": 0
