@@ -35276,6 +35276,16 @@
         "sha": "9c242a4fac7b417eabccec3b10b3fd309a3cb76a",
         "tiers": {}
       }
+    },
+    "9250": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-25T05:05:11Z",
+      "requested_by": "squishy-squooby",
+      "stop_requested": false
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
