@@ -105,7 +105,7 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
       <BackLink to={paths.puzzles} title={t("Puzzle hall of fame")} />
       <section className="panel puzzles-panel one-screen__frame">
         <div className="one-screen__body one-screen__stack" ref={box}>
-          <p>{t("Hand-made puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
+          <p>{t("Twenty chosen puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
           {read.kind === "loading" ? (
             <p role="status" data-testid={puzzlesTestid.loading}>
               {t("Loading the hall of fame…")}

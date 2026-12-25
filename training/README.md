@@ -113,7 +113,8 @@ the number before), so its 95% interval is about ±5 points. `cargo jackioh stat
 this build's deal pool, and the number grows with the catalog: 29000 at 633 cards when it landed, 49000
 today (1641 entries in `crates/cards/catalog.json`).
 `--explain` shows the working, `--sigma` and `--rho` set its two guesses, and
-`crates/tools/README.md` has the formula. The lane playing without a pause reaches it for a version
+`crates/tools/README.md` has the formula. The new cards' double share (R9133000) leaves the rest about
+four fifths of an equal one (`--rho 0.8`) and gives the new ones about 1.7 of it. The lane playing without a pause reaches it for a version
 that stays the newest about 20 hours (49,000 games at five runners and about 500 games an hour, 2,500 an
 hour, #5103). A change to `gather.yml` is a person's, since the bots never edit `.github/`;
 so is growing `GATHER_STRIDE` (100,000), which a run's games pass only past 20,000 a part.
@@ -152,8 +153,8 @@ and a day filed short would stay short. When the games are truly gone, dispatch 
 with `short_days` naming the day to file it as it is. Nothing here reads either database, so the ledger
 is checked against `game_record_batches` by hand.
 
-The games are `stats --series gather` (R378): the AI on `main` against itself on R258's All Random
-deals at the browser's budget, each finished game a record with `source: "dev"`, mode `random`, both
+The games are `stats --series gather --even` (R378): the AI on `main` against itself at the browser's
+budget, every card dealt about as often and the new ones twice as often (R9133000, `gather.md`, What it plays), each finished game a record with `source: "dev"`, mode `random`, both
 pilots `ai` and the id `dev:<patch>:gather:<n>` ([`gather.md`](gather.md) has the rest). Nothing feeds
 the records back to the AI, the gate or the shadow ban (`gather.md`, What it never does).
 

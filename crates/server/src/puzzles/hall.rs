@@ -37,7 +37,12 @@ impl Hall {
         *self.stored.lock().await = false;
     }
 
-    fn puzzles(&self) -> Arc<Vec<HallPuzzle>> {
+    /// The next read stores them again: an end-to-end reseed wipes the table.
+    pub(super) async fn forget_stored(&self) {
+        *self.stored.lock().await = false;
+    }
+
+    pub(super) fn puzzles(&self) -> Arc<Vec<HallPuzzle>> {
         Arc::clone(&lock(&self.puzzles))
     }
 }

@@ -10,12 +10,12 @@ import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { minuteSecondText } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { navigate, paths } from "../net/navigate.ts";
+import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind, type RushRun } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { RUSH_KINDS } from "./config.ts";
-import { RushPlay, strikesText } from "./RushPlay.tsx";
+import { LeaveQuestion, RushPlay, strikesText } from "./RushPlay.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
@@ -170,25 +170,34 @@ function Run({
     [id, onLeft],
   );
   const { run } = play;
-  if (run !== null && run.finishedAt === null && run.puzzle !== null) {
-    return <RushPlay play={play} heading={t("Puzzle Rush: {rush}", { rush: rushName(run.rush) })} onLeave={toPicker} hostFactory={hostFactory} />;
-  }
+  // R9110000: while the server's clock runs on this run, every way off asks, whatever the screen draws.
+  const [leaving, setLeaving] = useLeaveGuard(run !== null && run.finishedAt === null);
+  const screen =
+    run !== null && run.finishedAt === null && run.puzzle !== null ? (
+      <RushPlay play={play} heading={t("Puzzle Rush: {rush}", { rush: rushName(run.rush) })} onLeave={toPicker} hostFactory={hostFactory} />
+    ) : (
+      <Page>
+        {play.failure !== null ? (
+          <section className="panel puzzles-panel">
+            <LoadFailed what={t("The Rush didn't load.")} failure={play.failure} onRetry={play.retry} retryTestId={puzzlesTestid.retry} />
+          </section>
+        ) : run !== null && run.finishedAt !== null ? (
+          <End run={run} onStarted={onStarted} />
+        ) : (
+          <section className="panel puzzles-panel">
+            <p role="status" data-testid={puzzlesTestid.rushWait}>
+              {run === null ? t("Loading your Rush…") : t("Waiting for the next puzzle…")}
+            </p>
+          </section>
+        )}
+      </Page>
+    );
+  // The question sits beside the screen, so opening it never remounts the board.
   return (
-    <Page>
-      {play.failure !== null ? (
-        <section className="panel puzzles-panel">
-          <LoadFailed what={t("The Rush didn't load.")} failure={play.failure} onRetry={play.retry} retryTestId={puzzlesTestid.retry} />
-        </section>
-      ) : run !== null && run.finishedAt !== null ? (
-        <End run={run} onStarted={onStarted} />
-      ) : (
-        <section className="panel puzzles-panel">
-          <p role="status" data-testid={puzzlesTestid.rushWait}>
-            {run === null ? t("Loading your Rush…") : t("Waiting for the next puzzle…")}
-          </p>
-        </section>
-      )}
-    </Page>
+    <>
+      {screen}
+      <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this Rush?")} body={t("The clock keeps running. What you solved so far still counts.")} />
+    </>
   );
 }
 

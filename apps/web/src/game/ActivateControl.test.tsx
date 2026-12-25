@@ -14,6 +14,7 @@ import { __resetSettingsForTests } from "../settings/index.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, card, emptySide, faceUpBackrow, heroPower, unit } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { readSheet } from "../test/setup.ts";
 import { abilityLabel, cooldownWords, usesText, usesWords } from "./ActivateControl.tsx";
 import Game from "./Game.tsx";
 import { IDLE, highlightFor } from "./actions.ts";
@@ -313,6 +314,18 @@ describe("R510 the Activate control on the card", () => {
 });
 
 // Building an activation through the board
+
+describe("#8367 the middle of a card is the card's own click", () => {
+  it("#8367 the control stops short of the card's middle, and digits past its edge take no press", () => {
+    const sheet = readSheet("src/game/activate.css");
+    const rule = (selector: string): string => sheet.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+    const controls = rule(".board .activate-controls");
+    const left = Number(/\n {2}left: (\d+)px;/.exec(controls)?.[1]);
+    const short = Number(/max-width: calc\(50% - (\d+)px\);/.exec(controls)?.[1]);
+    expect(short, "its right edge, `left` in, is short of the middle").toBeGreaterThan(left);
+    expect(rule(".board .activate-uses")).toContain("pointer-events: none;");
+  });
+});
 
 describe("R3550003 a cooling-down ability shows its turns left", () => {
   it("#6894 uses and cooldown words read in the reader's digits while data stays machine-raw", () => {

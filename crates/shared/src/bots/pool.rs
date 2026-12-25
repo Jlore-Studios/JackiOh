@@ -433,6 +433,7 @@ pub fn deal_bot_deck(
             strength: Some(strength),
             win_rates: win_rates.cloned(),
             format: None,
+            even: false,
         },
     )
 }
