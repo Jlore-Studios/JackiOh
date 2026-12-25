@@ -301,6 +301,8 @@ export const MATCH_FORMAT = "match-format";
 export const PLAY_SCREEN = "play-screen";
 export const PLAY_HUB = "play-hub";
 export const PLAY_QUEUE_PANEL = "play-queue-panel";
+/** #8367: the Puzzles card. */
+export const PLAY_PUZZLES = "play-puzzles";
 export const PLAY_LOBBY = "play-lobby";
 export const PLAY_LOBBY_DIALOG = "play-lobby-dialog";
 /** R3729000: a group's section, `online`, `daily`, `friends` or `solo`. */

@@ -63,7 +63,7 @@ impl DailyMaker {
         *lock(&self.generator) = generator;
     }
 
-    fn generator(&self) -> DailyGenerator {
+    pub(super) fn generator(&self) -> DailyGenerator {
         Arc::clone(&lock(&self.generator))
     }
 }
@@ -155,7 +155,7 @@ async fn rows_of(app: &Arc<App>, day: &str) -> StoreResult<Vec<PuzzleRow>> {
     Ok(rows)
 }
 
-fn live_of(rows: &[PuzzleRow], tier: Tier) -> Option<&PuzzleRow> {
+pub(super) fn live_of(rows: &[PuzzleRow], tier: Tier) -> Option<&PuzzleRow> {
     rows.iter()
         .find(|row| row.daily_tier == Some(tier) && row.retired_at.is_none())
 }
