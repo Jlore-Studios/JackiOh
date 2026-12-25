@@ -37368,6 +37368,8 @@
       "taken_asks": []
     },
     "9307": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T12:53:06Z",
@@ -37381,8 +37383,11 @@
         "trail": "(p,s.count(a),a)\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/server/tests/stats_\u2026\n- Bash: {\"command\": \"grep -rn \\\"CARGO_MANIFEST_DIR\\\" crates/tools/src | head -5; grep -n \\\"fn ship\\\" -A25 crates/tools/src/patches*.rs crates/tools/src/patches/*.rs 2>/dev/null | head -60; cat /tmp/claude-10\u2026\n- Bash: {\"command\": \"grep -n \\\"fn patches_dir\\\" -A8 crates/tools/src/*.rs; grep -n \\\"fn repo_root\\\\|fn root\\\" -A10 crates/tools/src/{patches,main,repo}.rs 2>/dev/null | head -30; grep -n \\\"p jackioh-server\\\"\u2026\n- Bash: {\"command\": \"W=$PWD; C=/home/runner/work/_temp/work/clone-9292; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nls -la $B; grep -n '\\\"ship\\\"' crates/tools/src/*.rs | head -5\\nif unshare -\u2026\n- Bash: {\"command\": \"C=/home/runner/work/_temp/work/clone-9292\\ngit add -N spec/pending/9292.md spec/rulings/R9292000.md; git diff > /tmp/fix.patch; git reset -q\\ncat > /tmp/clone.sh <<'E'\\nset -e\\ncd /home/\u2026\n- Bash: {\"command\": \"sleep 5; cat /tmp/clone.log; /home/runner/work/JackiOh/JackiOh/target/release/jackioh spec check 2>&1 | tail; /home/runner/work/JackiOh/JackiOh/target/release/jackioh comments check 2>&1\u2026\n- said: Spec, comments and fmt checks pass. Both builds are still running, so I'm rereading the diff in the meantime.\n- Bash: {\"command\": \"git diff crates/server/src | grep '^[+-]'; awk 'length>112{print FILENAME\\\": \\\"FNR\\\": \\\"length}' crates/server/src/api/stats.rs crates/server/tests/stats_memory.rs | tail -5; sed -n 812,\u2026\n- said: Three comment lines came out too long, so I'll rewrap them.\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p, *prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,s.count(a),a)\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\np='crates/server/src/api/stats.\u2026\n- said: The branch's tests compile. Next I'll build every server test binary, then run the suites side by side, with clippy after them.\n- Bash: {\"command\": \"cat > /tmp/branch.sh <<'E'\\ncd /home/runner/work/_temp/work/item-9292\\ndate\\ncargo test -p jackioh-server --no-run 2>&1 | tail -12 || exit 1\\ndate\\ncargo test -p jackioh-server --test se\u2026\n- Bash: {\"command\": \"echo \\\"- ship clone: /tmp/clone.sh -> /tmp/clone.log; branch suites: /tmp/branch.sh -> /tmp/branch.log, both running\\\" >> .bot-notes.md; sleep 420; cat /tmp/clone.log; cat /tmp/branch.lo\u2026\n- said: The clone shipped v0.9.5d to v0.9.5h, and its suites are running. My branch script left out the smaller server test binaries, so I'll run those now, in parallel.\n- Bash: {\"command\": \"cd crates/server; D=/home/runner/work/JackiOh/JackiOh/target/debug/deps\\nexport CARGO_MANIFEST_DIR=$PWD\\nfor t in export_alerts-5f3a0f4a4d098190 export_config-b33ad96c22d75428 export_cos\u2026\n- said: One failure matters here: a memory budget test, `r8053000`. I need to know whether my change causes it or something else does, such as the machine being busy.\n- Bash: {\"command\": \"cat /tmp/x-stats_memory_sequence*.log | cut -c1-600 | tail -20; sed -n 1,200p crates/server/tests/stats_memory_sequence.rs; git log --oneline -4 -- crates/server/tests/stats_memory_seque\u2026\n- Bash: {\"command\": \"tail -n +16 /tmp/branch.log; sed -n '/NEW FOLD/,$p' /tmp/clone.log | tail -n +6; uptime; ps aux | grep -E \\\"rustc|deps/|cargo\\\" | grep -v grep | cut -c1-200 | head\"}\n- Bash: {\"command\": \"sed -n 1985,2012p crates/server/README.md; grep -n \\\"CARD_STATS_MEMORY_BUDGET_BYTES\\\" -B8 -A3 crates/server/src/config.rs; D=/home/runner/work/JackiOh/JackiOh/target/debug/deps; (cd crat\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nh=json.load(open('crates/cards/patches/patches.json'))\\nprint(type(h), (list(h[0].keys()) if isinstance(h,list) else list(h.keys())[:5]))\\nE\\ngrep -n \\\"pub \u2026\n- Bash: {\"command\": \"pkill -f /tmp/branch.sh; pkill -f /tmp/clone.sh; pkill cargo; sleep 1; pkill rustc\\necho \\\"- FOUND: fold of every window broke tests/stats_memory_sequence.rs (263.7 > 256 MiB at v0.9.4v)\u2026\n- Bash: {\"command\": \"cat > /tmp/e2.py <<'E'\\ndef sub(p, *prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,s.count(a),a)\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/server/src/a\u2026\n- said: Now I'll rewrap the README line, then rebuild and run everything. Builds share one lock, so they go one after another; the test binaries run in parallel.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport textwrap\\np='crates/server/README.md'; s=open(p).read()\\ni=s.index(\\\"reads the records first and folds each card's totals into its window\\\"); j=s.index(\\\"developm\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; sleep 3; $J spec check | tail -4; $J comments check | tail -2; $J patches check | tail -2; cargo fmt --check && echo fmt ok; s\u2026\n- said: The smaller suites pass on the branch. The memory sequence, the main server suite and the clone runs are still going.\n- Bash: {\"command\": \"timeout 570 sh -c 'until grep -q \\\"NEW fold\\\" /tmp/all.log; do sleep 5; done'; tail -n +11 /tmp/all.log\", \"timeout\": 590000}\n- Bash: {\"command\": \"echo \\\"- branch suites all green, clone old fold fails both tests as expected; waiting on clone new fold + clippy\\\" >> .bot-notes.md; grep -h \\\"after the first\\\" /tmp/br-stats_memory_seq\u2026\n- Bash: {\"command\": \"timeout 580 sh -c 'until grep -q \\\"ALLDONE\\\" /tmp/all.log; do sleep 5; done'; sed -n '/NEW fold/,$p' /tmp/all.log; grep -h \\\"after the first\\\" /tmp/cl-stats_memory_sequence*.log\", \"timeo\u2026\n- said: All green, clippy included. Last steps: read the actual memory peak with the final fold, run the final checks and delete my clone.\n- Bash: {\"command\": \"(cd crates/server; CARGO_MANIFEST_DIR=$PWD /home/runner/work/JackiOh/JackiOh/target/debug/deps/stats_memory_sequence-3ae036e1ad4232a5 --nocapture 2>&1 | grep -E \\\"after the first|v0.9.4v\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> The promotion was stuck on a real server bug, which this fixes in the server; the failing test's comparison is unchanged. **The bug.** Since R9151000, a card with under 20 games in its own window can show an older \u2026"
       },
       "issue": 9292,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T14:06:44Z",
         "from_run": "51788101535",
         "gates": [
           {
@@ -37504,7 +37509,11 @@
         "source": "build",
         "until": "2026-12-25T14:35:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-25T14:05:08Z",
+      "run_id": "pending:f91ea0c6-1798207551",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17852761782,
@@ -37522,6 +37531,9 @@
         "provider": "claude-1",
         "run": "51788101535"
       },
+      "started_at": "2026-12-25T14:06:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37535,9 +37547,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T14:00:06Z",
+    "at": "2026-12-25T14:06:44Z",
     "url": "",
-    "what": "suggestions (client) on claude-3"
+    "what": "review #9307 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T13:54:32Z",
