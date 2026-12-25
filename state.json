@@ -34118,6 +34118,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9266,
           9222,
           9220,
           9201,
@@ -34126,10 +34127,10 @@
         "building": [],
         "ends": "2026-12-25T05:26:57Z",
         "paths": [
+          "apps/web/README.md",
           "apps/web/src/puzzles/BattleScreen.tsx",
           "apps/web/src/puzzles/Rush.test.tsx",
           "spec/17-puzzles.md",
-          "apps/web/README.md",
           "apps/web/src/puzzles/Hub.tsx",
           "apps/web/src/puzzles/DailyScreen.tsx",
           "apps/web/src/puzzles/HallScreen.tsx",
