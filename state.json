@@ -65587,7 +65587,8 @@
       "2026-12-25T07:04:33Z,51730637406,claude-6,sonnet+opus,revise,9211,medium,infra,infra,,,,,,,,,,16.8,claude-4,none,other,,,,",
       "2026-12-25T07:05:31Z,51735650277,claude-1,sonnet+opus,revise,9195,medium,built,,27,28,9530,840054,0.4174,77,88,,,3,claude-6,fresh,other,1,,,",
       "2026-12-25T07:10:44Z,51744978452,claude-1,sonnet+opus,review,9195,medium,interrupted,5-hour cap,0,0,0,0,,101,101,,,1.3,claude-1,none,,0,,,",
-      "2026-12-25T07:07:02Z,51739694022,claude-8,sonnet+opus,revise,9222,medium,built,,25.4,36,12795,1185855,0.5173,4,6,,,15.8,claude-8,fresh,,1,,,"
+      "2026-12-25T07:07:02Z,51739694022,claude-8,sonnet+opus,revise,9222,medium,built,,25.4,36,12795,1185855,0.5173,4,6,,,15.8,claude-8,fresh,,1,,,",
+      "2026-12-25T07:08:09Z,51736218224,claude-1,sonnet+opus,build,9216,medium,interrupted,refusal,53.2,92,54112,5068165,1.8973,80,101,,,194.1,claude-3,fresh,other,2,,,"
     ]
   },
   "version": 1
