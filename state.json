@@ -33717,6 +33717,8 @@
       }
     },
     "9206": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-24T22:46:45Z",
@@ -33730,8 +33732,11 @@
         "trail": "hind pass 1 (background). sweep.rs FvH #34 assertion made literal.\\\" >> .bot-notes.md; timeout 590 bash -c 'n=$(wc -l < /tmp/sweep/times-p1); until [ $(gr\u2026\n- said: Pass 1 is running faster than the plan estimated, so all nine may fit. While the lanes play, I'll write the post-sweep steps as a script, so they run right after pass 2.\n- Bash: {\"command\": \"cat > /tmp/sweep/finish.sh <<'EOF'\\n#!/bin/bash\\n# finish.sh: the report from finished cards only (both passes), then its body in the filed layout.\\nset -e\\nS=/tmp/sweep; f=()\\nfor p in \u2026\n- Bash: {\"command\": \"timeout 420 bash -c 'until [ $(grep -c end /tmp/sweep/times-p1) -ge 7 ]; do sleep 2; done'; tail -7 /tmp/sweep/times-p1; date -u\", \"timeout\": 430000}\n- Bash: {\"command\": \"timeout 590 bash -c 'until [ -s /tmp/sweep/times-p2 ]; do sleep 1; done; sleep 2'; tail -4 /tmp/sweep/times-p1; cat /tmp/sweep/times-p2; pgrep -af 'jackioh sweep' | grep -v timeout | cut\u2026\n- said: Pass 2 is running. It plays 24 seeds per card, tier and face, and cutting that would make the verdicts unreliable. I'll wait in short holds that return as soon as a card finishes.\n- Bash: {\"command\": \"timeout 595 bash -c 'until [ $(grep -c \\\" end \\\" /tmp/sweep/times-p2) -ge 1 ]; do sleep 2; done'; cat /tmp/sweep/times-p2; uptime\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until [ $(grep -c \\\" end \\\" /tmp/sweep/times-p2) -ge 2 ]; do sleep 2; done'; cat /tmp/sweep/times-p2; uptime\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until [ $(grep -c \\\" end \\\" /tmp/sweep/times-p2) -ge 3 ]; do sleep 2; done'; cat /tmp/sweep/times-p2; uptime\", \"timeout\": 600000}\n- said: All nine should finish by about 00:30, well before the cut-off. While that plays, I'll make the parts of the amended rulings that don't depend on any verdict (text only, no CPU load).\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\nE={'R9089000':[('bans five again (issue #9089)\\\"','bans five again (issue #9089); amended by R9186000\\\"'),('R9018000, FvH','R9018000, R9186000, FvH')],\\n'R7\u2026\n- Bash: {\"command\": \"timeout 595 bash -c 'until [ $(grep -c \\\" end \\\" /tmp/sweep/times-p2) -ge 4 ]; do sleep 2; done'; tail -4 /tmp/sweep/times-p2\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until [ $(grep -c \\\" end \\\" /tmp/sweep/times-p2) -ge 5 ]; do sleep 2; done'; tail -4 /tmp/sweep/times-p2\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until [ $(grep -c \\\" end \\\" /tmp/sweep/times-p2) -ge 6 ]; do sleep 2; done'; tail -6 /tmp/sweep/times-p2\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until [ $(grep -c \\\" end \\\" /tmp/sweep/times-p2) -ge 7 ]; do sleep 2; done'; tail -4 /tmp/sweep/times-p2\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until grep -q \\\"p2 over\\\" /tmp/sweep/times-p2; do sleep 2; done'; tail -4 /tmp/sweep/times-p2; date -u\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until grep -q \\\"p2 over\\\" /tmp/sweep/times-p2; do sleep 2; done'; tail -4 /tmp/sweep/times-p2; date -u\", \"timeout\": 600000}\n- said: All nine cards finished both passes. Next is the report.\n- Bash: {\"command\": \"bash /tmp/sweep/finish.sh; wc -c /tmp/sweep/*.log | tail -1; sed -n '/^### Suspects/,$p' /tmp/sweep/body.md; cat /tmp/sweep/body.md | sed -n 1,3p | cut -c1-300; grep -nE '^\\\\| (meditativ\u2026\n- Bash: {\"command\": \"S=/tmp/sweep; cat > /tmp/sweep/head.md <<'EOF'\\n# Shadow-ban sweep of record, 2026-12-25\\n\\nThe sweep of issue #9186 (R186, R390, R9186000) over the nine cards `sweep-2026-12-24-2.md` di\u2026\n- said: `--write` and `--check` agree. S++ #41 is \"Cast on draw\", so it rarely reaches a hand, and its draw-casts count as evidence; I'll say that plainly in the ruling. Next come the tests and the prose.\n- Bash: {\"command\": \"grep -rn 'only_the_2026_12_19_bans_hold' --include=* crates spec docs apps/web/src 2>/dev/null | cut -c1-160\\npython3 - <<'EOF'\\ndef sub(p,es):\\n s=open(p).read()\\n for a,b in es:\\n asse\u2026\n- said: The WASM module is built. The AI test run hit my time limit, so I'll run it in the background with a log, and re-record the fixture at the same time.\n- Bash: {\"command\": \"sed -i \\\"s/odds 0.05 at the Radiant face's/odds 0.046 at the Radiant face's/\\\" spec/rulings/R9186000.md\\n(cargo test -p jackioh-ai --no-run > /tmp/ai-build.log 2>&1; date -u +%T >> /tmp/\u2026\n- Bash: {\"command\": \"echo \\\"- 00:39 fixture re-recorded; logs /tmp/t-*.log; running ai, then tools/server tests, clippy, spec check.\\\" >> .bot-notes.md\\n(pnpm --dir apps/web exec vitest run src/practice/clai\u2026\n- Bash: {\"command\": \"(cargo build --release -p jackioh-tools > /tmp/rel.log 2>&1; echo rc=$? >> /tmp/rel.log) &\\ntimeout 570 bash -c 'until grep -q rc= /tmp/ts-build.log && grep -q rc= /tmp/t-clippy.log; do \u2026\n- Bash: {\"command\": \"date -u; for f in /tmp/t-tools.log /tmp/t-server.log /tmp/t-comp.log /tmp/t-clippy.log /tmp/ts-build.log /tmp/rel.log; do echo \\\"== $f\\\"; tail -n 2 $f | cut -c1-200; grep -E 'test result\u2026\n- said: Builds are finished; the tests are only waiting for clippy's lock. Meanwhile I'll run the release-binary checks, which don't need it.\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nfor c in \\\"sweep --check\\\" \\\"spec check\\\" \\\"comments check\\\" \\\"catalog check\\\" \\\"patches check\\\"; do (o=$($B $c 2>&1); echo \\\"\u2026\n- Bash: {\"command\": \"timeout 300 bash -c 'until grep -q rc= /tmp/t-server.log; do sleep 1; done'; grep -vE '\\\\.\\\\.\\\\. ok$' /tmp/t-server.log | tail -8 | cut -c1-200; git status --short; git diff crates/ai/ge\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\nfor l in open('/tmp/sweep/p1-stinkyscapeplusplus-041.jsonl'):\\n d=json.loads(l); print(json.dumps(d)[:420])\\nEOF\\nsed -i \\\"s/This sweep's 117 games never \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's nine cards still waiting for a fresh sweep get one, so it deals itself those that pass\"} --> All nine cards were swept, on both faces and at both tiers. Eight return to the AI's own decks and one stays banned, so `SHADOW_BAN` falls from 14 rows\u2026"
       },
       "issue": 9186,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T01:37:25Z",
         "from_run": "51680870274",
         "gates": [
           {
@@ -33853,7 +33858,11 @@
         "source": "build",
         "until": "2026-12-25T02:06:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-25T01:36:27Z",
+      "run_id": "pending:2feb1016-1798162620",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17815364829,
@@ -33871,6 +33880,9 @@
         "provider": "claude-7",
         "run": "51680870274"
       },
+      "started_at": "2026-12-25T01:37:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33884,9 +33896,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T01:34:54Z",
+    "at": "2026-12-25T01:37:25Z",
     "url": "",
-    "what": "review #9141 on claude-8"
+    "what": "review #9206 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-25T01:32:36Z",
