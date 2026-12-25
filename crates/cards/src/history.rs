@@ -3663,6 +3663,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:the-radiant-pass",
         diamond_hands_before_8853,
     ),
+    (
+        crate::scripts::felinors_vs_humans::c027_book_of_monstruo::ID,
+        "fragment:book-of-monstruo-can-add-the-two-vainglorious-chaos-golems",
+        crate::scripts::felinors_vs_humans::c027_book_of_monstruo::script_before_9242,
+    ),
 ];
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -7364,6 +7369,36 @@ mod tests {
                     "{version} runs the build's script"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn r767000_games_before_it_fold_book_of_monstruo_under_the_kept_script() {
+        const KEY: &str = "fragment:book-of-monstruo-can-add-the-two-vainglorious-chaos-golems";
+        let id = crate::scripts::felinors_vs_humans::c027_book_of_monstruo::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts =
+            crate::scripts::felinors_vs_humans::c027_book_of_monstruo::script_before_9242;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
         }
     }
 }
