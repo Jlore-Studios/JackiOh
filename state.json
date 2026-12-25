@@ -35523,6 +35523,13 @@
         "sha": "2fec8ec73add41c4ad5ae078190626bb92b017c5",
         "tiers": {}
       }
+    },
+    "9267": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-25T04:27:22Z",
+      "issue": 9240,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
