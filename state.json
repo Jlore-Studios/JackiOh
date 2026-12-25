@@ -64091,6 +64091,10 @@
       "9313": {
         "at": "2026-12-25T14:17:47Z",
         "why": "Confirmed: battles.rs pushes social only at 470, 864 and 939, never when a run ends, and socialPoll.ts:375-381 admits the gap, so other tabs keep a stale 'Your Rush battle is on'. Time the push past deadline + grace (`lapsed` is a strict >), and don't let it delay the last answer."
+      },
+      "9314": {
+        "at": "2026-12-25T14:17:49Z",
+        "why": "Confirmed: `list` (daily/games.rs:1061) drops running_after_settling's count, so the running games are read in three transactions (731, 761, 1063) on a one-minute poll. Keep settle-then-reread for an overdue game, leave account deletion's path alone, and pin the round trips before and after."
       }
     },
     "auto_approved": [
