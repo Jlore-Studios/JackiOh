@@ -19,7 +19,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use jackioh_engine::{
-    Action, ActionBody, CombatForecast, GameOverReason, PlayerId, PortraitId, Winner, opponent_of,
+    Action, ActionBody, CombatForecast, FormatPick, GameOverReason, PlayerId, PortraitId, Winner, opponent_of,
 };
 use jackioh_shared::host::SERVER_NONCE_PREFIX;
 use jackioh_shared::host::daily::{
@@ -31,6 +31,7 @@ use crate::actor::contracts::{RecordResultInput, VoidMatchInput};
 use crate::actor::engine::{self, EngineState, Pinned};
 use crate::actor::protocol::{client_nonce, parse_action_body};
 use crate::actor::registry::{Prepared, panic_text, pinned_for, prepare_match, stored_fold_args};
+use crate::actor::rooms::with_format;
 use crate::actor::telemetry::Recorder;
 use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiResult, Req, bad_request, json as json_response, now_ms, ok, to_json};
@@ -38,6 +39,7 @@ use crate::api::results::{record_result, seats_of, void_match};
 use crate::app::App;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{DAILY_RECENT_FINISHED, DAILY_SETTLE_ATTEMPTS};
+use crate::daily::invites::{format_pick_of, stored_choice};
 use crate::daily::told::{Told, tell};
 use crate::db::store::{
     DailyGameRow, DailyInviteKind, DailyInviteRow, MatchActionRow, MatchCheckpointRow, MatchRow, MatchStatus,
@@ -1036,7 +1038,7 @@ fn invite_json(
     people: &indexmap::IndexMap<String, crate::db::store::Profile>,
 ) -> Value {
     let named = |id: &str| people.get(id).map(PlayerRef::of);
-    json!({
+    let invite = json!({
         "id": row.id,
         "kind": row.kind,
         "from": named(&row.from_profile),
@@ -1045,7 +1047,11 @@ fn invite_json(
         "perMoveDays": row.per_move_days,
         "expiresAt": row.expires_at,
         "createdAt": row.created_at,
-    })
+    });
+    // R9175000: the stored pick, unresolved. A choice that does not read names none rather than fail the
+    // whole list; accepting that invite still errors.
+    let format = stored_choice(row).map_or(FormatPick::All, |choice| format_pick_of(&choice));
+    with_format(invite, format)
 }
 
 pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {

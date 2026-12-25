@@ -350,6 +350,9 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   Trap one the scripts), so a card that only words like one fails too: waive it with what it does instead. A listing is a change of
   its own, with a ruling and beam tests (R7036000, R5858000). A new card has no sweep yet, so waive one that could be listed as
   "unjudged" with its issue, and a card reworded out of a shape fails until its waiver goes.
+- **A card that starts a rest-of-game effect** (`for_rest_of_game`, R9127000), a token included, fails
+  `held_effect_starters_are_listed_or_waived` in `crates/tools/tests/acceptance.rs` until it is in `AI_HELD_EFFECT_CARDS`, which its
+  play belongs in, or in `HELD_EFFECT_WAIVED` with the reason its play is not cast to price it (`crates/ai/src/config.rs`).
 - **A card the AI might hold back** (#7209), a token included, fails its hold in `crates/ai/src/config.rs` until it is listed or
   waived with the reason the hold's premise fails for it: a sentence that draws, exiles, discards or destroys a whole deck, a list's
   included ("Draw your deck", "Exile your hand, deck, graveyard and board") `every_last_resort_card_is_listed_or_waived` (`AI_LAST_RESORT` or `LAST_RESORT_WAIVED`), and a listed one
