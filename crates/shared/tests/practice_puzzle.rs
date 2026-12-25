@@ -353,7 +353,6 @@ fn r8355002_the_report_equals_judge_and_the_hosts_final_hash() {
     assert!(solved.solved, "{}", solved.reason);
 }
 
-/// Whether the last snapshot asks the page to submit.
 fn asks_to_submit(session: &Session) -> bool {
     session.host.snapshot_now().submits == Some(true)
 }
@@ -366,25 +365,25 @@ fn r9269002_a_board_that_submit_solves_asks_to_be_submitted() {
     session.attack(1, enemy.clone());
     assert!(asks_to_submit(&session));
 
-    // Undoing the Submit takes the solving move back with it, or the board would only submit again.
+    // Undo takes the solving move back too, or the board would submit again.
     session.act(ActionBody::EndTurn);
     assert!(!asks_to_submit(&session), "a finished puzzle");
     session.feed(PracticeEvent::Undo);
     assert!(session.host.log().is_empty() && !asks_to_submit(&session));
 
-    // An unsolved Submit is undone alone, and an unsolved board never asks.
     session.act(ActionBody::EndTurn);
     session.feed(PracticeEvent::Undo);
-    assert!(session.host.log().is_empty() && !session.host.is_over());
+    assert!(session.host.log().is_empty() && !session.host.is_over(), "an unsolved Submit is undone alone");
 
-    // Survive: the enemy's turn is weighed too.
     let mut session = Session::start(&survive());
     let enemy = session.unit(P2, 1);
     session.attack(1, enemy);
-    assert!(asks_to_submit(&session));
+    assert!(asks_to_submit(&session), "the enemy's turn is weighed too");
 
-    // The hero's death ends a Lethal puzzle by itself: nothing is left to submit.
     let mut session = Session::start(&lethal());
     session.attack(1, "hero-p2".to_string());
-    assert!(session.host.is_over() && !asks_to_submit(&session));
+    assert!(
+        session.host.is_over() && !asks_to_submit(&session),
+        "the hero's death ends a Lethal puzzle by itself"
+    );
 }
