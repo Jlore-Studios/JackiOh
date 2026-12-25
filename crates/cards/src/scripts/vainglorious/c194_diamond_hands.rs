@@ -18,6 +18,7 @@ pub(crate) fn hands(credits: i32, draws: bool) -> Script {
             ..StaticFlags::default()
         }),
         cry: draws.then(|| hook(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
+        tallies: Some(crate::live_counts::holds_spent()),
         ..Script::default()
     }
 }
