@@ -34,6 +34,7 @@ use jackioh_ai::{
 use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets};
 use jackioh_engine::config::{AI_DIFFICULTY, HUMAN_HANDICAP};
 use jackioh_engine::rng::Rng;
+use jackioh_engine::testkit::preview_every_set;
 use jackioh_engine::{
     ActionBody, GameOverReason, GameState, Handicap, PerPlayer, PlayerId, Winner, opponent_of,
 };
@@ -1083,23 +1084,39 @@ pub(crate) fn wide_state(name: &str, setup: &Value) -> GameState {
     jackioh_engine::testkit::scenario(options).state().clone()
 }
 
-/// #1240: the pinned positions, by name: decisions found slow, two by the improve screen of
+/// #1240: a pinned position: its name, its fixture, and whether it is decided with every set previewed (R1420).
+struct PinnedPosition {
+    name: &'static str,
+    text: &'static str,
+    preview: bool,
+}
+
+/// #1240: the pinned positions: decisions found slow, two by the improve screen of
 /// 2026-10-16 (`https://github.com/Jlore-Studios/JackiOh/blob/a1482b7ece3b8489c5fafd0835e58f5fa32ed1f3/training/history/improve-cycle-2026-10-16.md`) and one whose search ended the turn
 /// into the other side's Cognitive Offloading (#1337), captured as the true state, the deciding seat
-/// and its stream (`crates/ai/tests/ai/pinned.rs` says how).
-const PINNED: [(&str, &str); 3] = [
-    (
-        "improve-dev-154",
-        include_str!("../../ai/tests/fixtures/pinned-improve-dev-154.json"),
-    ),
-    (
-        "improve-dev-200",
-        include_str!("../../ai/tests/fixtures/pinned-improve-dev-200.json"),
-    ),
-    (
-        "autopilot-draw",
-        include_str!("../../ai/tests/fixtures/pinned-autopilot-draw.json"),
-    ),
+/// and its stream (`crates/ai/tests/ai/pinned.rs` says how). R9185000: and the sweep's turn 13 whose hand
+/// holds an X-cost card, on which the AI passed; the sweep previews every set, so its timing does too.
+const PINNED: [PinnedPosition; 4] = [
+    PinnedPosition {
+        name: "improve-dev-154",
+        text: include_str!("../../ai/tests/fixtures/pinned-improve-dev-154.json"),
+        preview: false,
+    },
+    PinnedPosition {
+        name: "improve-dev-200",
+        text: include_str!("../../ai/tests/fixtures/pinned-improve-dev-200.json"),
+        preview: false,
+    },
+    PinnedPosition {
+        name: "autopilot-draw",
+        text: include_str!("../../ai/tests/fixtures/pinned-autopilot-draw.json"),
+        preview: false,
+    },
+    PinnedPosition {
+        name: "x-cost-width",
+        text: include_str!("../../ai/tests/fixtures/pinned-x-cost-width.json"),
+        preview: true,
+    },
 ];
 
 fn pinned_position(text: &str) -> Result<(GameState, PlayerId, Rng)> {
@@ -1394,7 +1411,8 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
 
     // Printed apart from `[gate perf]`, which a parent build with no pinned positions prints too.
     let pinned_limit = AI_GATE.pinned_decision_ms;
-    for (name, text) in PINNED {
+    for PinnedPosition { name, text, preview } in PINNED {
+        let _preview = preview.then(preview_every_set);
         let timed = pinned_position(text).and_then(|(state, seat, rng)| {
             perf_decision(&state, seat, &rng, AI_BUDGET, pinned_limit, judge_time)
         });

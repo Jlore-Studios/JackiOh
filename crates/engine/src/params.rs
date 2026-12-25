@@ -69,9 +69,13 @@ fn face_of(state: &GameState, def_id: &str, key: &str, radiant: bool) -> bool {
 }
 
 pub fn param_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param> {
-    let own = params_of(state, def_id)
-        .into_iter()
-        .find(|param| param.key == key);
+    // A catalog card's own list first, no copy of it made (`params_on_face`).
+    let own = match def_of(Some(state), def_id).params.as_ref() {
+        Some(params) => params.iter().find(|param| param.key == key).cloned(),
+        None => params_of(state, def_id)
+            .into_iter()
+            .find(|param| param.key == key),
+    };
     if own.is_some() {
         return own;
     }

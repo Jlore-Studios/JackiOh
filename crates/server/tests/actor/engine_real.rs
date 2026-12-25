@@ -177,6 +177,20 @@ mod all_randoms_deal_r258_src_match_engine_real_ts {
         assert_eq!(deal_random_deck("r258-match:p1-deck", None), p1);
         assert_ne!(p2, p1);
     }
+
+    /// R9288000: every deal of the port, a format's and a stronger bot's included, is a player's, primed.
+    #[test]
+    fn r9288000_every_random_deck_the_server_deals_is_primed() {
+        use jackioh_ai::{AiDeckOptions, build_ai_deck};
+        use jackioh_engine::{DECK_SIZE, Format, Rng};
+        let seed = "r9288000:p1-deck";
+        let deal = |options: AiDeckOptions| build_ai_deck(&mut Rng::new(seed, 0), DECK_SIZE, &options);
+        assert_eq!(deal_random_deck(seed, None), deal(AiDeckOptions::player()));
+        assert_eq!(
+            jackioh_server::actor::engine::deal_random_deck_in(seed, None, Some(Format::Classic)),
+            deal(AiDeckOptions { format: Some(Format::Classic), ..AiDeckOptions::player() })
+        );
+    }
 }
 
 /// R376's record, through the real port: a real match played to a concede and summarized off its

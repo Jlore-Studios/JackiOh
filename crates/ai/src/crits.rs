@@ -30,7 +30,7 @@ pub fn pending_rider(state: &GameState, attacker: &CardInstance) -> (bool, i32) 
         if card.memory.get(FIRST_ATTACK_RIDDEN_KEY) == Some(&given) {
             continue;
         }
-        if let Some(rider) = flags_of(state, card).first_attack_rider {
+        if let Some(rider) = flags_of(state, card).first_attack_rider.as_ref() {
             crit |= rider.crit == Some(true);
             damage += rider.damage.map_or(0, |n| declared_or(state, card, "bonus", n));
         }
@@ -50,10 +50,10 @@ pub fn pending_rider_keywords(state: &GameState, attacker: &CardInstance) -> Vec
         if card.memory.get(FIRST_ATTACK_RIDDEN_KEY) == Some(&given) {
             continue;
         }
-        if let Some(rider) = flags_of(state, card).first_attack_rider {
-            for keyword in rider.keywords {
+        if let Some(rider) = flags_of(state, card).first_attack_rider.as_ref() {
+            for keyword in &rider.keywords {
                 if !keywords.iter().any(|held| held.kind() == keyword.kind()) {
-                    keywords.push(keyword);
+                    keywords.push(keyword.clone());
                 }
             }
         }

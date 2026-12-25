@@ -54,7 +54,7 @@ fn format_of(config: &PracticeConfig) -> Option<Format> {
 /// `create_game` checks a preset or saved deck like any other (§2.6). R1373, R924000: a random deck leans
 /// as asked, "newest" (R1371) resolved here; the AI's never leans. A player's random deck is dealt from
 /// every set: neither the AI's shadow ban nor its soft gate (R1390) applies. R6372000: in `format`, "newest"
-/// is the format's newest set and a lean outside it is none (R6368000).
+/// is the format's newest set and a lean outside it is none (R6368000). R9288000: primed.
 fn human_deck(
     seed: &str,
     choice: &PracticeDeckChoice,
@@ -71,17 +71,9 @@ fn human_deck(
                 &mut Rng::new(&format!("{seed}:human-deck"), 0),
                 DECK_SIZE,
                 &AiDeckOptions {
-                    banned: Some(Vec::new()),
-                    include: None,
-                    theme: None,
-                    mana_cap: None,
-                    boost: None,
                     lean_set: lean,
-                    gated_sets: Some(Vec::new()),
-                    strength: None,
-                    win_rates: None,
                     format,
-                    even: false,
+                    ..AiDeckOptions::player()
                 },
             ))
         }

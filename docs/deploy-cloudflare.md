@@ -276,7 +276,7 @@ setting one, run **deploy staging** by hand, or **promote production** with **re
 
 ### Staging's Access
 
-Staging is behind Cloudflare Access: Zero Trust team `jackioh` (`jackioh.cloudflareaccess.com`), the
+Staging is behind Cloudflare Access: Zero Trust team `jlorestudios` (`jlorestudios.cloudflareaccess.com`), the
 Free plan (up to 50 users), with One-time PIN as the sign-in. `infra/cloudflare.json` records the
 Access application `JackiOh staging` on `staging.jackioh.com`, its two policies and the custom domain.
 The dashboard holds the service token `JackiOh staging deploy check` (made on 2026-11-02 for a year), whose pair is

@@ -246,7 +246,7 @@ export type GameProps = {
   trackStats?: boolean;
   /** R8940000: the match's id, so a game that ends while this board is closed counts when it is reopened. */
   statsGameId?: string;
-  /** R1295000: the viewer's own cards wear the device's card cosmetics; a replay's never do. */
+  /** R1295000: the viewer's own cards wear the device's card cosmetics; the replay player never asks for it. */
   wearCosmetics?: boolean;
   /** R1297000: the picks of the deck the viewer plays, which beat the account's on the viewer's own side. */
   deckCosmetics?: DeckCosmetics | null;
@@ -1107,7 +1107,7 @@ export default function Game({
     burstTurn?.type === "turnStarted" && burstTurn.extra === true,
   );
   // R1295000: the seat whose own cards wear the device's picks, for the layers drawn over the board.
-  const wearer = wearCosmetics && !replay ? shown.viewer : null;
+  const wearer = wearCosmetics ? shown.viewer : null;
   // The entry's times for board.css: its numbers' scale, its slam's, its set piece's hold. #3633: written
   // onto their readers (rootVars.ts); on the root's own style they restyled the whole game as they changed.
   useRootVarValues(vars, {
@@ -1176,7 +1176,7 @@ export default function Game({
 
       <Board
         view={boardView}
-        wearCosmetics={wearCosmetics && !replay}
+        wearCosmetics={wearCosmetics}
         deckCosmetics={deckCosmetics}
         loadouts={loadouts}
         highlight={highlight}

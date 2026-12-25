@@ -331,6 +331,53 @@ fn r8355001_undo_and_reset_refold_to_the_same_hash() {
     assert_eq!(session.failed().len(), 1);
 }
 
+/// Whether the page is told there is an action to take back, in the snapshot as it is now.
+fn can_rewind(session: &Session) -> Option<bool> {
+    session.host.snapshot_now().can_rewind
+}
+
+#[test]
+fn r8355001_a_snapshot_says_when_there_is_an_action_to_take_back() {
+    let mut session = Session::start(&clear_board());
+    assert_eq!(can_rewind(&session), None, "the opening");
+    let sent = serde_json::to_value(session.host.snapshot_now()).expect("the snapshot as JSON");
+    assert!(sent.get("canRewind").is_none(), "{sent}");
+
+    // A refused action still sends a snapshot, with the log as it was.
+    let refused = ActionBody::Attack { attacker_id: "nobody".to_string(), target_id: "hero-p2".to_string() };
+    let outputs = session.feed(PracticeEvent::Act { body: refused });
+    let snapshot = outputs
+        .iter()
+        .find_map(|output| match output {
+            PracticeOutput::Snapshot { snapshot } => Some(snapshot),
+            _ => None,
+        })
+        .expect("a snapshot");
+    assert!(snapshot.error.is_some());
+    assert_eq!(snapshot.can_rewind, None, "after a refused action");
+
+    let enemy = session.unit(P2, 2);
+    session.attack(1, enemy.clone());
+    assert!(!session.host.is_over());
+    assert_eq!(can_rewind(&session), Some(true), "after one action");
+    let sent = serde_json::to_value(session.host.snapshot_now()).expect("the snapshot as JSON");
+    assert_eq!(sent.get("canRewind"), Some(&Value::Bool(true)));
+    session.feed(PracticeEvent::Undo);
+    assert_eq!(can_rewind(&session), None, "the only action undone");
+
+    session.attack(1, enemy);
+    session.act(ActionBody::EndTurn);
+    session.feed(PracticeEvent::Undo);
+    assert_eq!(can_rewind(&session), Some(true), "one of two actions undone");
+    session.feed(PracticeEvent::Reset);
+    assert_eq!(can_rewind(&session), None, "after a reset");
+
+    // A Submit that missed: the enemy unit still stands.
+    session.act(ActionBody::EndTurn);
+    assert!(!session.report().expect("a report").solved);
+    assert_eq!(can_rewind(&session), Some(true), "after a missed Submit");
+}
+
 #[test]
 fn r8355002_the_report_equals_judge_and_the_hosts_final_hash() {
     let clear = clear_board();
