@@ -34,7 +34,7 @@ fn loopback() -> Script {
                 if !returned_by_reborn(&me) {
                     return vec![];
                 }
-                let Some(n) = (1..=RETURNS).find(|n| {
+                let Some(n) = (1..=param_or(&*ctx, "returns", RETURNS)).find(|n| {
                     !once_a_game_used(
                         &*ctx.state,
                         ctx.controller,

@@ -52,7 +52,7 @@ fn graded(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         damage(json_as(
             json!({ "to": { "of": "enemyHero" }, "amount": param(&*ctx, "damage") }),
         )),
-        gain_echo(json_as(json!({ "amount": ECHO_GAIN }))),
+        gain_echo(json_as(json!({ "amount": param_or(&*ctx, "echoGain", ECHO_GAIN) }))),
     ]
 }
 

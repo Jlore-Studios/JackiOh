@@ -10,7 +10,7 @@ fn face(temporary: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let mut args = json!({ "query": { "tags": ["Consumable-Item"] }, "count": param(&*ctx, "items") });
             if temporary {
-                args["temporaryCount"] = json!(1);
+                args["temporaryCount"] = json!(param_or(&*ctx, "temporary", 1));
             }
             vec![add_random_from_catalog(json_as(args))]
         })),

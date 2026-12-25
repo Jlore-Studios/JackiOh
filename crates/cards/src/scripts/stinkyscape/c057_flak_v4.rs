@@ -1,5 +1,5 @@
 //! Stinkyscape #57 Flak mk4 (SPEC §8.10 row 57; R7203003, R767000, R2521001, R4665004, R4285001, R1086,
-//! R1751000, R1852001, R1852000, R2521000, R77, R102, R1862001). "Each enemy Unit" is every enemy Unit and no
+//! R1751000, R1857003, R1852001, R1852000, R2521000, R77, R102, R1862001). "Each enemy Unit" is every enemy Unit and no
 //! hero (#2657), one hit each before one state check (`damage_all`, R59); "twice" is two such rounds, the
 //! second after the first's check, so a Unit the first destroyed is not hit again. Each hit is its own roll,
 //! made just before it lands (R2521001). Lucky is the card's Lucky plus its controller's Luck, as S #145
@@ -58,9 +58,9 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3]) -> ActivationDecl {
     ActivationDecl {
         id: "flak".into(),
         label: if heroes {
-            "Deal random damage to each enemy, twice".into()
+            "Deal random damage to each enemy".into()
         } else {
-            "Deal random damage to each enemy Unit, twice".into()
+            "Deal random damage to each enemy Unit".into()
         },
         uses: ActivationUses::Count(uses),
         cost: None,
@@ -72,7 +72,7 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3]) -> ActivationDecl {
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
                 + luck_of(&*ctx.state, ctx.controller);
             let (least, most) = (param(&*ctx, "least"), param(&*ctx, "most"));
-            rounds(least, most, lucky, ROUNDS, heroes, weights)
+            rounds(least, most, lucky, param_or(&*ctx, "rounds", ROUNDS), heroes, weights)
         }),
     }
 }

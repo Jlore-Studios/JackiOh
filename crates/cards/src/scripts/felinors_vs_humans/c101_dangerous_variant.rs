@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #101 Dangerous Variant (R5235000, R62, R60, R65, R659, R1, R23, R129).
+//! SPEC §8.14 FvH #101 Dangerous Variant (R8854001, R5235000, R62, R60, R65, R659, R1, R23, R129).
 //! At the start of its controller's turn, on the field (R62): `transform_random` of itself (§6.3, C+ #73.1's
 //! verb) into a random non-token Unit of the shipped sets printed at (4) (R60, R65), Radiant face for the
 //! Radiant Variant. The new body is a new arrival, summoning sick (R659), no Cry (R1). Immutable refuses it
@@ -14,10 +14,10 @@ const NEW_COST: i32 = 4;
 
 fn variant(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| {
+        start_of_turn: Some(hook(move |ctx| {
             vec![transform_random(json_as(json!({
                 "target": { "of": "self" },
-                "query": { "type": "Unit", "cost": NEW_COST },
+                "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", NEW_COST) },
                 "radiant": radiant,
             })))]
         })),
@@ -84,8 +84,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn declares_no_tuned_numbers() {
-            assert!(crate::card_def(ID).params.is_none());
+        fn r8854001_declares_the_cost_it_becomes() {
+            crate::register_all();
+            crate::declares(ID, &[("cost", 4, 4)]);
         }
 
         #[test]

@@ -8,15 +8,15 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-061";
 
-const BASE_STEP: i32 = -1;
-const RADIANT_STEP: i32 = -2;
+const BASE_STEP: i32 = 1;
+const RADIANT_STEP: i32 = 2;
 
 fn devolve(step: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![transform_cost_step(json_as(json!({
                 "scope": { "side": "enemy", "zones": ["field"], "types": ["Unit"] },
-                "step": step,
+                "step": -param_or(&*ctx, "step", step),
             })))]
         })),
         ..Script::default()

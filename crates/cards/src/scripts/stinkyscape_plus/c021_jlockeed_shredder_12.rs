@@ -36,7 +36,7 @@ fn shredder(tribute: i32, float: bool) -> Script {
         },
         end_of_turn: Some(hook(|ctx| {
             let amount = param(&*ctx, "damage");
-            (0..TWICE)
+            (0..param_or(&*ctx, "times", TWICE))
                 .map(|_| damage_all(json_as(json!({ "side": "enemy", "amount": amount, "heroes": true }))))
                 .collect()
         })),
