@@ -20,6 +20,7 @@ pub fn script() -> CardScripts {
             }
             vec![gain_mana(json_as(json!({ "amount": param(&*ctx, "mana") * ticks })))]
         })),
+        preview: Some(crate::live_counts::missing_health()),
         ..Script::default()
     };
     // The same script: the Radiant face's 5 is its declared `health`.
