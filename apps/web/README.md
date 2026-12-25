@@ -684,7 +684,10 @@ mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds eac
 Both deployed builds are `production` mode, so neither serves the dev-only routes; `build:staging`
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
 variable. Cloudflare serves `dist/` (wrangler.jsonc): `public/_redirects` routes the screens,
-`public/_headers` sends the security headers, and the build fills its CSP's `connect-src` with its
+each public one to a page of its own that `static-pages.ts` writes (`PUBLIC_PAGES`), one with
+nothing to index to the build's `noindex` page (`NOINDEX_FILE`), and only `/` and the screens
+`robots.txt` blocks to `/` (R9229000). `public/_headers` sends the security headers, and the build
+fills its CSP's `connect-src` with its
 own hosts (`static-pages.ts` `connectSources`): `'self'`, its `VITE_SUPABASE_URL` and `wss://` on
 its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
@@ -1743,7 +1746,10 @@ apostrophe there or in a dictionary key, and no straight double quote there. Its
 sentence case, one name per page, one verb per action, and bans arrow characters in translations,
 held by guards against Title Case labels outside their allowlist. The site and its images carry
 no tagline (#4653): where a sentence is needed, write a plain description of the game, and do
-not add one back.
+not add one back. The one exception (#9229, R9229000) is the `<title>` of `/`, `JackiOh: 1v1 card
+game in your browser`, which the owner allows for search engines only: it is in `index.html` and
+`documentTitleFor("/")` (with its `zh-CN.json` entry), and nowhere else, not `og:title`, the manifest,
+`og.png`, the wordmark, a heading or any copy a player reads on the page.
 
 ## Internationalisation
 
