@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
-use jackioh_engine::subsystems::quests::{quest_book_of, quest_memory_of};
+use jackioh_engine::subsystems::quests::{complete_quest, quest_book_of, quest_memory_of};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
@@ -1083,4 +1083,36 @@ mod r60_e33_the_random_picks_in_too_deeps_rewards_need_effects_random_picks_ts {
         let distinct: IndexSet<String> = burns.iter().map(Value::to_string).collect();
         assert_eq!(distinct.len(), RECALL as usize);
     }
+}
+
+/// R9126000: the AI prices one quest's reward at a time.
+#[test]
+fn r9126000_one_open_quest_completes_alone() {
+    let mut state = quest_board("q-one");
+    let card = put_at(&mut state, &tree().id, slot(P1, Row::Backrow, 1));
+    let live = live_mut(&mut state, &card.id);
+    live.radiant = true;
+    live.memory.insert(
+        "quest".to_string(),
+        json!({ "active": ["board", "fresh"], "progress": { "fresh": 1 }, "done": [], "auras": [], "waiting": [] }),
+    );
+    let complete = |state: &mut GameState, quest: &str| {
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let mut sink = EngineSink::new(state, &mut events, &mut rng);
+        complete_quest(&mut sink, &card.id, quest);
+        settle(&mut sink, SettleOptions::default());
+        events
+    };
+    // Not open, or gone: nothing.
+    let before = state.clone();
+    assert!(completed(&complete(&mut state, "kill"), &card).is_empty());
+    assert_eq!(memory_of(&state, &card), memory_of(&before, &card));
+
+    let events = complete(&mut state, "fresh");
+    assert_eq!(completed(&events, &card), ["fresh"]);
+    let memory = memory_of(&state, &card);
+    // Its reward leads to "kill"; "board" is still open.
+    assert_eq!(memory["active"], json!(["board", "kill"]));
+    assert_eq!(memory["done"], json!(["fresh"]));
 }

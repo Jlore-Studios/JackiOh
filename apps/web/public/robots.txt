@@ -4,10 +4,10 @@ Allow: /
 # client sends it to /login in JS, which Search Console records as "Page with
 # redirect"), so they are kept out of the index on purpose. They stay out of
 # sitemap.xml and keep their redirect; src/net/search-index.test.ts holds this list
-# to main.tsx's Gated screens.
+# to main.tsx's Gated screens. /play is not one: a signed-out visitor meets its hub
+# (R1578000), and it is gated only with a stored session or a room link.
 Disallow: /account
 Disallow: /invite
-Disallow: /play
 Disallow: /decks
 Disallow: /together
 Disallow: /daily
