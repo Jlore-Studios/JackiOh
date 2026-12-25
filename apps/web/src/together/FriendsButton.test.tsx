@@ -42,17 +42,14 @@ const { App, resetUsernamePromptForTests } = await import("../main.tsx");
 
 // #4444: the drawer's own chunk, warmed once so the tests measure the drawer, not the code's arrival.
 await friendsDrawerChunk.load();
-// #7522: the signed-out test draws /privacy, which has no EngineGate, so its chunk is all that arrives.
+// #7522: the signed-out test and the drawer's draw /privacy, which has no EngineGate, so its chunk is all that arrives.
 await routeChunks.privacy.load();
 
 const SLOW = { timeout: 8_000 } as const;
 const TEST_MS = 15_000;
-/** R3728001's three opens and closes take about ten seconds on CI's runners, which a loaded runner has
- * stretched past `TEST_MS` (twice on PR #5377, 15.4 s): twice its budget. */
-const DRAWER_ROUNDS_MS = 2 * TEST_MS;
-/** The shell over /decks draws the deck builder's whole pool, about twelve seconds of a CI runner's time (15.3 s on
- * a loaded one, #8599), so a test that opens the panel there gets the same. */
-const DECKS_MS = 2 * TEST_MS;
+/** The shell screen the drawer tests open Friends over: a light one, since /decks draws the deck builder's whole pool
+ * (36,718 elements), which took most of their time and timed them out on a loaded runner (#9335). */
+const DRAWER_SCREEN = "/privacy";
 
 const ME: PlayerRef = { profileId: "profile-1", username: "Me#1" };
 const SINCE = "2026-10-01T00:00:00.000Z";
@@ -235,7 +232,7 @@ describe("#1831 R3728000 where the Friends button sits", () => {
     async () => {
       signIn("tok-drawer");
       serve(world());
-      at("/decks");
+      at(DRAWER_SCREEN);
       render(<App />);
       const opener = await button();
       const open = async (): Promise<HTMLElement> => {
@@ -245,13 +242,13 @@ describe("#1831 R3728000 where the Friends button sits", () => {
         expect(scrim).toHaveClass("dialog-scrim");
         expect(scrim).toHaveAttribute("data-drawer");
         expect(scrim).not.toHaveAttribute("data-sheet");
-        expect(window.location.pathname).toBe("/decks");
+        expect(window.location.pathname).toBe(DRAWER_SCREEN);
         expect(screen.getByTestId(menuShellTestid.root)).toBeInTheDocument();
         return panel;
       };
       const closed = (): void => {
         expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
-        expect(window.location.pathname).toBe("/decks");
+        expect(window.location.pathname).toBe(DRAWER_SCREEN);
         expect(opener).toHaveAttribute("aria-expanded", "false");
       };
 
@@ -270,7 +267,7 @@ describe("#1831 R3728000 where the Friends button sits", () => {
       closed();
       expect(opener).toHaveFocus();
     },
-    DRAWER_ROUNDS_MS,
+    TEST_MS,
   );
 });
 
@@ -907,7 +904,7 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
     async () => {
       signIn("tok-chat-drawer");
       serve(world({ friends: [ANN] }));
-      at("/decks");
+      at(DRAWER_SCREEN);
       render(<App />);
       fireEvent.click(await button());
       const panel = await screen.findByTestId(friendsTestid.panel, undefined, SLOW);
@@ -918,9 +915,9 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(chat.parentElement).toHaveAttribute("data-drawer");
       expect(chat.parentElement).not.toHaveAttribute("data-sheet");
       expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
-      expect(window.location.pathname).toBe("/decks");
+      expect(window.location.pathname).toBe(DRAWER_SCREEN);
     },
-    DECKS_MS,
+    TEST_MS,
   );
 
   it(

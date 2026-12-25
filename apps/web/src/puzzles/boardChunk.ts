@@ -6,7 +6,7 @@ import { createElement, useEffect, useRef, useState, type ComponentType, type Re
 import { loadSceneData } from "../cards/art/sceneLoader.ts";
 import { isChunkLoadFailure } from "../net/clientErrors.ts";
 import type { ReadFailure } from "../net/gate.ts";
-import { claimStaleReload, reloadPage } from "../net/update.ts";
+import { claimUpdateReload, reloadPage } from "../net/update.ts";
 import { routeChunk } from "../routes/routeChunk.tsx";
 import { loadWasm } from "../wasm/index.ts";
 import { engineLoaded } from "../wasm/loadGate.ts";
@@ -38,8 +38,8 @@ export function loadPuzzleBoard(): Promise<void> {
 /** R4605000: a board gone after a deploy loads the new build, as the route's boundary does for a screen. */
 export function reloadIfStale(cause: unknown): void {
   if (!isChunkLoadFailure(cause)) return;
-  void claimStaleReload().then((stale) => {
-    if (stale) reloadPage();
+  void claimUpdateReload().then((claimed) => {
+    if (claimed) reloadPage();
   });
 }
 

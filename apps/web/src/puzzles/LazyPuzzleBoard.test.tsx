@@ -93,8 +93,10 @@ function run(over: Partial<RushRun> = {}): RushRun {
   return { id: "run-1", rush: "easy", k: 0, score: 3, strikes: 1, now, startedAt: now, deadline: now + 300_000, finishedAt: null, puzzle: puzzleFixture("rush-0"), ...over };
 }
 
-function serve(deployed = "/assets/index-new.js"): StubServer {
+function serve(deployed = "/assets/index-new.js", reads: Record<string, unknown> = {}): StubServer {
   return stubServer((call) => {
+    const read = reads[`${call.method} ${call.path}`];
+    if (read !== undefined) return { status: 200, body: read };
     switch (`${call.method} ${call.path}`) {
       case "GET /version.json":
         return { status: 200, body: { entry: deployed } };
@@ -373,6 +375,34 @@ describe("R9337000 nothing with a clock starts before a puzzle can be played", (
     await boardArrives();
     await waitFor(() => {
       expect(starts(server)).toBe(1);
+    });
+  });
+
+  it("R9337000 Find another opponent joins the queue only once the board can be drawn", async () => {
+    const over = {
+      id: "b-1",
+      kind: "rated",
+      state: "over",
+      now: Date.now(),
+      startsAt: 0,
+      deadline: 0,
+      you: { name: "You#1", score: 2, strikes: 0, finished: true, runId: "run-1" },
+      opponent: { name: "Ann#2", score: 1, strikes: 0, finished: true },
+      friendId: null,
+      result: "win",
+      rating: { before: 1000, after: 1015 },
+    };
+    const server = serve("/assets/index-new.js", { "GET /api/puzzles/battles/b-1": over });
+    open(`${paths.puzzlesBattle}?id=b-1`);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.battleFind));
+    expect(screen.getByTestId(puzzlesTestid.battleFind)).toBeDisabled();
+    expect(settingUp()).not.toBeNull();
+    await engineArrives();
+    expect(joins(server)).toBe(0);
+    await boardArrives();
+    expect(await screen.findByTestId(puzzlesTestid.battleQueue)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(joins(server)).toBe(1);
     });
   });
 

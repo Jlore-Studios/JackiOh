@@ -83,13 +83,15 @@ export function noteReloadedEntry(entry: string): boolean {
 }
 
 /**
- * R4605000: asked after a lazy chunk failed to load. True when the deployed build is newer than the running one and no
- * failure has reloaded for it yet: the caller then calls `reloadPage`. It never throws.
+ * R4605000, R9308000: true when the deployed entry differs from the running one and this tab has made no reload for it,
+ * which this notes: the caller shows the notice and calls `reloadPage`. `wanted` is asked once the read has answered, so
+ * a screen already left is not reloaded and uses up nothing.
  */
-export async function claimStaleReload(): Promise<boolean> {
+export async function claimUpdateReload(wanted: () => boolean = () => true): Promise<boolean> {
   const deployed = await readDeployedEntry();
   const running = runningEntry();
   if (deployed === null || running === null || deployed === running) return false;
+  if (!wanted()) return false;
   return !noteReloadedEntry(deployed);
 }
 
@@ -105,7 +107,7 @@ export function fullLoadPage(path: string, replace: boolean): void {
   else window.location.assign(path);
 }
 
-/** R4605000: after a stale-chunk failure. */
+/** R4605000: after a stale-chunk failure. R9308000: for a puzzle newer than the page. */
 export function reloadPage(): void {
   window.location.reload();
 }

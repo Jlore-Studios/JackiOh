@@ -12,11 +12,13 @@ import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { UPDATE_RELOAD_KEY, reloadPage } from "../net/update.ts";
 import { HISTORY_TURNS, pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import { carriedVersions, catalogVersion } from "../wasm/index.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
 import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, PUZZLE_TIER_KEY, type PickedTier } from "./config.ts";
 import { daysBefore } from "./DailyScreen.tsx";
@@ -27,6 +29,8 @@ import { puzzlesTestid } from "./testids.ts";
 import { goalLine } from "./words.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
+// jsdom's `location.reload` cannot be replaced, so R9308000's reload is watched through this seam.
+vi.mock("../net/update.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), reloadPage: vi.fn() }));
 
 const { default: PuzzlesPage } = await import("./PuzzlesPage.tsx");
 
@@ -881,3 +885,121 @@ describe("a puzzle's result", () => {
   });
 });
 
+
+describe("R9308000 a puzzle newer than the page", () => {
+  const RUNNING = "/assets/index-old.js";
+  const DEPLOYED = "/assets/index-new.js";
+  /** A version no build carries. */
+  const UNCARRIED = "v99.0.0";
+  const reloaded = vi.mocked(reloadPage);
+  let script: HTMLScriptElement;
+
+  beforeEach(() => {
+    reloaded.mockClear();
+    window.sessionStorage.clear();
+    script = document.createElement("script");
+    script.type = "module";
+    script.src = RUNNING;
+    document.head.append(script);
+  });
+
+  afterEach(() => {
+    script.remove();
+    window.sessionStorage.clear();
+  });
+
+  const deployed = (entry: string) => ({ "GET /version.json": (): Reply => ({ status: 200, body: { entry } }) });
+  const next = (id: string, catalog: string): Reply => ({ status: 200, body: { puzzle: puzzleFixture(id, { catalogVersion: catalog }), rating: OWN.rating } });
+  const address = (): string => window.location.pathname + window.location.search;
+
+  it("R9308000 a puzzle newer than the page shows the update notice and reloads once, at the same address", async () => {
+    const server = serve({ ...deployed(DEPLOYED), "GET /api/puzzles/next": () => next("newer", UNCARRIED) });
+    const host = open("/puzzles/infinite?tier=medium");
+    expect(await screen.findByTestId(puzzlesTestid.updating)).toHaveTextContent("JackiOh was just updated. Loading the new version…");
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    expect(address()).toBe("/puzzles/infinite?tier=medium");
+    expect(server.to("GET", "/version.json")).toHaveLength(1);
+    expect(host.started()).toEqual([]);
+    expect(screen.queryByTestId(puzzlesTestid.retry)).toBeNull();
+  });
+
+  it.each([
+    ["with no newer build", RUNNING, null],
+    ["after one reload for it", DEPLOYED, DEPLOYED],
+  ])("R9308000 %s, the screen offers Reload and Leave and does not loop", async (_when, entry, reloadedFor) => {
+    if (reloadedFor !== null) window.sessionStorage.setItem(UPDATE_RELOAD_KEY, reloadedFor);
+    serve({ ...deployed(entry), "GET /api/puzzles/next": () => next("newer", UNCARRIED) });
+    const host = open("/puzzles/infinite");
+    expect(await screen.findByTestId(puzzlesTestid.outdated)).toHaveTextContent("This puzzle needs a newer version of the game.");
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(reloaded).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(puzzlesTestid.retry)).toBeNull();
+    expect(screen.queryByTestId(puzzlesTestid.failed)).toBeNull();
+    expect(host.started()).toEqual([]);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.outdatedReload));
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.hub)).toBeInTheDocument();
+  });
+
+  it("R9308000 Infinite's next puzzle newer than the page replaces the held board with the notice", async () => {
+    let served = 0;
+    serve({
+      ...deployed(DEPLOYED),
+      "GET /api/puzzles/next": () => {
+        served += 1;
+        return next(`next-${String(served)}`, served === 1 ? catalogVersion() : UNCARRIED);
+      },
+    });
+    const host = open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    expect(await screen.findByTestId(puzzlesTestid.updating)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    expect(host.started()).toEqual(["next-1"]);
+  });
+
+  it("R9308000 leaving while the deployed version is read reloads nothing", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    let served = 0;
+    const server = serve({
+      "GET /version.json": () =>
+        new Promise<Reply>((resolve) => {
+          answer = resolve;
+        }),
+      "GET /api/puzzles/next": () => {
+        served += 1;
+        return next(`next-${String(served)}`, served === 1 ? catalogVersion() : UNCARRIED);
+      },
+    });
+    open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(server.to("GET", "/version.json")).toHaveLength(1);
+    });
+    // The finished board stays while the version is read, and Leave works on it.
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.hub)).toBeInTheDocument();
+    answer({ status: 200, body: { entry: DEPLOYED } });
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(reloaded).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
+  });
+
+  it("R9308000 a puzzle of the build's own or a carried version starts with no request for the version", async () => {
+    const carried = carriedVersions().at(-1);
+    expect(carried).toBeDefined();
+    for (const catalog of [catalogVersion(), carried as string]) {
+      const server = serve({ "GET /api/puzzles/next": () => next("carried", catalog) });
+      const host = open("/puzzles/infinite");
+      expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "carried");
+      expect(host.started()).toEqual(["carried"]);
+      expect(server.to("GET", "/version.json")).toHaveLength(0);
+      cleanup();
+      clearReadCache();
+    }
+  });
+});

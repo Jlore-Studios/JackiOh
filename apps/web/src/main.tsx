@@ -83,7 +83,7 @@ import {
   isPuzzlesPath,
 } from "./net/navigate.ts";
 import { readSession } from "./net/session.ts";
-import { checkForUpdate, claimStaleReload, reloadPage } from "./net/update.ts";
+import { checkForUpdate, claimUpdateReload, reloadPage } from "./net/update.ts";
 import type { MeResponse } from "./net/api.ts";
 import { ChallengeToast } from "./together/ChallengeToast.tsx";
 import { LobbyInviteToast } from "./lobby/LobbyInviteToast.tsx";
@@ -226,8 +226,8 @@ export class RouteErrorBoundary extends Component<{ children: ReactNode }, LoadF
     // R4605000: a chunk that failed on a stale build reloads once into the new one instead of
     // blaming the connection. A second failure for the same entry, or the same build, keeps the panel.
     if (isChunkLoadFailure(error)) {
-      void claimStaleReload().then((stale) => {
-        if (!stale) return;
+      void claimUpdateReload().then((claimed) => {
+        if (!claimed) return;
         this.setState({ failed: true, updated: true });
         reloadPage();
       });
