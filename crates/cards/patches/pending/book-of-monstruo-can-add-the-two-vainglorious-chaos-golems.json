@@ -1,7 +1,7 @@
 {
   "title": "Book of Monstruo can add the two Vainglorious Chaos Golems too",
   "sources": "#9242",
-  "notes": "FvH #27 Book of Monstruo draws its Chaos Golem by the Golem tag, so VG #192.1 Vain Golem and #192.2 Glory Golem join the pool on both faces. Replays from before keep the nine-Golem list (R767000).",
+  "notes": "FvH #27 Book of Monstruo draws its Chaos Golem by the Golem tag, so VG #192.1 Vain Golem and #192.2 Glory Golem join the pool on both faces. Replays from before keep the nine-Golem list (R767000). FvH #30 Big Book and S+ #T-the-enigmata play differently because their random casts can reach the Book.",
   "player": {
     "title": "Book of Monstruo finds every Chaos Golem",
     "new": [],
@@ -15,6 +15,7 @@
   "cards": [],
   "plays": [
     "felinorsvshumans-027",
-    "felinorsvshumans-030"
+    "felinorsvshumans-030",
+    "stinkyscapeplus-t-the-enigmata"
   ]
 }
