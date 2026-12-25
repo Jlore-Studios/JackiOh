@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DECK_SIZE } from "@jackioh/engine/config";
 import { LEAN_NEWEST } from "@jackioh/shared";
 
 import { dailyModeTestid, dailyPerMoveTestid, dailyTestid } from "../daily/testids.ts";
@@ -463,5 +464,44 @@ describe("#6919 a refused challenge send's alert clears on the next pick change"
     const days = dailyConstants().DAILY_TIME_PER_MOVE_DAYS;
     fireEvent.click(screen.getByTestId(dailyPerMoveTestid(days[1] ?? days[0] ?? 0)));
     gone();
+  });
+});
+
+describe("R9176000 a daily challenge from the friends list is remembered", () => {
+  const complete = (id: string) => ({
+    id,
+    name: `Deck ${id}`,
+    cards: Array.from({ length: DECK_SIZE }, (_, index) => `card-${String(index)}`),
+    catalogVersion: "v1",
+    portrait: null,
+    createdAt: 0,
+    updatedAt: 0,
+  });
+  const THREE = { ...MANY, decks: [complete("d-one"), complete("d-two"), complete("d-three")] };
+
+  it("R9176000 a daily challenge sent from the friends list is remembered, mode and deck; a refused one is not", async () => {
+    const before = JSON.stringify({ mode: "bo3", deckId: "d-one", trioId: "t-two" });
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, before);
+    let sends = 0;
+    const onSent = vi.fn();
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: THREE };
+      if (call.method !== "POST" || call.path !== "/api/daily/challenges") return undefined;
+      sends += 1;
+      return sends === 1 ? refusal(409, "not-friends", "You are not friends with them.") : { status: 201, body: { id: "ch-d" } };
+    });
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={onSent} initialKind="daily" />);
+    const deck = await screen.findByTestId<HTMLSelectElement>(dailyTestid.deck);
+    await screen.findByTestId(dailyTestid.perMove);
+    fireEvent.change(deck, { target: { value: "d-three" } });
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    expect(await screen.findByTestId(togetherTestid.challengeError)).toHaveTextContent("You are not friends with them.");
+    expect(window.localStorage.getItem(CHALLENGE_CHOICE_KEY)).toBe(before);
+
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    await waitFor(() => {
+      expect(onSent).toHaveBeenCalledTimes(1);
+    });
+    expect(readChallengeChoice()).toEqual({ mode: "bo1", deckId: "d-three", trioId: "t-two" });
   });
 });

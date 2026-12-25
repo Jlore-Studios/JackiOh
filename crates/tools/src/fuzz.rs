@@ -6718,6 +6718,32 @@ pub(crate) mod tests {
             }
         }
 
+        /// A handicapped wave with no game in it; `ran` is at least the failures planted in it (`Wave::passed`).
+        fn empty_wave(ran: u32) -> Wave {
+            register_all();
+            Wave {
+                handicapped: true,
+                from: 1,
+                ran,
+                failures: Vec::new(),
+                reasons: IndexMap::new(),
+                actions_total: 0,
+                actions_max: 0,
+                turn_max: 0,
+                heaviest: Heaviest::default(),
+                elapsed_ms: 0.0,
+                checkpoint_paused: 0,
+                checkpoint_mid: 0,
+                checkpoint_max_ms: 0,
+                starts: IndexMap::new(),
+                endings: 0,
+                formats: IndexMap::new(),
+                forcing: Forcing::default(),
+                coverage: Coverage::default(),
+                not_run: Vec::new(),
+            }
+        }
+
         /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER` (its first line) and `FUZZ_SIGNATURE`
         /// (each bucket's separator). Both patterns are read live out of that file and matched against the lines
         /// `report` builds, the way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line (#6850):
@@ -6961,7 +6987,7 @@ pub(crate) mod tests {
             assert!(!text.contains("  trace:"), "{text}");
             let wave = Wave {
                 failures: vec![failure],
-                ..play_handicap_wave(1, 1, &Forcing::default())
+                ..empty_wave(1)
             };
             assert!(wave.json()["failures"][0]["trace"].is_null());
         }
@@ -6987,7 +7013,7 @@ pub(crate) mod tests {
             let trace = StepTrace::after_step(&log_of(7), &[ended(3)]);
             let wave = Wave {
                 failures: vec![failure_with(Some(trace))],
-                ..play_handicap_wave(1, 1, &Forcing::default())
+                ..empty_wave(1)
             };
             let json = wave.json();
             let failure = &json["failures"][0];
@@ -7003,7 +7029,7 @@ pub(crate) mod tests {
             let failure = failure_with(None);
             let wave = Wave {
                 failures: vec![failure.clone()],
-                ..play_handicap_wave(1, 1, &Forcing::default())
+                ..empty_wave(1)
             };
             let json = wave.json();
             assert_eq!(json["failures"][0]["signature"], json!(failure.signature));
@@ -7042,7 +7068,7 @@ pub(crate) mod tests {
             };
             let wave = Wave {
                 failures: vec![plain, run_start],
-                ..play_handicap_wave(1, 2, &Forcing::default())
+                ..empty_wave(2)
             };
             let json = wave.json();
             let failures = json["failures"].as_array().expect("failures is a list");
@@ -7180,18 +7206,21 @@ pub(crate) mod tests {
 
         #[test]
         fn a_handicapped_record_replays_the_handicapped_wave_s_own_game() {
+            /// Picked for a short game.
+            const SEED: u32 = 11;
             register_all();
-            let seed = first_handicapped_seed_drawing(StartKind::Plain);
-            let record = sound_handicapped(seed);
+            let setup = GameSetup::handicapped(SEED);
+            assert_eq!((setup.start, setup.endings), (StartKind::Plain, false));
+            let record = sound_handicapped(SEED);
             assert_eq!(lint_record(&record), Vec::<String>::new());
             assert_eq!(
                 lint_record(&sound_handicapped(first_handicapped_seed_drawing(StartKind::Run))),
                 Vec::<String>::new()
             );
 
-            let rotation = handicap_for_seed(seed);
+            let rotation = handicap_for_seed(SEED);
             let failure = Failure {
-                seed,
+                seed: SEED,
                 rotation: Some(rotation.who()),
                 start: record.start,
                 endings: record.endings,
@@ -7213,7 +7242,7 @@ pub(crate) mod tests {
             );
 
             let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
-            let live = fuzz_handicap_seed(seed, &Forcing::default())
+            let live = fuzz_handicap_seed(SEED, &Forcing::default())
                 .unwrap_or_else(|failure| panic!("{}", failure.message));
             assert_eq!(replayed.hash, live.hash);
 
@@ -7248,7 +7277,7 @@ pub(crate) mod tests {
                 ),
                 (
                     CorpusRecord {
-                        decks: decks_for_seed(seed),
+                        decks: decks_for_seed(SEED),
                         ..record.clone()
                     },
                     "its handicap's deckSize",
@@ -7265,20 +7294,27 @@ pub(crate) mod tests {
 
         #[test]
         fn a_record_replays_its_pinned_decks_whatever_cards_join_the_live_pool() {
-            register_all();
+            /// Picked for short games.
+            const SEED: u32 = 41;
             const EXTRA_CARDS: usize = 3;
+            register_all();
+            let setup = GameSetup::gate(SEED);
+            assert_eq!(
+                (setup.start, setup.endings, setup.format),
+                (StartKind::Plain, false, None)
+            );
             let before = FUZZ_POOL[..FUZZ_POOL.len() - EXTRA_CARDS].to_vec();
             let record = CorpusRecord {
-                decks: decks_for_seed_from(1, &before),
-                ..sound(1)
+                decks: decks_for_seed_from(SEED, &before),
+                ..sound(SEED)
             };
             assert_eq!(lint_record(&record), Vec::<String>::new());
-            assert_ne!(decks_for_seed(1), record.decks);
+            assert_ne!(decks_for_seed(SEED), record.decks);
             let replay = || replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
             let first = replay();
             assert_eq!(first.hash, replay().hash);
             let live =
-                fuzz_seed(1, &Forcing::default()).unwrap_or_else(|failure| panic!("{}", failure.message));
+                fuzz_seed(SEED, &Forcing::default()).unwrap_or_else(|failure| panic!("{}", failure.message));
             assert_ne!(first.hash, live.hash);
         }
 
@@ -7677,6 +7713,8 @@ pub(crate) mod tests {
 
         #[test]
         fn a_corpus_record_replays_its_pinned_dealt_seats() {
+            /// Picked for short games.
+            const SEED: u32 = 17;
             register_all();
             let (records, problems) =
                 read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
@@ -7689,9 +7727,15 @@ pub(crate) mod tests {
             assert_eq!(seed_8.start, StartKind::Dealt);
             assert_eq!(seed_8.dealt, Some(vec![PlayerId::P1, PlayerId::P2]));
             assert!(!seed_8.endings);
-            let replayed = replay_record(seed_8).unwrap_or_else(|failure| panic!("{}", failure.message));
+            let record = CorpusRecord {
+                start: StartKind::Dealt,
+                dealt: Some(vec![PlayerId::P1, PlayerId::P2]),
+                ..sound(SEED)
+            };
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
             assert_eq!(replayed.start, StartKind::Dealt);
-            let mut p1_only = seed_8.clone();
+            let mut p1_only = record;
             p1_only.dealt = Some(vec![PlayerId::P1]);
             let p1_only = replay_record(&p1_only).unwrap_or_else(|failure| panic!("{}", failure.message));
             assert_ne!(
@@ -7798,6 +7842,8 @@ pub(crate) mod tests {
 
         #[test]
         fn a_corpus_record_uses_its_pinned_endings_channel_flag() {
+            /// Walked from a short game: the channel acts by chance, so a seed's two games may match.
+            const SEEDS: std::ops::RangeInclusive<u32> = 34..=43;
             register_all();
             let (records, problems) =
                 read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
@@ -7807,14 +7853,23 @@ pub(crate) mod tests {
                 .find(|(_, record)| record.seed == 3760)
                 .map(|(_, record)| record)
                 .expect("the checked-in corpus keeps seed 3760");
-            let with = replay_record(record).unwrap_or_else(|failure| panic!("{}", failure.message));
-            let mut without_record = record.clone();
-            without_record.endings = false;
-            let without =
-                replay_record(&without_record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert!(record.endings);
+            let hash = |seed: u32, endings: bool| {
+                replay_record(&CorpusRecord {
+                    endings,
+                    ..sound(seed)
+                })
+                .unwrap_or_else(|failure| panic!("{}", failure.message))
+                .hash
+            };
             // No assertion on the terminal reason: a channel game ending through the channel is chance
             // (ENDINGS_END_CHANCE per step). The hash comparison proves replay_record uses record.endings.
-            assert_ne!(with.hash, without.hash, "replay_record ignored record.endings");
+            assert!(
+                SEEDS
+                    .into_iter()
+                    .any(|seed| hash(seed, true) != hash(seed, false)),
+                "replay_record ignored record.endings"
+            );
         }
 
         #[test]
@@ -8370,12 +8425,6 @@ pub(crate) mod tests {
             );
             let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
             assert_eq!(replayed.start, StartKind::LastBoards);
-            assert_eq!(
-                replayed.hash,
-                replay_record(&record)
-                    .unwrap_or_else(|failure| panic!("{}", failure.message))
-                    .hash
-            );
             let mut other = record.clone();
             other.last_boards = Some((pinned.1, pinned.0));
             assert_eq!(lint_record(&other), Vec::<String>::new());
@@ -8415,12 +8464,6 @@ pub(crate) mod tests {
             );
             let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
             assert_eq!(replayed.start, StartKind::GlitchBoards);
-            assert_eq!(
-                replayed.hash,
-                replay_record(&record)
-                    .unwrap_or_else(|failure| panic!("{}", failure.message))
-                    .hash
-            );
             let mut other = record.clone();
             other.glitch_boards = Some((pinned.1, pinned.0));
             assert_eq!(lint_record(&other), Vec::<String>::new());

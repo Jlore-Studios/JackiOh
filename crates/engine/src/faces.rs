@@ -4,7 +4,7 @@
 
 use crate::catalog::def_of;
 use crate::state::{CardInstance, GameState};
-use crate::wire::{CardFace, CardType, Row, Zone};
+use crate::wire::{CardDef, CardFace, CardType, Row, Zone};
 
 /// §5.2: the face worn, radiant if so.
 pub fn running_face<'a>(state: &'a GameState, instance: &CardInstance) -> &'a CardFace {
@@ -22,6 +22,15 @@ pub fn running_face_of<'a>(state: &'a GameState, def_id: &str, radiant: bool) ->
 /// R383 (B3.1 rule 3): a card in a unit zone is a Unit for every rule, but its triggers work by its face's
 /// type, which the trap machinery reads (`animated::face_type_of`).
 pub fn card_type_of(state: &GameState, instance: &CardInstance) -> CardType {
+    card_type_with(state, instance, || def_of(Some(state), &instance.def_id))
+}
+
+/// `card_type_of`, its definition from `def`, asked only when the type is the face's.
+pub(crate) fn card_type_with<'a>(
+    state: &GameState,
+    instance: &CardInstance,
+    def: impl FnOnce() -> &'a CardDef,
+) -> CardType {
     // R4665000: a card lying on a unit zone (S #9 Ticketed) keeps its type.
     if let Zone::Field { row: Row::Units, .. } = instance.zone
         && !crate::zones::lies_on_unit_zone(state, instance)
@@ -32,15 +41,16 @@ pub fn card_type_of(state: &GameState, instance: &CardInstance) -> CardType {
     if let Some(became) = instance.became {
         return became;
     }
-    if let Some(set) = crate::alt_play::set_type_of(state, instance) {
-        return set;
-    }
-    card_type_of_face(state, &instance.def_id, instance.radiant)
+    let printed = printed_type(def(), instance.radiant);
+    crate::alt_play::set_type_from(instance, printed).unwrap_or(printed)
 }
 
 /// `card_type_of` with no zone.
 pub fn card_type_of_face(state: &GameState, def_id: &str, radiant: bool) -> CardType {
-    let def = def_of(Some(state), def_id);
+    printed_type(def_of(Some(state), def_id), radiant)
+}
+
+fn printed_type(def: &CardDef, radiant: bool) -> CardType {
     let face = if radiant { &def.radiant } else { &def.base };
     face.type_.unwrap_or(def.type_)
 }

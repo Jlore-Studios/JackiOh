@@ -1091,7 +1091,7 @@ pub static PROMPT_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
 
 fn quickdraw(scripts: &CardScripts) -> CardScripts {
     let flag = |script: &Script| {
-        let mut flags = script.flags();
+        let mut flags = script.flags().clone();
         flags.quickdraw = Some(true);
         Script {
             static_flags: Some(flags),
