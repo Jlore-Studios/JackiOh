@@ -34573,10 +34573,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-25T03:45:24Z",
-        "built_by": "claude-7",
+        "at": "2026-12-25T07:43:49Z",
+        "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "f5af19fa5fef9d2e243ccd8e81dca721cbc8d1f4"
+        "sha": "cea22c4a5525ed047125d4e54d4c5d4fdbc04288"
       },
       "cross_rounds": 0,
       "died": 0,
