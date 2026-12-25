@@ -66716,15 +66716,6 @@
         "rejudge": [],
         "run_id": "51794569580",
         "taken_asks": []
-      },
-      "3": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-25T14:00:06Z",
-        "provider": "claude-3",
-        "rejudge": [],
-        "run_id": "51796216820",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-21T15:08:25Z",
