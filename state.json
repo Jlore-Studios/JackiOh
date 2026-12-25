@@ -64095,6 +64095,10 @@
       "9314": {
         "at": "2026-12-25T14:17:49Z",
         "why": "Confirmed: `list` (daily/games.rs:1061) drops running_after_settling's count, so the running games are read in three transactions (731, 761, 1063) on a one-minute poll. Keep settle-then-reread for an overdue game, leave account deletion's path alone, and pin the round trips before and after."
+      },
+      "9315": {
+        "at": "2026-12-25T14:17:52Z",
+        "why": "Confirmed: check_stored (puzzles/mod.rs:595) refolds the solution on every serve, three per Daily read. A per-process memory keeps R8354003's reason, as rules change only with a new build. Measure first; keep the map small, keyed by contents, passes only, and amend the rulings that say every read."
       }
     },
     "auto_approved": [
