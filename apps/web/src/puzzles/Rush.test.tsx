@@ -28,6 +28,7 @@ import { decidedBy } from "./BattleScreen.tsx";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { nextReadIn } from "./useRushRun.ts";
+import { goalLine } from "./words.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
 
@@ -121,8 +122,12 @@ function openInShell(path: string): void {
   );
 }
 
+/** Waits for a Submit that can be pressed: between two puzzles the finished board stays, taking none. */
 async function submit(): Promise<void> {
-  fireEvent.click(await screen.findByTestId(testid.endTurn));
+  await waitFor(() => {
+    expect(screen.getByTestId(testid.endTurn)).toBeEnabled();
+  });
+  fireEvent.click(screen.getByTestId(testid.endTurn));
 }
 
 beforeEach(() => {
@@ -650,5 +655,111 @@ describe("leaving a Rush or a battle that is still running", () => {
     expect(move).toHaveBeenCalledTimes(1);
     expect(question()).toBeNull();
     expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+  });
+});
+
+/** The answer to the first puzzle: a strike's worth of score, and a second puzzle with another goal. */
+const dealtNext = (): RushAnswer => moved({ k: 1, score: 1, strikes: 1, puzzle: puzzleFixture("rush-1", { goal: { kind: "win" } }) });
+
+const answersNext = (): Reply => ({ status: 200, body: dealtNext() });
+
+/** The Submits the host was sent; the board sends other actions of its own as it mounts. */
+const submits = (host: PuzzleHost): number => host.acts().filter((action) => action.type === "endTurn").length;
+
+/** Submits the first puzzle and stops before the second one starts; returns what lets it. */
+async function betweenPuzzles(host: PuzzleHost): Promise<() => void> {
+  await screen.findByTestId(puzzlesTestid.board);
+  await waitFor(() => {
+    expect(host.started()).toEqual(["rush-0"]);
+  });
+  const release = host.hold("start");
+  await submit();
+  await waitFor(() => {
+    expect(host.started()).toEqual(["rush-0", "rush-1"]);
+  });
+  return release;
+}
+
+describe("between two puzzles", () => {
+  it("the board stays between two puzzles of a Rush, with the score, the strikes and the clock live", async () => {
+    serve({ "POST /api/puzzles/rush/run-1/submit": answersNext });
+    const host = open("/puzzles/rush?run=run-1");
+    const board = await screen.findByTestId(puzzlesTestid.board);
+    const release = await betweenPuzzles(host);
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(board).toHaveAttribute("data-puzzle", "rush-0");
+    expect(screen.getByTestId(puzzlesTestid.goal)).toHaveTextContent(goalLine({ kind: "lethal" }));
+    expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 1");
+    expect(screen.getByTestId(puzzlesTestid.rushStrikes)).toHaveTextContent("Strikes: 1 of 3");
+    expect(screen.getByTestId(puzzlesTestid.rushClock)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.loading)).toBeNull();
+    release();
+    await waitFor(() => {
+      expect(board).toHaveAttribute("data-puzzle", "rush-1");
+    });
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(screen.getByTestId(puzzlesTestid.goal)).toHaveTextContent(goalLine({ kind: "win" }));
+    await submit();
+    await waitFor(() => {
+      expect(submits(host)).toBe(2);
+    });
+  });
+
+  it("the held board sends nothing, and Leave still asks", async () => {
+    serve({ "POST /api/puzzles/rush/run-1/submit": answersNext });
+    const host = open("/puzzles/rush?run=run-1");
+    await betweenPuzzles(host);
+    const sent = (): number[] => (["act", "undo", "reset"] as const).map((type) => host.count(type));
+    const before = sent();
+    for (const control of [testid.endTurn, puzzlesTestid.undo, puzzlesTestid.reset]) {
+      expect(screen.getByTestId(control)).toBeDisabled();
+      fireEvent.click(screen.getByTestId(control));
+    }
+    expect(sent()).toEqual(before);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(question()).toHaveTextContent("Leave this Rush?");
+  });
+
+  it("an unfinished puzzle the run moved past sends no concede while it is held", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const deadline = serverNow() + 2_000;
+    let now = run({ deadline });
+    serve({ "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: now }) });
+    const host = open("/puzzles/rush?run=run-1");
+    await screen.findByTestId(puzzlesTestid.board);
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0"]);
+    });
+    fireEvent.click(screen.getByTestId(testid.concede));
+    expect(screen.getByTestId(testid.concedeConfirm)).toBeInTheDocument();
+    const before = host.count("act");
+    host.hold("start");
+    now = run({ k: 1, deadline: deadline + RUSH_DURATION_MS });
+    await vi.advanceTimersByTimeAsync(2_000 + RUSH_GRACE_MS + RUSH_SETTLE_MARGIN_MS + 100);
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0", "rush-1"]);
+    });
+    expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "rush-0");
+    fireEvent.click(screen.getByTestId(testid.concedeConfirm));
+    expect(screen.queryByTestId(testid.concedeConfirm)).toBeNull();
+    expect(host.count("act")).toBe(before);
+  });
+
+  it("the board stays between two puzzles of a Rush battle", async () => {
+    serve({
+      "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: battle({ opponent: { name: "Ann#2", score: 4, strikes: 1, finished: false } }) }),
+      "POST /api/puzzles/rush/run-1/submit": answersNext,
+    });
+    const host = open("/puzzles/battle?id=b-1");
+    const board = await screen.findByTestId(puzzlesTestid.board);
+    const release = await betweenPuzzles(host);
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(board).toHaveAttribute("data-puzzle", "rush-0");
+    expect(screen.getByTestId(puzzlesTestid.battleRival)).toHaveTextContent("Ann#2: 4 solved");
+    expect(screen.queryByTestId(puzzlesTestid.loading)).toBeNull();
+    release();
+    await waitFor(() => {
+      expect(board).toHaveAttribute("data-puzzle", "rush-1");
+    });
   });
 });

@@ -230,7 +230,7 @@ and `remember_random` effects, so Fuse, copies and replay stay trivial (spec §1
 ## 2. The catalog entry
 
 `catalog.json` is the printed card. `radiant.text` is the Radiant face written out in full (R277),
-every Radiant face meets R275's standard (`tests/cross/radiant_standard.rs` against
+every Radiant face meets the standard of R275 and R8853000 (`tests/cross/radiant_standard.rs` against
 `docs/radiant-audit.md`), and `refs` lists every card or token the entry's texts name (R279,
 `tests/cross/references.rs`). The fields patch v0.2.0 added are all data:
 

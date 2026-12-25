@@ -1,4 +1,4 @@
-//! M #81 Deadman's Hand (SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386, R1175000,
+//! M #81 Deadman's Hand (R8853000; SPEC §8.8 row 81, §2.3, §6.3, R57, R80, R387, R1144, R311, R129, R386, R1175000,
 //! R767000, R9180000). Copies: per card in this player's hand in hand order, then this card on the face it
 //! was played with, a library copy (`shuffle_into { copyOf }`, R57's riders) at a random position, R80's
 //! cap turning the rest away; a copy is not generation (R387). Roll (R1144): played embiggened
@@ -146,21 +146,24 @@ mod tests {
             }
 
             #[test]
-            fn r1144_paid_rolls_per_copy() {
-                // Each copy rolls once before it goes in, in hand order then this card's; over these seeds both outcomes occur.
-                let (mut saw_radiant, mut saw_plain) = (false, false);
-                for n in 0..16 {
-                    let seed = format!("deadman-{n}");
-                    let mut s = holding(&seed, false, json!([VANILLA, FILLER, VANILLA]), 3);
-                    let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-                    let rolls: Vec<bool> = (0..4).map(|_| rng.chance(f64::from(25) / f64::from(PERCENT))).collect();
-                    s.play(ID, paid(true));
-                    let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
-                    assert_eq!(faces, rolls, "{seed}");
-                    saw_radiant |= faces.iter().any(|radiant| *radiant);
-                    saw_plain |= faces.iter().any(|radiant| !radiant);
+            fn r1144_paid_rolls_per_copy_25_percent_and_60_radiant() {
+                // Each copy rolls once before it goes in, in hand order then this card's, whose own copy is
+                // Radiant with no roll on that face; over these seeds both outcomes occur on each.
+                for (radiant, chance) in [(false, 25), (true, 60)] {
+                    let mut rolled = Vec::new();
+                    for n in 0..16 {
+                        let seed = format!("deadman-{n}");
+                        let mut s = holding(&seed, radiant, json!([VANILLA, FILLER, VANILLA]), 9);
+                        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+                        let mut roll = || rng.chance(f64::from(chance) / f64::from(PERCENT));
+                        let rolls = [roll(), roll(), roll(), radiant || roll()];
+                        s.play(ID, paid(true));
+                        let faces: Vec<bool> = copies(&s).iter().map(|card| card.radiant).collect();
+                        assert_eq!(faces, rolls, "{seed}, Radiant {radiant}");
+                        rolled.extend_from_slice(&rolls[..3]);
+                    }
+                    assert!(rolled.contains(&true) && rolled.contains(&false), "Radiant {radiant}");
                 }
-                assert!(saw_radiant && saw_plain);
             }
 
             #[test]
@@ -236,12 +239,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn radiant_paid_all_radiant_then_draws_3() {
+            fn radiant_paid_then_draws_3_and_its_own_copy_is_radiant() {
                 let mut s = holding("deadman-radiant", true, json!([VANILLA, FILLER]), 0);
                 s.play(ID, paid(true));
                 let copied = copies(&s);
                 assert_eq!(copied.len(), 3);
-                assert!(copied.iter().all(|card| card.radiant));
+                assert!(copied.iter().any(|card| card.def_id == ID && card.radiant));
                 assert_eq!(s.hand(P1).len(), 5);
                 assert_eq!(s.pile(P1, "library").len(), 0);
                 assert_eq!(s.state().players[P1].fatigue_count, 0);
@@ -358,11 +361,13 @@ mod tests {
             (faces, draws - play(false).1)
         }
 
-        /// The first cursor whose 25% rolls, `per` a copy, come out as `hits(copy, roll)` says.
-        fn cursor_rolling(per: u32, hits: impl Fn(u32, u32) -> bool) -> u32 {
+        /// The first cursor whose rolls, `per` a copy, come out as `hits(copy, roll)` says: two copies at
+        /// 25%, on the Radiant face one at 60% (its own copy rolls none).
+        fn cursor_rolling(radiant: bool, per: u32, hits: impl Fn(u32, u32) -> bool) -> u32 {
+            let (rolling, chance) = if radiant { (1, 0.6) } else { (2, 0.25) };
             cursor_where(SEED, |cursor| {
                 let mut rng = Rng::new(SEED, cursor);
-                (0..2).all(|copy| (0..per).all(|roll| rng.chance(0.25) == hits(copy, roll)))
+                (0..rolling).all(|copy| (0..per).all(|roll| rng.chance(chance) == hits(copy, roll)))
             })
         }
 
@@ -384,25 +389,29 @@ mod tests {
 
         #[test]
         fn r9180000_given_lucky_keeps_the_better_roll() {
-            let last = cursor_rolling(3, |_, roll| roll == 2);
-            assert_eq!(play_from(given(false, Keyword::Lucky { n: 2 }), last), (vec![true, true], 6));
-            // The Radiant face's chance is 100: one copy rolls, three times.
-            assert_eq!(play_from(given(true, Keyword::Lucky { n: 2 }), 0), (vec![true, true], 3));
+            for (radiant, rolls) in [(false, 6), (true, 3)] {
+                let last = cursor_rolling(radiant, 3, |_, roll| roll == 2);
+                let rolled = play_from(given(radiant, Keyword::Lucky { n: 2 }), last);
+                assert_eq!(rolled, (vec![true, true], rolls), "radiant {radiant}");
+            }
         }
 
         #[test]
         fn r9180000_high_rolling_initiates_lucky_2_rolls_twice_more() {
-            let last = cursor_rolling(3, |_, roll| roll == 2);
-            assert_eq!(play_from(with_initiate(false), last), (vec![true, true], 6));
-            assert_eq!(play_from(with_initiate(true), 0), (vec![true, true], 3));
+            for (radiant, rolls) in [(false, 6), (true, 3)] {
+                let last = cursor_rolling(radiant, 3, |_, roll| roll == 2);
+                assert_eq!(play_from(with_initiate(radiant), last), (vec![true, true], rolls), "radiant {radiant}");
+            }
         }
 
         #[test]
         fn r9180000_unlucky_1_keeps_the_worse_roll() {
-            // The first copy hits one of its two rolls, the second both.
-            let cursor = cursor_rolling(2, |copy, roll| copy == 1 || roll == 0);
-            assert_eq!(play_from(given(false, Keyword::Unlucky { n: 1 }), cursor), (vec![false, true], 4));
-            assert_eq!(play_from(given(true, Keyword::Unlucky { n: 1 }), 0), (vec![true, true], 2));
+            // The first copy hits one of its two rolls; the second hits both, or is Radiant already.
+            for (radiant, rolls) in [(false, 4), (true, 2)] {
+                let cursor = cursor_rolling(radiant, 2, |copy, roll| copy == 1 || roll == 0);
+                let rolled = play_from(given(radiant, Keyword::Unlucky { n: 1 }), cursor);
+                assert_eq!(rolled, (vec![false, true], rolls), "radiant {radiant}");
+            }
         }
 
         #[test]
