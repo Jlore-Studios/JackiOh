@@ -28643,11 +28643,11 @@
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "51748393334",
+            "run": "51809936366",
             "tier": "strong"
           }
         ],
-        "sha": "0d272bf9c305ba126109adf613cfb22c14aaac51",
+        "sha": "97bb7cdc9930afdd5b1d9e8232adaf5bd516a6ae",
         "tiers": {
           "claude": "strong"
         }
