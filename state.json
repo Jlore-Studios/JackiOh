@@ -36049,10 +36049,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-25T06:26:35Z",
+        "at": "2026-12-25T09:22:32Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "f3f48766f0812c76d01d4d0445de832f3468c442"
+        "carried_from": "f3f48766f0812c76d01d4d0445de832f3468c442",
+        "resolved_by": "`claude` (strong)",
+        "sha": "96baf93ac0e67d73b39da61115dd515135171b03"
       },
       "died": 0,
       "difficulty": "medium",
