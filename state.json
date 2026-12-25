@@ -39442,6 +39442,8 @@
       }
     },
     "9364": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T21:35:39Z",
@@ -39455,8 +39457,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md && echo ---- && cat .bot-journal.md | head -50 && echo ---- && cat apps/web/src/routes/purchases.tsx && echo ---- && cat apps/web/src/routes/purchases.test.tsx\", \"descr\u2026\n- Bash: {\"command\": \"cat apps/web/src/net/gate.ts && echo ---- && cat apps/web/src/net/session.ts && echo ---- && cat apps/web/src/net/gate-refresh.test.tsx | head -150\", \"description\": \"Read the session and\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9311/apps/web/src/routes/purchases.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9311/apps/web/src/routes/purchases.test.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"withSession\\\" -r apps/web/src --include=*.ts* | head -40; sed -n \\\"/export function withSession/,+60p;/export async function withSession/,+60p\\\" apps/web/src/net/gate.ts; grep \u2026\n- Bash: {\"command\": \"sed -n 1,140p apps/web/src/net/gate-refresh.test.tsx; grep -n \\\"purchases\\\" apps/web/README.md; cat .bot-journal.md | wc -l\", \"description\": \"Read refresh test setup and README entry\"}\n- Bash: {\"command\": \"grep -n \\\"callWithRenewal\\\\|^async function\\\\|^function\\\\|SIGNED_OUT\\\" apps/web/src/net/gate.ts; sed -n \\\"/async function callWithRenewal/,/^}/p;/function renewedOnce\\\\|async function re\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/routes/purchases.tsx\\\")\\ns = p.read_text()\\ndef sub(old, new):\\n global s\\n assert s.count(old) == 1, old\\n s = s.re\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/routes/purchases.test.tsx\\\")\\ns = p.read_text()\\ndef sub(old, new):\\n global s\\n assert s.count(old) == 1, old\\n s =\u2026\n- said: The 17 tests pass with the fix, and all three new ones fail against the old route. Next are the typecheck, lint and repository checks.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; echo \\\"typecheck=${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web/src/routes/purchases.tsx apps/web/src/routes/purchases.test.tsx; echo \\\"eslin\u2026\n- Bash: {\"command\": \"timeout 590 cargo run -q --release -p jackioh-tools -- spec check 2>&1 | tail -8; echo \\\"spec=${PIPESTATUS[0]}\\\"; cargo fmt --check; echo \\\"fmt=$?\\\"; timeout 590 node bot/web-gate.mjs or\u2026\n- Bash: {\"command\": \"git show --stat --format=\\\"%s\\\" 3a97bdcf9 5fb36c2dc | cat; timeout 500 cargo run -q --release -p jackioh-tools -- patches check 2>&1 | tail -4; timeout 500 cargo run -q --release -p jack\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/routes/purchases.test.tsx\\\")\\ns = p.read_text()\\ndef sub(old, new):\\n global s\\n assert s.count(old) == 1, old\\n s =\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Purchases page loads its odds after your sign-in has expired, instead of failing until you reload\"} --> The Purchases page read your access token once, when it opened, and reused it for every request. An expired sign-in therefore failed, and Try aga\u2026"
       },
       "issue": 9311,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-25T21:59:01Z",
+      "run_id": "pending:c4100a70-1798236080",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17875155818,
@@ -39474,6 +39481,9 @@
         "provider": "claude-1",
         "run": "51851459977"
       },
+      "started_at": "2026-12-25T22:01:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39487,9 +39497,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T21:45:07Z",
+    "at": "2026-12-25T22:01:55Z",
     "url": "",
-    "what": "revise #9344 on claude-8"
+    "what": "review #9364 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T21:55:44Z",
