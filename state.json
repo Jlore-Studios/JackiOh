@@ -35713,6 +35713,8 @@
       }
     },
     "9270": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T05:50:48Z",
@@ -35726,8 +35728,11 @@
         "trail": "- Bash: {\"command\": \"tail -40 .bot-notes.md; tail -c 6000 .bot-journal.md; git status --short; git diff origin/main...HEAD -- crates apps\"}\n- Bash: {\"command\": \"git diff origin/main...HEAD -- spec; cat crates/engine/src/freeze.rs; grep -rnE \\\"\\\\.frozen\\\\b\\\" crates/*/src --include=*.rs | grep -v \\\"^crates/engine/src/freeze.rs\\\" | head -60; git fe\u2026\n- Bash: {\"command\": \"tail -c 2500 .bot-notes.md; git status --short; git diff origin/main...HEAD -- crates/engine/src crates/ai apps crates/cards crates/engine/tests/rules/board_history.rs\"}\n- Bash: {\"command\": \"cat spec/rulings/R9243000.md spec/pending/9243.md; git diff origin/main...HEAD -- spec/rulings/R1174000.md spec/rulings/R8341003.md | grep '^[+-]'; git log --oneline HEAD..origin/main | \u2026\n- Bash: {\"command\": \"cat crates/engine/src/freeze.rs\"}\n- Bash: {\"command\": \"git diff origin/main...HEAD -- crates/engine/tests/rules/freeze.rs crates/engine/tests/rules/fixtures; tail -c 5000 .bot-journal.md\"}\n- said: The diff reads correctly. Two places are still worth checking: who calls `enter_new_side`, and the testkit's `frozen` invariant list. I'll also re-run the checks.\n- Bash: {\"command\": \"printf -- '- pass 2: diff re-read, sound; re-running targeted tests, fmt, clippy, spec check\\\\n' >> .bot-notes.md\\nsed -n 660,720p crates/engine/src/testkit/invariants.rs; grep -rn \\\"ent\u2026\n- said: The first command chained three test builds one after another. From here I'll build once and run independent parts side by side. First, how far the background run got and what the machine can take:\n- Bash: {\"command\": \"cat /tmp/p2.log | grep -vE \\\"r1174000|r1848000\\\" ; nproc; free -g | sed -n 2p; uptime; pgrep -af \\\"rustc|cargo\\\" | cut -c1-140 | head; echo \\\"CTD=$CARGO_TARGET_DIR\\\"; ls -la target 2>/de\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; ls -la --time-style=full-iso $J; git log -1 --format='%H %cI'; git diff --stat HEAD | tail -1; grep -n \\\"^\\\\[env\\\\]\\\\|target-d\u2026\n- said: Four cores, and a card compile is using them, so a second build would only slow both. I'll let that finish, then build the tools binary once and run its four checks and clippy side by side.\n- Bash: {\"command\": \"cat > /tmp/p3.sh <<'E'\\ncd /home/runner/work/_temp/work/item-9243\\nuntil grep -q \\\"^exit\\\" /tmp/p2.log; do sleep 2; done\\ncargo build -p jackioh-tools > /tmp/tools.log 2>&1; echo \\\"build\u2026\n- said: The waiting is what takes the time here, so I'll have it notify me when it finishes, and update the notes in the meantime.\n- Bash: {\"command\": \"until grep -q \\\"^done\\\" /tmp/p3.log 2>/dev/null; do sleep 2; done; grep -E \\\"r9243000|r8786000|r185_|test result: .* [1-9][0-9]* passed|error|FAILED\\\" /tmp/p2.log; cat /tmp/p3.log; tail \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-notes.md'; s=open(p).read()\\ni=s.rindex('## State')\\ns=s[:i]+\\\"## State\\\\nPass 1 built it all and its checks were green (no fragment: classify said Internal). Pa\u2026\n- said: The code is ready. The card and AI tests, clippy and the repository checks are still running in the background, and I'll write the final report when they finish.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9243/0eee58d7-2327-4ae1-b1d3-bab54ddffded/tasks/byzdtfxwi.output; git status --short; grep -aE \\\"seeds|classif|Internal|tier\\\" .bot\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Unit Frozen for two turns stays Frozen that long after it changes sides\"} --> A Unit Frozen for two turns that changes sides is now Frozen for two of its new controller's turns. Before, it was stamped again as a plain Freeze and could thaw at the firs\u2026"
       },
       "issue": 9243,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T07:00:38Z",
         "from_run": "51734866890",
         "gates": [
           {
@@ -35856,7 +35861,11 @@
         "source": "build",
         "until": "2026-12-25T07:27:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-25T06:57:25Z",
+      "run_id": "pending:9756b4ef-1798181966",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17830858987,
@@ -35874,6 +35883,9 @@
         "provider": "claude-3",
         "run": "51734866890"
       },
+      "started_at": "2026-12-25T07:00:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36147,9 +36159,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T06:52:39Z",
+    "at": "2026-12-25T07:00:38Z",
     "url": "",
-    "what": "build #9235 on claude-4"
+    "what": "review #9270 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-25T06:46:16Z",
