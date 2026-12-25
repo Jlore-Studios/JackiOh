@@ -37242,6 +37242,13 @@
     "9308": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T15:23:24Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: a web-client-only change of about 14 files (PuzzleBoard, net/update.ts, main.tsx, tests, one ruling), with no engine, AI, cross-crate design or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
