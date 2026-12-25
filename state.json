@@ -34702,6 +34702,13 @@
     "9226": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T04:32:21Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "no hard line holds: one e2e script's selection order, its test file and a README paragraph; no engine, AI, cross-crate design or migration, and 3 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
