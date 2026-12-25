@@ -37460,6 +37460,13 @@
     "9313": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T15:46:04Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: two push calls in the server's puzzles module, their tests, a client comment and spec text, about nine files, with no engine rules, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
