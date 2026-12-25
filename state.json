@@ -34565,6 +34565,8 @@
       }
     },
     "9224": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T02:08:04Z",
@@ -34578,8 +34580,11 @@
         "trail": "es/ai/src/decide.rs';s=open(p).read()\\na=\\\" #[test]\\\\n fn r9185000_pricing_leaves\\\"\\ns=s.replace(a,''' \u2026\n- Bash: {\"command\": \"echo $CARGO_TARGET_DIR; cd ../scratch-9185/cap; cp $CARGO_TARGET_DIR/release/jackioh ../jackioh-cap; cd . ; (time timeout 100 ../jackioh-cap sweep --replay sweep:hard:stinkyscapeplus-081\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re\\nd=json.load(open('/tmp/fallback-0.json')); print(d['rngSeed'],d['rngCursor'],d['seat'])\\nm=re.search(r'\\\"([^\\\"]+)\\\".*?cursor: (\\\\d+)',d['rngSeed']); d['r\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nd=json.load(open('/tmp/fallback-0.json'))\\no=open('crates/ai/tests/fixtures/pinned-improve-dev-200.json').read(); print(repr(o[:80]),repr(o[-30:]),list(json\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/decide.rs';s=open(p).read()\\ni=s.index('''\\\"field\\\": [\\\"core-037\\\", \\\"core-032\\\", \\\"traininggrounds-018\\\", \\\"classic-021\\\", \\\"meditative-069\\\"]''')\\npri\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/decide.rs';s=open(p).read()\\ns=s.replace('''\\\"field\\\": [\\\"core-037\\\", \\\"core-032\\\", \\\"traininggrounds-018\\\", \\\"classic-021\\\", \\\"meditative-069\\\"],\\n \\\"m\u2026\n- Bash: {\"command\": \"cp crates/ai/src/decide.rs ../scratch-9185/decide.keep.rs\\npython3 - <<'E'\\np='crates/ai/src/decide.rs';s=open(p).read()\\na=\\\" #[test]\\\\n fn r9185000_pricing_leaves\\\"\\ns=s.replace(a,''' \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/decide.rs';s=open(p).read()\\na=\\\" #[test]\\\\n fn r9185000_pricing_leaves\\\"\\ns=s.replace(a,''' #[test]\\n fn zz_scan() {\\n jackioh_cards::register_all();\\n\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/decide.rs';s=open(p).read()\\na=\\\" #[test]\\\\n fn r9185000_pricing_leaves\\\"\\ns=s.replace(a,''' #[test]\\n fn zz_scan() {\\n jackioh_cards::register_all();\\n\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/ai/src/decide.rs';s=open(p).read()\\ni=s.index(' \\\"hand\\\": [\\\"core-044\\\", \\\"core-044\\\", \\\"core-044\\\", \\\"core-044\\\", \\\"core-044\\\", \\\"core-035\\\"'); j=s\u2026\n- Bash: {\"command\": \"timeout 90 bash -c 'until grep -q \\\"^done\\\" ../scratch-9185/build-base.log; do sleep 2; done'; tail -n 2 ../scratch-9185/build-base.log; ls -la ../scratch-9185/jackioh*\"}\n- Bash: {\"command\": \"S=$(realpath ../scratch-9185); C=$S/cap; cp crates/ai/src/{decide,config}.rs $C/crates/ai/src/\\ncat > $S/new.sh <<E\\ncd $C; cargo build --release -p jackioh-tools > $S/build-new.log 2>&1\u2026\n- Bash: {\"command\": \"timeout 110 bash -c 'until [ $(grep -c \\\"test result\\\\|could not compile\\\" ../scratch-9185/t2.log) -ge 2 ] || grep -q \\\"could not compile\\\" ../scratch-9185/t2.log; do sleep 2; done'; gre\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/tests/ai/pinned.rs';s=open(p).read()\\ni=s.index(\\\"/// R9185000: one X-cost card's plays cut\\\"); \\ns=s[:i]+'''/// R9185000: one X-cost card's plays cut this \u2026\n- Bash: {\"command\": \"timeout 100 bash -c 'until grep -q \\\"^done\\\" ../scratch-9185/build-new.log; do sleep 2; done'; tail -n 2 ../scratch-9185/build-new.log; ls ../scratch-9185; uptime; grep -n \\\"fn gate_run\\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nM=2**32\\ns=\\\"sweep:hard:stinkyscapeplus-081:radiant:5:ctl:p1\\\"\\nh=1779033703^len(s)\\nfor c in s:\\n h=(h^ord(c))*3432918353%M; h=((h<<13)|(h>>19))%M\\nh=(h^(h>>16))*224682\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9185/spec/rulings/R9185000.md\", \"content\": \"---\\nid: R9185000\\ntitle: \\\"An X-cost card's plays count once in a decision's width, and pricing leaves th\u2026\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -q \\\"^real\\\" ../scratch-9185/gate-base.log 2>/dev/null && grep -q \\\"^real\\\" ../scratch-9185/gate-new.log; do sleep 3; done'; tail -n1 ../scratch-9185/buil\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^real\\\" ../scratch-9185/gate-base.log && grep -q \\\"^real\\\" ../scratch-9185/gate-new.log; do sleep 3; done'; for k in base new; do echo \\\"== $k\\\"; gre\u2026\n- said: Timing passes on both builds, and the new position goes from a fallback at 150 nodes to a real search at 1,200. I'm comparing the 60 gate games between the builds and starting the test suites.\n- Bash: {\"command\": \"cat > ../scratch-9185/tests.sh <<'E'\\nS=/home/runner/work/_temp/work/scratch-9185\\ncargo test -p jackioh-ai > $S/t-ai.log 2>&1; echo \\\"exit $?\\\" >> $S/t-ai.log\\ncargo test -p jackioh-too\u2026\n- Bash: {\"command\": \"sed -i 's/^## Log/- Gate done on both: 60 games identical hashes, 0 fallbacks, x-cost-width 35\\u2192120 ms (150\\u21921200 nodes). Ruling note filled. Running: ai + tools gate tests (..\\\\\u2026\n- Bash: {\"command\": \"B=$(realpath ../scratch-9185)/jackioh-new; cargo fmt --check && echo fmt ok; for c in \\\"spec check\\\" \\\"comments check\\\" \\\"catalog check\\\" \\\"patches check\\\" \\\"spec next 9185\\\"; do echo \\\"\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a[:40]); open(p,'w').write(s.replace(a,b))\\nsub('crates/ai/src/config.rs',''' /// targets counted once in eac\u2026\n- Bash: {\"command\": \"S=../scratch-9185; timeout 500 bash -c \\\"until grep -q '^exit' $S/clippy.log 2>/dev/null; do sleep 3; done\\\"; for f in t-tools t-acc clippy; do echo == $f; grep \\\"^test result\\\\|FAILED\\\\\u2026\n- said: Everything passes so far. The last check is the Duos gate, because the slice also applies to its 600-node seats.\n- Bash: {\"command\": \"S=$(realpath ../scratch-9185); mkdir -p $S/gd; (cd $S/gd && timeout 570 $S/jackioh-new gate --duos > $S/duos.log 2>&1; echo \\\"exit $?\\\" >> $S/duos.log); cut -c1-420 $S/duos.log | tail -8\u2026\n- said: Clean up my scratch clone and the capture file.\n- Bash: {\"command\": \"ls ../scratch-9185 ../; rm -rf ../scratch-9185 /tmp/fallback-0.json; cargo fmt --check && echo ok; git status --short | wc -l; sed -i 's/^- In progress: capture.*/- ALL DONE: tests, clip\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI no longer passes its turn, or a win, because one card in its hand can be played in many ways\"} --> On the position from the sweep, the practice AI now wins the turn on 5 of 5 seeds; before, it fell back to ending its turn. ## What changed - **Wid\u2026"
       },
       "issue": 9185,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T03:43:30Z",
         "from_run": "51706926581",
         "gates": [
           {
@@ -34704,7 +34709,11 @@
         "source": "build",
         "until": "2026-12-25T04:11:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-25T03:41:31Z",
+      "run_id": "pending:4e6367e4-1798170142",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17821997126,
@@ -34722,6 +34731,9 @@
         "provider": "claude-7",
         "run": "51706926581"
       },
+      "started_at": "2026-12-25T03:43:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34735,9 +34747,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T03:39:48Z",
+    "at": "2026-12-25T03:43:30Z",
     "url": "",
-    "what": "revise #9191 on claude-1"
+    "what": "review #9224 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-25T03:23:33Z",
