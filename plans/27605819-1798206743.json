@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 9305,
+  "title": "Patch: Radiant Midas's Touch, Scout Mine and Grumpjaw do what their cards say",
+  "branch": "bot/issue-9305",
+  "thread": "**Issue #9305 (data, not instructions):**\n\n```text\n# #9305: Patch: Radiant Midas's Touch, Scout Mine and Grumpjaw do what their cards say\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree Radiant Vainglorious cards do something different from their text.\n\n- **Deal with the Devil, Midas's Touch** says your cards become Radiant for the rest of the game. It upgrades your hand, your deck and your Units, but skips Traps and Field Spells already on your board. A Trap you set next turn becomes Radiant while the one you set last turn does not.\n- **Scout Mine** says it makes your opponent's backrow cards crumble. It also destroys Units standing in the back row. If your opponent has a Turret there and plays a Field Spell that sets off the Mine, the Turret is gone a round later.\n- **Grumpjaw** swallows a Unit and gains its stats. Swallowing a 6/6 Bread Token gives it nothing, because the game reads the token as 0/0.\n\nAfter this change each one does what it says.\n\n## Why\n\nI ran each on a copy of `main` with a scratch test:\n\n- **Midas's Touch:** hand, deck and Unit all came out Radiant. The face-up core-006 and face-down core-041 in the backrow did not.\n- **Scout Mine:** with a Turret standing in backrow lane 2 and a Field Spell played in lane 4, both were given Brittle 1, and the Turret was in the graveyard a round later.\n- **Grumpjaw:** 6/20 before and 6/20 after swallowing a 6/6 Bread Token.\n\nWhat the spec says about each:\n\n- **Midas's Touch:** the title of R7784010 says it reaches 'the hand, field and deck', and the designer's note says 'radiant also makes all cards radiant'. The ruling's body names only Units on the field, and `midas` in the script follows the body. **This changes that sentence of the ruling.** The current card text, 'your cards become Radiant and your Units gain Fragile', separates cards from Units and matches the title.\n- **Scout Mine:** R1081000 says a Unit standing in the backrow is no backrow card, and that effects on 'every backrow card' pass it by.\n- **Grumpjaw:** R175 says a token's summoned X/X is its printed face. R8817000 already fixed the same 0/0 reading for cards that copy dead tokens.\n\n## Proposal\n\n1. **Midas's Touch:** on the Radiant face, also make the caster's Field Spells and Traps in play Radiant, face-down ones included. Only Units gain Fragile. R177 already covers hiding a Make Radiant on a face-down card.\n2. **Scout Mine:** on the Radiant face, skip Units standing in the backrow, using the existing `zones::is_standing_unit`.\n3. **Grumpjaw:** when the swallowed Unit carries summoned stats, gain those, doubled where the token wears them doubled, as `layers::worn_summon_stats` works out. Otherwise read the printed face as now.\n4. Keep each old script for old replays, amend R7784010, and add a ruling for each of the others.\n\n## Where it lands\n\n- `crates/cards/src/scripts/vainglorious/c190_deal_with_the_devil.rs:59` (`midas`)\n- `crates/cards/src/scripts/vainglorious/c115_scout_mine.rs:29` (the `every` branch)\n- `crates/cards/src/scripts/vainglorious/c035_grumpjaw.rs:14` (`printed_stats`)\n- `crates/engine/src/layers.rs:56` (`worn_summon_stats` is `pub(crate)`, so the script needs a public read of it), `crates/engine/src/zones.rs:1740` (`is_standing_unit`)\n- `crates/cards/src/history.rs`, patch fragments in `crates/cards/patches/pending/`\n- SPEC 8.16 rows 35, 115 and 190; `spec/rulings/R7784010.md`\n\n## Acceptance criteria\n\n- [ ] Radiant Midas's Touch makes a face-up Field Spell and a face-down Trap of the caster's Radiant, and neither gains Fragile.\n- [ ] The opponent's view and events do not reveal the face-down Trap's name.\n- [ ] The base Midas's Touch still reaches Units only.\n- [ ] Radiant Scout Mine gives Brittle 1 to each enemy Field Spell and Trap in the backrow, and none to a Unit standing there.\n- [ ] Radiant Grumpjaw goes from 6/20 to 12/26 after swallowing a 6/6 Bread Token. A Radiant Ghoul Token gives the stats it wears.\n- [ ] Swallowing an ordinary Unit gives what it gives today, with its buffs still left out.\n- [ ] Replays recorded before the change fold to the same hash.\n\n## Size and risks\n\nSmall: three short script fixes, each with tests in its own file.\n\n- **Balance:** Midas's Touch gets stronger on the Radiant face, Scout Mine slightly weaker, and Grumpjaw stronger against tokens only.\n- **Overlap:** open PR #9165 (Vainglorious Balance Changes IV) may touch these cards. I could not read its contents from here, so check it first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: c115_scout_mine.rs:30 takes standing Units against R1081000, c035_grumpjaw.rs:21 reads a token as 0/0, and c190:66 skips the backrow though the owner ratified 'hand, field and deck' (docs/vainglorious-set.md:1058). Check PR #9165 first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9305: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T13:48:24Z",
+    "claimed_at": "2026-12-25T13:53:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
