@@ -472,7 +472,7 @@ func TestOrderPutsTheGroupsOnATouchedBuildBeforeTheOthers(t *testing.T) {
 	}{
 		{"crates/cards/src/scripts/core/c001_x.rs", []string{"cards lib", "cards"}, []string{"engine rules", "engine golden", "ai", "ai slow"}},
 		{"crates/ai/src/search.rs", []string{"ai", "ai slow"}, nil},
-		{"crates/server/src/app.rs", []string{"server", "server api", "server practice", "server practice rulings"}, nil},
+		{"crates/server/src/app.rs", []string{"server", "server api", "server practice"}, nil},
 		{"apps/web/src/audio/card-audio.json5", nil, nil}, // the tools' tests read it
 	} {
 		change, _ := readChange(t, c.file)
