@@ -65100,29 +65100,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9337": {
-        "at": "2026-12-25T16:08:32Z",
-        "why": "Confirmed: main.tsx:620-626 holds every Puzzles path in EngineGate, though Hub.tsx and LeaderboardsScreen.tsx draw only server answers, and no ruling requires the gate. Measure bundle sizes and time to the first card first, and split RushPlay.tsx's helpers from the board too."
-      },
-      "9338": {
-        "at": "2026-12-25T16:08:39Z",
-        "why": "Confirmed: TileScreens.tsx maps the whole run.deck three times in both the shop and the campfire, and a tap in most grids acts at once. Keep it to layout, keep all three prices in sight, and build after #9310, keeping its Radiant rule and R9069000's."
-      },
-      "9339": {
-        "at": "2026-12-25T16:08:42Z",
-        "why": "Confirmed plain text at Hub.tsx:77, LeaderboardsScreen.tsx:113, PuzzleResult.tsx:97, PracticeSetup.tsx:106 and DeckPicker.tsx:105 and :114, while SignInFirst.tsx and Practice's Decks line already link the same steps. Keep it to links; my search found no line it missed."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-24T14:36:57Z",
-      "2026-12-24T14:36:57Z",
-      "2026-12-24T14:36:57Z",
-      "2026-12-24T14:36:57Z",
-      "2026-12-24T15:58:34Z",
-      "2026-12-24T15:58:34Z",
-      "2026-12-24T15:58:34Z",
-      "2026-12-24T15:58:34Z",
       "2026-12-24T20:54:51Z",
       "2026-12-24T20:54:51Z",
       "2026-12-24T20:54:51Z",
@@ -65159,7 +65138,10 @@
       "2026-12-25T14:27:47Z",
       "2026-12-25T14:27:47Z",
       "2026-12-25T14:27:47Z",
-      "2026-12-25T14:27:47Z"
+      "2026-12-25T14:27:47Z",
+      "2026-12-25T16:08:49Z",
+      "2026-12-25T16:08:49Z",
+      "2026-12-25T16:08:49Z"
     ],
     "decided": [
       {
