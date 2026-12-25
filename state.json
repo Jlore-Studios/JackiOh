@@ -36837,15 +36837,6 @@
       "failures": 0,
       "feedback_since": "2026-12-25T17:07:49Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-25T17:48:24Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- DONE. Pass 1 built the plan, pass 2 trimmed comments for CI (#5312 density). Pass 3 (2026-12-25 17:10): same CI run re-reported; verifying on the newly merged main, then report.\n\n## Log\n- 17:10 comments check ok (127339 vs 127522 ppm); running acceptance, fuzz_daily, weekly tests, clippy, spec check.\n- 17:2x all green on 135e6cc6e: acceptance 176, fuzz_daily 3, weekly tests 15, fmt, clippy -p tools, spec check, comments check. No code change needed.\n",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- said: The CI report is the same run as before (51804616172). The extra failed `rust` job is only the summary job, which failed because `rust-test-tools` did. `main` has been merged in again since my fix, so I'm checking that the density ratchet still passes on this tree.\n- Bash: {\"command\": \"cat .bot-notes.md; git status --short; git log --oneline -6; date -u; git diff --stat 24dd6517d..HEAD | tail -5; grep -n \\\"crates/tools\\\" crates/tools/comment-density.json; cargo run -q \u2026\n- Bash: {\"command\": \"git rev-list --count HEAD..origin/main; git diff --stat 24dd6517d..HEAD -- crates/tools scripts spec/rulings/R6079000.md | cat; printf '## State\\\\n- DONE. Pass 1 built the plan, pass 2 t\u2026\n- Bash: {\"command\": \"F=jackioh-engine/testkit,jackioh-engine/ts; (cargo test -p jackioh-tools --features $F --test acceptance --test fuzz_daily 2>&1 && cargo test -p jackioh-tools --features $F --bin jackioh\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | grep -v \\\"Compiling\\\\|Checking\\\" | tail -5; cargo run -q -p jackioh-tools -- spec chec\u2026\n- Bash: {\"command\": \"printf -- '- 17:2x all green on 135e6cc6e: acceptance 176, fuzz_daily 3, weekly tests 15, fmt, clippy -p tools, spec check, comments check. No code change needed.\\\\n' >> .bot-notes.md; g\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily fuzz plays new games each week instead of the same ones every day\"} --> ## What changed - **Daily fuzz:** shard 1 still starts at seed 1. Shards 2 to K now move on each week, for both the 1v1 and Duos ranges, so no two weeks share their seeds.\u2026"
-      },
       "interruptions": 0,
       "issue": 9227,
       "kind": "review",
