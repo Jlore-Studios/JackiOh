@@ -34237,6 +34237,9 @@
         "sha": "c4f9821d4f94e3ae189fd7a33843de400bb33e74",
         "tiers": {}
       }
+    },
+    "9212": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60687,13 +60690,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -62084,6 +62080,13 @@
         "at": "2026-12-25T02:34:47Z",
         "number": 9209,
         "title": "Patch: a game with a ladder bot reads that bot, not the whole pool",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T02:40:00Z",
+        "number": 9212,
+        "title": "Patch: the puzzle modes' refusals, a replay that won't open and an Open all that stops part-way read in Chinese",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
