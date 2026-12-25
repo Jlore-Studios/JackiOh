@@ -445,7 +445,7 @@ mod fuse_the_transient_definition_r77_m3_t7 {
             })
             .unwrap_or_default();
         tags.sort();
-        assert_eq!(tags, vec!["Human"]); // R9157000: the target's own
+        assert_eq!(tags, vec!["Human"]);
     }
 
     #[test]
@@ -1176,7 +1176,6 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
             assert_eq!(def_of(Some(&state), &kept.def_id).name, pricey().name);
         }
         assert!(kept.def_id.contains('#'), "{} is a digest", kept.def_id);
-        // Cards fused together are no other card.
         let a = first_in_hand(&mut state, &spell_a().id, "a Spell");
         let b = first_in_hand(&mut state, &spell_b().id, "another Spell");
         let crafted = must(
@@ -1188,7 +1187,6 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
 
     #[test]
     fn r1177000_a_kept_cards_token_signals_are_its_own_and_agree() {
-        // A token in a real card: real still, its own tags alone (R9157000).
         let mut state = game("fuse-token-into-card");
         let (_, fused) = fused_into(&mut state, &ingredient_a(), &token_unit());
         assert_eq!(signals(&fused), (false, false, false));
@@ -1214,13 +1212,11 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
             def_of(Some(state), &result.def_id).clone()
         };
 
-        // Both Felinors, one of them a token: the tag they share, never Token itself.
         let felinors = fused_of(&mut state, [ingredient_b(), token_unit()]);
         assert_eq!(felinors.name, "Fused Felinor");
         assert_eq!(signals(&felinors), (true, true, true));
         assert_eq!(tags_of(&felinors), vec!["Felinor", "Token"]);
 
-        // No common tag: their type.
         let units = fused_of(&mut state, [ingredient_a(), ingredient_b()]);
         assert_eq!(units.name, "Fused Unit");
         assert_eq!(signals(&units), (true, true, true));
@@ -1253,7 +1249,7 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
         assert_eq!(result.zone, target.zone);
         assert_eq!(fused.name, "Fused Unit");
         assert_eq!(signals(&fused), (true, true, true));
-        assert_eq!(json_of(fused.cost), json!(FUSE_COST_CAP)); // 4 + 2, capped
+        assert_eq!(json_of(fused.cost), json!(FUSE_COST_CAP));
         assert_eq!(stats(&state, &live(&state, &result.id)), (3, 4));
     }
 }

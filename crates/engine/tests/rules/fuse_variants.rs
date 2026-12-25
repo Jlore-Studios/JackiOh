@@ -422,7 +422,6 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
                 .any(|id| id == parts[0])
         );
         assert_eq!(json_of(def.type_), json!("Unit"));
-        // Printed 1, still its definition's (R9157000); its costMod stays.
         assert_eq!(json_of(def.cost), json!(1));
         assert_eq!(kept.cost_override, None);
         assert_eq!(kept.cost_mod, 1);

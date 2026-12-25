@@ -419,7 +419,6 @@ impl Keeps {
     }
 }
 
-/// A kept card's own (R9157000), or a Fused token's (R9157001).
 struct Identity {
     name: String,
     set: SetName,
@@ -505,7 +504,6 @@ fn build_def(
         rarity: identity.rarity,
         printed_rarity: identity.printed_rarity,
         flavor: None,
-        // R11: a token never outlives the field, whatever was fused into it.
         token: identity.token,
         cost: identity.cost,
         refs,
@@ -1970,7 +1968,6 @@ fn fused_script(
         .map(|(index, face)| script_record(&face.script, &face.def_id, face.radiant, index))
         .collect();
     let mut combined = combine_objects(&records);
-    // R9157000: a kept card still counts its own cost.
     combined.cost = specs
         .iter()
         .position(|spec| spec.kept == Some(true))

@@ -197,7 +197,6 @@ fn r766_r9157000_a_fused_into_card_reaching_the_graveyard_stays_fused_and_costs_
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         fuse(&mut sink, json_as(json!({ "ingredients": [a], "into": b }))).expect("a hand card fused into")
     };
-    // A hand card priced (0) over its own printed (1), which it keeps.
     assert_eq!(crafted.cost_override, Some(0));
     assert_eq!(price(&state, &crafted.id), 0);
     edit(&mut state, &crafted.id, |card| {

@@ -1937,7 +1937,6 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         assert!(scripts.base.cost.is_none());
         assert!(scripts.radiant.cost.is_none());
 
-        // R9157000: a card fused into keeps its cost, hook and all.
         let mut kept = game("r102-cost-kept");
         let host = put(&mut kept, FUSE_HOOKED, unit_slot(P1, 1));
         let food = must(
