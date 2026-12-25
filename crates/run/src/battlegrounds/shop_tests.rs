@@ -6,7 +6,7 @@ use super::content::{BgAugmentTier, BgBackrowKind, BgTrigger};
 use super::rules::Source;
 use super::testing::{Lobby, entry};
 use super::{BgAction, BgHeld, BgStanding, BgStep, BgTribe, bg_bot_action, bg_step, bg_view};
-use crate::config::{BG_BACKROW_SLOTS, BG_HAND_MAX, BG_LANES, BG_SHOP_UNITS, BG_TIER_MAX, BG_UPGRADE_COST};
+use crate::config::{BG_BACKROW_SLOTS, BG_HAND_MAX, BG_LANES, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX};
 
 /// A plain body with no rule.
 const BODY: &str = "bg-spikey-steven";
@@ -126,23 +126,23 @@ fn bg3_a_frozen_shop_stays_a_round_and_fills_what_was_bought() {
 }
 
 #[test]
-fn bg3_the_upgrade_gets_cheaper_each_round_it_waits() {
-    let mut lobby = Lobby::new("upgrade", 2);
-    let price = |lobby: &Lobby| bg_view(&lobby.state, &lobby.content, 0).own.shop.upgrade_price;
-    assert_eq!(price(&lobby), Some(BG_UPGRADE_COST[0]));
+fn bg3_the_next_tier_gets_cheaper_each_round_it_waits() {
+    let mut lobby = Lobby::new("tier", 2);
+    let price = |lobby: &Lobby| bg_view(&lobby.state, &lobby.content, 0).own.shop.tier_up_price;
+    assert_eq!(price(&lobby), Some(BG_TIER_COST[0]));
     assert_eq!(
-        lobby.refused(0, lobby.upgrade(0)),
+        lobby.refused(0, lobby.tier_up(0)),
         "Not enough gold: this costs 5."
     );
     lobby.next_shop();
-    assert_eq!(price(&lobby), Some(BG_UPGRADE_COST[0] - 1));
-    lobby.act(0, lobby.upgrade(0));
+    assert_eq!(price(&lobby), Some(BG_TIER_COST[0] - 1));
+    lobby.act(0, lobby.tier_up(0));
     assert_eq!((lobby.seat(0).tier, lobby.seat(0).gold), (2, 0));
-    assert_eq!(price(&lobby), Some(BG_UPGRADE_COST[1]));
+    assert_eq!(price(&lobby), Some(BG_TIER_COST[1]));
     lobby.seat_mut(0).tier = BG_TIER_MAX;
     assert_eq!(price(&lobby), None);
     assert_eq!(
-        lobby.refused(0, lobby.upgrade(0)),
+        lobby.refused(0, lobby.tier_up(0)),
         "Your tavern is at the top tier."
     );
 }
@@ -623,13 +623,13 @@ fn bg7_each_power_does_what_its_text_says() {
 
     // Yile: 2 less, and 2 Health.
     let mut lobby = with_hero("yile", "bg-hero-yile");
-    lobby.act(0, lobby.upgrade(0));
+    lobby.act(0, lobby.tier_up(0));
     assert_eq!(
         (RICH - lobby.seat(0).gold, lobby.seat(0).health),
-        (BG_UPGRADE_COST[0] - 2, 28)
+        (BG_TIER_COST[0] - 2, 28)
     );
     lobby.seat_mut(0).health = 2;
-    lobby.act(0, lobby.upgrade(0));
+    lobby.act(0, lobby.tier_up(0));
     assert_eq!(lobby.seat(0).health, 1, "only a combat puts a player out");
 
     // J-lease: every 4th refresh.

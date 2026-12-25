@@ -11,4 +11,4 @@ shopUnits: Array<number>, backrowSlots: Array<number>, poolCopies: Array<number>
 /**
  * To reach tiers 2 to the top.
  */
-upgradeCost: Array<number>, unitPrice: number, sellPrice: number, refreshPrice: number, augmentRounds: Array<number>, roundsMax: number, };
+tierCost: Array<number>, unitPrice: number, sellPrice: number, refreshPrice: number, augmentRounds: Array<number>, roundsMax: number, };

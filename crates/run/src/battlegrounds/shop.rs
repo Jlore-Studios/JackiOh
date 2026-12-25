@@ -7,7 +7,7 @@ use super::rules::{
 use super::{BgCard, BgSeat, BgShop};
 use crate::config::{
     BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS,
-    BG_TIER_MAX, BG_UPGRADE_COST,
+    BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What `own`'s hero power and augments change, the hero's first.
@@ -102,17 +102,17 @@ pub(super) fn refresh_price(content: &BgContent, own: &BgSeat) -> i32 {
     (BG_REFRESH_PRICE - less).max(0)
 }
 
-/// The next upgrade's price, `None` at the top tier.
-pub(super) fn upgrade_price(content: &BgContent, own: &BgSeat) -> Option<i32> {
-    let cost = BG_UPGRADE_COST.get(own.tier as usize - 1)?;
+/// The next tier's price, `None` at the top tier.
+pub(super) fn tier_up_price(content: &BgContent, own: &BgSeat) -> Option<i32> {
+    let cost = BG_TIER_COST.get(own.tier as usize - 1)?;
     let less: i32 = passives(content, own)
         .iter()
         .map(|passive| match passive {
-            BgPassive::UpgradeLess { n } => *n,
+            BgPassive::TierUpLess { n } => *n,
             _ => 0,
         })
         .sum();
-    Some((cost - own.upgrade_less - less).max(0))
+    Some((cost - own.tier_up_less - less).max(0))
 }
 
 /// What selling a Unit pays.
@@ -646,13 +646,10 @@ impl Table<'_> {
         Ok(())
     }
 
-    pub(super) fn upgrade(&mut self, seat: usize, tier: i32) -> Result<(), String> {
-        let price = upgrade_price(self.content, self.seat(seat)).ok_or("Your tavern is at the top tier.")?;
+    pub(super) fn tier_up(&mut self, seat: usize, tier: i32) -> Result<(), String> {
+        let price = tier_up_price(self.content, self.seat(seat)).ok_or("Your tavern is at the top tier.")?;
         if tier != self.seat(seat).tier + 1 {
-            return Err(format!(
-                "Your next upgrade is to tier {}.",
-                self.seat(seat).tier + 1
-            ));
+            return Err(format!("Your next tier is {}.", self.seat(seat).tier + 1));
         }
         let own = self.seat_mut(seat);
         if own.gold < price {
@@ -660,8 +657,8 @@ impl Table<'_> {
         }
         own.gold -= price;
         own.tier += 1;
-        own.upgrade_less = 0;
-        self.fire(seat, BgTrigger::Upgraded, None);
+        own.tier_up_less = 0;
+        self.fire(seat, BgTrigger::TieredUp, None);
         Ok(())
     }
 

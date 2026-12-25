@@ -18,9 +18,9 @@ export type BgSeat = { name: string, bot: number | null, heroOffer: Array<string
  */
 nextGold: number, tier: number, 
 /**
- * What the rounds waited take off the next upgrade.
+ * What the rounds waited take off the next tier.
  */
-upgradeLess: number, shop: BgShop, 
+tierUpLess: number, shop: BgShop, 
 /**
  * The first and last round without a shop (`BgEffect::CloseShop`); 0 for none.
  */

@@ -9,4 +9,4 @@ closed: boolean, refreshPrice: number,
 /**
  * Absent at the top tier.
  */
-upgradePrice?: number, };
+tierUpPrice?: number, };

@@ -86,7 +86,7 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 
 ## BG3. The shop
 
-| Tier | Units offered | Upgrade cost to reach it | Copies of each Unit in the pool | Backrow slots |
+| Tier | Units offered | Gold to reach it | Copies of each Unit in the pool | Backrow slots |
 | --- | --- | --- | --- | --- |
 | 1 | 3 | — | 16 | 1 |
 | 2 | 4 | 5 | 15 | 2 |
@@ -97,7 +97,7 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 
 - Beside the Units each shop holds **one tavern spell and one backrow card**, at your tier or below.
 - A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.
-- The upgrade's cost falls by 1 each round you wait. Tier 6 is the top.
+- Going up a tier costs 1 less for each round you wait. Tier 6 is the top. Players read "tier up", never "upgrade", which is the old word for Buff (R1320).
 - **One pool.** The whole lobby draws Units from the same copies, whatever its size. Sold Units go back, a
   Radiant copy as three; a dead player's Units go back too. Spells and backrow cards are not limited.
 - Bought cards go to your **hand** (10 at most), and are played from it onto a lane. Units can be moved between

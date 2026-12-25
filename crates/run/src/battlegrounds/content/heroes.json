@@ -32,7 +32,7 @@
     "name": "Yile, Acceleration Supremacist",
     "def": "felinorsvshumans-074",
     "armor": 8,
-    "power": {"name": "Already Moving", "text": "Upgrading your tavern costs 2 less gold. Each upgrade takes 2 of your Health.", "rules": [{"on": "upgraded", "effects": [{"type": "loseHealth", "n": 2}]}], "passives": [{"type": "upgradeLess", "n": 2}]}
+    "power": {"name": "Already Moving", "text": "Raising your tavern's tier costs 2 less gold. Each time you do, lose 2 Health.", "rules": [{"on": "tieredUp", "effects": [{"type": "loseHealth", "n": 2}]}], "passives": [{"type": "tierUpLess", "n": 2}]}
   },
   {
     "id": "bg-hero-jlease",

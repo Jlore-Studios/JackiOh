@@ -13,7 +13,8 @@ use super::{
 };
 use crate::config::{
     BG_ACTIONS_MAX, BG_BOT_NOISE, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HAND_MAX, BG_HERO_HEALTH,
-    BG_LANES, BG_POOL_COPIES, BG_REMATCH_ROUNDS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_UPGRADE_STEP,
+    BG_LANES, BG_POOL_COPIES, BG_REMATCH_ROUNDS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
+    BG_TIER_COST_STEP,
 };
 
 /// A lobby at its start: every seat before the heroes it may pick.
@@ -159,7 +160,7 @@ impl Table<'_> {
             BgAction::Move { uid, lane } => self.shift(seat, *uid, *lane)?,
             BgAction::Refresh { .. } => self.refresh(seat)?,
             BgAction::Freeze { on } => self.freeze(seat, *on)?,
-            BgAction::Upgrade { tier } => self.upgrade(seat, *tier)?,
+            BgAction::TierUp { tier } => self.tier_up(seat, *tier)?,
             BgAction::HeroPower { target, .. } => self.use_power(seat, *target)?,
             BgAction::PickAugment { id } => self.pick_augment(seat, id)?,
             BgAction::SwapAugment { id } => self.swap_augment(seat, id)?,
@@ -197,7 +198,7 @@ impl Table<'_> {
             own.gold = ((BG_GOLD_START + BG_GOLD_STEP * (round - 1)).min(BG_GOLD_MAX) + own.next_gold).max(0);
             own.next_gold = 0;
             if round > 1 {
-                own.upgrade_less += BG_UPGRADE_STEP;
+                own.tier_up_less += BG_TIER_COST_STEP;
             }
             let (due, later) = std::mem::take(&mut own.later)
                 .into_iter()

@@ -334,8 +334,8 @@ pub struct BgSeat {
     /// What the next round's gold is changed by.
     pub next_gold: i32,
     pub tier: i32,
-    /// What the rounds waited take off the next upgrade.
-    pub upgrade_less: i32,
+    /// What the rounds waited take off the next tier.
+    pub tier_up_less: i32,
     pub shop: BgShop,
     /// The first and last round without a shop (`BgEffect::CloseShop`); 0 for none.
     pub closed_from: i32,
@@ -492,7 +492,7 @@ pub enum BgAction {
         on: bool,
     },
     /// To that tavern tier, the next one.
-    Upgrade {
+    TierUp {
         tier: i32,
     },
     HeroPower {

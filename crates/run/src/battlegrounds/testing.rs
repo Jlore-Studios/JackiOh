@@ -106,8 +106,8 @@ impl Lobby {
         }
     }
 
-    pub(super) fn upgrade(&self, seat: usize) -> BgAction {
-        BgAction::Upgrade {
+    pub(super) fn tier_up(&self, seat: usize) -> BgAction {
+        BgAction::TierUp {
             tier: self.seat(seat).tier + 1,
         }
     }

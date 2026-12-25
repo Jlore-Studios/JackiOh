@@ -565,9 +565,9 @@ fn a_seats_card_numbers_do_not_move_with_what_others_are_dealt() {
 fn an_action_that_comes_late_or_twice_is_refused() {
     let mut lobby = Lobby::new("late", 2);
     lobby.seat_mut(0).gold = 50;
-    let (ready, refresh, upgrade) = (lobby.ready(), lobby.refresh(), lobby.upgrade(0));
-    lobby.act(0, upgrade.clone());
-    assert_eq!(lobby.refused(0, upgrade), "Your next upgrade is to tier 3.");
+    let (ready, refresh, tier_up) = (lobby.ready(), lobby.refresh(), lobby.tier_up(0));
+    lobby.act(0, tier_up.clone());
+    assert_eq!(lobby.refused(0, tier_up), "Your next tier is 3.");
     lobby.act(0, BgAction::Freeze { on: true });
     lobby.act(0, BgAction::Freeze { on: true });
     assert!(lobby.seat(0).shop.frozen, "twice is still on");

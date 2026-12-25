@@ -7,7 +7,7 @@ use jackioh_engine::rng::Rng;
 use super::content::{BgAugmentCategory, BgContent, BgTrigger};
 use super::rules::{Source, fielded_of, targets_of};
 use super::shop::{
-    first_empty, power_refusal, price_of, refresh_price, slot_refusal, slots_at, stats_of, upgrade_price,
+    first_empty, power_refusal, price_of, refresh_price, slot_refusal, slots_at, stats_of, tier_up_price,
 };
 use super::{BG_TRIBES, BgAction, BgCard, BgEntry, BgPhase, BgSeat, BgState, BgStep, bg_all_ready, bg_step};
 use crate::config::{
@@ -79,7 +79,7 @@ impl Bot<'_> {
     fn shop(&mut self) -> Option<BgAction> {
         self.pick()
             .or_else(|| self.play())
-            .or_else(|| self.upgrade())
+            .or_else(|| self.tier_up())
             .or_else(|| self.power())
             .or_else(|| self.buy())
             .or_else(|| self.refresh())
@@ -288,10 +288,10 @@ impl Bot<'_> {
         })
     }
 
-    fn upgrade(&self) -> Option<BgAction> {
-        let price = upgrade_price(self.content, self.own)?;
+    fn tier_up(&self) -> Option<BgAction> {
+        let price = tier_up_price(self.content, self.own)?;
         let due = BG_BOT_TIER_ROUNDS.get(self.own.tier as usize - 1)?;
-        (self.round >= *due && self.own.gold >= price).then_some(BgAction::Upgrade {
+        (self.round >= *due && self.own.gold >= price).then_some(BgAction::TierUp {
             tier: self.own.tier + 1,
         })
     }

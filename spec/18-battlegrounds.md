@@ -22,8 +22,8 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_GOLD_MAX` | Most gold a round starts with, before what cards and augments add: 10 | [[§18.1]] |
 | `BG_TIER_MAX` | The top tavern tier: 6 | [[§18.2]] |
 | `BG_SHOP_UNITS` | Units a shop shows, by tavern tier from 1: [3, 4, 4, 5, 5, 5] | [[§18.2]] |
-| `BG_UPGRADE_COST` | Gold to reach tiers 2 to 6: [5, 7, 8, 9, 10] | [[§18.2]] |
-| `BG_UPGRADE_STEP` | What each round waited takes off the next upgrade: 1 | [[§18.2]] |
+| `BG_TIER_COST` | Gold to reach tiers 2 to 6: [5, 7, 8, 9, 10] | [[§18.1]] |
+| `BG_TIER_COST_STEP` | What each round waited takes off the next tier: 1 | [[§18.1]] |
 | `BG_POOL_COPIES` | Copies of each Unit in the lobby's pool, by the Unit's tier from 1: [16, 15, 13, 11, 9, 7] | [[§18.2]] |
 | `BG_BACKROW_SLOTS` | Open backrow slots, by tavern tier from 1: [1, 2, 2, 3, 4, 5] | [[§18.4]] |
 | `BG_UNIT_PRICE` | Gold a Unit costs when its entry names no price: 3 | [[§18.2]] |
@@ -73,7 +73,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 - **A shop** holds `BG_SHOP_UNITS` Units by tavern tier, one tavern spell and one backrow card, each of the player's tier or lower. A refresh costs `BG_REFRESH_PRICE` and deals a new one. A frozen shop is kept for the next round, its empty places filled.
 - **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it.
-- **The tavern tier** rises by an upgrade, whose price (`BG_UPGRADE_COST`) falls by `BG_UPGRADE_STEP` each round it waits.
+- **The tavern tier** goes up by one for gold (`BG_TIER_COST`), `BG_TIER_COST_STEP` less for each round it waits. Players read "tier up": "upgrade" is the old word for Buff ([[R1320]]).
 - **One pool for the lobby** ([[R9249001]]): `BG_POOL_COPIES` copies of each Unit by tier, whatever the number of players. A copy is in the pool, a shop, a find, a hand or on a board, and goes back when it is sold, passed over or its player goes out. Tavern spells and backrow cards are not counted.
 
 ### 18.3 Units, tribes and Radiant copies

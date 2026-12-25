@@ -68,6 +68,31 @@ fn every_rule(content: &BgContent) -> Vec<(&str, &BgRule)> {
     out
 }
 
+/// R1320: "upgrade" and "degrade" are the old words for Buff and Nerf, so a tavern goes up a tier instead.
+#[test]
+fn r1320_no_text_of_the_mode_says_upgrade_or_degrade() {
+    fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
+        match value {
+            serde_json::Value::String(text) => out.push(text),
+            serde_json::Value::Array(items) => items.iter().for_each(|item| strings(item, out)),
+            serde_json::Value::Object(fields) => fields.values().for_each(|field| strings(field, out)),
+            _ => {}
+        }
+    }
+    let value = serde_json::to_value(content()).expect("the content is JSON");
+    let mut texts = Vec::new();
+    strings(&value, &mut texts);
+    assert!(texts.iter().any(|text| text.contains("tavern")));
+    let old: Vec<&&str> = texts
+        .iter()
+        .filter(|text| {
+            let text = text.to_lowercase();
+            text.contains("upgrad") || text.contains("degrad")
+        })
+        .collect();
+    assert_eq!(old, Vec::<&&str>::new());
+}
+
 #[test]
 fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
     let content = content();

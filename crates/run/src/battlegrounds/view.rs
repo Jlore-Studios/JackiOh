@@ -5,13 +5,13 @@ use serde::{Deserialize, Serialize};
 
 use super::content::{BgContent, BgTrigger};
 use super::rules::{Source, targets_of};
-use super::shop::{power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, upgrade_price};
+use super::shop::{power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price};
 use super::{BgCard, BgFoe, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
 use crate::config::{
     BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_COMBAT_SECONDS_MAX, BG_GOLD_MAX, BG_HAND_MAX,
     BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_REFRESH_PRICE, BG_RIVAL_RESULTS,
     BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX,
-    BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS, BG_TIER_MAX, BG_UNIT_PRICE, BG_UPGRADE_COST,
+    BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -64,7 +64,7 @@ pub struct BgShopView {
     /// Absent at the top tier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub upgrade_price: Option<i32>,
+    pub tier_up_price: Option<i32>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -278,7 +278,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
             frozen: own.shop.frozen,
             closed: state.phase == BgPhase::Shop && own.is_closed(state.round),
             refresh_price: refresh_price(content, own),
-            upgrade_price: upgrade_price(content, own),
+            tier_up_price: tier_up_price(content, own),
         },
         hand: own.hand.iter().map(in_hand).collect(),
         board: row(&own.board),
@@ -354,7 +354,7 @@ pub struct BgConstants {
     pub backrow_slots: Vec<usize>,
     pub pool_copies: Vec<i32>,
     /// To reach tiers 2 to the top.
-    pub upgrade_cost: Vec<i32>,
+    pub tier_cost: Vec<i32>,
     pub unit_price: i32,
     pub sell_price: i32,
     pub refresh_price: i32,
@@ -376,7 +376,7 @@ pub fn bg_constants() -> BgConstants {
         shop_units: BG_SHOP_UNITS.to_vec(),
         backrow_slots: BG_BACKROW_SLOTS.to_vec(),
         pool_copies: BG_POOL_COPIES.to_vec(),
-        upgrade_cost: BG_UPGRADE_COST.to_vec(),
+        tier_cost: BG_TIER_COST.to_vec(),
         unit_price: BG_UNIT_PRICE,
         sell_price: BG_SELL_PRICE,
         refresh_price: BG_REFRESH_PRICE,

@@ -4,4 +4,4 @@
  * When a rule runs. `Cry`, `Cast`, `Sold`, `Picked` and `Power` are the source's own moment; the rest are the
  * lobby's or its owner's, heard by every Unit and backrow card on the board, the hero and the augments.
  */
-export type BgTrigger = "cry" | "cast" | "sold" | "picked" | "power" | "roundStart" | "shopEnd" | "bought" | "friendPlayed" | "spellCast" | "refreshed" | "upgraded" | "won" | "lost" | "friendDied" | "enemyDied" | "combat";
+export type BgTrigger = "cry" | "cast" | "sold" | "picked" | "power" | "roundStart" | "shopEnd" | "bought" | "friendPlayed" | "spellCast" | "refreshed" | "tieredUp" | "won" | "lost" | "friendDied" | "enemyDied" | "combat";

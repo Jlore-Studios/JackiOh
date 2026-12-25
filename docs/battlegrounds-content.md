@@ -320,7 +320,7 @@ The first six are the existing hero portraits; the rest are recurring characters
 | Duplicating Felinors | 3 | Copy Cats | 2 | Add a plain copy of a friendly Tier 3 or lower Unit to your hand. Usable every other turn. | triples / Radiant |
 | Jlockeed Shredder-10 | 4 | Two to Everyone | passive | Start of combat: Deal 1 damage to all enemy Units. From round 8, deal 2. | anti-token / Divine Shield |
 | KY | 6 | Powers of Two | passive | On rounds 2, 4, 8 and 16, Discover a Unit one tier above your tavern. | planning / high tiers |
-| Yile, Acceleration Supremacist | 8 | Already Moving | passive | Upgrading your tavern costs 2 less gold. Each upgrade deals 2 damage to your hero. | fast tiers |
+| Yile, Acceleration Supremacist | 8 | Already Moving | passive | Raising your tavern's tier costs 2 less gold. Each time you do, lose 2 Health. | fast tiers |
 | Silly Silas | 4 | Change Places | 1 | Swap a friendly Unit with a Unit in the shop of the same tier or lower. | flexible / Cries |
 | J-lease | 4 | EX-pedition | passive | After every 4th refresh, add a random Monster of your tavern tier or lower to your hand. | refreshing / Monsters |
 | Jazakus | 4 | Custom Potion | 1 | Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health, or Pierce. | combat planning |

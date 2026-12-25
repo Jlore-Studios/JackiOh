@@ -111,7 +111,7 @@ pub enum BgTrigger {
     /// You cast a tavern spell from hand.
     SpellCast,
     Refreshed,
-    Upgraded,
+    TieredUp,
     /// You won, or lost, the combat just fought.
     Won,
     Lost,
@@ -485,7 +485,7 @@ pub enum BgPassive {
     KeepGold {
         max: i32,
     },
-    UpgradeLess {
+    TierUpLess {
         n: i32,
     },
     /// The first Unit of each shop shares a tribe with your leftmost Unit.

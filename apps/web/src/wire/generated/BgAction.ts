@@ -9,4 +9,4 @@ export type BgAction = { "type": "pickHero", id: string, } | { "type": "buy", ui
 /**
  * The Unit its rule names.
  */
-target?: number, } | { "type": "sell", uid: number, } | { "type": "move", uid: number, lane: number, } | { "type": "refresh", round: number, } | { "type": "freeze", on: boolean, } | { "type": "upgrade", tier: number, } | { "type": "heroPower", round: number, target?: number, } | { "type": "pickAugment", id: string, } | { "type": "swapAugment", id: string, } | { "type": "pickFind", uid: number, } | { "type": "ready", round: number, phase: BgPhase, } | { "type": "concede" };
+target?: number, } | { "type": "sell", uid: number, } | { "type": "move", uid: number, lane: number, } | { "type": "refresh", round: number, } | { "type": "freeze", on: boolean, } | { "type": "tierUp", tier: number, } | { "type": "heroPower", round: number, target?: number, } | { "type": "pickAugment", id: string, } | { "type": "swapAugment", id: string, } | { "type": "pickFind", uid: number, } | { "type": "ready", round: number, phase: BgPhase, } | { "type": "concede" };

@@ -674,9 +674,9 @@ pub const BG_TIER_MAX: i32 = 6;
 /// BG3, a strawman: Units a shop shows, by tavern tier from 1.
 pub const BG_SHOP_UNITS: [i32; 6] = [3, 4, 4, 5, 5, 5];
 /// BG3, a strawman: gold to reach tiers 2 to 6.
-pub const BG_UPGRADE_COST: [i32; 5] = [5, 7, 8, 9, 10];
-/// BG3, a strawman: what each round waited takes off the next upgrade.
-pub const BG_UPGRADE_STEP: i32 = 1;
+pub const BG_TIER_COST: [i32; 5] = [5, 7, 8, 9, 10];
+/// BG3, a strawman: what each round waited takes off the next tier.
+pub const BG_TIER_COST_STEP: i32 = 1;
 /// BG3, a strawman: copies of each Unit in the lobby's pool, by the Unit's tier from 1.
 pub const BG_POOL_COPIES: [i32; 6] = [16, 15, 13, 11, 9, 7];
 /// BG3, a strawman: open backrow slots, by tavern tier from 1.

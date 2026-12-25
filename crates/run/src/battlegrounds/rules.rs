@@ -398,7 +398,7 @@ impl<'a> Table<'a> {
             BgEffect::TierUp { n } => {
                 let own = self.seat_mut(seat);
                 own.tier = (own.tier + n).min(BG_TIER_MAX);
-                own.upgrade_less = 0;
+                own.tier_up_less = 0;
             }
             BgEffect::Find { pick, times } => {
                 for _ in 0..*times {
