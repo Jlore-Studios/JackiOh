@@ -35253,6 +35253,20 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9293,
+          9187,
+          9141
+        ],
+        "building": [],
+        "ends": "2026-12-25T15:18:41Z",
+        "paths": [
+          "crates/cards/src/history.rs",
+          "spec/08-catalog/8.14-felinors-vs-humans.md"
+        ],
+        "since": "2026-12-25T13:18:41Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T04:47:14Z",
