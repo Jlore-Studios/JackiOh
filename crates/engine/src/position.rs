@@ -14,8 +14,8 @@ use crate::state::{
     CardInstance, CreateGameOptions, GameState, LastBoardInput, create_game, find_instance_mut, new_instance,
 };
 use crate::wire::{
-    AttackHealth, CardDef, CardType, Counters, GameEvent, Keyword, PLAYER_IDS, Phase, PlayerId, Position, Row, Zone,
-    opponent_of,
+    AttackHealth, CardDef, CardType, Counters, GameEvent, Keyword, PLAYER_IDS, Phase, PlayerId, Position,
+    Row, Zone, opponent_of,
 };
 use crate::zones::{
     BOTH_ROWS, LibraryPosition, MoveResult, MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions, ZoneSlot,

@@ -64,7 +64,10 @@ pub struct WarbandUnit {
     pub counters: Option<Counters>,
     /// What its script remembers from earlier rounds (`CardInstance.memory`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, serde_json::Value>>", optional))]
+    #[cfg_attr(
+        feature = "ts",
+        ts(as = "Option<BTreeMap<String, serde_json::Value>>", optional)
+    )]
     pub memory: BTreeMap<String, Value>,
 }
 
@@ -289,7 +292,9 @@ fn first_side(state: &mut GameState) -> PlayerId {
     match ours.cmp(&theirs) {
         std::cmp::Ordering::Greater => PlayerId::P1,
         std::cmp::Ordering::Less => PlayerId::P2,
-        std::cmp::Ordering::Equal => PLAYER_IDS[drawn(state, |rng| rng.int(PLAYER_IDS.len() as i32)) as usize],
+        std::cmp::Ordering::Equal => {
+            PLAYER_IDS[drawn(state, |rng| rng.int(PLAYER_IDS.len() as i32)) as usize]
+        }
     }
 }
 
@@ -395,10 +400,7 @@ impl Fight<'_> {
 
 /// `run_combat`, handing `watch` the state before the combat and after each of its steps, whose newest
 /// `applied` entry holds that step's events.
-pub fn watch_combat(
-    input: &CombatInput,
-    watch: &mut dyn FnMut(&GameState),
-) -> Result<CombatResult, String> {
+pub fn watch_combat(input: &CombatInput, watch: &mut dyn FnMut(&GameState)) -> Result<CombatResult, String> {
     let mut state = build_skirmish(&GamePosition {
         seed: input.seed.clone(),
         rng_cursor: None,
