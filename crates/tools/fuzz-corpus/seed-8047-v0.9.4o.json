@@ -133,5 +133,5 @@
   },
   "handicapped": true,
   "endings": false,
-  "found": "CI's daily-size fuzz on pull request #9011 (shard 3/7, 2026-12-24): I16 \"field state off the field\" on turn 20, main's too. A Tribute of a Mighty play drew a card cast on draw whose question held the play open, its card still in hand and stamped. Fixed in the invariant (issue #8974)"
+  "found": "the daily fuzz (3/7) of super run 51608229522, issue #9154: I16, a Mighty card waiting in hand while its Tribute's Death asked still held the embiggened its play had set (R226, R65); the monitor was wrong"
 }

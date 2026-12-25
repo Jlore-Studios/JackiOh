@@ -42,18 +42,21 @@ use anyhow::{Context, Result, anyhow};
 use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
 
-use jackioh_ai::{AI_DEV_RUN, DevRunOptions, SHADOW_BAN, SHADOW_WATCH, dev_game_record};
+use jackioh_ai::{
+    AI_DEV_RUN, DEV_NEW_CARD_WEIGHT, DevRunOptions, EvenDeal, SHADOW_BAN, SHADOW_WATCH, dev_game_record,
+};
 use jackioh_engine::config::SWING_FIELD_MIN_ROWS;
 use jackioh_engine::{
-    CardChoicesRow, CardStats, CardStatsFilter, CardStatsReport, CardWindow, CreatedStats,
+    CardChoicesRow, CardStats, CardStatsFilter, CardStatsReport, CardWindow, CatalogQueryArgs, CreatedStats,
     DEFAULT_CARD_STATS_FILTER, DEV_RECORD_ID_PREFIX, FORCED_SERIES_PREFIX, GAME_MODES, GameFigures,
-    GameGroup, GameMode, GameRecord, GameReport, ModeFilter, PILOT_FILTERS, PilotFilter, PlayVersionQuery,
-    PlayVersionTable, PlayerId, SOURCE_FILTERS, SourceFilter, StatsTotals, SwingFigures, SwingReport,
-    SwingTally, Tally, WindowQuery, WindowRequest, WindowedCard, WindowedCreated, WindowedReport, Winner,
-    adjusted_win_rate, card_stats, card_stats_of, created_played_delta, describe_filter, drawn_delta,
-    format_card_choices, format_card_stats, format_delta, format_play_versions, format_swing, format_tally,
-    game_report, not_drawn, play_version_figures, record_matches, stats_field, swing_baseline, swing_report,
-    swing_rows_of, windowed_card_stats,
+    GameGroup, GameMode, GameRecord, GameReport, ModeFilter, PILOT_FILTERS, PatchStep, PilotFilter,
+    PlayVersionQuery, PlayVersionTable, PlayerId, SOURCE_FILTERS, SourceFilter, StatsTotals, SwingFigures,
+    SwingReport, SwingTally, Tally, WindowQuery, WindowRequest, WindowedCard, WindowedCreated,
+    WindowedReport, Winner, adjusted_win_rate, card_family, card_stats, card_stats_of, card_window,
+    created_played_delta, describe_filter, drawn_delta, format_card_choices, format_card_stats, format_delta,
+    format_play_versions, format_swing, format_tally, game_report, newest_shipped_set, not_drawn,
+    play_version_figures, query, record_matches, stats_field, swing_baseline, swing_report, swing_rows_of,
+    windowed_card_stats,
 };
 use serde::Serialize;
 
@@ -132,6 +135,10 @@ pub struct Args {
     /// R1284000: deal this card to p1 in odd games and p2 in even ones; a token goes in through its card (R279).
     #[arg(long, value_name = "ID")]
     pub force: Option<String>,
+    /// R9133000: deal every card about as often, and twice as often the newest set's and those changed
+    /// since the day's patch. Needs a --series of its own, as its record ids would be a plain run's.
+    #[arg(long, requires = "series", conflicts_with = "force")]
+    pub even: bool,
     /// Write the records here, one JSON line per game (`stats-import` reads it). With --out-every, the
     /// directory the files go to.
     #[arg(long, value_name = "FILE")]
@@ -1034,13 +1041,30 @@ fn run_options(args: &Args, patch: String) -> Result<DevRunOptions> {
             .clone()
             .unwrap_or_else(|| AI_DEV_RUN.series.to_string()),
     };
+    let even = args.even.then(|| EvenDeal {
+        new_cards: new_cards(&jackioh_cards::patch_history(), &patch),
+    });
     Ok(DevRunOptions {
         series,
         patch,
         budget: None,
         force,
+        even,
         commit: None,
     })
+}
+
+/// R9133000: the deckable cards an even run at `patch` deals twice as often: the newest shipped set's
+/// (R1371), and those whose statistics window (R1367000) opened after the one every card shares.
+fn new_cards(history: &[PatchStep], patch: &str) -> Vec<String> {
+    let window =
+        |family: Option<&str>| card_window(history, patch, family, WindowRequest::Dev, |_| 0).versions;
+    let shared = window(None).len();
+    query(&CatalogQueryArgs::default())
+        .iter()
+        .filter(|def| def.set == newest_shipped_set() || window(Some(card_family(&def.id))).len() < shared)
+        .map(|def| def.id.clone())
+        .collect()
 }
 
 /// The games played at once: one a rayon thread (the tests' `install` sets how many).
@@ -1290,6 +1314,12 @@ pub fn run(args: Args) -> Result<()> {
     if let Some(card) = &options.force {
         eprintln!("[ai:stats] {card} forced: p1's deck in odd games, p2's in even ({series})");
     }
+    if let Some(even) = &options.even {
+        eprintln!(
+            "[ai:stats] dealt evenly, {} new cards {DEV_NEW_CARD_WEIGHT} times as often ({series})",
+            even.new_cards.len()
+        );
+    }
     // A path the user typed means the directory they typed it in.
     let out = match &args.out {
         None => None,
@@ -1406,6 +1436,7 @@ mod tests {
                 patch: None,
                 series: None,
                 force: None,
+                even: false,
                 out: None,
                 out_every: None,
                 played: None,
@@ -1430,6 +1461,7 @@ mod tests {
                 patch: Some("v0.2.3".to_string()),
                 series: Some("a".to_string()),
                 force: Some("core-090".to_string()),
+                even: false,
                 out: Some(PathBuf::from("run.jsonl")),
                 out_every: Some(50),
                 played: None,
@@ -2802,6 +2834,7 @@ mod tests {
                 patch: "v0.9.9-test".to_string(),
                 budget: Some(FEW),
                 force: None,
+                even: None,
                 commit: None,
             },
             DevRunOptions {
@@ -2809,6 +2842,7 @@ mod tests {
                 patch: "v0.9.9-test".to_string(),
                 budget: Some(FEW),
                 force: Some("core-090".to_string()),
+                even: None,
                 commit: None,
             },
         ] {
@@ -2846,6 +2880,7 @@ mod tests {
             patch: "v0.9.9-test".to_string(),
             budget: Some(FEW),
             force: None,
+            even: None,
             commit: None,
         };
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
@@ -2981,6 +3016,7 @@ mod tests {
             patch: "v0.9.9-test".to_string(),
             budget: Some(FEW),
             force: None,
+            even: None,
             commit: None,
         };
         let (dir, _) = scratch(&[]);
@@ -3088,6 +3124,7 @@ mod tests {
             patch: "v0.9.9-test".to_string(),
             budget: Some(FEW),
             force: None,
+            even: None,
             commit: None,
         };
         let recorded = (1..=5)
@@ -3210,6 +3247,52 @@ mod tests {
         listed.sort_unstable();
         assert_eq!(kept, listed, "a listed game was left out of every file");
         assert!(listed.len() >= 10 && listed.len() < 400, "{} games", listed.len());
+    }
+
+    #[test]
+    fn r9133000_even_needs_a_series_of_its_own_and_goes_with_no_forced_card() {
+        assert!(parse(&["--series", "gather", "--even"]).unwrap().even);
+        assert!(!parse(&["--series", "gather"]).unwrap().even);
+        assert!(parse(&["--even"]).is_err());
+        assert!(parse(&["--series", "gather", "--even", "--force", "core-090"]).is_err());
+        jackioh_cards::register_all();
+        assert_eq!(options_of(&["--series", "gather"]).unwrap().even, None);
+        assert!(
+            options_of(&["--series", "gather", "--even"])
+                .unwrap()
+                .even
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn r9133000_the_new_cards_are_the_newest_sets_and_those_a_micro_changed_since_the_days_patch() {
+        jackioh_cards::register_all();
+        let history = jackioh_cards::patch_history_of(
+            r#"[{"version": "a", "tier": "major", "plays": []},
+                {"version": "a2", "tier": "micro", "plays": ["core-002"]},
+                {"version": "b", "tier": "patch", "plays": ["core-002"]},
+                {"version": "b2", "tier": "micro", "plays": ["core-001"]},
+                {"version": "b3", "tier": "micro", "plays": ["core-003"]}]"#,
+        )
+        .unwrap();
+        let old_set = |patch: &str| -> Vec<String> {
+            new_cards(&history, patch)
+                .into_iter()
+                .filter(|id| jackioh_cards::CATALOG[id].set != newest_shipped_set())
+                .collect()
+        };
+        assert_eq!(old_set("b3"), ["core-001", "core-003"]);
+        assert_eq!(old_set("b2"), ["core-001"]);
+        // The day's patch opens every card's window, so it leaves only the newest set's cards new.
+        assert!(old_set("b").is_empty());
+        assert!(old_set("a version no history holds").is_empty());
+        let newest = new_cards(&history, "b");
+        assert!(!newest.is_empty());
+        let set = query(&CatalogQueryArgs::default())
+            .into_iter()
+            .filter(|def| def.set == newest_shipped_set());
+        assert!(set.map(|def| &def.id).eq(newest.iter()));
     }
 
     #[test]

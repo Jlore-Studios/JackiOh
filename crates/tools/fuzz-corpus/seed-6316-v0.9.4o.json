@@ -145,5 +145,5 @@
     ]
   ],
   "endings": false,
-  "found": "CI's daily-size fuzz on pull request #9011 (shard 2/7, 2026-12-24): I4 \"entry mismatch\" on turn 43, main's too. A play covered and uncovered a backrow pile, then the Black Hole's pull at the next turn's start moved the pile a lane with no event, so the invariant missed the uncovering. Fixed in the invariant (issue #8974)"
+  "found": "the daily fuzz (2/7) of super run 51608229522, issue #9154: I4, a Dormant Starship that Warp Disruptor uncovered in backrow lane 1 kept the monitor's old entry turn once a Black Hole's silent pull moved its pile to lane 2 (R1829000, R3554001); the monitor was wrong"
 }

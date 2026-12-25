@@ -198,11 +198,9 @@ pub fn strip_token_faces(state: &mut Value) {
     }
 }
 
-/// R8974001: `destroyed.killerController`'s key.
 const KILLER_CONTROLLER: &str = "killerController";
 
-/// R8974001: every held event without `killerController`, wherever one waits: `dispatch`, or the captured event
-/// of a queued trigger, parked work or a paused prompt.
+/// R8974001: at any depth, since a queued trigger, parked work and a paused prompt hold events too.
 pub fn strip_killer_controllers(value: &mut Value) {
     match value {
         Value::Object(object) => {

@@ -316,7 +316,12 @@ A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458
 at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
 `AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played
 that firing, and counts S+ #82's only at the turns it fires on. Outside a decision, in `GREEDY_EVAL` and for
-VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight.
+VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight. In a decision one firing counts what it
+gives instead (R9127000): last of the root's probes, within `AI_HELD_EFFECT_PROBE_NODES`, `held_effect_prices`
+fires each effect either player holds up to `AI_HELD_EFFECT_SAMPLES` times on a sandbox copy and keeps the
+median gain, keyed by holder, card face and step, then does the same for what each castable
+`AI_HELD_EFFECT_CARDS` card of the seat's hand starts, cast first. An effect both players hold
+(`AI_UNPRICED_HELD_EFFECTS`) and a firing with no price count the 1.5.
 `activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
@@ -960,6 +965,9 @@ record of source `dev` under the patch the run tests, id `dev:<patch>:<seed>` (`
 `forced_dev_game_config`, which `DevRunOptions.force` selects, deals the same game with one card in one
 seat's deck, p1's in odd games and p2's in even ones (R1284000). Both decks are dealt with the card
 banned, and the holder's card at the slot `${seed}:force` picks is replaced by it.
+`even_dev_game_config`, which `DevRunOptions.even` selects, deals both decks as an even sample of the
+pool (`AiDeckOptions.even`), the `new_cards` it names `DEV_NEW_CARD_WEIGHT` (2) times as often: the
+gather lane's deal (R9133000).
 `dev_run_config` deals game n of the run its options describe, so a record stays a pure function of
 its number.
 
@@ -1133,7 +1141,11 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   at `keyword.lucky` a point (R7998003), the seat's own Disenchant watch at one Disenchant's mean Credits
   (R7998004) and its own play watch at the cards its chain still brings past the first one in hand
   (`chain_worth`, R9021000; a card whose watch leaves out the last card it adds joins
-  `AI_CHAIN_LAST_CARDS`); a "this turn" modifier is spent by the reply and read by none. A held max mana upkeep (VG #190's
+  `AI_CHAIN_LAST_CARDS`), infinite luck at `AI_INFINITE_LUCK_POINTS` Lucky points (R9091000); a "this turn"
+  modifier is spent by the reply and read by none. The match names every `ModifierKind`, with no catch-all, so
+  a new kind needs an arm with its price or its reason for 0. The kinds that change each Unit the seat fields
+  later (a `SummonWatch` that sets stats, `UnitsStats`, `UnitsHaveKeyword`, `CardsHaveKeyword`) are read
+  together in `lent_hand_worth`, on the Units in its own hand (R9091000). A held max mana upkeep (VG #190's
   Payday Loan) is read apart, in `upkeep_crystals` (`AI_EVAL.max_mana_upkeep`, 0 in `GREEDY_EVAL`,
   R7999000): its side's coming maxima over the turns the root expects the game to run on (R7319000), against
   those its crystal count alone would give, so the loan's burst above `MAX_MANA` and its drain both count.

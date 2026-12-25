@@ -504,9 +504,8 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         token_face: Option<TokenFace>,
-        /// R8974001: who controlled the killer as it died, set only when it died in the same check as a token
-        /// or a stolen card exiled (R1849002), so it no longer tells. Rules read it; no seat sees it, and no hash
-        /// holds it.
+        /// R8974001: the killer's controller, set only when it died in the same check as a token or a stolen card
+        /// exiled (R1849002). In no view and no hash.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         killer_controller: Option<PlayerId>,
@@ -2320,8 +2319,6 @@ mod tests {
         assert_eq!(set.as_rules_read(), set);
     }
 
-    /// R8974001: a `destroyed` names its killer's controller only when set, a stored one without it still reads,
-    /// and the rules keep it.
     #[test]
     fn r8974001_killer_controller_rides_only_when_set_and_the_rules_keep_it() {
         let stored = r#"{"type":"destroyed","instanceId":"c9","defId":"core-001","owner":"p2","controller":"p2","attack":1,"maxHealth":1,"killerId":"c4"}"#;

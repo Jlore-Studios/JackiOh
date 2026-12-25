@@ -2,6 +2,7 @@
 // invite has its own toast and shows none here; a board shown holds the toast until it goes. The socket is
 // `together/socialPoll.ts`'s `onNotificationPush`, mocked as `lobby/LobbyInviteToast.test.tsx` mocks its push.
 // R5535000: a `notificationGone` push (`onNotificationGonePush`, mocked beside it) drops the toast of its kind and subject.
+// R9144000: an opened game takes its rows the same way, and behind a board a replaced row is kept.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -42,7 +43,7 @@ function push(id: number, kind: FeedNotification["kind"], over: Partial<FeedNoti
 }
 
 /** The socket says the friend request, daily challenge or replay share `subject` was taken back by its sender (R5535000, R5604000). */
-function gone(kind: "friendRequest" | "dailyChallenge" | "replayShared", subject: string): void {
+function gone(kind: "friendRequest" | "dailyChallenge" | "replayShared" | "dailyMove" | "dailyAnswered", subject: string): void {
   act(() => {
     for (const listener of [...goneListeners]) listener(kind, subject);
   });
@@ -152,6 +153,46 @@ describe("R5604000 a replay share taken back leaves the toast", () => {
     gone("replayShared", "m-12");
     expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "replayShared");
     gone("replayShared", "m-11");
+    expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+  });
+});
+
+describe("R9144000 the toast of an opened game", () => {
+  it("R9144000 a dailyAnswered goes by its payload's game, never by its challenge's id, and a declined one stays", () => {
+    render(<Page />);
+    push(12, "dailyAnswered", { subject: "ch-1", payload: { answer: "accepted", matchId: "g-1" } });
+    gone("dailyAnswered", "ch-1");
+    expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "dailyAnswered");
+    gone("dailyAnswered", "g-1");
+    expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+
+    push(13, "dailyAnswered", { subject: "g-1", payload: { answer: "declined" } });
+    gone("dailyAnswered", "g-1");
+    expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "dailyAnswered");
+  });
+
+  it("R9144000 a row replaced behind a board stands again when the newer one is dropped; off a board it does not", () => {
+    const { rerender } = render(<Page board />);
+    push(14, "dailyMove", { subject: "g-2" });
+    push(15, "dailyMove", { subject: "g-1" });
+    expect(screen.getAllByTestId(inboxTestid.toast)).toHaveLength(1);
+    gone("dailyMove", "g-1");
+    rerender(<Page />);
+    fireEvent.click(screen.getByTestId(inboxTestid.toastOpen));
+    expect(window.location.pathname).toBe("/daily/g-2");
+
+    push(16, "dailyMove", { subject: "g-2" });
+    push(17, "dailyMove", { subject: "g-1" });
+    gone("dailyMove", "g-1");
+    expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+  });
+
+  it("R9144000 Dismiss clears the kept rows too", () => {
+    const { rerender } = render(<Page board />);
+    push(18, "dailyMove", { subject: "g-2" });
+    push(19, "dailyMove", { subject: "g-1" });
+    rerender(<Page />);
+    fireEvent.click(screen.getByTestId(inboxTestid.toastDismiss));
     expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
   });
 });

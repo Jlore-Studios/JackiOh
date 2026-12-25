@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #193 Call to Chaos (Glorious Edition) (R5865100, R7758000, R7782000, R7782008, R7782009;
-//! R8513000, R28, R87, R423, R436, R452, R453, R1748003).
+//! R7781006, R8513000, R28, R87, R129, R423, R436, R452, R453, R767000, R1748003).
 //! Subsystem call_to_chaos (Core #95) with `CHAOS_GLORIOUS_EFFECTS`: one of ten (Radiant: three different, list
 //! order, R423), announced (R436), its recursion under R28's cap. Each entry is a part built as it is reached
 //! (`lazy_part`, R87): the counts it fills read the board then.
@@ -13,6 +13,7 @@ use jackioh_engine::query::zone_count;
 use jackioh_engine::zones::{OffFieldZone, card_at, slots_of};
 use jackioh_engine::{EffectPart, lazy_part};
 
+use super::c122_questing_adventurer::embark_after;
 use crate::query::{BACKROW_TYPES, disciples, heroic_cards};
 
 pub const ID: &str = "vainglorious-193";
@@ -125,8 +126,22 @@ fn build_cast() -> Effect {
     })))
 }
 
-/// 8. A random Quest summoned, and Tylannt to hand.
+/// 8. R7782009: embark on a quest (R7781006: a random Quest summoned, then its Cry), and Tylannt to hand.
 fn build_quest() -> Effect {
+    lazy_part("callToChaosGlorious:quest", |ctx, memo| {
+        // What the run had summoned as this entry was reached. Memoed: a resumed run also holds this Quest.
+        let before: Vec<String> = match memo {
+            Some(Value::Array(ids)) => ids.iter().filter_map(|id| id.as_str().map(str::to_string)).collect(),
+            _ => summoned_so_far(ctx),
+        };
+        let mut effects = embark_after(false, before.clone());
+        effects.push(add_to_hand(json_as(json!({ "defId": TYLANNT }))));
+        EffectPart { effects, memo: Some(json!(before)) }
+    })
+}
+
+/// R767000: entry 8 summoned its Quest with no Cry.
+fn build_quest_before_9119() -> Effect {
     part("callToChaosGlorious:quest", |_ctx| {
         vec![
             summon_random(json_as(json!({ "query": { "tags": ["Quest"], "type": "Field Spell" } }))),
@@ -160,9 +175,16 @@ fn build_other_chaos() -> Effect {
 /// The ten entries in the order the card prints them; each `label` is the clause `chaosRolled` names (R436).
 pub const CHAOS_GLORIOUS_EFFECTS: &[subsystems::ChaosEffectDef] = &EFFECTS;
 
+/// R767000: entry 8 as it stood before issue #9119.
+const EFFECTS_BEFORE_9119: [subsystems::ChaosEffectDef; 10] = {
+    let mut effects = EFFECTS;
+    effects[7].build = build_quest_before_9119;
+    effects
+};
+
 /// R767000, R8513000.
 const EFFECTS_BEFORE_8513: [subsystems::ChaosEffectDef; 10] = {
-    let mut effects = EFFECTS;
+    let mut effects = EFFECTS_BEFORE_9119;
     effects[0].build = build_mighty_before_8513;
     effects
 };
@@ -250,6 +272,14 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R767000: the script before issue #9119.
+pub fn script_before_9119() -> CardScripts {
+    CardScripts {
+        base: face(false, &EFFECTS_BEFORE_9119),
+        radiant: face(true, &EFFECTS_BEFORE_9119),
+    }
+}
+
 /// R767000, R8513000.
 pub fn script_before_8513() -> CardScripts {
     CardScripts {
@@ -265,6 +295,11 @@ mod tests {
 
     const SEED: &str = "chaos-glorious";
     const CRITTER: &str = "stand-in (1) 1/9 Crit 100";
+    const WALL: &str = "stand-in (1) Trap";
+    const HEROS_JOURNEY: &str = "vainglorious-096";
+    const CULL: &str = "vainglorious-121";
+    const FROZEN_THROUGH_TIME: &str = "vainglorious-215";
+    const FIRST_WINTER: &str = "vainglorious-215-1";
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
         let mut rng = Rng::new(seed, cursor);
@@ -276,9 +311,14 @@ mod tests {
 
     fn chaos(entry: &str, field: Vec<Value>) -> Scenario {
         let cursor = cursor_where(SEED, |cursor| rolled_names(SEED, cursor, false).first() == Some(&entry));
+        chaos_at(cursor, field, vec![])
+    }
+
+    /// Call to Chaos (Glorious Edition) played with its roll at `cursor`.
+    fn chaos_at(cursor: u32, field: Vec<Value>, backrow: Vec<Value>) -> Scenario {
         let mut s = scenario(json!({
             "seed": SEED,
-            "p1": { "hand": [{ "def": ID }, VANILLA], "field": field, "library": filler(6), "mana": 10 },
+            "p1": { "hand": [{ "def": ID }, VANILLA], "field": field, "backrow": backrow, "library": filler(6), "mana": 10 },
             "p2": { "library": filler(6) },
         }));
         s.state_mut().rng_cursor = cursor;
@@ -396,12 +436,111 @@ mod tests {
         }
     }
 
+    fn quests_of(s: &Scenario) -> Vec<CardInstance> {
+        s.state().players[P1]
+            .backrow
+            .iter()
+            .flatten()
+            .filter(|card| tags_of(s.state(), card).contains(&Tag::Quest))
+            .cloned()
+            .collect()
+    }
+
+    fn added_ids(s: &Scenario) -> Vec<String> {
+        added(s).into_iter().map(|card| card.def_id).collect()
+    }
+
+    /// A game where entry 8 is rolled and the Quest it lands is `quest`.
+    fn embarked_on(quest: &str) -> Scenario {
+        let cursor = cursor_where(SEED, |cursor| {
+            rolled_names(SEED, cursor, false).first() == Some(&"quest")
+                && quests_of(&chaos_at(cursor, vec![], vec![])).iter().any(|card| card.def_id == quest)
+        });
+        chaos_at(cursor, vec![], vec![])
+    }
+
     #[test]
-    fn r7782009_entry_8_embarks_on_a_quest_and_adds_tylannt() {
-        let s = chaos("quest", vec![]);
-        assert!(added(&s).iter().any(|card| card.def_id == TYLANNT));
-        let quest = s.state().players[P1].backrow.iter().flatten().find(|c| card_def(&c.def_id).tags.contains(&Tag::Quest));
-        assert!(quest.is_some(), "a Quest stands in the backrow");
+    fn r7782009_entry_8_runs_heros_journeys_cry_and_its_heroic_card_passes_the_first_trial() {
+        let mut s = embarked_on(HEROS_JOURNEY);
+        let disciples = |s: &Scenario| -> Vec<String> {
+            added_ids(s).into_iter().filter(|id| crate::query::heroic_of(id).is_some()).collect()
+        };
+        let first = disciples(&s);
+        assert_eq!(first.len(), 1, "a Disciple added");
+        assert!(added_ids(&s).iter().any(|id| id == TYLANNT));
+        let heroic = crate::query::heroic_of(&first[0]).expect("a Heroic card").to_string();
+        let made = jackioh_engine::effects::add_to_hand(AddToHandArgs {
+            def_id: Some(heroic.clone()),
+            cost_override: Some(0),
+            ..AddToHandArgs::default()
+        });
+        run_as(&mut s, made, P1);
+        let card = s.hand(P1).into_iter().find(|card| card.def_id == heroic).expect("made in hand");
+        let play = s.plays_of(card.id.as_str()).into_iter().next().expect("a legal play");
+        s.act(play, P1, "the awaited Heroic card");
+        while let Some(pending) = s.state().pending.clone() {
+            let first = pending.options.first().expect("an offered option").selection.clone();
+            s.answer(serde_json::json!([first]));
+        }
+        assert_eq!(disciples(&s).len(), 2, "the first trial's reward: a second Disciple");
+    }
+
+    #[test]
+    fn r7782009_entry_8_runs_frozen_through_times_cry() {
+        let ids = added_ids(&embarked_on(FROZEN_THROUGH_TIME));
+        assert_eq!(ids, [FIRST_WINTER, TYLANNT], "the Cry's card, then Tylannt");
+    }
+
+    #[test]
+    fn r7782009_entry_8_a_quest_with_no_cry_brings_only_itself_and_tylannt() {
+        let s = embarked_on(CULL);
+        assert_eq!(quests_of(&s).len(), 1);
+        assert_eq!(added_ids(&s), [TYLANNT]);
+    }
+
+    #[test]
+    fn r129_entry_8_with_a_full_backrow_adds_only_tylannt() {
+        let cursor = cursor_where(SEED, |cursor| rolled_names(SEED, cursor, false).first() == Some(&"quest"));
+        let s = chaos_at(cursor, vec![], vec![json!(WALL); UNIT_ZONES as usize]);
+        assert!(quests_of(&s).is_empty());
+        assert_eq!(added_ids(&s), [TYLANNT]);
+    }
+
+    /// Stands in for an earlier entry whose cast summoned a Quest before entry 8 is reached.
+    fn a_quest_then_entry_8() -> CardScripts {
+        let face = || Script {
+            cry: Some(hook(|_ctx| {
+                vec![summon(json_as(json!({ "defId": FROZEN_THROUGH_TIME }))), build_quest()]
+            })),
+            ..Script::default()
+        };
+        CardScripts { base: face(), radiant: face() }
+    }
+
+    #[test]
+    fn r7782009_entry_8_runs_only_its_own_quests_cry() {
+        crate::under_kept_all(vec![(ID, a_quest_then_entry_8())], || {
+            let landed = |s: &Scenario| quests_of(s).iter().any(|card| card.def_id == CULL);
+            let cursor = cursor_where(SEED, |cursor| landed(&chaos_at(cursor, vec![], vec![])));
+            let s = chaos_at(cursor, vec![], vec![]);
+            assert_eq!(quests_of(&s).len(), 2);
+            assert_eq!(added_ids(&s), [TYLANNT], "no First Winter: the earlier Quest's Cry stays unrun");
+
+            // The earlier Quest takes the one open zone, so entry 8 summons none.
+            let s = chaos_at(cursor, vec![], vec![json!(WALL); UNIT_ZONES as usize - 1]);
+            assert_eq!(quests_of(&s).len(), 1);
+            assert_eq!(added_ids(&s), [TYLANNT]);
+        });
+    }
+
+    #[test]
+    fn r767000_the_kept_scripts_embark_without_the_cry() {
+        for kept in [script_before_9119(), script_before_8513()] {
+            crate::under_kept_all(vec![(ID, kept)], || {
+                let s = embarked_on(FROZEN_THROUGH_TIME);
+                assert_eq!(added_ids(&s), [TYLANNT], "no First Winter");
+            });
+        }
     }
 
     /// R436: each announced roll, its card's def and its labels, in order.

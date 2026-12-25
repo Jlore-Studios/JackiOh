@@ -1,8 +1,8 @@
-// One row of a ladder (#8997), shared by `/leaderboard` and `/arena`: the place (or crest) on the left,
-// the player's name with its badge, a quiet second line, and a figure lined up on the right. It draws
-// only what it is given: the order and the places are the server's (CLAUDE.md rule 7). The list it sits
-// in is the caller's own `<ol>` or `<ul>` with the `ladder` class, which sets the left column's width
-// (ladderRow.css).
+// One row of a ladder (#8997), shared by `/leaderboard`, `/arena` and the puzzle leaderboards (#9174):
+// the place (or crest) on the left, the player's name with its badge, a quiet second line, and a figure
+// lined up on the right. It draws only what it is given: the order and the places are the server's
+// (CLAUDE.md rule 7). The list it sits in is the caller's own `<ol>` or `<ul>` with the `ladder` class,
+// which sets the left column's width (ladderRow.css).
 
 import type { ReactElement, ReactNode } from "react";
 

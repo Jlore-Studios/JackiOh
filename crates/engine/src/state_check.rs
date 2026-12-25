@@ -823,8 +823,8 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             .collect()
     };
 
-    // R8974001: who controlled a killer dying here, when it will not tell once moved: a token is gone (R11) and
-    // a stolen card exiled here is its owner's again (R78; a graveyard keeps it its controller's, R2618000).
+    // R8974001: who controlled a killer that will not tell once moved: a token is gone (R11), a stolen card
+    // exiled is its owner's again (R78; not in a graveyard, R2618000).
     let lost_controllers: IndexMap<String, PlayerId> = read
         .iter()
         .filter(|killer| {
