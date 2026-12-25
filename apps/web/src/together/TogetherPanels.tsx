@@ -100,7 +100,7 @@ export function RequestsTab({
       {challenges.length === 0 && rush.length === 0 ? null : (
         <>
           <h2 className="together-group__heading">{t("Your challenges")}</h2>
-          <p className="lobby-note">{t("You will be taken to the game as soon as your friend joins.")}</p>
+          <p className="lobby-note">{t("You'll be taken to the game as soon as your friend joins.")}</p>
           <ul className="together-list">
             {challenges.map((challenge) => (
               <li
@@ -112,7 +112,7 @@ export function RequestsTab({
               >
                 <span className="together-row__who">
                   <Named
-                    text={t("{mode} against {name}, room {code}", { mode: t(MODE_WORDS[challenge.mode]), code: challenge.roomCode })}
+                    text={t("{mode} against {name}, lobby {code}", { mode: t(MODE_WORDS[challenge.mode]), code: challenge.roomCode })}
                     name={challenge.to.username}
                   />
                 </span>
@@ -202,7 +202,7 @@ export function RecentTab({ onAdded }: { onAdded: () => void }): ReactElement {
   const [recent, reload] = usePolled(getRecentOpponents, null);
   return (
     <section className="lobby-card together-panel" aria-label={t("Recently played")}>
-      <p className="lobby-note">{t("People you played in a room, a lobby, a challenge or a daily game.")}</p>
+      <p className="lobby-note">{t("People you played in a lobby, a challenge or a daily game.")}</p>
       {recent.kind === "loading" ? <Skeleton variant="rows" label={t("Loading…")} /> : null}
       {recent.kind === "failed" ? (
         <LoadFailed

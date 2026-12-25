@@ -340,7 +340,7 @@ mod r149_the_bounded_room_code_mint {
         assert_eq!(status, 503);
         assert_eq!(body["error"]["code"], "unavailable");
         assert!(
-            body["error"]["message"].as_str().unwrap_or_default().contains("could not allocate a room code"),
+            body["error"]["message"].as_str().unwrap_or_default().contains("we couldn't make a lobby code"),
             "{body}"
         );
         // Loud: an exhausted code space is an operator's problem, not a retry loop.
@@ -556,7 +556,7 @@ mod r264_rooms_carry_a_mode {
             let (status, refused) = join_with(&h, &code, body).await;
             assert_eq!(status, 409);
             assert_eq!(refused["error"]["code"], "conflict");
-            assert_eq!(refused["error"]["message"], "This room plays Conquest: pick one of your trios.");
+            assert_eq!(refused["error"]["message"], "This lobby plays Conquest: pick one of your trios.");
             assert_eq!(refused["error"]["details"], json!({ "mode": "bo3" }));
         }
         // Refused before any claim: the room stays open.

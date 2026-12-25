@@ -445,7 +445,7 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
       await renderLobby("bo1");
       const panel = await screen.findByTestId(playTestid.queuePanel);
       await within(panel).findByTestId(playTestid.deckSelect);
-      expect(panel.querySelector(".play-pick-summary")).toHaveTextContent(`${arabicDigits(DECK_SIZE)} / ${arabicDigits(DECK_SIZE)} cards`);
+      expect(panel.querySelector(".play-pick-summary")).toHaveTextContent(`${arabicDigits(DECK_SIZE)}/${arabicDigits(DECK_SIZE)} cards`);
     } finally {
       restore();
     }
@@ -883,7 +883,7 @@ describe("the lobby's modes", () => {
     const status = await screen.findByTestId(playTestid.status);
     const box = screen.getByRole("region", { name: "Find a match" });
     expect(status).toHaveTextContent(`In the ${MODE_LABEL.bo1} queue.`);
-    expect(status).toHaveTextContent("You will be taken to the game as soon as someone is found.");
+    expect(status).toHaveTextContent("You'll be taken to the game as soon as someone is found.");
     expect(status).not.toHaveTextContent(READOUT);
     expect(within(box).getByTestId(playTestid.searching)).toHaveTextContent(`Looking for a ${MODE_LABEL.bo1} opponent`);
     expect(box).not.toHaveTextContent(READOUT);

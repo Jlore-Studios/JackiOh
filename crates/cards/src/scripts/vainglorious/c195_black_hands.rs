@@ -5,11 +5,20 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{of_goal, on_field};
+
 pub const ID: &str = "vainglorious-195";
+
+/// The Units its text waits for.
+const UNITS: i32 = 2;
 
 fn hands(keywords: Vec<Keyword>) -> Script {
     Script {
         triggers: vec![pit_first_two_units(keywords)],
+        preview: Some(on_field(|ctx| {
+            let plays = units_played_this_turn(ctx.state, ctx.controller.opponent()).len() as i32;
+            [of_goal("in a turn", plays, UNITS)]
+        })),
         ..Script::default()
     }
 }
