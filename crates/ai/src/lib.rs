@@ -23,6 +23,7 @@ pub mod lethal;
 pub mod match_;
 pub mod mulligan;
 pub mod observe;
+pub mod price_auras;
 pub mod reply;
 pub mod search;
 pub mod shadow_ban;

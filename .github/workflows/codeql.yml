@@ -1,45 +1,60 @@
-# CodeQL, GitHub's code scanning, in place of the repository's default setup (#9215), which scans every
-# language on every pull request: its Rust scan took 24 minutes each, about 8% of the runner time of
-# 12 hours of 2026-12-24, on the runners every check waits for.
+# CodeQL, GitHub's code scanning, in place of the repository's default setup, which scans every language
+# on every pull request and every push to `main`: its Rust scan took 24 minutes each, and six ran at once
+# on 2026-12-25 while pull requests' CI waited for a runner (#9215, #9282).
 #
-#   pull request to main   actions, go, javascript-typescript, python: a few minutes each
-#   push to main, weekly   those and rust, so a Rust finding arrives after its merge (the owner's call),
-#                          in Security -> Code scanning, not on the pull request
+# Once a day it scans `main` in all five languages, and by hand: `gh workflow run codeql.yml`. No pull
+# request and no push starts it, so a finding arrives up to a day after its merge, in Security -> Code
+# scanning. Not a required check, as before.
+#
+# A scan is green whatever it finds, and that page is open only to people with write access, so the
+# `report` job files an issue for a person (`architecture`, `human`) for each new critical or high alert
+# outside test code, once (#9289). The issue and the run's log are public, so they give the alert's number,
+# severity and link and never what it found; .github/ci/codeql_report.py has the rules.
+#
+# The daily run waits at the runner gate (`gate`; bot/README.md, "The runner gate"), behind every CI
+# run, holding no runner; a person's dispatch does not wait.
 #
 # The queries are the default setup's: its `default` suite and the `remote` threat model, CodeQL's own
-# defaults. One Rust scan runs at a time: while it does, GitHub keeps only the newest push waiting, so a
-# busy hour's merges share a scan. Not a required check, as before.
-#
-# It runs only while the repository variable CODEQL_WORKFLOW is `true` (docs/repository-secrets.md):
-# GitHub refuses a workflow's results while the default setup is on, and only a repository admin turns
-# that off. Unset, each job is skipped and holds no runner. In this order:
+# defaults. GitHub refuses a workflow's results while the default setup is on, so the analyses fail
+# until a repository admin turns it off (Settings -> Advanced Security -> CodeQL analysis -> Disable), or:
 #
 #   gh api -X PATCH repos/Jlore-Studios/JackiOh/code-scanning/default-setup -f state=not-configured
-#   gh variable set CODEQL_WORKFLOW --body true
 name: CodeQL
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
   schedule:
-    - cron: "41 3 * * 3"
+    - cron: "41 3 * * *"
+  workflow_dispatch: {}
 
 permissions: {}
 
+# One daily run at a time, so one still going or waiting at the gate is not doubled the next day; a dispatch
+# has a group of its own, so it never waits behind one.
+concurrency:
+  group: codeql-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
 jobs:
-  analyze:
-    if: vars.RELEASE_LINE_OWNER != 'false' && (vars.CODEQL_WORKFLOW == 'true')
-    name: Analyze (${{ matrix.language }})
+  # Its name carries how many runners the run takes at once, which the gate reads (`cigate.Size`).
+  gate:
+    if: vars.RELEASE_LINE_OWNER != 'false'
+    name: runner gate (5 jobs)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ github.event_name != 'workflow_dispatch' && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - run: echo "The runners have room for the scans."
+
+  analyze:
+    if: vars.RELEASE_LINE_OWNER != 'false'
+    name: Analyze (${{ matrix.language }})
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
       security-events: write
-    concurrency:
-      group: codeql-${{ matrix.language }}-${{ github.ref }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +63,8 @@ jobs:
           - { language: go, build: autobuild }
           - { language: javascript-typescript, build: none }
           - { language: python, build: none }
-    steps: &scan
+          - { language: rust, build: none }
+    steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -60,19 +76,35 @@ jobs:
         with:
           category: /language:${{ matrix.language }}
 
-  analyze-rust:
-    if: vars.RELEASE_LINE_OWNER != 'false' && (vars.CODEQL_WORKFLOW == 'true' && github.event_name != 'pull_request')
-    name: Analyze (${{ matrix.language }})
+  report:
+    # It writes an issue, so only the repository that owns the release line runs it. A failed language does
+    # not hide the others' findings, so it runs after one; not in a cancelled run, or when nothing was scanned.
+    if: vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.analyze.result != 'skipped')
+    name: report
+    # After the scans, so the run never takes more runners at once than the five its `gate` counts.
+    needs: analyze
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      security-events: write
+    timeout-minutes: 5
+    # One at a time, the daily run's and a dispatch's alike, so neither files what the other is filing.
     concurrency:
-      group: codeql-rust-${{ github.ref }}
+      group: codeql-report
       cancel-in-progress: false
-    strategy:
-      matrix:
-        include:
-          - { language: rust, build: none }
-    steps: *scan
+    permissions:
+      contents: read # the script
+      security-events: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: file an issue for each new critical or high alert
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Who its issues for a person are assigned to as they open (#6078).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+        run: |
+          set -euo pipefail
+          python3 .github/ci/codeql_report.py --repo "$REPO" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -38,7 +38,7 @@ export const AURA_LOOK_NAMES = [
 ] as const;
 
 /** What an aura covers, nearest first: a Unit's own tile, its card's own zone, its lane, its side or the whole board. The index is its stacking rank. */
-export const AURA_SCOPES = ["tile", "zone", "lane", "side", "board"] as const;
+export const AURA_SCOPES = ["tile", "zone", "lane", "arena", "side", "board"] as const;
 
 /** The card types that stand in a zone while they hold, so the only ones whose aura may cover their own zone or lane. */
 export const AURA_FIELD_TYPES = ["Field Spell", "Field Trap"] as const;

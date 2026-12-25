@@ -27,7 +27,7 @@ use crate::config::{
 };
 use crate::crits::chance_crits_in_play;
 use crate::determinize::{DeterminizeOptions, det_ground, determinize_on};
-use crate::evaluate::{Prices, damage_past_taunts_with, deft_in_defense};
+use crate::evaluate::{Prices, barred_from_hero, damage_past_taunts_with, deft_in_defense, hero_swings};
 use crate::observe::redact;
 use crate::simulate::{
     LineStatus, UNPAID_SURCHARGE, create_node_counter, create_sub_counter, create_tally_counter, line_status,
@@ -252,12 +252,14 @@ fn has_attack(state: &GameState, unit: &CardInstance) -> bool {
     })
 }
 
-/// Whether `unit` may hit enemy hero once Taunts clear (§4.2, Gauntlet R1849005, Charge/Rush §6.1).
+/// Whether `unit` may hit enemy hero once Taunts clear (§4.2, Gauntlet R1849005, Charge/Rush §6.1,
+/// Iron Mandate's bar R8389001).
 fn may_hit_hero(state: &GameState, unit: &CardInstance) -> bool {
     let hero = AttackTarget::Hero {
         player: unit.controller.opponent(),
     };
     attack_restriction(state, unit, &hero).is_ok()
+        && !barred_from_hero(state, unit)
         && (!is_sick(state, unit) || unit_has(state, unit, KeywordKind::Charge))
 }
 
@@ -323,14 +325,16 @@ fn gaps(state: &GameState, seat: PlayerId, w: &EvalWeights) -> Gaps {
         // R5865500: a sure crit's double; a chance crit counts none.
         let attack = crate::crits::crit_strike(state, unit, unit_view(state, unit).attack);
         if attack > 0 && has_attack(state, unit) {
-            let hits_hero = may_hit_hero(state, unit);
-            if hits_hero {
-                free += attack * attacks_left(state, unit).max(0);
-            }
+            let left = attacks_left(state, unit).max(0);
+            // R8389002: a Flail unit's attacks go at Units but for one.
+            let at_hero = if may_hit_hero(state, unit) {
+                hero_swings(unit, left)
+            } else {
+                0
+            };
+            free += attack * at_hero;
             if !drawn || crate::candidates::draws_only_hero(state, unit) {
-                for _ in 0..attacks_left(state, unit) {
-                    attacks.push((unit, attack, hits_hero));
-                }
+                attacks.extend((0..left).map(|n| (unit, attack, n < at_hero)));
             }
         }
     }
@@ -1245,5 +1249,78 @@ mod tests {
         .clone();
         assert_eq!(ready_gap(&state, P1), 6.0);
         assert_eq!(gaps(&state, P1, &LETHAL_WALK).ready, 6.0);
+    }
+
+    /// p1's ready 5/5 against `theirs` and a hero at 12, `change` made to it.
+    fn five_five(theirs: serde_json::Value, change: impl Fn(&mut CardInstance, i32)) -> GameState {
+        jackioh_cards::register_all();
+        let s = scenario(json!({
+            "seed": "lethal-r8389", "active": P1, "turn": 9,
+            "p1": { "field": ["stand-in (1) 5/5"], "library": [VANILLA, VANILLA] },
+            "p2": { "field": theirs, "health": 12, "library": [VANILLA, VANILLA] },
+        }));
+        let id = s.unit_at(P1, 1).id;
+        let mut state = s.state().clone();
+        let turn = state.turn;
+        change(
+            jackioh_engine::find_instance_mut(&mut state, &id).expect("the 5/5"),
+            turn,
+        );
+        state
+    }
+
+    fn ramp(unit: &mut CardInstance, ends_on_hero: Option<bool>) {
+        unit.attack_ramp = Some(jackioh_engine::state::AttackRamp {
+            attacks: 3,
+            percent: 15,
+            ends_on_hero,
+        });
+    }
+
+    fn both_gaps(state: &GameState) -> (f64, f64) {
+        let at = gaps(state, P1, &LETHAL_WALK);
+        assert_eq!(ready_gap(state, P1), at.ready);
+        (at.ready, at.taunt_free)
+    }
+
+    #[test]
+    fn r8389002_a_flail_unit_counts_one_hit_on_the_hero() {
+        let flail = five_five(json!([]), |unit, _| ramp(unit, Some(true)));
+        assert_eq!(both_gaps(&flail), (7.0, 7.0));
+        let before_8389 = five_five(json!([]), |unit, _| ramp(unit, None));
+        assert_eq!(both_gaps(&before_8389), (-3.0, -3.0));
+    }
+
+    #[test]
+    fn r8389002_a_flail_units_other_attacks_go_into_the_taunt() {
+        let state = five_five(json!(["stand-in (1) 0/5 Taunt"]), |unit, _| {
+            ramp(unit, Some(true))
+        });
+        assert_eq!(
+            both_gaps(&state),
+            (7.0, 7.0),
+            "one breaks the Taunt, one hits the hero"
+        );
+    }
+
+    /// The enemy Unit gives the barred one an attack to declare, so its attack is still read.
+    #[test]
+    fn r8389001_a_barred_unit_is_not_counted_at_the_hero_this_turn() {
+        for (since, gap) in [(0, 12.0), (1, 7.0)] {
+            let state = five_five(json!(["stand-in (1) 0/5"]), |unit, turn| {
+                unit.summoned_turn = Some(turn);
+                unit.granted_keywords.push(jackioh_engine::Keyword::Charge);
+                unit.memory.insert(
+                    jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY.to_string(),
+                    json!(turn - since),
+                );
+            });
+            assert_eq!(both_gaps(&state), (gap, gap));
+            let legal = legal_actions(&state, P1);
+            assert!(legal.iter().any(
+                |action| matches!(action, ActionBody::Attack { target_id, .. } if !target_id.starts_with("hero"))
+            ));
+            assert_eq!(legal.contains(&swing(&state)), since > 0);
+        }
     }
 }

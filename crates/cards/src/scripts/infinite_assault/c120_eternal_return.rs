@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #120 Eternal Return (R4577000, R7239000).
+//! SPEC §8.13 IA #120 Eternal Return (R8853000, R4577000, R7239000).
 //! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id
 //! (R4589002), is shuffled in with `shuffleInto`'s `costMod` of `discount`, a fresh copy on the
 //! face played (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is
@@ -11,6 +11,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-120";
 
 const DRAW: i32 = 3;
+/// R767000, R7239000.
 const RADIANT_DRAW: i32 = 4;
 
 fn eternal_return(draws: i32, every_own: bool) -> Script {
@@ -153,7 +154,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4589002_radiant_shuffles_cheaper_and_draws_four() {
+        fn r4589002_radiant_shuffles_cheaper_and_draws_six() {
             let s = returned(true);
             let copies = shuffled(&s);
             assert_eq!(copies.len(), 2, "both Spells, never itself");
@@ -164,7 +165,7 @@ mod tests {
                 s.pile(P1, "library").iter().all(|card| card.def_id != ID),
                 "never itself"
             );
-            assert_eq!(s.hand(P1).len(), 4, "spent, then drew four");
+            assert_eq!(s.hand(P1).len(), 6, "spent, then drew six");
         }
     }
 
@@ -188,8 +189,10 @@ mod tests {
     #[test]
     fn r9023000_in_hand_it_counts_the_plays_it_then_shuffles_in_an_earlier_one_among_them() {
         let shown = |n: usize| format!("every card you've played this game {{{n}}}");
+        // A full hand burns some of what the draw takes.
         let cheaper = |s: &Scenario| {
-            s.pile(P1, "library").into_iter().chain(s.hand(P1)).filter(|card| card.cost_mod != 0).count()
+            let piles = ["library", "graveyard"].into_iter().flat_map(|pile| s.pile(P1, pile));
+            piles.chain(s.hand(P1)).filter(|card| card.cost_mod != 0).count()
         };
         for radiant in [false, true] {
             let mut s = scenario(json!({

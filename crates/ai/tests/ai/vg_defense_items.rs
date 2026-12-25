@@ -222,8 +222,8 @@ fn r7980000_reads_the_cap_off_a_redacted_board() {
     );
     assert_eq!(
         defense_items::capped_hits(&redacted, AI),
-        2,
-        "the 3/6 outlasts two more of the 8/8's hits"
+        3,
+        "at 1 a hit the 3/6 outlasts five more of the 8/8's hits, and three is the most counted"
     );
     assert_eq!(
         defense_items::capped_hits(&redacted, HUMAN),

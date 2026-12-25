@@ -866,7 +866,10 @@
       "apps/web/src/fx/",
       "apps/web/src/fx/aura/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "apps/web/src/wire/",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts"
     ],
     "battleship.cy.tsx": [
       "apps/web/src/game/",
@@ -1120,7 +1123,9 @@
       "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "apps/web/src/wire/generated/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "full-art-finishes.cy.tsx": [

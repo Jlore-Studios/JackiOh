@@ -156,6 +156,7 @@ fn stamp_turn_state(sink: &mut EngineSink<'_>, placement: &Placement, card_id: &
         card.exertion = live.exertion;
         // R1174000: Frozen is exertion lost, kept with it.
         card.frozen = live.frozen;
+        card.frozen_turns = live.frozen_turns;
         if live.summoned_turn.is_some() {
             card.summoned_turn = live.summoned_turn;
         }

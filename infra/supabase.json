@@ -1,7 +1,7 @@
 {
   "about": "What Supabase Auth should hold in each site's project (infra/README.md): its Site URL, Redirect URLs and security settings (#2629). A session applies a change with the Management API's `PATCH /v1/projects/{ref}/config/auth`, sending only the keys it changes, and reads it back. Not here: the schema, which the migrations hold and `jackioh-server release` applies; the keys, which are secrets; SMTP's password, which cutover.yml's smtp step writes. Read from both projects on 2026-12-21, they match this file exactly.",
   "why": {
-    "uri_allow_list": "Emailed links and OAuth sign-ins (R666) come back to the page's own origin's login path (`authRedirectUrl` in apps/web/src/net/auth.ts), and Supabase swaps any `redirect_to` missing from the list for `site_url`. Each project serves one site, so each lists that site's `/login` and its `site_url` is that site. Production's list also holds https://jlorestudios.com/admin/, the studio site's staff page, which signs staff in with Google through production's project: the owner keeps it (#2629, 2026-12-21), and it moves into code with sign-in's move off Supabase (#8149).",
+    "uri_allow_list": "Emailed links and OAuth sign-ins (R666) come back to the page's own origin's login path (`authRedirectUrl` in apps/web/src/net/auth.ts), and Supabase swaps any `redirect_to` missing from the list for `site_url`. Each project serves one site, so each lists that site's `/login` and its `site_url` is that site. The studio site's staff page (https://jlorestudios.com/admin/) left production's list on 2026-12-25: it signs staff in through its own Cloudflare Access application, so nothing outside JackiOh signs in through these projects (#8149).",
     "password_hibp_enabled": "A sign-up or a new password is refused when it is on HaveIBeenPwned's list of breached passwords; only the first five characters of its SHA-1 hash leave Supabase. The client says why (`weakPasswordPwned`).",
     "security_manual_linking_enabled": "R3025000: /account links and unlinks a provider for a signed-in player.",
     "password_min_length": "#2629: the server's AUTH_PASSWORD_MIN_LENGTH (crates/server/src/config.rs), as the client asks; crates/server/tests/export_config.rs holds the two equal.",
@@ -20,7 +20,7 @@
       "name": "JackiOh-Production",
       "auth": {
         "site_url": "https://jackioh.com",
-        "uri_allow_list": "https://jackioh.com/login,https://jlorestudios.com/admin/",
+        "uri_allow_list": "https://jackioh.com/login",
         "password_hibp_enabled": true,
         "security_manual_linking_enabled": true,
         "password_min_length": 12,

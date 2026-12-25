@@ -740,13 +740,13 @@ export function wornStarshipLook(
 
 /**
  * R3335000: the Starship look a face wears (`wornStarshipLook`): the account's owned picks when `worn`, below a
- * `TheirCopy` that seat's, else the defaults. Its hooks run on every face.
+ * `TheirCopy` that seat's, else the defaults. R9235000: the defaults with `plain`. Its hooks run on every face.
  */
-export function useStarshipLook(worn: boolean): StarshipLook {
+export function useStarshipLook(worn: boolean, plain: boolean = false): StarshipLook {
   const account = useCosmetics();
   const owns = useOwnsAccountCosmetic();
   const theirs = useContext(TheirCopyContext);
-  return wornStarshipLook(worn, account, theirs?.seat ?? null, owns);
+  return wornStarshipLook(worn && !plain, account, plain ? null : (theirs?.seat ?? null), owns);
 }
 
 /**
@@ -836,15 +836,17 @@ function usePickSource(face: FaceModel): string {
  * that seat's picks, all owned (R1834001, R1834004). Rarity rules hold over both; `animatedFoil` stills a
  * foil and a moving finish or border (R1833000). It claims no slot: CardFace or MinionFace combines `animates` with
  * every other moving part of the face and makes one ranked claim (R3340000). Its hooks run on every face, worn or not.
+ * R9235000: with `plain` it wears no foil, finish or border.
  */
-export function useCosmeticAppearance(face: FaceModel, worn: boolean): CosmeticAppearance {
+export function useCosmeticAppearance(face: FaceModel, worn: boolean, plain: boolean = false): CosmeticAppearance {
   const { rarityFoil } = useCardSettings();
   const source = usePickSource(face);
   const card = useCardPicks(source);
   const owned = useContext(OwnershipContext);
   const theirs = useContext(TheirCopyContext);
-  const wears =
-    !worn && theirs !== null
+  const wears = plain
+    ? wornCosmetics(face, null)
+    : !worn && theirs !== null
       ? wornCosmetics(face, DEFAULT_CARD_COSMETICS, theirs.cards[face.defId], () => true, rarityFoil)
       : wornCosmetics(face, worn ? DEFAULT_CARD_COSMETICS : null, card, (id) => ownsCosmetic(owned, source, id), rarityFoil);
   const foiled = wears.foil !== DEFAULT_CARD_COSMETICS.foil;
