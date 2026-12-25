@@ -336,7 +336,7 @@ impl<'a> Table<'a> {
             BgEffect::Add { card, n } => {
                 for _ in 0..*n {
                     let added = self.take(card);
-                    self.to_hand(seat, added);
+                    self.deal(seat, added);
                 }
             }
             BgEffect::AddRandom { pick, n, radiant } => {
@@ -349,14 +349,14 @@ impl<'a> Table<'a> {
                         added.radiant = true;
                         added.copies += self.take_copies(&id, crate::config::BG_FUSE_COPIES as i32 - 1);
                     }
-                    self.to_hand(seat, added);
+                    self.deal(seat, added);
                 }
             }
             BgEffect::AddCopy { to } => {
                 for uid in self.drawn(scene, to) {
                     if let Some(id) = card_of(self.seat(seat), uid).map(|card| card.id.clone()) {
                         let copy = self.take(&id);
-                        self.to_hand(seat, copy);
+                        self.deal(seat, copy);
                     }
                 }
             }
@@ -375,7 +375,7 @@ impl<'a> Table<'a> {
                     .collect();
                 if let Some(id) = self.rng.pick(&units).cloned() {
                     let copy = self.take(&id);
-                    self.to_hand(seat, copy);
+                    self.deal(seat, copy);
                 }
             }
             BgEffect::SummonCopy { to } => {

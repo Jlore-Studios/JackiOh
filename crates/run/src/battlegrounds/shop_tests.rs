@@ -794,7 +794,7 @@ fn bg8_augments_change_the_shop_as_they_say() {
 fn bg8_a_picked_augment_acts_at_once_or_when_it_says() {
     let pick = |id: &str, round: i32| {
         let mut lobby = Lobby::new(id, 2);
-        lobby.to_round(round);
+        lobby.reach(round);
         lobby.seat_mut(0).offer = Some(super::BgOffer {
             options: vec![id.into()],
             swapped: vec![false],
@@ -807,7 +807,7 @@ fn bg8_a_picked_augment_acts_at_once_or_when_it_says() {
     let lobby = pick("bg-aug-deal-with-the-devil", 3);
     assert_eq!(lobby.seat(0).tier, 3);
     let mut lobby = pick("bg-aug-delivery-window", 3);
-    lobby.to_round(6);
+    lobby.reach(6);
     assert!(lobby.seat(0).hand.is_empty());
     lobby.next_shop();
     let gift = &lobby.seat(0).hand[0];

@@ -156,7 +156,7 @@ fn bg10_everyone_meets_everyone_before_anyone_twice() {
         for own in &mut lobby.state.seats {
             own.health = STURDY;
         }
-        lobby.to_round(cycle as i32 + 1);
+        lobby.reach(cycle as i32 + 1);
         for seat in 0..seats {
             let met: Vec<usize> = lobby
                 .seat(seat)

@@ -183,7 +183,7 @@ impl Table<'_> {
     }
 
     /// To the hand; with no room there it is lost.
-    pub(super) fn to_hand(&mut self, seat: usize, card: BgCard) {
+    pub(super) fn deal(&mut self, seat: usize, card: BgCard) {
         if self.seat(seat).hand.len() < BG_HAND_MAX {
             self.seat_mut(seat).hand.push(card);
         } else {

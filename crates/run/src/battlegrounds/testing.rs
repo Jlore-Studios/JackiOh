@@ -65,7 +65,7 @@ impl Lobby {
         self.end();
     }
 
-    pub(super) fn to_round(&mut self, round: i32) {
+    pub(super) fn reach(&mut self, round: i32) {
         while self.state.round < round {
             self.next_shop();
         }
@@ -106,7 +106,7 @@ impl Lobby {
         self.with(|table| {
             let card = table.take(id);
             let uid = card.uid;
-            table.to_hand(seat, card);
+            table.deal(seat, card);
             uid
         })
     }
