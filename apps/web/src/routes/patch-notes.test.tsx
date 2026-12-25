@@ -106,7 +106,12 @@ describe("R388 the /patch-notes route", () => {
     cleanup();
 
     at(paths.landing);
-    render(<App />);
+    // The fixture's history: the real one renders thousands of nodes here, past the test's time on a busy runner.
+    render(
+      <PatchSourceProvider source={fixtureSource()}>
+        <App />
+      </PatchSourceProvider>,
+    );
     await userEvent.click(screen.getByTestId(siteFooterTestid.patchNotes));
     expect(window.location.pathname).toBe(paths.patchNotes);
     expect(await screen.findByTestId(patchTestid.screen, undefined, SLOW)).toBeInTheDocument();
