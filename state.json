@@ -34146,12 +34146,15 @@
           9229
         ],
         "ends": "2026-12-25T05:23:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-25T05:28:44Z",
         "paths": [
           "apps/web/README.md",
           "apps/web/src/puzzles/Rush.test.tsx",
           "spec/17-puzzles.md"
         ],
-        "since": "2026-12-25T03:23:47Z"
+        "since": "2026-12-25T03:23:47Z",
+        "why": "it waited 120 minutes behind #9191, #9201, #9220, #9222, #9229 and #9266, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
