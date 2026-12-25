@@ -310,6 +310,22 @@ describe("R3447000 the panel names the patch its figures were collected on", () 
     expect(await screen.findByTestId(statsTestid.cardStatsPatch, undefined, SLOW)).toHaveTextContent("Collected on patch 0.6.0b");
   });
 
+  it("R9151000 a card short of games since its last update says its figures are from before it", async () => {
+    serveWindow({ from: "0.7.0c", liveGames: 0, source: "previousProvisional", counted: ["0.7.0", "0.7.0b"] }, PATCHES);
+    render(<CardStatsBlock cardId="core-001" />);
+
+    expect(await screen.findByTestId(statsTestid.fromBefore, undefined, SLOW)).toHaveTextContent("From before its last update");
+    expect(screen.getByTestId(statsTestid.cardStatsPatch)).toHaveTextContent("Collected on patch 0.7.0");
+  });
+
+  it("R9151000 a card shown over its own window wears no such mark", async () => {
+    serveWindow({ from: "0.7.0", liveGames: 300, source: "provisional", counted: ["0.7.0"] }, PATCHES);
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await screen.findByTestId(statsTestid.cardStatsPatch, undefined, SLOW);
+    expect(screen.queryByTestId(statsTestid.fromBefore)).toBeNull();
+  });
+
   it("R3447000 a card with no window, as from an older server, names no patch", async () => {
     serveWindow(undefined, PATCHES);
     render(<CardStatsBlock cardId="core-001" />);

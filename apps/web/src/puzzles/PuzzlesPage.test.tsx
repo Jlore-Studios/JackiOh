@@ -1,5 +1,5 @@
 // #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
-// and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move.
+// and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move. R9110000: leaving asks nothing.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -451,6 +451,19 @@ describe("the Daily puzzle", () => {
     await waitFor(() => {
       expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
     });
+  });
+});
+
+describe("R9110000 leaving a puzzle with nothing to lose", () => {
+  it.each([
+    ["Infinite", "/puzzles/infinite", "/puzzles"],
+    ["Daily", "/puzzles/daily?tier=hard", "/puzzles/daily"],
+  ])("the %s puzzle asks nothing", async (_mode, path, back) => {
+    serve();
+    open(path);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(screen.queryByTestId(puzzlesTestid.leaveDialog)).toBeNull();
+    expect(window.location.pathname + window.location.search).toBe(back);
   });
 });
 

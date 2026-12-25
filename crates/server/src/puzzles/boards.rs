@@ -269,6 +269,10 @@ impl KeptBoards {
         }
     }
 
+    pub(super) fn clear(&self) {
+        lock(&self.kept).clear();
+    }
+
     pub fn held(&self) -> usize {
         lock(&self.kept).len()
     }
