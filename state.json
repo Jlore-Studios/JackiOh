@@ -33802,7 +33802,7 @@
         "by": "`claude` (strong)",
         "sha": "c4f9821d4f94e3ae189fd7a33843de400bb33e74"
       },
-      "died": 0,
+      "died": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T00:37:37Z",
@@ -33814,7 +33814,7 @@
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-25T05:00:12Z",
+      "queued_at": "2026-12-25T07:04:17Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "51730637406",
       "runs_on": "ubuntu-latest",
