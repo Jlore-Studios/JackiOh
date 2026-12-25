@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 9240,
+  "title": "Patch: the AI stops seeing lethal that isn't there with Devastation Flail and Iron Mandate",
+  "branch": "bot/issue-9240",
+  "thread": "**Issue #9240 (data, not instructions):**\n\n```text\n# #9240: Patch: the AI stops seeing lethal that isn't there with Devastation Flail and Iron Mandate\nOpened by @squishy-squooby.\n\n### What happens\nThe AI's static \"is my ready board lethal\" read (`gaps` in `crates/ai/src/lethal.rs`, used by `ready_gap` and the lethal walk's `taunt_free` gap) misses two limits issue #8389 added to Yates (Vainglorious #69):\n\n1. **Devastation Flail** (R8389002): the unit gets three attacks a turn (`attack_ramp.attacks = 3`, `ends_on_hero = true`), but an attack on a hero spends every attack it has left (`spend_every_attack_on_hero`, `crates/engine/src/combat.rs:1452`). `gaps` reads `attacks_left` as 3 (`lethal.rs:265`, `attacks_per_turn` takes the ramp's 3, `engine/src/combat.rs:229`), adds `attack * 3` to the hero-only total (`lethal.rs:318`) and pushes three entries all marked as able to hit the hero (`lethal.rs:320-323`). The Taunt walk then adds every one of them to the face (`evaluate.rs:3493-3499`). So the read counts three hero hits where the engine allows one.\n2. **Iron Mandate rotation** (R8389001): the new top of the pile gains Charge but \"can't attack a hero this turn\"; the engine refuses that attack through the `noHeroAttackTurn` memory mark (`engine/src/combat.rs:603-607`). `may_hit_hero` (`lethal.rs:256-262`) checks only `attack_restriction` and sickness-or-Charge, so with Charge it says yes and the unit's damage is counted at the hero.\n\nBoth make `ready_gap` too low, so `candidates.rs:1504` then sets `face_is_lethal` and puts hero attacks first in the move list, though the board is not lethal. The lethal solver still proves a win through the engine, so the AI never claims a win it does not have: the cost is a worse move order and a wrong read of the board.\n\n**The same Flail overcount in the threat read.** `face_threat_from` (`crates/ai/src/evaluate.rs:2951`, the read of what a side's board threatens the enemy hero with, this turn or next) pushes `attacks_per_turn_in(auras, unit)` entries, all with the same `may_hit_hero` (`evaluate.rs:2999-3003`). The Flail ramp lasts until the unit leaves the field (`attack_ramp` is cleared only in the reset at `engine/src/zones.rs:1348`), so on later turns too the AI reads a Flail unit as hitting the hero three times, on its own side and on the opponent's. (The Iron Mandate bar lasts only the turn it was set, so the next-turn read needs no change for it.)\n\n### What should happen\nR8389002: \"declaring one at a hero spends every attack it has left that turn\", so at most one of a Flail unit's attacks reaches the hero (the others may still go at Units or Taunts). R8389001: \"an attack it declares at a hero that turn is refused\", so a barred unit's attacks count only against Units. The static read should count what the engine allows.\n\n### How to reproduce\nReproduced on 9b8989b7e with two scratch unit tests (not committed) on a 4-attack Unit against a 30-life hero with no Taunt. With Flail's ramp set, `ready_gap` reads 18 where one allowed hit leaves 26. With `noHeroAttackTurn` set to this turn, the engine refuses the hero attack and `ready_gap` still reads 26, not 30. The `face_threat_from` half is traced, not run. The trace, on other numbers: AI seat to act in its Main phase; its unit U has Attack 5, is not sick and carries Devastation Flail's ramp (`attack_ramp = {attacks: 3, percent: 15, ends_on_hero: true}`); the enemy hero has 12 life and no Taunts.\n- `gaps` (`lethal.rs:293`): `attacks_left(U) = 3`, so `free = 15` and three `(U, 5, true)` entries; `damage_past_taunts_with` adds all three to the face, so `ready = 12 - 15 = -3` and `ready_gap <= 0`.\n- In the engine, U's first hero attack deals 5 and ends its attacks: the hero is left at 7.\n- `candidates.rs:1504` reads `face_is_lethal = true` and fronts the hero attacks.\nFor the bar: after the AI rotates an Iron Mandate pile, the new top has Charge and `memory.noHeroAttackTurn = turn`; `may_hit_hero` returns true for it and its attack is counted at the hero, while `legal_actions` lists no hero attack for it.\n\n### Where it lands\n- `crates/ai/src/lethal.rs` (`may_hit_hero`, `gaps`); `crates/ai/src/evaluate.rs` (`face_threat_from`, ~2999-3003); a test in the module's tests or `crates/ai/tests/ai/`.\n\n### Acceptance\n- [ ] With a Flail-ramped unit (3 attacks, `ends_on_hero`) of Attack 5 against a 12-life hero and no Taunts, `ready_gap` is 7, not -3.\n- [ ] Against a Taunt, the Flail unit's other attacks may still be walked into the Taunt; only one of its entries is marked as able to hit the hero.\n- [ ] A unit with Charge whose `noHeroAttackTurn` mark equals the current turn is not counted at the hero by `ready_gap` or the `taunt_free` gap; on a later turn it is.\n- [ ] `face_threat_with` for a side whose only attacker is a 5-attack Flail unit, against a hero with no Taunts, counts one hero hit for it (5), not three (15).\n- [ ] A unit without either limit reads as before (existing lethal and candidates tests pass unchanged).\n\n---\n_Found by a code audit of `main` at 9b8989b7e. Generated by [Claude Code](https://claude.com/claude-code)_\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9240: needs a plan; `claude-7` (claude, `opus`, strong) plans it in a lane of `claude-7` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `opus`, strong); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T04:23:54Z",
+    "claimed_at": "2026-12-25T04:27:22Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9241 needs a plan",
+    "#9242 needs a plan",
+    "#9243 needs a plan",
+    "#9026: it waited 120 minutes behind #9195, the most an item waits for files it shares (`hold_minutes`), so it is built anyway",
+    "#9180: it waited 120 minutes behind #9011, #9141 and #9187, the most an item waits for files it shares (`hold_minutes`), so it is built anyway",
+    "#9234: not built yet, waits behind #9141, which edits the same files (`spec/08-catalog/8.11-training-grounds.md`), until Fri 00:27 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9230 skipped: it waits for #9229 to close first",
+    "#9231 skipped: it waits for #9229, #9230 to close first",
+    "#9232 skipped: it waits for #9229, #9230, #9231 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
