@@ -34822,7 +34822,6 @@
       "file_wait": {
         "behind": [
           9348,
-          9329,
           9191
         ],
         "building": [],
@@ -34830,8 +34829,7 @@
         "paths": [
           "apps/web/src/main.tsx",
           "apps/web/README.md",
-          "spec/10-engine-guide/10.10-client-rendering.md",
-          "apps/web/src/i18n/zh-CN.json"
+          "spec/10-engine-guide/10.10-client-rendering.md"
         ],
         "since": "2026-12-25T18:57:08Z"
       },
