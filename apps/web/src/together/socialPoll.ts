@@ -381,8 +381,8 @@ export function noteFriends(answer: { incoming?: unknown }): void {
 }
 
 /**
- * R8361002: a battle screen read that the player's part in `battleId` is done. The server names that battle no
- * longer, but pushes no read saying so, and a live socket is not polled.
+ * R8361002: a battle screen read that the player's part in `battleId` is done, so the notice goes at once. The
+ * server pushes its own read then (R8359002); this also serves a tab that polls.
  */
 export function noteRushOver(battleId: string): void {
   if (reads.rush.battle === battleId) publish({ ...reads, rush: { ...reads.rush, battle: null } });

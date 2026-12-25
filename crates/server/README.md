@@ -709,10 +709,11 @@ does (the subprotocol, R1379000; one request against the account's budget, 4429 
 4403), with every refusal one `error forbidden` frame and a close. It is sent eight frames, each only what its own
 account may read:
 
-- `social {incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: exactly what that account's `GET
+- `social {incoming, outgoing, unread, dailyWaiting, notificationsUnread, rush}`: exactly what that account's `GET
   /api/social` answers (`reads::social_snapshot`; `dailyWaiting` is how many daily games wait on its move, #3727,
   `notificationsUnread` how many of its feed's rows are unread, R4039000), first as it opens, then after each
-  change to its challenges, unread counts, daily games or feed, a lapse among them, and in answer to a `hello`;
+  change to its challenges, unread counts, daily games, feed or Rush battle, a lapse among them, and in answer
+  to a `hello`;
 - `chat {friendId}`: a message between it and that friend was sent, either way; no body rides it, and the tab
   reads the conversation itself;
 - `friends`: its friends list changed; the tab reads `GET /api/friends` itself. A friend's status is not pushed:
@@ -740,7 +741,8 @@ row written (`notification` and `social` to its recipient) and a read of the fee
 a lobby closed or its game started (`lobbyInviteGone` and a new-count `social` to every invited friend who is
 not a member, R5476000); a friend request or a daily challenge its sender canceled (`notificationGone` and then
 a new-count `social` to its recipient, R5535000), and a replay share its sharer took back (the same two frames,
-R5604000). An account with no social socket costs no read; a read that
+R5604000); a Rush battle made (`social` to each player), a player's run of one ended by their answer (`social`
+to them alone) and its deadline and grace passed (`social` to each player, R8359002). An account with no social socket costs no read; a read that
 fails is logged as `social.live.read_failed` and dropped.
 
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
