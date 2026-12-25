@@ -33,6 +33,7 @@ use crate::config::{
 };
 use crate::db::store::{StoreResult, Tx};
 use crate::loops::FailingStreak;
+use crate::social::live::push_social_after;
 
 /// Migration 0126's `rush_runs.rush`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -539,6 +540,8 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     let (run, dealt) = record(app, &run, attempt, too_fast, next).await?;
     drop(judging);
     if let Some(battle) = run.battle.as_deref().filter(|_| run.finished_at.is_some()) {
+        // R8359002: this player alone is told their part is over, and the answer does not wait.
+        push_social_after(app, vec![run.profile_id.clone()], 0);
         battles::settle_after_run(app, battle).await;
     }
     let (run, puzzle) = match dealt {
