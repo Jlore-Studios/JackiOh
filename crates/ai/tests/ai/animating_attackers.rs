@@ -69,6 +69,22 @@ fn turn_ended(state: &GameState) -> GameState {
     done.state
 }
 
+/// The Attack of the human's Units the engine lets attack the AI's hero now.
+fn hero_attack(state: &GameState) -> i32 {
+    let hero = format!("hero-{AI}");
+    legal_actions(state, HUMAN)
+        .iter()
+        .filter_map(|action| match action {
+            ActionBody::Attack {
+                attacker_id,
+                target_id,
+            } if *target_id == hero => find_instance(state, attacker_id),
+            _ => None,
+        })
+        .map(|unit| unit_view(state, unit).attack)
+        .sum()
+}
+
 #[test]
 fn r9319000_every_animated_on_your_turn_card_threatens_what_its_attack_deals() {
     register_cards();
@@ -147,6 +163,14 @@ fn r9319000_a_card_counts_only_with_a_unit_zone_to_enter() {
         }
         state
     };
+    // One zone, and a sleeper in the lane before the Blade's.
+    let asleep = |turns: Option<i32>| {
+        let mut state = enemy(walls(4), json!([INFILTRATOR, BLADE]));
+        let sleeper = backrow_card(&mut state, HUMAN);
+        assert_eq!(sleeper.def_id, INFILTRATOR);
+        sleeper.slumber = Some(Slumber { turns });
+        state
+    };
     let one = json!([BLADE]);
     let two = json!([BLADE, INFILTRATOR]);
     let cases = [
@@ -169,14 +193,14 @@ fn r9319000_a_card_counts_only_with_a_unit_zone_to_enter() {
             enemy(json!([]), two),
             blade + printed(INFILTRATOR).0,
         ),
+        // R1839001: a card still asleep stays in the backrow; one that wakes takes the zone, sick.
+        ("behind one asleep for 2 turns", asleep(Some(2)), blade),
+        ("behind one with no countdown", asleep(None), blade),
+        ("behind one that wakes", asleep(Some(1)), 0),
     ];
     for (name, state, expected) in cases {
         assert_eq!(face_threat(&state, HUMAN), expected, "{name}");
-        assert_eq!(
-            face_threat_with(&turn_ended(&state), HUMAN, &OFF),
-            expected,
-            "{name}: the engine"
-        );
+        assert_eq!(hero_attack(&turn_ended(&state)), expected, "{name}: the engine");
     }
 }
 

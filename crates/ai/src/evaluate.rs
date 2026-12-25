@@ -49,9 +49,9 @@ use jackioh_engine::{
     legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
     outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
     pile_at, plague_on, playable_in_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
-    reset_instance, run_resume, script_of, scripts_for, settle, slots_of, starship_pieces_of,
-    start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
-    sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
+    reset_instance, run_resume, script_of, scripts_for, settle, slots_of, slumber_turns_of,
+    starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of,
+    subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
     tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
     why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
@@ -3137,6 +3137,11 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
     damage_past_taunts_from(auras, attacker.opponent(), &attacks, w, swings_now)
 }
 
+/// R1839001: whether a Dormant card is still asleep once its controller's next turn start counts it down.
+fn sleeps_on(card: &CardInstance) -> bool {
+    is_slumbering(card) && slumber_turns_of(card).is_none_or(|turns| turns > 1)
+}
+
 /// R9319000: the backrow cards `player`'s next turn start animates (R383), each a copy in Attack Position in
 /// the unit zone it will enter, since the attack rules read a Unit's zone: its own lane's if open, else the
 /// first free one, a Locked one last (R688). No aura reaches the copy. None while `player` is on turn.
@@ -3161,6 +3166,7 @@ pub(crate) fn animating_attackers(
             || is_face_down(state, card)
             || is_standing_unit(state, card)
             || is_giga(card)
+            || sleeps_on(card)
             || !has_stat_line(state, card)
             || !auras.unit_has(card, KeywordKind::AnimatedOnYourTurn)
         {
@@ -3180,7 +3186,7 @@ pub(crate) fn animating_attackers(
             continue;
         };
         taken.push(to.lane);
-        // R1839000: a Dormant card fills its zone and attacks nothing.
+        // One that wakes as the turn starts takes its zone, summoning sick (R1839002).
         if is_slumbering(card) {
             continue;
         }
