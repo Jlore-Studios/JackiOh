@@ -31,6 +31,7 @@ pub fn script() -> CardScripts {
             }
             effects
         })),
+        preview: Some(crate::live_counts::hand_count("for each card in your hand")),
         ..Script::default()
     };
     // Same script: the Radiant face's 2 a hit is its declared `damage`.

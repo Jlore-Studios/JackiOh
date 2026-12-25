@@ -4046,10 +4046,24 @@ pub fn ranked_put_bot(f: &mut FakeTx<'_>, bot: &BotRating) -> Result<(), StoreEr
 
 pub fn bots_list(f: &mut FakeTx<'_>) -> Result<Vec<BotRow>, StoreError> {
     call(f, "bots.list")?;
+    Ok(bot_rows(f, |_| true))
+}
+
+pub fn bots_get_many(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<BotRow>, StoreError> {
+    if profile_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    call(f, "bots.getMany")?;
+    Ok(bot_rows(f, |id| profile_ids.iter().any(|asked| asked == id)))
+}
+
+/// The joined rows of the bots `wanted` holds, in `bots_list`'s order. Records no call.
+fn bot_rows(f: &mut FakeTx<'_>, wanted: impl Fn(&str) -> bool) -> Vec<BotRow> {
     let tables = f.tables();
     let mut rows: Vec<BotRow> = tables
         .ladder_bots
         .iter()
+        .filter(|bot| wanted(&bot.profile_id))
         .filter_map(|bot| {
             let profile = tables.profiles.iter().find(|row| row.id == bot.profile_id)?;
             let rating = |ladder: Ladder| {
@@ -4086,7 +4100,7 @@ pub fn bots_list(f: &mut FakeTx<'_>) -> Result<Vec<BotRow>, StoreError> {
             .cmp(&b.created_at)
             .then_with(|| a.profile_id.cmp(&b.profile_id))
     });
-    Ok(rows)
+    rows
 }
 
 /// R1555000: `bots_list`'s join and order, without the decks, trio, cosmetics or ratings.
