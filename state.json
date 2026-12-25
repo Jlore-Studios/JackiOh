@@ -59356,41 +59356,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T04:01:45Z",
-        "every": 5,
-        "findings": 0,
-        "head": "cc1e46837c878009fc5ff798ad662dde2e426418",
-        "issue": 7640,
-        "merged_at": "2026-12-16T03:49:19Z",
-        "n": 1035,
-        "pr": 7647,
-        "queued_at": "2026-12-16T03:49:19Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49713790188",
-        "sha": "685df31e5399b8a168320435919dbb3a1d176490",
-        "started_at": "2026-12-16T03:53:55Z",
-        "status": "done",
-        "title": "Patch: the joining-match waits draw a skeleton panel like every other full-screen wait",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-1",
           "tier": "medium"
         },
@@ -62871,7 +62836,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-25T09:58:24Z",
         "every": 5,
+        "findings": 0,
         "head": "6cf35e8dec7c2ffb6fc901e6b29193a189aeba54",
         "issue": 9182,
         "merged_at": "2026-12-25T09:37:55Z",
@@ -62884,12 +62851,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:db34d829-1798192081",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51765659441",
         "sha": "ce36ab0ed2d655f882dc72b62c4b94aac0036826",
         "started_at": "2026-12-25T09:49:03Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the fuzz stops replaying and rebuilding what it has just worked out",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1535
