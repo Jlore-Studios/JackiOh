@@ -258,7 +258,7 @@ pub const CHAOS_VAIN_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "drakes",
         group: ChaosGroup::Unique,
-        label: "Set your hand size to 15, then add one of each Drake to your hand",
+        label: "Set your hand size to 14, then add one of each Drake to your hand",
         build: build_drakes,
     },
     ChaosEffectDef {

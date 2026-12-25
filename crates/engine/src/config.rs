@@ -2813,8 +2813,8 @@ pub const CRAFT_ITEM_ROWS: &[CraftItemRow] = &[
 
 pub const CRIT_WATCH_ANSWERS_PER_TURN: i32 = 5;
 
-/// R1143 (VG #192, entry 4): "Set your max hand size to 15".
-pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
+/// R1143 (VG #192, entry 4): the hand size the card prints, the largest R1143 allows (the designer's notes say 15).
+pub const CHAOS_VAIN_HAND_CAP: i32 = 14;
 /// R7784002 (VG #192, entry 5): the Crit every card of the caster's hand, field and deck gains.
 pub const CHAOS_VAIN_CRIT: i32 = 25;
 /// R7784002: the Lucky it gains beside.
