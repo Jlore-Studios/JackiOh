@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 9320,
+  "title": "Patch: the AI's trades count Joule's Armor against near attackers, and their check stops failing by the luck of the deal",
+  "branch": "bot/issue-9320",
+  "thread": "**Issue #9320 (data, not instructions):**\n\n```text\n# #9320: Patch: the AI's trades count Joule's Armor against near attackers, and their check stops failing by the luck of the deal\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nJoule has extra Armor against attackers in its own lane or the lane beside it. The game shows players the right result when they hover an attack. The AI ignores the extra Armor: with a 13/25 in Joule's lane it thinks the attack kills Joule, picks it as its best move, and leaves Joule alive on 4 health.\n\nThere is already a test that plays 16 random games and checks that the AI's sums agree with what the game shows. It should catch this, and sometimes it does, but only if one of the odd cards happens to turn up in those 16 games. Any change to the cards deals different games, so an unrelated card change can turn the test red about half the time, and someone then has to work out why.\n\nAfter this change the AI has the right sums for these cards, and the test passes because they agree, not because the cards did not come up.\n\n## Why\n\nR4171000 holds the AI's per-attack reads to the engine's combat forecast. I ran a scratch copy of its test on more seeds, collecting mismatches where the test would stop at the first. Over 600 games: **347 mismatches in 25 games**, from three causes:\n\n| Cause | Games | Who is wrong |\n| --- | --- | --- |\n| A pending first-attack crit from Tension Bow | 11 | The test: the AI counts it on purpose (R5865608), and the exclusion checks only `sure_crit` |\n| Joule's near-attack Armor (R7772002); one of these games also had a Tnack Trav that had copied Joule's text | 13 | The AI: `near_attack_armor` is never used in `crates/ai/src` |\n| A fused card Affected by Spell Damage | 1 | The AI: `strike_raise` is never used in `crates/ai/src` |\n\nAt 25 failing games in 600, a 16-game run on freshly dealt decks fails with probability 1 - (575/600)^16, about 49%. The ruling recorded 0 mismatches when it was written; cards added since have caught up with it. The same test already went red this way and was fixed for attack ramps and rank fights in #9044, and #4962 is another of the class.\n\nI tried the three fixes below in the scratch copy: **the same 600 games gave 0 mismatches.**\n\nJoule in detail: 13/25 attacking Joule (6/12) from its lane. The forecast says 8 dealt and no kill, the AI ranks that attack first, and Joule is left at 6/4. From two or more lanes away the forecast agrees that it kills.\n\n## Proposal\n\n1. `fight_as`: add the engine's `near_attack_armor` for the target against this attacker to the target's Armor. Pierce skips it, as any Armor.\n2. `exchange`: put the strike and the strike back through the engine's `strike_raise`, so a card Affected by Spell Damage hits for its raised amount.\n3. The Cleave splash: apply the same two reads to the neighbors a Cleave hits (R7772002 includes the Cleave's hits, R7619006 the raise). My scratch fix did not cover this, so it needs its own scenes.\n4. The test: extend its exclusion to an attacker with a pending first-attack crit rider, citing R5865608. This excludes a case where the AI is right and the forecast leaves the crit out by design; it does not loosen anything the test holds today.\n5. Add a fixed scene for each cause to the per-pull-request suite, so none depends on the deal, and add a wider sweep of the same comparison (some hundreds of games) to the daily tests, marked with its `daily:` reason.\n\nUse the engine's own functions for 1 and 2, not copies, so a later rules change reaches the AI by itself.\n\n## Where it lands\n\n- `crates/ai/src/reply.rs`: `fight_as` (86), the Cleave part of `trade_value_as` (237).\n- `crates/ai/src/candidates.rs`: `exchange` (181), the agreement test (3018, its exclusion near 3090).\n- `crates/engine/src/damage_rules.rs` `near_attack_armor` and `crates/engine/src/damage.rs` `strike_raise`: read only, both already public.\n- SPEC 4.4, 9.9, 9.10; R4171000, R5865608, R7772002, R7619006; one new ruling note or an amendment to R4171000's.\n\n## Acceptance criteria\n\n- [ ] A scene: a 13/25 in Joule's lane does not kill it in the AI's read, and the AI no longer ranks that attack as a kill; from two lanes away it does. The same for Radiant Joule and for a Pierce attacker.\n- [ ] A scene: a Unit Affected by Spell Damage, with Spell Damage on its side, deals the raised hit when it attacks and when it strikes back.\n- [ ] A scene for each read on a Cleave's neighbor.\n- [ ] A scene showing that a pending Tension Bow crit is still read as a crit by the AI.\n- [ ] The per-pull-request agreement test keeps its 16 games, its floors and every assertion it has today.\n- [ ] A daily sweep of at least 300 games reports 0 mismatches.\n- [ ] `cargo test -p jackioh-ai`, its clippy run and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall to medium: a few lines of reads, one test condition, about eight scenes and a daily test. Move order changes only where these cards are on the board, so any strength effect is too small for a screen to show; correctness against the engine is the measure. The frozen baseline shares the static trader, so the ruling should say so, as R4171000 did for its own fix. The wider sweep may find a fourth cause on other seeds; that is its purpose, and it should be fixed in the read, never excluded.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the forecast adds near_attack_armor (damage.rs:1442) and strike_raise (query.rs:1348), crates/ai/src uses neither, and the agreement test skips only sure_crit (candidates.rs:3090). #9044 fixed the same class. Use the engine's functions, and keep the daily sweep small, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9320: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:28:18Z",
+    "claimed_at": "2026-12-25T14:51:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
