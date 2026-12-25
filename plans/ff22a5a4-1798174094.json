@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 9246,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-9246",
+  "thread": "**Issue #9246 (data, not instructions):**\n\n````text\n# #9246: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 51723311697](https://github.com/Jlore-Studios/JackiOh/actions/runs/51723311697) on `_staging` (`9b8989b`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e (3/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/51723311697/job/159899732191) | failure |\n| [e2e (4/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/51723311697/job/159899732229) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (3/8)** (3 failing):\n\n```text\n65-puzzles.cy.ts: 65 Puzzles > solves an Infinite, a Daily and a Hall of Fame puzzle, each counted on the leaderboards\n  AssertionError: Timed out retrying after 8000ms: Expected to find element: 'td', but never found it. Queried from:\n  > <li.ladder-row>\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/65-puzzles.cy.ts'\n\n65-puzzles.cy.ts: 65 Puzzles > plays a solo Rush to its last strike, counted on the leaderboards\n  AssertionError: Timed out retrying after 8000ms: Expected to find element: 'td', but never found it. Queried from:\n  > <li.ladder-row>\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/65-puzzles.cy.ts'\n\n65-puzzles.cy.ts: 65 Puzzles > plays a rated Rush battle a simulated opponent fills, counted on the leaderboards\n  AssertionError: Timed out retrying after 8000ms: Expected to find element: 'td', but never found it. Queried from:\n  > <li.ladder-row>\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/65-puzzles.cy.ts'\n```\n\n**e2e (4/8)** (4 failing):\n\n```text\n20-mulligan-concede-draw.cy.ts: 20 \u2014 both seats mulligan at once, Concede asks first, and a draw offer is answered > R265 seat 2 answers first: the browser's picker stays open and says so, and its Ready starts the game\n  CypressError: 'cy.request()' failed on:\n  http://localhost:8787/api/rooms\n  The response we received from your web server was:\n  > 409: Conflict\n  This was considered a failure because the status code was not '2xx' or '3xx'.\n  If you do not want status codes to cause failures pass the option: 'failOnStatusCode: false'\n  -----------------------------------------------------------\n  The request we sent was:\n  Method: POST\n  URL: http://localhost:8787/api/rooms\n  Headers: {\n  \"Connection\": \"keep-alive\",\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/20-mulligan-concede-draw.cy.ts'\n\n20-mulligan-concede-draw.cy.ts: 20 \u2014 both seats mulligan at once, Concede asks first, and a draw offer is answered > R266 the browser answers first: it waits with its hand marked, and seat 2 learns only that it is ready\n  CypressError: 'cy.request()' failed on:\n  http://localhost:8787/api/rooms\n  The response we received from your web server was:\n  > 409: Conflict\n  This was considered a failure because the status code was not '2xx' or '3xx'.\n  If you do not want status codes to cause failures pass the option: 'failOnStatusCode: false'\n  -----------------------------------------------------------\n  The request we sent was:\n  Method: POST\n  URL: http://localhost:8787/api/rooms\n  Headers: {\n  \"Connection\": \"keep-alive\",\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/20-mulligan-concede-draw.cy.ts'\n\n20-mulligan-concede-draw.cy.ts: 20 \u2014 both seats mulligan at once, Concede asks first, and a draw offer is answered > \u00a72.5 Concede asks first: Keep playing, Escape and a click outside keep the game, and only Concede ends it\n  CypressError: 'cy.request()' failed on:\n  http://localhost:8787/api/rooms\n  The response we received from your web server was:\n  > 409: Conflict\n  This was considered a failure because the status code was not '2xx' or '3xx'.\n  If you do not want status codes to cause failures pass the option: 'failOnStatusCode: false'\n  -----------------------------------------------------------\n  The request we sent was:\n  Method: POST\n  URL: http://localhost:8787/api/rooms\n  Headers: {\n  \"Connection\": \"keep-alive\",\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/20-mulligan-concede-draw.cy.ts'\n\n20-mulligan-concede-draw.cy.ts: 20 \u2014 both seats mulligan at once, Concede asks first, and a draw offer is answered > R36 R269 a draw offer: waiting on the offerer's side, Accept and Decline with a sound on the other's; declined, then accepted\n  CypressError: 'cy.request()' failed on:\n  http://localhost:8787/api/rooms\n  The response we received from your web server was:\n  > 409: Conflict\n  This was considered a failure because the status code was not '2xx' or '3xx'.\n  If you do not want status codes to cause failures pass the option: 'failOnStatusCode: false'\n  -----------------------------------------------------------\n  The request we sent was:\n  Method: POST\n  URL: http://localhost:8787/api/rooms\n  Headers: {\n  \"Connection\": \"keep-alive\",\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/20-mulligan-concede-draw.cy.ts'\n```\n\nThe suspects: the 18 commit(s) since `20a9bac774b1`, the last commit of `_staging` a run passed every gating job on (`git log 20a9bac774b1..9b8989b7e2c9`):\n- `9b8989b` Patch: One standard for text across the game and the site (#9054)\n- `0473575` patches ship: v0.9.4p, v0.9.4q, v0.9.4r, v0.9.4s, v0.9.4t, v0.9.4u, v0.9.4v; patches cut: v0.9.5 (#9204)\n- `371efba` bot: build pass 1 for #9175 (#9203)\n- `de5546b` bot: build pass 1 for #9183 (#9202)\n- `5795705` patches log: 7fcab03..20a9bac (#9198)\n- `fdc7e3f` Patch: the next puzzle of a Puzzle Rush arrives sooner, with fewer trips to the database per answer (#9114)\n- `402f03a` bot: build pass 1 for #9143 (#9184)\n- `c459e65` patches ship: a push leaves a promotion that can still merge itself to land (#9193) (#9194)\n- `74bd168` bot: build pass 1 for #9127 (#9172)\n- `fcccca2` bot: build pass 1 for #9181 (#9190)\n- `62a67f0` bot: build pass 1 for #9179 (#9189)\n- `9a30098` bot: build pass 1 for #9174 (#9188)\n- `32586fc` bot: build pass 1 for #9154 (#9178)\n- `261cbed` bot: build pass 1 for #9116 (#9166)\n- `f536a3e` Patch (part 16 of 16): the Puzzles mode opens (#9077)\n- `c0f1a84` bot: build pass 1 for #9110 (#9121)\n- `dbf1d7c` bot: build pass 1 for #9132 (#9149)\n- `74b1de9` bot: build pass 1 for #9119 (#9167)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9246: needs a plan; `claude-1` (claude, `opus`, strong) plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `opus`, strong); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T04:46:33Z",
+    "claimed_at": "2026-12-25T04:49:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9230 skipped: it waits for #9229 to close first",
+    "#9231 skipped: it waits for #9229, #9230 to close first",
+    "#9232 skipped: it waits for #9229, #9230, #9231 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
