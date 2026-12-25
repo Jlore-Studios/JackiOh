@@ -34347,6 +34347,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9219": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60809,13 +60812,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:03Z",
-        "number": 6184,
-        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T05:45:20Z",
         "number": 6171,
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
@@ -62206,6 +62202,13 @@
         "at": "2026-12-25T02:47:54Z",
         "number": 9218,
         "title": "Patch: the Puzzles screens hold their place while they load, instead of printing Loading lines and pushing the buttons down",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T02:48:05Z",
+        "number": 9219,
+        "title": "Patch: Undo and Reset on a puzzle are off while there is nothing to take back",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
