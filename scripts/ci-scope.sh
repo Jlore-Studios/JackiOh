@@ -11,15 +11,17 @@
 #   clippy             `rust (fmt, clippy)`
 #   rust_engine_rules  the group `engine rules`, and so on: each `rust_<group>` is one of
 #   rust_engine        .github/ci/rust-test.toml's groups, by its `scope` (`tools, wasm` is
-#   rust_cards_lib     `rust_tools_wasm`, which also runs `tools fuzz` and `tools duos, selfplay`;
+#   rust_cards_lib     `rust_tools_wasm`;
 #   rust_cards         `rust_engine` also runs `engine golden`, `rust_engine_rules` `engine
-#   rust_server        rules 2` and `engine rules 3`, and `rust_server` `server api`, `server
-#                      practice` and `server practice rulings`). A group compiles in its build's
+#   rust_server        rules 2` and `engine rules 3`, and `rust_server` `server api` and `server
+#                      practice`). A group compiles in its build's
 #                      `rust (build tests <build>)` and runs in a `rust (test <job>)` (#6040); each
 #                      of those jobs runs when any of its groups' lines is not `false`
 #   rust_ai
 #   rust_ai_slow
 #   rust_tools_wasm
+#   rust_sims          the simulations (#9215): `tools fuzz`, `tools duos, selfplay`, `tools assault`
+#                      and, off a pull request, the fuzz slice (ci.yml's `rust (fuzz slice k/K)`)
 #   jackioh_build      `rust (release build jackioh)`, and
 #   jackioh_checks     `rust (checks, fuzz 200)`'s catalog, patches and spec checks and its 200 seeds
 #                      (#6039): both `true` whenever `full` is, whatever changed. They are lines so that
@@ -103,7 +105,7 @@
 # Past the skip list, each changed file turns lines on, and a line no file turned on is false:
 #
 #  - A diff in which every file is one `cargo jackioh patches ship` or `patches cut` writes runs `full`
-#    and only rust_cards_lib, rust_cards, rust_server and rust_tools_wasm, plus web when
+#    and only rust_cards_lib, rust_cards, rust_server, rust_tools_wasm and rust_sims, plus web when
 #    apps/web/.env.production is in it (#4094, an owner-decided cut of per-pull-request coverage: the
 #    WASM module and the client embed the catalog, yet web, e2e, the engine's and the AI's groups and every
 #    db line stay off; the push to `main` and the daily super run still run everything). Those files are
@@ -191,9 +193,9 @@
 #    tools, wasm. scripts/ci-shards.toml, the shard counts of ci.yml's sharded jobs (#3072), runs
 #    every Rust group, and web and e2e as any file outside the lists below does, so a count it
 #    changes is seen running. scripts/super-limits.toml, the super run's shard counts and time limits
-#    (#6079), runs tools, wasm, whose fuzz tests hold the day's seeds to its `fuzz` count and minutes
-#    (R6079000). scripts/fuzz-slice.sh, the logic of the merge queue's fuzz slice
-#    (ci.yml's `rust (fuzz slice k/K)`, which runs on rust_tools_wasm), runs rust_tools_wasm and
+#    (#6079), runs tools, wasm and the simulations, whose fuzz tests hold the day's seeds to its `fuzz`
+#    count and minutes (R6079000). scripts/fuzz-slice.sh, the logic of the merge queue's fuzz slice
+#    (ci.yml's `rust (fuzz slice k/K)`, which runs on rust_sims), runs rust_sims and rust_tools_wasm and
 #    nothing else: no web or e2e job reads it. Every shell script outside bot/, .github/, .harness/
 #    and .squishy/ also runs tools, wasm, whose acceptance test runs shellcheck over them (#6298).
 #    scripts/comments-go.go and scripts/comments-ts.mjs, the
@@ -201,6 +203,10 @@
 #    through a root passed in (its go_* tests run the Go one, #5723), run tools, wasm: the Go half
 #    nothing else, the TypeScript half web and e2e as well, as any file outside the lists below does
 #    (web's comments-diff.test.ts runs it).
+#  - rust_sims is on for what a simulated game is built from or its tests read: the engine, the cards,
+#    the AI, the run, the shared logic, the tools and the WASM crates (their README, the comment ceilings
+#    and the files only acceptance.rs reads aside), the manifests and the toolchain, and the three
+#    scripts/ files its map names. The scans below turn on rust_tools_wasm alone (#9215).
 #  - acceptance.rs (tools) also scans every source under apps/, crates/ and e2e/ for a Markdown read
 #    (V23), every Rust source for a file it includes from outside its crate, every Rust source for
 #    an `#[ignore]` that does not say it runs daily, and every Rust source for a preview of sets that
@@ -313,8 +319,8 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new"
-RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm rust_sims jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new"
+RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm rust_sims"
 
 # Every line, set to $1.
 every() {
@@ -424,7 +430,7 @@ ships() {
 
 if ships; then
   echo "ci-scope: a patches ship or cut (#4094): only the cards, the server and the tools read what it writes" >&2
-  on rust_cards_lib rust_cards rust_server rust_tools_wasm
+  on rust_cards_lib rust_cards rust_server rust_tools_wasm rust_sims
   for file in $files; do
     case "$file" in
       apps/web/.env.production) on web ;;
@@ -491,15 +497,17 @@ for file in $files; do
   case "$file" in
     crates/server/.env.example) on rust_server rust_tools_wasm ;;
     crates/engine/* | crates/cards/*) on $RUST ;;
-    crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm ;;
+    crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm rust_sims ;;
     crates/server/migrations/*) on rust_server rust_tools_wasm ;;
     # `bot-api openapi`'s staleness test reads the v1 snapshot and the document it writes (R7864000).
     crates/server/tests/bot_api_v1.schema.json | apps/web/public/bot-api/*) on rust_server rust_tools_wasm ;;
     crates/server/*) on rust_server ;;
     # export_config.rs holds supabase.json's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
     infra/supabase.json) on rust_server ;;
-    crates/shared/* | crates/run/*) on rust_server rust_tools_wasm ;;
-    crates/tools/* | crates/wasm/*) on rust_tools_wasm ;;
+    crates/shared/* | crates/run/*) on rust_server rust_tools_wasm rust_sims ;;
+    # Read by acceptance.rs alone, so no simulation: a comment's density is in most changes.
+    crates/tools/README.md | crates/tools/comment-density.json) on rust_tools_wasm ;;
+    crates/tools/* | crates/wasm/*) on rust_tools_wasm rust_sims ;;
     crates/*)
       echo "ci-scope: $file is in no crate the map knows, running every Rust group" >&2
       on $RUST
@@ -539,11 +547,13 @@ for file in $files; do
     spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/17-puzzles.md | spec/18-battlegrounds.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
     # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
-    scripts/super-limits.toml) on rust_tools_wasm ;;
-    scripts/fuzz-slice.sh) on rust_tools_wasm ;;
+    scripts/super-limits.toml) on rust_tools_wasm rust_sims ;;
+    scripts/fuzz-slice.sh) on rust_tools_wasm rust_sims ;;
     # crates/tools/tests/pool_probe.rs reads PROBE_START and PROBE_END from it and holds its report to them (#6874).
     # crates/tools/tests/triage.rs runs both (#9181).
-    scripts/failures.py | scripts/findings.py) on rust_tools_wasm ;;
+    # The two fuzz modules hold their reports to failures.py's patterns.
+    scripts/failures.py) on rust_tools_wasm rust_sims ;;
+    scripts/findings.py) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;

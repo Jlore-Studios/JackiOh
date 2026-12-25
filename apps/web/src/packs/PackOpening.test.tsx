@@ -2028,6 +2028,59 @@ describe("#1308 the card packs panel", () => {
     ]);
   });
 
+  /** An Open all of a stack one batch and five packs deep, whose `open` answers each pack in turn. */
+  async function openAllTwoBatches(open: (call: number) => Reply): Promise<void> {
+    packsServer({
+      info: {
+        status: 200,
+        body: { ...packsInfo(), unopened: [{ pack: "Core", count: PACKS_OPEN_ALL_BATCH + 5 }] } satisfies PacksResponse,
+      },
+      open,
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+  }
+
+  /** The first batch opens; `second` answers the second one. */
+  const secondBatch =
+    (second: () => Reply) =>
+    (call: number): Reply =>
+      call > PACKS_OPEN_ALL_BATCH
+        ? second()
+        : { status: 200, body: { ...openedPack(), unopened: PACKS_OPEN_ALL_BATCH + 5 - call } satisfies OpenedPackResponse };
+
+  const refuseIt = (): Reply => refusal(409, "conflict", NO_PACK);
+
+  for (const [how, second, shown] of [
+    ["a server refusal", refuseIt, "没有该种类的未开启卡包（还剩 5 包）"],
+    [
+      "a dropped connection",
+      (): Reply => {
+        throw new TypeError("Failed to fetch");
+      },
+      "无法连接 JackiOh。请检查网络连接后重试。（还剩 5 包）",
+    ],
+  ] as const) {
+    it(`R7052000 R711000 a part-refused Open all reads in Chinese with the number left (${how})`, async () => {
+      await setLocale("zh-CN");
+      await openAllTwoBatches(secondBatch(second));
+      expect((await screen.findByTestId(T.error)).textContent).toBe(shown);
+    });
+  }
+
+  it("R7052000 R711000 a first-request refusal of an Open all in Chinese shows no count", async () => {
+    await setLocale("zh-CN");
+    await openAllTwoBatches(refuseIt);
+    expect((await screen.findByTestId(T.error)).textContent).toBe("没有该种类的未开启卡包");
+  });
+
+  it("R7052000 a part-refused Open all's message is unchanged in English", async () => {
+    await openAllTwoBatches(secondBatch(refuseIt));
+    expect((await screen.findByTestId(T.error)).textContent).toBe(`${NO_PACK} (5 left)`);
+  });
+
   it("R7052000 Open all asks for no more than the server's unopened count says it holds", async () => {
     const held = PACKS_OPEN_ALL_BATCH + 5;
     const server = packsServer({
