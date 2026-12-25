@@ -61460,42 +61460,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T07:14:30Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 7704,
-        "head": "cbef294b51a19cbe935f6605fe01c5d1b0da2825",
-        "issue": 7685,
-        "merged_at": "2026-12-16T07:02:48Z",
-        "n": 1050,
-        "pr": 7690,
-        "queued_at": "2026-12-16T07:02:48Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49740226316",
-        "sha": "be56570dcbfd889545171a86e9add119c8be67a9",
-        "started_at": "2026-12-16T07:03:17Z",
-        "status": "done",
-        "title": "Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-2",
           "tier": "medium"
         },
@@ -64974,7 +64938,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-25T17:05:58Z",
         "every": 5,
+        "findings": 0,
         "head": "0e81c39de59e175c16babdae226d3350deb2d05b",
         "issue": 9213,
         "merged_at": "2026-12-25T16:46:52Z",
@@ -64987,12 +64953,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:70bf7136-1798218037",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51818661405",
         "sha": "adb4ab04a467e4e086ccf5b66b2dd1949bbaa2fe",
         "started_at": "2026-12-25T17:01:40Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1552
