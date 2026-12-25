@@ -36876,6 +36876,7 @@
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-25T19:08:24Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "51834265043",
