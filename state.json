@@ -33195,6 +33195,26 @@
       "issue": 9182,
       "kind": "review",
       "live": "reviewing",
+      "main_red": {
+        "early": false,
+        "failed": "The merge queue took this out: CI failed on `main` with it on top",
+        "jobs": [
+          "web (unit 3/6)",
+          "web"
+        ],
+        "main_run": 51728286815,
+        "main_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51728286815",
+        "on_head": false,
+        "pr_attempt": 1,
+        "pr_run": 51730018467,
+        "pr_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51730018467",
+        "sha": "fa47f8dc96979f282eebe8e03ac018fff5f0c5ac",
+        "since": "2026-12-25T05:30:45Z",
+        "steps": [
+          "vitest",
+          "every piece passed"
+        ]
+      },
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
