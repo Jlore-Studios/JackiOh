@@ -39779,6 +39779,23 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9369,
+          9364,
+          9360,
+          9348
+        ],
+        "building": [],
+        "ends": "2026-12-26T00:52:15Z",
+        "paths": [
+          "apps/web/static-pages.ts",
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/static-pages.test.ts",
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-25T22:52:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T22:46:50Z",
