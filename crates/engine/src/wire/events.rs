@@ -318,6 +318,20 @@ pub struct SpellAnswer {
     pub at: Selection,
 }
 
+/// R8856000: one outcome a roll could have, at `odds` in `ROLL_EXPECTED_SCALE`ths.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ChanceOutcome {
+    pub key: String,
+    pub label: String,
+    pub odds: i32,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1340,6 +1354,18 @@ pub enum GameEvent {
         #[cfg_attr(feature = "ts", ts(optional))]
         odds: Option<i32>,
     },
+    /// R8856000: a script's own roll of `outcomes` settled on `landed`; the game record's alone, never forwarded.
+    OutcomeRolled {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        /// Which of the card's rolls, when it makes several.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        roll: Option<String>,
+        landed: String,
+        outcomes: Vec<ChanceOutcome>,
+    },
     /// R5865990: a field pile stepped whole to another lane of its own row.
     UnitMoved {
         instance_id: String,
@@ -1566,6 +1592,7 @@ string_union! {
         OptionTaken = "optionTaken",
         Unlucky = "unlucky",
         CritRolled = "critRolled",
+        OutcomeRolled = "outcomeRolled",
         UnitMoved = "unitMoved",
         HookResolving = "hookResolving",
         ResourceGained = "resourceGained",
@@ -1925,6 +1952,7 @@ impl GameEvent {
             GameEvent::OptionTaken { .. } => GameEventType::OptionTaken,
             GameEvent::Unlucky { .. } => GameEventType::Unlucky,
             GameEvent::CritRolled { .. } => GameEventType::CritRolled,
+            GameEvent::OutcomeRolled { .. } => GameEventType::OutcomeRolled,
             GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,
             GameEvent::ResourceGained { .. } => GameEventType::ResourceGained,
         }

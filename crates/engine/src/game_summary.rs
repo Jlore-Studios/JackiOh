@@ -1042,6 +1042,22 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 };
                 credit_roll(reading, *player, instance_id, roll);
             }
+            GameEvent::OutcomeRolled {
+                player,
+                instance_id,
+                def_id,
+                roll,
+                landed,
+                outcomes,
+            } => {
+                let roll = RolledOutcome::Chance {
+                    card: def_id.clone(),
+                    roll: roll.clone(),
+                    landed: landed.clone(),
+                    outcomes: outcomes.clone(),
+                };
+                credit_roll(reading, *player, instance_id, roll);
+            }
             GameEvent::Rolled {
                 player,
                 instance_id,

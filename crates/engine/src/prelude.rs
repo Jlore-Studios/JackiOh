@@ -65,6 +65,7 @@ pub use crate::recursion_log::{
     last_plays, last_unit_played, played_this_game, plays_last_turn, returned_by_reborn, units_played_by,
 };
 // R5865402: a player's Unlucky outcomes; R8907000: a failed chance roll's.
+pub use crate::chance::{ChanceRoll, report_chance};
 pub use crate::unlucky::{note_failed_roll, unlucky_count};
 // R5237002, R5237005: whether the game keeps Felinors vs Humans records.
 pub use crate::recursion_log::fvh_kept;
