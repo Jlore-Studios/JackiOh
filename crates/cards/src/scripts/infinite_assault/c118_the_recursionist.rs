@@ -12,8 +12,8 @@ const TIMES: i32 = 2;
 
 fn recursionist(aura: bool) -> Script {
     let mut script = Script {
-        death_extra: Some(read_hook(|args| param_or(&args, "times", TIMES) - 1)),
-        reborn_extra: Some(read_hook(|args| param_or(&args, "times", TIMES) - 1)),
+        death_extra: Some(read_hook(|args| param_or(&args, "triggerTimes", TIMES) - 1)),
+        reborn_extra: Some(read_hook(|args| param_or(&args, "triggerTimes", TIMES) - 1)),
         ..Script::default()
     };
     if aura {

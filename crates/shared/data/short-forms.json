@@ -589,12 +589,12 @@
     },
     "stinkyscapeplusplus-040": {
       "base": {
-        "en": "Aura: Your Units have its stance: Immune to Spells, Armor {armor}, Indestructible or Evasive.\nStart of turn: Switch stance at random.",
-        "zh": "光环：你的单位拥有此牌的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。\n回合开始时：随机切换姿态。"
+        "en": "Aura: Your Units have its stance: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Switch stance at random.",
+        "zh": "光环：你的单位拥有此牌的姿态：法术免疫、护甲{stanceArmor}、不可摧毁或闪避。\n回合开始时：随机切换姿态。"
       },
       "radiant": {
-        "en": "Aura: Your Units have the stance you choose: Immune to Spells, Armor {armor}, Indestructible or Evasive.\nStart of turn: Choose another.",
-        "zh": "光环：你的单位拥有你选择的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。\n回合开始时：选择另一种姿态。"
+        "en": "Aura: Your Units have the stance you choose: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Choose another.",
+        "zh": "光环：你的单位拥有你选择的姿态：法术免疫、护甲{stanceArmor}、不可摧毁或闪避。\n回合开始时：选择另一种姿态。"
       }
     },
     "stinkyscapeplusplus-042": {
@@ -824,10 +824,10 @@
     },
     "vainglorious-185": {
       "base": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: {armories}+ Armories: hero immune to damage.\nDeath: A random Minion."
+        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: {armoriesHeld}+ Armories: hero immune to damage.\nDeath: A random Minion."
       },
       "radiant": {
-        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: {armories}+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
+        "en": "Flexible, Can't Defend\nAura: Units Armor +{armor}; immune with a friend in this lane.\nAura: {armoriesHeld}+ Armories: hero immune to damage.\nDeath: A Radiant Minion."
       }
     },
     "vainglorious-189": {

@@ -443,10 +443,10 @@ core-040: # Echoes of the Forgotten
   zh:
     name: 遗忘之回响
     base: 回合开始时：对敌方英雄造成等同于你放逐区中牌数的伤害。然后放逐你牌库底的牌。
-    radiant: 回合开始时：对敌方英雄造成等同于你放逐区中牌数{multiple}倍的伤害。然后放逐你牌库底的牌。
+    radiant: 回合开始时：对敌方英雄造成等同于你放逐区中牌数{exileTimes}倍的伤害。然后放逐你牌库底的牌。
     previews:
       the cards in your exile: 你放逐区中牌数
-      "{multiple|time|times} the cards in your exile": "你放逐区中牌数{multiple}倍"
+      "{exileTimes|time|times} the cards in your exile": "你放逐区中牌数{exileTimes}倍"
 core-041: # Sheepish
   flavour: Baa. That is the whole plan, and it works.
   voice:
@@ -1021,7 +1021,7 @@ core-092: # Felinor Fiender
   zh:
     name: 猫族恶友
     base: "堆叠\n还拥有你的所有猫族的属性，包括堆叠在下方的猫族。"
-    radiant: "堆叠\n还拥有你的所有猫族{multiple}倍的属性，包括堆叠在下方的猫族。"
+    radiant: "堆叠\n还拥有你的所有猫族{felinorTimes}倍的属性，包括堆叠在下方的猫族。"
 core-093: # Combo-Index
   flavour: Grade E means effort. Grade S means show-off.
   voice:
@@ -1265,7 +1265,7 @@ classic-006: # Cloaked Toe Cracker
   zh:
     name: 斗篷掰趾客
     base: "隐匿\n光环：你的陷阱的法力值消耗减少({discount})点。"
-    radiant: "隐匿\n光环：你的陷阱的法力值消耗为({setCost})。"
+    radiant: "隐匿\n光环：你的陷阱的法力值消耗为({trapSetCost})。"
 classic-007: # InfiniScepter
   flavour: A scepter that keeps a spell in its pocket for later.
   voice:
@@ -9080,7 +9080,7 @@ stinkyscapeplus-069-1: # Sweet Essence
   zh:
     name: 甜蜜精华
     base: 如果这张牌是你手牌最左边的牌，则它右边的牌变为光辉。
-    radiant: "如果这张牌是你手牌最左边的牌，则它右边的牌变为光辉，且其法力值消耗减少({discount})点。\n它左边的牌法力值消耗减少({discount})点。"
+    radiant: "如果这张牌是你手牌最左边的牌，则它右边的牌变为光辉，且其法力值消耗减少({neighborDiscount})点。\n它左边的牌法力值消耗减少({neighborDiscount})点。"
 stinkyscapeplus-070: # Spaceberry
   flavour: It ripened in zero gravity and has been floating about it ever since.
   voice:
@@ -10280,8 +10280,8 @@ stinkyscapeplus-162: # Edwin Van’Spacechief
     hit: Restructured!
   zh:
     name: 埃德温·范太空长官
-    base: 连击X：获得+{multiple}X/+{multiple}X。
-    radiant: 连击X：获得+{multiple}X/+{multiple}X。
+    base: 连击X：获得+{comboTimes}X/+{comboTimes}X。
+    radiant: 连击X：获得+{comboTimes}X/+{comboTimes}X。
     previews:
       "+2X": "+2X"
       "+4X": "+4X"
@@ -10816,7 +10816,7 @@ felinorsvshumans-016-2: # Living Travertine
   zh:
     name: 活石灰华
     base: "嘲讽\n拥有等同于你上回合结余值的攻击力和护甲，最多为{cap}。"
-    radiant: "嘲讽\n拥有等同于你上回合结余值{multiple}倍的攻击力和护甲，最多为{cap}。"
+    radiant: "嘲讽\n拥有等同于你上回合结余值{floatTimes}倍的攻击力和护甲，最多为{cap}。"
 felinorsvshumans-017: # Jlockeed Shredder-14
   flavour: Model 14 adds two more blades and removes the last remaining safety label.
   voice:
@@ -11182,8 +11182,8 @@ felinorsvshumans-053: # Jay Sharpshooter
     death: Out of change.
   zh:
     name: 神射手杰伊
-    base: 激活：支付({price})以造成{damage}点穿透伤害。
-    radiant: 激活：支付({price})以造成{damage}点穿透伤害。
+    base: 激活：支付({shotPrice})以造成{damage}点穿透伤害。
+    radiant: 激活：支付({shotPrice})以造成{damage}点穿透伤害。
 felinorsvshumans-054: # Intrepid Initiate
   flavour: First lesson, first spell, first shield. She is already asking about lesson two.
   voice:
@@ -12075,8 +12075,8 @@ felinorsvshumans-115: # Chaos Vending Machine
     cast: Insert coin. Receive chaos!
   zh:
     name: 混沌自动售货机
-    base: "耐久3\n激活：支付({price})以施放一张随机混沌召唤。"
-    radiant: "耐久3\n激活：支付({price})以施放一张随机光辉混沌召唤。"
+    base: "耐久3\n激活：支付({chaosPrice})以施放一张随机混沌召唤。"
+    radiant: "耐久3\n激活：支付({chaosPrice})以施放一张随机光辉混沌召唤。"
 felinorsvshumans-116: # Plagiarized: Spark Plug
   flavour: Boot log line 49. It sparked once, then filed for overtime.
   voice:
@@ -12642,8 +12642,8 @@ felinorsvshumans-176: # Plagiarized: Privilege Escalation
     cast: Admin rights acquired. Thanks.
   zh:
     name: 抄袭：权限提升
-    base: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。过载({mana})。
-    radiant: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。过载({mana})。
+    base: 夺取一个法力值消耗为({stealCost})或更低的敌方单位。过载({mana})。
+    radiant: 夺取一个法力值消耗为({stealCost})或更低的敌方单位。过载({mana})。
 felinorsvshumans-177: # Plagiarized: Overparameterized
   flavour: One billion knobs. Every unit you own turns one.
   voice:
@@ -13283,11 +13283,11 @@ stinkyscapeplusplus-040: # Mencion Stronghold
     startOfTurn: New stance, everyone!
   zh:
     name: 门西昂要塞
-    base: "光环：你的单位拥有此牌的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。初始姿态为法术免疫。\n回合开始时：随机切换为另一种姿态。"
-    radiant: "光环：你的单位拥有此牌的姿态：法术免疫、护甲{armor}、不可摧毁或闪避。在你打出此牌时选择其姿态。\n回合开始时：选择另一种姿态。"
+    base: "光环：你的单位拥有此牌的姿态：法术免疫、护甲{stanceArmor}、不可摧毁或闪避。初始姿态为法术免疫。\n回合开始时：随机切换为另一种姿态。"
+    radiant: "光环：你的单位拥有此牌的姿态：法术免疫、护甲{stanceArmor}、不可摧毁或闪避。在你打出此牌时选择其姿态。\n回合开始时：选择另一种姿态。"
     previews:
       "Immune to Spells": "法术免疫"
-      "Armor {armor}": "护甲{armor}"
+      "Armor {stanceArmor}": "护甲{stanceArmor}"
       "Indestructible": "不可摧毁"
       "Evasive": "闪避"
 stinkyscapeplusplus-041: # Coercive Compute Build Out
@@ -13567,8 +13567,8 @@ vainglorious-019: # Minion's Foot
     cast: Feeling lucky.
   zh:
     name: "仆从之足"
-    base: "耐久3\n激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+{crit}。"
-    radiant: "激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+{crit}。"
+    base: "耐久3\n激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+{cardCrit}。"
+    radiant: "激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+{cardCrit}。"
 vainglorious-020: # Book of Eulogies
   flavour: Every page a farewell, every farewell a lesson.
   voice:
@@ -13964,8 +13964,8 @@ vainglorious-060: # Broken Myth
     cast: Myth busted.
   zh:
     name: "破碎神话"
-    base: "法术伤害+1，耐久2\n激活：消灭一个法力值消耗为({costLimit})或更低的永久牌。受法术伤害提升。"
-    radiant: "法术伤害+2，耐久2\n激活：消灭一个法力值消耗为({costLimit})或更低的永久牌。受法术伤害提升。"
+    base: "法术伤害+1，耐久2\n激活：消灭一个法力值消耗为({destroyCost})或更低的永久牌。受法术伤害提升。"
+    radiant: "法术伤害+2，耐久2\n激活：消灭一个法力值消耗为({destroyCost})或更低的永久牌。受法术伤害提升。"
 vainglorious-061: # Churnwalker
   flavour: Every chain he wears is someone else's.
   voice:
@@ -15328,8 +15328,8 @@ vainglorious-185: # Armory
     previews:
       or more: 或更多军械库
     name: "军械库"
-    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有{armories}个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
-    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有{armories}个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    base: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有{armoriesHeld}个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
+    radiant: "灵活，无法守备\n光环：你的单位拥有护甲+{armor}，并且当有友方单位与此单位处于同一纵列时，它们对伤害免疫。当你拥有{armoriesHeld}个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
 vainglorious-186: # Armory Buildout
   flavour: Zoning permits pending, walls already up, nobody asking questions.
   voice:
@@ -16728,10 +16728,10 @@ infiniteassault-084: # Distributed Mind
   zh:
     name: 分布式心智
     base: 每回合一次，当另一个友方单位死亡时，抽{draw}张牌。
-    radiant: 每回合{times}次，当另一个友方单位死亡时，抽{draw}张牌。
+    radiant: 每回合{timesPerTurn}次，当另一个友方单位死亡时，抽{draw}张牌。
     previews:
       "Once per turn": "每回合一次"
-      "{times|time|times} per turn": "每回合{times}次"
+      "{timesPerTurn|time|times} per turn": "每回合{timesPerTurn}次"
 infiniteassault-085: # Merge Conflict
   flavour: Two branches entered. One file left. Git blame says you.
   voice:
@@ -17101,8 +17101,8 @@ infiniteassault-118: # The Recursionist
     hit: Recursion strikes!
   zh:
     name: 递归者
-    base: 光环：你的亡语触发{times}次，你的复生发生{times}次。
-    radiant: 光环：你的亡语触发{times}次，你的复生发生{times}次，并且你的单位拥有复生。
+    base: 光环：你的亡语触发{triggerTimes}次，你的复生发生{triggerTimes}次。
+    radiant: 光环：你的亡语触发{triggerTimes}次，你的复生发生{triggerTimes}次，并且你的单位拥有复生。
 infiniteassault-119: # Snapshot Lich
   flavour: It photographed the board. The board has changed. This will not stand.
   voice:
@@ -17238,8 +17238,8 @@ infiniteassault-131: # Privilege Escalation
       - Promoted without asking.
   zh:
     name: 权限提升
-    base: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。
-    radiant: 夺取一个法力值消耗为({costLimit})或更低的敌方单位。
+    base: 夺取一个法力值消耗为({stealCost})或更低的敌方单位。
+    radiant: 夺取一个法力值消耗为({stealCost})或更低的敌方单位。
 infiniteassault-132: # Ransomware
   flavour: Your unit is frozen. The ransom is everything. Pay up never.
   voice:
@@ -17361,8 +17361,8 @@ infiniteassault-142: # The Jailbreaker
     hurt: Just a scratch, warden.
   zh:
     name: 越狱者
-    base: 光环：你的对手的牌的法力值消耗增加({surcharge})点，并且其法术的目标随机选择。
-    radiant: "战吼：削弱你的对手手牌中的每张牌。\n光环：你的对手的牌的法力值消耗增加({surcharge})点，并且其法术的目标随机选择。"
+    base: 光环：你的对手的牌的法力值消耗增加({theirSurcharge})点，并且其法术的目标随机选择。
+    radiant: "战吼：削弱你的对手手牌中的每张牌。\n光环：你的对手的牌的法力值消耗增加({theirSurcharge})点，并且其法术的目标随机选择。"
 infiniteassault-143: # Zero-Click
   flavour: Zero clicks required. Two units repossessed. Zones sealed for hygiene.
   voice:
@@ -17800,10 +17800,10 @@ infiniteassault-181: # Plagiarism Bot
   zh:
     name: 抄袭机器人
     base: 每回合一次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
-    radiant: 每回合{times}次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
+    radiant: 每回合{timesPerTurn}次，当你的对手打出一张法术时，将其的一个复制置入你的手牌。
     previews:
       "Once per turn": "每回合一次"
-      "{times|time|times} per turn": "每回合{times}次"
+      "{timesPerTurn|time|times} per turn": "每回合{timesPerTurn}次"
 infiniteassault-182: # Model Theft
   flavour: Asset migration finished overnight. No ticket was filed.
   voice:

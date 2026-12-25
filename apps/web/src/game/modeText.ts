@@ -274,7 +274,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   // S++ #40 Mencion Stronghold (radiant): the stance your Units take as it is played and at the start of each turn.
   "stinkyscapeplusplus-040": {
     "Immune to Spells": { label: "Immune to Spells", detail: "Your Units have Immune to Spells." },
-    "Armor 10": { label: "Armor {armor}", detail: "Your Units have Armor {armor}." },
+    "Armor 10": { label: "Armor {stanceArmor}", detail: "Your Units have Armor {stanceArmor}." },
     Indestructible: { label: "Indestructible", detail: "Your Units have Indestructible." },
     Evasive: { label: "Evasive", detail: "Your Units have Evasive." },
   },

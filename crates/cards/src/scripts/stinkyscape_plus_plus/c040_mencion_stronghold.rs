@@ -58,7 +58,7 @@ fn stance_aura() -> AuraHook {
             .get(STANCE)
             .and_then(Value::as_str)
             .unwrap_or(IMMUNE);
-        let armor = param_or(&args, "armor", STANCE_ARMOR);
+        let armor = param_or(&args, "stanceArmor", STANCE_ARMOR);
         vec![AuraEntry {
             applies: Box::new(move |unit: &CardInstance| yours.contains(&unit.id)),
             mod_: StatMod {
@@ -77,7 +77,7 @@ fn preview() -> PreviewHook {
         }
         let stance = ctx.self_.memory.get(STANCE).and_then(Value::as_str).unwrap_or(IMMUNE);
         let label =
-            if stance == ARMOR { format!("Armor {}", param_or(&ctx, "armor", STANCE_ARMOR)) } else { stance.to_string() };
+            if stance == ARMOR { format!("Armor {}", param_or(&ctx, "stanceArmor", STANCE_ARMOR)) } else { stance.to_string() };
         vec![PreviewValue { label, value: 1, display: Some("✓".to_string()), ids: None }]
     })
 }

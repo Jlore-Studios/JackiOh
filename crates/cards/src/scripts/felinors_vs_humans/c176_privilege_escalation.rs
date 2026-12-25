@@ -31,7 +31,7 @@ fn escalation(cap: i32, overload: bool) -> Script {
         targets: targets(),
         target_checks: IndexMap::from([(
             "cost",
-            target_check(move |a| a.candidate.is_some_and(|unit| effective_cost(a.state, unit, Default::default()) <= param_or(&a, "costLimit", cap))),
+            target_check(move |a| a.candidate.is_some_and(|unit| effective_cost(a.state, unit, Default::default()) <= param_or(&a, "stealCost", cap))),
         )]),
         cry: Some(hook(move |ctx| {
             let mut effects = Vec::new();

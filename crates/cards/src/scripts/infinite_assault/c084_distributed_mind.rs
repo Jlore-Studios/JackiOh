@@ -36,7 +36,7 @@ fn draws_in(remembered: Option<&Value>, turn: i32) -> i32 {
 /// R8686001: this turn's draws of its cap.
 fn preview(printed: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        let cap = param_or(&ctx, "times", printed);
+        let cap = param_or(&ctx, "timesPerTurn", printed);
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
@@ -63,7 +63,7 @@ fn answers(ctx: &EffectContext<'_>, event: &GameEvent, cap: i32) -> bool {
     if ctx.self_.as_ref().is_some_and(|me| me.id == *instance_id) {
         return false;
     }
-    draws_this_turn(ctx) < param_or(ctx, "times", cap)
+    draws_this_turn(ctx) < param_or(ctx, "timesPerTurn", cap)
 }
 
 fn distributed_mind(cap: i32) -> Script {

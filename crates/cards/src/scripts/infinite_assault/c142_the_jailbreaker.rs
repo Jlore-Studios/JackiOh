@@ -20,7 +20,7 @@ fn jailbreaker(radiant: bool) -> Script {
         cost_aura: Some(read_hook(|args| {
             vec![CostAura {
                 rule: CostRule {
-                    amount: Some(param_or(&args, "surcharge", HIKE)),
+                    amount: Some(param_or(&args, "theirSurcharge", HIKE)),
                     ..CostRule::default()
                 },
                 whose: CostAuraWhose::Opponents,

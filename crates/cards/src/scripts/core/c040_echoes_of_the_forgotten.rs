@@ -51,7 +51,7 @@ fn echoes_of_the_forgotten(face: FaceKind) -> Script {
     let per_card = PER_EXILED_CARD.of(face);
     Script {
         start_of_turn: Some(hook(move |ctx| {
-            let per_card = param_or(&*ctx, "multiple", per_card);
+            let per_card = param_or(&*ctx, "exileTimes", per_card);
             vec![
                 damage(json_as(json!({
                     "to": { "of": "enemyHero" },
@@ -62,7 +62,7 @@ fn echoes_of_the_forgotten(face: FaceKind) -> Script {
             ]
         })),
         preview: Some(condition_hook(move |ctx| {
-            let per_card = param_or(&ctx, "multiple", per_card);
+            let per_card = param_or(&ctx, "exileTimes", per_card);
             vec![PreviewValue {
                 label: formula(face, per_card),
                 value: damage_now(ctx.state, ctx.controller, per_card),
