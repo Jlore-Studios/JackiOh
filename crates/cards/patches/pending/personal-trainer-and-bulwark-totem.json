@@ -1,0 +1,17 @@
+{
+  "title": "Patch: Personal Trainer never trains itself, and Bulwark Totem guards a GIGA on either side",
+  "sources": "#9070",
+  "notes": "Two script fixes (R2196000, R9070000). No printed text or number changes. Bulwark Totem is in the Puzzle Box set, which is in no shipped snapshot.",
+  "player": {
+    "title": "Personal Trainer and Bulwark Totem fixes",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Personal Trainer can't pick itself when another card triggers its Cry on the field.",
+      "Bulwark Totem gives Taunt to a GIGA or wide Unit on either side of it."
+    ]
+  },
+  "cards": []
+}
