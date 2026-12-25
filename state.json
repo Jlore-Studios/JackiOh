@@ -28584,7 +28584,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "be9b0517e225ecbf71844bcb13818d6ad6a9b4ec"
       },
-      "died": 0,
+      "died": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T18:30:22Z",
@@ -28598,7 +28598,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-25T21:27:15Z",
+      "queued_at": "2026-12-25T22:50:58Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "2014a2f6da44bea04a0b009b88eb888c5b7c5d23": "f536a3ebb638fa9fed5fb07395f104bfed8ba1af",
