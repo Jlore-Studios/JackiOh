@@ -1,0 +1,74 @@
+{
+  "action": "plan",
+  "number": 9339,
+  "title": "Patch: every line that tells you to sign in or save a deck links to where you do it, in Puzzles, The Tower and Practice",
+  "branch": "bot/issue-9339",
+  "thread": "**Issue #9339 (data, not instructions):**\n\n```text\n# #9339: Patch: every line that tells you to sign in or save a deck links to where you do it, in Puzzles, The Tower and Practice\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeveral screens tell a player what to do next and then leave them to find it. A visitor who solves a puzzle reads \u201cSign in to keep a puzzle rating.\u201d with nothing to press. A player with no decks reads \u201cYou have no saved decks yet.\u201d in The Tower with no way to make one. After this change the words that name the next step are the link to it.\n\n## Why\n\nThese lines are plain text today:\n\n- `apps/web/src/puzzles/Hub.tsx:77`: \u201cSign in to keep a puzzle rating.\u201d\n- `apps/web/src/puzzles/LeaderboardsScreen.tsx:113`: \u201cSign in to see your own place.\u201d\n- `apps/web/src/puzzles/PuzzleResult.tsx:97`: \u201cSign in to keep your solves.\u201d and \u201cSign in to keep a puzzle rating.\u201d\n- `apps/web/src/practice/PracticeSetup.tsx:106`: \u201cSign in and save a deck to play one of your own decks here.\u201d\n- `apps/web/src/assault/day/DeckPicker.tsx:105` and `:114`: \u201cSign in and save a deck to bring one of your own decks.\u201d and \u201cYou have no saved decks yet.\u201d\n\nThe same screens already link the same step elsewhere, so one thing is shown two ways:\n\n- Puzzle Rush, Rush battles and the Hall of Fame use `puzzles/SignInFirst.tsx`, which ends in a Sign in link.\n- Practice links Decks for a signed-in player with none (`PracticeSetup.tsx`, `case \"none\"`).\n- Daily games and challenges link \u201cBuild a deck first\u201d (`daily/DailyFields.tsx`, `together/ChallengeDialog.tsx`).\n\nThis covers every such line a search of the client found, so no second pass is needed.\n\n## Proposal\n\n1. In Puzzles, use `SignInFirst` for the hub's and the leaderboards' lines, and in the result dialog make the note's words the link.\n2. In Practice and The Tower, make \u201cSign in\u201d in the signed-out line a link to `loginPath()`.\n3. In The Tower, give the no-decks line the link to `paths.decks` that Practice's has, with the same words where they fit.\n4. Use `followInApp`, as the existing links do, so the page does not reload.\n\nNo new control, no return address and no change to who may play what.\n\n## Where it lands\n\n- `apps/web/src/puzzles/Hub.tsx`, `LeaderboardsScreen.tsx`, `PuzzleResult.tsx`, `SignInFirst.tsx`\n- `apps/web/src/practice/PracticeSetup.tsx`, `apps/web/src/assault/day/DeckPicker.tsx`\n- `apps/web/src/i18n/zh-CN.json`, and the tests beside each file\n- SPEC: none (presentation only, CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] Each line listed above holds a link, to sign-in or to Decks, that moves inside the app.\n- [ ] A signed-in, active player sees none of the sign-in lines, as today.\n- [ ] The puzzle result's link leaves only after the try is over, so nothing in play is lost.\n- [ ] Each sentence reads naturally in Chinese, with its link on the right words.\n- [ ] Existing tests that pin these sentences still pass on their wording, or change only where the wording does.\n\n## Size and risks\n\nSmall: six components and their tests. The risk is a sentence split around a link that reads badly in Chinese; the Decks lines already solve that by splitting one translated sentence at a placeholder. #9297 and #9191 also touch the Puzzles screens, for other reasons.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed plain text at Hub.tsx:77, LeaderboardsScreen.tsx:113, PuzzleResult.tsx:97, PracticeSetup.tsx:106 and DeckPicker.tsx:105 and :114, while SignInFirst.tsx and Practice's Decks line already link the same steps. Keep it to links; my search found no line it missed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9339: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T16:09:14Z",
+    "claimed_at": "2026-12-25T16:13:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9318: now waits behind #9170, which edits the same files (`crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs`, `crates/ai/README.md` and 1 more), until 11:02 at most",
+    "#9320: now waits behind #9170, which edits the same files (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 11:53 at most",
+    "#9321: now waits behind #9170, which edits the same files (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 11:53 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
