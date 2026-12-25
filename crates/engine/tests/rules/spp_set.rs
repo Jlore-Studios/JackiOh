@@ -81,8 +81,13 @@ mod r5680000_r5677000_the_set_held_then_shipped {
     fn r5680000_its_row_comes_just_before_vainglorious_and_after_felinors_vs_humans() {
         let rows: Vec<SetName> = SET_TABLE.iter().map(|row| row.set).collect();
         assert_eq!(
-            rows[rows.len() - 3..],
-            [SPP, SetName::Vainglorious, SetName::PuzzleBox]
+            rows[rows.len() - 4..],
+            [
+                SPP,
+                SetName::Vainglorious,
+                SetName::PuzzleBox,
+                SetName::Battlegrounds
+            ]
         );
         let at = |set: SetName| CATALOG_SETS.iter().position(|listed| *listed == set);
         assert_eq!(at(SPP), at(SetName::FelinorsVsHumans).map(|place| place + 1));

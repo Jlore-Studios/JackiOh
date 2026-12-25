@@ -432,6 +432,8 @@ function catalogProblems(catalog, table, expected) {
   const cards = isObject(table.cards) ? table.cards : {};
   const ids = new Set();
   for (const [id, card] of Object.entries(catalog)) {
+    // R9249053: a Battlegrounds rewrite speaks its original's recordings.
+    if (card.lookOf !== undefined) continue;
     ids.add(id);
     if (!Object.hasOwn(cards, id)) {
       problems.push(`${id}: missing from card-audio.json5`);

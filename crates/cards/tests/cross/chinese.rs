@@ -350,7 +350,13 @@ mod r1303_the_chinese_tables {
     fn r1303_r2511000_names_are_unique() {
         let mut seen: IndexMap<String, IndexSet<String>> = IndexMap::new();
         for (id, entry) in table() {
-            seen.entry(text(&entry, "name").to_string()).or_default().insert(id);
+            let name = text(&entry, "name").to_string();
+            // R9249053: a Battlegrounds rewrite shares its original's name.
+            if let Some(original) = CATALOG.get(id.as_str()).and_then(|def| def.look_of.as_ref()) {
+                assert_eq!(name, text(&table()[original.as_str()], "name"), "{id}");
+                continue;
+            }
+            seen.entry(name).or_default().insert(id);
         }
         let shared: Vec<(String, IndexSet<String>)> =
             seen.into_iter().filter(|(_, ids)| ids.len() > 1).collect();

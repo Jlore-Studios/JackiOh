@@ -163,7 +163,8 @@ describe("R2722001 a Mythic takes over the board", () => {
     // R3332000: the four marquee Mythics name a look of their own in the effects table; R3400000: and three
     // signatures; R3389000: and Classic's In Too Deep, its signature's; R3402000: and Core's two more;
     // R3405000: and Meditative's Mythics; R3399002: and Classic+'s four, in table order.
-    const own = [...FX_CARD_TABLE].flatMap(([defId, card]) => (card.kind !== "none" && card.takeover !== undefined ? [defId] : []));
+    // R9249053: a Battlegrounds rewrite takes over as its original does.
+    const own = [...FX_CARD_TABLE].flatMap(([defId, card]) => (card.kind !== "none" && card.takeover !== undefined && CATALOG[defId]?.lookOf === undefined ? [defId] : []));
     const meditative = ["008", "017", "020", "039-4", "039-5", "049", "049-1", "049-2", "049-3", "071", "071-1", "097", "097-9"].map((n) => `meditative-${n}`);
     // R3395001: and Stinkyscape's five Mythics; R3407000: and Stinkyscape part two's six.
     expect(own).toEqual([
@@ -545,14 +546,16 @@ describe("R3345000 Mythic takeover in depth planes", () => {
       expect(takeover, mythic.id).toBeDefined();
       // R202: the cue is plain data holding the card's picture and name, never its definition, so a second plan equals it.
       // R3350000: a Mythic with a diorama holds its slices, far to near, and no planes.
-      const diorama = dioramaOf(mythic.id);
+      // R9249053: a Battlegrounds rewrite's are its original's.
+      const pictured = mythic.lookOf ?? mythic.id;
+      const diorama = dioramaOf(pictured);
       if (diorama === null) {
         expect(takeover?.stage?.planes.length, mythic.id).toBe(ART_PLANES.length);
         expect(takeover?.stage?.slices, mythic.id).toBeUndefined();
       } else {
         expect(takeover?.stage?.planes, mythic.id).toEqual([]);
         expect(takeover?.stage?.slices, mythic.id).toEqual(
-          diorama.slices.map((slice, index) => ({ image: dioramaSliceBackground(mythic.id, false, index), plane: slice.plane, depth: slice.depth })),
+          diorama.slices.map((slice, index) => ({ image: dioramaSliceBackground(pictured, false, index), plane: slice.plane, depth: slice.depth })),
         );
       }
       expect(takeover?.stage?.name, mythic.id).toBe(mythic.name);

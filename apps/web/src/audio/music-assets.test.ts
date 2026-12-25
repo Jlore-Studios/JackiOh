@@ -199,8 +199,9 @@ describe("R631 the cards that play music", () => {
     const seconds: Record<"Legendary" | "Mythic", number[]> = { Legendary: [], Mythic: [] };
     const hashes: string[] = [];
     for (const [id, entry] of Object.entries(MUSIC_CARDS)) {
-      if (entry.intro === undefined) continue;
       const card = CATALOG[id];
+      // R9249053: a Battlegrounds rewrite plays its original's intro.
+      if (entry.intro === undefined || card?.lookOf !== undefined) continue;
       const rarity = card?.token === true ? card.printedRarity : card?.rarity;
       const track = MUSIC_MANIFEST.files[entry.intro];
       expect(rarity === "Legendary" || rarity === "Mythic", id).toBe(true);

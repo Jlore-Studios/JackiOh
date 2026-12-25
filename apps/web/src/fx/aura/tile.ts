@@ -229,8 +229,10 @@ export function planTileAura(
   if (entryAura(table.get(live.defId)) !== undefined) return null;
 
   const radiant = live.radiant ?? false;
-  const rawColors = pictureColors(live.defId, def, radiant);
-  const shift = tileHueShift(live.defId);
+  // R9249053: a Battlegrounds rewrite's tile takes its original's colors.
+  const lookId = def.lookOf ?? live.defId;
+  const rawColors = pictureColors(lookId, CATALOG[lookId] ?? def, radiant);
+  const shift = tileHueShift(lookId);
   const colors: readonly [string, string, string] = [
     turnHue(rawColors[0], shift),
     turnHue(rawColors[1], shift),

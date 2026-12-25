@@ -52,8 +52,10 @@ mod r660_the_flavour_sidecar {
     #[test]
     fn r660_every_card_and_token_has_a_flavour_line() {
         let sidecar = flavour();
+        // R9249053: a Battlegrounds rewrite reads its original's.
         let without: Vec<String> = CATALOG
-            .keys()
+            .values()
+            .map(|def| def.look_of.as_ref().unwrap_or(&def.id))
             .filter(|id| sidecar.get(id.as_str()).and_then(|entry| entry.get("flavour")).is_none())
             .cloned()
             .collect();

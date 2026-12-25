@@ -451,6 +451,7 @@ fn build_def(
         ingredients: Some(specs),
         craft: None,
         snapshot_of: None,
+        look_of: None,
         base: kept_piece_only(
             fused_face(ingredients, defs, false, forced),
             target_def.map(|def| &def.base),

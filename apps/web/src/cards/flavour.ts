@@ -16,6 +16,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { lookIdOf } from "./lookOf.ts";
+
 /** One card's sidecar entry. Either field may be absent; an artist arrives with its art. */
 export type CardFlavour = { readonly flavour?: string; readonly artist?: string };
 
@@ -124,8 +126,9 @@ export function deferFlavourForTests(): DeferredFlavour {
   };
 }
 
-/** The card's entry when it has a flavour line or an artist, else null. */
-export function flavourFor(defId: string, sidecar: FlavourTable = flavourNow() ?? EMPTY): CardFlavour | null {
+/** The card's entry when it has a flavour line or an artist, else null. R9249053: a rewrite reads its original's. */
+export function flavourFor(shownId: string, sidecar: FlavourTable = flavourNow() ?? EMPTY): CardFlavour | null {
+  const defId = Object.hasOwn(sidecar, shownId) ? shownId : lookIdOf(shownId);
   if (!Object.hasOwn(sidecar, defId)) return null;
   const entry = sidecar[defId];
   if (entry === undefined || (entry.flavour === undefined && entry.artist === undefined)) return null;

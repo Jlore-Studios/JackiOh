@@ -40,7 +40,9 @@ const AUDIO_PATH = resolve(here, "card-audio.json5");
 const VOICE_TEXT_PATH = resolve(here, "voice-text.json");
 const CATALOG_PATH = resolve(REPO, "crates/cards/catalog.json");
 
-const SHIPPED_CATALOG = JSON.parse(readFileSync(CATALOG_PATH, "utf8")) as CatalogTypes;
+const SHIPPED_CATALOG = JSON.parse(readFileSync(CATALOG_PATH, "utf8")) as Record<string, { type: string; lookOf?: string }>;
+/** The cards the file voices. R9249053: a Battlegrounds rewrite has its original's entry and none of its own. */
+const VOICED_IDS = Object.keys(SHIPPED_CATALOG).filter((id) => SHIPPED_CATALOG[id]?.lookOf === undefined);
 /** The shipped lines' words, as crates/tools/tests/export_card_text.rs writes them. */
 const VOICE_TEXT = JSON.parse(readFileSync(VOICE_TEXT_PATH, "utf8")) as unknown;
 
@@ -820,7 +822,8 @@ describe("R655 hookFor, lineFor and effectsFor", () => {
   });
 
   it("R655 CARD_AUDIO is the shipped card-audio.json5 with its words, parsed against the shipped catalog", () => {
-    expect(CARD_AUDIO).toEqual(parseCardAudioText(shippedText(), SHIPPED_CATALOG, VOICE_TEXT));
+    const parsed = parseCardAudioText(shippedText(), SHIPPED_CATALOG, VOICE_TEXT);
+    expect({ ...CARD_AUDIO, cards: Object.fromEntries(VOICED_IDS.map((id) => [id, CARD_AUDIO.cards[id]])) }).toEqual(parsed);
     expect(Object.keys(CARD_AUDIO.cards)).toEqual(Object.keys(SHIPPED_CATALOG));
     expect(effectsFor(CARD_AUDIO, "core-066", "attack")[0]?.name).toBe("rumble");
   });
@@ -1099,7 +1102,7 @@ describe("card-audio.json5 layout (https://github.com/Jlore-Studios/JackiOh/blob
     const table = JSON5.parse<RawTable>(text);
 
     expect(Object.keys(table.voices)).toEqual(Object.keys(table.voices).sort());
-    expect(Object.keys(table.cards)).toEqual(Object.keys(SHIPPED_CATALOG));
+    expect(Object.keys(table.cards)).toEqual(VOICED_IDS);
     expect(text.endsWith("}\n"), "the file ends with its closing brace and a newline").toBe(true);
   });
 });

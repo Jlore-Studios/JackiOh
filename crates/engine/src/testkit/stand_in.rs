@@ -240,6 +240,7 @@ fn card(
         ingredients: None,
         craft: None,
         snapshot_of: None,
+        look_of: None,
         base,
         radiant,
     }

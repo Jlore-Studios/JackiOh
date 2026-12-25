@@ -58,6 +58,8 @@
     "GITHUB_ISSUES_REPO": "Jlore-Studios/JackiOh",
     "TRUSTED_PROXY_HOPS": "1",
     "LADDER_BOTS": "on",
+    // R9249050: Battlegrounds is closed here until the owner has played it on staging and opens it.
+    "BATTLEGROUNDS": "off",
     // R3074000: the dev dashboard is strict here: every /api/admin route needs the two-step code,
     // and a hand-set rating is off the public ladder until it is reset.
     "DEV_STRICT": "on",
@@ -99,6 +101,7 @@
         "GITHUB_ISSUES_REPO": "Jlore-Studios/JackiOh",
         "TRUSTED_PROXY_HOPS": "1",
         "LADDER_BOTS": "on",
+        "BATTLEGROUNDS": "on",
         // R3074000: staging may skip the dashboard's two-step code, and a hand-set rating stays on
         // its ladder (SPEC §14.10).
         "DEV_STRICT": "off",
