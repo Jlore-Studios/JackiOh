@@ -34841,7 +34841,7 @@
       "started_at": "2026-12-25T11:53:47Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "9231": {
       "failures": 0,
