@@ -676,7 +676,7 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
           { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, tributes: ["u1", "u2"] },
           { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 }, tributes: ["u1", "e1"] },
         ],
-        "Tap a highlighted unit on the board.",
+        "Tap a highlighted Unit on the board.",
       ],
     ];
     for (const [candidates, text] of cases) {
@@ -1195,7 +1195,7 @@ describe("#6894 the budget, the streak and lane labels read in the reader's digi
           onAction={vi.fn()}
         />,
       );
-      expect(screen.getByTestId("prompt-option-instance:u1")).toHaveTextContent(`Your unit, lane ${arabicDigits(1)}`);
+      expect(screen.getByTestId("prompt-option-instance:u1")).toHaveTextContent(`Your Unit, lane ${arabicDigits(1)}`);
     } finally {
       restore();
     }

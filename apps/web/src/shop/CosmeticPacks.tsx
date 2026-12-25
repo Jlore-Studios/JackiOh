@@ -351,7 +351,7 @@ export default function CosmeticPacks({
                 data-testid={shopTestid.equipLink}
                 onClick={followInApp(paths.collectionSection("cosmetics"))}
               >
-                {t("See and equip your cosmetics in your Collection")}
+                {t("See and equip your cosmetics in the Collection")}
               </a>
             </p>
           )}

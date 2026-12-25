@@ -896,7 +896,7 @@ describe("R2649000 the game's own mechanics", () => {
     expect(count([played("p1", "core-030"), frost(HIDDEN_ID)])).toBe(EMPTY_LOG);
   });
 
-  it("R2649000 Brain Freeze: a freeze on the viewer's Unit counts for it; the opponent's Unit and the sentinel count nothing", () => {
+  it("R2649000 Brain freeze: a freeze on the viewer's Unit counts for it; the opponent's Unit and the sentinel count nothing", () => {
     expect(countFreezes(EMPTY_LOG, board, [played("p2", "core-030"), frost("mine"), frost("mine")], null).frozen).toEqual({ "core-004": 2 });
     expect(countFreezes(EMPTY_LOG, board, [frost("enemy"), frost(HIDDEN_ID), frost("gone")], null)).toBe(EMPTY_LOG);
   });

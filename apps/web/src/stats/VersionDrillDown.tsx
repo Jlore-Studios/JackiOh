@@ -104,7 +104,7 @@ function Neighbour({
                 <PatchFace def={them.def} face="base" />
               </figure>
               {delta === null ? (
-                <p className="stats-sample-hint">{t("Its card did not change; how it plays did.")}</p>
+                <p className="stats-sample-hint">{t("Its card didn't change; how it plays did.")}</p>
               ) : delta === undefined ? null : (
                 <div>
                   <p className="stats-sample-hint">

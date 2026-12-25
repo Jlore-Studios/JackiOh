@@ -151,7 +151,7 @@ describe("B37 with a Worker constructor, the host is a module worker", () => {
     onlyWorker().onerror?.({ preventDefault() {} });
     await expect(first).resolves.toMatchObject({
       type: "failed",
-      message: "the practice worker could not start: reload the page (the site may have just been updated)",
+      message: "the practice worker couldn't start: reload the page (the site may have just been updated)",
     });
     await expect(unloaded.request({ type: "debug" })).resolves.toMatchObject({ type: "failed" });
     unloaded.dispose();

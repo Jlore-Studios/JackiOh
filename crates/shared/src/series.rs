@@ -498,7 +498,7 @@ fn begin(series: &mut SeriesRow) -> Result<(), SeriesRefusal> {
     let (Some(a_pick), Some(b_pick)) = (series.sides.0.pick, series.sides.1.pick) else {
         return refuse(
             SeriesRefusalReason::PicksMissing,
-            "A game cannot start before both players have picked.",
+            "A game can't start before both players have picked.",
         );
     };
     for seat in SEATS {

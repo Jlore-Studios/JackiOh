@@ -8,16 +8,17 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-194";
 
 /// The declared `credits` each face prints (R386).
-const CREDITS: i32 = 1;
-const RADIANT_CREDITS: i32 = 10;
+/// By face: base, Radiant.
+const CREDITS: [i32; 2] = [1, 10];
 
 fn hands(radiant: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            holds_at_half: Some(if radiant { RADIANT_CREDITS } else { CREDITS }),
+            holds_at_half: Some(CREDITS[usize::from(radiant)]),
             ..StaticFlags::default()
         }),
         cry: radiant.then(|| hook(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
+        tallies: Some(crate::live_counts::holds_spent()),
         ..Script::default()
     }
 }

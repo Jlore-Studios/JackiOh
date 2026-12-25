@@ -42,7 +42,7 @@
 .ladder-row[data-you="you"] {
   border-inline-start-color: var(--pal-brass-300);
   background: color-mix(in srgb, var(--pal-brass-300) 16%, transparent);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .ladder--arena .ladder-row__place,

@@ -228,7 +228,7 @@ function DecksScreen({ account, portraitsGated }: { account: Account; portraitsG
     return (
       <WorkshopFrame>
         <p className="notice" data-testid={DECKBUILDER_ERROR}>
-          {t("This account cannot edit decks.")}
+          {t("This account can't edit decks.")}
         </p>
       </WorkshopFrame>
     );

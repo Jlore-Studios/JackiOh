@@ -16,7 +16,7 @@
 .cf[data-glitch="true"] .card-type,
 .cf[data-glitch="true"] .card-text,
 .cf[data-glitch="true"] .cost-gem {
-  letter-spacing: 0.02em;
+  letter-spacing: var(--tracking-open);
   text-shadow:
     -0.06em 0 rgb(255 40 90 / 0.7),
     0.06em 0 rgb(40 230 255 / 0.7);

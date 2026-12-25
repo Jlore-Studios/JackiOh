@@ -204,7 +204,7 @@ function RunDetails({ record, onClose }: { record: RunRecord; onClose: () => voi
           </ul>
         )}
       </div>
-      <h3 className="dungeon-stats__subhead">{t("Run stats")}</h3>
+      <h3 className="dungeon-stats__subhead">{t("Run statistics")}</h3>
       <dl className="dungeon-stats__table">
         {STAT_FIELDS.map((field) => (
           <div className="dungeon-stats__stat" key={field}>
@@ -249,7 +249,7 @@ export function DungeonStats(): ReactElement {
 
   return (
     <div className="app-shell tavern one-screen" data-testid={dungeonStatsTestid.root}>
-      <BackLink to={paths.dungeon} title={t("Dungeon run stats")} />
+      <BackLink to={paths.dungeon} title={t("Dungeon run statistics")} />
       <div className="one-screen__body">
         <div className="dungeon-stats">
           {history.length === 0 ? (

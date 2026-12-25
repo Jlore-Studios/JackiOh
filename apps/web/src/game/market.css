@@ -47,13 +47,13 @@
 .market-title {
   margin: 0;
   font-size: var(--type-3xl);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-wide);
 }
 
 .market-purse,
 .market-price {
   color: var(--pal-gold-300);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -158,7 +158,7 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--pal-slate-900) 92%, transparent);
   color: var(--pal-ink-200);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -349,7 +349,7 @@
   border-radius: var(--radius-sm);
   background: var(--pal-slate-800);
   color: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   cursor: var(--cursor-glove-point, pointer);
 }
 

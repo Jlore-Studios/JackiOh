@@ -152,13 +152,11 @@
 .fx-splat::after {
   content: attr(data-amount);
   position: relative;
-  font:
-    900 clamp(21px, calc(var(--fx-w, 82px) * 0.36), 38px) / 1 ui-sans-serif,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-text);
+  font-size: clamp(var(--type-2xl), calc(var(--fx-w, 82px) * 0.36), var(--type-5xl));
+  font-weight: var(--weight-black);
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
   color: var(--pal-white);
   font-variant-numeric: tabular-nums;
   text-shadow:
@@ -721,7 +719,10 @@
   /* Sized so the longest line ("Opponent's turn") still fits a 360 px phone. */
   padding: 0.3em 1em 0.36em;
   z-index: 4;
-  font: 900 clamp(24px, min(7vw, 12vh), 72px) / 1.05 var(--font-display);
+  font-family: var(--font-display);
+  font-size: clamp(var(--type-3xl), min(7vw, 12vh), var(--type-6xl));
+  font-weight: var(--weight-black);
+  line-height: 1.05;
   white-space: nowrap;
   animation: fx-banner-in var(--fx-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -784,7 +785,7 @@
 }
 
 .fx-banner[data-tone="muted"] {
-  font-size: clamp(20px, min(5vw, 9vh), 40px);
+  font-size: clamp(var(--type-2xl), min(5vw, 9vh), var(--type-5xl));
 }
 
 .fx-banner[data-tone="muted"]::before {
@@ -937,7 +938,10 @@
   content: attr(data-text);
   position: relative;
   margin-bottom: 10vh;
-  font: 900 clamp(44px, min(14vw, 24vh), 128px) / 1 var(--font-display);
+  font-family: var(--font-display);
+  font-size: clamp(var(--type-5xl), min(14vw, 24vh), var(--type-7xl));
+  font-weight: var(--weight-black);
+  line-height: 1;
   white-space: nowrap;
   background: linear-gradient(
     180deg,
@@ -1429,7 +1433,10 @@
   content: "\2726";
   position: relative;
   color: var(--fx-mark-core);
-  font: 900 calc(max(64px, calc(min(var(--fx-w, 0px), var(--fx-h, 0px)) * 0.95)) * 0.5) / 1 ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-text);
+  font-size: max(var(--type-4xl), calc(min(var(--fx-w, 0px), var(--fx-h, 0px)) * 0.475));
+  font-weight: var(--weight-black);
+  line-height: 1;
   text-shadow:
     0 0 8px var(--fx-mark-rim),
     0 0 18px var(--fx-mark-glow);
@@ -1561,14 +1568,17 @@
   box-shadow:
     0 12px 40px color-mix(in srgb, var(--pal-black) 65%, transparent),
     0 0 26px color-mix(in srgb, var(--fx-arcane) 55%, transparent);
-  font: 800 clamp(13px, min(3.4vw, 5vh), 28px) / 1.3 var(--font-display);
+  font-family: var(--font-display);
+  font-size: clamp(var(--type-sm), min(3.4vw, 5vh), var(--type-4xl));
+  font-weight: var(--weight-heavy);
+  line-height: 1.3;
   animation: fx-chaos-in var(--fx-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .fx-chaos::before {
   content: attr(data-text);
   color: var(--fx-gold);
-  font-size: 0.72em;
+  font-size: var(--type-xs-em);
 }
 
 .fx-chaos-line {
@@ -1732,7 +1742,7 @@
     0 12px 40px color-mix(in srgb, var(--fx-ink) 65%, transparent),
     0 0 26px color-mix(in srgb, var(--fx-gold) 45%, transparent);
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   font-size: clamp(var(--type-md), 3.4vw, var(--type-3xl));
   line-height: 1.3;
   animation: fx-roll-in var(--fx-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -2093,7 +2103,10 @@
   top: 50%;
   left: 50%;
   color: var(--fx-white, var(--pal-white));
-  font: 900 clamp(13px, 1.1em, 20px) / 1 ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-text);
+  font-size: clamp(var(--type-sm), var(--type-lg-em), var(--type-2xl));
+  font-weight: var(--weight-black);
+  line-height: 1;
   white-space: nowrap;
   text-shadow:
     0 0 6px var(--fx-tint-glow),
@@ -10387,7 +10400,7 @@
   place-items: center;
   color: var(--pal-white);
   font-size: max(var(--type-3xl), 11vmin);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 @keyframes fx-terminus-stamp {
@@ -11769,7 +11782,7 @@
 .fx-launch-count::before {
   content: attr(data-text);
   font-family: var(--font-display);
-  font-weight: 900;
+  font-weight: var(--weight-black);
   font-size: clamp(var(--type-2xl), 6vmin, var(--type-4xl));
   line-height: 1;
   color: var(--fx-tint-glow);
@@ -12200,7 +12213,7 @@
 .fx-anomalyTitle-name::before {
   content: attr(data-text);
   font-family: var(--font-display);
-  font-weight: 900;
+  font-weight: var(--weight-black);
   font-size: clamp(var(--type-xl), 5vmin, var(--type-3xl));
   line-height: 1.1;
   color: var(--fx-white);
@@ -12582,7 +12595,7 @@
   content: attr(data-text);
   white-space: nowrap;
   font-family: var(--font-display);
-  font-weight: var(--fx-letter-weight, 800);
+  font-weight: var(--fx-letter-weight, var(--weight-heavy));
   letter-spacing: var(--fx-letter-tracking, 0);
   font-size: clamp(var(--type-2xl), 7vmin, var(--type-4xl));
   line-height: 1;
@@ -12792,7 +12805,7 @@
   translate: -50% 0;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   font-size: var(--type-lg);
   color: var(--fx-tint-core);
   -webkit-text-stroke: 1px var(--fx-ink);

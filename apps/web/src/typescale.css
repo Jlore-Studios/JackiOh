@@ -1,10 +1,14 @@
-/* The client's one type scale (#2107, #5013): every board stylesheet's font-size names a step here
-   (src/typescale.test.ts), and its font-family one of fonts.css's families. A step is a size in px,
-   smallest first. The page's body is set in --type-lg (16px), and the board's base in --type-md
-   (14px, index.css's .app-shell--wide); a step's em form is the step over --type-md, for text that
-   scales with its box (the board, a card), where --type-md's own is `inherit`. --type-2xs is for
-   card faces only: no sheet outside cards/ names a step under 11px. A new step raises TYPE_MAX
-   there. */
+/* The client's one type scale (#2107, #5013, R8857001): every stylesheet's font-size, font-weight and
+   letter-spacing names a step here, and its font-family one of fonts.css's families
+   (src/typescale.test.ts). A size is in px, smallest first. The page's body is set in --type-lg
+   (16px), and the board's base in --type-md (14px, index.css's .app-shell--wide); a step's em form is
+   the step over --type-md, for text that scales with its box (the board, a card), where --type-md's
+   own is `inherit`. --type-2xs is for card faces only: no sheet outside cards/ names a step under
+   11px. --type-5xl and up are a wordmark's and a full-screen banner's. A new step raises TYPE_MAX
+   there. A card face's text is a share of the card, down to one of the --card-floor-* sizes.
+   Weights: medium for a quiet label, semibold for a label, bold for a heading or a button, heavy for a
+   number or a card's name, black for a badge or an effect. Tracking: caps goes with small capitals,
+   code with a code read aloud, tighter with a three-digit cost. */
 
 :root {
   --type-2xs: 10px;
@@ -16,6 +20,9 @@
   --type-2xl: 20px;
   --type-3xl: 24px;
   --type-4xl: 30px;
+  --type-5xl: 40px;
+  --type-6xl: 64px;
+  --type-7xl: 120px;
 
   --type-2xs-em: calc(10em / 14);
   --type-xs-em: calc(11em / 14);
@@ -25,4 +32,26 @@
   --type-2xl-em: calc(20em / 14);
   --type-3xl-em: calc(24em / 14);
   --type-4xl-em: calc(30em / 14);
+  --type-5xl-em: calc(40em / 14);
+  --type-6xl-em: calc(64em / 14);
+  --type-7xl-em: calc(120em / 14);
+
+  --card-floor-mark: 7px;
+  --card-floor-name: 7.5px;
+  --card-floor-chip: 8px;
+  --card-floor-cost: 9px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+  --weight-black: 900;
+
+  --tracking-tighter: -0.04em;
+  --tracking-tight: -0.02em;
+  --tracking-open: 0.02em;
+  --tracking-wide: 0.04em;
+  --tracking-caps: 0.08em;
+  --tracking-code: 0.12em;
 }

@@ -95,7 +95,7 @@ export function ShareWithFriend({ matchId }: { matchId: string }): ReactElement 
             <p data-testid={shareTestid.none}>
               {t("You have no friends to share with yet.")}{" "}
               <a href={paths.together} onClick={followInApp(paths.together)}>
-                {t("Add one on Play together")}
+                {t("Add one on the Friends page")}
               </a>
             </p>
           ) : null}
