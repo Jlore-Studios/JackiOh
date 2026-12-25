@@ -27314,8 +27314,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-25T18:29:51Z",
-      "owner_why": "its approval shipped `97bb7cdc9930`, and the last approver owns the merge, so it resolves the conflict",
+      "owner_since": "2026-12-25T21:27:15Z",
+      "owner_why": "its approval shipped `be9b0517e225`, and the last approver owns the merge, so it resolves the conflict",
       "pending_request": false,
       "planned_at": "2026-12-24T03:21:54Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -28588,7 +28588,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-25T18:29:51Z",
+      "queued_at": "2026-12-25T21:27:15Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "2014a2f6da44bea04a0b009b88eb888c5b7c5d23": "f536a3ebb638fa9fed5fb07395f104bfed8ba1af",
@@ -28614,7 +28614,7 @@
         "provider": "claude-3",
         "run": "51829526706"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-25T18:30:22Z",
       "stop_requested": false,
       "taken_asks": [],
