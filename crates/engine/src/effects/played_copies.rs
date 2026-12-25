@@ -34,7 +34,7 @@ pub struct SummonPlayedCopiesArgs {
     pub stats: Option<AttackHealth>,
 }
 
-/// R4594009: the distinct Units `opponent` played that a copy can be made of.
+/// R4594009.
 pub fn played_unit_pool(state: &crate::state::GameState, opponent: PlayerId) -> Vec<CardDef> {
     crate::recursion_log::units_played_by(state, opponent)
         .iter()
@@ -134,7 +134,7 @@ fn strength_of(state: &crate::state::GameState, death: &crate::recursion_log::De
     (stats.attack + stats.health, cost)
 }
 
-/// R5865310: `player`'s deaths this game that can come back as Units.
+/// R5865310.
 pub fn dead_unit_pool(
     state: &crate::state::GameState,
     player: PlayerId,

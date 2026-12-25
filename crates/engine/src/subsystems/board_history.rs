@@ -641,7 +641,7 @@ fn clear_slot(side: &mut SideSnapshot, slot: &ZoneSlot) {
     }
 }
 
-/// R3550007, R9023000: how many cards the note holds, `None` before its Cry took one.
+/// R3550007: how many cards the note holds, `None` before its Cry.
 pub fn noted_count(card: &CardInstance) -> Option<usize> {
     noted_side(card).map(|(_, noted)| side_snapshot_instances(&noted).len())
 }

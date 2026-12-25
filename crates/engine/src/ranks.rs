@@ -365,7 +365,7 @@ pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &Card
     true
 }
 
-/// R7771005: the rank of the last card `player` played while ranks stood, `None` before one.
+/// R7771005: `None` before a play while ranks stood.
 pub fn last_played_rank(state: &GameState, player: PlayerId) -> Option<i32> {
     state.players[player].last_played_rank
 }

@@ -246,7 +246,6 @@ fn pv_b() -> CardDef {
     unit_def("b", 2813, json!({ "refs": ["core-t-sheep", "core-t-bread"] }))
 }
 
-/// R9023000: a unit whose hook answers its controller alone.
 fn pv_private() -> CardDef {
     unit_def("private-unit", 2814, json!({}))
 }

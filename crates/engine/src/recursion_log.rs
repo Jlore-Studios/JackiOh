@@ -225,7 +225,7 @@ pub fn plays_last_turn(state: &GameState, player: PlayerId) -> Vec<FaceUpPlay> {
         .collect()
 }
 
-/// R9023000: face-up plays this player-turn, `plays_last_turn` of the next.
+/// R9023000: face-up plays this player-turn.
 pub fn plays_this_turn(state: &GameState, player: PlayerId) -> Vec<FaceUpPlay> {
     played_this_game(state, player)
         .into_iter()

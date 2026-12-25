@@ -120,7 +120,7 @@ pub fn preview_of(
     // B5 E14, R547: a copier (Classic #57 Echo) previews the text it has, on that face.
     let script = crate::subsystems::copied_text::running_script_of(state, card);
     let quote = sell_quote_preview(state, card, zone);
-    // R9023000: a value drawn from what a face-down card keeps hidden answers its controller alone.
+    // R9023000: a private preview answers its controller alone.
     let readable = !script.preview_private || card.controller == viewer;
     let Some(hook) = script.preview.as_ref().filter(|_| readable) else {
         return quote.map(|value| vec![value]);
@@ -238,10 +238,8 @@ pub fn tallies_on(state: &GameState, unit: &CardInstance, viewer: PlayerId) -> O
 /// R2476000: a naming value with nothing to name (R982's dash).
 pub const NOTHING_REMEMBERED: &str = "—";
 
-/// R9023000: a condition met by what was played.
 const CONDITION_MET: &str = "✓";
 
-/// R2476000: a card's catalog name, "Radiant " first if Radiant.
 fn name_of(state: &GameState, def_id: &str, radiant: bool) -> Option<String> {
     crate::catalog::find_def(Some(state), def_id).map(|def| {
         if radiant {
@@ -252,7 +250,7 @@ fn name_of(state: &GameState, def_id: &str, radiant: bool) -> Option<String> {
     })
 }
 
-/// R2476000: a remembered card's catalog name (`display`, R372) and 1, or the dash and 0.
+/// R2476000: a remembered card's name (`display`, R372) and 1, or the dash and 0.
 pub fn card_preview(state: &GameState, label: &str, named: Option<(&str, bool)>) -> PreviewValue {
     let display = named
         .and_then(|(def_id, radiant)| name_of(state, def_id, radiant))
@@ -275,8 +273,7 @@ pub fn count_preview(label: &str, value: i32) -> PreviewValue {
     }
 }
 
-/// R9023000: the plays a card takes, named in its order, their count as `value`: the dash for none, the
-/// count alone past `PREVIEW_NAMES_LIMIT` characters.
+/// R9023000: the plays named in order; past `PREVIEW_NAMES_LIMIT`, their count alone.
 pub fn plays_preview(
     state: &GameState,
     label: &str,
@@ -297,7 +294,7 @@ pub fn plays_preview(
     }
 }
 
-/// R9023000: a check while the condition is met, else the dash.
+/// R9023000: a check or the dash.
 pub fn met_preview(label: &str, met: bool) -> PreviewValue {
     let display = if met { CONDITION_MET } else { NOTHING_REMEMBERED };
     PreviewValue {
@@ -306,7 +303,7 @@ pub fn met_preview(label: &str, met: bool) -> PreviewValue {
     }
 }
 
-/// R9023000: a remembered number, or the dash before there is one.
+/// R9023000: a number, or the dash for none yet.
 pub fn number_preview(label: &str, value: Option<i32>) -> PreviewValue {
     PreviewValue {
         display: value.is_none().then(|| NOTHING_REMEMBERED.to_string()),
@@ -314,7 +311,6 @@ pub fn number_preview(label: &str, value: Option<i32>) -> PreviewValue {
     }
 }
 
-/// R9023000: how many entries a list a card reads holds.
 pub fn count_of(entries: usize) -> i32 {
     i32::try_from(entries).unwrap_or(i32::MAX)
 }
