@@ -33355,7 +33355,7 @@
       }
     },
     "9199": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "handoff": {
         "at": "2026-12-25T00:28:33Z",
@@ -33367,22 +33367,22 @@
         "trail": "- Bash: {\"command\": \"ls -la .bot-plan.md; ls -R apps/web/src/fx/aura; wc -l apps/web/src/fx/aura/*; cat apps/web/src/fx/aura/plan.ts apps/web/src/fx/aura/looks.ts; grep -rn -i gauntlet --include=* apps/web/s\u2026\n- Bash: {\"command\": \"cat spec/rulings/R7602000.md spec/rulings/R2787000.md spec/rulings/R3389000.md spec/rulings/R1849005.md spec/rulings/R5128000.md; ls spec/pending | head -50; grep -rln \\\"R7602000\\\\|R2787\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9199/apps/web/src/fx/aura/plan.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9199/apps/web/src/fx/aura/looks.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9199/apps/web/src/fx/aura/AuraLayer.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9199/apps/web/src/fx/aura/drift.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/fx/aura/aura.css apps/web/src/fx/aura/config.ts apps/web/src/fx/aura/config.test.ts; grep -n \\\"AURA_\\\" -r apps/web/src/fx/constants.ts; grep -rniE \\\"gauntlet\\\" crates/en\u2026\n- Bash: {\"command\": \"grep -rnE \\\"AURA_SCOPES|AuraScope|auraZones|auraSignature|AURA_SIGNATURE_LOOKS|AURA_BASE|AURA_LOOKS|AURA_MAX_PER_ZONE\\\" apps e2e docs crates --include=*.ts --include=*.tsx --include=*.md\u2026\n- Bash: {\"command\": \"sed -n 60,110p apps/web/src/fx/cards/tables.ts; sed -n 165,260p apps/web/src/fx/cards/tables.ts; grep -n \\\"aura\\\" apps/web/src/fx/cards/tables.test.ts | cut -c1-230; sed -n 460,500p apps\u2026\n- Bash: {\"command\": \"cat apps/web/src/fx/flavors.ts | head -150; cat apps/web/src/fx/flavorSource.ts | head -60; grep -rn \\\"stinkyscape-157\\\" apps/web/src docs crates/cards/catalog.json --include=*.ts --incl\u2026\n- Bash: {\"command\": \"sed -n 95,240p apps/web/src/fx/aura/plan.test.ts; sed -n 412,543p apps/web/src/fx/aura/plan.test.ts\"}\n- Bash: {\"command\": \"cat crates/engine/tests/export_config.rs | head -120; grep -n \\\"LANES\\\" apps/web/src/wire/engineConfig.ts crates/engine/tests/export_config.rs apps/web/src/game/contract.ts; ls apps/web/\u2026\n- Bash: {\"command\": \"grep -n -i \\\"aura\\\" spec/10-engine-guide/10.10-client-rendering.md | cut -c1-900; cat spec/pending/9151.md; ls patches* crates/cards/patches 2>/dev/null | head; grep -n -i \\\"aura\\\" docs/\u2026\n- Bash: {\"command\": \"cat e2e/cypress/component/aura-layer.cy.tsx; sed -n 300,470p apps/web/src/fx/aura/AuraLayer.test.tsx; sed -n 630,794p apps/web/src/fx/aura/AuraLayer.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/game; sed -n 1000,1052p board.css; sed -n 1215,1360p board.css; sed -n 1424,1482p board.css; sed -n 1510,1566p board.css; grep -n -- \\\"--gap\\\" *.css ../styles/*.css ../*.\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -nE \\\"arcane|storm|void|violet|curse|lightning|: \\\\{ *$|colors\\\" fx/flavors.ts | cut -c1-170 | sed -n 1,140p; sed -n 95,110p fx/cards/stinkyscape-2.md; sed -n 1,30p\u2026\n- Bash: {\"command\": \"cd apps/web/src; sed -n 940,1010p fx/motifs/gallery.ts; grep -n \\\"stinkyscape-157\\\" -r ../../../crates/cards/src ../../../crates/cards/catalog* -l | head; grep -rn '\\\"stinkyscape-157\\\"' \u2026\n- tool error: Exit code 2 /bin/bash: line 1: cd: apps/web/src: No such file or directory sed: can't read fx/motifs/gallery.ts: No such file or directory grep: ../../../crates/cards/src: No such file or directory g\u2026\n- Bash: {\"command\": \"sed -n 235,262p apps/web/src/fx/constants.test.ts; sed -n 630,670p apps/web/src/fx/constants.test.ts; grep -n \\\"aura\\\" -i apps/web/src/game/Game.tsx | head -20; sed -n 180,215p e2e/READM\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9199; cd apps/web/src; grep -nE \\\"arcane|storm|void|violet|curse|lightning|colors\\\" fx/flavors.ts | cut -c1-170 | sed -n 1,140p; grep -n \\\"157\\\" fx/c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9199; sed -n 940,1010p apps/web/src/fx/motifs/gallery.ts; grep -rn '\\\"stinkyscape-157\\\"' apps/web/src/cards crates/cards/*.json 2>/dev/null | cut -c1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9199; sed -n 240,275p apps/web/src/fx/constants.test.ts; sed -n 640,665p apps/web/src/fx/constants.test.ts; grep -n \\\"AuraLayer\\\\|aura\\\" -i apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9199; tr '\\\\n' '\\\\n' < spec/10-engine-guide/10.10-client-rendering.md | grep -o \\\"[^.]*R2787000[^.]*\\\\.[^.]*\\\\.[^.]*\\\\.\\\" | head; grep -n \\\"R7602000\\\u2026\n- Bash: {\"command\": \"for r in R2787000 R7602000; do awk 'f>=2{print} /^---$/{f++}' spec/rulings/$r.md | wc -c; done; grep -n \\\"WIDE_LANES\\\\|VOTE_TALLY_SIZE\\\" -r docs/v0.3.0/SURFACE.md crates/engine/tests app\u2026\n- Bash: {\"command\": \"grep -rniE \\\"screenshot|artifacts/|evidence/\\\" bot/README.md bot/prompts .harness/config.json bot/go/README.md 2>/dev/null | cut -c1-260 | head -12; git check-ignore -v e2e/artifacts .bo\u2026\n- Bash: {\"command\": \"sed -n 1,130p apps/web/src/fx/aura/AuraLayer.test.tsx; sed -n 40,75p apps/web/src/fx/aura/plan.test.ts; sed -n 1,60p apps/web/src/perf/layerBudgets.ts; grep -n \\\"export\\\" apps/web/src/te\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9199/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Ruling R9199000** holds the new scope and both exceptions. Amend R2787000 (scopes, stacking) and R\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-25T00:14:42Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-25T00:37:37Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_at": "2026-12-25T00:15:07Z",
       "pending_by": "MaxGoetzmann",
-      "pending_request": true,
+      "pending_request": false,
       "planned_at": "2026-12-25T00:31:23Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "51692321931",
+      "provider": "claude-4",
+      "run_id": "pending:da998e4d-1798159016",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-25T00:14:42Z",
+      "started_at": "2026-12-25T00:37:37Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -33971,9 +33971,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T00:34:39Z",
+    "at": "2026-12-25T00:37:37Z",
     "url": "",
-    "what": "review #9203 on claude-3"
+    "what": "build #9199 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T00:31:31Z",
