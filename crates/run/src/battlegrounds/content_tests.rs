@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::state::GameState;
-use jackioh_engine::wire::{AttackHealth, CardType, Keyword, PLAYER_IDS, Winner, has_keyword};
+use jackioh_engine::wire::{
+    AttackHealth, CardType, FaceKind, Keyword, PLAYER_IDS, Winner, fill_params, has_keyword,
+};
 
 use super::combat::{CombatInput, Warband, WarbandCard, WarbandUnit, run_combat, watch_combat};
 use super::content::{
@@ -153,6 +155,31 @@ fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
             .count();
         assert!(units >= 3, "tier {tier} has {units} Units to find among");
         assert!(BG_POOL_COPIES[tier as usize - 1] >= 3);
+    }
+}
+
+/// The card game rebalances a card on its own, and here its script plays with it, so an entry in the card's own words
+/// keeps them on both faces. A line that means nothing in this mode may be left out.
+#[test]
+fn bg4_an_entry_in_its_cards_own_words_has_its_radiant_words_too() {
+    let content = content();
+    let catalog = registered_catalog();
+    let units = content.units.values();
+    let backrow = content.backrow.values();
+    let entries: Vec<_> = units
+        .map(|unit| (&unit.id, &unit.def, &unit.text, &unit.radiant_text))
+        .chain(backrow.map(|card| (&card.id, &card.def, &card.text, &card.radiant_text)))
+        .filter(|(_, def, text, _)| **text == fill_params(&catalog[*def], FaceKind::Base, None))
+        .collect();
+    assert!(entries.len() > 20, "{} entries", entries.len());
+    for (id, def, _, radiant) in entries {
+        let card = fill_params(&catalog[def], FaceKind::Radiant, None);
+        for line in radiant.lines() {
+            assert!(
+                card.lines().any(|own| own == line),
+                "{id}: its card's Radiant face does not say {line:?}"
+            );
+        }
     }
 }
 

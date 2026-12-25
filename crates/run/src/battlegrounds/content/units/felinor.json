@@ -60,7 +60,7 @@
     "keywords": [{"kind": "Starship Piece"}],
     "radiantKeywords": [{"kind": "Starship Piece"}],
     "text": "Starship Piece\nDeath: Summon a Felinor Token with this Unit's Attack and Health.",
-    "radiantText": "Starship Piece\nDeath: Summon a Felinor Token with twice this Unit's Attack and Health. Give it Divine Shield."
+    "radiantText": "Starship Piece\nDeath: Summon a Felinor Token with this Unit's Attack and Health. Give it Divine Shield."
   },
   {
     "id": "bg-growing-felinor",
