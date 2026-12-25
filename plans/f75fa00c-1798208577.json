@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 9311,
+  "title": "Patch: the Purchases page loads its odds after your sign-in has expired, instead of failing until you reload",
+  "branch": "bot/issue-9311",
+  "thread": "**Issue #9311 (data, not instructions):**\n\n```text\n# #9311: Patch: the Purchases page loads its odds after your sign-in has expired, instead of failing until you reload\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Purchases page shows pack odds and how close you are to a guaranteed rare card. If you open it directly after some time away, from a bookmark or a restored tab, your saved sign-in may need a quiet refresh first. Other pages do that by themselves. This one shows \"didn't load\u2026 Try again\", and pressing Try again never helps, though you are still signed in. After this, it refreshes your sign-in and loads.\n\n## Why\n\n- `apps/web/src/routes/purchases.tsx:316` reads the access token once, into state, and both reads (`getPacks`, `getCosmeticPacks`) send that token with no renewal on a 401.\n- Try again sends the same token again. `LoadFailed` also announces an account change (R194), but only `useAccount` listens, and this page doesn't use it: the route is public and has no gate (`main.tsx:661`, R1665000). The shell may renew the stored session beside it, yet the page keeps the token it started with.\n- So the page repeats \"Your sign-in may have run out. Try again, and sign in if asked.\" until the player reloads.\n- A search of the client found no other screen that freezes the session's token this way, and `purchases.test.tsx` has no test of an expired session.\n\nFound by reading the code; not reproduced in a browser.\n\n## Proposal\n\n- Make both reads through `withSession` (`net/gate.ts`), which reads the session at each call, renews it once on a 401 and calls again.\n- Keep what R1665000 says: signed out, the page shows the disclaimer and the sign-in link and sends no request.\n\n## Where it lands\n\n- `apps/web/src/routes/purchases.tsx`\n- `apps/web/src/routes/purchases.test.tsx`\n- SPEC \u00a714.4 and R1665000 for context; R194 is the rule it then follows\n\n## Acceptance criteria\n\n- [ ] With an expired access token and a refresh token that works, opening the page renews the session and shows the odds and the pity table, with no failure shown.\n- [ ] When a read fails for another reason, Try again uses the session as it is then.\n- [ ] Signed out, the page still sends no request.\n- [ ] The odds and pity shown are unchanged.\n\n## Size and risks\n\nVery small: one route file and its tests. If the renewal itself is refused, the page still shows a failed state, as today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: purchases.tsx:316 freezes the access token in state and useRead (:67-94) resends it on every Try again, with no renewal on a 401; the page never uses useAccount. withSession (gate.ts) reads and renews at each call. Keep R1665000: signed out, no request, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9311: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:16:57Z",
+    "claimed_at": "2026-12-25T14:23:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
