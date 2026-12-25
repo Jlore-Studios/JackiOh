@@ -1232,7 +1232,9 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          2v2: its code with Copy and Copy link, its seats (player, presence, the host's
                          crown, the deck state; an empty seat invites a friend; co-op's other two the
                          AI's; a 2v2's four in two team rows, Switch team for a guest, the host's Move
-                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready, the
+                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready
+                         (a 1v1's picker, and a classic 1v1 room's join card, start on the deck or trio used last,
+                         kept once the server takes it, R9176000; co-op and 2v2 keep their own), the
                          friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
@@ -1338,7 +1340,8 @@ routes (net/navigate.ts paths, public/_redirects, behind the gate as /together i
 net/daily.ts             fetch wrappers for every daily route, typed
 daily/NewDailyDialog.tsx challenge any friend (online or not) or find an opponent, with daily/DailyFields.tsx:
                          the mode, its deck or lean, and the time per move on the segmented toggle; as a
-                         rematch, only the deck or lean, to the finished game's opponent
+                         rematch, only the deck or lean, to the finished game's opponent; a send the server
+                         takes is remembered, as is an Accept's deck (R9176000, `together/challengeChoice.ts`)
 daily/NotificationSettings.tsx  email and push on or off, and (R4039001) desktop notifications while JackiOh is
                          open, this browser's own (`inbox/desktop.ts`; a refused permission leaves them off
                          and says so); a server with no mailer (`emailAvailable` false) shows no email toggle,
