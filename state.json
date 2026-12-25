@@ -37212,6 +37212,8 @@
       }
     },
     "9300": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T10:54:58Z",
@@ -37225,8 +37227,11 @@
         "trail": ",80p crates/shared/tests/practice_puzzle.rs; grep -n \\\"fn \\\\|^use\\\" crates/shared/tests/practice_puzzle.rs | head -60\", \"\u2026\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|^use\\\\|^mod\\\" crates/shared/tests/practice.rs | head -90; grep -rn \\\"PracticeSnapshot {\\\" crates --include=*.rs\", \"description\": \"Inspect practice test helpers and struct\u2026\n- Bash: {\"command\": \"sed -n 240,340p apps/web/src/puzzles/PuzzlesPage.test.tsx; sed -n 590,640p apps/web/src/puzzles/PuzzlesPage.test.tsx; sed -n 1,80p apps/web/src/puzzles/PuzzlesPage.test.tsx; grep -n \\\"R8\u2026\n- Bash: {\"command\": \"grep -rn \\\"PracticeSnapshot\\\\b\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"test\\\\|generated\\\" | head -20; grep -rn \\\"lethal\\\" apps/web/src/practice/driver.ts apps/web/src/p\u2026\n- Bash: {\"command\": \"sed -n 155,172p spec/17-puzzles.md; sed -n 1405,1440p apps/web/README.md; cat spec/pending/9091.md; cat spec/README.md | grep -n -i \\\"pending\\\\|amend\\\\|4 KB\\\\|proven_in\\\" | head -30\", \"d\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\n\\nsub('crates/shared/sr\u2026\n- Bash: {\"command\": \"grep -n -A6 \\\"\\\\[features\\\\]\\\" crates/shared/Cargo.toml; grep -rn \\\"jackioh-shared.*ts\\\\|features.*\\\\\\\"ts\\\\\\\"\\\" crates/*/Cargo.toml | head\", \"description\": \"Find how the shared wire type\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts export_bindings 2>&1 | grep -E \\\"test result|error\\\" ; git status --short; git diff apps/web/src/wire\", \"description\": \"Regenerate the shared w\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts,jackioh-engine/testkit export_bindings 2>&1 | grep -E \\\"test result|^error\\\" ; git status --short; git diff apps/web/src/wire\", \"description\": \u2026\n- Bash: {\"command\": \"sed -n 80,140p apps/web/src/puzzles/PuzzlesPage.test.tsx; grep -n \\\"^export function\\\\|^export const\\\" apps/web/src/test/fixtures.ts; grep -rn \\\"attack\\\" apps/web/src/game/Game.test.tsx \u2026\n- Bash: {\"command\": \"sed -n 798,830p apps/web/src/game/Game.test.tsx; grep -n \\\"card:\\\\|hero:\\\\|card(\\\\|hero(\\\" apps/web/src/game/contract.ts | head; sed -n 40,64p apps/web/src/test/fixtures.ts; sed -n 279,3\u2026\n- Bash: {\"command\": \"grep -n \\\"testid.hero(\\\" apps/web/src/game/Game.test.tsx | head -5; grep -n \\\"type Side\\\" apps/web/src/game/contract.ts\", \"description\": \"Check the hero testid side names\"}\n- Grep: {\"pattern\": \"puzzlesTestid\\\\.(undo|reset)\\\\b|puzzle-undo|puzzle-reset|testid\\\\.(undo|reset)\\\\b|puzzles\\\\.(undo|reset)\\\\b\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"puzzle-undo|puzzle-reset|TIDS\\\\.(undo|reset)|puzzles(Testid)?\\\\.(undo|reset)|\\\"Undo\\\"|'Undo'\", \"path\": \"e2e\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\n\\np='apps/web/src/puzzl\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/PuzzlesPage.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" fireEvent.click(screen.getByTestId(testid.hero(\\\"opponent\\\")));\\n}\\\"\\\"\\\",\\\"\\\"\\\" con\u2026\n- Grep: {\"pattern\": \"targetId: [\\\"']hero|hero:p|heroId|`hero-\\\\$\", \"path\": \"apps/web/src/game\", \"output_mode\": \"content\", \"head_limit\": 15}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/PuzzlesPage.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" await attack();\\n await rewinds(true);\\n fireEvent.click(screen.getByTestId(puzzles\u2026\n- Bash: {\"command\": \"grep -n \\\"setAutoEndTurn\\\\|autoEndTurn\\\" -B2 -A6 apps/web/src/game/Game.tsx | head -90; cat spec/rulings/R8352001.md; grep -rn \\\"SetAutoEndTurn\\\" crates/engine/src/*.rs | head -20\", \"des\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='apps/web/src/puzzles/PuzzlesPage.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" const el = screen.getByTestId(testid.card(\\\"u1\\\"));\\n process.stdout.wri\u2026\n- said: All 86 web tests in the puzzle and driver files pass. Remaining: the docs, the spec and ruling text, and the full checks.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\n\\nsub('crates/shared/RE\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-shared --all-targets -- -D warnings 2>&1 | tail -3; cargo clippy -p jackioh-shared --all-targets --features ts,jackioh-engine/testkit -- -D warnings 2>&1 | tail -\u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -v \\\"Checking\\\\|Compiling\\\" | tail -20; git status --short\", \"description\": \"Run the workspace clippy as the harness doe\u2026\n- Bash: {\"command\": \"grep -rln \\\"PuzzleBoard\\\\|puzzles/test/host\\\" apps/web/src; grep -rn \\\"puzzle-undo\\\\|puzzle-reset\\\\|puzzlesTestid.undo\\\\|Undo\\\\b\\\" e2e/cypress --include=*.ts | head\", \"description\": \"Fin\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main 2>&1 | grep -a \\\"Test Files\\\\|Tests \\\\|::error\\\\|FAIL\\\" | cut -c1-200 | tail -15\", \"description\": \"Run the web test gate the harness uses\", \"timeout\": 6\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"test result|FAIL|panicked|^error\\\" | tail -8; git status --short\", \"description\": \"Run the repository's acceptance scans\", \u2026\n- Bash: {\"command\": \"git diff -- apps/web/src/puzzles spec apps/web/src/practice; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.find('## Decisions')\\nnew=\\\"\\\"\\\"## State\\n- Run 2 (build, sonnet)\u2026\n- Grep: {\"pattern\": \"\\\\.control:disabled|button:disabled|\\\\.control\\\\[disabled\\\\]|^\\\\s*:disabled\", \"path\": \"apps/web/src\", \"glob\": \"*.css\", \"output_mode\": \"content\", \"-A\": 5, \"head_limit\": 30}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Undo and Reset on a puzzle are off while there is nothing to take back\"} --> A puzzle's Undo and Reset are now off until a move has been accepted, and off again once the board is back at its opening. After a Submit that missed they stay on. While a solu\u2026"
       },
       "issue": 9219,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T12:11:06Z",
         "from_run": "51773772212",
         "gates": [
           {
@@ -37351,7 +37356,11 @@
         "source": "build",
         "until": "2026-12-25T12:39:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-25T12:09:13Z",
+      "run_id": "pending:cc9ba7e3-1798200607",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17845973741,
@@ -37369,6 +37378,9 @@
         "provider": "claude-8",
         "run": "51773772212"
       },
+      "started_at": "2026-12-25T12:11:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37382,9 +37394,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T12:05:41Z",
+    "at": "2026-12-25T12:11:06Z",
     "url": "",
-    "what": "revise #9141 on claude-7"
+    "what": "review #9300 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T11:45:07Z",
