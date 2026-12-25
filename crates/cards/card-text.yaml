@@ -15859,6 +15859,8 @@ infiniteassault-011: # Quickgen Turret
     death: Turret garbage collected.
     startOfTurn: Turret cycle, firing.
   zh:
+    previews:
+      for each Created card in your hand: 你手牌中每有一张生成牌
     name: 快速生成炮塔
     base: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
     radiant: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
@@ -15900,6 +15902,8 @@ infiniteassault-015: # Drone Foundry
     cast: Foundry online. Output unlimited.
     startOfTurn: Fresh drone delivered.
   zh:
+    previews:
+      or more Drones: 或更多无人机
     name: 无人机铸造厂
     base: 回合开始时：召唤一个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
     radiant: 回合开始时：召唤{summons}个无人机。然后，如果你拥有{drones}个或更多无人机，使你的无人机获得+{buff}/+{buff}。
@@ -15910,6 +15914,9 @@ infiniteassault-016: # Benchmark Run
       - Benchmark complete. We win, obviously.
       - Results falsified. Mostly.
   zh:
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
     name: 基准测试
     base: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，并将其生命值变为敌方单位中的最高生命值。
     radiant: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，将其生命值变为敌方单位中的最高生命值，并使其获得突袭。
@@ -16187,6 +16194,8 @@ infiniteassault-039: # Shell Game
       - Pick a cup, winner.
       - Eyes on the cup.
   zh:
+    previews:
+      for each face-down card you have: 你每拥有一张面朝下的牌
     name: 空杯游戏
     base: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多{cap}张。
     radiant: 放置一个幻象。然后，你每拥有一张面朝下的牌便抽一张牌，最多{cap}张。
@@ -16445,6 +16454,8 @@ infiniteassault-061: # Meltdown Charge
       - Meltdown in three. Two.
       - Core breach imminent.
   zh:
+    previews:
+      for each mana you have left: 你每剩余1点法力值
     name: 熔毁冲锋
     base: 对双方英雄和所有单位造成{damage}点伤害。你每剩余1点法力值便重复一次。
     radiant: 对所有敌人造成{damage}点伤害。你每剩余1点法力值便重复一次。
@@ -16455,6 +16466,8 @@ infiniteassault-062: # Burnout
       - Burnout armed. Spend it all.
       - Wasted. Now burn.
   zh:
+    previews:
+      unspent mana: 未使用的法力值
     name: 燃尽
     base: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成{multiple}倍于此的伤害。
     radiant: 当你的对手的回合结束时若有未使用的法力值：对其英雄造成{multiple}倍于此的伤害。
@@ -16558,6 +16571,8 @@ infiniteassault-071: # Thermal Throttler
     startOfTurn: Siphoning the heat.
     hit: Throttle open!
   zh:
+    previews:
+      Health your hero is missing: 点生命值
     name: 热节流阀
     base: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
     radiant: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
@@ -16663,6 +16678,8 @@ infiniteassault-079: # Thread Pool
     attack: Splash!
     death: Pool drained.
   zh:
+    previews:
+      for each other friendly Unit: 你每控制一个其他单位
     name: 线程池
     base: 战吼：你每控制一个其他单位，便召唤一个无人机。
     radiant: 战吼：你每控制一个其他单位，便召唤一个光辉无人机。
@@ -16683,6 +16700,8 @@ infiniteassault-081: # Overprovision
       - Overprovision now. Apologize later.
       - Extra capacity online.
   zh:
+    previews:
+      or more Units: 或更多单位
     name: 超额供给
     base: 召唤{instances}个实例。如果你控制{units}个或更多单位，抽{draw}张牌。
     radiant: 召唤{instances}个光辉实例。如果你控制{units}个或更多单位，抽{draw}张牌。
@@ -16768,6 +16787,8 @@ infiniteassault-088: # Scale Out
       - Scaling out. One each.
       - Matching your numbers.
   zh:
+    previews:
+      for each enemy Unit: 每个敌方单位
     name: 横向扩展
     base: 为每个敌方单位召唤一个实例。
     radiant: 为每个敌方单位召唤一个光辉实例。
@@ -16850,6 +16871,8 @@ infiniteassault-095: # The Botnet
       - Infected and loyal.
       - Zombies, sync up.
   zh:
+    previews:
+      for each other friendly Unit: 每有一个其他友方单位
     name: 僵尸网络
     base: 光环：你的单位每有一个其他友方单位，便拥有+{buff}/+{buff}。
     radiant: 光环：你的单位每有一个其他友方单位，便拥有+{buff}/+{buff}，并拥有突袭。
@@ -16988,6 +17011,8 @@ infiniteassault-108: # Second Draft
       - Bin it. Deal again.
       - Scrap it. Rewrite.
   zh:
+    previews:
+      Draw that many cards: 抽同样数量的牌
     name: 第二稿
     base: 弃掉你的手牌。抽同样数量的牌，再加一张。
     radiant: 弃掉你的手牌。抽同样数量的牌，再加{extra}张。
@@ -17029,6 +17054,8 @@ infiniteassault-112: # Evolutionary Loop
     death: Evolving anyway.
     whenever: Mutation accepted.
   zh:
+    previews:
+      The first time a friendly Unit dies: 一个友方单位首次死亡时
     name: 进化循环
     base: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
     radiant: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
@@ -17333,6 +17360,8 @@ infiniteassault-140: # Kill Switch
       - Powering you down.
       - Session terminated.
   zh:
+    previews:
+      in a turn: 在一个回合中
     name: 紧急开关
     base: 当你的对手在一个回合中打出其第三张牌时揭示：结束其回合。
     radiant: 当你的对手在一个回合中打出其第三张牌时揭示：结束其回合。他们随机弃掉{discard}张牌。
@@ -17476,6 +17505,8 @@ infiniteassault-152: # Rate Limiter
     attack: Next!
     death: Limit lifted. Chaos resumes.
   zh:
+    previews:
+      each turn: 每个回合
     name: 速率限制器
     base: "嘲讽\n光环：你的对手每个回合至多以{attackers}个单位发起攻击。"
     radiant: "嘲讽\n光环：你的对手每个回合至多以{attackers}个单位发起攻击。"
@@ -17746,6 +17777,9 @@ infiniteassault-176: # Imitation Engine
     death: Benchmark failed.
     play: Matching your biggest. Easily.
   zh:
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
     name: 模仿引擎
     base: 战吼：将此单位的攻击力变为敌方单位中的最高攻击力。
     radiant: 战吼：将此单位的攻击力变为敌方单位中的最高攻击力，将其生命值变为敌方单位中的最高生命值。
@@ -18094,6 +18128,8 @@ infiniteassault-207: # Recursive Self-Improvement
       - Better me, mailed ahead.
       - Each copy, sharper.
   zh:
+    previews:
+      "+{buff}/+{buff}": "+{buff}/+{buff}"
     name: 递归自我改进
     base: 使一个友方单位获得+{buff}/+{buff}。将这张牌的一个能多赋予+{more}/+{more}的复制洗入你的牌库。
     radiant: 使一个友方单位获得+{buff}/+{buff}。将这张牌的一个能多赋予+{more}/+{more}的复制洗入你的牌库。
@@ -18104,6 +18140,8 @@ infiniteassault-208: # Emergence
       - Three units. One mind.
       - We think together.
   zh:
+    previews:
+      or more Units: 或更多单位
     name: 涌现
     base: 在你的对手的回合开始时揭示，如果你控制{units}个或更多单位：使你的单位获得+{buff}/+{buff}。
     radiant: 在你的对手的回合开始时揭示，如果你控制{units}个或更多单位：使你的单位获得+{buff}/+{buff}。
@@ -18310,6 +18348,8 @@ infiniteassault-223: # Loopback, Who Returns
       - Loop starting over.
     whenever: Back, and better.
   zh:
+    previews:
+      a game: 每局对战
     name: 回环者
     base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多{returns}次。"
     radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多{returns}次。"
@@ -18689,6 +18729,8 @@ puzzlebox-015: # Copycat Construct
     attack: As you do.
     death: Which was I?
   zh:
+    previews:
+      the last Unit you played this turn: 你在本回合中使用的上一个单位
     name: 模仿构造体
     base: 战吼：变成你在本回合中使用的上一个单位的复制。
     radiant: 战吼：变成你在本回合中使用的上一个单位的光辉复制。
