@@ -60403,6 +60403,10 @@
       "9208": {
         "at": "2026-12-25T02:34:30Z",
         "why": "Confirmed: assert_may_join (social/challenges.rs:269) never reads the token and claim_and_start (actor/rooms.rs:572) binds it, so the friend faces an empty seat. No ruling chose it. Close the challenge only at the join: the lobby's code lookup (lobby/mod.rs:579) shares this check and must only read."
+      },
+      "9209": {
+        "at": "2026-12-25T02:34:32Z",
+        "why": "Confirmed: bots_of (actor/registry.rs:226) and rate_result (bot_api/arena.rs:741) load every bot, retired ones too, with three JSON columns, to keep one or two. Behaviour stays the same. Keep it to one shared select and these two callers, and time both reads against Postgres."
       }
     },
     "auto_approved": [
