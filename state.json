@@ -31923,17 +31923,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "51778079202",
+            "provider": "claude-1",
+            "run": "51815223147",
             "tier": "strong"
           }
         ],
-        "sha": "f5afd15a19a69e18be4820f93c58be40df74d17f",
+        "sha": "5c0d32e0c183149a5a69e5305c5e6edadafa8f47",
         "tiers": {
           "claude": "strong"
         }
