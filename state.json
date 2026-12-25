@@ -37630,7 +37630,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T13:52:08Z",
       "issue": 9304,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "66948abbd65cc2ff939544e6e46595c80fa3453a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
