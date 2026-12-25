@@ -14,6 +14,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { leaveFirst } from "../net/navigate.ts";
 import type { RushAnswer, RushBattle, RushRun } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { reloadPage } from "../net/update.ts";
 import type { SocialRush } from "../net/social.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { pressBack } from "../test/history.ts";
@@ -33,6 +34,8 @@ import { nextReadIn } from "./useRushRun.ts";
 import { goalLine } from "./words.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
+// jsdom's `location.reload` cannot be replaced, so R9308000's reload is watched through this seam.
+vi.mock("../net/update.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), reloadPage: vi.fn() }));
 
 const { default: PuzzlesPage } = await import("./PuzzlesPage.tsx");
 
@@ -823,5 +826,56 @@ describe("between two puzzles", () => {
     await waitFor(() => {
       expect(board).toHaveAttribute("data-puzzle", "rush-1");
     });
+  });
+});
+
+describe("R9308000 a Rush's next puzzle newer than the page", () => {
+  const RUNNING = "/assets/index-old.js";
+  const DEPLOYED = "/assets/index-new.js";
+  const reloaded = vi.mocked(reloadPage);
+  let script: HTMLScriptElement;
+
+  beforeEach(() => {
+    reloaded.mockClear();
+    window.sessionStorage.clear();
+    script = document.createElement("script");
+    script.type = "module";
+    script.src = RUNNING;
+    document.head.append(script);
+  });
+
+  afterEach(() => {
+    script.remove();
+    window.sessionStorage.clear();
+  });
+
+  /** A run whose second puzzle is of a version no build carries, with `entry` deployed. */
+  function newerNext(entry: string): void {
+    serve({
+      "GET /version.json": () => ({ status: 200, body: { entry } }),
+      "POST /api/puzzles/rush/run-1/submit": () => ({ status: 200, body: moved({ k: 1, score: 1, puzzle: puzzleFixture("rush-1", { catalogVersion: "v99.0.0" }) }) }),
+    });
+  }
+
+  it("R9308000 a Rush's next puzzle newer than the page reloads once, at the run's address", async () => {
+    newerNext(DEPLOYED);
+    const host = open("/puzzles/rush?run=run-1");
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.updating)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname + window.location.search).toBe("/puzzles/rush?run=run-1");
+    expect(host.started()).toEqual(["rush-0"]);
+  });
+
+  it("R9308000 with no newer build a Rush's next puzzle offers Reload, and Leave still asks", async () => {
+    newerNext(RUNNING);
+    open("/puzzles/rush?run=run-1");
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.outdated)).toBeInTheDocument();
+    expect(screen.getByTestId(puzzlesTestid.outdatedReload)).toBeInTheDocument();
+    expect(reloaded).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.leaveDialog)).toBeInTheDocument();
   });
 });
