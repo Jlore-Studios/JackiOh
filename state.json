@@ -39335,6 +39335,8 @@
       }
     },
     "9360": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T21:01:58Z",
@@ -39348,8 +39350,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310; cat .bot-notes.md; echo ----; cat .bot-journal.md; git status --short\", \"description\": \"Read notes, journal and status\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; cat dungeon/map/TileScreens.tsx; cat dungeon/map/RunDisplay.tsx; cat dungeon/store.ts\", \"description\": \"Read the dungeon client fi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310; grep -n \\\"Err(\\\\|err(\\\\|format!(\\\\|return Err\\\\|refuse\\\\|\\\\.into())\\\\|to_string())\\\" crates/run/src/lib.rs | head -150; wc -l crates/run/src/*.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; cat dungeon/map/TileScreens.tsx | sed -n 40,330p\", \"description\": \"Read TileScreens\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; cat dungeon/map/RunDisplay.tsx; grep -n \\\"\\\" dungeon/store.ts | sed -n 1,60p; grep -n \\\"say\\\\|reduced\\\\|content\\\\|function step\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; sed -n 600,720p dungeon/store.ts; grep -rn \\\"RunDisplay\\\" --include=*.ts* . | grep import; \", \"description\": \"Read store's actions\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310; sed -n 776,866p crates/run/src/lib.rs; sed -n 1520,1550p crates/run/src/lib.rs; sed -n 1615,1635p crates/run/src/lib.rs; sed -n 1940,2130p crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; sed -n 60,420p dungeon/start/StartScreen.tsx\", \"description\": \"Read the start screen\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; sed -n 540,660p i18n/i18n.test.ts; grep -n \\\"starting deck\\\\|relic\\\\|Coins needed\\\\|deck is full\\\\|not enough\\\\|is Radiant\\\\|a Buf\u2026\n- said: The only earlier run was the planner, so nothing is built yet. The code I've read matches the plan. Checking how `t()` matches filled-in sentences before writing the entries.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; grep -n \\\"export function t\\\\b\\\\|export function t(\\\\|function match\\\\|template\\\\|PARAM\\\\|function translate\\\\|function lookup\\\" i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; sed -n 120,240p i18n/i18n.ts; grep -n '\\\"Common\\\"\\\\|\\\"Rare\\\":\\\\|\\\"Epic\\\"\\\\|\\\"Legendary\\\":\\\\|\\\"Mythic\\\":\\\\|\\\"Anything\\\"\\\\|\\\"Common\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src; grep -rnE \\\"from \\\\\\\"[./]*(dungeon/)?store(\\\\.ts)?\\\\\\\"\\\" --include=*.ts --include=*.tsx . | grep -i \\\"dungeon\\\\|\\\\.\\\\./store\\\\|\\\\.\u2026\n- said: The matcher handles all the sentences: each token value is looked up in turn, so the slot and relic names translate. Making the edits now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310 && python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src/dungeon; sed -n 1080,1230p map/RunScreen.test.tsx; grep -n \\\"boss's own\\\\|B29\\\\|^function\\\\|^const\\\\|^describe\\\\|campfireRadiant\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src/dungeon; grep -n \\\"describe(\\\\|it(\\\\\\\"\\\\|^function\\\\|^const\\\\|^import\\\\|^ function\\\\|beforeEach\\\\|setLocale\\\" store.test.ts | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src/dungeon; sed -n 1,120p start/StartScreen.test.tsx; grep -n \\\"R5737000\\\" -B3 -A45 start/StartScreen.test.tsx\", \"description\": \"Read \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src/dungeon; sed -n 63,150p map/RunScreen.test.tsx; sed -n 195,265p map/RunScreen.test.tsx; sed -n 925,1070p map/RunScreen.test.tsx; se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310/apps/web/src/dungeon; cat test/fixtures.ts; sed -n 1,135p store.test.ts\", \"description\": \"Read the dungeon test fixtures\"}\n- said: Now the tests. First, checking that nothing cites the refusal test by name and that no e2e spec presses a Radiant card.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310; grep -rn \\\"every server refusal a player\\\" --exclude-dir=node_modules --exclude-dir=target . | head; grep -rn \\\"campfireRadiant\\\\|shopRadiant\\\\\u2026\n- said: Writing the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\", encoding=\\\"\u2026\n- said: All 315 tests pass. Next I'm removing one new entry by hand to confirm the refusal test fails without it, then running typecheck and eslint.\n- Bash: {\"command\": \"cp apps/web/src/i18n/zh-CN.json /tmp/zh-CN.keep.json && python3 - <<'EOF'\\np=\\\"apps/web/src/i18n/zh-CN.json\\\"\\nlines=open(p,encoding=\\\"utf-8\\\").read().split(\\\"\\\\n\\\")\\nkept=[l for l in li\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310; grep -n \\\"fn open_pack\\\" -A55 crates/run/src/lib.rs; grep -n \\\"fn in_deck\\\\|fn open_pool\\\\|fn shop_stock\\\\|fn stock_shop\\\\|fn enter_shop\\\\|fn r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310; git show --stat --format='%h %s' 5fb36c2dc 3a97bdcf9 | cat; (cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -15; cargo r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9310; grep -n \\\"R9069000\\\\|is Radiant\\\\|no Buff\\\\|refus\\\" apps/web/README.md | grep -i \\\"dungeon\\\\|radiant\\\\|run\\\" | head; python3 - <<'EOF'\\ns=open(\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Dungeon run turns off Make Radiant on a card that is Radiant already, and its refusals name the card and read in Chinese\"} --> **What changed** (client only; no rule, spec or ruling change, since SPEC \u00a715.8, R9069000 and R711000 already cover it): -\u2026"
       },
       "issue": 9310,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T21:32:48Z",
         "from_run": "51847493505",
         "gates": [
           {
@@ -39471,7 +39476,11 @@
         "source": "build",
         "until": "2026-12-25T22:00:33Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-25T21:30:33Z",
+      "run_id": "pending:68ec42c0-1798234322",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17874165234,
@@ -39489,6 +39498,9 @@
         "provider": "claude-8",
         "run": "51847493505"
       },
+      "started_at": "2026-12-25T21:32:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39502,9 +39514,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T21:01:58Z",
+    "at": "2026-12-25T21:32:48Z",
     "url": "",
-    "what": "build #9310 on claude-8"
+    "what": "review #9360 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T21:25:48Z",
