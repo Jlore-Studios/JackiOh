@@ -34973,13 +34973,16 @@
           9219
         ],
         "ends": "2026-12-25T11:07:53Z",
+        "lifted": true,
+        "lifted_at": "2026-12-25T11:28:39Z",
         "paths": [
           "apps/web/README.md",
           "apps/web/src/i18n/zh-CN.json",
           "e2e/cypress/e2e/46-menus-fit-one-screen.cy.ts",
           "spec/rulings/R1581000.md"
         ],
-        "since": "2026-12-25T09:07:53Z"
+        "since": "2026-12-25T09:07:53Z",
+        "why": "it waited 120 minutes behind #9191, #9217, #9218, #9219, #9220, #9276, #9279 and #9285, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
