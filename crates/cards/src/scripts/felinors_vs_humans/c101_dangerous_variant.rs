@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #101 Dangerous Variant (R5235000, R62, R60, R65, R659, R1, R23, R129).
+//! SPEC §8.14 FvH #101 Dangerous Variant (R8854001, R5235000, R62, R60, R65, R659, R1, R23, R129).
 //! At the start of its controller's turn, on the field (R62): `transform_random` of itself (§6.3, C+ #73.1's
 //! verb) into a random non-token Unit of the shipped sets printed at (4) (R60, R65), Radiant face for the
 //! Radiant Variant. The new body is a new arrival, summoning sick (R659), no Cry (R1). Immutable refuses it

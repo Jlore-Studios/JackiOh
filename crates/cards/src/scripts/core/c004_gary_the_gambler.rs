@@ -1,5 +1,5 @@
 //! SPEC §8.1 #4 Gary the Gambler.
-//! The Radiant face changes only the numbers (§8). R1440 (revising R32/R130): a coin's better side is
+//! The Radiant face changes only the numbers (§8). R2652001, R386, R1440 (revising R32/R130): a coin's better side is
 //! heads, so a Lucky X given to Gary (R1438) flips each coin X more times and keeps heads; the verbs read
 //! that Lucky, so this passes no `lucky`. `flip_coins` draws the stats as ONE layer-4 buff (§10.4),
 //! reproduced at the same seed and cursor (§10.7). "Flip a coin" keeps it Luck-based (R1444).

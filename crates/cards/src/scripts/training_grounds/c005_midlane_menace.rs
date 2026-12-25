@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #5 Midlane Menace (R1420, R2194000, R7203003).
+//! SPEC §8.11 TG #5 Midlane Menace (R3546001, R386, R1420, R2194000, R7203003).
 //! Midlane test (R685; backrow counts, R1081000). Permanent buff and granted Rush on itself (§6.1; on play only, R1).
 
 use jackioh_engine::prelude::*;

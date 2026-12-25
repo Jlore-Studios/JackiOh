@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #46 Manifestor (R5235000, R5382015, R767000, R8975000).
+//! SPEC §8.14 FvH #46 Manifestor (R8854001, R5235000, R5382015, R767000, R8975000).
 //! The Cry (R1): one `summon_random` of a (2) Cost Unit into each lane beside it in its row (R60), outside
 //! every lane it fills when GIGA or wide (R8975000); an edge or a filled zone summons nothing there (R129).
 //! With two summoned, a target prompt to its controller alone over exactly those two (`choose_target_where`),
