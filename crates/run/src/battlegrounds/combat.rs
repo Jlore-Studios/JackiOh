@@ -1,15 +1,6 @@
-//! One automatic combat between two warbands, on the real engine with every card's own script and no player
-//! input. The engine's `skirmish` runs each step; this module decides who attacks whom:
-//!
-//! - The side with more fighting Units attacks first, a tie broken by the seed, and the sides alternate. That
-//!   side's start of combat (its start-of-turn text, once) also runs first.
-//! - A side's attackers go by lane, left to right, and loop. A Unit summoned mid-combat takes its lane's place.
-//!   One that cannot attack is passed over; a Frozen one thaws instead. Windfury attacks again at once.
-//! - The target is drawn among the enemy Units it may attack: §4.2's own rules, so among Taunts if any stands.
-//! - It ends when a side has no fighting Unit left, when neither side can attack, or at `BG_ATTACK_CAP`.
-//!
-//! A `CombatInput` holds everything a combat reads, so any host with the same build and catalog gets the same
-//! fight from it: `run_combat` for the result, `replay_combat` for the board after every step as well.
+//! One automatic combat between two warbands on the real engine (`skirmish`), every card with its own script
+//! (R9249020). This module decides who attacks whom (R9249021, R9249022) and when it is over (R9249023); the
+//! target is drawn among the enemy Units §4.2 lets the attacker name.
 
 use std::collections::BTreeMap;
 
@@ -84,7 +75,7 @@ pub struct WarbandCard {
     pub radiant: bool,
 }
 
-/// One side of a combat. A combat reads it and never writes it, so a board is whole again afterwards.
+/// One side of a combat, which never writes it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -97,8 +88,7 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<WarbandCard>>", optional))]
     pub backrow: Vec<WarbandCard>,
-    /// The hero's health as the board shows it, `BG_HERO_HEALTH` when absent; card text moves it in the combat
-    /// (never below 1) and the result ignores it.
+    /// The hero's health on the board, `BG_HERO_HEALTH` when absent; the result ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
@@ -183,13 +173,12 @@ pub struct CombatResult {
     /// The attacks declared, a Windfury's second counted.
     pub attacks: usize,
     pub survivors: PerPlayer<Vec<Survivor>>,
-    /// `hash_state` of the final board: equal hashes mean the same fight, so a client that recomputed it can
-    /// check its own against the server's.
+    /// `hash_state` of the final board, for a client to check its own fight by.
     pub hash: String,
 }
 
-/// A combat to watch from one seat: the board before it, after each side's start of combat, then after every
-/// attack or thaw, as `ReplayPlayer` steps through a game's.
+/// A combat from one seat: the board before it, after each side's start of combat, then after every attack or
+/// thaw.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -202,8 +191,7 @@ pub struct CombatReplay {
     pub result: CombatResult,
 }
 
-/// `input` fought out. An error is a warband the board will not take: a card id no catalog holds, two cards in
-/// a lane, a card in the wrong row.
+/// `input` fought out. An error is a warband the board will not take.
 pub fn run_combat(input: &CombatInput) -> Result<CombatResult, String> {
     watch_combat(input, &mut |_| {})
 }
@@ -276,7 +264,7 @@ fn ids_of(state: &GameState, player: PlayerId, warband: &Warband) -> Vec<Option<
 /// A Unit's place in its side's order: its lane, the unit row before the backrow.
 type Place = (i32, bool);
 
-/// The combat's own draws: they share the match rng with the cards', so the state's cursor covers both.
+/// The combat's own draws, on the match rng.
 fn drawn<T>(state: &mut GameState, draw: impl FnOnce(&mut Rng) -> T) -> T {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let out = draw(&mut rng);
@@ -311,7 +299,6 @@ fn order_after(state: &GameState, player: PlayerId, last: Option<Place>) -> Vec<
     order
 }
 
-/// How far a combat has gone.
 struct Fight<'a> {
     state: GameState,
     watch: &'a mut dyn FnMut(&mut GameState),
@@ -373,7 +360,6 @@ impl Fight<'_> {
         (None, thawed)
     }
 
-    /// Attack by attack until the combat ends.
     fn run(&mut self, first: PlayerId) -> CombatEnd {
         for player in [first, opponent_of(first)] {
             if start_side(&mut self.state, player).is_ok() {

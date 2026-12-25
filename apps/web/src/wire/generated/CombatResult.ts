@@ -18,7 +18,6 @@ first: PlayerId,
  */
 attacks: number, survivors: PerPlayer<Array<Survivor>>, 
 /**
- * `hash_state` of the final board: equal hashes mean the same fight, so a client that recomputed it can
- * check its own against the server's.
+ * `hash_state` of the final board, for a client to check its own fight by.
  */
 hash: string, };

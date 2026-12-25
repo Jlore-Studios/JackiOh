@@ -3,7 +3,7 @@ import type { CombatResult } from "./CombatResult";
 import type { ReplayStep } from "./ReplayStep";
 
 /**
- * A combat to watch from one seat: the board before it, after each side's start of combat, then after every
- * attack or thaw, as `ReplayPlayer` steps through a game's.
+ * A combat from one seat: the board before it, after each side's start of combat, then after every attack or
+ * thaw.
  */
 export type CombatReplay = { steps: Array<ReplayStep>, result: CombatResult, };
