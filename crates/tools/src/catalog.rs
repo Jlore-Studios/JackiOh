@@ -148,6 +148,31 @@ fn printed_rarities() -> Vec<&'static str> {
     PrintedRarity::ALL.iter().map(|each| each.as_str()).collect()
 }
 
+/// R9249053: what is wrong with `card`'s `lookOf`: only a Battlegrounds card has one, and it names a card
+/// that wears its own look, of the same name, type, rarity and flavor.
+fn look_problem(catalog: &Object, card: &Object) -> Option<String> {
+    let look = card.get("lookOf")?;
+    let of = |card: &Object, field: &str| card.get(field).and_then(Json::as_str).map(str::to_string);
+    if of(card, "set").as_deref() != Some(SetName::Battlegrounds.as_str()) {
+        return Some("`lookOf` is a Battlegrounds rewrite's alone (R9249053)".to_string());
+    }
+    let original = match look.as_str().and_then(|id| catalog.get(id)) {
+        Some(Json::Object(original)) if original.get("lookOf").is_none() => original,
+        _ => {
+            return Some(format!(
+                "`lookOf` must name a catalog card that wears its own look (got {})",
+                describe(Some(look))
+            ));
+        }
+    };
+    let differs = ["name", "type", "rarity", "flavor"]
+        .into_iter()
+        .find(|field| of(original, field) != of(card, field))?;
+    Some(format!(
+        "`{differs}` must be the one of the card `lookOf` names (R9249053)"
+    ))
+}
+
 /// R1437000: the names a flavor may take.
 fn flavors() -> Vec<&'static str> {
     Flavor::ALL.iter().map(|each| each.as_str()).collect()
@@ -1643,6 +1668,10 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
             param_count += 1;
         }
 
+        if let Some(problem) = look_problem(catalog, value) {
+            fail(&mut failures, &at, &problem);
+        }
+
         // E36: lines of code (`cargo jackioh catalog loc`, SURFACE §7.5), a non-negative integer.
         if let Some(loc) = value.get("loc") {
             loc_count += 1;
@@ -1693,6 +1722,8 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
             // R1840000: a Resource's rarity and prices (`CardDef.resource`).
             "resource",
             "loc",
+            // R9249053: the card a Battlegrounds rewrite wears the look of (`CardDef.look_of`).
+            "lookOf",
             "radiantFallback",
             "base",
             "radiant",
@@ -2218,6 +2249,24 @@ mod tests {
             Json::Object(object) => object,
             other => panic!("not an object: {}", js::stringify(&other)),
         }
+    }
+
+    #[test]
+    fn r9249053_a_look_names_a_card_of_the_same_name_type_rarity_and_flavor() {
+        let catalog = shipped_catalog();
+        let problem = |field: &str, value: &str| {
+            let Json::Object(mut card) = catalog["battlegrounds-001"].clone() else {
+                panic!("battlegrounds-001 is not an object");
+            };
+            card.insert(field.to_string(), Json::String(value.to_string()));
+            look_problem(&catalog, &card).unwrap_or_default()
+        };
+        assert_eq!(problem("lookOf", "felinorsvshumans-120"), "");
+        assert!(problem("lookOf", "nobody").contains("must name a catalog card"));
+        assert!(problem("lookOf", "battlegrounds-001").contains("wears its own look"));
+        assert!(problem("rarity", "Mythic").starts_with("`rarity`"));
+        assert!(problem("name", "Dummy").starts_with("`name`"));
+        assert!(problem("set", "Core").contains("a Battlegrounds rewrite's alone"));
     }
 
     #[test]

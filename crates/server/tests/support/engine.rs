@@ -479,11 +479,13 @@ pub fn fake_deck(extra: &[&str]) -> Vec<String> {
     deck
 }
 
-/// The real catalog's dealable cards (no token), in id order.
+/// The real catalog's dealable cards (no token, no held set's), in id order.
 pub fn real_pool() -> Vec<String> {
     let mut pool: Vec<String> = jackioh_cards::CATALOG
         .values()
-        .filter(|def| !def.token && !def.tags.iter().any(|tag| tag.as_str() == "Token"))
+        .filter(|def| {
+            jackioh_engine::catalog::deckable(def) && !def.tags.iter().any(|tag| tag.as_str() == "Token")
+        })
         .map(|def| def.id.clone())
         .collect();
     pool.sort();

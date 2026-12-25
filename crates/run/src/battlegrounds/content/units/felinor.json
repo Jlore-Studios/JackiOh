@@ -1,0 +1,96 @@
+[
+  {
+    "id": "bg-duplicating-felinors",
+    "name": "Duplicating Felinors",
+    "def": "core-012",
+    "tier": 1,
+    "tribes": ["Felinor"],
+    "attack": 1,
+    "health": 2,
+    "rules": [{"on": "cry", "effects": [{"type": "summonCopy", "to": {"who": "this"}}]}]
+  },
+  {
+    "id": "bg-felinorsvshumans-084",
+    "name": "𓃠",
+    "def": "felinorsvshumans-084",
+    "tier": 1,
+    "tribes": ["Felinor"],
+    "attack": 2,
+    "health": 1,
+    "text": "Reborn",
+    "radiantText": "Reborn"
+  },
+  {
+    "id": "bg-right-hand-felinor",
+    "name": "Right-Hand Felinor",
+    "def": "traininggrounds-022",
+    "tier": 2,
+    "tribes": ["Felinor"],
+    "attack": 1,
+    "health": 1,
+    "text": "Cry: If this is to the right of a Unit, give this and that Unit +2/+2.",
+    "radiantText": "Cry: If this is to the right of a Unit, give this and that Unit +4/+4.",
+    "rules": [{"on": "cry", "when": [{"type": "unitLeft"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "left"}, "attack": 2, "health": 2}]}],
+    "radiantRules": [{"on": "cry", "when": [{"type": "unitLeft"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "left"}, "attack": 4, "health": 4}]}]
+  },
+  {
+    "id": "bg-tubbs",
+    "name": "Tubbs",
+    "def": "felinorsvshumans-062",
+    "tier": 2,
+    "tribes": ["Felinor"],
+    "attack": 7,
+    "health": 8,
+    "text": "Dormant for 2 rounds.",
+    "radiantText": "Dormant for 2 rounds.",
+    "dormant": 2
+  },
+  {
+    "id": "bg-felinor-containment-chamber",
+    "name": "Felinor Containment Chamber",
+    "def": "stinkyscape-134",
+    "tier": 2,
+    "tribes": ["Felinor", "Fleet"],
+    "attack": 2,
+    "health": 2
+  },
+  {
+    "id": "bg-growing-felinor",
+    "name": "Growing Felinor",
+    "def": "meditative-093",
+    "tier": 3,
+    "tribes": ["Felinor"],
+    "attack": 1,
+    "health": 1,
+    "text": "Death: Summon a Growing Felinor Sr.",
+    "radiantText": "Rush\nDeath: Summon a Radiant Growing Felinor Sr."
+  },
+  {
+    "id": "bg-shrinking-felinor",
+    "name": "Shrinking Felinor",
+    "def": "meditative-094",
+    "tier": 5,
+    "tribes": ["Felinor"],
+    "attack": 9,
+    "health": 9
+  },
+  {
+    "id": "bg-miss-mrow",
+    "name": "\"Miss\" Mrow",
+    "def": "core-086",
+    "tier": 5,
+    "tribes": ["Felinor"],
+    "attack": 1,
+    "health": 1
+  },
+  {
+    "id": "bg-felinor-token",
+    "name": "Felinor Token",
+    "def": "core-t-felinor",
+    "tier": 1,
+    "tribes": ["Felinor"],
+    "attack": 1,
+    "health": 1,
+    "token": true
+  }
+]

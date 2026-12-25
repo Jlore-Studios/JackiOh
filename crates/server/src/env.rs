@@ -88,6 +88,8 @@ pub struct Env {
     /// (R1454). Off unless `on`, since the bots decide in this process (SPEC §9.12) and want a host
     /// with room for the AI's search.
     pub ladder_bots: bool,
+    /// R9249050: `BATTLEGROUNDS=on`.
+    pub battlegrounds: bool,
     /// `CREATE_ISSUES_TOKEN`: a token that may open issues in `github_issues_repo`, with which the
     /// server files a report of a match its own log does not reproduce (`bug_reports.rs`); unset, a
     /// finding is only logged. Secret.
@@ -154,6 +156,7 @@ impl std::fmt::Debug for Env {
             .field("trusted_proxy_hops", &self.trusted_proxy_hops)
             .field("deployed_commit", &self.deployed_commit)
             .field("ladder_bots", &self.ladder_bots)
+            .field("battlegrounds", &self.battlegrounds)
             .field(
                 "github_issues_token",
                 &self.github_issues_token.as_ref().map(|_| REDACTED),
@@ -242,6 +245,7 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "TRUSTED_PROXY_HOPS",
     "DEPLOYED_COMMIT",
     "LADDER_BOTS",
+    "BATTLEGROUNDS",
     "CREATE_ISSUES_TOKEN",
     "GITHUB_ISSUES_REPO",
     DEV_PROFILE_IDS,
@@ -411,6 +415,24 @@ fn parse_ladder_bots(value: Option<&str>, problems: &mut Vec<String>) -> bool {
         _ => {
             problems.push(format!(
                 "LADDER_BOTS: whether a ranked ticket that waits past its fallback time with no one to pair with is seated against a ladder bot (R1453, R641000), which this server plays itself. Must be 'on' or 'off' (got {}). Optional; defaults to 'off'.",
+                quoted(raw)
+            ));
+            false
+        }
+    }
+}
+
+/// R9249050: unset or blank is `off`.
+fn parse_battlegrounds(value: Option<&str>, problems: &mut Vec<String>) -> bool {
+    let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
+        return false;
+    };
+    match js_trim(raw) {
+        "on" => true,
+        "off" => false,
+        _ => {
+            problems.push(format!(
+                "BATTLEGROUNDS: whether players can open the Battlegrounds mode (R9249050). Must be 'on' or 'off' (got {}). Optional; defaults to 'off'.",
                 quoted(raw)
             ));
             false
@@ -700,6 +722,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     let public_origins = parse_public_origins(read("PUBLIC_ORIGINS"), &mut problems);
     let trusted_proxy_hops = parse_trusted_proxy_hops(read("TRUSTED_PROXY_HOPS"), &mut problems);
     let ladder_bots = parse_ladder_bots(read("LADDER_BOTS"), &mut problems);
+    let battlegrounds = parse_battlegrounds(read("BATTLEGROUNDS"), &mut problems);
     let github_issues_token = parse_optional_secret(read("CREATE_ISSUES_TOKEN"));
     let github_issues_repo = parse_github_issues_repo(read("GITHUB_ISSUES_REPO"), &mut problems);
     let dev_profile_ids = parse_dev_profile_ids(read(DEV_PROFILE_IDS)).unwrap_or_else(|problem| {
@@ -763,6 +786,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         trusted_proxy_hops,
         deployed_commit: parse_deployed_commit(read("DEPLOYED_COMMIT")),
         ladder_bots,
+        battlegrounds,
         github_issues_token,
         github_issues_repo,
         dev_profile_ids,

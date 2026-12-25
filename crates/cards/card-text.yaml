@@ -18744,6 +18744,11 @@ puzzlebox-016: # The Puzzle Box
     name: 谜题之盒
     base: "无法攻击\n亡语：你赢得游戏。"
     radiant: "无法攻击，嘲讽\n亡语：你赢得游戏。"
+battlegrounds-001: # Plagiarized: Crash Test Dummy
+  zh:
+    name: 抄袭：碰撞测试假人
+    base: "嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"
+    radiant: "嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

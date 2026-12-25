@@ -372,6 +372,23 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
+    // R9249052: Battlegrounds' own cards are in no total or tag count.
+    SetCensus {
+        set: "Battlegrounds",
+        segment: "battlegrounds",
+        cards: 1,
+        unused: &[],
+        shared_cards: &[],
+        card_defined_tokens: &[],
+        shared_tokens: &[],
+        rarities: &[
+            ("Common", 0),
+            ("Rare", 1),
+            ("Epic", 0),
+            ("Legendary", 0),
+            ("Mythic", 0),
+        ],
+    },
 ];
 
 /// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included (R278: Jlockeed is
