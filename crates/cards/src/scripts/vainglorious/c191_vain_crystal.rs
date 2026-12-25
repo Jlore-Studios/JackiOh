@@ -264,7 +264,7 @@ fn face(radiant: bool, infusions: Infusions, on_death: bool) -> Script {
             .collect(),
         preview: Some(on_field(move |ctx| {
             let share = infusions[level_of(ctx.self_, infusions)].percent;
-            [worded("the share of its Health this was infused with", share, format!("{share}%"))]
+            [worded("that much Health", share, format!("{share}%"))]
         })),
         ..Script::default()
     }
