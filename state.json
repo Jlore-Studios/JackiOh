@@ -63607,13 +63607,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -65005,16 +64998,18 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-25T13:47:58Z",
+        "number": 9303,
+        "reason": "It undoes a reading the owner ratified on 2026-12-20 (R8435000; docs/vainglorious-set.md:1047): the Cry Locks the row, the Death opens it. R7777001 keeps the Locks after a bounce or exile on purpose, and R5475000, cited as newer, is older",
+        "title": "Patch: Entrench's Lock on your front row ends when Entrench leaves, however it leaves, and follows it when it is stolen",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -66207,6 +66202,14 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-25T13:47:58Z",
+        "number": 9303,
+        "reason": "It undoes a reading the owner ratified on 2026-12-20 (R8435000; docs/vainglorious-set.md:1047): the Cry Locks the row, the Death opens it. R7777001 keeps the Locks after a bounce or exile on purpose, and R5475000, cited as newer, is older",
+        "salvage": "A stolen Entrench's Death Unlocks the thief's zones, not the row its Cry Locked (c126_entrench.rs:60-77 aims at the new controller), against R7777001's 'those zones, and only those'. Remember the Locked player with the lanes and open that row.",
+        "title": "Patch: Entrench's Lock on your front row ends when Entrench leaves, however it leaves, and follows it when it is stolen",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
