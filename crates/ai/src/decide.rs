@@ -693,8 +693,6 @@ fn plan(
         pool_loss: pool_loss.map(|loss| (seat, loss)),
         ..decision_prices(&probe, seat, counter)
     };
-    // R9157002: the prices alone took every node. A clock that stopped them left some.
-    let priced_out = scaled.nodes > 0 && counter.used() >= scaled.nodes;
 
     // These draws, R7066000's extra worlds and a style's two (passing over lethal, picking a finalist) are
     // the only ones decide takes from options.rng.
@@ -722,6 +720,7 @@ fn plan(
     };
     let stage = create_sub_counter(&wide, budget.nodes.saturating_sub(wide.used()));
     let counter: &dyn NodeCounter = &stage;
+    let proved_lethal = found_lethal.is_some();
     if let Some(lethal) = found_lethal
         && let Some(first_lethal) = lethal.first().cloned()
     {
@@ -781,11 +780,12 @@ fn plan(
             beam_stopped_by
         };
         // R4595001: the beam spent nodes but no candidate's step fit them: one ply (`best_single_step`)
-        // rather than a fallback, unless the beam got no node at all (B15). R9157002: or the prices took them
-        // all, with no replay from the graveyard, which a free Spell would offer at every decision (R1965000).
+        // rather than a fallback, unless the beam got no node at all (B15). R9157002: or the prices and the
+        // solver took them all with no lethal proved, and then no replay from the graveyard, which a free
+        // Spell would offer at every decision (R1965000).
         let steps = if counter.used() > before_beam {
             scratch.candidates.clone()
-        } else if priced_out {
+        } else if wide.used() > 0 && stopped_by == StoppedBy::Budget && !proved_lethal {
             without_graveyard_plays(det0, seat, &scratch.candidates)
         } else {
             Vec::new()
@@ -1831,7 +1831,7 @@ mod tests {
 
     /// The pricing before the beam spends the whole budget; b15 holds that no node at all still falls back.
     #[test]
-    fn r9157002_a_decision_whose_prices_took_every_node_takes_the_one_step_pick() {
+    fn r9157002_a_decision_whose_nodes_ran_out_before_its_beam_takes_the_one_step_pick() {
         let s = board(true);
         let state = s.state();
         let ample = create_node_counter(AI_BUDGET.nodes, None);
@@ -1860,9 +1860,9 @@ mod tests {
     }
 
     /// C #90's reward L leaves a graveyard Coin free to replay: the bare one-step pick would play it at every
-    /// decision (R1965000), so a priced-out one ends the turn instead.
+    /// decision (R1965000), so one with no nodes left for its beam ends the turn instead.
     #[test]
-    fn r9157002_a_priced_out_decision_never_replays_a_free_spell_from_the_graveyard() {
+    fn r9157002_a_decision_with_no_nodes_left_for_its_beam_never_replays_a_free_spell_from_the_graveyard() {
         const IN_TOO_DEEP: &str = "classic-090";
         const COIN: &str = "core-t-coin";
         const DEATH_UNIT: &str = "core-081"; // Radiant Saintess, whose Death is priced
