@@ -1,7 +1,7 @@
 // Client routing (§9.4 redirects). `pushState` fires no `popstate`, so `navigate` dispatches its own event.
 // Moves wait on a leave guard (R1754000), cross-fade menus (R2117000) and give an open overlay Back first (R2127000).
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { flushSync } from "react-dom";
 
@@ -57,7 +57,8 @@ export function useLeaveGuard(
   atStake: boolean,
 ): [{ leave: () => void } | null, Dispatch<SetStateAction<{ leave: () => void } | null>>] {
   const [leaving, setLeaving] = useState<{ leave: () => void } | null>(null);
-  useEffect(() => {
+  // Not `useEffect`: a click could land between the page being drawn and the guard.
+  useLayoutEffect(() => {
     if (!atStake) return;
     const release = guardLeaving((leave) => {
       setLeaving({ leave });
