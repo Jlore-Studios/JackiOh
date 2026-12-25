@@ -60653,20 +60653,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9212": {
-        "at": "2026-12-25T02:39:47Z",
-        "why": "Confirmed: none of the 11 sentences matches zh-CN.json, and PackOpening.tsx:1211 glues the count on before t() at :952. Cover every case left at once: also check puzzles/mod.rs:461 (guest limit), :540, :741, :968 and rush.rs:214. Add no scan."
-      },
-      "9213": {
-        "at": "2026-12-25T02:39:50Z",
-        "why": "Confirmed: inbox/store.ts:109 drops the re-read a pushed dailyWaiting change asks for, and InboxBell.tsx:78 ignores that count once a list is held. R3840000 already re-reads on a count change. Keep it to one re-read per change, ideally of the daily list alone, and amend R3729002."
-      },
-      "9214": {
-        "at": "2026-12-25T02:39:53Z",
-        "why": "Confirmed: BattleScreen.tsx:218 only navigates, and Lobby starts with queued false (:118), so Find another opponent queues nobody. No ruling asks for the second press. Keep the flag one-time, so Back, links and reloads never queue, and build on top of #9201."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-24T06:19:57Z",
       "2026-12-24T06:19:57Z",
@@ -60716,7 +60703,10 @@
       "2026-12-24T21:43:02Z",
       "2026-12-24T21:43:02Z",
       "2026-12-25T02:34:38Z",
-      "2026-12-25T02:34:38Z"
+      "2026-12-25T02:34:38Z",
+      "2026-12-25T02:39:56Z",
+      "2026-12-25T02:39:56Z",
+      "2026-12-25T02:39:56Z"
     ],
     "decided": [
       {
