@@ -33224,14 +33224,6 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; cat .bot-notes.md 2>/dev/null; echo ----; wc -l .bot-journal.md; git log --oneline -5; git diff --stat fc7b6341796809b35aae669876787dfab6f7f5f1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; cat .bot-journal.md; git log --oneline origin/main -5\", \"description\": \"Read the journal\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; cat .github/ci/rust-test.toml; grep -n -E \\\"timeout-minutes|cancel|fail-fast|concurrency\\\" .github/workflows/ci.yml | head -60\", \"description\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; cat apps/web/src/routes/patch-notes.test.tsx; git log --oneline -8 -- apps/web/src/routes/patch-notes.test.tsx apps/web/src/routes/patch-notes.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; sed -n 115,160p .github/workflows/ci.yml; grep -n \\\"queue-cancel\\\" .github/workflows/ci.yml; sed -n 1165,1180p .github/workflows/ci.yml\", \"desc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; time pnpm exec vitest run --project web src/routes/patch-notes.test.tsx 2>&1 | tail -30\", \"description\": \"Run the failing web test file locally\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; printf '\\\\n## Log (ci pass)\\\\n- CI: web unit 3/6 timeout in patch-notes.test.tsx; two rust jobs cancelled. Building wasm, running that test.\\\\n\u2026\n- said: The failing web test passes locally (6/6), and this branch changes no web or patch data. Next I'll check how close that test runs to its 5 s limit, and why the two Rust jobs were cancelled.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195/apps/web; for i in 1 2; do pnpm exec vitest run src/routes/patch-notes.test.tsx --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u00d7|Tests|D\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; sed -n 2085,2160p .github/workflows/ci.yml; cargo tree -p jackioh-wasm -e features -i jackioh-engine --target wasm32-unknown-unknown 2>&1 | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; grep -n -B3 -A30 \\\"^ web-unit:\\\" .github/workflows/ci.yml | grep -n -E \\\"shard|vitest|run:\\\" ; grep -n -E \\\"cfg.*testkit\\\" crates/engine/src/li\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; sed -n 1421,1450p .github/workflows/ci.yml; grep -n -A5 \\\"^\\\\[web\\\\]\\\" scripts/ci-shards.toml; ls apps/web/dist 2>/dev/null | head\", \"descripti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; pnpm exec vitest run --project web --project edge --project admin --shard=3/6 --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; printf -- '- web test + shard 3/6 pass locally: not this branch. Checking merged head (with #9147): tools fuzz tests, clippy.\\\\n' >> .bot-notes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; git show fc7b63417 -- crates/engine/src/testkit/invariants.rs | head -60; (cargo clippy -p jackioh-engine -p jackioh-tools --all-targets --feat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; cargo test -p jackioh-engine --features testkit --test 'rules*' > /tmp/rules.log 2>&1; echo exit $?; grep -E \\\"test result|FAILED|panicked|^err\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9195; python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate=\\\"\\\"\\\"## State (ci pass, 2026-12-25)\\nDone: built, own review approved. CI run\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz stops replaying and rebuilding what it has just worked out\", \"ci_local\": \"passed\"} --> The failing web test passes locally, and I changed nothing. **Red checks in run 51732722261** - **`web (unit 3/6)`:** one test timed out at 5 s: `patch-notes\u2026"
       },
-      "hold": {
-        "ends": "2026-12-25T09:13:15Z",
-        "lifted": "2026-12-25T07:32:28Z",
-        "owner": "claude-1",
-        "since": "2026-12-25T07:13:15Z",
-        "until": "2026-12-25T07:30:00Z",
-        "why": "5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%)"
-      },
       "interruptions": 0,
       "issue": 9182,
       "kind": "review",
@@ -33239,7 +33231,8 @@
       "live": "reviewing",
       "merge_owner": "claude-6",
       "own_review": {
-        "claimed_at": "2026-12-25T07:08:58Z",
+        "claimed": true,
+        "claimed_at": "2026-12-25T07:32:54Z",
         "from_run": "51735650277",
         "gates": [
           {
@@ -33377,7 +33370,7 @@
         "fa47f8dc96979f282eebe8e03ac018fff5f0c5ac": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
       "round_tier": "",
-      "run_id": "51744978452",
+      "run_id": "pending:bb0d39cb-1798183912",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -33397,7 +33390,7 @@
         "run": "51735650277"
       },
       "source": "",
-      "started_at": "2026-12-25T07:08:58Z",
+      "started_at": "2026-12-25T07:32:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -36374,9 +36367,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T07:26:01Z",
+    "at": "2026-12-25T07:32:54Z",
     "url": "",
-    "what": "review #9187 on claude-8"
+    "what": "review #9195 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T07:12:17Z",
