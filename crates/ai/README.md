@@ -316,7 +316,12 @@ A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458
 at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
 `AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played
 that firing, and counts S+ #82's only at the turns it fires on. Outside a decision, in `GREEDY_EVAL` and for
-VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight.
+VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight. In a decision one firing counts what it
+gives instead (R9127000): last of the root's probes, within `AI_HELD_EFFECT_PROBE_NODES`, `held_effect_prices`
+fires each effect either player holds up to `AI_HELD_EFFECT_SAMPLES` times on a sandbox copy and keeps the
+median gain, keyed by holder, card face and step, then does the same for what each castable
+`AI_HELD_EFFECT_CARDS` card of the seat's hand starts, cast first. An effect both players hold
+(`AI_UNPRICED_HELD_EFFECTS`) and a firing with no price count the 1.5.
 `activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a

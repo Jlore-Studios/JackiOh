@@ -2187,7 +2187,13 @@ mod r1367000_card_stats_by_window {
     use super::*;
     use jackioh_engine::wire::stats::{PatchStep, PatchTier, WindowRequest, card_family, card_window};
 
-    /// The shipped history's X, its newest micro playing a card after X, that card, and a steady card.
+    /// A card the page lists (no token) that a record counts once: outside `make_game_record`'s p2 deck.
+    fn listed_once(id: &str) -> bool {
+        jackioh_cards::CATALOG.get(id).is_some_and(|def| !def.is_token()) && !DEFAULT_P2_DECK.contains(&id)
+    }
+
+    /// The shipped history's X, its newest micro playing a `listed_once` card after X, that card, and a
+    /// steady card.
     fn x_and_micro() -> (String, String, &'static str, &'static str) {
         x_and_micro_in(&jackioh_cards::patch_history())
     }
@@ -2204,11 +2210,7 @@ mod r1367000_card_stats_by_window {
                 continue;
             };
             // The cards page lists no token, and a micro may play one alone (v0.9.4p's Axnit, #9107).
-            let listed = history[micro]
-                .plays
-                .iter()
-                .filter(|card| jackioh_cards::CATALOG.get(card.as_str()).is_some_and(|def| !def.is_token()));
-            for card in listed {
+            for card in history[micro].plays.iter().filter(|card| listed_once(card)) {
                 let previous = card_window(
                     history,
                     &history[micro - 1].version,
@@ -2223,27 +2225,25 @@ mod r1367000_card_stats_by_window {
                 }
             }
         }
-        panic!("the history holds a micro that plays a card after its X")
+        panic!("the history holds a micro that plays a listed card after its X")
     }
 
-    /// R1367000: the first catalog card, not a token, outside `card`'s family and `make_game_record`'s p2
-    /// deck (so a record counts it once), whose window at `micro` opens at `x`.
+    /// R1367000: the first `listed_once` card outside `card`'s family whose window at `micro` opens at `x`.
     fn steady_card(history: &[PatchStep], x: &str, micro: &str, card: &str) -> &'static str {
         let catalog: &'static jackioh_engine::wire::CardDefs = &jackioh_cards::CATALOG;
         catalog
-            .iter()
-            .find(|(id, def)| {
+            .keys()
+            .find(|id| {
                 let family = card_family(id);
-                !def.is_token()
+                listed_once(id)
                     && family != card
-                    && !DEFAULT_P2_DECK.contains(&id.as_str())
                     && card_window(history, micro, Some(family), WindowRequest::Gated, |_| 0)
                         .versions
                         .first()
                         .map(String::as_str)
                         == Some(x)
             })
-            .map(|(id, _)| id.as_str())
+            .map(String::as_str)
             .unwrap_or_else(|| panic!("a catalog card no micro after {x} up to {micro} plays"))
     }
 
@@ -2285,33 +2285,46 @@ mod r1367000_card_stats_by_window {
         (data, card, steady, x, micro)
     }
 
+    /// The newest X of `history`, and what the versions after it play.
+    fn played_after_x(history: &[PatchStep]) -> (String, Vec<String>) {
+        let at_x =
+            history.iter().rposition(|step| step.tier != PatchTier::Micro).expect("a major has shipped");
+        let played = history[at_x + 1..].iter().flat_map(|step| step.plays.clone()).collect();
+        (history[at_x].version.clone(), played)
+    }
+
+    fn micro_step(version: &str, plays: &[&str]) -> PatchStep {
+        PatchStep {
+            version: version.to_string(),
+            tier: PatchTier::Micro,
+            plays: plays.iter().map(|family| family.to_string()).collect(),
+        }
+    }
+
     #[test]
     fn r1367000_the_steady_card_is_one_no_micro_after_x_plays() {
         // The shape #7523 shipped: after the history, a micro playing core-001 and core-002, then a newer
         // micro playing a family nothing after X plays.
         let mut history = jackioh_cards::patch_history();
-        let at_x =
-            history.iter().rposition(|step| step.tier != PatchTier::Micro).expect("a major has shipped");
-        let x = history[at_x].version.clone();
-        let played: Vec<String> = history[at_x + 1..].iter().flat_map(|step| step.plays.clone()).collect();
-        let catalog: &'static jackioh_engine::wire::CardDefs = &jackioh_cards::CATALOG;
-        let newer = catalog
-            .iter()
-            .filter(|(_, def)| !def.is_token())
-            .map(|(id, _)| card_family(id))
-            .find(|family| !["core-001", "core-002"].contains(family) && !played.iter().any(|p| p == family))
+        let (x, played) = played_after_x(&history);
+        let newer = jackioh_cards::CATALOG
+            .keys()
+            .map(|id| card_family(id))
+            .find(|family| {
+                listed_once(family)
+                    && !["core-001", "core-002"].contains(family)
+                    && !played.iter().any(|p| p == family)
+            })
             .expect("a family nothing after X plays");
-        let micro = |version: &str, plays: &[&str]| PatchStep {
-            version: version.to_string(),
-            tier: PatchTier::Micro,
-            plays: plays.iter().map(|family| family.to_string()).collect(),
-        };
-        history.push(micro("steady-test-a", &["core-001", "core-002"]));
-        history.push(micro("steady-test-b", &[newer]));
+        history.push(micro_step("steady-test-a", &["core-001", "core-002"]));
+        history.push(micro_step("steady-test-b", &[newer]));
         // A newer micro that plays a token alone is passed over (#9107).
-        let token =
-            catalog.iter().find(|(_, def)| def.is_token()).map(|(id, _)| id.as_str()).expect("a token");
-        history.push(micro("steady-test-c", &[token]));
+        let token = jackioh_cards::CATALOG
+            .iter()
+            .find(|(_, def)| def.is_token())
+            .map(|(id, _)| id.as_str())
+            .expect("a token");
+        history.push(micro_step("steady-test-c", &[token]));
         let (got_x, got_micro, card, steady) = x_and_micro_in(&history);
         assert_eq!((got_x.as_str(), got_micro.as_str(), card), (x.as_str(), "steady-test-b", newer));
         assert!(!["core-001", "core-002"].contains(&card_family(steady)), "{steady} was played after X");
@@ -2321,6 +2334,33 @@ mod r1367000_card_stats_by_window {
         let window =
             card_window(&history, "steady-test-b", Some(card_family(steady)), WindowRequest::Gated, |_| 0);
         assert_eq!(window.versions.first(), Some(&x));
+    }
+
+    #[test]
+    fn r1367000_the_micros_card_is_one_the_page_lists() {
+        // The shape #9107 shipped: the newest micro that plays anything plays only a token.
+        let mut history = jackioh_cards::patch_history();
+        let (x, played) = played_after_x(&history);
+        let unplayed = |id: &&str| !played.iter().any(|p| p == id);
+        let mut ids = jackioh_cards::CATALOG.keys().map(String::as_str);
+        let listed = ids
+            .clone()
+            .find(|id| listed_once(id) && card_family(id) == *id && unplayed(id))
+            .expect("a listed card nothing after X plays");
+        let token = ids
+            .find(|id| jackioh_cards::card_def(id).is_token() && unplayed(id))
+            .expect("a token nothing after X plays");
+        history.push(micro_step("listed-test", &[listed]));
+        for skipped in [&[token][..], &DEFAULT_P2_DECK, &["no-such-card"]] {
+            let mut history = history.clone();
+            history.push(micro_step("skipped-test", skipped));
+            let (got_x, got_micro, card, _) = x_and_micro_in(&history);
+            assert_eq!(
+                (got_x.as_str(), got_micro.as_str(), card),
+                (x.as_str(), "listed-test", listed),
+                "{skipped:?}"
+            );
+        }
     }
 
     #[tokio::test]
@@ -2355,6 +2395,30 @@ mod r1367000_card_stats_by_window {
         assert_eq!(stat["window"]["source"], "live");
         assert_eq!(stat["window"]["counted"][0], json!(micro));
         assert_eq!(stat["games"], json!(PUBLIC_STATS_MIN_LIVE_GAMES));
+    }
+
+    #[tokio::test]
+    async fn r9151000_a_card_short_of_games_since_its_last_change_shows_the_window_before() {
+        let (x, micro, card, steady) = x_and_micro();
+        let app = test_app().await;
+        let mut records: Vec<Value> = (0..30).map(|n| dev(format!("x-{n}"), &x, card, steady)).collect();
+        records.extend((0..5).map(|n| dev(format!("micro-{n}"), &micro, card, steady)));
+        insert_records(&app, records).await;
+        let (status, _, data) = get_public(&app, &format!("/api/stats/cards?patch={micro}")).await;
+        assert_eq!(status, 200);
+        let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
+        assert_eq!(stat["window"]["from"], json!(micro));
+        assert_eq!(stat["window"]["source"], "previousProvisional");
+        assert_eq!(stat["window"]["counted"][0], json!(x));
+        assert_eq!((&stat["games"], &stat["hasEnoughGames"]), (&json!(30), &json!(true)));
+        let kept = find(&data["cards"], "id", &json!(steady)).expect("the steady card is listed");
+        assert_eq!((&kept["games"], &kept["window"]["source"]), (&json!(35), &json!("provisional")));
+        // The report's own source is the window every card shares.
+        assert_eq!(data["source"], "provisional");
+        // Asked for development games, the card's own window answers, short as it is.
+        let (_, _, data) = get_public(&app, &format!("/api/stats/cards?patch={micro}&source=dev")).await;
+        let stat = find(&data["cards"], "id", &json!(card)).expect("the card is listed");
+        assert_eq!((&stat["games"], &stat["hasEnoughGames"]), (&json!(5), &json!(false)));
     }
 
     #[tokio::test]

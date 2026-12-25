@@ -3,6 +3,7 @@
 //! Trigger: §10.5 step 7 `cardResolved` (after Cry/Echo, R427; never token/Recruit/Reborn, R1, R61; R174, R99).
 //! The hit states Trample and Pierce (R2199001; §4.4 step 9, R1750000 excess to hero).
 //! R2199003: it answers a played Unit still on the field from its play, after the play resolves.
+//! R2179002: a Unit cast on draw or on discard is no play and leaves it set.
 //! R33: it is set face down until it fires. R783005: a Unit set face down by its Cloaked leaves the trap set. R386: its
 //! damage reads through `param`.
 
@@ -30,9 +31,11 @@ fn explosive_trap(pierce: bool) -> Script {
         let GameEvent::CardResolved { player, permanent, .. } = event else {
             return false;
         };
-        // R2199003: the opponent's played Unit, still on the field from that play. R783005: the play as
-        // it counts, so a Unit set by its Cloaked is the Trap it was set as.
+        // R2199003: the opponent's played Unit, still on the field from that play; a cast on draw is no
+        // play (R2179002). R783005: the play as it counts, so a Unit set by its Cloaked is the Trap it
+        // was set as.
         *player != ctx.controller
+            && !cast_on_draw_event(event)
             && played_type_of(&*ctx.state, event) == Some(CardType::Unit)
             && *permanent
             && !left_field_since_resolved(&*ctx.state, event)
