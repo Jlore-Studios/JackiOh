@@ -17,7 +17,7 @@ fn chancemaker(per_face: i32) -> Script {
             let lucky = ctx.live_self().map_or(0, |ship| lucky_on(&*ctx.state, ship))
                 + luck_of(&*ctx.state, ctx.controller);
             let die = roll_die_highest(ctx, SIDES, lucky);
-            let gain = die.kept_face() * per_face;
+            let gain = die.kept_face() * param_or(&*ctx, "multiple", per_face);
             vec![
                 report_rolls(RollKind::Die, SIDES, vec![die]),
                 buff(json_as(json!({

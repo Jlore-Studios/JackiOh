@@ -7,15 +7,15 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-180";
 
-fn profile(copies: usize) -> Script {
+fn profile(copies: i32) -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new("scraped-profile", &[GameEventType::CardPlayed], move |_ctx, event| {
+            TriggerDef::new("scraped-profile", &[GameEventType::CardPlayed], move |ctx, event| {
                 let GameEvent::CardPlayed { instance_id, .. } = event else {
                     return vec![];
                 };
                 let mut effects = Vec::new();
-                for _ in 0..copies {
+                for _ in 0..param_or(&*ctx, "copies", copies) {
                     effects.push(add_to_hand(json_as(json!({ "copyOf": instance_id }))));
                 }
                 effects
@@ -44,14 +44,14 @@ pub fn script() -> CardScripts {
 
 /// R767000: kept pre-#7249 fold.
 pub fn script_kept_7249() -> CardScripts {
-    let kept = |copies: usize| Script {
+    let kept = |copies: i32| Script {
         triggers: vec![
-            TriggerDef::new("scraped-profile", &[GameEventType::CardPlayed], move |_ctx, event| {
+            TriggerDef::new("scraped-profile", &[GameEventType::CardPlayed], move |ctx, event| {
                 let GameEvent::CardPlayed { instance_id, .. } = event else {
                     return vec![];
                 };
                 let mut effects = Vec::new();
-                for _ in 0..copies {
+                for _ in 0..param_or(&*ctx, "copies", copies) {
                     effects.push(add_to_hand(json_as(json!({ "copyOf": instance_id }))));
                 }
                 effects

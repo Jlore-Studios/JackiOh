@@ -113,7 +113,7 @@ mod tests {
         assert!(yates.tags.contains(&Tag::Catalyst));
         let exile = "Cry: Exile a permanent with M, O, U, S and E in its name and text (CN cards are immune).";
         assert_eq!(prime.base.text, format!("{exile} Then summon a random Trap."));
-        assert_eq!(prime.radiant.text, format!("{exile} Then summon three random Traps."));
+        assert_eq!(prime.radiant.text, format!("{exile} Then summon {{traps|random Trap|random Traps}}."));
         let scripts = script();
         assert!(scripts.base.activations.is_empty());
         assert!(scripts.radiant.activations.is_empty());
