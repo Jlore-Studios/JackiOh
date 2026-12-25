@@ -110,7 +110,6 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "brittle",
             "brittleGain",
             "burn",
-            "burns",
             "durability",
             "echo",
             "echoGain",
