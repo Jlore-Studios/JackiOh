@@ -33103,7 +33103,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-25T14:30:10Z",
+      "feedback_since": "2026-12-25T17:52:39Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9177,
@@ -33118,7 +33118,7 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "",
+      "round_tier": "medium",
       "run_id": "51824912227",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -33138,11 +33138,11 @@
         "provider": "claude-1",
         "run": "51771997965"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-25T17:52:39Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
