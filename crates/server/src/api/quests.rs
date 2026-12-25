@@ -100,7 +100,7 @@ pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
             "Quests can't be replaced yet.",
         ));
     }
-    let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
+    let not_held = || ApiError::new(ApiErrorCode::NotFound, "You don't hold that quest.");
     let quest_id = req.params.get("questId").cloned().ok_or_else(not_held)?;
     let request = RequestKey::of_target(app, &req, REPLACE_ROUTE, &quest_id)?;
     replace_keyed(app, &profile.id, &quest_id, request.as_ref()).await
@@ -114,7 +114,7 @@ pub(crate) async fn replace_keyed(
     quest_id: &str,
     request: Option<&RequestKey>,
 ) -> ApiResult {
-    let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
+    let not_held = || ApiError::new(ApiErrorCode::NotFound, "You don't hold that quest.");
     // R2378000: the account's turn first, so a burst waits here holding no connection, not on the lock
     // the transaction takes.
     let _turn = app.spends.claim(profile_id).await?;
@@ -198,7 +198,7 @@ pub async fn dev_give_quest(app: &Arc<App>, req: Req) -> ApiResult {
 /// and pays it as a completion does, every row marked `dev`. 404 for a quest the account does not hold.
 pub async fn dev_complete_quest(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = dev_caller(app, &req)?;
-    let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
+    let not_held = || ApiError::new(ApiErrorCode::NotFound, "You don't hold that quest.");
     let now = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     quests_at(app, &mut tx, &profile.id, now).await?;

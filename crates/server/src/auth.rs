@@ -108,9 +108,9 @@ pub const PASSWORD_PATH_DISABLED_MESSAGE: &str =
     "This server does not broker passwords: sign up and sign in against Supabase Auth from the client.";
 
 // Not in SPEC: wording only, for `DELETE /api/account`.
-pub const ACCOUNT_DELETION_UNAVAILABLE_MESSAGE: &str = "Account deletion is not available on this server.";
+pub const ACCOUNT_DELETION_UNAVAILABLE_MESSAGE: &str = "Account deletion isn't available on this server.";
 pub const ACCOUNT_DELETION_RETRY_MESSAGE: &str =
-    "Your account could not be deleted just now. Try again in a minute.";
+    "Your account couldn't be deleted just now. Try again in a minute.";
 
 /// The level a token claims to be (`aal`): `aal2` once a second factor was proved (R665).
 const SECOND_FACTOR_LEVEL: &str = "aal2";

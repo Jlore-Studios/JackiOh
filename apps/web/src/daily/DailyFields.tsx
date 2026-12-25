@@ -163,10 +163,12 @@ export function dailyChoiceOf(
   };
 }
 
-/** The challenge's mode, with this player's own deck or lean. */
+/** The challenge's mode, with this player's own deck or lean. No `format`: the challenger's plays. */
 export function acceptBodyOf(pick: DailyPick): { mode: DailyMode; deckId?: string; leanSet?: LeanPick } | null {
   if (pick.mode === "bo1") return pick.deckId === null ? null : { mode: "bo1", deckId: pick.deckId };
-  return pick.lean === null ? { mode: "random" } : { mode: "random", leanSet: pick.lean };
+  // R9175000: a remembered lean outside the challenger's format is left out, and stays remembered.
+  const lean = leanInFormat(pick.lean, pick.format);
+  return lean === null ? { mode: "random" } : { mode: "random", leanSet: lean };
 }
 
 /** `withTime` false: an accepted challenge plays at the challenge's time. */
@@ -180,7 +182,7 @@ export function DailyFields({
 }: {
   pick: DailyPick;
   fixedMode?: boolean;
-  /** R6371000: the Format is kept, not picked (a rematch's): drawn read-only. */
+  /** R6371000, R9175000: the Format is kept, not picked (a rematch's, an accepted challenge's): drawn read-only. */
   fixedFormat?: boolean;
   withTime?: boolean;
   disabled?: boolean;
@@ -208,7 +210,8 @@ export function DailyFields({
         <>
           <p className="lobby-note">{t("No deck needed: the server deals both of you one when the game starts.")}</p>
           {fixedMode && !fixedFormat ? null : (
-            // R6371000: an accepted challenge plays its challenger's format, so only a game made here picks one.
+            // R6371000, R9175000: an accepted challenge plays its challenger's format: shown read-only, never picked,
+            // and not at all for All sets.
             <FormatPicker value={pick.format} disabled={disabled || fixedFormat} testid={dailyTestid.format} onChange={pick.setFormat} />
           )}
           <LeanSetPickerLazy

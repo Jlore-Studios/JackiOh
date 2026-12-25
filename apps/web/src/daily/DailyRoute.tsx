@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
-import type { PortraitId } from "@jackioh/shared";
+import { FORMAT_ALL, isFormatPick, type PortraitId } from "@jackioh/shared";
 
 import Username from "../auth/Username.tsx";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
@@ -16,6 +16,7 @@ import { portraitDefs } from "../emotes/portraits.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import {
@@ -134,7 +135,9 @@ function InviteRow({
           {direction === "outgoing" ? <Named text={t("Waiting for {name}")} name={invite.to?.username ?? ""} /> : null}
           {direction === "seek" ? t("Waiting for an opponent") : null}
         </span>
-        <span className="daily-row__meta">{modeLine(invite)}</span>
+        <span className="daily-row__meta">
+          {modeLine(invite)} <FormatBadge format={invite.format} testid={dailyTestid.inviteFormat} />
+        </span>
       </span>
       <span className="daily-row__actions">
         {direction === "incoming" ? (
@@ -156,9 +159,11 @@ function InviteRow({
   );
 }
 
-/** Accept with a deck (Best of 1) or a lean (All random), at the challenge's own mode and time. */
+/** Accept with a deck (Best of 1) or a lean (All random), at the challenge's own mode, time and format. */
 function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () => void }): ReactElement {
-  const pick = useDailyPick(invite.mode);
+  // R9175000: the challenger's format, never this device's; one this build does not know reads as All sets.
+  const format = isFormatPick(invite.format) ? invite.format : FORMAT_ALL;
+  const pick = useDailyPick(invite.mode, true, null, format);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const body = acceptBodyOf(pick);
@@ -212,7 +217,7 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
       testid={dailyTestid.acceptDialog}
       className="daily-dialog"
     >
-      <DailyFields pick={editable} fixedMode withTime={false} disabled={sending} />
+      <DailyFields pick={editable} fixedMode fixedFormat={format !== FORMAT_ALL} withTime={false} disabled={sending} />
       {error === null ? null : (
         <p className="notice" data-testid={dailyTestid.dialogError} role="alert">
           {t(error)}

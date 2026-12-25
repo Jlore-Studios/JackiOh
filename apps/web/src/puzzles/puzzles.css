@@ -42,7 +42,7 @@
 }
 
 .puzzles-card__name {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .puzzles-card__line,
@@ -118,7 +118,7 @@
 }
 
 .puzzle-boards__own {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* The Puzzle Hall of Fame: each card back at a card's shape beside its bar. */

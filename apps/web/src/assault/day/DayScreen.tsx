@@ -103,7 +103,7 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
           </section>
 
           <section className="assault-block">
-            <h2>{t("The tower")}</h2>
+            <h2>{t("Today's tower")}</h2>
             <Tower
               day={day}
               content={content}
@@ -181,7 +181,7 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
               <p>{t("Your attempt waits at level {level}.", { level: formatNumber(assault.state.level) })}</p>
               {assault.unkept ? (
                 <p className="notice" role="status" data-testid={assaultTestid.attemptUnkept}>
-                  {t("This device could not keep your attempt, so a reload will lose it.")}
+                  {t("This device couldn't keep your attempt, so a reload will lose it.")}
                 </p>
               ) : null}
               <button type="button" className="button-primary assault-start" data-testid={assaultTestid.resume} onClick={onResume}>

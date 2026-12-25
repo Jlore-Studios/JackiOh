@@ -46,6 +46,8 @@ export type DailyInvite = {
   perMoveDays: number;
   expiresAt: number;
   createdAt: number;
+  /** R9175000: its stored Format pick; absent for All sets, Best of 1 and from an older server. */
+  format?: FormatPick;
 };
 
 /** `GET /api/daily`. */

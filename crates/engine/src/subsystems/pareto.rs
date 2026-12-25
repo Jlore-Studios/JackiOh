@@ -4,12 +4,14 @@
 //! in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks cards it would call optimal
 //! (`pareto_hint_ids`), so hinted plays never set off an opposing Pareto Optimality.
 
+use std::borrow::Cow;
+
 use serde::{Deserialize, Serialize};
 
 use crate::effects::combat::{ForcedAttackRandomArgs, forced_attack_random};
 use crate::effects::targets::TargetSpec;
 use crate::script::Effect;
-use crate::state::{GameState, PlayJudgement, find_instance};
+use crate::state::{CardInstance, GameState, PlayJudgement, find_instance};
 use crate::wire::{ActionBody, PlayerId, opponent_of};
 
 /// Whether `player`'s opponent has a card judging their plays: one acting (MD-D28), or a Scout set face-down
@@ -38,35 +40,68 @@ pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     if !scouting(state, viewer) {
         return Vec::new();
     }
-    let mut ids = if state.active == player {
-        optimal_play_ids(state, player)
-    } else {
-        as_their_main_phase(state, player).map_or_else(Vec::new, |theirs| optimal_play_ids(&theirs, player))
-    };
-    // R5865300, R7599000: a play from elsewhere (a Flashback card's graveyard) is no hand card to reveal.
-    ids.retain(|id| state.players[player].hand.iter().any(|card| &card.id == id));
+    as_their_main_phase(state, player).map_or_else(Vec::new, |theirs| optimal_hand_ids(&theirs, player))
+}
+
+/// R5865300, R7599000: a play from elsewhere (a Flashback card's graveyard) is no hand card to reveal.
+fn optimal_hand_ids(theirs: &GameState, player: PlayerId) -> Vec<String> {
+    let mut ids = optimal_play_ids(theirs, player);
+    ids.retain(|id| theirs.players[player].hand.iter().any(|card| &card.id == id));
     ids
 }
 
-/// R8566011.
-fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<GameState> {
+/// The state a Scout judges `player`'s hand on: their main phase, or R8566011's stand-in for it.
+fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<Cow<'_, GameState>> {
     if state.result.is_some() || state.pending.is_some() || state.phase != crate::wire::Phase::Main {
         return None;
+    }
+    if state.active == player {
+        return Some(Cow::Borrowed(state));
     }
     let mut theirs = state.clone();
     theirs.active = player;
     let mana = &mut theirs.players[player].mana;
     mana.current = mana.current.max(mana.max);
-    Some(theirs)
+    Some(Cow::Owned(theirs))
 }
 
 /// R7774010, R5865300, R8566011: after each action, a Scout's optimal picks are revealed, one at a time.
 pub fn reveal_scouted(state: &mut GameState) {
     for player in crate::wire::PLAYER_IDS {
-        let ids = scouted_ids(state, opponent_of(player));
+        let ids = unseen_scouted_ids(state, player);
         if !ids.is_empty() {
             crate::revealed_hand::note_seen(state, player, ids.iter().map(String::as_str));
         }
+    }
+}
+
+/// `scouted_ids` of `player`'s hand, or none, unjudged, when no card there is both playable and unseen:
+/// `note_seen` skips a marked one. With one unseen, all are judged: its verdict depends on their scores.
+fn unseen_scouted_ids(state: &GameState, player: PlayerId) -> Vec<String> {
+    if !scouting(state, opponent_of(player)) {
+        return Vec::new();
+    }
+    let unseen: Vec<&CardInstance> = state.players[player]
+        .hand
+        .iter()
+        .filter(|card| !crate::revealed_hand::is_marked(state, player, &card.id))
+        .collect();
+    if unseen.is_empty() {
+        return Vec::new();
+    }
+    let Some(theirs) = as_their_main_phase(state, player) else {
+        return Vec::new();
+    };
+    // R2201001: `optimal_play_ids`' hold.
+    let playable = crate::catalog::with_pool_hold(&theirs, || {
+        unseen
+            .iter()
+            .any(|card| !crate::play_choices::play_actions_for(&theirs, player, card).is_empty())
+    });
+    if playable {
+        optimal_hand_ids(&theirs, player)
+    } else {
+        Vec::new()
     }
 }
 
