@@ -38782,27 +38782,16 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/README.md",
-            "apps/web/src/puzzles/BattleScreen.tsx",
-            "apps/web/src/puzzles/Hub.tsx",
-            "apps/web/src/puzzles/RushScreen.tsx"
-          ],
-          "from": "968e9bba9553d6aa234e788e449ea6642b631e34",
-          "main": "6d745a3acb650cbab4101ce86122fda448f9dcfb"
-        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "51829650068",
+            "run": "51843762710",
             "tier": "strong"
           }
         ],
-        "sha": "30a82aa1eda5de8621c01b04fad54172cc091945",
+        "sha": "d7cfc8b9aeff2c03391db763f2ba01e0980228df",
         "tiers": {
           "claude": "strong"
         }
