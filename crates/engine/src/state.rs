@@ -467,6 +467,11 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub frozen: Option<i32>,
+    /// R9243000: how many of its controller's turns the freeze in `frozen` lasts, when over one ("Freeze for
+    /// two turns", R8341003), so a change of control stamps it again at full length; goes with `frozen` (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub frozen_turns: Option<i32>,
     /// R1839000: Dormant (`slumber.rs`, `StaticFlags.slumber`), not yet awakened; R78's reset or an awakening
     /// clears it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3259,6 +3264,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         enchantments: None,
         berserk: None,
         frozen: None,
+        frozen_turns: None,
         slumber: None,
         awakened: None,
         starship: None,

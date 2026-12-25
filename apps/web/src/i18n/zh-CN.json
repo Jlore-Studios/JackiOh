@@ -4421,6 +4421,8 @@
   "Asteroid Field: Narcour": "纳库尔小行星带",
   "Asteroid Field: Axnit": "阿克斯尼特小行星带",
   "Names on the board": "场上卡牌名称",
+  "Default looks on the board": "场上使用默认外观",
+  "Every card in play shows its Default look, with no foil, finish or border. Your hand, previews and Collection keep the looks.": "场上的每张卡牌都显示默认外观，不带闪卡、卡面工艺或卡边。手牌、预览和收藏中仍保留所选外观。",
   "Full-art and Legendary/Mythic cards hide their name and words in play; hover or press to read. Always shows every name; Never hides all names.": "全画、传说和神话卡牌在场上会隐藏名称和文字；悬停或点按可查看。选择“总是”显示所有名称；选择“从不”隐藏所有名称。",
   "Art first": "全画优先",
   "Always": "总是",

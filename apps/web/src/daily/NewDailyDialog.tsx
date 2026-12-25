@@ -1,5 +1,6 @@
 // New daily game (#3727): challenge any friend or seek in the daily queue, which pairs at once on the same mode
 // and time. A Rematch challenges that opponent at the game's mode and time, so only the deck or lean is picked (§9.13).
+// R9176000: a send the server takes is remembered (`together/challengeChoice.ts`), a rematch without its mode.
 //
 // Rule 7: who may be challenged, game limits and refusals are the server's, in its words. R3221000: an
 // alertdialog on the one Dialog, Cancel first and the send last.
@@ -20,6 +21,7 @@ import { Dialog } from "../game/Dialog.tsx";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Tabs } from "../tabs/index.ts";
+import { rememberChallengeChoice } from "../together/challengeChoice.ts";
 import { DailyFields, dailyChoiceOf, useDailyPick, type DailyPick } from "./DailyFields.tsx";
 import { dailyKindTestid, dailyTestid } from "./testids.ts";
 
@@ -113,6 +115,8 @@ export function NewDailyDialog({
     made
       .then(
         (matchId) => {
+          // R9176000: before `onDone`, so a dialog opened next reads it; a rematch's mode is its game's.
+          rememberChallengeChoice(choice, rematch === undefined);
           onDone(matchId);
         },
         (cause: unknown) => {

@@ -54,7 +54,7 @@ pub fn tag_cannot_reach(state: &GameState, source: Option<&CardInstance>, card: 
     let Some(tag) = crate::scripts::flags_of(state, card).immune_to_tag else {
         return false;
     };
-    crate::query::tags_of(state, source).contains(&tag)
+    crate::query::has_tag(state, source, tag)
 }
 
 /// R5237010 for an effect list: its card as it stands, else (gone, R127) its definition's tags.
@@ -183,6 +183,7 @@ fn harm_ignores_tag_in(state: &GameState, card: &CardInstance, tags: Option<&[cr
     };
     crate::scripts::flags_of(state, card)
         .harm_ignores_tags
+        .as_ref()
         .is_some_and(|ignored| named.iter().any(|tag| ignored.contains(tag)))
 }
 

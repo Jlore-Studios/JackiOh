@@ -11,12 +11,19 @@ use serde_json::Value;
 
 use crate::catalog::IdHash;
 use crate::config::FUSE_MIN_INGREDIENTS;
+use crate::id_table::{IdTable, Place};
 use crate::script::{CardScripts, Script, StaticFlags, empty_script};
 use crate::state::{CardInstance, GameState};
 use crate::wire::catalog_types::FusedIngredient;
 
-/// The production registry (SURFACE §3: a set-once static), hashed by `IdHasher` for its many reads.
-static REGISTERED: OnceLock<IndexMap<String, CardScripts, IdHash>> = OnceLock::new();
+/// The production registry (SURFACE §3: a set-once static).
+static REGISTERED: OnceLock<Registry> = OnceLock::new();
+
+/// The scripts by id, hashed by `IdHasher`, and #9284's table of their places, read first.
+struct Registry {
+    map: IndexMap<String, CardScripts, IdHash>,
+    table: IdTable,
+}
 
 /// The testkit's thread-local registry (SURFACE §8).
 #[cfg(feature = "testkit")]
@@ -31,12 +38,25 @@ fn override_map() -> Option<&'static IndexMap<String, CardScripts>> {
 
 /// Set once (SURFACE §3); later calls are no-ops, for `jackioh_cards::register_all()`'s idempotence.
 pub fn register_scripts(scripts: IndexMap<String, CardScripts>) {
-    let _ = REGISTERED.set(scripts.into_iter().collect());
+    let table = IdTable::new(scripts.keys().map(String::as_str));
+    let map = scripts.into_iter().collect();
+    let _ = REGISTERED.set(Registry { map, table });
 }
 
 /// The folding catalog's kept script (R767000), else the testkit's, else production; never a fused id.
 /// R3538002: a past id's version's kept script, else its card's.
 pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
+    // The build's own first, where nearly every read ends (#9284).
+    if crate::catalog::folding().is_none()
+        && override_map().is_none()
+        && let Some(registry) = REGISTERED.get()
+    {
+        match registry.table.place_of(def_id) {
+            Place::At(at) => return registry.map.get_index(at).map(|(_, entry)| entry),
+            Place::Nowhere => return None,
+            Place::Unread => {}
+        }
+    }
     // R3538002: not the folding kept map; `kept` applies R767000's covering rule itself.
     if crate::catalog::split_past_id(def_id).is_some() {
         if let Some(kept) = crate::catalog::past_scripts(def_id) {
@@ -45,7 +65,7 @@ pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
         let card = crate::catalog::past_card_of(def_id);
         return match override_map() {
             Some(over) => over.get(card),
-            None => REGISTERED.get().and_then(|map| map.get(card)),
+            None => REGISTERED.get().and_then(|registry| registry.map.get(card)),
         };
     }
     if let Some(kept) = crate::catalog::folding_script(def_id) {
@@ -53,7 +73,7 @@ pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
     }
     match override_map() {
         Some(over) => over.get(def_id),
-        None => REGISTERED.get().and_then(|map| map.get(def_id)),
+        None => REGISTERED.get().and_then(|registry| registry.map.get(def_id)),
     }
 }
 
@@ -63,8 +83,10 @@ pub fn registered_scripts() -> IndexMap<String, CardScripts> {
         Some(over) => over.clone(),
         None => REGISTERED
             .get()
-            .map(|map| {
-                map.iter()
+            .map(|registry| {
+                registry
+                    .map
+                    .iter()
                     .map(|(id, entry)| (id.clone(), entry.clone()))
                     .collect()
             })
@@ -355,18 +377,21 @@ pub fn script_of<K: ScriptKey>(state: &GameState, key: K) -> K::Scripts {
     key.scripts_in(state)
 }
 
-/// The running face's static flags; none for a Vanilla card.
-pub fn flags_of(state: &GameState, instance: &CardInstance) -> StaticFlags {
-    if instance.vanilla || crate::alt_play::is_dormant(instance) {
-        return StaticFlags::default();
+/// A looked-up script's static flags, read in place: `StaticFlags` is large and a caller reads a field or two.
+#[derive(Clone)]
+pub struct FlagsRef(ScriptRef);
+
+impl std::ops::Deref for FlagsRef {
+    type Target = StaticFlags;
+
+    fn deref(&self) -> &StaticFlags {
+        self.0.flags()
     }
-    // R1850000: a copier's flags are the copied text's.
-    let (def_id, radiant) = crate::subsystems::unit_text::text_def_of(instance);
-    if let Some(entry) = registered_entry(def_id) {
-        let face = if radiant { &entry.radiant } else { &entry.base };
-        return face.flags();
-    }
-    instance_script(state, instance).flags()
+}
+
+/// The running face's static flags; none for a Vanilla card. R1850000: a copier's are the copied text's.
+pub fn flags_of(state: &GameState, instance: &CardInstance) -> FlagsRef {
+    FlagsRef(instance_script(state, instance))
 }
 
 /// R77, R102: each ingredient's paid price on a kept fused card (§6.3 Embiggen, R65), in ingredient order, so
@@ -465,9 +490,9 @@ pub fn ingredient_record(kept: &CardInstance, ingredients: &[CardInstance]) -> O
 }
 
 /// A text's flags and paid price (`texts_of`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct TextFlags {
-    pub flags: StaticFlags,
+    pub flags: FlagsRef,
     pub embiggened: bool,
 }
 
@@ -488,10 +513,8 @@ pub fn texts_of(state: &GameState, instance: &CardInstance) -> Vec<TextFlags> {
             .flat_map(|record| match record.parts.as_ref() {
                 Some(parts) => walk(state, radiant, parts),
                 None => {
-                    let entry = scripts_for(state, &record.def_id);
-                    let face = if radiant { entry.radiant } else { entry.base };
                     vec![TextFlags {
-                        flags: face.flags(),
+                        flags: FlagsRef(face_ref(state, &record.def_id, radiant)),
                         embiggened: record.embiggened,
                     }]
                 }

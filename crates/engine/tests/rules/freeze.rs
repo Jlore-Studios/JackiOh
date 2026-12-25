@@ -536,3 +536,134 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
         assert_eq!(thaw_of(&s, &immune), Some(10), "a Unit's Cry reaches it");
     }
 }
+
+mod r9243000_a_freeze_of_two_turns_changes_sides_at_its_full_length {
+    use jackioh_engine::testkit::PlayerId::{P1, P2};
+    use jackioh_engine::testkit::*;
+
+    use crate::rules::fixtures::combat::plain;
+    use crate::rules::fixtures::freeze::{chill, grab, hush, long_winter, recall, register_freeze_fixtures};
+
+    /// P1's turn 9 main phase, `hand` in P1's hand, against one plain Unit; its id.
+    fn against_one_unit(hand: &[&CardDef]) -> (Scenario, String) {
+        register_freeze_fixtures();
+        let hand: Vec<&str> = hand.iter().map(|card| card.id.as_str()).collect();
+        let s = scenario(json!({
+            "seed": "r9243000",
+            "active": "p1",
+            "p1": { "hand": hand, "library": vec![plain.id.as_str(); 6] },
+            "p2": {
+                "hand": [plain.id, plain.id],
+                "field": [{ "def": plain.id, "lane": 5 }],
+                "library": vec![plain.id.as_str(); 6],
+            },
+        }));
+        assert_eq!(s.state().turn, 9);
+        let unit = s.unit(P2, 5).expect("the enemy Unit").id;
+        (s, unit)
+    }
+
+    fn cast_at(s: &mut Scenario, spell: &CardDef, unit: &str) {
+        s.play(spell.id.as_str(), pick::targets(pick::id(unit)));
+    }
+
+    fn freeze_of(s: &Scenario, unit: &str) -> (Option<i32>, Option<i32>) {
+        let card = s.card(unit);
+        (card.frozen, card.frozen_turns)
+    }
+
+    fn offers_attack(s: &Scenario, unit: &str) -> bool {
+        legal_actions(s.state(), P1)
+            .iter()
+            .any(|action| matches!(action, ActionBody::Attack { attacker_id, .. } if attacker_id == unit))
+    }
+
+    #[test]
+    fn r9243000_a_two_turn_freeze_stolen_the_turn_it_lands_holds_two_of_the_new_controllers_turns() {
+        let (mut s, unit) = against_one_unit(&[&long_winter, &grab, &plain]);
+        s.play(long_winter.id.as_str(), json!({}));
+        assert_eq!(freeze_of(&s, &unit), (Some(12), Some(2)), "p2's turns 10 and 12");
+        cast_at(&mut s, &grab, &unit);
+        assert_eq!(s.card(unit.as_str()).controller, P1);
+        assert_eq!(freeze_of(&s, &unit), (Some(11), Some(2)), "p1's turns 9 and 11");
+        s.end_turn().end_turn();
+        assert_eq!(s.state().turn, 11);
+        assert!(
+            s.card(unit.as_str()).frozen.is_some(),
+            "its first cleanup leaves it Frozen"
+        );
+        assert!(!offers_attack(&s, &unit));
+        s.end_turn();
+        assert_eq!(freeze_of(&s, &unit), (None, None), "the second one thaws it");
+        s.end_turn();
+        assert!(offers_attack(&s, &unit));
+    }
+
+    #[test]
+    fn r9243000_a_two_turn_freeze_stolen_a_round_later_still_owes_two_turns() {
+        let (mut s, unit) = against_one_unit(&[&long_winter, &grab, &plain]);
+        s.play(long_winter.id.as_str(), json!({}));
+        s.end_turn().end_turn();
+        assert_eq!(
+            freeze_of(&s, &unit),
+            (Some(12), Some(2)),
+            "one of p2's turns has gone"
+        );
+        cast_at(&mut s, &grab, &unit);
+        assert_eq!(freeze_of(&s, &unit), (Some(13), Some(2)), "p1's turns 11 and 13");
+        s.end_turn().end_turn();
+        assert!(!offers_attack(&s, &unit), "still Frozen on turn 13");
+        s.end_turn();
+        assert_eq!(freeze_of(&s, &unit), (None, None));
+    }
+
+    #[test]
+    fn r9243000_a_plain_freeze_over_a_two_turn_one_keeps_the_longer_count_through_a_steal() {
+        let (mut s, unit) = against_one_unit(&[&long_winter, &chill, &grab, &plain]);
+        s.play(long_winter.id.as_str(), json!({}));
+        s.end_turn().end_turn();
+        cast_at(&mut s, &chill, &unit);
+        assert_eq!(
+            freeze_of(&s, &unit),
+            (Some(12), Some(2)),
+            "both thaw on turn 12: the longer one's count"
+        );
+        cast_at(&mut s, &grab, &unit);
+        assert_eq!(freeze_of(&s, &unit), (Some(13), Some(2)));
+    }
+
+    #[test]
+    fn r9243000_a_later_thaw_brings_its_own_count() {
+        let (mut s, unit) = against_one_unit(&[&chill, &grab, &plain]);
+        // A two-turn freeze about to thaw: the plain one landing now outlasts it.
+        let live = s.card_mut(unit.as_str());
+        live.frozen = Some(9);
+        live.frozen_turns = Some(2);
+        cast_at(&mut s, &chill, &unit);
+        assert_eq!(freeze_of(&s, &unit), (Some(10), None));
+        cast_at(&mut s, &grab, &unit);
+        assert_eq!(
+            freeze_of(&s, &unit),
+            (Some(9), None),
+            "one turn, as R1174000 stamps it"
+        );
+    }
+
+    #[test]
+    fn r9243000_a_vanilla_or_a_bounce_clears_the_count() {
+        for ends in [&hush, &recall] {
+            let (mut s, unit) = against_one_unit(&[&long_winter, ends, &plain]);
+            s.play(long_winter.id.as_str(), json!({}));
+            cast_at(&mut s, ends, &unit);
+            assert_eq!(freeze_of(&s, &unit), (None, None), "{}", ends.name);
+        }
+    }
+
+    #[test]
+    fn r9243000_an_unfrozen_unit_changing_sides_gets_no_stamp() {
+        let (mut s, unit) = against_one_unit(&[&grab, &plain]);
+        cast_at(&mut s, &grab, &unit);
+        assert_eq!(s.card(unit.as_str()).controller, P1);
+        assert_eq!(freeze_of(&s, &unit), (None, None));
+    }
+}
