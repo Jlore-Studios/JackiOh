@@ -171,6 +171,11 @@ env:
   # nothing here runs a debugger, a panic still names its file and line, and the debuginfo was a
   # large share of compiling and linking the test binaries. Cargo.toml's own profiles are untouched.
   CARGO_PROFILE_TEST_DEBUG: "0"
+  # A checkout's `git fetch` now and then hangs with no byte sent until the job's time limit cancels it,
+  # and the run with it. git drops a transfer under 1000 bytes a second for 60 seconds, and
+  # actions/checkout fetches again (three tries).
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
   # `full` is `false` only for a pull request whose every changed file is on scripts/ci-scope.sh's
