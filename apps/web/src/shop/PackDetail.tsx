@@ -203,7 +203,7 @@ export default function PackDetail({
             <button
               key={pick}
               type="button"
-              className="shop-qty__quick"
+              className="shop-qty__quick button-toggle"
               data-testid={shopTestid.quick(pick)}
               disabled={pick > cap}
               aria-pressed={qty === pick}

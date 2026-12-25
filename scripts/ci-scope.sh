@@ -90,7 +90,7 @@
 # Nothing a test, a build or a check reads is on the list, and nothing under crates/: ci.yml's
 # `rust (classify)` (#1370) reads every change to the cards, the engine and the AI, and runs exactly
 # when `full` does. The other docs are
-# not: `spec check` reads spec/, the radiant-standard test reads docs/radiant-audit.md, the catalog
+# not: `spec check` reads spec/, the radiant-standard test reads docs/radiant-audit.md, the tune audit's docs/tune-audit.md (#8854), the catalog
 # test reads spec/07-tokens.md's table of tokens and, with spec/01-overview.md, its totals (the census
 # test), radiant_stats.rs reads spec/08-catalog/, web tests
 # read spec/06-keywords/ and spec/05-card-types.md, and the tools' test of shadow_ban.rs
@@ -117,7 +117,7 @@
 #    the case sits ahead of the `.github/` one below.
 #  - Run everything but the db suites: the workspace's Cargo.toml, Cargo.lock, rust-toolchain.toml,
 #    .cargo/ but .cargo/mutants.toml, anything under .github/ that is not on the skip list or one of those seven, and this script.
-#  - infra/ (#8591): infra/cloudflare.json turns web on (apps/edge's and apps/admin's config tests and
+#  - infra/ (#8591): infra/cloudflare.json turns web on (apps/edge's config tests and
 #    env-production.test.ts read it, #4011, R8150006) and infra/supabase.json rust_server
 #    (export_config.rs reads it); ci.yml's own `bot` line takes infra/github.json and infra/README.md,
 #    which bot/go/tests reads. No e2e line turns on for any of it.
@@ -154,7 +154,7 @@
 #  - The files outside a crate that its tests read run that crate's groups: apps/web/src/wire/
 #    (the engine's and the server's export tests write it, and jackioh-wasm-core's constants test reads
 #    engineConfig.ts, #3093) engine and server, and tools, wasm; docs/radiant-audit.md
-#    (radiant_standard.rs), spec/07-tokens.md (the catalog test's table of tokens, R1177001, and its totals with spec/01-overview.md's) and
+#    (radiant_standard.rs), docs/tune-audit.md (tune_audit.rs, #8854), spec/07-tokens.md (the catalog test's table of tokens, R1177001, and its totals with spec/01-overview.md's) and
 #    spec/08-catalog/ (radiant_stats.rs, a row's two Radiant stats cells, #3804) cards, the folder tools, wasm too
 #    (acceptance.rs holds radiant_stats.rs's list of its notes to it); docs/'s set briefs (acceptance.rs reads
 #    each one's banner, #6054) tools, wasm; e2e/support/config.ts, and e2e/support/tasks/'s index.ts and
@@ -294,15 +294,12 @@
 #    merge (#3564). crates/tools/Cargo.toml is not among them. The web's unit tests, the docs, spec/,
 #    training/, reviews/, analysis/, infra/, the top-level Markdown, the seven workflows above (#5002), the deploy files (the Dockerfile,
 #    wrangler.jsonc and the Worker, apps/edge/: e2e smoke boots jackioh-server itself, behind no
-#    Worker), the dev dashboard (apps/admin/: the smoke run boots jackioh-server itself and never serves
-#    it; only the daily dashboard spec builds and previews it, spec 49, whose one dashboard read is
-#    apps/admin/src/testids.ts, #4371), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
+#    Worker), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
 #    scripts/patches-ship.sh, scripts/promote-production.sh, scripts/promote-staging.sh, scripts/staging-fix.sh,
 #    scripts/server-image.sh, scripts/deploy-rollback.sh, scripts/worktree.sh).
 #
 # apps/web/src/net/ci-scope.test.ts holds every line both ways, and holds `web` and `e2e` to every
-# repository path the web's, the Worker's and the dashboard's sources name (apps/web, apps/edge,
-# apps/admin), and to every skip-listed file under a directory a source names; crates/tools/tests/acceptance.rs holds the Rust groups to
+# repository path the web's and the Worker's sources name (apps/web, apps/edge), and to every skip-listed file under a directory a source names; crates/tools/tests/acceptance.rs holds the Rust groups to
 # `cargo metadata` and to every file a crate includes from outside itself, and `replay`'s source
 # (tools' replay.rs) to the modules the e2e case keeps on (#4219).
 #
@@ -525,7 +522,7 @@ for file in $files; do
     apps/web/src/net/runCounts.ts) on rust_server ;;
     # The CORS preflight's header hold reads what `send()` sets (#6858).
     apps/web/src/net/api.ts) on rust_server ;;
-    docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
+    docs/radiant-audit.md | docs/tune-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
@@ -614,7 +611,7 @@ for file in $files; do
     crates/*/tests/* | crates/*/README.md | apps/web/*.test.ts | apps/web/*.test.tsx) ;;
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
-    crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
+    crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | \
       scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | \

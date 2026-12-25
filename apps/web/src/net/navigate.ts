@@ -1,7 +1,7 @@
 // Client routing (§9.4 redirects). `pushState` fires no `popstate`, so `navigate` dispatches its own event.
 // Moves wait on a leave guard (R1754000), cross-fade menus (R2117000) and give an open overlay Back first (R2127000).
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { flushSync } from "react-dom";
 
@@ -13,7 +13,7 @@ import { fullLoadPage, updateWaiting } from "./update.ts";
 
 const NAVIGATED = "jackioh:navigated";
 
-// The loop lives in `../wire/trailingSlashes.ts` (import-free, shared with the dev dashboard);
+// The loop lives in `../wire/trailingSlashes.ts` (import-free, shared with the edge Worker);
 // re-exported here so the site's client keeps its import path.
 export { stripTrailingSlashes };
 
@@ -57,7 +57,8 @@ export function useLeaveGuard(
   atStake: boolean,
 ): [{ leave: () => void } | null, Dispatch<SetStateAction<{ leave: () => void } | null>>] {
   const [leaving, setLeaving] = useState<{ leave: () => void } | null>(null);
-  useEffect(() => {
+  // Before the frame is drawn: a passive effect left a gap where a press moved unasked.
+  useLayoutEffect(() => {
     if (!atStake) return;
     const release = guardLeaving((leave) => {
       setLeaving({ leave });

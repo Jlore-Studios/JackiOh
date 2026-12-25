@@ -1203,6 +1203,18 @@ describe("R2095000 both boards render side by side with the teammate's read-only
   });
 });
 
+describe("R9217000 a button that stays on looks on", () => {
+  it("R9217000 Both boards wears the shared pressed look", () => {
+    renderDuosBoard();
+    const both = screen.getByTestId(ID.both);
+    expect(both).toHaveClass("button-toggle");
+    expect(both.getAttribute("aria-pressed")).toBe("false");
+    toggleBoth();
+    expect(screen.getByTestId(ID.both)).toHaveClass("button-toggle");
+    expect(screen.getByTestId(ID.both).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
 describe("R2095000 the Both boards choice persists per device and starts off", () => {
   it("R2095000 the choice persists per device and starts off with nothing stored", () => {
     renderDuosBoard({ legal: [END_TURN] });

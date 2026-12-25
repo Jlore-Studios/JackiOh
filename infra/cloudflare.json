@@ -1,5 +1,5 @@
 {
-  "about": "What Cloudflare should hold for jackioh.com (infra/README.md). A session applies a change through Cloudflare's API and reads it back. Not here: the Workers, their assets, containers, settings and workers.dev routes (wrangler.jsonc and apps/admin/wrangler.jsonc, deployed by promote-production.yml and deploy-staging.yml), the Workers' secrets, the Access service token's secret, and the addresses the Access policies let in, which are personal data in a public repository.",
+  "about": "What Cloudflare should hold for jackioh.com (infra/README.md). A session applies a change through Cloudflare's API and reads it back. Not here: the Workers, their assets, containers, settings and workers.dev routes (wrangler.jsonc, deployed by promote-production.yml and deploy-staging.yml), the Workers' secrets, the Access service token's secret, and the addresses the Access policies let in, which are personal data in a public repository.",
   "account_id": "3c0495fcdd2622a08e1a91b8de248b46",
   "zone": { "name": "jackioh.com", "id": "54d7c89c10cc481c27e19f0922f6ca7a" },
   "zone_settings": {
@@ -96,27 +96,22 @@
     ]
   },
   "workers_custom_domains": {
-    "why": "Each Worker's address. Cloudflare makes and keeps the hostname's DNS record, so removing a domain removes the site with it (CLAUDE.md rule 13). The dev dashboard's two (R3074000) each wait on their Access application, so they never serve a request Access has not seen. www.jackioh.com has none: a zone rule redirects it (rulesets, #9233). Production's workers.dev route stays on (wrangler.jsonc's `workers_dev`), because the deploy's live check reads it; staging's is off, so Access has no way around it.",
+    "why": "Each Worker's address. Cloudflare makes and keeps the hostname's DNS record, so removing a domain removes the site with it (CLAUDE.md rule 13). www.jackioh.com has none: a zone rule redirects it (rulesets, #9233). Production's workers.dev route stays on (wrangler.jsonc's `workers_dev`), because the deploy's live check reads it; staging's is off, so Access has no way around it.",
     "domains": [
       { "id": "4a0a902b4d034376d00a1f4e6286cadf7f927235", "hostname": "jackioh.com", "service": "jackioh" },
-      { "id": "d82eb1df005a97fe5d9bafaf09a03245ca6917cc", "hostname": "staging.jackioh.com", "service": "jackioh-staging" },
-      { "id": "cdf0b45d581ea6dabf28ad90a7f3a098d5d39149", "hostname": "admin.jackioh.com", "service": "jackioh-admin" },
-      { "id": "53be7a430df88c958a2dd7452b55d6dcbfcae0b5", "hostname": "admin-staging.jackioh.com", "service": "jackioh-admin-staging" }
+      { "id": "d82eb1df005a97fe5d9bafaf09a03245ca6917cc", "hostname": "staging.jackioh.com", "service": "jackioh-staging" }
     ]
   },
   "access": {
-    "why": "Staging is internal: Access answers every request to staging.jackioh.com, the API and the sockets included, with a sign-in (a one-time code by email) and lets in only the team. A signed-in browser carries Access's cookie on the same-origin API calls and WebSockets. The dev dashboard (apps/admin, R3074000) is the devs' alone, on top of the account's sign-in and the server's DEV_PROFILE_IDS check. The addresses the `allow` policies list are personal data, so they are set in the dashboard and not written here.",
+    "why": "Staging is internal: Access answers every request to staging.jackioh.com, the API and the sockets included, with a sign-in (a one-time code by email) and lets in only the team. A signed-in browser carries Access's cookie on the same-origin API calls and WebSockets. The addresses the `allow` policies list are personal data, so they are set in the dashboard and not written here.",
     "policies": [
       { "id": "c7a64c29-e1cf-432a-a40f-2ce74e650bac", "name": "JackiOh staging: the team", "decision": "allow", "include": "the team's addresses (set in the dashboard)" },
       { "id": "2f4b49c6-3431-4392-837c-406accc64dde", "name": "JackiOh staging: deploy checks", "decision": "non_identity", "include": [{ "any_valid_service_token": {} }], "why": "deploy-staging.yml's live check: a service token made in the dashboard, whose pair is the CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET repository secrets." },
-      { "id": "4e711569-bbe5-4522-9965-62fb6b2e54c5", "name": "JackiOh staging: statistics files, public", "decision": "bypass", "include": [{ "everyone": {} }], "why": "R8150006: staging's development statistics files, which its server fetches from its own site (DEV_TOTALS_URL, R8150003) with no Access token, answer without a sign-in. The files are public already, in this public repository. Without it the Statistics page answered 500 (2026-12-19)." },
-      { "id": "08b65a10-bbf9-40e2-bd8a-915512a472ed", "name": "JackiOh dev dashboard: the devs", "decision": "allow", "include": "the dev accounts' own addresses (set in the dashboard)" }
+      { "id": "4e711569-bbe5-4522-9965-62fb6b2e54c5", "name": "JackiOh staging: statistics files, public", "decision": "bypass", "include": [{ "everyone": {} }], "why": "R8150006: staging's development statistics files, which its server fetches from its own site (DEV_TOTALS_URL, R8150003) with no Access token, answer without a sign-in. The files are public already, in this public repository. Without it the Statistics page answered 500 (2026-12-19)." }
     ],
     "applications": [
       { "id": "e196957e-0899-490e-9471-1f8d84c69d55", "name": "JackiOh staging", "type": "self_hosted", "domain": "staging.jackioh.com", "session_duration": "168h", "policies": ["c7a64c29-e1cf-432a-a40f-2ce74e650bac", "2f4b49c6-3431-4392-837c-406accc64dde"] },
-      { "id": "6ddafb9b-3455-4bba-8486-ad5138cb60e1", "name": "JackiOh staging: statistics files", "type": "self_hosted", "domain": "staging.jackioh.com/stats/dev", "session_duration": "24h", "policies": ["4e711569-bbe5-4522-9965-62fb6b2e54c5"] },
-      { "id": "51958b41-6b2d-41a9-bcfe-a4c852a437af", "name": "JackiOh dev dashboard", "type": "self_hosted", "domain": "admin.jackioh.com", "session_duration": "12h", "policies": ["08b65a10-bbf9-40e2-bd8a-915512a472ed"] },
-      { "id": "301db948-513d-4087-9f9b-e4af9223c061", "name": "JackiOh dev dashboard (staging)", "type": "self_hosted", "domain": "admin-staging.jackioh.com", "session_duration": "12h", "policies": ["08b65a10-bbf9-40e2-bd8a-915512a472ed"] }
+      { "id": "6ddafb9b-3455-4bba-8486-ad5138cb60e1", "name": "JackiOh staging: statistics files", "type": "self_hosted", "domain": "staging.jackioh.com/stats/dev", "session_duration": "24h", "policies": ["4e711569-bbe5-4522-9965-62fb6b2e54c5"] }
     ]
   },
   "bot_fight_mode": {

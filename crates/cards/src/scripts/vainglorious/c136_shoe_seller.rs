@@ -7,15 +7,15 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-136";
 
 const CARDS: i32 = 1;
-const RADIANT_DISCOUNT: i32 = -1;
+const RADIANT_DISCOUNT: i32 = 1;
 
 fn face(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             let mut args = json!({ "query": crate::query::boots(), "count": CARDS });
             if radiant {
                 args["radiant"] = json!(true);
-                args["costMod"] = json!(RADIANT_DISCOUNT);
+                args["costMod"] = json!(-param_or(&*ctx, "discount", RADIANT_DISCOUNT));
             }
             vec![add_random_from_catalog(json_as(args))]
         })),

@@ -34,7 +34,7 @@ fn becomes_the_kraken(past_turn: i32) -> TriggerDef {
             vec![transform(json_as(json!({ "instanceId": me.id, "defId": KRAKEN, "radiant": me.radiant })))]
         },
     )
-    .with_when(move |ctx, _event| ctx.state.turn > past_turn)
+    .with_when(move |ctx, _event| ctx.state.turn > param_or(ctx, "turn", past_turn))
 }
 
 /// R8686001: the Credits its Death gives now.

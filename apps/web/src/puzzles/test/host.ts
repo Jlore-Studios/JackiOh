@@ -1,6 +1,8 @@
 // A scripted practice host for a puzzle (#8360): `endTurn` ends the game as submitted, `verdicts` answers each report in
-// turn (solved once they run out), and a rewind reopens it. `hold` keeps one request type unanswered until released, and
-// `failNext` answers its next request with a failure. It plays no rules (rule 7).
+// turn (solved once they run out), and a rewind reopens it. It counts the accepted actions, so a snapshot says when one can
+// be taken back (R8355001). `hold` keeps one request type unanswered until released, `failNext` answers its next request
+// with a failure and `refuseNext` refuses the next action. `armed` gives the solver a unit that may attack, a move that
+// ends no puzzle. It plays no rules (rule 7).
 
 import { vi, type Mock } from "vitest";
 
@@ -8,13 +10,15 @@ import type { Action, ActionBody } from "@jackioh/shared";
 
 import type { PracticeHost } from "../../practice/host.ts";
 import type { PracticeRequestBody, PracticeResponse, PracticeSnapshot } from "../../practice/protocol.ts";
-import { baseView, emptySide } from "../../test/fixtures.ts";
+import { baseView, emptySide, unit } from "../../test/fixtures.ts";
+import { catalogVersion } from "../../wasm/index.ts";
 import type { Puzzle } from "../../wire/generated/Puzzle.ts";
 
 export function puzzleFixture(id: string, overrides: Partial<Puzzle> = {}): Puzzle {
   return {
     id,
-    catalogVersion: "v1",
+    // R9308000: a board starts only a version the build carries.
+    catalogVersion: catalogVersion(),
     generatorVersion: 1,
     policyVersion: "v1",
     tier: "easy",
@@ -25,20 +29,28 @@ export function puzzleFixture(id: string, overrides: Partial<Puzzle> = {}): Puzz
   };
 }
 
-function snapshot(over: boolean): PracticeSnapshot {
+const ATTACK: ActionBody = { type: "attack", attackerId: "u1", targetId: "hero-p2" };
+
+type Table = { over: boolean; armed: boolean; accepted: number; error: string | null };
+
+function snapshot({ over, armed, accepted, error }: Table): PracticeSnapshot {
+  const you = armed ? emptySide("p1", { units: [unit("p1", { instanceId: "u1" }), null, null, null, null] }) : emptySide("p1");
   return {
     view: baseView({
       viewer: "p1",
       turn: 9,
       active: "p1",
       phase: "main",
-      you: emptySide("p1"),
+      // R8352001: a puzzle turns automatic turn end off, so the board sends no action of its own.
+      autoEndTurn: false,
+      you,
       opponent: emptySide("p2"),
       result: over ? { winner: "draw", reason: "puzzle-submitted" } : null,
     }),
-    legal: over ? [] : [{ type: "endTurn" }, { type: "concede" }],
+    legal: over ? [] : [{ type: "endTurn" }, { type: "concede" }, ...(armed ? [ATTACK] : [])],
     aiToAct: false,
-    error: null,
+    error,
+    ...(accepted > 0 ? { canRewind: true as const } : {}),
   };
 }
 
@@ -52,15 +64,20 @@ export type PuzzleHost = {
   /** Keeps every later request of `type` unanswered until the returned release is called. */
   hold: (type: PracticeRequestBody["type"]) => () => void;
   failNext: (type: PracticeRequestBody["type"], message: string) => void;
+  /** The next action answers with the board as it was and `message` as its error. */
+  refuseNext: (message: string) => void;
 };
 
 export const SUBMITTED_LOG: Action[] = [{ type: "endTurn", playerId: "p1", nonce: "h0" }];
 
-export function puzzleHost(verdicts: boolean[] = [], startFails = 0): PuzzleHost {
+export function puzzleHost(verdicts: boolean[] = [], startFails = 0, armed = false): PuzzleHost {
   const requests: PracticeRequestBody[] = [];
   let failures = startFails;
   let over = false;
+  let accepted = 0;
+  let refusing: string | null = null;
   let id = 0;
+  const table = (error: string | null = null): PracticeSnapshot => snapshot({ over, armed, accepted, error });
   const gates = new Map<PracticeRequestBody["type"], Promise<void>>();
   const failing = new Map<PracticeRequestBody["type"], string>();
   const answer = (body: PracticeRequestBody): PracticeResponse => {
@@ -77,14 +94,22 @@ export function puzzleHost(verdicts: boolean[] = [], startFails = 0): PuzzleHost
           return { id, type: "failed", message: "the puzzle could not be built" };
         }
         over = false;
-        return { id, type: "started", snapshot: snapshot(false), defs: {}, aiSeat: "p2" };
-      case "act":
-        over = body.action.type === "endTurn" || body.action.type === "concede";
-        return { id, type: "snapshot", snapshot: snapshot(over) };
+        accepted = 0;
+        return { id, type: "started", snapshot: table(), defs: {}, aiSeat: "p2" };
+      case "act": {
+        const error = refusing;
+        refusing = null;
+        if (error === null) {
+          accepted += 1;
+          over = body.action.type === "endTurn" || body.action.type === "concede";
+        }
+        return { id, type: "snapshot", snapshot: table(error) };
+      }
       case "undo":
       case "reset":
         over = false;
-        return { id, type: "snapshot", snapshot: snapshot(false) };
+        accepted = body.type === "undo" ? Math.max(0, accepted - 1) : 0;
+        return { id, type: "snapshot", snapshot: table() };
       case "puzzleReport": {
         const solved = verdicts.shift() ?? true;
         return { id, type: "puzzleReport", verdict: { solved, reason: "judged", finalHash: "h" }, log: SUBMITTED_LOG };
@@ -123,6 +148,9 @@ export function puzzleHost(verdicts: boolean[] = [], startFails = 0): PuzzleHost
     },
     failNext: (type, message) => {
       failing.set(type, message);
+    },
+    refuseNext: (message) => {
+      refusing = message;
     },
   };
 }

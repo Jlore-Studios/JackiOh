@@ -712,6 +712,35 @@ async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body
     (status, body)
 }
 
+/// `GET /api/daily` with one running game and nothing overdue: the caller lookup, then one
+/// transaction for the games, invites, portraits and names. Before #9314, 21: the running games
+/// were read in two more transactions first, to settle any overdue one and to count them.
+const DAILY_LIST_ROUND_TRIPS: usize = 13;
+
+#[tokio::test]
+async fn pins_the_daily_list_read() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (p1, token) = active_user(&admin, &app).await;
+    let (p2, _) = active_user(&admin, &app).await;
+    waiting_game(&app, &p1, &p2, app.daily.now()).await;
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/daily", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, list) = get(&app, "/api/daily", &token).await;
+    assert_eq!(status, 200, "{list}");
+    assert_eq!(list["games"].as_array().map(Vec::len), Some(1), "{list}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, DAILY_LIST_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
 /// A daily board's read in all, the mark behind its answer included.
 const DAILY_READ_ROUND_TRIPS: usize = 20;
 

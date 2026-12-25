@@ -69,8 +69,9 @@ function over(...stack: Element[]): void {
   under = stack;
 }
 
-function press(target: Element, options: { button?: number; pointerId?: number } = {}): void {
+function press(target: Element, options: { button?: number; pointerId?: number; pointerType?: "touch" | "mouse" } = {}): void {
   fireEvent.pointerDown(target, {
+    pointerType: options.pointerType,
     pointerId: options.pointerId ?? POINTER,
     button: options.button ?? 0,
     clientX: START.x,
@@ -84,6 +85,17 @@ function move(x: number, y: number, pointerId = POINTER): void {
 
 function release(x = START.x, y = START.y): void {
   fireEvent.pointerUp(window, { pointerId: POINTER, button: 0, clientX: x, clientY: y });
+}
+
+/** `fireEvent.contextMenu` sends no pointer type; a browser's `contextmenu` is a `PointerEvent` that has one. */
+function contextMenu(target: Element, pointerType: "touch" | "mouse"): boolean {
+  return fireEvent(target, new window.PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType }));
+}
+
+function tap(target: Element): void {
+  press(target, { pointerType: "touch" });
+  fireEvent.pointerUp(target, { pointerId: POINTER, pointerType: "touch", button: 0, clientX: START.x, clientY: START.y });
+  fireEvent.click(target);
 }
 
 function lift(source: Element): void {
@@ -575,6 +587,108 @@ describe("B39 a short press is a click, and click-click works with drag to play 
     expect(notPrevented).toBe(true);
     expectBoardIdle();
   });
+
+  it("R2617000 a touch contextmenu on a card keeps a selected attacker and its targets, and tapping one attacks", () => {
+    const { onAction } = renderGame();
+    fireEvent.click(el("card-u1"));
+
+    const notPrevented = contextMenu(el("card-e1"), "touch");
+
+    expect(notPrevented).toBe(false);
+    expect(el("card-u1")).toHaveAttribute("data-selected", "true");
+    expect(el("hero-opponent")).toHaveAttribute("data-glow");
+
+    tap(el("card-e1"));
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith(U1_E1);
+  });
+
+  it("R2617000 a touch contextmenu keeps a selected card and its zones, and tapping one plays it", () => {
+    const { onAction } = renderGame();
+    fireEvent.click(el("hand-card-h1"));
+
+    const notPrevented = contextMenu(el("card-e1"), "touch");
+
+    expect(notPrevented).toBe(false);
+    expect(el("hand-card-h1")).toHaveAttribute("data-selected", "true");
+    expect(el("zone-you-units-3")).toHaveAttribute("data-legal", "true");
+
+    tap(el("zone-you-units-3"));
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith(H1_LANE3);
+  });
+
+  it("R2617000 a touch contextmenu on the bare board is prevented, with or without a selection", () => {
+    renderGame();
+
+    expect(contextMenu(el("board"), "touch")).toBe(false);
+    expectBoardIdle();
+
+    fireEvent.click(el("card-u1"));
+
+    expect(contextMenu(el("board"), "touch")).toBe(false);
+    expect(el("card-u1")).toHaveAttribute("data-selected", "true");
+  });
+
+  it.each([
+    ["with nothing selected", false],
+    ["already selected", true],
+  ])("R2617000 a touch held on a card %s and then dragged still lifts it", (_name, selected) => {
+    renderGame();
+    const source = el("hand-card-h1");
+    if (selected) fireEvent.click(source);
+
+    over(source);
+    press(source, { pointerType: "touch" });
+    contextMenu(source, "touch");
+    move(START.x, START.y - 60);
+
+    expect(el("drag-layer")).toHaveAttribute("data-kind", "play");
+  });
+
+  it.each(["hand-card-h1", "card-u1"])("B39 a mouse contextmenu cancels the click selection of %s", (testid) => {
+    renderGame();
+    fireEvent.click(el(testid));
+    expect(el(testid)).toHaveAttribute("data-selected", "true");
+
+    const notPrevented = contextMenu(el("board"), "mouse");
+
+    expect(notPrevented).toBe(false);
+    expectBoardIdle();
+  });
+
+  it("B38 a touch contextmenu during a drag cancels it", () => {
+    const { onAction } = renderGame();
+    lift(el("hand-card-h1"));
+    expect(el("drag-layer")).toBeInTheDocument();
+
+    const notPrevented = contextMenu(el("board"), "touch");
+
+    expect(notPrevented).toBe(false);
+    expectNoDrag();
+    expectBoardIdle();
+    release();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it.each(["hand-card-h1", "board"])(
+    "B39 a mouse contextmenu on %s with nothing selected forgets the press, so the next move lifts no card",
+    (testid) => {
+      renderGame();
+      const source = el("hand-card-h1");
+
+      over(source);
+      press(source, { pointerType: "mouse" });
+      const notPrevented = contextMenu(el(testid), "mouse");
+      move(START.x, START.y - 60);
+
+      // A card's own handler takes the menu for its sheet; the bare board leaves it to the browser.
+      if (testid === "board") expect(notPrevented).toBe(true);
+      expectNoDrag();
+    },
+  );
 
   it("B39 the click swallow after a drag is disarmed by the next press, so the next click goes through", () => {
     const { onAction } = renderGame();

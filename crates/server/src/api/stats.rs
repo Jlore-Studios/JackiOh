@@ -1922,8 +1922,10 @@ pub fn reach_of(windows: &[PatchWindow], versions: &IndexSet<String>, at: &str) 
 }
 
 /// SPEC §11 R7748000: the card totals' folds for `at`: each family's window and the one before over the
-/// collapsed history (R1973001); with `plays`, every patch, each play version cut only at the newest major
-/// (R8714000), and their cards' totals alone (R8340000). A version `history` lacks is kept as filed.
+/// collapsed history (R1973001), and while both are short of R654's gate each earlier one, back to the start
+/// of the shared window before the current one: the windows a card short of games may show (R9151000,
+/// R9292000). With `plays`, every patch, each play version cut only at the newest major (R8714000), and
+/// their cards' totals alone (R8340000). A version `history` lacks is kept as filed.
 pub fn window_folds(
     history: &[PatchStep],
     records: &StatsTotals,
@@ -1948,13 +1950,27 @@ pub fn window_folds(
                 );
                 place + 1 - window.versions.len().clamp(1, place + 1)
             };
+            let oldest = start(to, None).checked_sub(1).map_or(0, |last| start(last, None));
+            let live: IndexMap<&str, i64> = collapsed[..=to]
+                .iter()
+                .map(|step| (step.version.as_str(), records.live_games(&step.version)))
+                .collect();
+            let searches = |family: Option<&str>| {
+                let live_games = |version: &str| live.get(version).copied().unwrap_or(0);
+                let window = card_window(&collapsed, at, family, WindowRequest::Gated, live_games);
+                window.source == WindowSource::Provisional
+            };
             let spans = |family: Option<&str>| {
-                let own = start(to, family);
-                let before = own.checked_sub(1).map(|last| (start(last, family), last));
-                before
-                    .into_iter()
-                    .chain([(own, to)])
-                    .collect::<Vec<(usize, usize)>>()
+                let searched = searches(family);
+                let mut first = start(to, family);
+                let mut spans = vec![(first, to)];
+                while first > oldest && (searched || spans.len() < 2) {
+                    let last = first - 1;
+                    first = start(last, family);
+                    spans.push((first, last));
+                }
+                spans.reverse();
+                spans
             };
             folds.shared = spans(None);
             let from = folds.shared.first().map_or(to, |(first, _)| *first);
@@ -2163,8 +2179,8 @@ type KeptTotalsCell = Keep<Arc<Snapshot>>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Reach {
-    /// The build's window and the one before, folded per card (R7748000) and read alone: what the cards,
-    /// games, drill-down and win-rate snapshot read.
+    /// The build's window and the one before, folded into each card's own windows (R7748000, R9292000)
+    /// and read alone: what the cards, games, drill-down and win-rate snapshot read.
     Kept,
     /// Every version read, each deck card's play versions folded in too (R4965000, R7748000): what the
     /// play versions' table (R4675001) and the Hall of Fame cut from it (R4681001) read, and nothing else

@@ -25,8 +25,8 @@ fn returns_to_hand(ctx: &EffectContext<'_>) -> bool {
 fn cultivation(step: i32, burned_keeps_count: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "backrow"] }))],
-        cry: Some(hook(move |_ctx| {
-            vec![transform_cost_step(json_as(json!({ "target": { "of": "chosen" }, "step": step })))]
+        cry: Some(hook(move |ctx| {
+            vec![transform_cost_step(json_as(json!({ "target": { "of": "chosen" }, "step": param_or(&*ctx, "step", step) })))]
         })),
         end_of_turn: Some(hook(move |ctx| {
             if !returns_to_hand(ctx) {

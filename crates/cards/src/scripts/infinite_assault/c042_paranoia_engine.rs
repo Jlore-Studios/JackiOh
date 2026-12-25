@@ -17,7 +17,7 @@ fn engine(figments: i32, radiant: bool) -> Script {
             face_down_ward: Some(true),
             ..StaticFlags::default()
         }),
-        end_of_turn: Some(hook(move |_| set_figments(figments, radiant))),
+        end_of_turn: Some(hook(move |ctx| set_figments(param_or(&*ctx, "figments", figments), radiant))),
         ..Script::default()
     }
 }
