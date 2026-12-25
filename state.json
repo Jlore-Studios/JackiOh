@@ -60476,13 +60476,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:20:55Z",
-        "number": 6251,
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
         "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
@@ -61874,16 +61867,18 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-25T02:34:36Z",
+        "number": 9210,
+        "reason": "Most of it is already done: bot_tokens_list_of returns before any query on an empty list (bot_api/store.rs:218, since #8570), so neither sweep sends one and the friends list can save one round trip, not the two its criteria pin. Only the empty bot_challenges_of read is real",
+        "title": "Patch: the friends list and the queue sweeps stop asking the database about nobody",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-12-09T19:20:55Z",
-        "number": 6251,
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
         "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
@@ -63076,6 +63071,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-25T02:34:36Z",
+        "number": 9210,
+        "reason": "Most of it is already done: bot_tokens_list_of returns before any query on an empty list (bot_api/store.rs:218, since #8570), so neither sweep sends one and the friends list can save one round trip, not the two its criteria pin. Only the empty bot_challenges_of read is real",
+        "salvage": "Make challenges_of (crates/server/src/bot_api/people_store.rs:591) return early when no valid id is left, saving one round trip on each GET /api/social and social push with no open challenge; pin that read in tests/store/round_trips.rs at one fewer than before.",
+        "title": "Patch: the friends list and the queue sweeps stop asking the database about nobody",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
