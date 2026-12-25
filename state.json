@@ -27322,8 +27322,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-25T00:31:08Z",
-      "owner_why": "its approval shipped `2014a2f6da44`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-25T06:21:40Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T03:21:54Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -28590,14 +28590,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9023,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-25T02:09:34Z",
+      "queued_at": "2026-12-25T06:21:40Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "2014a2f6da44bea04a0b009b88eb888c5b7c5d23": "f536a3ebb638fa9fed5fb07395f104bfed8ba1af",
@@ -28623,10 +28623,17 @@
         "provider": "claude-3",
         "run": "51707234004"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-25T02:10:30Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-25T06:21:40Z",
+        "until": "2026-12-25T06:51:40Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 4,
       "votes": {
         "approvals": [
@@ -28647,17 +28654,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9141
-        ],
-        "ends": "2026-12-25T06:34:54Z",
-        "from_run": "51707234004",
-        "head": "40cc814f7d57482cbc559762ba614442c5f24ea0",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-25T04:34:54Z"
       }
     },
     "9066": {
