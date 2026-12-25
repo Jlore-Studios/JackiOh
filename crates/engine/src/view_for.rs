@@ -2546,6 +2546,8 @@ fn redact_event(
 
         // R97, R177: `killerId`, a card too, may since have gone unreadable.
         GameEventType::Destroyed => {
+            // R8974001: it would tell a hidden killer's side.
+            shown.remove("killerController");
             let killer_hidden = nullable_at(&shown, "killerId").is_some_and(|killer| hidden(&killer));
             if hidden(&instance) {
                 shown.remove("radiant");

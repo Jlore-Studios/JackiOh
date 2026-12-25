@@ -6132,6 +6132,10 @@ impl InvariantMonitor {
                 new_instance_id,
                 ..
             } => {
+                // Changed in place (§6.3 Vanilla): the card never left, so its stay stands.
+                if new_instance_id == instance_id {
+                    return None;
+                }
                 // A new instance: the stay restarts on it only when the old one was a hand stay.
                 if let Some(stay) = self.hand_stay.shift_remove(instance_id) {
                     self.hand_stay.insert(
@@ -9752,6 +9756,40 @@ mod tests {
             assert!(i32_only(monitor.after(&events, s.state())).is_empty());
         }
 
+        /// R5865401: a Vanilla changes the card in its hand, so its stay and its count stand (fuzz seed 21212); a
+        /// Transform into a new card starts a new one.
+        #[test]
+        fn i32_a_vanilla_in_hand_keeps_its_stay() {
+            let (mut s, _guard) = board(
+                "i31-vanilla",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            let gambler = hand_id(&s, P1, GAMBLER);
+            s.card_mut(gambler.as_str()).vanilla = true;
+            assert!(heroic::mighty_terms(s.state(), s.card(gambler.as_str())).is_none());
+            let into = |new: &str| {
+                vec![GameEvent::Transformed {
+                    instance_id: gambler.clone(),
+                    from_def_id: GAMBLER.to_string(),
+                    to_def_id: GAMBLER.to_string(),
+                    new_instance_id: new.to_string(),
+                    hidden_from: None,
+                    creator: None,
+                }]
+            };
+            let kept = i32_only(monitor.clone().after(&into(&gambler), s.state()));
+            assert!(kept.is_empty(), "{kept:?}");
+            let fresh = i32_only(monitor.after(&into("i31-new"), s.state()));
+            assert_eq!(fresh.len(), 1, "{fresh:?}");
+            assert!(fresh[0].starts_with("I32 heroic stray unlucky"), "{}", fresh[0]);
+        }
+
         /// A Mighty its outcomes open lists clean, as a shut one does.
         #[test]
         fn i32_an_opened_mighty_lists_clean() {
@@ -10142,6 +10180,7 @@ mod tests {
             animated: None,
             died_as: None,
             token_face: None,
+            killer_controller: None,
             via: None,
         };
         // The room stands at rest, but a death after the discard may have opened it after the entry ran.
