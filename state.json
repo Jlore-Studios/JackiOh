@@ -36062,7 +36062,7 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-25T09:23:42Z",
       "requested_by": "jgoetzmann-bot",
@@ -36070,11 +36070,12 @@
         "87b710cc159f4548d1d85dd137ab8156b62dcc71": "7b6794bafff42abd03726c331f724cc8bdc06176"
       },
       "round_tier": "strong",
-      "run_id": "51762708506",
+      "run_id": "pending:3a9f4a97-1798201502",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1540,
-      "started_at": "2026-12-25T09:25:38Z",
+      "started_at": "2026-12-25T12:25:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -37455,9 +37456,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T12:24:47Z",
+    "at": "2026-12-25T12:25:55Z",
     "url": "",
-    "what": "review #9301 on claude-4"
+    "what": "spot-check #9270 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T12:04:06Z",
@@ -63849,7 +63850,15 @@
         "n": 1540,
         "pr": 9270,
         "queued_at": "2026-12-25T12:16:34Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:3a9f4a97-1798201502",
         "sha": "bb3192c8fd1bf0f5ee95896c9a866d851dad27dd",
+        "started_at": "2026-12-25T12:25:55Z",
         "status": "queued",
         "title": "Patch: a Unit Frozen for two turns stays Frozen that long after it changes sides",
         "tries": 0
