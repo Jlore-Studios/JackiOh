@@ -526,6 +526,8 @@ pub fn allured_by_enemy() -> Effect {
 /// R5238009: the `data` key of who placed a `watch_deaths`, as the step runs as the dead card's controller
 /// (R1882004).
 pub const DEATH_WATCH_HOLDER_KEY: &str = "holder";
+/// R5238009: a watch placed with this `data` key gets the dead card's definition id under it.
+pub const DEATH_WATCH_DEF_KEY: &str = "defId";
 
 /// `watchDeaths`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -547,7 +549,7 @@ pub struct WatchDeathsArgs {
 /// R5238009: "for the rest of the game, after a <tag> card dies, …": a lasting `ModifierKind::DeathWatch`
 /// (R1882004) queuing `step` (under `hook`) after each `destroyed` card printing `tag`, either side's, once
 /// its check has run (its Death first). Runs as the dead card's controller with `instanceId`, `watcher`,
-/// `DEATH_WATCH_HOLDER_KEY`; no `self` (R127). Several stack.
+/// `DEATH_WATCH_HOLDER_KEY` and, asked for, `DEATH_WATCH_DEF_KEY`; no `self` (R127). Several stack.
 pub fn watch_deaths(args: WatchDeathsArgs) -> Effect {
     Effect::new("watchDeaths", move |ctx| {
         let player = ctx.controller;

@@ -63,7 +63,8 @@ func (w *evacWorld) queue(numbers ...int) {
 }
 
 // build is CI run `id`, the queue's build of pull request `pr` standing on `base`, its head
-// `head`, `status` (its conclusion `conclusion` once completed), with `jobs`.
+// `head`, `status` (its conclusion `conclusion` once completed), with `jobs`; the pull request's
+// queue ref is at `head`.
 func (w *evacWorld) build(id, pr int, base, head, status, conclusion string, jobs ...*pyjson.Object) {
 	var ended any
 	if status == "completed" {
@@ -74,6 +75,11 @@ func (w *evacWorld) build(id, pr int, base, head, status, conclusion string, job
 		"head_sha", head, "run_attempt", 1, "pull_requests", []any{},
 		"html_url", fmt.Sprintf("https://github.com/x/actions/runs/%d", id)))
 	w.gh.Jobs[strconv.Itoa(id)] = jobs
+	if w.gh.MergeQueueRefs == nil {
+		w.gh.MergeQueueRefs = map[string]gh.QueueEntry{}
+	}
+	node := fmt.Sprintf("PR_%d", pr)
+	w.gh.MergeQueueRefs[node] = gh.QueueEntry{Head: head, Built: w.gh.MergeQueueRefs[node].Built}
 }
 
 func (w *evacWorld) ended(id int, ago time.Duration) {
@@ -201,6 +207,41 @@ func TestEvac_OnlyTheCurrentBuildOfAQueuedPullRequestCounts(t *testing.T) {
 	assertEqual(t, events.EvacQueue(w.ctx), []string(nil))
 	assertEqual(t, w.gh.Cancels, []any{})
 	assertEqual(t, w.queued(), []string{"PR_10", "PR_9"})
+}
+
+// The queue built a pull request again on the commit its last build stood on (#9245 on 2026-12-25: it
+// went back in, and everything ahead of it left), so both builds' refs have one name. Until CI
+// lists the new build, or the queue makes its ref, the old one, red or stuck, is not the current one.
+func TestEvac_AnOldBuildOnTheSameCommitIsNotTheCurrentOne(t *testing.T) {
+	for _, ref := range []string{"cccc", ""} {
+		for _, old := range []func(w *evacWorld){
+			func(w *evacWorld) {
+				w.build(77, 9, evacMain, "bbbb", "completed", "cancelled", evacJob(1, "web (unit 1/6)", "failure"))
+				w.ended(77, 45*time.Minute)
+			},
+			func(w *evacWorld) {
+				w.build(77, 9, evacMain, "bbbb", "completed", "cancelled")
+				w.ended(77, 45*time.Minute)
+			},
+			func(w *evacWorld) {
+				w.build(77, 9, evacMain, "bbbb", "in_progress", "", evacJob(1, "web (unit 1/6)", "failure"))
+			},
+		} {
+			w := newEvacWorld()
+			old(w)
+			w.gh.MergeQueueRefs["PR_9"] = gh.QueueEntry{Head: ref, Built: w.ctx.Now().Add(-8 * time.Second)}
+			assertEqual(t, events.EvacQueue(w.ctx), []string(nil))
+			assertEqual(t, w.queued(), []string{"PR_9"})
+			assertEqual(t, w.gh.BotComments(9), []string{})
+			assertEqual(t, w.gh.Cancels, []any{})
+		}
+	}
+	// The new build is read as soon as CI lists it.
+	w := newEvacWorld()
+	w.build(77, 9, evacMain, "bbbb", "completed", "cancelled", evacJob(1, "web (unit 1/6)", "failure"))
+	w.ended(77, 45*time.Minute)
+	w.build(78, 9, evacMain, "cccc", "in_progress", "", evacJob(2, "db (sql)", "failure"))
+	assertIn(t, "#9: `db (sql)` red in its queue build (run 78); took it out", strings.Join(events.EvacQueue(w.ctx), " "))
 }
 
 // Nothing is cancelled while the queue still holds the pull request: a build cancelled before

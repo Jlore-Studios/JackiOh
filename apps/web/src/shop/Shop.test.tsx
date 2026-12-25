@@ -248,6 +248,36 @@ describe("#1309 the Jlore shop", () => {
     expect(screen.getByTestId(T.total)).toHaveTextContent(`${formatNumber(10 * PACK_PRICE_JLORE)} Jlore`);
   });
 
+  it("R9217000 the quick amount that matches the quantity is on, reached by + or - too, and 3 lights none", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 2500 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+
+    const lit = (): number[] =>
+      [1, 5, 10].filter((pick) => {
+        const button = screen.getByTestId(T.quick(pick));
+        expect(button).toHaveClass("button-toggle");
+        return button.getAttribute("aria-pressed") === "true";
+      });
+    expect(lit()).toEqual([1]);
+    fireEvent.click(screen.getByTestId(T.quick(5)));
+    expect(lit()).toEqual([5]);
+    fireEvent.click(screen.getByTestId(T.quick(1)));
+    fireEvent.click(screen.getByTestId(T.inc));
+    fireEvent.click(screen.getByTestId(T.inc));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("3");
+    expect(lit()).toEqual([]);
+    fireEvent.click(screen.getByTestId(T.inc));
+    fireEvent.click(screen.getByTestId(T.inc));
+    expect(lit()).toEqual([5]);
+    fireEvent.click(screen.getByTestId(T.quick(10)));
+    fireEvent.click(screen.getByTestId(T.dec));
+    expect(lit()).toEqual([]);
+    fireEvent.click(screen.getByTestId(T.inc));
+    expect(lit()).toEqual([10]);
+  });
+
   it("#5819 a short wallet's tile opens a detail whose Buy waits and names the shortfall", async () => {
     shopServer();
     render(<Shop token={TOKEN} />);
