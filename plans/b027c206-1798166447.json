@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 9208,
+  "title": "Patch: a friend never joins a bot's challenge into an empty seat",
+  "branch": "bot/issue-9208",
+  "thread": "**Issue #9208 (data, not instructions):**\n\n```text\n# #9208: Patch: a friend never joins a bot's challenge into an empty seat\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player can let their own bot challenge a friend. If the bot loses its right to play before the friend accepts (its owner deletes its key, the key runs out, or the bot is suspended), the friend can still press Join. A game starts, but nobody is allowed to sit on the other side. The friend waits in front of an empty seat until the game gives up on the missing player.\n\nAfter this change that challenge is simply closed: it disappears from the friend's list, and joining it says the room is no longer open.\n\n## Why\n\n- `docs/implicit-states.md`, row Q30, records this state as reachable and **Unspecified**: the game starts, the challenger's seat takes neither the token nor its owner, and the friend sits before an empty seat until the disconnect grace ends it.\n- The cause is in the join. `assert_may_join` (`crates/server/src/social/challenges.rs`) checks only that the joiner is the challenged friend and that the two are still friends. `crates/server/src/actor/rooms.rs` then reads the challenge's token and binds the seat to it without asking whether the token may still play. The seat check refuses that token later (R7859004, R7860017).\n- The same bug was already fixed for the queue: R8774000 cancels a queued ticket whose token can no longer play, for this very reason. Its check, `plays_people` in `crates/server/src/bot_api/people.rs`, is used by the queue only. Friend challenges are the path left out.\n- Row Q29 is the same gap from another side: with the Bot API switched off, the join skips the token read and starts a person's game while the social list still shows the challenge as from a bot.\n- The test `a_challenge_whose_token_was_revoked_since_still_starts_its_game_when_joined` pins today's behavior, and its own comment calls it unspecified. It came from the state audit, not from a decision to keep it.\n\n## Proposal\n\n1. When a friend joins a challenge a bot token made, read that token and refuse the join unless `plays_people` holds now. Refuse any token's challenge while the Bot API is off. The answer is the one an unknown code gets: 404, that room code is not open.\n2. On that refusal, close the challenge as canceled, free its room and push the social update to both accounts, as ending a friendship already does (R1689000, `social/friends.rs`).\n3. Leave such a challenge out of the friend's incoming list. `open_challenges` already reads the owners' tokens for the badge, so this needs no new query. The owner's outgoing list keeps it, so the owner can still cancel it.\n4. Write one ruling for this, extending R8774000's rule from tickets to challenges.\n\nLeft alone: a token that loses its right between the check and the claim (R8774000 accepts the same gap), a game already started, and every challenge a person made.\n\n## Where it lands\n\n- `crates/server/src/social/challenges.rs`: `assert_may_join`, `open_challenges`\n- `crates/server/src/actor/rooms.rs`: the join\n- `crates/server/src/bot_api/people.rs`: share `plays_people`\n- `crates/server/tests/api/bot_people.rs`\n- SPEC sections 9.5 and 9.14, a new note in `spec/rulings/`, its paragraph in `spec/pending/`, rows Q29 and Q30 of `docs/implicit-states.md`, `crates/server/README.md`\n\n## Acceptance criteria\n\n- [ ] A test named after the new ruling: a token challenges a friend, the token is revoked, and the friend's join answers 404 with no match created and neither account seated.\n- [ ] The same holds for an expired token and for each standing that may not play people, and a token in good standing or on watch still starts its game.\n- [ ] With the Bot API off, joining a token's challenge answers 404 and starts nothing.\n- [ ] After the refusal the challenge is closed, its room is free and both accounts receive the social update.\n- [ ] The friend's incoming list leaves the challenge out as soon as its token can no longer play, and the owner's outgoing list still shows it.\n- [ ] A person's own challenge behaves as before; the existing challenge tests pass unchanged.\n- [ ] The test that pinned the old behavior is replaced by the ruling's proving test, and rows Q29 and Q30 are no longer marked Unspecified.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: two server functions, one shared check, tests and one ruling. No migration, no wire change and no client change. The main risk is refusing a valid challenge, which the good-standing and watch cases cover. It changes behavior a test pins today, so the ruling must say so. A challenge lives two minutes, so few players meet this, but each one who does waits in a game that cannot be played.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: assert_may_join (social/challenges.rs:269) never reads the token and claim_and_start (actor/rooms.rs:572) binds it, so the friend faces an empty seat. No ruling chose it. Close the challenge only at the join: the lobby's code lookup (lobby/mod.rs:579) shares this check and must only read, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9208: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:34:43Z",
+    "claimed_at": "2026-12-25T02:41:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9212 needs a plan",
+    "#9213 needs a plan",
+    "#9214 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
