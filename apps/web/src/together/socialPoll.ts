@@ -372,6 +372,14 @@ export function noteFriends(answer: { incoming?: unknown }): void {
   if (requests !== reads.requests) publish({ ...reads, requests });
 }
 
+/**
+ * R8361002: a battle screen read that the player's part in `battleId` is done. The server names that battle no
+ * longer, but pushes no read saying so, and a live socket is not polled.
+ */
+export function noteRushOver(battleId: string): void {
+  if (reads.rush.battle === battleId) publish({ ...reads, rush: { ...reads.rush, battle: null } });
+}
+
 export function friendsBadgeCount(shown: SocialReads): number {
   let count = shown.requests + shown.incoming.length + shown.rush.incoming.length;
   for (const unread of Object.values(shown.unread)) count += unread;
