@@ -36092,6 +36092,7 @@
       "run_id": "51790593350",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1550,
       "started_at": "2026-12-25T13:13:27Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -64981,9 +64982,33 @@
         "title": "Patch: a pull request's browser check plays the specs that name what it changed first",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0e81c39de59e175c16babdae226d3350deb2d05b",
+        "issue": 9213,
+        "merged_at": "2026-12-25T16:46:52Z",
+        "n": 1550,
+        "pr": 9276,
+        "queued_at": "2026-12-25T16:46:52Z",
+        "sha": "adb4ab04a467e4e086ccf5b66b2dd1949bbaa2fe",
+        "status": "queued",
+        "title": "Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later",
+        "tries": 0
       }
     ],
-    "count": 1549
+    "count": 1550
   },
   "statistics": {
     "at": "2026-12-25T16:34:23Z"
