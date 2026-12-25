@@ -36056,7 +36056,7 @@
       }
     },
     "9276": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -36081,21 +36081,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9213,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-25T12:49:54Z",
       "round_tier": "medium",
-      "run_id": "51790593350",
+      "run_id": "pending:70bf7136-1798218037",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1550,
-      "started_at": "2026-12-25T13:13:27Z",
+      "started_at": "2026-12-25T17:01:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -38598,9 +38599,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T16:49:38Z",
+    "at": "2026-12-25T17:01:40Z",
     "url": "",
-    "what": "review #9301 on claude-4"
+    "what": "spot-check #9276 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T16:47:18Z",
@@ -64985,7 +64986,15 @@
         "n": 1550,
         "pr": 9276,
         "queued_at": "2026-12-25T16:46:52Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:70bf7136-1798218037",
         "sha": "adb4ab04a467e4e086ccf5b66b2dd1949bbaa2fe",
+        "started_at": "2026-12-25T17:01:40Z",
         "status": "queued",
         "title": "Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later",
         "tries": 0
