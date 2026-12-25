@@ -161,7 +161,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
     return clashing;
   }, [deck.cards, holders]);
 
-  // The hook only fetches for the Win % sort, so handing it the default sort's key while the
+  // The hook only fetches for the Win rate sort, so handing it the default sort's key while the
   // workshop's rates are provided keeps this fallback idle.
   const fallbackWinRates = useCardWinRates(props.winRates === undefined ? sort.key : DEFAULT_SORT.key);
   const winRates = props.winRates ?? fallbackWinRates;

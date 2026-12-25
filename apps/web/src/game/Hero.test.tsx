@@ -339,10 +339,10 @@ describe("R3540005 the hero's Burn and Toxic badges", () => {
       const burn = tray?.querySelector(".hero-burn[data-burn='6']");
       const toxic = tray?.querySelector(".hero-toxic[data-toxic='2']");
       expect(burn?.textContent).toBe("Burn 6");
-      expect(burn?.getAttribute("title")).toBe("Burn counters");
+      expect(burn?.getAttribute("title")).toBe("Burn Counters");
       expect(burn?.getAttribute("aria-label")).toBe("Burn 6");
       expect(toxic?.textContent).toBe("Toxic 2");
-      expect(toxic?.getAttribute("title")).toBe("Toxic counters");
+      expect(toxic?.getAttribute("title")).toBe("Toxic Counters");
       expect(toxic?.getAttribute("aria-label")).toBe("Toxic 2");
       expect(burn?.closest('[data-testid^="tray-list-"]')).toBeNull();
       unmount();

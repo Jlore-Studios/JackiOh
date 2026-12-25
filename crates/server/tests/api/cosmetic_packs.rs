@@ -1192,7 +1192,7 @@ async fn r2655000_r2725001_the_chase_refuses_an_unoffered_card_and_a_retired_ful
         (
             json!({ "cosmeticId": VERSION_FULL_ART_ID, "cardId": bare }),
             400,
-            Some("that cosmetic is not offered on that card"),
+            Some("that cosmetic isn't offered on that card"),
         ),
         (json!({ "cosmeticId": AUGMENT_ANIMATED_ID, "cardId": card }), 400, Some("that cosmetic is retired")),
     ] {
@@ -1360,7 +1360,7 @@ async fn r3017000_the_chase_buys_a_part_six_legendary_level_only_where_offered()
     let (status, answer) = chase(json!({ "cosmeticId": animated, "cardId": bare })).await;
     assert_eq!(
         (status, answer["error"]["message"].clone()),
-        (400, json!("that cosmetic is not offered on that card")),
+        (400, json!("that cosmetic isn't offered on that card")),
         "{answer}"
     );
     assert_eq!(everything(&app).await, before);
@@ -1444,7 +1444,7 @@ async fn r3343000_the_chase_refuses_a_default_look_and_buys_the_level_above_it_w
     let (status, answer) = chase(VERSION_FULL_ART_ID).await;
     assert_eq!(
         (status, answer["error"]["message"].clone()),
-        (400, json!("that cosmetic is not offered on that card")),
+        (400, json!("that cosmetic isn't offered on that card")),
         "{answer}"
     );
     assert_eq!(everything(&app).await, before);

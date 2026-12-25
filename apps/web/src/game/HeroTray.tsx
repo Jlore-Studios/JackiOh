@@ -55,10 +55,10 @@ function CounterChip({ kind, value }: { kind: CounterKind; value: number }): Rea
     kind === "luck"
       ? t("Luck {luck}: every roll your cards make that keeps a best rolls {luck} more times", { luck: formatNumber(value) })
       : kind === "burn"
-        ? t("Burn counters")
+        ? t("Burn Counters")
         : kind === "toxic"
-          ? t("Toxic counters")
-          : t("Woozy counter");
+          ? t("Toxic Counters")
+          : t("Woozy Counter");
   return (
     // #7105: the hover `title`'s words open on a tap too, in `BadgeBubble`'s bubble (#6988),
     // so a touch screen reads what each counter means. The span keeps every attribute, and

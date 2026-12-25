@@ -431,10 +431,7 @@ pub fn log2_utility_acting(state: &GameState) -> Vec<(PlayerId, Log2Utility)> {
         if source.vanilla {
             continue;
         }
-        let mode = crate::scripts::script_of(state, source)
-            .static_flags
-            .as_ref()
-            .and_then(|flags| flags.log2_utility);
+        let mode = log2_utility_in(&crate::scripts::script_of(state, source));
         if let Some(mode) = mode {
             acting.push((source.controller, mode));
         }
@@ -442,15 +439,24 @@ pub fn log2_utility_acting(state: &GameState) -> Vec<(PlayerId, Log2Utility)> {
     acting
 }
 
+/// The mode a text's flag names.
+pub(crate) fn log2_utility_in(script: &Script) -> Option<Log2Utility> {
+    script.static_flags.as_ref().and_then(|flags| flags.log2_utility)
+}
+
 /// R5237011, R5237012: counts this card's Attack and max Health: on the field, under `All` or the other
 /// player's `Helpful`. Never twice.
 pub fn log2_utility_reaches_stats(state: &GameState, card: &CardInstance) -> bool {
-    if !matches!(card.zone, Zone::Field { .. }) {
-        return false;
-    }
-    log2_utility_acting(state)
-        .into_iter()
-        .any(|(controller, mode)| mode == Log2Utility::All || controller != card.controller)
+    // The zone first: a card off the field walks no board.
+    matches!(card.zone, Zone::Field { .. }) && log2_utility_counts_stats(&log2_utility_acting(state), card)
+}
+
+/// `log2_utility_reaches_stats` with the acting texts already found, as `layers::board_auras` finds them.
+pub(crate) fn log2_utility_counts_stats(acting: &[(PlayerId, Log2Utility)], card: &CardInstance) -> bool {
+    matches!(card.zone, Zone::Field { .. })
+        && acting
+            .iter()
+            .any(|(controller, mode)| *mode == Log2Utility::All || *controller != card.controller)
 }
 
 /// R5237011, R5237012: counts its own cost: `All`, or its controller's `Helpful`. The caller skips X.

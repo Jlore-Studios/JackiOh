@@ -3738,7 +3738,8 @@ mod tests {
         );
         assert_eq!(read.pass1_bugs, ["core-011", "core-012"]);
         assert!(
-            keep_out_of(SHADOW_BAN, &[]).contains(&"felinorsvshumans-034".to_string()),
+            keep_out_of(&[("core-015", "timeout: easy: 1 decision(s)")], &[])
+                .contains(&"core-015".to_string()),
             "a SHADOW_BAN row with a timeout reason keeps out"
         );
         assert_eq!(read.tree, None, "report() prints no tree line");

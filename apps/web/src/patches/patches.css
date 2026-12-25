@@ -20,7 +20,7 @@
 /* R507: bold, a double underline and the teal, so the mark does not rest on color alone. */
 .patch-mark {
   color: var(--patch-mark-ink);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   text-decoration: underline double;
   text-decoration-color: var(--patch-mark-line);
   text-decoration-thickness: 0.08em;
@@ -91,7 +91,7 @@
 
 .patch-change__label {
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   opacity: 0.78;
 }
 
@@ -105,7 +105,7 @@
 
 .patch-values__now {
   color: var(--patch-mark-ink);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .patch-text {
@@ -126,7 +126,7 @@
 
 .patch-text__tag {
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .patch-text__none {
@@ -159,7 +159,7 @@
 
 .patch-version {
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 /* ---- the History section in the card detail view (inspect dialog) ---------------------------- */
@@ -190,8 +190,8 @@
   background: var(--bg-sunken, var(--pal-wood-950));
   color: var(--text, var(--pal-parchment));
   font: inherit;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -266,7 +266,7 @@
 }
 
 .patch-history__patch-title {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .patch-history__faces {
@@ -287,7 +287,7 @@
 .patch-history__face figcaption {
   color: var(--text-dim, color-mix(in srgb, var(--pal-parchment) 72%, transparent));
   font-size: var(--type-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .patch-history__face--radiant figcaption {
@@ -302,7 +302,7 @@
   background: var(--bg-sunken, var(--pal-wood-950));
   color: var(--text, var(--pal-parchment));
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -368,8 +368,8 @@
   background: none;
   color: var(--tavern-gold);
   font-family: var(--font-display);
-  font-size: clamp(22px, 5vw, 30px);
-  font-weight: 700;
+  font-size: clamp(var(--type-2xl), 5vw, var(--type-4xl));
+  font-weight: var(--weight-bold);
   line-height: 1.2;
   text-align: left;
   text-decoration: none;
@@ -401,7 +401,7 @@
 .tavern.app-shell .patch-set__count {
   font-family: var(--font-text);
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--tavern-text-dim);
 }
 
@@ -500,7 +500,7 @@
   gap: 4px 12px;
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(20px, 4.4vw, 26px);
+  font-size: clamp(var(--type-2xl), 4.4vw, var(--type-3xl));
   line-height: 1.2;
   color: var(--tavern-gold-pale);
 }
@@ -511,7 +511,7 @@
   border-radius: var(--radius-pill);
   color: var(--patch-mark-ink);
   font-family: inherit;
-  font-size: 0.72em;
+  font-size: var(--type-xs-em);
 }
 
 .tavern.app-shell .patch__meta,
@@ -557,12 +557,12 @@
 .tavern.app-shell .patch-note__heading {
   margin: 0;
   font-size: var(--type-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--tavern-gold);
 }
 
 .tavern.app-shell .patch__counts {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--tavern-gold-pale);
 }
 
@@ -591,7 +591,7 @@
 
 .tavern.app-shell .patch-filter__label {
   font-size: var(--type-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--tavern-parchment);
 }
 
@@ -632,7 +632,7 @@
 
 .tavern.app-shell .patch-count {
   color: var(--tavern-text-dim);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 /* A changed card: its face beside what changed. */
@@ -687,7 +687,7 @@
   background: none;
   color: var(--tavern-gold);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-align: left;
   text-decoration: none;
   cursor: var(--cursor-glove-point, pointer);
@@ -858,7 +858,7 @@
   border-radius: var(--radius-xs);
   color: var(--tavern-parchment);
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   text-decoration: none;
 }
 
@@ -866,7 +866,7 @@
   color: var(--tavern-gold);
   font-family: var(--font-display);
   font-size: var(--type-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .tavern.app-shell .patch-notes .patch-legend__link:hover {
@@ -878,7 +878,7 @@
   border-left-color: var(--tavern-gold);
   background: color-mix(in srgb, var(--pal-brass-500) 20%, transparent);
   color: var(--tavern-gold-pale);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
 }
 
 .tavern.app-shell .patch-notes .patch-legend__link:focus-visible,
@@ -931,7 +931,7 @@
   color: var(--tavern-gold);
   font-family: var(--font-display);
   font-size: var(--type-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-decoration: none;
 }
 
@@ -967,7 +967,7 @@
   color: var(--tavern-gold);
   font-family: var(--font-display);
   font-size: clamp(var(--type-2xl), 4.5vw, var(--type-3xl));
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.2;
 }
 
@@ -1034,7 +1034,7 @@
   border: 1px solid var(--tavern-teal);
   border-radius: var(--radius-pill);
   color: var(--patch-mark-ink);
-  font-size: 0.8em;
+  font-size: var(--type-sm-em);
 }
 
 /* A finger's 44 px target on a touch screen or a narrow window (R2122000). */

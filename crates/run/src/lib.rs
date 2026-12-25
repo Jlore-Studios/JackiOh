@@ -1531,7 +1531,7 @@ pub fn run_reduce(state: &RunState, content: &RunContent, action: &RunAction) ->
             .get(*index)
             .is_some_and(|card| no_buff_changes(content, card))
     {
-        return Err("a Buff cannot change this card".into());
+        return Err("a Buff can't change this card".into());
     }
     if let (RunPhase::Shop { .. }, RunAction::LevelArtifact { index }) = (&state.phase, action)
         && level_changes_nothing(state, content, *index)
@@ -2086,7 +2086,7 @@ fn apply(
                 .ok_or("no such event")?;
             let option = def.options.get(*index).ok_or("no such option")?;
             if run_max_hp(state, content) + option.max_hp < 1 {
-                return Err("not enough max HP".into());
+                return Err("not enough max Health".into());
             }
             if state.coins + option.coins < 0 || state.tickets + option.tickets < 0 {
                 return Err("not enough to pay".into());

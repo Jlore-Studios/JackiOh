@@ -14,7 +14,7 @@
   background: color-mix(in srgb, var(--radiant) 12%, var(--bg-sunken));
   color: var(--radiant);
   font-size: var(--type-sm);
-  font-weight: 800;
+  font-weight: var(--weight-heavy);
   white-space: nowrap;
 }
 
@@ -48,7 +48,7 @@
 .modifier-list__who {
   color: var(--text-dim);
   font-size: var(--type-xs);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .modifier-list__item {

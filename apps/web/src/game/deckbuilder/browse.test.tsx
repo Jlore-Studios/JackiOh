@@ -675,9 +675,9 @@ describe("the owned filter (B33)", () => {
     const box = screen.getByTestId(DB_FILTER_OWNED);
     expect(box).toBeDisabled();
     const label = box.closest("label");
-    expect(label?.getAttribute("title")).toContain("couldn't be loaded");
+    expect(label?.getAttribute("title")).toContain("didn't load");
     const note = screen.getByTestId(DB_FILTER_OWNED_REASON);
-    expect(note).toHaveTextContent("couldn't be loaded");
+    expect(note).toHaveTextContent("didn't load");
     expect(box).toHaveAttribute("aria-describedby", note.getAttribute("id"));
     cleanup();
 
@@ -820,7 +820,7 @@ describe("sorting by win rate (B34)", () => {
     sortBy("winRate", "desc");
     await screen.findByTestId(DB_WINRATE_RETRY);
     expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "failed");
-    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveTextContent("Win rates couldn't be loaded");
+    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveTextContent("Win rates didn't load");
     expect(poolOrder()).toEqual(DEFAULT_ORDER);
     expect(asked()).toBe(1);
   });
@@ -853,7 +853,7 @@ describe("sorting by win rate (B34)", () => {
 
       const retry = await screen.findByTestId(DB_WINRATE_RETRY);
       expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "failed");
-      expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveTextContent("Win rates couldn't be loaded");
+      expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveTextContent("Win rates didn't load");
       expect(poolOrder()).toEqual(DEFAULT_ORDER);
       expect(retry).toHaveClass("link-button");
       expect(retry).toBeDisabled();
@@ -940,7 +940,7 @@ describe("sorting by win rate (B34)", () => {
     expect(poolOrder()).toEqual(DEFAULT_ORDER);
   });
 
-  it("R6124000 B34 leaving the Win % sort takes the badges off", async () => {
+  it("R6124000 B34 leaving the Win rate sort takes the badges off", async () => {
     stubStats(() => Promise.resolve(mixedResponse()));
     mount();
     sortBy("winRate", "desc");
@@ -1476,7 +1476,7 @@ describe("the filter bar's Collection groups (issue #3734)", () => {
     const options = within(screen.getByTestId(DB_SORT)).getAllByRole("option").map((option) => option.textContent);
     expect(options).toContain("Set");
     expect(options).toContain("Newest");
-    expect(options).toContain("Win %");
+    expect(options).toContain("Win rate");
     cleanup();
     bar({ sorts: ["cost", "newest"] });
     expect(within(screen.getByTestId(DB_SORT)).getAllByRole("option").map((option) => option.textContent)).toEqual(["Cost", "Newest"]);

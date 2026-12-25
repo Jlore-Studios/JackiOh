@@ -28,7 +28,7 @@ export default function WalletPanel({
         <EmptyState
           text={t("No unopened packs.")}
           testId={collectionTestid.noPacks}
-          action={{ label: t("Get packs in the shop"), to: paths.shop }}
+          action={{ label: t("Get packs in the Shop"), to: paths.shop }}
         />
       ) : (
         <ul className="collection-list">
