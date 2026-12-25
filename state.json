@@ -37624,6 +37624,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9325": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-25T13:52:08Z",
+      "issue": 9304,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
