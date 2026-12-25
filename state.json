@@ -34319,6 +34319,7 @@
     "9218": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-25T03:24:55Z",
         "difficulty": "medium",
