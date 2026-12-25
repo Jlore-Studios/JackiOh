@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type DragEvent,
@@ -772,7 +773,8 @@ function YourDeck({
   // The defaults settle once the decks arrive, and again when the host's change takes the pick off.
   const settled = useRef<string | null>(null);
   const settleKey = `${data === null ? "-" : "data"}:${JSON.stringify(view.settings)}:${view.yourPick === null ? "none" : "sent"}`;
-  useEffect(() => {
+  // Before the frame is drawn, or the picker shows a deck while Ready is still off.
+  useLayoutEffect(() => {
     if (settled.current === settleKey) return;
     settled.current = settleKey;
     setPick(startingPick(view, data));

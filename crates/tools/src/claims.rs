@@ -4,7 +4,8 @@
 //! through `rule` (R1366000). It fails, naming the family or the fragment, when a family plays differently
 //! and no fragment claims it; when a `plays` claim this change adds names a family stage 2 shows playing as
 //! before; when a rule every game meets (`RULE_MIN_GAMES`, R2455000) goes unclaimed, or a new rule claim has
-//! none behind it; and, R2529000, when a change to the cards' look and a `visual` claim do not match.
+//! none behind it; when a fragment this change adds keeps a card's script and that card's play goes claimed by
+//! no fragment it adds; and, R2529000, when a change to the cards' look and a `visual` claim do not match.
 //! R8341012: a fragment's `restarts` claim no play, so stage 2 refutes none.
 //!
 //! The catalog claims are `patches check`'s (R646). CI runs this on every pull request
@@ -18,7 +19,7 @@ use anyhow::{Context, Result};
 
 use crate::classify::{Classification, family};
 use crate::patches::git;
-use crate::patches::patches_io::{NamedFragment, PendingFragment};
+use crate::patches::patches_io::{NamedFragment, PendingFragment, fragment_stem, keyed_by_kept_scripts};
 
 pub(crate) const PENDING_DIR: &str = "crates/cards/patches/pending";
 
@@ -114,6 +115,41 @@ pub(crate) fn problems(
             "divergences against the base build touch no card in enough games to be a rule every game meets, but no pending fragment claims it: add --rule to the fragment (R1370000, R2455000)"
                 .to_string(),
         );
+    }
+    problems
+}
+
+/// R1370000: `problems` lets any pending fragment claim a card, one an earlier pull request left for another
+/// reason too. A card whose kept script (`rows`, `(ID, key)`) is keyed by a fragment this change adds is this
+/// change's own, so when it plays differently a fragment this change adds must claim it.
+pub(crate) fn kept_script_problems<'a>(
+    classification: &Classification,
+    head: &[NamedFragment],
+    base: &[NamedFragment],
+    rows: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Vec<String> {
+    let added: Vec<&NamedFragment> = head
+        .iter()
+        .filter(|named| !base.iter().any(|old| old.name == named.name))
+        .collect();
+    let mut claimed = BTreeSet::new();
+    for NamedFragment { fragment, .. } in &added {
+        claimed.extend(families(&fragment.cards));
+        claimed.extend(families(&fragment.plays));
+    }
+    let mut problems = Vec::new();
+    for (id, key) in rows {
+        let card = family(id);
+        if claimed.contains(&card) || !classification.cards.contains(&card) {
+            continue;
+        }
+        for NamedFragment { name, .. } in &added {
+            if keyed_by_kept_scripts(fragment_stem(name), std::iter::once(key)) {
+                problems.push(format!(
+                    "\"{card}\" plays differently and pending/{name} keeps its old script, but no fragment this change adds claims it: add it to that fragment's `plays` (R1370000, R1366000)"
+                ));
+            }
+        }
     }
     problems
 }
@@ -287,5 +323,43 @@ mod tests {
         let two = classified(&["core-001", "core-002"], false, "skipped");
         let fragment = named("two.json", &["core-001", "core-002"], &[], false);
         assert!(problems(&two, &[fragment], &[]).is_empty());
+    }
+
+    /// #9187: an older fragment that rewords a card's token claims the card's family, not this change.
+    #[test]
+    fn r1370000_a_kept_script_s_card_is_claimed_by_a_fragment_the_change_adds() {
+        let change = classified(&["core-002"], false, "ran");
+        let older = named("wording.json", &["core-002-1"], &[], false);
+        let base = std::slice::from_ref(&older);
+        let rows = [("core-002", "fragment:mine"), ("core-007", "fragment:mine")];
+        let found =
+            |classification: &Classification, mine: NamedFragment, rows: &[(&'static str, &'static str)]| {
+                let head = [mine, older.clone()];
+                assert_eq!(problems(classification, &head, base), Vec::<String>::new());
+                kept_script_problems(classification, &head, base, rows.iter().copied())
+            };
+        let silent = || named("mine.json", &[], &[], false);
+        assert_eq!(
+            found(&change, silent(), &rows),
+            vec![
+                "\"core-002\" plays differently and pending/mine.json keeps its old script, but no fragment this change adds claims it: add it to that fragment's `plays` (R1370000, R1366000)"
+                    .to_string()
+            ]
+        );
+        let none = Vec::<String>::new();
+        assert_eq!(
+            found(&change, named("mine.json", &[], &["core-002"], false), &rows),
+            none
+        );
+        assert_eq!(
+            found(&change, named("mine.json", &["core-002"], &[], false), &rows),
+            none
+        );
+        // R4844000: a script no game of stage 2 reaches claims no play.
+        assert_eq!(found(&classified(&[], false, "ran"), silent(), &rows), none);
+        assert_eq!(
+            found(&change, silent(), &[("core-002", "fragment:wording")]),
+            none
+        );
     }
 }
