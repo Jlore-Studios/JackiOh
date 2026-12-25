@@ -38323,6 +38323,7 @@
       "run_id": "51826005036",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1565,
       "started_at": "2026-12-25T18:01:46Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65387,9 +65388,33 @@
         "title": "Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "49d7cc807f896f4a089d1bea5a4d3723d6969ad5",
+        "issue": 9214,
+        "merged_at": "2026-12-25T20:09:44Z",
+        "n": 1565,
+        "pr": 9335,
+        "queued_at": "2026-12-25T20:09:44Z",
+        "sha": "3a97bdcf95f71d112495a5bcd28be614dad69c32",
+        "status": "queued",
+        "title": "Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again",
+        "tries": 0
       }
     ],
-    "count": 1564
+    "count": 1565
   },
   "statistics": {
     "at": "2026-12-25T20:04:46Z"
