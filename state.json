@@ -62193,42 +62193,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T10:35:22Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 7732,
-        "head": "71705f652714c16694f7a616568f4608d866748e",
-        "issue": 7720,
-        "merged_at": "2026-12-16T10:26:40Z",
-        "n": 1060,
-        "pr": 7725,
-        "queued_at": "2026-12-16T10:26:40Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49775256077",
-        "sha": "281b1745e20adbe5360936b5de87f6eaf3e6775a",
-        "started_at": "2026-12-16T10:28:34Z",
-        "status": "done",
-        "title": "Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-4",
@@ -65708,7 +65672,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-25T19:15:27Z",
         "every": 5,
+        "findings": 0,
         "head": "1f9394bc3a6c1bc21181328fc1fda823affe80d5",
         "issue": 9338,
         "merged_at": "2026-12-25T19:02:06Z",
@@ -65721,12 +65687,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:7310ff34-1798225796",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51834385553",
         "sha": "68b72f6280a933f5226b6cc3ecf80fb89b39279c",
         "started_at": "2026-12-25T19:10:38Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1560
