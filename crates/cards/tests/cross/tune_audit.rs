@@ -310,3 +310,81 @@ fn r8854001_the_audit_names_the_numbers_it_added() {
         }
     }
 }
+
+/// The numbers issue #8854 declared that a fused card reads with no part named (R4334000: an aura, a price,
+/// a target check, a hand preview), each under a key only the cards that mean the same by it declare.
+const OWN_KEYS: [(&str, &[&str]); 16] = [
+    ("armoriesHeld", &["vainglorious-185"]),
+    ("cardCrit", &["vainglorious-019"]),
+    ("chaosPrice", &["felinorsvshumans-115"]),
+    ("comboTimes", &["stinkyscapeplus-162"]),
+    ("destroyCost", &["vainglorious-060"]),
+    ("exileTimes", &["core-040"]),
+    ("felinorTimes", &["core-092"]),
+    ("floatTimes", &["felinorsvshumans-016-2"]),
+    ("neighborDiscount", &["stinkyscapeplus-069-1"]),
+    ("shotPrice", &["felinorsvshumans-053"]),
+    ("stanceArmor", &["stinkyscapeplusplus-040"]),
+    ("stealCost", &["felinorsvshumans-176", "infiniteassault-131"]),
+    ("theirSurcharge", &["infiniteassault-142"]),
+    ("timesPerTurn", &["infiniteassault-084", "infiniteassault-181"]),
+    ("trapSetCost", &["classic-006"]),
+    ("triggerTimes", &["infiniteassault-118"]),
+];
+
+#[test]
+fn r8854001_a_number_read_with_no_part_named_has_a_key_of_its_own() {
+    for (key, cards) in OWN_KEYS {
+        let declarers: Vec<&str> = entries()
+            .iter()
+            .filter(|card| card.params.iter().flatten().any(|param| param.key == key))
+            .map(|card| card.id.as_str())
+            .collect();
+        let mut expected = cards.to_vec();
+        expected.sort_by_key(|id| CATALOG.get_index_of(*id));
+        assert_eq!(declarers, expected, "`{key}` means one thing: give another card's number another key");
+    }
+}
+
+/// A Radiant Cloaked Toe Cracker's Traps cost (0) behind an ingredient that sets a cost of its own.
+#[test]
+fn r8854001_a_fused_aura_keeps_its_number_behind_another_cards_set_cost() {
+    use jackioh_engine::mana::effective_cost;
+    use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
+    use jackioh_engine::testkit::PlayerId::P1;
+    use jackioh_engine::testkit::*;
+
+    const TOE_CRACKER: &str = "classic-006";
+    const DROAT: &str = "stinkyscapeplus-005";
+    const BREEDER: &str = "vainglorious-049";
+    const TRAP: &str = "core-085";
+    const TRAPS_COST: i32 = 0;
+
+    jackioh_cards::register_all();
+    for host in [DROAT, BREEDER] {
+        let def = card_def(host);
+        let sets = def.params.iter().flatten().find(|param| param.key == "setCost");
+        assert!(sets.is_some_and(|param| param.radiant != TRAPS_COST), "{host}");
+        let mut s = scenario(json!({
+            "seed": "r8854001-fused-aura",
+            "p1": {
+                "hand": [{ "def": TOE_CRACKER, "radiant": true }, TRAP],
+                "field": [{ "def": host, "radiant": true, "lane": 1 }],
+            },
+        }));
+        let kept = s.unit(P1, 1).expect("the host");
+        let hand = s.state().players[P1].hand.clone();
+        let mut events = Vec::new();
+        let mut rng = Rng::new("r8854001-fused-aura", 0);
+        fuse(
+            &mut EngineSink::new(s.state_mut(), &mut events, &mut rng),
+            FuseArgs {
+                ingredients: vec![kept.clone(), hand[0].clone()],
+                target: Some(kept),
+                ..FuseArgs::default()
+            },
+        )
+        .expect("a fusion");
+        assert_eq!(effective_cost(s.state(), &hand[1], Default::default()), TRAPS_COST, "behind {host}");
+    }
+}

@@ -206,7 +206,7 @@ mod b3_4_params_the_numbers_a_card_declares {
             serde_json::to_value(&card_def("classic-006").params).expect("params serialize"),
             json!([
                 { "key": "discount", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" },
-                { "key": "setCost", "base": 0, "radiant": 0, "better": "down", "step": 1, "min": 0, "tunedOn": "radiant" }
+                { "key": "trapSetCost", "base": 0, "radiant": 0, "better": "down", "step": 1, "min": 0, "tunedOn": "radiant" }
             ])
         );
         assert!(!card_def("classic-006").radiant.text.contains("{discount}"));

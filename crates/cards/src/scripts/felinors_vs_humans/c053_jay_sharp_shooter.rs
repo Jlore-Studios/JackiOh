@@ -19,7 +19,7 @@ fn face() -> Script {
         uses: ActivationUses::Count(USES),
         cost: Some(ActivationCost {
             mana: Some(PRICE),
-            mana_param: Some("price"),
+            mana_param: Some("shotPrice"),
             ..ActivationCost::default()
         }),
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))],

@@ -30,7 +30,7 @@ fn copies_in(remembered: Option<&Value>, turn: i32) -> i64 {
 /// R8686001: this turn's copies of its cap.
 fn preview(printed: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        let cap = param_or(&ctx, "times", printed);
+        let cap = param_or(&ctx, "timesPerTurn", printed);
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
@@ -69,7 +69,7 @@ fn plagiarism(cap: i32) -> Script {
                     if played_type_of(&*ctx.state, event) != Some(CardType::Spell) {
                         return false;
                     }
-                    copies_this_turn(ctx) < i64::from(param_or(ctx, "times", cap))
+                    copies_this_turn(ctx) < i64::from(param_or(ctx, "timesPerTurn", cap))
                 }
                 _ => false,
             }),
@@ -252,7 +252,7 @@ mod tests {
         #[test]
         fn r8854001_a_buffed_cap_copies_a_third_spell() {
             let mut s = board(true);
-            step_param(s.card_mut(ID), "times", 1);
+            step_param(s.card_mut(ID), "timesPerTurn", 1);
             for _ in 0..4 {
                 s.play(SPELL, json!({}));
             }

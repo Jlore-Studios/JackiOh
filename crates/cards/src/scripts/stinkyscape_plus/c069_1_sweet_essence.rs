@@ -13,7 +13,7 @@ const DISCOUNT: i32 = 1;
 fn essence() -> Script {
     Script {
         hand_aura: Some(hand_aura_hook(|args| {
-            let discount = -param_or(&args, "discount", DISCOUNT);
+            let discount = -param_or(&args, "neighborDiscount", DISCOUNT);
             let mut lends = Vec::new();
             if args.radiant {
                 lends.push(HandAura {

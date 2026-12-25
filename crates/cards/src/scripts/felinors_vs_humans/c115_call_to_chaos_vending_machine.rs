@@ -26,7 +26,7 @@ fn face(radiant: bool, now: bool) -> Script {
         uses: ActivationUses::Count(USES),
         cost: (!radiant || now).then(|| ActivationCost {
             mana: Some(PRICE),
-            mana_param: Some("price"),
+            mana_param: Some("chaosPrice"),
             ..ActivationCost::default()
         }),
         targets: Vec::new(),
@@ -169,7 +169,7 @@ mod tests {
     #[test]
     fn r8854001_declares_its_price() {
         crate::register_all();
-        crate::declares(ID, &[("price", 2, 2)]);
+        crate::declares(ID, &[("chaosPrice", 2, 2)]);
     }
 
     mod base {

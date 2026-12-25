@@ -414,13 +414,13 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 
 | id | card | new targets |
 |---|---|---|
-| core-040 | Echoes of the Forgotten | `multiple` ↑ |
+| core-040 | Echoes of the Forgotten | `exileTimes` ↑ |
 | core-054 | Straaza | `cost` ↑ |
 | core-067 | Zoomerbin Oomen | `cost` ↑ |
 | core-077 | Professor Curvature | `minCost` ↓ |
 | core-089 | Corpse Eater | `multiple` ↑ |
-| core-092 | Felinor Fiender | `multiple` ↑ |
-| classic-006 | Cloaked Toe Cracker | `setCost` ↓ |
+| core-092 | Felinor Fiender | `felinorTimes` ↑ |
+| classic-006 | Cloaked Toe Cracker | `trapSetCost` ↓ |
 | classicplus-030 | Felinor Fuser | `costLimit` ↑ |
 | classicplus-042-1 | KY's Gift | `cost` ↑ |
 | classicplus-043 | AI Slop | `setCost` ↓ |
@@ -470,7 +470,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-057 | Phase Weaver | `setCost` ↓ |
 | stinkyscapeplus-059 | Mass Driver | `setCost` ↓, `minerals` ↑ |
 | stinkyscapeplus-068 | Shadiris Visions | `discount` ↑ |
-| stinkyscapeplus-069-1 | Sweet Essence | `discount` ↑ |
+| stinkyscapeplus-069-1 | Sweet Essence | `neighborDiscount` ↑ |
 | stinkyscapeplus-075-1 | J-lease S-Space EX-plorer Pack | `setCost` ↓ |
 | stinkyscapeplus-096 | Open Enrollment | `setCost` ↓, `discount` ↑ |
 | stinkyscapeplus-097 | Selective Enrollment | `discount` ↑ |
@@ -481,15 +481,15 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-125 | Omura | `cooldown` ↓ |
 | stinkyscapeplus-139 | Operation Omega | `tributeCut` ↑ |
 | stinkyscapeplus-155 | The Far Vagabond | `setCost` ↓ |
-| stinkyscapeplus-162 | Edwin Van’Spacechief | `multiple` ↑ |
+| stinkyscapeplus-162 | Edwin Van’Spacechief | `comboTimes` ↑ |
 | stinkyscapeplus-165 | Shadiris | `casts` ↑, `resources` ↑ |
 | felinorsvshumans-016 | Travertine | `temporary` ↑ |
-| felinorsvshumans-016-2 | Living Travertine | `multiple` ↑ |
+| felinorsvshumans-016-2 | Living Travertine | `floatTimes` ↑ |
 | felinorsvshumans-017 | Jlockeed Shredder-14 | `times` ↑ |
 | felinorsvshumans-035 | Looksmaxxer | `times` ↑ |
 | felinorsvshumans-043 | Dragon's Bane | `times` ↑ |
 | felinorsvshumans-046 | Manifestor | `cost` ↑ |
-| felinorsvshumans-053 | Jay Sharpshooter | `price` ↓ |
+| felinorsvshumans-053 | Jay Sharpshooter | `shotPrice` ↓ |
 | felinorsvshumans-061 | Devolve | `step` ↑ |
 | felinorsvshumans-066 | Fuzzyfruit | `cost` ↑ |
 | felinorsvshumans-080 | Support Chinook | `cost` ↑ |
@@ -497,7 +497,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | felinorsvshumans-093 | Twin Tyrant | `targets` ↑ |
 | felinorsvshumans-097 | Paltry Felinor | `cost` ↑ |
 | felinorsvshumans-101 | Dangerous Variant | `cost` ↑ |
-| felinorsvshumans-115 | Chaos Vending Machine | `price` ↓ |
+| felinorsvshumans-115 | Chaos Vending Machine | `chaosPrice` ↓ |
 | felinorsvshumans-117 | Plagiarized: Backdoor | `steals` ↑ |
 | felinorsvshumans-119 | Plagiarized: Scrap Prototype | `copies` ↑ |
 | felinorsvshumans-123 | Plagiarized: Doppelganger Protocol | `brittleGain` ↑ |
@@ -515,7 +515,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | felinorsvshumans-168 | Plagiarized: Undo | `surcharge` ↑, `draw` ↑ |
 | felinorsvshumans-174 | Plagiarized: Mirror Firewall | `multiple` ↑ |
 | felinorsvshumans-175 | Plagiarized: Ouroboros Engine | `draw` ↑ |
-| felinorsvshumans-176 | Plagiarized: Privilege Escalation | `costLimit` ↑ |
+| felinorsvshumans-176 | Plagiarized: Privilege Escalation | `stealCost` ↑ |
 | felinorsvshumans-186 | Plagiarized: Clone Vat | `brittleGain` ↑ |
 | felinorsvshumans-187 | Plagiarized: Dream Within a Dream | `brittleGain` ↑ |
 | felinorsvshumans-192 | Plagiarized: Loopback, Who Returns | `returns` ↑ |
@@ -527,14 +527,14 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplusplus-020 | Zubron | `setCost` ↓ |
 | stinkyscapeplusplus-021 | Hydrax | `setCost` ↓ |
 | stinkyscapeplusplus-038 | Chancemaker | `multiple` ↑ |
-| stinkyscapeplusplus-040 | Mencion Stronghold | `armor` ↑ |
+| stinkyscapeplusplus-040 | Mencion Stronghold | `stanceArmor` ↑ |
 | stinkyscapeplusplus-t-heavy-water | Heavy Water | `surcharge` ↑, `costLimit` ↑ |
-| vainglorious-019 | Minion's Foot | `crit` ↑ |
+| vainglorious-019 | Minion's Foot | `cardCrit` ↑ |
 | vainglorious-025 | Tornado Trigger | `crit` ↑ |
 | vainglorious-049 | Drake Breeder | `setCost` ↓ |
 | vainglorious-054 | Viola | `setCost` ↓ |
 | vainglorious-059 | Frostburn | `surcharge` ↑, `costLimit` ↑ |
-| vainglorious-060 | Broken Myth | `costLimit` ↑ |
+| vainglorious-060 | Broken Myth | `destroyCost` ↑ |
 | vainglorious-061 | Churnwalker | `chainSpread` ↑ |
 | vainglorious-065 | Clockwork | `discount` ↑ |
 | vainglorious-097-1 | MOUSE | `theirCost` ↑ |
@@ -551,7 +551,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | vainglorious-173 | One Trick | `setCost` ↓ |
 | vainglorious-174 | Two Trick | `setCost` ↓ |
 | vainglorious-180 | Minion Miner | `lucky` ↑ |
-| vainglorious-185 | Armory | `armories` ↓ |
+| vainglorious-185 | Armory | `armoriesHeld` ↓ |
 | vainglorious-187 | Halcyon Fold | `discount` ↑ |
 | vainglorious-194 | Diamond Hands | `draw` ↑ |
 | vainglorious-219 | Sovereigns Rise | `discount` ↑ |
@@ -579,7 +579,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | infiniteassault-072 | Overclock to Infinity | `setCost` ↓ |
 | infiniteassault-073 | Worker Thread | `copies` ↑ |
 | infiniteassault-082 | Fork Bomb | `forks` ↑ |
-| infiniteassault-084 | Distributed Mind | `times` ↑, `draw` ↑ |
+| infiniteassault-084 | Distributed Mind | `timesPerTurn` ↑, `draw` ↑ |
 | infiniteassault-086 | Replica Hatchery | `brittleGain` ↑ |
 | infiniteassault-087 | Swarm Shield | `workers` ↑ |
 | infiniteassault-094 | Batch Monarch | `brittleGain` ↑ |
@@ -588,23 +588,23 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | infiniteassault-104 | Stack Trace | `draw` ↑ |
 | infiniteassault-105 | Callback | `copies` ↑ |
 | infiniteassault-114 | Ouroboros Engine | `draw` ↑ |
-| infiniteassault-118 | The Recursionist | `times` ↑ |
+| infiniteassault-118 | The Recursionist | `triggerTimes` ↑ |
 | infiniteassault-119 | Snapshot Lich | `draw` ↑ |
 | infiniteassault-123 | Cost Injection | `surcharge` ↑ |
 | infiniteassault-124 | Firewall Breach | `draw` ↑ |
 | infiniteassault-125 | Zone Lock | `draw` ↑ |
 | infiniteassault-126 | Exploit Grunt | `times` ↑ |
-| infiniteassault-131 | Privilege Escalation | `costLimit` ↑ |
+| infiniteassault-131 | Privilege Escalation | `stealCost` ↑ |
 | infiniteassault-133 | Backdoor | `steals` ↑ |
 | infiniteassault-134 | Rootkit Runner | `steals` ↑ |
 | infiniteassault-135 | Mana Leech | `crystals` ↑ |
-| infiniteassault-142 | The Jailbreaker | `surcharge` ↑ |
+| infiniteassault-142 | The Jailbreaker | `theirSurcharge` ↑ |
 | infiniteassault-144 | Total Compromise | `costLimit` ↑, `surcharge` ↑ |
 | infiniteassault-152 | Rate Limiter | `attackers` ↓ |
 | infiniteassault-156 | Mirror Firewall | `multiple` ↑ |
 | infiniteassault-178 | Dataset Thief | `steals` ↑ |
 | infiniteassault-180 | Scraped Profile | `copies` ↑ |
-| infiniteassault-181 | Plagiarism Bot | `times` ↑ |
+| infiniteassault-181 | Plagiarism Bot | `timesPerTurn` ↑ |
 | infiniteassault-184 | Pattern Recognition | `look` ↑ |
 | infiniteassault-188 | Overfitting | `buff` ↑ |
 | infiniteassault-189 | Clone Vat | `brittleGain` ↑ |

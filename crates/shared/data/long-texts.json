@@ -77,7 +77,7 @@
         "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero equal to the number of cards in your own exile. Then exile the bottom card of your deck, so it counts from your next turn. With an empty deck, nothing is exiled."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero equal to {multiple|time|times} the number of cards in your own exile. Then exile the bottom card of your deck, so it counts from your next turn. With an empty deck, nothing is exiled."
+        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero equal to {exileTimes|time|times} the number of cards in your own exile. Then exile the bottom card of your deck, so it counts from your next turn. With an empty deck, nothing is exiled."
       }
     },
     "core-044": {
@@ -1555,10 +1555,10 @@
     },
     "stinkyscapeplus-162": {
       "base": {
-        "en": "Combo: Gain +{multiple}X/+{multiple}X, where X is the number of cards you played before this one this turn (a cast counts too). With none, it gains nothing."
+        "en": "Combo: Gain +{comboTimes}X/+{comboTimes}X, where X is the number of cards you played before this one this turn (a cast counts too). With none, it gains nothing."
       },
       "radiant": {
-        "en": "Combo: Gain +{multiple}X/+{multiple}X, where X is the number of cards you played before this one this turn (a cast counts too). With none, it gains nothing."
+        "en": "Combo: Gain +{comboTimes}X/+{comboTimes}X, where X is the number of cards you played before this one this turn (a cast counts too). With none, it gains nothing."
       }
     },
     "stinkyscapeplus-164": {
@@ -1624,7 +1624,7 @@
         "en": "Taunt.\nThis has Attack and Armor equal to your Float on your last turn, the mana you left unspent at the end of it, at most {cap}. Before you have ended a turn, that is 0."
       },
       "radiant": {
-        "en": "Taunt.\nThis has Attack and Armor equal to {multiple|time|times} your Float on your last turn, the mana you left unspent at the end of it, at most {cap}; the cap applies after the multiplying. Before you have ended a turn, that is 0."
+        "en": "Taunt.\nThis has Attack and Armor equal to {floatTimes|time|times} your Float on your last turn, the mana you left unspent at the end of it, at most {cap}; the cap applies after the multiplying. Before you have ended a turn, that is 0."
       }
     },
     "felinorsvshumans-017": {
@@ -1653,7 +1653,7 @@
     },
     "felinorsvshumans-053": {
       "base": {
-        "en": "Once each turn, pay ({price}) mana to deal {damage} damage to any Unit or hero, ignoring its Armor. You can do this on the turn this is summoned."
+        "en": "Once each turn, pay ({shotPrice}) mana to deal {damage} damage to any Unit or hero, ignoring its Armor. You can do this on the turn this is summoned."
       }
     },
     "felinorsvshumans-054": {
