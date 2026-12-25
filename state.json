@@ -36353,6 +36353,8 @@
       }
     },
     "9285": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T09:47:46Z",
@@ -36366,8 +36368,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | sed -n '/^## State/,$p'; echo ---; git status --short | head -30; git log --oneline -5; git log --oneline 589ed627f^1..589ed627f^2 2>/dev/null | head -20; ls ../jacki\u2026\n- said: The base worktree I made is already gone. Next, what `main` brought in around the puzzle screens, and whether the merged `Rush.test.tsx` is still sound.\n- Bash: {\"command\": \"git diff --stat fc7b63417 589ed627f^2 -- apps/web/src/puzzles apps/web/src/game/Game.tsx apps/web/src/practice spec/17-puzzles.md apps/web/README.md e2e/support/puzzles.ts e2e/cypress/e2\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- (resumed run) idle timings same on base/branch; loaded, BASE times out on the same tests too -> load, no code change.\\n- remeasured: no-board 197->0 ms, 8\u2026\n- said: The gate is green on the merged tree: 103 files, 3061 passed and 20 skipped by their own markers. Now the remaining checks.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck > /tmp/tc9216.log 2>&1; echo typecheck $?; tail -3 /tmp/tc9216.log; pnpm exec eslint apps/web/src/puzzles > /tmp/lint9216.log 2>&1; echo eslint $?; tail -5 \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State (pass 2)')\\nj=s.index('## Log (pass 2)')\\ns=s[:i]+\\\"\\\"\\\"## State (pass 2)\\n- DONE. Web gate red was load (4 ti\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board stays on screen between two puzzles of a Rush, a Rush battle and Infinite, instead of flashing a setup screen\"} --> Closes #9216. ## What changed Between two puzzles of a Rush, a Rush battle and Infinite, the finished board now stays on screen\u2026"
       },
       "issue": 9216,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T10:25:09Z",
         "from_run": "51765502806",
         "gates": [
           {
@@ -36489,7 +36494,11 @@
         "source": "build",
         "until": "2026-12-25T10:45:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-25T10:15:13Z",
+      "run_id": "pending:3d94cd31-1798194248",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17841053129,
@@ -36507,6 +36516,9 @@
         "provider": "claude-1",
         "run": "51765502806"
       },
+      "started_at": "2026-12-25T10:25:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36520,9 +36532,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T10:12:47Z",
+    "at": "2026-12-25T10:25:09Z",
     "url": "",
-    "what": "build #9241 on claude-7"
+    "what": "review #9285 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T10:06:28Z",
