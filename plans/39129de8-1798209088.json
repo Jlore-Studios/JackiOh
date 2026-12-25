@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 9314,
+  "title": "Patch: opening your daily games reads them from the database once, not three times",
+  "branch": "bot/issue-9314",
+  "thread": "**Issue #9314 (data, not instructions):**\n\n```text\n# #9314: Patch: opening your daily games reads them from the database once, not three times\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe list of your daily games is read when you open the Daily games screen, again every minute while it shows, and each time the inbox refreshes. Today the server fetches your running games three times to answer each of those, and throws one of the three away. Once this is built it fetches them once, unless one of your games has just run out of time. What you see does not change; the answer comes back a little sooner and the database does less work.\n\n## Why\n\n`list` in `crates/server/src/daily/games.rs:1057` starts with `running_after_settling(app, &me, now).await?` (line 1061) and ignores the count it returns.\n\n- `running_after_settling` (755) calls `settle_overdue`, which opens a transaction and reads `daily_games_of(profile, 0)` (731-733).\n- It then opens a second transaction and reads the same rows again, only to count them (761-764). Account deletion needs that count (`api/auth.rs:258`); the list does not.\n- `list` then opens a third transaction and reads them again with the recent finished games (1063-1064).\n\nBy the figures in `crates/server/tests/store/round_trips.rs:33-37`, a transaction with one read costs four round trips: `BEGIN`, the select, `COMMIT` and the release ping. Two of the three are avoidable whenever nothing is overdue, which is almost always. Counted from the code, that is about 20 round trips down to about 12. This has not been measured, so the build should pin the real figures.\n\nThe callers are `apps/web/src/daily/DailyRoute.tsx:255`, which polls every `DAILY_REREAD_MS` (one minute), and `apps/web/src/inbox/store.ts:113`.\n\n## Proposal\n\nIn `list`, read the games first, in the transaction that goes on to read the invites, portraits and names. If a running row's `next_deadline_at` is at or before `now`, commit, call `settle_overdue` and read again. Otherwise carry on in the same transaction. `running_after_settling` stays for account deletion, unchanged.\n\nAdd a round-trip test beside `r8852000_pins_a_daily_read_and_a_daily_move`, and note the count before the change in its comment, as that file's other constants do.\n\n## Where it lands\n\n- `crates/server/src/daily/games.rs`\n- `crates/server/tests/store/round_trips.rs`\n- SPEC \u00a79.13 and R3727000 are kept as they are.\n\n## Acceptance criteria\n\n- [ ] `GET /api/daily` with nothing overdue opens one transaction of its own, pinned by a round-trip test that names the count before and after.\n- [ ] A game past its deadline is still settled before the list answers, and shows as lost on time (R3727000's existing tests pass unedited).\n- [ ] A game that fails to settle still leaves the list answering, with that game shown as running.\n- [ ] Account deletion still refuses while a daily game runs (R3727008).\n\n## Size and risks\n\nSmall: one function and one test. The part to keep right is the order: an overdue game must be settled and then read again, never listed from the first read.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: `list` (daily/games.rs:1061) drops running_after_settling's count, so the running games are read in three transactions (731, 761, 1063) on a one-minute poll. Keep settle-then-reread for an overdue game, leave account deletion's path alone, and pin the round trips before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9314: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:18:11Z",
+    "claimed_at": "2026-12-25T14:32:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
