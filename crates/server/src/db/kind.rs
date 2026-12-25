@@ -1,9 +1,6 @@
-//! Which managed Postgres the server is on (#9323): Supabase, or AWS Amplify's. `DATABASE_KIND` says, and
-//! unset it is Supabase, for which this file changes nothing: every statement is sent as written.
-//!
-//! The migrations and the store name Supabase's `auth.users` and `auth.uid()`. Amplify has neither with a
-//! uuid, so there `crates/server/amplify/0000_auth_users.sql` makes `app.auth_users` and `app.auth_uid()`,
-//! and `DatabaseKind::sql` writes those names instead. No column of a live database changes type.
+//! Which managed Postgres the server is on (#9323). `DATABASE_KIND` unset is Supabase, sent every statement
+//! as written. On AWS Amplify `amplify/0000_auth_users.sql` makes `app.auth_users` and `app.auth_uid()`, and
+//! `DatabaseKind::sql` writes those names for Supabase's.
 
 use std::borrow::Cow;
 use std::sync::OnceLock;
@@ -38,8 +35,7 @@ impl DatabaseKind {
         }
     }
 
-    /// The role a transaction switches to: Supabase's `service_role`. Amplify's login, `amplify_admin`, is a
-    /// member of no other role, so there it stays itself.
+    /// The role a transaction switches to. Amplify's login can become no other, so it stays itself.
     pub fn acting_role(self) -> Option<&'static str> {
         match self {
             Self::Supabase => Some("service_role"),
@@ -47,9 +43,7 @@ impl DatabaseKind {
         }
     }
 
-    /// The setting a transaction names its profile in, which `auth.uid()` reads on Supabase and
-    /// `app.auth_uid()` on Amplify. There `auth.uid()` reads Amplify's own id for the account from the
-    /// token's claims, which is not our uuid, so the server has a setting of its own.
+    /// The setting a transaction names its profile in, which `auth.uid()` or `app.auth_uid()` reads.
     pub fn subject_setting(self) -> &'static str {
         match self {
             Self::Supabase => "request.jwt.claim.sub",
@@ -70,8 +64,7 @@ impl DatabaseKind {
     }
 }
 
-/// This process's kind, read once. A value that names no kind never gets here: `load_env` and `migrate::run`
-/// refuse it first.
+/// This process's kind, read once. `load_env` and `migrate::run` refuse a value that names none first.
 pub fn current() -> DatabaseKind {
     static KIND: OnceLock<DatabaseKind> = OnceLock::new();
     *KIND.get_or_init(|| {

@@ -64,6 +64,8 @@ trap 'cleanup; rm -rf "$LOGDIR"' EXIT
 # Postgres comes up (steps 1 and 2) while the build compiles, which is most of this script's time and
 # needs none of it: the container is idle during a cold compile, and its readiness is waited for.
 bring_up_postgres() {
+  # CI pulls postgres:16 before this script; the other image is pulled as patiently (#6611).
+  docker image inspect "$IMAGE" >/dev/null 2>&1 || sh "$REPO/scripts/pull-image.sh" "$IMAGE" >&2
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   # The data directory in memory and fsync off: a throwaway database that no test restarts, whose
   # per-test `truncate` and commits were a large part of the suite's time on disk (116 s to 74 s).

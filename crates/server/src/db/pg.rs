@@ -144,8 +144,7 @@ fn is_results_key_conflict(error: &sqlx::Error) -> bool {
 /// sees the call's profile.
 const SESSION_SQL: &str =
     "select set_config('role', $1, true), set_config('request.jwt.claim.sub', $2, true)";
-/// `SESSION_SQL` on Amplify, whose login stays itself (`acting_role`) and whose `app.auth_uid()` reads the
-/// server's subject from a setting of its own (`DatabaseKind::subject_setting`).
+/// `SESSION_SQL` on Amplify.
 const AMPLIFY_SESSION_SQL: &str = "select set_config('app.profile_id', $1, true)";
 
 fn db_error(error: sqlx::Error) -> StoreError {

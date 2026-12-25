@@ -35,9 +35,8 @@ pub fn on_amplify() -> bool {
     jackioh_server::db::kind::current() == jackioh_server::db::kind::DatabaseKind::Amplify
 }
 
-/// #9323: the address a superuser signs in at, for what no login of the server's may do: load rows with the
-/// triggers off, make a database or a role. The case itself runs as DATABASE_URL's login, which on Amplify is
-/// refused whatever the real one is. Supabase's DATABASE_URL is the superuser's already.
+/// #9323: where a superuser signs in, for what the server's login may not do on Amplify: load rows with the
+/// triggers off, make a database or a role. The case itself runs as DATABASE_URL's login.
 pub fn superuser_url(database_url: &str) -> String {
     match std::env::var("DATABASE_SUPERUSER_URL").ok().filter(|url| !url.is_empty()) {
         Some(url) => url,

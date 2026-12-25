@@ -70,6 +70,8 @@ PSQL="docker exec $CONTAINER psql -U postgres -v ON_ERROR_STOP=1 -q"
 
 failed=0
 
+# CI pulls postgres:16 before this script; the other image is pulled as patiently (#6611).
+docker image inspect "$IMAGE" >/dev/null 2>&1 || sh "$REPO/scripts/pull-image.sh" "$IMAGE" >&2
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres "$IMAGE" >/dev/null
 # Ready means the real server. The image's entrypoint first starts a temporary one for its own
