@@ -131,7 +131,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: paths.towerInfiniteAssault,
     description:
-      "The Infinite Assault is JackiOh's daily gauntlet against the AI: climb level by level, a new one every day, with no account.",
+      "The Infinite Assault is JackiOh's daily gauntlet against the AI, a new one every day, each level stronger than the last. No account needed.",
     listed: ASSAULT_OPEN,
   },
   {
@@ -325,8 +325,8 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
   ),
   [paths.towerInfiniteAssault]: section(
     "The daily gauntlet",
-    "<p>Choose a deck and climb the levels against the AI, upgrading as you go. The day&rsquo;s gauntlet " +
-      "is replaced by a new one the next day, and your record is kept on this device.</p>",
+    "<p>Choose a deck and climb the levels against the AI, whose side grows stronger at each one. The " +
+      "day&rsquo;s gauntlet is replaced by a new one the next day, and your record is kept on this device.</p>",
   ),
   [paths.purchases]: section(
     "Packs and Jlore",
@@ -336,7 +336,7 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
   [paths.puzzles]: section(
     "One turn to solve",
     "<p>Each puzzle lays out a board and gives you a goal to reach in one turn. Without an account " +
-      "nothing is kept; sign in to keep a puzzle rating.</p>",
+      "your solves are not kept; sign in to keep a puzzle rating.</p>",
   ),
   [paths.puzzlesInfinite]: section(
     "Pick a difficulty",
