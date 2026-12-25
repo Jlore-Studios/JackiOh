@@ -387,7 +387,7 @@ describe("under Create account", () => {
 
 describe("the tab title and the canonical link", () => {
   it("names each screen in the tab", () => {
-    expect(documentTitleFor(paths.landing)).toBe("JackiOh");
+    expect(documentTitleFor(paths.landing)).toBe("JackiOh: 1v1 card game in your browser");
     expect(documentTitleFor(paths.login)).toBe("Sign in · JackiOh");
     expect(documentTitleFor(paths.practice)).toBe("Practice · JackiOh");
     expect(documentTitleFor(paths.decks)).toBe("Decks · JackiOh");

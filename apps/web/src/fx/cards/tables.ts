@@ -182,7 +182,7 @@ function parseHook(value: unknown, hook: FxCardHook, fail: (problem: string) => 
 }
 
 /**
- * R2787000: an aura's look, palette and scope; a `zone` or `lane` one stands in a Field card's zone, a
+ * R2787000: an aura's look, palette and scope; a `zone`, `lane` or (R9199000) `arena` one is a Field card's, a
  * `tile` one on a Unit's own unit zone (R3400000). R3389000: a signature look is a signature's alone.
  */
 function parseAura(value: unknown, type: string, signature: boolean, fail: (problem: string) => never): FxAuraSpec {
@@ -197,6 +197,8 @@ function parseAura(value: unknown, type: string, signature: boolean, fail: (prob
   if ((scope === "zone" || scope === "lane") && !isAuraFieldType(type)) {
     fail(`a ${scope} aura stands in a zone; this card is a ${type}, whose aura is side or board`);
   }
+  // R9199000: a boundary marks a standing card's rule, and every wearer shares it.
+  if (scope === "arena" && !isAuraFieldType(type)) fail(`an arena aura is a Field card's; this card is a ${type}`);
   // R3400000: a tile is a Unit's own unit zone.
   if (scope === "tile" && type !== "Unit") fail(`a tile aura stands on a Unit's own tile; this card is a ${type}`);
   const spec: FxAuraSpec = { look, scope };
