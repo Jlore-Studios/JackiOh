@@ -34250,6 +34250,13 @@
     "9216": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T03:12:01Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the rule's five lines hold: one client component (PuzzleBoard.tsx), its two test files, one spec sentence and a README clause, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
