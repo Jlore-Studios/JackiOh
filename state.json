@@ -37702,6 +37702,13 @@
     "9319": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T16:36:50Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "rule line 2: it changes the AI's evaluation and move choice in crates/ai/src/ (face_threat_from, coming_attackers, stands_down)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
