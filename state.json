@@ -35529,7 +35529,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T04:27:22Z",
       "issue": 9240,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "6f1890ce6bb4dfde753ae28bcfbd51a150428867",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
