@@ -61,8 +61,11 @@
   font-size: var(--type-xl);
 }
 
+/* The column may be narrower than a long name, which is then cut (`.daily-row__name .username`): an automatic
+   one grows with it and takes the time left off the screen (#9174). */
 .tavern.daily-screen .daily-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -118,6 +121,11 @@
 
 .daily-row__name {
   font-weight: 700;
+}
+
+/* A username is cut at this cell's edge rather than at its own 19em (auth/username.css), as ladderRow.css does. */
+.daily-row__name .username {
+  max-width: min(19em, 100%);
 }
 
 .daily-row__meta,
