@@ -16,6 +16,7 @@ import {
   GITHUB_REPOSITORY,
   NO_TOKEN_REASON,
   PIPELINE_CACHE_TTL_SECONDS,
+  PIPELINE_RETRY_SECONDS,
   SUPER_LINES_SHOWN,
   TOKEN_REFUSED_STEP,
   TOKEN_RUNS_LOOKED_AT,
@@ -450,6 +451,135 @@ describe("#6028 the ten-minute cache", () => {
     const [a, b] = await Promise.all([pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW), pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW)]);
     expect(a).toBe(b);
     expect(new Set(seen.map((request) => request.url)).size).toBe(seen.length);
+  });
+});
+
+describe("#9316 a part that failed is asked for again", () => {
+  const RETRY = PIPELINE_RETRY_SECONDS * 1000;
+  const TTL = PIPELINE_CACHE_TTL_SECONDS * 1000;
+  const env = { GITHUB_READ_TOKEN: SECRET };
+  const STAGING_RUNS = repo("/actions/workflows/super.yml/runs?branch=_staging&event=workflow_dispatch&per_page=5");
+  // What reading the `_staging` runs asks: the list, then the failed run's jobs.
+  const STAGING_PART = [STAGING_RUNS, repo("/actions/runs/7/jobs?filter=latest&per_page=100")];
+
+  /** The canned routes with the `_staging` runs refused until `repair`. */
+  function broken(): { seen: Seen[]; repair: () => void; since: (from: number) => string[] } {
+    const routes = canned();
+    const good = routes.get(STAGING_RUNS);
+    routes.set(STAGING_RUNS, { status: 502, body: "bad gateway" });
+    const seen = install(routes);
+    return {
+      seen,
+      repair: () => {
+        if (good !== undefined) routes.set(STAGING_RUNS, good);
+      },
+      since: (from) => seen.slice(from).map((request) => request.url),
+    };
+  }
+
+  it("#9316 asks again only for the part that failed once the retry time has passed, and holds what it answers", async () => {
+    const { seen, repair, since } = broken();
+    const first = await pipelineAnswer(env, NOW);
+    expect(first.stagingSuperRuns.available).toBe(false);
+    repair();
+    const requests = seen.length;
+
+    const second = await pipelineAnswer(env, NOW + RETRY);
+    expect(since(requests)).toEqual(STAGING_PART);
+    expect(ok<{ id: number }[]>(second.stagingSuperRuns).map((entry) => entry.id)).toEqual([7, 6, 5]);
+    expect(second).toEqual({ ...first, stagingSuperRuns: second.stagingSuperRuns });
+    expect(second.generatedAt).toBe(NOW);
+    // The answer handed out before the retry is left as it was.
+    expect(first.stagingSuperRuns.available).toBe(false);
+
+    expect(await pipelineAnswer(env, NOW + TTL - 1)).toBe(second);
+    expect(seen).toHaveLength(requests + STAGING_PART.length);
+  });
+
+  it("#9316 asks nothing for a failed part inside the retry time", async () => {
+    const { seen, since } = broken();
+    const first = await pipelineAnswer(env, NOW);
+    const requests = seen.length;
+
+    expect(await pipelineAnswer(env, NOW + RETRY - 1)).toBe(first);
+    expect(seen).toHaveLength(requests);
+
+    // A retry that fails again counts its own minute from when it started.
+    const again = NOW + RETRY + 5000;
+    const second = await pipelineAnswer(env, again);
+    expect(second.stagingSuperRuns.available).toBe(false);
+    expect(since(requests)).toEqual([STAGING_RUNS]);
+    expect(await pipelineAnswer(env, again + RETRY - 1)).toBe(second);
+    expect(seen).toHaveLength(requests + 1);
+    await pipelineAnswer(env, again + RETRY);
+    expect(since(requests)).toEqual([STAGING_RUNS, STAGING_RUNS]);
+  });
+
+  it("#9316 holds a part that recovered for its own ten minutes", async () => {
+    const { seen, repair, since } = broken();
+    await pipelineAnswer(env, NOW);
+    repair();
+    await pipelineAnswer(env, NOW + RETRY);
+    let requests = seen.length;
+
+    const later = await pipelineAnswer(env, NOW + TTL);
+    expect(since(requests)).toContain(repo("/branches/main"));
+    for (const url of STAGING_PART) expect(since(requests)).not.toContain(url);
+    // The recovered part is now the oldest one held.
+    expect(later.generatedAt).toBe(NOW + RETRY);
+    requests = seen.length;
+
+    expect(await pipelineAnswer(env, NOW + RETRY + TTL - 1)).toBe(later);
+    expect(seen).toHaveLength(requests);
+    const last = await pipelineAnswer(env, NOW + RETRY + TTL);
+    expect(since(requests)).toEqual(STAGING_PART);
+    expect(last.generatedAt).toBe(NOW + TTL);
+  });
+
+  it("#9316 lets two requests at once share one retry", async () => {
+    const { seen, repair, since } = broken();
+    await pipelineAnswer(env, NOW);
+    repair();
+    const requests = seen.length;
+
+    const [a, b] = await Promise.all([pipelineAnswer(env, NOW + RETRY), pipelineAnswer(env, NOW + RETRY)]);
+    expect(a).toBe(b);
+    expect(since(requests)).toEqual(STAGING_PART);
+  });
+
+  it("#9316 shares a read still in flight past the retry time", async () => {
+    const seen = install(canned());
+    const answerGithub = vi.mocked(fetch).getMockImplementation() as (url: string, init?: RequestInit) => Promise<Response>;
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.mocked(fetch).mockImplementation((url, init) => {
+      const answered = answerGithub(String(url), init);
+      return String(url) === STAGING_RUNS ? gate.then(() => answered) : answered;
+    });
+
+    const first = pipelineAnswer(env, NOW);
+    const second = pipelineAnswer(env, NOW + RETRY * 2);
+    expect(second).toBe(first);
+    release();
+    expect((await second).stagingSuperRuns.available).toBe(true);
+    expect(new Set(seen.map((request) => request.url)).size).toBe(seen.length);
+  });
+
+  it("#9316 asks api.github.com nothing on a retry with no token", async () => {
+    for (const unset of [{}, { GITHUB_READ_TOKEN: "" }]) {
+      forgetPipelineAnswer();
+      const seen = install(canned());
+      await pipelineAnswer(unset, NOW);
+      const requests = seen.length;
+
+      const retried = await pipelineAnswer(unset, NOW + RETRY);
+      expect(retried.branches).toEqual({ available: false, reason: NO_TOKEN_REASON });
+      expect(seen.some((request) => request.url.startsWith(GITHUB_API))).toBe(false);
+      // The data branch's parts were read, so they are kept.
+      expect(seen).toHaveLength(requests);
+    }
   });
 });
 

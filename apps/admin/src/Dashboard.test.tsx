@@ -245,6 +245,13 @@ describe("#6028 Pipeline", () => {
     expect(rows[1]).not.toHaveClass("error");
   });
 
+  it("#9316 says a part that failed is asked for again after a minute", async () => {
+    await openPipeline();
+    expect(screen.getByTestId(testids.pipeline)).toHaveTextContent(
+      `Read ${when(PIPELINE.generatedAt)}; held ten minutes, and a part that failed is asked for again after a minute.`,
+    );
+  });
+
   it("#6028 reads 1 commit singular", async () => {
     const branches =
       PIPELINE.branches.available === false

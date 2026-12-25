@@ -21,6 +21,8 @@ import {
 import { fetchUpstream } from "./headers.ts";
 
 export const PIPELINE_CACHE_TTL_SECONDS = 600;
+/** #9316: how soon a part that came back unavailable is asked for again. */
+export const PIPELINE_RETRY_SECONDS = 60;
 
 export const GITHUB_REPOSITORY = "Jlore-Studios/JackiOh";
 export const GITHUB_API = "https://api.github.com";
@@ -571,42 +573,74 @@ function viaGithub<T>(token: string | undefined, read: (token: string) => Promis
   return token === undefined ? Promise.resolve(unavailable(NO_TOKEN_REASON)) : part(() => read(token));
 }
 
+/** #9316: one part's last read: when it started, and whether it has finished as unavailable. */
+type Hold = { at: number; read: Promise<Part<unknown>>; failed: boolean };
+
+const holds = new Map<keyof PipelineResponse, Hold>();
+
+const due = (hold: Hold, now: number): boolean =>
+  now - hold.at >= (hold.failed ? PIPELINE_RETRY_SECONDS : PIPELINE_CACHE_TTL_SECONDS) * MS_PER_SECOND;
+
+/** The part's held read, or a new one once that is due; a read still in flight is shared until the ten minutes are up. */
+function holding<T>(name: keyof PipelineResponse, now: number, read: () => Promise<Part<T>>): Promise<Part<T>> {
+  const before = holds.get(name);
+  if (before !== undefined && !due(before, now)) return before.read as Promise<Part<T>>;
+  const hold: Hold & { read: Promise<Part<T>> } = { at: now, read: read(), failed: false };
+  void hold.read.then((answered) => {
+    hold.failed = !answered.available;
+  });
+  holds.set(name, hold);
+  return hold.read;
+}
+
+/** Reads the parts that are due and keeps the others. Every part is claimed before the first `await`. */
 async function build(env: PipelineEnv, now: number): Promise<PipelineResponse> {
   const raw = env.GITHUB_READ_TOKEN;
   const token = raw === undefined || raw === "" ? undefined : raw;
-  const [branchesPart, staging, production, mainRuns, stagingRuns, alertsPart, tokenPart, usage, gather, lines, waiting] = await Promise.all([
-    viaGithub(token, branches),
-    viaGithub(token, stagingDeploy),
-    viaGithub(token, productionDeploy),
-    viaGithub(token, (t) => superRuns("main", "schedule", t)),
-    viaGithub(token, (t) => superRuns("_staging", "workflow_dispatch", t)),
-    viaGithub(token, alerts),
-    viaGithub(token, botToken),
-    part(async () => {
-      const file = await dataFile(USAGE_FILE, token);
-      if (file === null) throw new Unreadable("the data branch has no usage file yet");
-      return usageRows(file);
-    }),
-    part(async () => {
-      const files = await Promise.all(ledgerMonths(now).map((month) => dataFile(`${GATHER_LEDGER_DIR}/${month}.jsonl`, token)));
-      const found = files.filter((file): file is string => file !== null);
-      if (found.length === 0) throw new Unreadable("the data branch has no gather ledger yet");
-      return gatherDays(found);
-    }),
-    part(async () => {
-      const files = await Promise.all(ledgerMonths(now).map((month) => dataFile(`${SUPER_LINES_DIR}/${month}.jsonl`, token)));
-      const found = files.filter((file): file is string => file !== null);
-      if (found.length === 0) throw new Unreadable("the data branch has no super run lines yet");
-      return superLines(found);
-    }),
-    part(async () => {
-      const file = await dataFile(WAITING_FILE, token);
-      if (file === null) throw new Unreadable("the data branch has no list of what waits yet");
-      return waitingList(file);
-    }),
+  const reads = Promise.all([
+    holding("branches", now, () => viaGithub(token, branches)),
+    holding("stagingDeploy", now, () => viaGithub(token, stagingDeploy)),
+    holding("productionDeploy", now, () => viaGithub(token, productionDeploy)),
+    holding("mainSuperRuns", now, () => viaGithub(token, (t) => superRuns("main", "schedule", t))),
+    holding("stagingSuperRuns", now, () => viaGithub(token, (t) => superRuns("_staging", "workflow_dispatch", t))),
+    holding("alerts", now, () => viaGithub(token, alerts)),
+    holding("botToken", now, () => viaGithub(token, botToken)),
+    holding("usage", now, () =>
+      part(async () => {
+        const file = await dataFile(USAGE_FILE, token);
+        if (file === null) throw new Unreadable("the data branch has no usage file yet");
+        return usageRows(file);
+      }),
+    ),
+    holding("gather", now, () =>
+      part(async () => {
+        const files = await Promise.all(ledgerMonths(now).map((month) => dataFile(`${GATHER_LEDGER_DIR}/${month}.jsonl`, token)));
+        const found = files.filter((file): file is string => file !== null);
+        if (found.length === 0) throw new Unreadable("the data branch has no gather ledger yet");
+        return gatherDays(found);
+      }),
+    ),
+    holding("superLines", now, () =>
+      part(async () => {
+        const files = await Promise.all(ledgerMonths(now).map((month) => dataFile(`${SUPER_LINES_DIR}/${month}.jsonl`, token)));
+        const found = files.filter((file): file is string => file !== null);
+        if (found.length === 0) throw new Unreadable("the data branch has no super run lines yet");
+        return superLines(found);
+      }),
+    ),
+    holding("waiting", now, () =>
+      part(async () => {
+        const file = await dataFile(WAITING_FILE, token);
+        if (file === null) throw new Unreadable("the data branch has no list of what waits yet");
+        return waitingList(file);
+      }),
+    ),
   ]);
+  // #9316: the oldest of the reads held, taken before a later request replaces any of them.
+  const generatedAt = Math.min(...[...holds.values()].map((hold) => hold.at));
+  const [branchesPart, staging, production, mainRuns, stagingRuns, alertsPart, tokenPart, usage, gather, lines, waiting] = await reads;
   return {
-    generatedAt: now,
+    generatedAt,
     branches: branchesPart,
     stagingDeploy: staging,
     productionDeploy: production,
@@ -621,16 +655,16 @@ async function build(env: PipelineEnv, now: number): Promise<PipelineResponse> {
   };
 }
 
-let held: { at: number; answer: Promise<PipelineResponse> } | null = null;
+let held: Promise<PipelineResponse> | null = null;
 
+/** The same answer until some part is due; then a new one, and an answer already handed out stays as it was. */
 export function pipelineAnswer(env: PipelineEnv, now: number = Date.now()): Promise<PipelineResponse> {
-  if (held !== null && now - held.at < PIPELINE_CACHE_TTL_SECONDS * MS_PER_SECOND) return held.answer;
-  const answer = build(env, now);
-  held = { at: now, answer };
-  return answer;
+  if (held === null || [...holds.values()].some((hold) => due(hold, now))) held = build(env, now);
+  return held;
 }
 
-/** For the tests: forget the held answer. */
+/** For the tests: forget the held answer and its parts. */
 export function forgetPipelineAnswer(): void {
   held = null;
+  holds.clear();
 }

@@ -112,7 +112,7 @@ export function adminApi(token: TokenSource) {
     me: () => call<AdminMe>("/api/admin/me"),
     // #6022: asking does not wake the server.
     awake: () => call<AwakeReport>("/api/admin/awake"),
-    // #6028: the Worker's own answer, which wakes no container and is held ten minutes.
+    // #6028: the Worker's own answer, which wakes no container and is held ten minutes (#9316: a failed part, one).
     pipeline: () => call<PipelineResponse>("/api/admin/pipeline"),
     // #6025: answered by this dashboard's own Worker, from Cloudflare's analytics; wakes no container.
     traffic: (days: TrafficDays) =>

@@ -247,9 +247,12 @@ page and its API share one origin and need no CORS.
 **The pipeline route** (#6028): `GET /api/admin/pipeline` is matched ahead of the `/api/admin/` prefix
 (`forwards` is false for it, whatever the method; another method is a 405) and answered by the Worker
 itself (`worker/pipeline.ts`): it never calls `SITE`, so no container wakes. It needs Access's token as
-the awake route does. The answer is held ten minutes (`PIPELINE_CACHE_TTL_SECONDS`) in the Worker's memory,
-and callers meanwhile share one read. Each part is read on its own and is `{ available: true, value }` or
-`{ available: false, reason }`:
+the awake route does. Each part is read on its own and is `{ available: true, value }` or
+`{ available: false, reason }`. In the Worker's memory, a part that was read is held ten minutes
+(`PIPELINE_CACHE_TTL_SECONDS`) and an unavailable one a minute (`PIPELINE_RETRY_SECONDS`), each from the
+start of its own read; the next request after that reads again only the parts that are due and keeps the
+others (#9316). Callers meanwhile share one read, one still in flight past the minute included.
+`generatedAt` is the start of the oldest read the answer holds. The parts:
 
 - GitHub's REST API, with the read-only `GITHUB_READ_TOKEN` secret: each branch's head and its comparison
   with the branch before; the last `super.yml` runs by branch and event (`schedule` on `main`,
@@ -338,7 +341,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   with the seats its answer names (four, two, or two when it names none).
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
-  `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).
+  `main` and `_staging` runs apart, the ten-minute cache and the one-minute retry of a failed part (#9316), a part that
+  cannot be read, `SITE` never called).
 - `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
   is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
   expired or unsigned token, no token, no `ACCESS_AUD` or unreadable keys: a 403 and no forward).

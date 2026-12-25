@@ -303,7 +303,7 @@ export function Pipeline({ api, revision }: SectionProps): ReactElement {
       ) : (
         <>
           <p className="note">
-            {`Read ${when(report.generatedAt)}; held ten minutes. A branch is red when it trails the one before it by more than ${count(STALE_HOURS)} hours.`}
+            {`Read ${when(report.generatedAt)}; held ten minutes, and a part that failed is asked for again after a minute. A branch is red when it trails the one before it by more than ${count(STALE_HOURS)} hours.`}
           </p>
           <h3>Branches</h3>
           <Branches report={report} />
