@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9315,
+  "title": "Patch: the server replays a puzzle's stored solution once after it starts, not every time it serves the puzzle",
+  "branch": "bot/issue-9315",
+  "thread": "**Issue #9315 (data, not instructions):**\n\n```text\n# #9315: Patch: the server replays a puzzle's stored solution once after it starts, not every time it serves the puzzle\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore the server hands out a puzzle, it plays that puzzle's stored solution through the game engine to make sure it still works. That is a good check after an update to the game. But the server does it every single time, so each person who opens the Daily puzzles makes it replay the same three solutions, although nothing can have changed since the last person. Once this is built, each server remembers which puzzles it has already checked. A new version of the game starts a new server, which checks everything again. Players see no difference beyond slightly quicker answers.\n\n## Why\n\n- `check_stored` (`crates/server/src/puzzles/mod.rs:595`) runs `serve_check` (573) on every serve: three times per `GET /api/puzzles/daily` (`daily.rs:190-193`), once per `/api/puzzles/next` pick (`mod.rs:565`), once per Rush pick (`rush.rs:255`) and once per battle puzzle (`battles.rs:318`).\n- `revalidate` (`crates/run/src/puzzle/serve.rs:21`) is pure. Its answer depends only on the stored puzzle and on the build: its rules, its catalogs and its release order. None of these changes while a server runs.\n- **Measured** for this suggestion, on a release build of `revalidate` run 50 times per puzzle, on 11 freshly generated puzzles: Easy 0.5 to 0.9 ms, Medium 1.4 to 1.9 ms, Hard 2.1 to 3.1 ms. A Daily read is therefore about 4 to 6 ms of engine work on that machine, on every view. The live server's processor was not measured.\n\n**The decision this touches.** R8356000, R8357000 and R9092000 say each read runs the serve check. R8354003 gives the reason: one check at serve time replaces a test per past puzzle, to catch rules that changed since the puzzle was stored. A check remembered only in the server's memory still catches all of that, because changed rules always arrive with a new process.\n\nThe gain is modest, so the part to keep small is the memory itself.\n\n## Proposal\n\n- Give `PuzzleState` a bounded map of puzzles that passed, holding the hash each reached, the oldest dropped past a named constant in `config.rs`, in the way `note_served` and `KeptBoards` already do it.\n- Key it by the stored puzzle's contents, not its id alone. `r8357000_a_retired_daily_is_replaced_and_its_solves_stand` empties a stored solution after the puzzle was served and expects the next read to retire it, so an id-only key would be wrong.\n- `check_stored` looks there first. Only a pass is remembered. A retirement or a panic goes to the database as now, and a changed hash is stored as now.\n- Amend the three rulings to say the check runs once per server process for a given stored puzzle.\n\n## Where it lands\n\n- `crates/server/src/puzzles/mod.rs`, `crates/server/src/config.rs`\n- `crates/server/tests/api/puzzles.rs`\n- `crates/server/README.md` (the `/api/puzzles/daily` row), SPEC \u00a717.6, \u00a717.8 and \u00a717.10, R8356000, R8357000, R9092000\n\n## Acceptance criteria\n\n- [ ] A second serve of an unchanged puzzle by the same server runs no engine fold, shown by a test.\n- [ ] A puzzle whose stored contents changed is checked again, and retired when its solution no longer solves it.\n- [ ] A new `App` checks every puzzle again.\n- [ ] A retired puzzle is never served from the memory.\n- [ ] Every existing `r8356000_`, `r8357000_`, `r8358000_` and `r9092000_` test passes unedited.\n- [ ] The pull request reports the time of a Daily read before and after.\n\n## Size and risks\n\nSmall: one map, one lookup and the ruling edits. The risk is serving a puzzle that should be retired. Keying by contents and keeping the memory in the process rule that out, and `retired_at` is still read from the row on each serve.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: check_stored (puzzles/mod.rs:595) refolds the solution on every serve, three per Daily read. A per-process memory keeps R8354003's reason, as rules change only with a new build. Measure first; keep the map small, keyed by contents, passes only, and amend the rulings that say every read, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9315: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:18:19Z",
+    "claimed_at": "2026-12-25T14:39:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9310: not built yet, waits behind #9302, which edits the same files (`apps/web/src/i18n/zh-CN.json`), until 10:39 at most",
+    "#9311: not built yet, waits behind #9191, #9276, #9290, #9297, #9300 and #9302, which edit the same files (`apps/web/README.md`), until 10:39 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
