@@ -65383,7 +65383,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-25T07:54:24Z",
+    "idle_since": null,
     "last_area": "tests",
     "last_run": "2026-12-25T03:27:19Z",
     "provider": null,
