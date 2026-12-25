@@ -295,6 +295,48 @@ fn r9157001_a_fused_token_taken_beneath_a_card_was_public_as_it_went() {
     );
 }
 
+/// R1852005, R11: a Starship token a full library turned away was public as it went, whatever pieces its
+/// `starshipFused` events name beside its id.
+#[test]
+fn i6_a_starship_that_ceased_at_a_full_library_is_judged_by_itself_not_by_its_pieces() {
+    let mut state = playing("i6-overflowed-starship");
+    let mut defs = catalog_override().expect("the fixture catalog").clone();
+    let mut ship = defs["fx-30"].clone();
+    ship.id = "fx-998".to_string();
+    ship.token = true;
+    defs.insert(ship.id.clone(), ship);
+    register_catalog(defs);
+    state.applied.push(AppliedAction {
+        nonce: "i6-overflowed-starship".to_string(),
+        events: vec![
+            GameEvent::StarshipFused {
+                player: P1,
+                instance_id: "gone".to_string(),
+                piece_id: "piece".to_string(),
+                def_id: "fx-30".to_string(),
+                pieces: 1,
+                fresh: Some(true),
+            },
+            GameEvent::LibraryOverflow {
+                player: P1,
+                instance_id: "gone".to_string(),
+                def_id: "fx-998".to_string(),
+                outcome: LibraryOverflowOutcome::Ceased,
+                radiant: None,
+                copy_of: None,
+            },
+        ],
+        causes: Vec::new(),
+    });
+    let view = view_for(&state, P2);
+    let legal = legal_actions(&state, P2);
+    let found = invariant("I6", hidden_information_violations(&state, P2, &view, &legal));
+    assert!(
+        !found.iter().any(|finding| finding.contains("\"gone\"")),
+        "{found:?}"
+    );
+}
+
 // I12: a switch and an attack share exertion unless the Unit has Deft (§4.1, R49, R636)
 
 fn exertion_state(seed: &str, attacker_def: &str) -> (GameState, String, String) {
