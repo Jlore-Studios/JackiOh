@@ -37156,6 +37156,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9305": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63636,13 +63639,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -65033,6 +65029,13 @@
         "at": "2026-12-25T13:48:13Z",
         "number": 9304,
         "title": "Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T13:48:21Z",
+        "number": 9305,
+        "title": "Patch: Radiant Midas's Touch, Scout Mine and Grumpjaw do what their cards say",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
