@@ -1,0 +1,286 @@
+# 24,000 random 5v5 combats of all 1,003 shipping Units and backrow cards (seeds 50000 on, cap 100), by a scratch program outside the repo: no command regenerates it. One row per card that never fires, whose text cannot act in a combat (text-inert, read off its hooks and events), ties fights (stalls: 20% or more, stall_percent), loops, opens prompts, never fitted the board, or has a start-of-turn hook (start). Absent cards behave, or act in part.
+id	name	type	verdict	stall_percent
+core-009	Moths to the Flame	Unit	start	5
+core-012	Duplicating Felinors	Unit	text-inert	6
+core-037	Gravedigger	Unit	prompts start	5
+core-053	Reno	Unit	text-inert	7
+core-091	Fed Fauci	Unit	start	6
+classic-002	The Trickster	Unit	text-inert	7
+classic-031	Cookie Guild	Unit	text-inert	6
+classic-041	State of the Game	Unit	stalls	24
+classicplus-004	Juhan Biggest Bat	Unit	text-inert	5
+classicplus-018	Gullible Treatler	Unit	start	6
+classicplus-019-2	Jungle Loser	Unit	text-inert	6
+classicplus-019-5	Bot Loser	Unit	text-partly-inert start	7
+classicplus-039	Book Worm	Unit	start	6
+classicplus-069	Buff Billy	Unit	text-inert	3
+meditative-028	Shade-iris	Unit	text-inert	6
+meditative-030	Fickle E-Kitten	Unit	text-inert	4
+meditative-041	CN Smuggler	Unit	start	5
+meditative-049-2	Yile's Virus	Unit	text-partly-inert start	7
+meditative-049-3	AI Girlfriend	Unit	start	12
+meditative-058	Permanent Underclassman	Unit	text-inert	4
+meditative-085	Playtester	Unit	start	5
+meditative-097-2	Wishing Well	Unit	text-inert	5
+meditative-097-3	School	Unit	text-inert	7
+meditative-097-4	Mega Church	Unit	text-inert	6
+meditative-097-6	University	Unit	text-inert	8
+meditative-097-7	The Great Wall	Unit	text-inert	9
+meditative-097-9	Jlockeed's Headquarters	Unit	text-inert stalls	52
+meditative-102	Catboy Maid SSR+	Unit	text-inert	4
+meditativeplus-024	Bob, Wisconsin's Strongest Soldier	Unit	text-inert	3
+stinkyscape-006	Tylannt	Unit	text-inert	5
+stinkyscape-026	ZolarKeth	Unit	text-inert	5
+stinkyscape-050	Beam mk3	Unit	text-inert	5
+stinkyscape-051	Repeater mk3	Unit	text-inert	6
+stinkyscape-052	Cannon mk3	Unit	text-inert	6
+stinkyscape-053	Flak mk3	Unit	text-inert	6
+stinkyscape-056	Cannon mk4	Unit	text-inert	7
+stinkyscape-057	Flak mk4	Unit	text-inert	6
+stinkyscape-059	Repeater mk5	Unit	text-inert	5
+stinkyscape-060	Cannon mk5	Unit	text-inert	9
+stinkyscape-061	Flak mk5	Unit	text-inert	6
+stinkyscape-063	Miner mk2	Unit	text-inert	5
+stinkyscape-067	Tractor Beam	Unit	start	5
+stinkyscape-103	Vxyl	Unit	text-inert	5
+stinkyscape-106	Warpfield Amplifier	Unit	text-inert	3
+stinkyscape-107	RR-5000	Unit	start	4
+stinkyscape-116	Megabase	Unit	text-partly-inert stalls	30
+stinkyscape-140	Rush Token Launcher	Unit	text-inert	6
+stinkyscape-141	Fruit Launcher	Unit	text-inert	6
+stinkyscape-142	Jade Launcher	Unit	text-inert	5
+stinkyscape-143	Book Launcher	Unit	text-inert	4
+stinkyscape-175	Frost Module	Unit	text-inert	6
+stinkyscape-t-propagation-layer	Drone Battleship (Propagation Layer)	Unit	text-inert	10
+stinkyscape-t-ai-01	Escort Protocol	Unit	text-inert	3
+stinkyscape-t-ai-07	Combat Subroutine	Unit	text-inert	4
+traininggrounds-002	Personal Trainer	Unit	text-inert	6
+traininggrounds-017	Flaming Felinor	Unit	text-inert	5
+traininggrounds-029	Easterner	Unit	text-inert	4
+traininggrounds-033	Guerilla Felinor	Unit	text-inert	6
+traininggrounds-041	Legacy: Speciesist	Unit	text-inert	3
+stinkyscapeplus-004-1	Profe Yates Prime	Unit	text-inert	5
+stinkyscapeplus-006	Wines McCheese	Unit	start	6
+stinkyscapeplus-008	Drone Assembler mk3	Unit	text-inert	6
+stinkyscapeplus-009	Drone Assembler mk4	Unit	text-inert	7
+stinkyscapeplus-015	Hull Repairer mk2	Unit	text-inert	4
+stinkyscapeplus-019	Normalization Module	Unit	text-inert	4
+stinkyscapeplus-035	Scatter	Unit	text-inert	5
+stinkyscapeplus-038	Arc	Unit	text-inert	7
+stinkyscapeplus-058	Phase Conveyer	Unit	start	6
+stinkyscapeplus-060	Radi	Unit	text-inert	4
+stinkyscapeplus-081	Doomsayer	Unit	start	0
+stinkyscapeplus-109	Lancer	Unit	text-inert	9
+stinkyscapeplus-117	Zenith	Unit	text-inert	4
+stinkyscapeplus-122	Quad	Unit	text-inert	8
+stinkyscapeplus-123	Oct	Unit	text-inert	10
+stinkyscapeplus-126	Vela	Unit	text-inert	9
+stinkyscapeplus-127	Corvus	Unit	text-inert	10
+stinkyscapeplus-143	Fire Beam mk3	Unit	text-inert	8
+stinkyscapeplus-144	Fire Beam mk4	Unit	text-inert	6
+stinkyscapeplus-145	Fire Beam mk5	Unit	text-inert	6
+stinkyscapeplus-146	Scourge Mortar mk3	Unit	text-inert	7
+stinkyscapeplus-148	Scourge Mortar mk5	Unit	text-inert	4
+stinkyscapeplus-154	Chaos Accelerator	Unit	text-inert	6
+stinkyscapeplus-157	Phantom Shipyard	Unit	text-inert	6
+stinkyscapeplus-161	Space Invader	Unit	start	5
+stinkyscapeplus-162	Edwin Van’Spacechief	Unit	text-inert	4
+stinkyscapeplus-t-alnilam	Alnilam	Unit	start	10
+stinkyscapeplus-t-ai-05	Lantern Distiller	Unit	start	5
+felinorsvshumans-010	Shadow Judge	Unit	text-inert	4
+felinorsvshumans-039	Whisperer of KY	Unit	text-inert	4
+felinorsvshumans-045	Subject 9	Unit	text-inert	6
+felinorsvshumans-046	Manifestor	Unit	text-inert	6
+felinorsvshumans-053	Jay Sharpshooter	Unit	text-inert	5
+felinorsvshumans-083	Maomao	Unit	text-inert	6
+felinorsvshumans-085	Living Fire Potion	Unit	text-inert	5
+felinorsvshumans-093	Twin Tyrant	Unit	text-inert	6
+felinorsvshumans-101	Dangerous Variant	Unit	start	6
+felinorsvshumans-108	Rush Token Boss	Unit	text-inert	5
+felinorsvshumans-112	Jilliax Deluxe	Unit	text-inert	5
+felinorsvshumans-112-6	Power Module	Unit	start	6
+felinorsvshumans-121	Plagiarized: Compute Shard	Unit	text-inert	8
+felinorsvshumans-125	Plagiarized: Fingerprinter	Unit	text-inert	6
+felinorsvshumans-156	Plagiarized: Prompt Engineer	Unit	text-inert	6
+felinorsvshumans-158	Plagiarized: Quickgen Turret	Unit	start	7
+felinorsvshumans-166	Plagiarized: Thought Accelerator	Unit	text-inert	5
+felinorsvshumans-167	Plagiarized: Thermal Throttler	Unit	start	8
+felinorsvshumans-171	Plagiarized: Deep Crawler	Unit	start	5
+felinorsvshumans-172	Plagiarized: Exponent	Unit	start	3
+felinorsvshumans-181	Plagiarized: Social Engineer	Unit	text-inert	6
+felinorsvshumans-189	Plagiarized: Emergent Mind	Unit	text-partly-inert start	5
+felinorsvshumans-194	Plagiarized: Model Collapse	Unit	start	4
+stinkyscapeplusplus-001	Starpiece Assembler mk3	Unit	text-inert	7
+stinkyscapeplusplus-004	Axnit Launcher	Unit	text-inert	7
+stinkyscapeplusplus-005	Mineral Launcher	Unit	text-inert	7
+stinkyscapeplusplus-006	Spacemine Launcher	Unit	text-inert	10
+stinkyscapeplusplus-013	Precision Miner mk4	Unit	text-inert	4
+stinkyscapeplusplus-014	Precision Miner mk5	Unit	text-inert	4
+stinkyscapeplusplus-016	Strip Miner mk5	Unit	text-inert	8
+stinkyscapeplusplus-017	Ice Miner mk4	Unit	text-inert	5
+stinkyscapeplusplus-020	Zubron	Unit	start	8
+stinkyscapeplusplus-021	Hydrax	Unit	start	9
+vainglorious-046	Midnight Drake	Unit	text-inert	7
+vainglorious-049	Drake Breeder	Unit	start	6
+vainglorious-073	Baptiste	Unit	text-inert	5
+vainglorious-076	Potion Launcher	Unit	text-inert	7
+vainglorious-080-6	Fusatron-3000	Unit	text-inert	3
+vainglorious-083	Make-a-Wish Felinor	Unit	start	4
+vainglorious-109	Super Evil GIGAcorp	Unit	text-inert	5
+vainglorious-111	Jacobi Trash Plebian	Unit	text-inert	3
+vainglorious-113	Pound Packer	Unit	start	4
+vainglorious-153	Rona	Unit	stalls	30
+vainglorious-179	Miho Main	Unit	text-inert	6
+core-006	Mana Well	Field Spell	start	4
+core-018	Bread and Butter	Field Trap	never-fires	5
+core-040	Echoes of the Forgotten	Field Spell	start	5
+core-058	Rush Token Farm	Field Spell	start	6
+core-059	Unbiased Immigration	Field Spell	text-inert	5
+core-065	Anguish Amulet	Field Spell	prompts start	6
+core-071	Intern Stimmy	Field Trap	never-fires	6
+core-073	Anti-oneshot Armor	Field Spell	text-inert	4
+core-075	Infinite Reserves	Field Spell	text-inert	6
+core-079	Twinspell	Field Spell	text-inert	7
+core-096	My Pawn	Trap	never-fires	6
+core-098	Heroic Power	Field Spell	text-inert	5
+classic-007	InfiniScepter	Field Spell	text-inert	5
+classic-009	Income Tax	Trap	never-fires	6
+classic-020	The Power to Punish	Field Spell	text-inert	6
+classic-023	Devil's Pact	Field Spell	text-inert	6
+classic-052	Final Gambit	Trap	never-fires	5
+classic-058	Common Resources	Field Spell	start	5
+classic-062	Living Bomb	Field Spell	text-partly-inert start	6
+classic-063	Crop Dusting	Trap	loops	6
+classic-065	Ace in the Hole	Field Trap	never-fires	6
+classic-078	Mutate Spell	Field Spell	text-inert	6
+classic-081	The Power to Thrive	Field Spell	text-inert	5
+classic-088	Siphon Squad	Field Trap	start	9
+classicplus-001	Doom Shroom	Trap	never-fires	6
+classicplus-002	Groom Shroom	Trap	never-fires	5
+classicplus-007	The House	Field Spell	text-inert	7
+classicplus-031	Fusion Lab	Field Spell	text-inert	6
+classicplus-042-1	KY's Gift	Field Spell	text-inert	7
+classicplus-060	Doctors Orders	Field Spell	text-inert	6
+classicplus-063	Fruit Tree	Field Spell	start	5
+classicplus-068	Organic Produce	Field Spell	text-inert	5
+classicplus-070	Chaos Machine	Field Spell	text-partly-inert start	4
+classicplus-078	Claude's Datacenter	Field Spell	text-inert	6
+classicplus-t-ai-09	Refusal	Trap	never-fires	7
+classicplus-t-ai-10	Fine-Tuning	Field Spell	text-inert	5
+meditative-001	Disruptive Disruptor	Field Spell	text-inert	4
+meditative-007	Introspection	Field Spell	start	6
+meditative-009	Joint Filing	Field Spell	text-inert	6
+meditative-010	Double Counting	Field Spell	text-inert	6
+meditative-026	Alternate Fate	Field Spell	text-inert	6
+meditative-029	Forbiddenous Factory	Field Spell	text-inert	6
+meditative-038	H1B Printer	Field Spell	start	6
+meditative-044	CN Jade Well	Field Spell	text-inert	5
+meditative-054	Money Machine	Field Spell	text-inert	6
+meditative-063	Skull of J'Nari	Field Spell	text-inert	5
+meditative-071	Pareto Optimality	Field Spell	text-inert	5
+meditative-075	Ever Growing Tree	Field Spell	text-inert	6
+meditative-080	Aluneth	Field Spell	text-inert	5
+meditative-089	Jlarna	Field Spell	text-inert	5
+meditativeplus-009	Magic Amplifier	Field Spell	text-inert	6
+meditativeplus-022	Mountaintop Garden	Field Spell	text-inert	6
+stinkyscape-004-4	Last Word	Trap	never-fires	5
+stinkyscape-004-5	1v1 Final Destination	Trap	never-fires	4
+stinkyscape-016	Rod of Ages	Field Spell	text-inert	6
+stinkyscape-018-1	MELCHIOR	Field Spell	text-partly-inert start	6
+stinkyscape-018-2	BALTHASAR	Field Spell	text-partly-inert start	4
+stinkyscape-018-3	CASPER	Field Spell	text-partly-inert start	6
+stinkyscape-023	Warp Disruptor	Field Spell	loops	5
+stinkyscape-024	Warp Disruptor II	Field Spell	loops	4
+stinkyscape-046	Circadian Halfcycler	Field Spell	text-inert	5
+stinkyscape-047	Circadian Fullcycler	Field Spell	text-inert	6
+stinkyscape-112	Job Application	Field Spell	text-partly-inert start	6
+stinkyscape-125	Jlockeed's Spacerace Propaganda	Field Spell	text-inert	4
+stinkyscape-131	Spacerace Stimulus	Field Trap	never-fires	5
+stinkyscape-138	Pocket Peptides	Trap	prompts	4
+stinkyscape-139	Wormhole	Trap	text-partly-inert prompts	6
+stinkyscape-147-2	Wardrum Blob	Field Spell	start	6
+stinkyscape-148	Alteran Reach	Field Spell	text-inert	6
+stinkyscape-157	The Gauntlet	Field Spell	stalls	40
+stinkyscape-168	Drone Hanger	Field Spell	text-inert	5
+stinkyscape-t-ai-08	Drone Uplink	Field Spell	text-inert	6
+traininggrounds-013	Explosive Trap	Trap	never-fires	5
+traininggrounds-019	Extra Rations	Field Spell	start	6
+traininggrounds-020	Recruitment Posters	Field Spell	start	5
+traininggrounds-024	Goliath Situation	Field Trap	text-inert	5
+traininggrounds-060	Legacy: Rush Token Farm	Field Spell	start	5
+stinkyscapeplus-006-2	Stinky Cheese	Field Spell	text-inert	5
+stinkyscapeplus-031	Soul Read	Trap	never-fires	6
+stinkyscapeplus-040	Mender	Field Spell	text-inert	5
+stinkyscapeplus-041	Mend Projector	Field Spell	text-inert	4
+stinkyscapeplus-052	Airblast Drill	Field Spell	never-seated	0
+stinkyscapeplus-053	Laser Drill	Field Spell	never-seated	0
+stinkyscapeplus-054	Pneumatic Drill	Field Spell	text-inert	4
+stinkyscapeplus-055	Thorium Reactor	Field Spell	text-partly-inert start	6
+stinkyscapeplus-056	Impact Reactor	Field Spell	never-seated	0
+stinkyscapeplus-057	Phase Weaver	Field Spell	text-inert	5
+stinkyscapeplus-059	Mass Driver	Field Spell	text-inert	5
+stinkyscapeplus-061-1	Shawarma Law	Field Spell	text-inert	5
+stinkyscapeplus-128	Additive Reconstructor	Field Spell	start	5
+stinkyscapeplus-129	Multiplicative Reconstructor	Field Spell	start	6
+stinkyscapeplus-130	Exponential Reconstructor	Field Spell	start	6
+stinkyscapeplus-131	Tetrative Reconstructor	Field Spell	text-partly-inert start	5
+stinkyscapeplus-136	Crawler Assembly Line	Field Spell	text-inert	5
+felinorsvshumans-019	Trowel	Field Spell	text-inert	6
+felinorsvshumans-020	Bomb	Field Spell	text-inert	5
+felinorsvshumans-032	Refreshable Shop	Field Spell	text-inert	5
+felinorsvshumans-036	Heartrock	Field Spell	text-inert	6
+felinorsvshumans-049-1	Candle Shot	Field Spell	text-inert	6
+felinorsvshumans-050	Field Kit	Field Spell	text-inert	6
+felinorsvshumans-056	Pressure Plate	Trap	text-inert	7
+felinorsvshumans-060-1	Tools of Creation	Field Spell	text-inert	4
+felinorsvshumans-060-2	Tools of Cremation	Field Spell	text-inert	5
+felinorsvshumans-115	Chaos Vending Machine	Field Spell	text-inert	5
+felinorsvshumans-137	Plagiarized: Compute Cluster	Field Spell	start	5
+felinorsvshumans-138	Plagiarized: Burning Ambition	Field Spell	start	5
+felinorsvshumans-149	Plagiarized: Inevitable	Field Spell	text-inert	5
+felinorsvshumans-161	Plagiarized: Replica Hatchery	Field Spell	text-inert	5
+felinorsvshumans-164	Plagiarized: Shadow Library	Field Spell	start	5
+felinorsvshumans-186	Plagiarized: Clone Vat	Field Spell	text-inert	4
+stinkyscapeplusplus-019	Icy Heart	Field Spell	text-inert	5
+stinkyscapeplusplus-022	Research Station	Field Spell	text-inert	6
+stinkyscapeplusplus-024	Jelly Bean Jar	Field Spell	start	4
+stinkyscapeplusplus-040	Mencion Stronghold	Field Spell	prompts start	9
+vainglorious-010	Lifespring	Field Spell	text-inert	6
+vainglorious-011	Fountain of Renewal	Field Spell	text-inert	6
+vainglorious-015	Sprint Boots	Field Spell	text-inert	4
+vainglorious-021	Blazing Salvo	Field Spell	text-inert	6
+vainglorious-022	Sorrow Blade	Field Spell	text-inert	7
+vainglorious-030	Thieves Gloves	Field Spell	start	5
+vainglorious-041	Flare Gun	Field Spell	text-inert	5
+vainglorious-053	Crystal Bit	Field Spell	text-inert	5
+vainglorious-055	Shatterglass	Field Spell	text-inert	6
+vainglorious-056	Healing Flask	Field Spell	text-inert	6
+vainglorious-057	Eclipse Prism	Field Spell	text-inert	4
+vainglorious-058	Heavy Prism	Field Spell	text-inert	6
+vainglorious-059	Frostburn	Field Spell	text-inert	6
+vainglorious-060	Broken Myth	Field Spell	text-inert	5
+vainglorious-062	Alternating Current	Field Spell	text-inert	5
+vainglorious-064	Void Battery	Field Spell	text-inert	5
+vainglorious-065	Clockwork	Field Spell	text-inert	6
+vainglorious-070	Windmill	Field Spell	text-inert	5
+vainglorious-081-1	Mimicked Frost Lich	Field Spell	text-inert	5
+vainglorious-081-4	Mimicked The Hollow	Field Spell	text-inert	4
+vainglorious-081-5	Mimicked Bloodreaver	Field Spell	text-inert	5
+vainglorious-089	Eternal Forge	Field Spell	text-inert	6
+vainglorious-097-2	build-a-companion	Field Spell	text-inert	5
+vainglorious-108	War Treads	Field Spell	text-inert	6
+vainglorious-114	Scout Trap	Trap	never-fires	5
+vainglorious-115	Scout Mine	Trap	never-fires	5
+vainglorious-116	Contraption	Field Spell	text-inert	7
+vainglorious-135	Journey Boots	Field Spell	text-inert	5
+vainglorious-150	Munion Seed	Field Spell	start	6
+vainglorious-170	Gachaholics Anonymous	Field Spell	text-inert	5
+vainglorious-183	Minion Cave	Field Spell	text-inert	4
+vainglorious-195	Black Hands	Field Trap	never-fires	5
+vainglorious-196	Certified Throwcon	Field Spell	text-inert	5
+vainglorious-197	Tempo Discard	Field Spell	text-partly-inert start	6
+vainglorious-209	Skill Based Match Making	Field Spell	text-inert	6
+vainglorious-211	Unbalanced 5-Stack	Field Spell	text-inert	7
+vainglorious-212	Boosting Session	Field Spell	text-inert	5
+vainglorious-215-7	Fimbulwinter	Field Spell	text-inert	6
+vainglorious-216	Superscout 2000	Field Spell	text-inert	6
