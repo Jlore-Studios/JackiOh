@@ -36696,15 +36696,6 @@
       "failures": 0,
       "feedback_since": "2026-12-25T16:23:45Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-25T17:25:17Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- CI red on #9299: `names::tests::card_tests_pass_names_check`; HRIMTHURR's comment in c044_catherine.rs lacked the card's name. Fixed with `cargo jackioh names` (one comment line). `names --check` passes.\n- Done: names tests (12), c044_catherine (15), clippy on cards, fmt, spec, patches, comments and catalog checks all pass. Nothing left.\n## Log\n- Running names tests + c044_catherine tests in one build (opt-level 1/0), quick checks beside it.\n- All green; one comment line changed.\n",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; git diff 3a6f5c1fd841ffa6b63187d638720479c8138d67...HEAD; (time cargo jackioh names --help) 2>&1 | tail -30; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -n 1,140p crates/tools/src/names.rs; sed -n 670,730p crates/tools/src/names.rs\"}\n- said: I'll reproduce the failure with the binary I just built, then apply its own fix.\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\n$B names --check; echo \\\"before: $?\\\"; $B names; $B names --check; echo \\\"after: $?\\\"; git status --short; git diff; ls -a | g\u2026\n- said: Reproduced and fixed. Next I'll run the failing test and Catherine's tests in a single build at CI's lower opt-levels, with the quick checks alongside it.\n- Bash: {\"command\": \"cat > .bot-notes.md <<'E'\\n## State\\n- CI red on #9299: `names::tests::card_tests_pass_names_check`; HRIMTHURR's comment in c044_catherine.rs lacked the card's name. Fixed with `cargo ja\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^test: \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-9299/2252e00d-5ef9-4c06-9e20-03fbc5a4adbb/tasks/bo1e4pcg6.output; do sleep 3; done; slee\u2026\n- said: The build is nearly done. I'll queue clippy on the touched crate now so it starts as soon as the build lock frees up, while the tests run.\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9299/2252e00d-5ef9-4c06-9e20-03fbc5a4adbb/tasks/bo1e4pcg6.output\\ncargo clippy -p jackioh-cards --all-targets -- -D warnings > /tmp/c\u2026\n- Bash: {\"command\": \"sed -i 's/^- Left:.*/- Done: names tests (12), c044_catherine (15), clippy on cards, fmt, spec, patches, comments and catalog checks all pass. Nothing left./' .bot-notes.md; echo \\\"- All\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Catherine's Armor no longer counts a Freeze on a Unit that can't be Frozen\"} --> **CI failure: this branch's own doing, now fixed.** The one failing test was `names::tests::card_tests_pass_names_check`, in `rust (test tools, wasm 2/3)`. The `rust` job w\u2026"
-      },
       "interruptions": 0,
       "issue": 9239,
       "kind": "review",
