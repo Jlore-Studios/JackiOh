@@ -34816,7 +34816,7 @@
       "verdict_rounds": 2
     },
     "9231": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -34825,12 +34825,15 @@
         ],
         "building": [],
         "ends": "2026-12-25T20:57:08Z",
+        "lifted": true,
+        "lifted_at": "2026-12-25T20:57:23Z",
         "paths": [
           "apps/web/src/main.tsx",
           "apps/web/README.md",
           "spec/10-engine-guide/10.10-client-rendering.md"
         ],
-        "since": "2026-12-25T18:57:08Z"
+        "since": "2026-12-25T18:57:08Z",
+        "why": "a run builds it"
       },
       "forced": false,
       "handoff": {
@@ -34844,7 +34847,7 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-25T18:32:13Z",
       "owner_why": "it plans it",
@@ -34857,9 +34860,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-25T04:05:44Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "51829759335",
+      "run_id": "pending:94753e1e-1798232197",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-25T18:32:13Z",
+      "started_at": "2026-12-25T20:57:23Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -39565,9 +39568,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T20:52:06Z",
+    "at": "2026-12-25T20:57:23Z",
     "url": "",
-    "what": "revise #9351 on claude-4"
+    "what": "build #9231 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-25T20:52:08Z",
