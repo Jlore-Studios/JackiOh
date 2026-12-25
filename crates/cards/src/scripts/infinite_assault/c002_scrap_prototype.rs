@@ -14,6 +14,7 @@ fn scrap(copies: i32) -> Script {
     Script {
         death: Some(hook(move |ctx| {
             let buff = param(&*ctx, "buff");
+            let copies = param_or(&*ctx, "copies", copies);
             let mut args = json!({
                 "defId": ID,
                 "count": copies,

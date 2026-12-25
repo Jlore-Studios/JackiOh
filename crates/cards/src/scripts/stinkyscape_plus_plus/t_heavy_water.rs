@@ -19,10 +19,10 @@ fn face_up(state: &GameState, card: &CardInstance) -> bool {
     card.set_as.is_none() && (!trap || card.face_up == Some(true))
 }
 
-fn back(target: TargetSpec, cap: Option<i32>) -> Effect {
+fn back(ctx: &EffectContext<'_>, target: TargetSpec, cap: Option<i32>) -> Effect {
     bounce(BounceArgs {
         target,
-        cost_mod: Some(RAISE),
+        cost_mod: Some(param_or(ctx, "surcharge", RAISE)),
         cost_mod_up_to: cap,
         radiant: None,
     })
@@ -42,14 +42,14 @@ fn face(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let chosen = TargetSpec::Chosen { index: None };
             if !radiant {
-                return vec![back(chosen, Some(CAP))];
+                return vec![back(ctx, chosen, Some(param_or(&*ctx, "costLimit", CAP)))];
             }
             let scope = BoardScope::default();
             let beside = adjacent_permanents_to_aimed(&*ctx, &chosen, &scope, TargetAim::Harm);
-            let mut effects = vec![back(chosen, None)];
+            let mut effects = vec![back(ctx, chosen, None)];
             for card in beside {
                 if face_up(&*ctx.state, &card) {
-                    effects.push(back(TargetSpec::Instance { instance_id: card.id }, None));
+                    effects.push(back(ctx, TargetSpec::Instance { instance_id: card.id }, None));
                 }
             }
             effects

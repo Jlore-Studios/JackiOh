@@ -20,7 +20,7 @@ fn production_line(printed: i32) -> Script {
             (0..param_or(&*ctx, "summons", printed))
                 .map(|_| {
                     summon_random(json_as(json!({
-                        "query": { "set": SET, "type": "Unit", "costRange": { "max": MAX_COST } },
+                        "query": { "set": SET, "type": "Unit", "costRange": { "max": param_or(&*ctx, "costLimit", MAX_COST) } },
                         "player": "self",
                     })))
                 })

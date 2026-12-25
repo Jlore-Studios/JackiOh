@@ -15,7 +15,7 @@ const NO_NO_WORDS: &str = "stinkyscape-099";
 const SET_XS: [i32; 4] = [1, 2, 3, 4];
 
 /// R7867002: the copies added, and the least and most X each may roll.
-const COPIES: usize = 3;
+const COPIES: i32 = 3;
 const LEAST_X: i32 = 1;
 const MOST_X: i32 = 4;
 
@@ -31,8 +31,9 @@ fn copy_at(x: i32, radiant: bool) -> Effect {
 fn book(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            (0..COPIES)
-                .map(|_| copy_at(LEAST_X + ctx.sink.rng.int(MOST_X - LEAST_X + 1), radiant))
+            let most = param_or(&*ctx, "most", MOST_X);
+            (0..param_or(&*ctx, "cards", COPIES))
+                .map(|_| copy_at(LEAST_X + ctx.sink.rng.int(most - LEAST_X + 1), radiant))
                 .collect()
         })),
         ..Script::default()

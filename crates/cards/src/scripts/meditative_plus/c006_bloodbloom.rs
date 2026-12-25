@@ -14,7 +14,7 @@ fn bloodbloom(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             vec![price_next_spell_in_health(HealthPriceArgs {
                 multiple: param(&*ctx, "multiple"),
-                echo: radiant.then_some(RADIANT_ECHO),
+                echo: radiant.then(|| param_or(&*ctx, "echo", RADIANT_ECHO)),
             })]
         })),
         ..Script::default()
