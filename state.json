@@ -38568,6 +38568,24 @@
         "why": "No hard line holds: six web components, one translation file and their tests (12 files), with no engine, AI, cross-crate or migration change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9360,
+          9348,
+          9231
+        ],
+        "building": [
+          9231
+        ],
+        "ends": "2026-12-26T00:29:14Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/puzzles/Hub.tsx",
+          "apps/web/src/puzzles/PuzzlesPage.test.tsx",
+          "apps/web/src/puzzles/Hall.test.tsx"
+        ],
+        "since": "2026-12-25T22:29:14Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T16:16:30Z",
