@@ -34958,11 +34958,14 @@
           9243
         ],
         "ends": "2026-12-25T06:57:14Z",
+        "lifted": true,
+        "lifted_at": "2026-12-25T07:00:22Z",
         "paths": [
           "crates/engine/src/freeze.rs",
           "crates/cards/src/scripts/vainglorious/c044_catherine.rs"
         ],
-        "since": "2026-12-25T04:57:14Z"
+        "since": "2026-12-25T04:57:14Z",
+        "why": "it waited 120 minutes behind #9065, #9243 and #9270, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
