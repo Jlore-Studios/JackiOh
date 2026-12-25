@@ -818,25 +818,6 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
 /// The cards with a declared number that neither their script nor a module it uses names, by the engine module
 /// that reads it: a list the engine casts from (Heroic Power, a Call to Chaos), or a flag on the script.
 const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
-    (
-        "afflictions.rs",
-        &[
-            "stinkyscapeplus-037",
-            "stinkyscapeplus-111",
-            "stinkyscapeplus-112",
-            "stinkyscapeplus-113",
-            "stinkyscapeplus-114",
-            "stinkyscapeplus-117",
-            "stinkyscapeplus-118",
-            "stinkyscapeplus-119",
-            "stinkyscapeplus-133-2",
-            "stinkyscapeplus-133-3",
-            "stinkyscapeplus-133-4",
-            "stinkyscapeplus-133-5",
-            "stinkyscapeplus-149",
-            "stinkyscapeplus-150",
-        ],
-    ),
     ("attack_summon.rs", &["meditative-091-1"]),
     ("card_on_card.rs", &["stinkyscape-016"]),
     (
@@ -859,7 +840,6 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
     ),
     ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
     ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
-    ("effects/burn_toxic.rs", &["stinkyscapeplus-152"]),
     (
         "effects/firewall.rs",
         &["felinorsvshumans-160", "infiniteassault-152"],
