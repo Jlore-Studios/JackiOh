@@ -43404,10 +43404,6 @@
       "refused_until": "2026-12-25T07:30:00Z",
       "spent": [
         {
-          "at": "2026-12-17T06:40:49Z",
-          "minutes": 2.2
-        },
-        {
           "at": "2026-12-17T06:41:47Z",
           "minutes": 11.6
         },
@@ -44202,16 +44198,13 @@
         {
           "at": "2026-12-25T22:05:54Z",
           "minutes": 13.8
+        },
+        {
+          "at": "2026-12-25T23:19:32Z",
+          "minutes": 18.9
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-17T06:34:45Z",
-          "cache": 338016,
-          "cost": 0.1823,
-          "input": 20,
-          "output": 5199
-        },
         {
           "at": "2026-12-17T06:40:49Z",
           "cache": 230721,
@@ -45604,14 +45597,21 @@
           "cost": 0.5423,
           "input": 14,
           "output": 4704
+        },
+        {
+          "at": "2026-12-25T23:19:32Z",
+          "cache": 1216253,
+          "cost": 1.909,
+          "input": 26,
+          "output": 15115
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-25T22:30:00Z",
-          "utilization": 0.44
+          "resets_at": "2026-12-26T03:30:00Z",
+          "utilization": 0.13
         },
-        "observed_at": "2026-12-25T22:05:54Z",
+        "observed_at": "2026-12-25T23:19:32Z",
         "status": "allowed"
       }
     },
@@ -69016,6 +69016,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-25T22:32:13Z,claude-1,ping,before,51857757866,0,2026-12-26T03:30:00Z,,,allowed,40,,",
+      "2026-12-25T22:37:50Z,claude-1,stream,call,51857757866,2,2026-12-26T03:30:00Z,,,allowed,40,,",
+      "2026-12-25T22:38:50Z,claude-1,stream,call,51857757866,3,2026-12-26T03:30:00Z,,,allowed,40,,",
+      "2026-12-25T22:45:50Z,claude-1,stream,call,51857757866,5,2026-12-26T03:30:00Z,,,allowed,40,,",
+      "2026-12-25T23:14:07Z,claude-1,stream,call,51857757866,12,2026-12-26T03:30:00Z,,,allowed,40,,",
+      "2026-12-25T23:17:58Z,claude-1,stream,call,51857757866,13,2026-12-26T03:30:00Z,,,allowed,40,,"
+    ]
   },
   "version": 1
 }
