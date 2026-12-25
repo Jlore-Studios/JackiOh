@@ -38906,7 +38906,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-25T21:38:51Z",
+      "queued_at": "2026-12-25T21:39:46Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "51846366636",
@@ -38928,7 +38928,7 @@
         "provider": "claude-4",
         "run": "51846366636"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-25T20:52:06Z",
       "stop_requested": false,
       "taken_asks": [],
