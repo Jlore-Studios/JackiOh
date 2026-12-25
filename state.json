@@ -38315,6 +38315,7 @@
     "9335": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -38330,16 +38331,19 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-25T15:03:09Z",
+      "feedback_since": "2026-12-25T18:01:46Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9214,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-25T16:33:46Z",
+      "round_tier": "strong",
       "run_id": "51826005036",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -38359,10 +38363,11 @@
         "provider": "claude-6",
         "run": "51803994421"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-25T18:01:46Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
