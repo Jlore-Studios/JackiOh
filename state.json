@@ -63544,7 +63544,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9304": {
+        "at": "2026-12-25T13:48:01Z",
+        "why": "Confirmed: played_copies.rs:69 and :165 use up a Unit before knowing it fits, and lanes.rs:322 Locks only the anchor zone, against R3546001. R5865031 covers catalog fills only, so leave fill_board_random and IA #230 as they are."
+      }
+    },
     "auto_approved": [
       "2026-12-24T06:19:57Z",
       "2026-12-24T06:19:57Z",
