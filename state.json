@@ -39020,6 +39020,8 @@
       }
     },
     "9354": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T19:16:45Z",
@@ -39033,8 +39035,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,$p' .bot-notes.md | tail -40; sed -n 1,420p crates/ai/src/reply.rs\"}\n- Bash: {\"command\": \"sed -n 1,420p crates/ai/src/candidates.rs\"}\n- Bash: {\"command\": \"sed -n 2880,3260p crates/ai/src/candidates.rs; grep -n \\\"fn converting\\\" -B3 -A45 crates/ai/src/candidates.rs; grep -n \\\"^ use\\\\|^ fn [a-z]\\\" crates/ai/src/candidates.rs | head -120\"}\n- Bash: {\"command\": \"cat spec/rulings/R8286000.md spec/rulings/R4171000.md spec/rulings/R7772002.md spec/rulings/R7619006.md; ls spec/pending | tail; cat spec/pending/$(ls spec/pending | grep -v README| tail\u2026\n- Bash: {\"command\": \"sed -n 1150,1560p crates/engine/src/query.rs; sed -n 1400,1470p crates/engine/src/damage.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"exchange(\\\\|cleaved_neighbours\\\\|side_of(\\\\|fight(\\\\|trade_value(\\\" crates/ai/src | grep -v \\\"^crates/ai/src/candidates.rs:[12][0-9][0-9][0-9]\\\"; sed -n 1860,2170p crates/ai/s\u2026\n- Bash: {\"command\": \"cat crates/cards/src/scripts/vainglorious/c162_joule.rs; ls crates/cards/src/scripts/*/ | grep -i \\\"tension\\\\|magic_module\\\\|human_golem\\\\|firewall\\\\|felinor\\\" ; grep -rln \\\"R4591004\\\\|u\u2026\n- Bash: {\"command\": \"cat crates/engine/src/effects/firewall.rs | head -120; grep -n \\\"daily\\\" -A60 crates/tools/tests/acceptance.rs | grep -n \\\"fn \\\\|daily:\\\" | head -30; grep -rn 'ignore = \\\"daily' crates/a\u2026\n- Bash: {\"command\": \"grep -rln \\\"UnitsImmune\\\\|make_units_immune\\\\|tag_cannot_reach\\\\|lane_ward\\\" crates/engine/src crates/cards/src; ls crates/cards/src/scripts/{stinkyscape,vainglorious,vainglorious_gen} 2\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-ai --lib r4171000 2>&1 | tail -15) ; nproc; ls target 2>/dev/null\", \"timeout\": 600000}\n- tool error: Exit code 2 \u001b[1m\u001b[92m Compiling\u001b[0m syn v3.0.10 \u001b[1m\u001b[92m Compiling\u001b[0m indexmap v2.15.0 \u001b[1m\u001b[92m Compiling\u001b[0m serde_derive v1.0.230 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-cards v0.5.0 (/home/runner/work/\u2026\n- Bash: {\"command\": \"head -60 crates/cards/src/scripts/vainglorious/c028_tension_bow.rs; cat crates/cards/src/scripts/felinors_vs_humans/c100_2_human_golem.rs | head -40; head -50 crates/cards/src/scripts/st\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,glob\\np=glob.glob('**/catalog.json',recursive=True)\\np=[x for x in p if 'node_modules' not in x and 'target' not in x]\\nprint(p)\\nd=json.load(open(p[0]))\\nc=\u2026\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\np='crates/ai/src/reply.rs'; s=open(p).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(s.count(a),a); s=s.replace(a,b)\\nr('''/// pending crit \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/candidates.rs'; s=open(p).read()\\na=''' // Off, so the target beside it may be attacked.\\n let golem = s.unit_at(PlayerId::P2, 1).id;\\n s.card_mut(&gole\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/sweep.log; do sleep 2; done; sleep 1; grep -v Compiling /tmp/sweep.log | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"git show --stat --format=%s 28749f50b | head -30; git log -1 --format=%H --grep='#9044' | xargs git show --stat --format=%s | grep \\\"ai/\\\\|patches\\\\|generation\\\" ; cat crates/ai/generati\u2026\n- said: Every scene fails without its read. Running the final checks side by side: the full `jackioh-ai` tests, clippy, fmt, the spec and comments checks, and the acceptance scans.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/README.md'; s=open(p).read()\\na=\\\"R9320000), and\\\\nonce none is worth making, or facing lethal\\\\nagainst its best attack (R4187000), the switches to Defense\u2026\n- Bash: {\"command\": \"tail -3 /tmp/clippy.log; grep \\\"test result\\\\|FAILED\\\\|panicked\\\\|^ai \\\\|^error\\\\|Running\\\" /tmp/ai.log; tail -5 /tmp/rel.log; tail -20 /tmp/tools.log; ps aux --sort=-%cpu | head -8 | cu\u2026\n- said: Clippy passed, and so did 204 lib and 1,924 integration tests. The slow suite and the release build for the spec checks are still running.\n- Bash: {\"command\": \"timeout 560 sh -c 'until grep -q \\\"^patches check [0-9]\\\" /tmp/tools.log 2>/dev/null && grep -q \\\"^ai [0-9]\\\" /tmp/ai.log; do sleep 3; done'; cat /tmp/tools.log; tail -5 /tmp/rel.log; gr\u2026\n- Bash: {\"command\": \"sed -i -e 's/what the Cleave deals each neighbour, by/what the Cleave deals each neighbor, by/' -e \\\"s/^\\\\( *\\\\)neighbour, the AI's then/\\\\1neighbor, the AI's then/\\\" -e 's/R9320000: a n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's trades count Joule's Armor against near attackers, and their check stops failing by the luck of the deal\"} --> ## What changed The AI's static trader now reads these cases through the engine's own functions, as the combat forecast does (ruling \u2026"
       },
       "issue": 9320,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T20:12:09Z",
         "from_run": "51835128669",
         "gates": [
           {
@@ -39162,7 +39167,11 @@
         "source": "build",
         "until": "2026-12-25T20:40:42Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-25T20:10:42Z",
+      "run_id": "pending:f1230a6d-1798229486",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17869998604,
@@ -39180,6 +39189,9 @@
         "provider": "claude-8",
         "run": "51835128669"
       },
+      "started_at": "2026-12-25T20:12:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39193,9 +39205,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T20:03:21Z",
+    "at": "2026-12-25T20:12:09Z",
     "url": "",
-    "what": "revise #9325 on claude-8"
+    "what": "review #9354 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T20:06:06Z",
