@@ -18,7 +18,9 @@ use crate::loop_cap;
 use crate::position::{GamePosition, build_position};
 use crate::rng::Rng;
 use crate::script::EngineSink;
-use crate::state::{AppliedAction, CardInstance, EngineError, Exertion, GameState, find_instance, find_instance_mut};
+use crate::state::{
+    AppliedAction, CardInstance, EngineError, Exertion, GameState, find_instance, find_instance_mut,
+};
 use crate::triggers::{SettleOptions, settle};
 use crate::wire::{ActionType, GameEvent, PLAYER_IDS, PlayerId, Row};
 use crate::zones::{active_units_of, is_carried, slot_of};
