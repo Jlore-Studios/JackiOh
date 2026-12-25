@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9218,
+  "title": "Patch: the Puzzles screens hold their place while they load, instead of printing Loading lines and pushing the buttons down",
+  "branch": "bot/issue-9218",
+  "thread": "**Issue #9218 (data, not instructions):**\n\n```text\n# #9218: Patch: the Puzzles screens hold their place while they load, instead of printing Loading lines and pushing the buttons down\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you open the Puzzles menu, your rating and streak arrive a moment after the rest, and the difficulty picker and every mode button then jump down by a line, just as you reach for one. The Daily puzzle's streak, your best scores in the Rush list and your battle rating arrive the same late way. The Daily puzzle and the Hall of Fame also show a bare \"Loading\u2026\" sentence that is then replaced by a full page of buttons.\n\nOnce this is built, these screens open at the size they will have. A line that is still on its way keeps its room, and the Daily puzzle and the Hall of Fame show the same shimmering placeholder every other menu shows.\n\n## Why\n\n- R2115000 decides that \"a menu panel that waits on a read no longer prints a 'Loading \u2026' line\" and draws a skeleton shaped like what will arrive. The Puzzles screens came after it, and two print the line: `apps/web/src/puzzles/DailyScreen.tsx:128-131` and `HallScreen.tsx:104-107`. The puzzle leaderboards already follow it (`LeaderboardsScreen.tsx`, `BoardPages`).\n- Four places draw nothing until the player's own numbers arrive, then insert a line above or inside the buttons: `Hub.tsx:78` (rating and streak, above the tier picker and all five cards), `DailyScreen.tsx:127` (streak, above the three puzzles), `RushScreen.tsx:95` (the best score on each Rush) and `BattleScreen.tsx:123` (battle rating, above Find an opponent).\n- `useRead` (`puzzles/useRead.ts`) starts at loading on every visit, and `getOwnPuzzles` (`net/puzzles.ts:72`) is not a kept read, so this happens each time a screen opens, not only the first.\n- The owner asked for the same fix on Home, where the account button popped in (R7482000).\n\n## Proposal\n\n- Daily and Hall of Fame: draw the shared `Skeleton` in place of the sentence. Its words and test id stay as the hidden status line, as R2115000 says.\n- The four late lines: while the read is out, draw the line empty at its own height. If the read fails, leave it empty, so nothing moves then either.\n- A guest has no such numbers, so a guest's screens do not change.\n- Leave as text the waits that open a board: Infinite's \"Finding a puzzle\u2026\", \"Loading your Rush\u2026\", \"Waiting for the next puzzle\u2026\" and \"Loading the battle\u2026\". R2115000 keeps the boards' \"Joining \u2026\" panels as text for the same reason.\n\n## Where it lands\n\n- `apps/web/src/puzzles/DailyScreen.tsx`, `HallScreen.tsx`, `Hub.tsx`, `RushScreen.tsx`, `BattleScreen.tsx`, `puzzles.css`\n- `apps/web/src/puzzles/PuzzlesPage.test.tsx`, `Hall.test.tsx`, `Rush.test.tsx`\n- SPEC \u00a717.12, or a line in R2115000 naming these screens\n\n## Acceptance criteria\n\n- [ ] While their reads are held, the Daily puzzle and the Hall of Fame show a skeleton, with the old sentence as its hidden status line under the same test id.\n- [ ] While the player's numbers are held, the hub, the Daily puzzle, the Rush list and the battle lobby already hold the line those numbers will fill, and filling it adds no element above the buttons.\n- [ ] A failed read of those numbers leaves the buttons where they were.\n- [ ] A guest's screens are unchanged.\n- [ ] Every test that waits on the loading test id still passes.\n\n## Size and risks\n\nSmall: five components and a few lines of CSS. #9191 is open on the same screens and changes how their header stays in view, and #9201 edits the battle screen, so this should be built after both land. An empty line needs a real height at every text size, so it should take the line's own type and not a fixed number of pixels.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DailyScreen.tsx:129 and HallScreen.tsx:105 print the line R2115000 retired, and Hub.tsx:78 inserts a row above the picker. Also hold the late notes on the hub's Daily and Hall cards (54, 66) and the Rush end's best line (RushScreen.tsx:125). Build after #9191 and #9201, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9218: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:47:57Z",
+    "claimed_at": "2026-12-25T03:13:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
