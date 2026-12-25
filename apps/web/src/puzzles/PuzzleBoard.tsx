@@ -245,12 +245,14 @@ export function PuzzleBoard({
       )}
     </div>
   );
+  // R8355001: with no accepted action there is nothing to take back, and the solution's moves are not the player's.
+  const nothingToRewind = solution !== null || snapshot.canRewind !== true;
   const controls = (
     <>
-      <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={solution !== null} onClick={undo}>
+      <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={nothingToRewind} onClick={undo}>
         {t("Undo")}
       </button>
-      <button type="button" className="control" data-testid={puzzlesTestid.reset} disabled={solution !== null} onClick={reset}>
+      <button type="button" className="control" data-testid={puzzlesTestid.reset} disabled={nothingToRewind} onClick={reset}>
         {t("Reset")}
       </button>
       <button type="button" className="control" data-testid={puzzlesTestid.leave} onClick={onLeave}>
