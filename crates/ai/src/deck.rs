@@ -463,7 +463,7 @@ impl Priming {
 }
 
 /// The cards of `eligible` that `wanted` takes, or all of them when it takes none.
-fn preferring<'a>(eligible: Vec<&'a CardDef>, wanted: impl Fn(&CardDef) -> bool) -> Vec<&'a CardDef> {
+fn preferring(eligible: Vec<&CardDef>, wanted: impl Fn(&CardDef) -> bool) -> Vec<&CardDef> {
     let preferred: Vec<&CardDef> = eligible.iter().copied().filter(|def| wanted(def)).collect();
     if preferred.is_empty() { eligible } else { preferred }
 }
