@@ -39419,10 +39419,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-25T21:17:47Z",
+        "at": "2026-12-25T22:40:59Z",
         "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "f1ee735eead14126b72c927fba0000f6b984fa3b"
+        "carried_from": "f1ee735eead14126b72c927fba0000f6b984fa3b",
+        "resolved_by": "`claude` (strong)",
+        "sha": "7ca7cba94b45d11fff8f78b58b5944d7b1fe1988"
       },
       "died": 0,
       "difficulty": "hard",
