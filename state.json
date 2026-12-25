@@ -60319,42 +60319,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T05:33:53Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 7683,
-        "head": "b6e5812670aad20a1c8fd04686d7abe6d1764b63",
-        "issue": 7660,
-        "merged_at": "2026-12-16T05:13:44Z",
-        "n": 1040,
-        "pr": 7666,
-        "queued_at": "2026-12-16T05:13:44Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49726428640",
-        "sha": "923975abebb9d421a0c78c50036b608ee96aa268",
-        "started_at": "2026-12-16T05:26:12Z",
-        "status": "done",
-        "title": "Patch: the fuzz slice refuses a zero SEEDS or DUOS_SEEDS count instead of passing with no seeds",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "sonnet",
           "provider": "claude-1",
@@ -63836,7 +63800,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-25T12:55:05Z",
         "every": 5,
+        "findings": 0,
         "head": "87b710cc159f4548d1d85dd137ab8156b62dcc71",
         "issue": 9243,
         "merged_at": "2026-12-25T12:16:34Z",
@@ -63849,12 +63815,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:3a9f4a97-1798201502",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51784800287",
         "sha": "bb3192c8fd1bf0f5ee95896c9a866d851dad27dd",
         "started_at": "2026-12-25T12:25:55Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a Unit Frozen for two turns stays Frozen that long after it changes sides",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1542
