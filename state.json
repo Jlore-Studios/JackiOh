@@ -60702,6 +60702,10 @@
       "9217": {
         "at": "2026-12-25T02:47:15Z",
         "why": "Confirmed: no CSS draws the pressed state of PackDetail.tsx:209, DailyScreen.tsx:179, DuosBoard.tsx:549 or LookViews.tsx:140, and I found no other such button. Use one opt-in class. It must also beat .button-secondary:hover (buttons.css:56), which does not skip pressed buttons."
+      },
+      "9218": {
+        "at": "2026-12-25T02:47:18Z",
+        "why": "Confirmed: DailyScreen.tsx:129 and HallScreen.tsx:105 print the line R2115000 retired, and Hub.tsx:78 inserts a row above the picker. Also hold the late notes on the hub's Daily and Hall cards (54, 66) and the Rush end's best line (RushScreen.tsx:125). Build after #9191 and #9201."
       }
     },
     "auto_approved": [
