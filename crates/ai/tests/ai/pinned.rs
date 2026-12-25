@@ -3,14 +3,14 @@
 
 use jackioh_ai::{
     AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, DUOS_GATE_BUDGET, Decision, DecisionReason,
-    Prices, SearchBudget, StoppedBy, candidate_set, decide, duos_decision, hidden_instance_ids, redact,
-    simulate, surcharge_nodes,
+    Prices, SearchBudget, StoppedBy, candidate_set, decide, duos_decision, hidden_instance_ids, play_ai_turn,
+    redact, simulate, surcharge_nodes,
 };
 use jackioh_engine::duos::{DuosState, duos_legal_actions};
 use jackioh_engine::set_row;
 use jackioh_engine::testkit::{
     ActionBody, GameState, PLAYER_IDS, PlayerId, Selection, Value, create_rng, cursor_where, find_instance,
-    hash_state, legal_actions, newest_shipped_set, seat_to_act, subsystems,
+    hash_state, legal_actions, newest_shipped_set, preview_every_set, seat_to_act, subsystems,
 };
 use jackioh_engine::wire::DuosSeat;
 
@@ -29,6 +29,13 @@ const VAINGLORIOUS: &str = include_str!("../fixtures/pinned-vg-1v1-t10.json");
 /// The Vainglorious card the position deals p2, and the hand card it stands as.
 const ANGRY_ALEX: &str = "vainglorious-068";
 const ANGRY_ALEX_ID: &str = "c40";
+
+/// R9185000: the sweep of record's game `sweep:hard:stinkyscapeplus-081:radiant:5` at its first fallback
+/// (turn 13, p1 to act at 7 mana), captured on the sweep's commit, 7b5492f. It is decided with every set
+/// previewed, as the sweep plays, and stays out of `all()`, whose positions are decided without.
+const X_COST_WIDTH: &str = include_str!("../fixtures/pinned-x-cost-width.json");
+/// The X-cost card its hand holds, Core #24 Efficiency Dividend.
+const EFFICIENCY_DIVIDEND: &str = "core-024";
 
 /// The fused Zephyrs the seat holds on improve-dev:200's position (R77, R179).
 const FUSED_ZEPHYRS: &str = "t-10:core-097+core-068";
@@ -577,5 +584,63 @@ fn r5044000_a_root_move_that_spends_the_last_node_leaves_the_beam_its_end_turn()
         StoppedBy::Budget,
         "the root cut: {:?}",
         d.stats
+    );
+}
+
+/// R9185000: the seeds the position is decided on beside its captured stream, named before any was run.
+const X_COST_SEEDS: [&str; 4] = ["r9185000:1", "r9185000:2", "r9185000:3", "r9185000:4"];
+
+/// R9185000: one X-cost card's plays cut this decision to 150 nodes and its pricing probes left the beam
+/// none, so it ended the turn unsearched on every seed, with a winning turn in hand. The turn is played out,
+/// since the AI decides again after each step.
+#[test]
+fn r9185000_the_x_cost_position_never_falls_back() {
+    const WINS_NEEDED: usize = 4;
+    let at = pinned(X_COST_WIDTH);
+    let _preview = preview_every_set();
+    assert_eq!((at.state.turn, seat_to_act(&at.state)), (13, Some(at.seat)));
+    assert!(
+        at.state.players[at.seat]
+            .hand
+            .iter()
+            .any(|card| in_set_segment(&card.def_id, "infiniteassault")),
+        "PREMISE: the hand holds Infinite Assault cards, which only a preview lets the seat's worlds deal"
+    );
+    let dividend_plays = plays(&at.state, at.seat)
+        .into_iter()
+        .filter(|(id, _)| find_instance(&at.state, id).is_some_and(|card| card.def_id == EFFICIENCY_DIVIDEND))
+        .count();
+    assert!(
+        dividend_plays > 100,
+        "PREMISE: Efficiency Dividend lists {dividend_plays} plays"
+    );
+    let captured = (at.rng_seed.as_str(), at.rng_cursor);
+    let mut lost = Vec::new();
+    for (seed, cursor) in std::iter::once(captured).chain(X_COST_SEEDS.map(|seed| (seed, 0))) {
+        let mut options = AiOptions::with_budget(create_rng(seed, cursor), AI_BUDGET);
+        let turn = play_ai_turn(&at.state, at.seat, &mut options);
+        let first = turn.decisions.first().expect("the seat has a decision to make");
+        assert_ne!(first.action, ActionBody::EndTurn, "{seed}: {:?}", first.stats);
+        for decision in &turn.decisions {
+            assert_ne!(
+                decision.reason,
+                DecisionReason::Fallback,
+                "{seed}: {:?}",
+                decision.stats
+            );
+        }
+        let won = turn
+            .state
+            .result
+            .as_ref()
+            .is_some_and(|result| result.winner.player() == Some(at.seat));
+        if !won {
+            lost.push(seed);
+        }
+    }
+    let seeds = 1 + X_COST_SEEDS.len();
+    assert!(
+        seeds - lost.len() >= WINS_NEEDED,
+        "the AI misses the win on {lost:?}"
     );
 }
