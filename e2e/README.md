@@ -92,9 +92,13 @@ path one file. A spec's list holds at least the folders of the `apps/web/src` fi
 fails `apps/web/src/net/e2e-smoke-selection.test.ts` until its list says so. `--smoke` adds the e2e
 specs the map lists for a changed path ahead of the card-reached ones (edits and fixture decks, then
 mapped, then names, then deals) under the same budget, and `--component-changed` prints the component
-specs the change edits and then those the map lists, lightest first within `COMPONENT_CHANGED_BUDGET_S`
-(180 s), for `ci.yml`'s `e2e component (changed)`. The changed paths come from `JACKIOH_CHANGED_PATHS`
-(one a line), or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit
+specs `ci.yml`'s `e2e component (changed)` plays within `COMPONENT_CHANGED_BUDGET_S` (180 s): those the
+change edits, then those the map lists that name a changed `apps/web/src` file (its path, the path's end
+or its file name, in an import or a comment), then the other listed ones (#9226). Each group goes
+lightest first; the listed ones break ties by a hash of the changed paths and the spec's name, so a
+change always picks the same specs and different changes spread over all of them; a spec that does not
+fit is skipped and left to the daily run, and the next one is tried. The changed paths come from
+`JACKIOH_CHANGED_PATHS` (one a line), or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit
 against its first parent; with neither, as locally, the map adds nothing.
 A spec a pull request adds, e2e or component, also runs three times in `ci.yml`'s `e2e smoke (new
 specs, run k/3)`, each run on a fresh server, and must pass all three before it merges (#6014): `--new` and

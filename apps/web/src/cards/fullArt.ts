@@ -16,6 +16,8 @@
 // signed flags, so the board face and the full face read one decision, and its art moves while it holds a motion slot.
 // R3343001: a Default level draws the card's default look (versions.ts `lookOn`): a Mythic's Full art while the setting
 // is on (so `wearsFullArt`), a Legendary's Extended art whatever it is.
+// R9235000: a board face wears every other worn level too, full art or not (`wornBoardLook`), and with "Default looks on
+// the board" on (`useCardLook`'s `plain`) the card's Default look alone.
 
 import { createContext, createElement, useContext, type ReactElement, type ReactNode } from "react";
 
@@ -265,9 +267,10 @@ export function FullArtShown({
  * it that is (`wornLevel`), as the server freezes it (R1834002). Any other copy wears the setting's, where every
  * cosmetic counts as owned. R1310004: with no ownership above it every level counts as owned on the cards it is
  * offered. R2655002: a listed token reads its parent's (`fullArtSource`). R3343001: a Default level draws the card's
- * default look (`lookOn`), a full-bleed one only while the setting is on, every copy alike.
+ * default look (`lookOn`), a full-bleed one only while the setting is on, every copy alike. R9235000: with `plain`, every
+ * copy wears the card's Default look alone, whatever its pick or its owner's loadout says.
  */
-export function useCardLook(defId: string, worn: boolean = false): CardLook {
+export function useCardLook(defId: string, worn: boolean = false, plain: boolean = false): CardLook {
   const { fullArt } = useCardSettings();
   const allowed = useContext(FullArtAllowedContext);
   const owned = useContext(OwnershipContext);
@@ -277,6 +280,7 @@ export function useCardLook(defId: string, worn: boolean = false): CardLook {
   const source = fullArtSource(defId);
   const stored = useCardPicks(source);
   if (!allowed || isGlitch(defId)) return NORMAL_LOOK;
+  if (plain) return lookOn(source, null, fullArt);
   const own = worn || ownCopy;
   if (!own && theirs !== null) {
     if (!fullArt) return lookOn(source, null, false);
@@ -313,6 +317,19 @@ export function tierOfLook(look: CardLook): FullArtTier | null {
 export function boardLookOf(face: FaceModel, look: CardLook): CardLook | null {
   if (!showsFullArt(face, isFullBleed(look.version))) return null;
   return { level: look.version, version: look.version, animated: look.animated, signed: look.signed };
+}
+
+/**
+ * R9235000: the look a card in play on the board draws, given the `look` its full face would (`useCardLook`): its
+ * full-art look (`boardLookOf`), else the look itself where it wears a level of a variant other than the Default, else
+ * the normal face. A Default level names no version there, so a card wearing no look draws as it did, a Legendary's
+ * Extended art default among them.
+ */
+export function wornBoardLook(face: FaceModel, look: CardLook): CardLook {
+  const bleed = boardLookOf(face, look);
+  if (bleed !== null) return bleed;
+  const level = look.level === null ? null : levelOf(look.level);
+  return level === null || level.variant === DEFAULT_VARIANT ? NORMAL_LOOK : look;
 }
 
 /**

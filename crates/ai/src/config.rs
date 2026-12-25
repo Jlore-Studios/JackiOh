@@ -1450,11 +1450,13 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
-    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the two static
-    /// attack flags the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
+    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
+    /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
     /// it as of a Unit in The Gauntlet's lanes, landing nothing past the Taunts. An attacker that Ignores
-    /// Taunt (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included. Off, neither is read.
+    /// Taunt, printed (S+ #121 Toxopid) or given (R5865963: VG #23 Bonesaw, #80.3 Mechanic Break), is bound
+    /// by no Taunt, Defense Position's included, and a carried Taunt (R446, C+ #33 Ivory Tower) binds no
+    /// attacker (#9241). Off, none is read.
     pub static_attack_flags_read: bool,
     /// R3937000, #3937: whether `damage_past_taunts_with` (so `face_threat`, the threat and pressure terms,
     /// `wall_switches`, `ready_gap` and the learned features) walks the Taunts as the opponent would: an
@@ -1695,6 +1697,10 @@ pub struct EvalWeights {
     /// R7322000: the share of one reveal's worth of an own face-down Trap (`evaluate::trap_prices`), times
     /// its chance (`evaluate::reveal_chance`), that `material` adds. At 0 the root probes nothing.
     pub trap_reveal: f64,
+    /// R9126000: the share of an open quest's reward (`evaluate::quest_prices`), times the square of its
+    /// progress over its goal, that `material` adds for each face-up quest card, either side's. Below 1, so a
+    /// reward taken beats one still to come. At 0 nothing reads it and the root probes nothing.
+    pub quest: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
     /// point taken off its worth; a Divine Shield a tick takes costs the same share of
@@ -1754,6 +1760,12 @@ pub struct EvalWeights {
     /// R5122000: per crystal of unconditional price hike on the coming turn (`evaluate::coming_cost_hike`),
     /// scaled by `next_turn_mana` and `AI_TAXED_PLAYS`.
     pub cost_hike: f64,
+    /// R9125000: per crystal the price Auras take off a side's next plays, signed (`price_auras`), scaled by
+    /// `next_turn_mana`.
+    pub price_aura: f64,
+    /// R9125000: per crystal a side's "until used" price rules still waiting take off its next plays
+    /// (`price_auras`), scaled by `next_turn_mana`.
+    pub waiting_discount: f64,
     /// R5246000: per open Nerf on an enemy hand card (`evaluate::hand_nerfs`): a crystal its `costMod` made it
     /// dearer, a `TUNE_STAT_TOTAL` of stats below its face, a keyword lost or a harmful one gained, a step a
     /// number moved the worse way. A secret Nerf (R1845000) and an Upgrade count none.
@@ -2115,6 +2127,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7322000: #7921 fork-screened 1.0 on improve-dev, cut 74/200, vs 8918cb8e4: 16 forks, 8 live, -0.051
     // (-0.177..+0.074); 50-game rerun: 15, 8, -0.091. Inconclusive.
     trap_reveal: 0.5,
+    // R9126000: an untuned start, as R2688000's. Forced pairs (stats --force classic-090, games 1-40), the
+    // holder 55.0% -> 50.0%, paired -0.050 (-0.118 to +0.018), 2 decided (0-2) vs control 7c438b796:
+    // inconclusive (R4319000); its scenes hold it.
+    quest: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
@@ -2162,6 +2178,13 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // Compromise, Root Kit, Alignment Tax) counts against its next-turn crystals in coming_refreshes.
     // Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     cost_hike: 1.0,
+    // R9125000 (issue #9125): 0.5 each, untuned: at 0 the AI spares Signal Jammer for its blank twin, at 1.0 a
+    // banned card is worth less than none (price_auras.rs). Forced pairs, games 1-40, vs control c8c2d5496: FvH
+    // #153's holder 57.5% -> 55.0%, paired -0.025 (-0.111 to +0.061), 3 decided (1–2), 16 diverged; C #77's
+    // 52.5% -> 52.5%, 0 decided, 17 diverged: inconclusive (R4319000), so the scenes settle it. 0 turns it off
+    // (GREEDY_EVAL).
+    price_aura: 0.5,
+    waiting_discount: 0.5,
     // R5246000 (issue #5246): 0.5, a crystal's `hand_cost_delta`, the price of the same dearer card in the
     // seat's own hand (IA #137 Patch Tuesday Exploit, IA #233 Model Collapse). Its screen, with
     // `random_targets` at 0, was inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
@@ -2204,6 +2227,16 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
 pub const AI_TAXED_PLAYS: i32 = 1;
 const _: () = assert!(AI_TAXED_PLAYS >= 1);
 
+/// R9125000 (issue #9125): the most plays of a side's next turn that price Auras are read to move
+/// (`price_auras::price_rules_worth`), as `AI_LOCKED_PLAYS` reads for Locks.
+pub const AI_AURA_PLAYS: usize = 2;
+const _: () = assert!(AI_AURA_PLAYS >= 1);
+
+/// R9125000: the share of an unseen hand a price rule limited by type, cost or origin is read to reach.
+pub const AI_LIMITED_PRICE_SHARE: f64 = 0.5;
+const _: () = assert!(AI_LIMITED_PRICE_SHARE >= 0.0 && AI_LIMITED_PRICE_SHARE <= 1.0);
+const _: () = assert!(AI_EVAL.price_aura >= 0.0 && AI_EVAL.waiting_discount >= 0.0);
+
 /// R5353000 (issue #5353): the most plays a coming turn is read to make, which Locks on its empty unit
 /// zones can cost it (`evaluate::locked_unit_plays`). Start at 2.
 pub const AI_LOCKED_PLAYS: i32 = 2;
@@ -2227,7 +2260,7 @@ const _: () = assert!(AI_EVAL.library_created >= 0.0 && AI_EVAL.library_created 
 pub const AI_HARMFUL_DRAWS: &[&str] = &["core-090-1", "meditative-028-1", "classicplus-026"];
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
-/// the Radiant Husk's 40% gives a full Unit two, and a lower cap, or a cap of 0, counts at most one more.
+/// the Radiant Husk's 25% gives a full Unit three, and a lower cap, or a cap of 0, counts no more.
 pub const AI_HIT_CAP_HITS_MAX: i32 = 3;
 const _: () = assert!(AI_HIT_CAP_HITS_MAX > 0);
 const _: () = assert!(AI_EVAL.hit_cap_hit >= 0.0);
@@ -2256,6 +2289,8 @@ const _: () = assert!(AI_EVAL.credits_card_discount >= 0.0 && AI_EVAL.credits_ca
 const _: () = assert!(AI_EVAL.evolve_event_share >= 0.0 && AI_EVAL.evolve_event_share <= 1.0);
 // R5247000: a share, so a unit's text never counts for more than what one of each staged event gives.
 const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
+// R9126000: below 1, so a quest's reward counts for more taken than nearly earned.
+const _: () = assert!(AI_EVAL.quest >= 0.0 && AI_EVAL.quest < 1.0);
 
 /// R4154402: the cards whose turn hooks destroy every permanent with a Plague Counter that the player whose
 /// turn starts controls (Classic #62 Living Bomb, R400): its start-of-turn hook its controller's, its
@@ -2925,6 +2960,10 @@ pub const AI_AWAKEN_PROBE_NODES: usize = 16;
 /// evolve for each own hand Unit with an Evolve text.
 pub const AI_EVOLVE_PROBE_NODES: usize = 16;
 
+/// R9126000: the most nodes a decision's quest probes (`evaluate::quest_prices`) spend: about two quests whose
+/// rewards ask.
+pub const AI_QUEST_PROBE_NODES: usize = 16;
+
 /// R5247000: the most nodes a decision's trigger probes (`evaluate::trigger_prices`) spend: two (the
 /// unit's and its hookless twin's) per staged summon, play or hit its text answers, three per staged death
 /// (the victim's spawn, then two destroys), and a spawn more per own hand Unit: about three engines, on
@@ -3082,6 +3121,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     evolve_event_share: 0.0,
     trigger: 0.0,
     trap_reveal: 0.0,
+    quest: 0.0,
     unit_affliction: 0.0,
     unit_doomed: 0.0,
     hero_affliction: 0.0,
@@ -3102,6 +3142,8 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     lost_refresh: 0.0,
     next_turn_mana: 0.0,
     cost_hike: 0.0,
+    price_aura: 0.0,
+    waiting_discount: 0.0,
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
@@ -3769,6 +3811,7 @@ mod tests {
             evolve_event_share,
             trigger,
             trap_reveal,
+            quest,
             unit_affliction,
             unit_doomed,
             hero_affliction,
@@ -3789,6 +3832,8 @@ mod tests {
             lost_refresh,
             next_turn_mana,
             cost_hike,
+            price_aura,
+            waiting_discount,
             enemy_hand_nerf,
             random_targets,
             enemy_zone_lock,
@@ -3881,6 +3926,7 @@ mod tests {
         assert_eq!(evolve_event_share, 0.0, "evolve_event_share");
         assert_eq!(trigger, 0.0, "trigger");
         assert_eq!(trap_reveal, 0.0, "trap_reveal");
+        assert_eq!(quest, 0.0, "quest");
         assert_eq!(unit_affliction, 0.0, "unit_affliction");
         assert_eq!(unit_doomed, 0.0, "unit_doomed");
         assert_eq!(hero_affliction, 0.0, "hero_affliction");
@@ -3901,6 +3947,8 @@ mod tests {
         assert_eq!(lost_refresh, 0.0, "lost_refresh");
         assert_eq!(next_turn_mana, 0.0, "next_turn_mana");
         assert_eq!(cost_hike, 0.0, "cost_hike");
+        assert_eq!(price_aura, 0.0, "price_aura");
+        assert_eq!(waiting_discount, 0.0, "waiting_discount");
         assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");

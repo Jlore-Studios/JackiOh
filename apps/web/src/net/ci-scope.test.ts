@@ -31,6 +31,7 @@ const NAMES = [
   "rust_ai",
   "rust_ai_slow",
   "rust_tools_wasm",
+  "rust_sims",
   "jackioh_build",
   "jackioh_checks",
   "daily_tests",
@@ -59,6 +60,7 @@ const RUST = [
   "rust_ai",
   "rust_ai_slow",
   "rust_tools_wasm",
+  "rust_sims",
 ] as const satisfies readonly Name[];
 
 /** The release build of `jackioh` and the checks on it (#6039): on whenever `full` is, whatever changed, so `onFor` leaves them out and their own case holds them. */
@@ -595,11 +597,11 @@ describe("scripts/ci-scope.sh", () => {
   });
 
   it("#4219 changes only the e2e line for the tools' sources", () => {
-    expect(onFor("crates/tools/src/fuzz.rs")).toEqual(["full", "clippy", "rust_tools_wasm"]);
-    expect(onFor("crates/tools/fuzz-corpus/seed-8-v0.4.12d.json")).toEqual(["full", "rust_tools_wasm"]);
-    expect(onFor("crates/tools/perf-corpus/plain-1-v0.6.14c.json")).toEqual(["full", "rust_tools_wasm"]);
-    expect(onFor("crates/tools/src/replay.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "e2e"]);
-    expect(onFor("crates/tools/Cargo.toml")).toEqual(["full", "clippy", "rust_tools_wasm", "web", "e2e"]);
+    expect(onFor("crates/tools/src/fuzz.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims"]);
+    expect(onFor("crates/tools/fuzz-corpus/seed-8-v0.4.12d.json")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
+    expect(onFor("crates/tools/perf-corpus/plain-1-v0.6.14c.json")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
+    expect(onFor("crates/tools/src/replay.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "e2e"]);
+    expect(onFor("crates/tools/Cargo.toml")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "web", "e2e"]);
   });
 
   it("#6298 runs the tools' shellcheck lint for a shell script, and keeps the script's other lines", () => {
@@ -609,7 +611,7 @@ describe("scripts/ci-scope.sh", () => {
   });
 
   it("runs the merge queue's fuzz slice, and only it, for its script", () => {
-    expect(onFor("scripts/fuzz-slice.sh")).toEqual(["full", "rust_tools_wasm"]);
+    expect(onFor("scripts/fuzz-slice.sh")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
     expect(onFor("scripts/ci-shards.toml")).toContain("rust_tools_wasm");
   });
 
@@ -909,16 +911,16 @@ describe("scripts/ci-scope.sh", () => {
     ["crates/server/.env.example", ["rust_server", "rust_tools_wasm"]],
     ["crates/engine/src/reduce.rs", [...RUST]],
     ["crates/cards/catalog.json", [...RUST]],
-    ["crates/ai/src/decide.rs", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm"]],
+    ["crates/ai/src/decide.rs", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
     ["crates/server/src/api/queue.rs", ["rust_server"]],
     ["crates/server/migrations/0068_v0_5_retcon.sql", ["rust_server", "rust_tools_wasm"]],
     // The server binary holds these tests' helpers to tests/support/ (#2385).
     ["crates/server/tests/api/queue.rs", ["rust_server"]],
     ["crates/server/tests/store/contract.rs", ["rust_server"]],
-    ["crates/tools/src/fuzz.rs", ["rust_tools_wasm"]],
-    ["crates/wasm/src/lib.rs", ["rust_tools_wasm"]],
+    ["crates/tools/src/fuzz.rs", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/wasm/src/lib.rs", ["rust_tools_wasm", "rust_sims"]],
     // The shared crate (#3098): built by the server and the WASM bodies.
-    ["crates/shared/src/series.rs", ["rust_server", "rust_tools_wasm"]],
+    ["crates/shared/src/series.rs", ["rust_server", "rust_tools_wasm", "rust_sims"]],
     ["crates/scratch/src/lib.rs", [...RUST]],
     // Export tests write it; jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
     ["apps/web/src/wire/generated/Action.ts", ["rust_engine", "rust_server", "rust_tools_wasm"]],
@@ -957,10 +959,10 @@ describe("scripts/ci-scope.sh", () => {
     // The shard counts of ci.yml's sharded jobs (#3072): a count it changes runs its group.
     ["scripts/ci-shards.toml", [...RUST]],
     // The super run's limits (#6079): the tools' fuzz tests hold the day's seeds to them (R6079000).
-    ["scripts/super-limits.toml", ["rust_tools_wasm"]],
+    ["scripts/super-limits.toml", ["rust_tools_wasm", "rust_sims"]],
     // acceptance holds the map to `cargo metadata`.
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
-    ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm"]],
+    ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
     ["scripts/build-wasm.sh", ["rust_tools_wasm"]], // #6298's shellcheck lint
   ];
   const groups = (...files: string[]): Name[] => onFor(...files).filter((name) => (RUST as readonly Name[]).includes(name));
@@ -981,6 +983,19 @@ describe("scripts/ci-scope.sh", () => {
   ])("runs no Rust test group for %s, which no Rust test reads, unless something else turns them on", (file) => {
     expect(groups(file), file).toEqual([]);
     expect(groups(ENGINE, file), `engine + ${file}`).toEqual([...RUST]);
+  });
+
+  it("#9215 plays no simulated game for what only acceptance.rs reads", () => {
+    const sims = (contents: Record<string, string>): boolean => {
+      const { base, head } = changeFiles(contents);
+      return lines(base, head).rust_sims;
+    };
+    expect(sims({ "crates/server/src/x.rs": "// a note\ntracing::info!(%password);\n" })).toBe(false);
+    expect(sims({ "apps/web/src/x.ts": "// a note\n", "crates/tools/comment-density.json": "{}\n", "crates/tools/README.md": "x\n" })).toBe(false);
+    expect(sims({ "crates/tools/tests/acceptance.rs": "// a note\n" })).toBe(true);
+    expect(answerFor("crates/tools/README.md").rust_tools_wasm).toBe(true);
+    expect(answerFor("crates/tools/comment-density.json").rust_tools_wasm).toBe(true);
+    expect(answerFor("scripts/failures.py").rust_sims).toBe(true);
   });
 
   it("runs the tools group when a diff adds a line acceptance.rs's scans read", () => {
@@ -1087,7 +1102,7 @@ describe("scripts/ci-scope.sh", () => {
     "crates/cards/patches/order.json",
     "crates/server/.env.example",
   ];
-  const SHIP_ON: Name[] = ["full", "rust_cards_lib", "rust_cards", "rust_server", "rust_tools_wasm"];
+  const SHIP_ON: Name[] = ["full", "rust_cards_lib", "rust_cards", "rust_server", "rust_tools_wasm", "rust_sims"];
 
   it("#4094 runs only the cards, server and tools groups for a patches ship diff", () => {
     expect(onFor(...SHIP)).toEqual(SHIP_ON);

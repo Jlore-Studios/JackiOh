@@ -684,7 +684,10 @@ mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds eac
 Both deployed builds are `production` mode, so neither serves the dev-only routes; `build:staging`
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
 variable. Cloudflare serves `dist/` (wrangler.jsonc): `public/_redirects` routes the screens,
-`public/_headers` sends the security headers, and the build fills its CSP's `connect-src` with its
+each public one to a page of its own that `static-pages.ts` writes (`PUBLIC_PAGES`), one with
+nothing to index to the build's `noindex` page (`NOINDEX_FILE`), and only `/` and the screens
+`robots.txt` blocks to `/` (R9229000). `public/_headers` sends the security headers, and the build
+fills its CSP's `connect-src` with its
 own hosts (`static-pages.ts` `connectSources`): `'self'`, its `VITE_SUPABASE_URL` and `wss://` on
 its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
@@ -1175,7 +1178,7 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
                          device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types
@@ -1233,7 +1236,9 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          2v2: its code with Copy and Copy link, its seats (player, presence, the host's
                          crown, the deck state; an empty seat invites a friend; co-op's other two the
                          AI's; a 2v2's four in two team rows, Switch team for a guest, the host's Move
-                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready, the
+                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready
+                         (a 1v1's picker, and a classic 1v1 room's join card, start on the deck or trio used last,
+                         kept once the server takes it, R9176000; co-op and 2v2 keep their own), the
                          friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
@@ -1339,7 +1344,8 @@ routes (net/navigate.ts paths, public/_redirects, behind the gate as /together i
 net/daily.ts             fetch wrappers for every daily route, typed
 daily/NewDailyDialog.tsx challenge any friend (online or not) or find an opponent, with daily/DailyFields.tsx:
                          the mode, its deck or lean, and the time per move on the segmented toggle; as a
-                         rematch, only the deck or lean, to the finished game's opponent
+                         rematch, only the deck or lean, to the finished game's opponent; a send the server
+                         takes is remembered, as is an Accept's deck (R9176000, `together/challengeChoice.ts`)
 daily/NotificationSettings.tsx  email and push on or off, and (R4039001) desktop notifications while JackiOh is
                          open, this browser's own (`inbox/desktop.ts`; a refused permission leaves them off
                          and says so); a server with no mailer (`emailAvailable` false) shows no email toggle,
@@ -1741,7 +1747,10 @@ apostrophe there or in a dictionary key, and no straight double quote there. Its
 sentence case, one name per page, one verb per action, and bans arrow characters in translations,
 held by guards against Title Case labels outside their allowlist. The site and its images carry
 no tagline (#4653): where a sentence is needed, write a plain description of the game, and do
-not add one back.
+not add one back. The one exception (#9229, R9229000) is the `<title>` of `/`, `JackiOh: 1v1 card
+game in your browser`, which the owner allows for search engines only: it is in `index.html` and
+`documentTitleFor("/")` (with its `zh-CN.json` entry), and nowhere else, not `og:title`, the manifest,
+`og.png`, the wordmark, a heading or any copy a player reads on the page.
 
 ## Internationalisation
 
