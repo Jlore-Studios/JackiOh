@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { PUBLIC_PAGES, notFoundHtml } from "../../static-pages.ts";
-import { SITE_ORIGIN } from "./navigate.ts";
+import { NOINDEX_FILE, PUBLIC_PAGES, notFoundHtml } from "../../static-pages.ts";
+import { SITE_ORIGIN, paths } from "./navigate.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, "../../public");
@@ -29,15 +29,45 @@ const rules = readFileSync(join(PUBLIC, "_redirects"), "utf8")
 /** The pages the build writes as `<path>/index.html`. */
 const EMITTED = new Set(PUBLIC_PAGES.map((page) => page.path));
 
+/** R9229000: where a screen with nothing to index is rewritten, and those screens. */
+const NOINDEX_TARGET = `/${NOINDEX_FILE.replace(/index\.html$/u, "")}`;
+const NOTHING_TO_INDEX = new Set(
+  [paths.replays, paths.resetPassword, paths.dungeonStats, paths.assault, paths.puzzlesRush, paths.puzzlesBattle].flatMap(
+    (path) => [path, `${path}/`],
+  ),
+);
+
 describe("public/_redirects", () => {
-  it("rewrites (200), never to an `index.html`: a page the build writes to its own folder, any other screen to `/`", () => {
+  it("rewrites (200), never to an `index.html`: a page the build writes to its own folder, a screen with nothing to index to the noindex page, any other to `/`", () => {
     expect(rules.length).toBeGreaterThan(0);
     for (const [from = "", to, status, ...rest] of rules) {
       expect(rest, from).toEqual([]);
       expect(status, from).toBe("200");
       expect(to, from).not.toMatch(/index\.html$/u);
       if (EMITTED.has(from)) expect(to, from).toBe(`${from}/`);
+      else if (NOTHING_TO_INDEX.has(from)) expect(to, from).toBe(NOINDEX_TARGET);
       else expect(to, from).toBe("/");
+    }
+  });
+
+  it("R9229000 serves each public screen its own file with a 200, and no redirect", () => {
+    const rows = new Set(rules.map(([from = "", to = "", status = ""]) => `${from} ${to} ${status}`));
+    for (const path of [
+      paths.play,
+      paths.tutorial,
+      paths.dungeon,
+      paths.tower,
+      paths.towerInfiniteAssault,
+      paths.purchases,
+      paths.puzzles,
+      paths.puzzlesInfinite,
+      paths.puzzlesDaily,
+      paths.puzzlesHall,
+      paths.puzzlesLeaderboards,
+    ]) {
+      expect(EMITTED.has(path), path).toBe(true);
+      expect(rows.has(`${path} ${path}/ 200`), path).toBe(true);
+      expect(rules.map(([from]) => from), `${path}/ is its own file`).not.toContain(`${path}/`);
     }
   });
 

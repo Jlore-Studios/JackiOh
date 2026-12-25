@@ -39,7 +39,7 @@ mod tests {
         assert!(has_keyword(&s.stats(&dummy).keywords, KeywordKind::Taunt));
         s.play(HIT_JOB, pick::targets(pick::instance(&dummy)));
         s.expect_in_zone(&dummy, "graveyard");
-        let mut left: Vec<i32> = [1, 2].map(|lane| s.stats(&s.unit_at(P2, lane)).health).to_vec();
+        let mut left: Vec<i32> = [1, 2].map(|lane| s.stats(s.unit_at(P2, lane)).health).to_vec();
         left.sort_unstable();
         assert_eq!(left, [9 - hit, 9], "one Unit takes the whole hit");
         s.expect_health(P1, heroes.0);
@@ -54,6 +54,14 @@ mod tests {
     #[test]
     fn radiant_death_deals_4_to_one_enemy_unit() {
         crashed(true, 4);
+    }
+
+    /// R9249053: the name alone is the card it rewrites; its id is itself.
+    #[test]
+    fn r9249053_a_shared_name_means_the_original() {
+        let s = scenario(json!({ "p1": { "field": ["Plagiarized: Crash Test Dummy", ID] } }));
+        let defs = [1, 2].map(|lane| s.card(s.unit_at(P1, lane)).def_id.clone());
+        assert_eq!(defs, ["felinorsvshumans-120", ID]);
     }
 
     #[test]

@@ -80,8 +80,8 @@ A shop ends early when every person alive has pressed Ready. **The shop's clock 
 never during it: Hearthstone's runs from the start of combat, and long fights eating the shop is that mode's
 oldest complaint.
 
-What happens, in order: the round starts (gold, start-of-round effects, the augment offer on its rounds) → the
-shop → the shop ends (end-of-shop effects, unspent gold lost) → pairing → combat → damage → the dead are placed
+What happens, in order: the round starts (its pairs, gold, start-of-round effects, the augment offer on its
+rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) → combat → damage → the dead are placed
 → each surviving player's Traps are discarded → the next round.
 
 ## BG3. The shop
@@ -168,11 +168,12 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
-- The target is a random enemy Unit; a Taunt must be attacked first. **Heroes are not in the fight.**
+- The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
+  attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
 - A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon
   with no empty lane does nothing.
-- Combat ends when a side has no Units, when no one can attack, or at `BG_COMBAT_ATTACKS_MAX`; the last two are ties.
+- Combat ends when a side has no Units, when no one can attack, or at `BG_ATTACK_CAP`; the last two are ties.
 - Nothing a fight does lasts: both warbands are as they were when the shop closed.
 - **The server decides, the client replays.** The server folds the fight from both warbands and a seed. It sends the
   fight's input, and the client's own engine plays the same fight for the board to draw. The server's result is the one that

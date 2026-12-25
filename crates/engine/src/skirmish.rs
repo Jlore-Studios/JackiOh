@@ -1,14 +1,6 @@
-//! A skirmish: Battlegrounds' automatic combat between two boards, run a step at a time by a host
-//! (`jackioh_run::battlegrounds::combat` picks who attacks whom) through the game's own combat, traps, triggers
-//! and state check. `GameState.skirmish` marks one; without it a game plays and hashes as before.
-//!
-//! What the mark changes: no hero can die and nothing ends the game (`state::hero_floor_of`,
-//! `win_conditions::win_check`, `game_over::end_game`), nothing draws or fatigues (`draw::draw_blocked`), a Unit
-//! that enters mid-combat is not summoning sick (`combat::is_sick`), Flying, Evasive and "Can't be attacked" mean
-//! attacked last (`restrictions::nothing_in_reach`, R9249022), and every prompt, either seat's, is answered from
-//! the match rng as an off-turn one is (R5710000). The whole combat is one turn, numbered
-//! `SKIRMISH_TURN`, so "this turn" lasts it and "once per turn" is once in it; its cleanup and end of turn
-//! never run.
+//! Battlegrounds' automatic combat between two boards (R9249020), stepped by a host
+//! (`jackioh_run::battlegrounds::combat`) through the game's own combat, traps, triggers and state check. It
+//! is all one turn, `SKIRMISH_TURN`, whose end never runs.
 
 use serde::{Deserialize, Serialize};
 
@@ -35,7 +27,6 @@ use crate::zones::{active_units_of, is_carried, slot_of};
 )]
 #[serde(rename_all = "camelCase")]
 pub struct Skirmish {
-    /// The steps taken, for their nonces.
     pub steps: u32,
 }
 
@@ -43,8 +34,7 @@ pub fn is_skirmish(state: &GameState) -> bool {
     state.skirmish.is_some()
 }
 
-/// `position` as a skirmish not yet begun: its turn is `SKIRMISH_TURN` whatever it says, and neither side has
-/// mana, which no combat spends or refreshes.
+/// `position` as a skirmish not yet begun, whatever turn and mana it says.
 pub fn build_skirmish(position: &GamePosition) -> Result<GameState, String> {
     let mut position = position.clone();
     position.turn = SKIRMISH_TURN;
@@ -59,9 +49,8 @@ pub fn build_skirmish(position: &GamePosition) -> Result<GameState, String> {
     Ok(state)
 }
 
-/// The Units of `player` that fight, by lane, the unit row before the backrow in a lane (R1081000): not a
-/// Dormant one (R1839000) nor one a carrier holds (R446), which can neither attack nor be attacked. A side with
-/// none has lost.
+/// The Units of `player` that fight, by lane, the unit row before the backrow (R1081000): none Dormant
+/// (R1839000) or carried (R446).
 pub fn fighters_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut units: Vec<&CardInstance> = active_units_of(state, player)
         .into_iter()
@@ -71,8 +60,7 @@ pub fn fighters_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     units
 }
 
-/// The enemy Units `attacker_id` may attack now (§4.2 steps 1 to 3: Taunt, position, restrictions, attacks
-/// left), by instance id; never a hero, which no skirmish attack names.
+/// The enemy Units `attacker_id` may attack now (§4.2 steps 1 to 3); never a hero.
 pub fn unit_targets(state: &GameState, attacker_id: &str) -> Vec<String> {
     let Some(attacker) = find_instance(state, attacker_id) else {
         return Vec::new();
@@ -86,8 +74,7 @@ pub fn unit_targets(state: &GameState, attacker_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// One step as `reduce` takes an action: run, settle (§10.3), answer every prompt (R5710000) and record the
-/// events. A refused step changes nothing (`run` refuses before it writes, as `declare_attack` does).
+/// One step as `reduce` takes an action. `run` refuses before it writes, so a refused step changes nothing.
 fn step(
     state: &mut GameState,
     player: PlayerId,
@@ -114,7 +101,7 @@ fn step(
         Ok(crate::causes::take(&mut sink))
     })?;
     state.rng_cursor = rng.cursor();
-    // A Glitch's reset (R676) would deal a new match; a combat has none.
+    // R676: a combat has no new match to deal.
     state.reset_owed = None;
     state.skirmish = Some(Skirmish {
         steps: skirmish.steps + 1,
@@ -129,7 +116,7 @@ fn step(
     Ok(())
 }
 
-/// `player`'s start of combat: the stages of its start of turn (§2.2, R62) but the refresh and the draw.
+/// `player`'s start of turn (R62) without the refresh and the draw.
 pub fn start_side(state: &mut GameState, player: PlayerId) -> Result<(), EngineError> {
     step(state, player, ActionType::EndTurn, |sink| {
         crate::turn::start_skirmish_side(sink, player);
@@ -137,7 +124,7 @@ pub fn start_side(state: &mut GameState, player: PlayerId) -> Result<(), EngineE
     })
 }
 
-/// `attacker_id`'s turn to attack has come: its attacks are unspent again (R636).
+/// `attacker_id`'s attacks are unspent again (R636).
 pub fn refresh_attacks(state: &mut GameState, attacker_id: &str) {
     if let Some(unit) = find_instance_mut(state, attacker_id) {
         unit.exertion = Exertion {
@@ -148,8 +135,7 @@ pub fn refresh_attacks(state: &mut GameState, attacker_id: &str) {
     }
 }
 
-/// A Frozen Unit loses its turn to attack and thaws by it (R1174000's "loses its next attack", with no cleanup
-/// to thaw at). False when it is not Frozen, or for good (R1848000).
+/// R9249021: a Frozen Unit spends its turn thawing. False when it is not Frozen, or for good (R1848000).
 pub fn thaw(state: &mut GameState, unit_id: &str) -> bool {
     let Some(player) = find_instance(state, unit_id)
         .filter(|unit| unit.frozen.is_some() && !crate::freeze::frozen_forever(unit))
@@ -164,8 +150,7 @@ pub fn thaw(state: &mut GameState, unit_id: &str) -> bool {
     .is_ok()
 }
 
-/// `attacker_id` declares its attack on `target_id` (one of `unit_targets`) on its side's behalf: the whole of
-/// §4.2, trap window included, then §10.3's loop.
+/// `attacker_id` attacks `target_id`, one of `unit_targets`: all of §4.2, trap window included.
 pub fn attack(state: &mut GameState, attacker_id: &str, target_id: &str) -> Result<(), EngineError> {
     let Some(attacker) = find_instance(state, attacker_id).cloned() else {
         return Err(EngineError::new(format!("no unit {attacker_id}")));

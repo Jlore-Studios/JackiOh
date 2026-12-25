@@ -64,10 +64,7 @@ pub struct WarbandUnit {
     pub counters: Option<Counters>,
     /// What its script remembers from earlier rounds (`CardInstance.memory`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[cfg_attr(
-        feature = "ts",
-        ts(as = "Option<BTreeMap<String, serde_json::Value>>", optional)
-    )]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
     pub memory: BTreeMap<String, Value>,
 }
 
@@ -143,7 +140,7 @@ pub enum CombatEnd {
     Wiped,
     /// Units stand on both sides and none can attack.
     Standoff,
-    /// `BG_ATTACK_CAP` attacks were made.
+    /// `BG_ATTACK_CAP` attacks and thaws were made.
     AttackCap,
     /// A card asked more than the engine answers in one step (`OFF_TURN_ANSWER_CAP`).
     Stuck,
@@ -317,8 +314,9 @@ fn order_after(state: &GameState, player: PlayerId, last: Option<Place>) -> Vec<
 /// How far a combat has gone.
 struct Fight<'a> {
     state: GameState,
-    watch: &'a mut dyn FnMut(&GameState),
+    watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
+    thaws: usize,
 }
 
 impl Fight<'_> {
@@ -331,7 +329,7 @@ impl Fight<'_> {
             Some(CombatEnd::Wiped)
         } else if self.state.pending.is_some() {
             Some(CombatEnd::Stuck)
-        } else if self.attacks >= BG_ATTACK_CAP {
+        } else if self.attacks + self.thaws >= BG_ATTACK_CAP {
             Some(CombatEnd::AttackCap)
         } else {
             None
@@ -343,9 +341,13 @@ impl Fight<'_> {
     fn take_turn(&mut self, player: PlayerId, last: Option<Place>) -> (Option<Place>, bool) {
         let mut thawed = false;
         for (place, id) in order_after(&self.state, player, last) {
+            if self.end().is_some() {
+                break;
+            }
             if thaw(&mut self.state, &id) {
                 thawed = true;
-                (self.watch)(&self.state);
+                self.thaws += 1;
+                (self.watch)(&mut self.state);
                 continue;
             }
             refresh_attacks(&mut self.state, &id);
@@ -362,7 +364,7 @@ impl Fight<'_> {
                 }
                 attacked = true;
                 self.attacks += 1;
-                (self.watch)(&self.state);
+                (self.watch)(&mut self.state);
             }
             if attacked {
                 return (Some(place), true);
@@ -375,7 +377,7 @@ impl Fight<'_> {
     fn run(&mut self, first: PlayerId) -> CombatEnd {
         for player in [first, opponent_of(first)] {
             if start_side(&mut self.state, player).is_ok() {
-                (self.watch)(&self.state);
+                (self.watch)(&mut self.state);
             }
         }
         let mut last: PerPlayer<Option<Place>> = PerPlayer::default();
@@ -401,6 +403,14 @@ impl Fight<'_> {
 /// `run_combat`, handing `watch` the state before the combat and after each of its steps, whose newest
 /// `applied` entry holds that step's events.
 pub fn watch_combat(input: &CombatInput, watch: &mut dyn FnMut(&GameState)) -> Result<CombatResult, String> {
+    fight_out(input, &mut |state| watch(state))
+}
+
+/// `watch_combat` whose watcher may change the board, as only a test does.
+pub(super) fn fight_out(
+    input: &CombatInput,
+    watch: &mut dyn FnMut(&mut GameState),
+) -> Result<CombatResult, String> {
     let mut state = build_skirmish(&GamePosition {
         seed: input.seed.clone(),
         rng_cursor: None,
@@ -410,12 +420,13 @@ pub fn watch_combat(input: &CombatInput, watch: &mut dyn FnMut(&GameState)) -> R
         p2: setup_of(&input.p2),
     })?;
     let ids = PLAYER_IDS.map(|player| ids_of(&state, player, input.side(player)));
-    watch(&state);
+    watch(&mut state);
     let first = first_side(&mut state);
     let mut fight = Fight {
         state,
         watch,
         attacks: 0,
+        thaws: 0,
     };
     let end = fight.run(first);
     let (state, attacks) = (fight.state, fight.attacks);

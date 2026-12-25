@@ -53,15 +53,15 @@ sick?: boolean,
  */
 attacked?: boolean, 
 /**
- * §10.4: Attack and Health the unit was given, as `CardInstance.buffs` keeps them.
+ * `CardInstance.buffs`.
  */
 buffs?: AttackHealth, 
 /**
- * Keywords it was given, as `CardInstance.granted_keywords` keeps them.
+ * `CardInstance.granted_keywords`.
  */
 grantedKeywords?: Array<Keyword>, 
 /**
- * What its script remembers (`CardInstance.memory`), boxed so that an entry stays small beside a name.
+ * `CardInstance.memory`.
  */
 memory?: Record<string, unknown>, def?: string, defId?: string, 
 /**
