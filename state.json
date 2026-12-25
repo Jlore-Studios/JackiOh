@@ -37192,6 +37192,13 @@
     "9306": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T14:02:57Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 1 (engine rules): the effect's label and CHAOS_VAIN_HAND_CAP are both in crates/engine/src/, though the change is tiny and play stays the same"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
