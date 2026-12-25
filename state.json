@@ -45565,10 +45565,6 @@
       "refused_until": "2026-12-23T17:00:00Z",
       "spent": [
         {
-          "at": "2026-12-23T05:54:06Z",
-          "minutes": 5.5
-        },
-        {
           "at": "2026-12-23T05:58:22Z",
           "minutes": 9.6
         },
@@ -46363,16 +46359,13 @@
         {
           "at": "2026-12-25T18:38:55Z",
           "minutes": 3.7
+        },
+        {
+          "at": "2026-12-25T19:46:34Z",
+          "minutes": 7.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-23T05:54:06Z",
-          "cache": 166889,
-          "cost": 0.824,
-          "input": 6,
-          "output": 211
-        },
         {
           "at": "2026-12-23T05:58:22Z",
           "cache": 1259820,
@@ -47765,14 +47758,21 @@
           "cost": 2.5509,
           "input": 30,
           "output": 25038
+        },
+        {
+          "at": "2026-12-25T19:46:34Z",
+          "cache": 2462407,
+          "cost": 2.1614,
+          "input": 46,
+          "output": 22976
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-25T19:20:00Z",
-          "utilization": 0.61
+          "resets_at": "2026-12-26T00:20:00Z",
+          "utilization": 0.05
         },
-        "observed_at": "2026-12-25T18:38:55Z",
+        "observed_at": "2026-12-25T19:46:34Z",
         "status": "allowed"
       }
     },
@@ -68185,6 +68185,15 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-25T19:37:02Z,claude-3,stream,call,51837111302,1,2026-12-26T00:20:00Z,,,allowed,,,",
+      "2026-12-25T19:37:32Z,claude-3,stream,call,51837111302,2,2026-12-26T00:20:00Z,,,allowed,,,",
+      "2026-12-25T19:38:17Z,claude-3,stream,call,51837111302,3,2026-12-26T00:20:00Z,,,allowed,,,",
+      "2026-12-25T19:40:02Z,claude-3,stream,call,51837111302,4,2026-12-26T00:20:00Z,,,allowed,,,",
+      "2026-12-25T19:43:47Z,claude-3,stream,call,51837111302,5,2026-12-26T00:20:00Z,,,allowed,,,"
+    ]
   },
   "version": 1
 }
