@@ -34828,6 +34828,13 @@
     "9227": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T04:12:15Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: the change stays in crates/tools (three sources, their tests, a README) plus one ruling, with no engine rules, AI, cross-crate contract or migration, and about nine files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
