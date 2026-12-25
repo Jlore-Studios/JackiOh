@@ -38379,11 +38379,11 @@
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "51810913945",
+            "run": "51826005036",
             "tier": "strong"
           }
         ],
-        "sha": "ea68b6e0a85602bbf4bfe56fceb45794f76b3e8e",
+        "sha": "49d7cc807f896f4a089d1bea5a4d3723d6969ad5",
         "tiers": {
           "claude": "strong"
         }
