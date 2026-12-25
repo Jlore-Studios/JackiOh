@@ -231,7 +231,7 @@ mod tests {
         assert_eq!(s.state().players[P1].subdued, None);
     }
 
-    const HRIMTHURR: &str = "vainglorious-215-6"; // "Can't be Frozen"
+    const HRIMTHURR: &str = "vainglorious-215-6"; // Hrimthurr: "Can't be Frozen"
     const WALL: &str = "stand-in (1) 0/99";
 
     /// Catherine in P1's hand, so the game counts (R7759003's gate), beside `hand`.
