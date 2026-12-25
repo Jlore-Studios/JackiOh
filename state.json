@@ -62233,41 +62233,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-16T12:26:57Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ccfdf30ffb74d9bb0563d682b31a0f77995aa4dc",
-        "issue": 7694,
-        "merged_at": "2026-12-16T12:15:02Z",
-        "n": 1065,
-        "pr": 7739,
-        "queued_at": "2026-12-16T12:15:02Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49794240317",
-        "sha": "8a4c6497f45f2762c4430919af7997fb7cc202ec",
-        "started_at": "2026-12-16T12:15:18Z",
-        "status": "done",
-        "title": "Patch: card audit wave holds Vainglorious rows, headers and tests to SPEC \u00a78",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-1",
           "tier": "strong"
         },
@@ -65745,7 +65710,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-25T20:48:31Z",
         "every": 5,
+        "findings": 0,
         "head": "49d7cc807f896f4a089d1bea5a4d3723d6969ad5",
         "issue": 9214,
         "merged_at": "2026-12-25T20:09:44Z",
@@ -65758,12 +65725,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:6a5af1b4-1798231403",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51845434503",
         "sha": "3a97bdcf95f71d112495a5bcd28be614dad69c32",
         "started_at": "2026-12-25T20:44:07Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1565
