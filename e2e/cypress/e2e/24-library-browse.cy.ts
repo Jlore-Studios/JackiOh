@@ -187,7 +187,7 @@ describe("24 — your library, without its order (R310–R313)", () => {
 });
 
 describe("24 — the tutorial (R313, R314)", () => {
-  it("R314 R313 lesson 1: no Skip step in the HUD or the bubble, Exit tutorial is there, and your library opens its list", () => {
+  it("R314 R313 lesson 1: no Skip step in the HUD or the bubble, Leave tutorial is there, and your library opens its list", () => {
     visitTutorial(lessonUrl(LESSON), { reducedMotion: true });
     cy.get(ts(tutorialTestid.hud), { timeout: TUTORIAL_BOOT_TIMEOUT }).should("have.attr", "data-lesson", LESSON);
     cy.get(ts(tutorialTestid.exit)).should("be.visible");

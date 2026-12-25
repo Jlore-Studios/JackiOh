@@ -330,7 +330,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     // `locale`: words follow a language switch (#711).
     void locale;
     return {
-      back: <BackLink to={paths.together} label="Back to Play together" showSettings={false} />,
+      back: <BackLink to={paths.together} label="Back to Friends" showSettings={false} />,
       status: (
         <>
           {t("Co-op match")} ·{" "}
@@ -377,7 +377,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
           </p>
           <div className="row">
             <a className="button-primary" href={paths.together} onClick={followInApp(paths.together)}>
-              {t("Back to Play together")}
+              {t("Back to Friends")}
             </a>
           </div>
         </ShellPanel>
@@ -392,7 +392,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
           </p>
           <div className="row">
             <a className="button-primary" href={paths.together} onClick={followInApp(paths.together)}>
-              {t("Back to Play together")}
+              {t("Back to Friends")}
             </a>
           </div>
         </ShellPanel>
@@ -460,7 +460,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
             error={
               refusedWith === null
                 ? match.error
-                : t("{reason}. Head back to Play together.", { reason: connectionWords("refused") })
+                : t("{reason}. Head back to Friends.", { reason: connectionWords("refused") })
             }
           />
         </DuosChromeContext.Provider>

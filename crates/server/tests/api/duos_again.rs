@@ -261,10 +261,10 @@ async fn r2092000_a_stranger_an_unknown_id_and_a_live_match_get_the_replay_answe
     let live_id = joined["matchId"].as_str().expect("a match id").to_string();
     let (status_code, refused) = offer(&app, &a1.token, &live_id, json!({})).await;
     assert_eq!(status_code, 409, "{refused}");
-    assert_eq!(refused["error"]["message"], "this co-op match has not finished");
+    assert_eq!(refused["error"]["message"], "this co-op match hasn't finished");
     let (status_code, read) = status(&app, &a1.token, &live_id).await;
     assert_eq!(status_code, 409, "{read}");
-    assert_eq!(read["error"]["message"], "this co-op match has not finished");
+    assert_eq!(read["error"]["message"], "this co-op match hasn't finished");
 }
 
 #[tokio::test(start_paused = true)]
@@ -355,7 +355,7 @@ async fn r2092000_a_block_made_after_the_game_answers_as_an_unknown_code() {
     offer(&app, &a1.token, &finished_id, json!({})).await;
     let (code, refused) = offer(&app, &a2.token, &finished_id, json!({})).await;
     assert_eq!(code, 404, "{refused}");
-    assert_eq!(refused["error"]["message"], "that co-op room is not open");
+    assert_eq!(refused["error"]["message"], "that co-op lobby isn't open");
     assert!(live_duos(&app).await.is_empty());
 }
 
@@ -415,7 +415,7 @@ async fn r2092000_an_emptied_seat_refuses_the_remaining_seats_offer() {
 
     let (code, refused) = offer(&app, &a2.token, &finished_id, json!({})).await;
     assert_eq!(code, 409, "{refused}");
-    assert_eq!(refused["error"]["message"], "that co-op game cannot be played again");
+    assert_eq!(refused["error"]["message"], "that co-op game can't be played again");
     assert!(live_duos(&app).await.is_empty());
 }
 
@@ -428,7 +428,7 @@ async fn r2092000_status_on_an_emptied_seat_answers_conflict_and_makes_no_game()
 
         let (code, read) = status(&app, &who.token, &finished_id).await;
         assert_eq!(code, 409, "{read}");
-        assert_eq!(read["error"]["message"], "that co-op game cannot be played again");
+        assert_eq!(read["error"]["message"], "that co-op game can't be played again");
         assert!(live_duos(&app).await.is_empty());
     }
 }

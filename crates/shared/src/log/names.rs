@@ -249,7 +249,7 @@ impl<'a> Names<'a> {
 
     pub fn instance(&self, instance_id: &str, unknown: Option<&str>) -> String {
         self.known(instance_id)
-            .unwrap_or_else(|| self.say(unknown.unwrap_or("a unit")))
+            .unwrap_or_else(|| self.say(unknown.unwrap_or("a Unit")))
     }
 
     pub fn named(&self, def_id: &str) -> String {

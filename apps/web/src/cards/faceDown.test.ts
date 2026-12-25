@@ -22,7 +22,7 @@ describe("face-down words", () => {
   it("R371 tags your own face-down trap, and notes what the opponent cannot see", () => {
     expect(FACE_DOWN_TAG).toBe("Face down");
     expect(UNREVEALED_NOTE).toBe("Face down — your opponent can't see this card");
-    expect(FACE_DOWN_TITLE).toBe("Face-down trap");
+    expect(FACE_DOWN_TITLE).toBe("Face-down Trap");
   });
 
   it("R370 hints the spring, and R471 states the counters with the count in place", () => {
@@ -44,8 +44,8 @@ describe("face-down words", () => {
 
   it("R432 writes a cost as card text does, and hides it when the view gives none", () => {
     expect(costPhrase(2)).toBe("(2) Cost");
-    expect(faceDownLabel(undefined)).toBe("Face-down trap");
-    expect(faceDownLabel(2)).toBe("Face-down trap, (2) Cost");
+    expect(faceDownLabel(undefined)).toBe("Face-down Trap");
+    expect(faceDownLabel(2)).toBe("Face-down Trap, (2) Cost");
   });
 });
 
@@ -54,7 +54,7 @@ describe("#6937 face-down cost words", () => {
     const restore = writeArabicDigits();
     try {
       expect(costPhrase(2)).toBe(`(${arabicDigits(2)}) Cost`);
-      expect(faceDownLabel(2)).toBe(`Face-down trap, (${arabicDigits(2)}) Cost`);
+      expect(faceDownLabel(2)).toBe(`Face-down Trap, (${arabicDigits(2)}) Cost`);
     } finally {
       restore();
     }

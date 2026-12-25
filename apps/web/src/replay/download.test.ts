@@ -91,7 +91,7 @@ describe("R1141000 opening a downloaded replay", () => {
   });
 
   it("R1141000 refuses text that is not JSON, and JSON that is not an object", async () => {
-    const not = "This file is not a JackiOh replay file.";
+    const not = "This file isn't a JackiOh replay file.";
     expect(await refusal(new File(["{ not json"], "replay.json"))).toBe(not);
     expect(await refusal(new File(["[1, 2]"], "replay.json"))).toBe(not);
     expect(await refusal(new File(["null"], "replay.json"))).toBe(not);
@@ -105,12 +105,12 @@ describe("R1141000 opening a downloaded replay", () => {
   });
 
   it("R1141000 refuses a file from another catalog version", async () => {
-    expect(await refusal(fileOf({ catalogVersion: "v0.0.0" }))).toBe("This replay file is from another patch and cannot be opened here.");
-    expect(await refusal(fileOf({ catalogVersion: undefined }))).toBe("This replay file is from another patch and cannot be opened here.");
+    expect(await refusal(fileOf({ catalogVersion: "v0.0.0" }))).toBe("This replay file is from another patch and can't be opened here.");
+    expect(await refusal(fileOf({ catalogVersion: undefined }))).toBe("This replay file is from another patch and can't be opened here.");
   });
 
   it("R1141000 refuses steps that are missing, out of order or malformed", async () => {
-    const not = "This file is not a JackiOh replay file.";
+    const not = "This file isn't a JackiOh replay file.";
     const [first, second, third] = steps;
     if (first === undefined || second === undefined || third === undefined) throw new Error("the folded game is too short");
     expect(await refusal(fileOf({ steps: [] }))).toBe(not);

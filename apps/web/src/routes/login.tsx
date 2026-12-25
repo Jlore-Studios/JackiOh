@@ -1243,7 +1243,7 @@ export default function LoginRoute(): ReactElement {
                       {signedInAfter}
                     </>
                   )}{" "}
-                  {signingUp ? t("Creating an account does not change that.") : t("Signing in here signs it out of that account.")}
+                  {signingUp ? t("Creating an account doesn't change that.") : t("Signing in here signs it out of that account.")}
                 </p>
                 <div className="auth-actions">
                   <a

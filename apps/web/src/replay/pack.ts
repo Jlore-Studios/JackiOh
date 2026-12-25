@@ -13,7 +13,7 @@ const GZIP_MAGIC = [0x1f, 0x8b] as const;
 
 /** The refusals' sentences, kept here so `download.ts` can name them without a cycle. */
 export const TOO_BIG = "This replay file is too big to open.";
-export const NOT_A_REPLAY = "This file is not a JackiOh replay file.";
+export const NOT_A_REPLAY = "This file isn't a JackiOh replay file.";
 export const UNSUPPORTED = "This replay file uses an unsupported format.";
 
 /**

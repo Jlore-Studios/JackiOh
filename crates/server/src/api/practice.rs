@@ -114,7 +114,7 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
     let Ok(pinned) = Pinned::of(&request.catalog) else {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
-            "This game's cards are from a version the server cannot check; reload the page.",
+            "This game's cards are from a version the server can't check; reload the page.",
         ));
     };
     // R2378000: the account's turn first, so a burst waits here holding no database connection, not
