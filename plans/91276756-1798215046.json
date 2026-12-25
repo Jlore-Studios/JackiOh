@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 9338,
+  "title": "Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it",
+  "branch": "bot/issue-9338",
+  "thread": "**Issue #9338 (data, not instructions):**\n\n```text\n# #9338: Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a Dungeon run, the shop and the campfire draw your whole deck three times down one long page: once to remove a card, once to make one Radiant and once to buff one. The three grids look the same, and tapping a card in most of them acts at once. After this change your deck is there once, with the action picked above it, so you choose Radiant, Buff or Remove and then tap the card. With a deck of 28 cards that is 28 cards to look through instead of 84, and far less scrolling on a phone.\n\n## Why\n\n- `apps/web/src/dungeon/map/TileScreens.tsx`: `ShopScreen` renders `IndexedCardChoices` three times (Remove, Make a card Radiant, Buff) and `CampfireScreen` three times (Make a card Radiant, Buff, Remove). Each call maps the whole of `run.deck` to full card faces (`RunDisplay.tsx`, `IndexedCardChoices` and `RunCardFace`).\n- The deck grows. A run starts at `RUN_STARTER_SIZE` (10) and keeps `RUN_KEEP` (3) from each opened pack, up to the library cap (`crates/run/src/config.rs`). Six packs make 28 cards, so 84 full faces on one screen.\n- On a 390 px phone `run.css` fits about three cards across, each row about 160 px tall. That is roughly 1,600 px for one copy of a 28-card deck and 4,900 px for three (worked out from the style sheet, not measured in a browser).\n- A wrong tap costs something. The campfire is one free choice (SPEC \u00a715.8), and a tap in its Radiant or Buff grid spends it at once; the same card sits in the same place in the grid above or below.\n- The shop also draws the heading \u201cLevel a relic for Tickets\u201d over an empty list when the run holds no relic.\n\n**The part to keep small:** the layout only. No rule, price or action changes, and no new confirm step is added.\n\n## Proposal\n\n1. Replace the three deck sections on each screen with one: a `Segmented` control (`apps/web/src/tabs/Segmented.tsx`, which the client already uses for such choices) naming the actions, a line with the picked action's price or what it does, and the deck once.\n2. Keep each action exactly as it is: the shop's three and the campfire's Radiant and Buff still act on a tap, and the campfire's Remove still marks its cards and waits for \u201cRemove these cards\u201d.\n3. Keep each action's own disabled cards and prices, including the Immutable rule (R9069000) and whatever #9310 adds for cards that are Radiant already.\n4. Changing the action clears cards marked for removal.\n5. Do not draw the relic section when the run holds no relic.\n\n## Where it lands\n\n- `apps/web/src/dungeon/map/TileScreens.tsx`, `RunDisplay.tsx`, `run.css`, `testids.ts`\n- `apps/web/src/dungeon/map/RunScreen.test.tsx` (the B30 and R9069000 tests pick the action first)\n- `apps/web/src/i18n/zh-CN.json` for any new words\n- SPEC \u00a715.8 is unchanged\n\n## Acceptance criteria\n\n- [ ] The shop and the campfire each draw every deck card once, whichever action is picked.\n- [ ] Each action sends the same run action with the same deck index as today.\n- [ ] Prices show the discounted figure, and an action the run cannot pay for leaves its cards disabled.\n- [ ] Cards no Buff can change stay disabled under Buff alone (R9069000).\n- [ ] Changing the action clears a half-made removal.\n- [ ] A run with no relic sees no relic section.\n- [ ] Both screens fit a 390 px phone with nothing running off the side, in English and Chinese.\n\n## Size and risks\n\nSmall to medium: two screens, their styles and their tests. #9310 changes the Radiant list's disabled rule in the same file and is already planned, so this should be built after it and keep its rule. Several existing tests act on all three grids at once and need to pick an action first; their assertions stay.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: TileScreens.tsx maps the whole run.deck three times in both the shop and the campfire, and a tap in most grids acts at once. Keep it to layout, keep all three prices in sight, and build after #9310, keeping its Radiant rule and R9069000's, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9338: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T16:09:05Z",
+    "claimed_at": "2026-12-25T16:11:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
