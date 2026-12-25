@@ -35401,24 +35401,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "51725590235",
-            "tier": "strong"
-          }
-        ],
-        "sha": "ee9508fb205034be7436bee0c536c275004f2bde",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "40e98db66d2b977c0032bfec29e86fc645d4b116",
+        "tiers": {}
       },
       "waiting_comment": 8059398280
     },
