@@ -23,8 +23,8 @@
 //! a fault, which exits 1 and names the command that plays its run again.
 //!
 //! The policy draws from a stream of its own, never the run's `rng_cursor`, so the run's log still
-//! `run_fold`s to the same end; nothing reads a clock, and results are kept in seed order, so the output is
-//! the same on any thread count.
+//! `run_fold`s to the same end; only the daily test reads a clock, for its week's runs (R9227000), and
+//! results are kept in seed order, so the output is the same on any thread count.
 //!
 //! A pull request's tests also hold the enemy tiers to wide win-rate bands (R3586000, R3586001): they play
 //! fights one at a time from the first `BAND_SEEDS` runs' starts, the starting deck at full HP, and fail
@@ -1063,6 +1063,8 @@ mod tests {
     use jackioh_run::{RunPassiveDef, RunStats, run_artifact_points, run_curse_points};
 
     use super::*;
+    use crate::fused_pairs::today;
+    use crate::fuzz::week_of;
 
     #[test]
     fn a_fight_a_glitch_voided_is_dealt_again_at_a_lower_skill() {
@@ -1133,6 +1135,49 @@ mod tests {
     const DAILY_SEEDS: u32 = 4;
     /// The skills the daily sweep plays (R747000).
     const DAILY_SKILLS: [f64; 2] = [AI_SKILL_MAX, 0.5];
+
+    fn daily_from(week: u32) -> u32 {
+        week * DAILY_SEEDS
+    }
+
+    #[test]
+    fn r9227000_the_daily_runs_are_the_weeks_four() {
+        let runs = |week| (daily_from(week)..daily_from(week) + DAILY_SEEDS).collect::<Vec<u32>>();
+        assert_eq!(runs(0), [0, 1, 2, 3]);
+        assert_eq!(runs(1), [4, 5, 6, 7]);
+        assert_eq!(runs(2_609), [10_436, 10_437, 10_438, 10_439]);
+    }
+
+    #[test]
+    fn r9227000_a_daily_fault_names_the_command_that_replays_its_run() {
+        let broken = RunContent {
+            enemies: Vec::new(),
+            ..content()
+        };
+        let from = daily_from(1);
+        let (_, faults) = sweep(
+            DAILY_SEEDS,
+            from,
+            &DAILY_SKILLS,
+            "full",
+            &Start::default(),
+            &broken,
+        );
+        let commands = DAILY_SKILLS.iter().flat_map(|skill| {
+            (from..from + DAILY_SEEDS).map(move |n| {
+                format!("(again: cargo jackioh run-sim --from {n} --seeds 1 --skill {skill} --budget full)")
+            })
+        });
+        assert_eq!(
+            faults.len(),
+            DAILY_SKILLS.len() * DAILY_SEEDS as usize,
+            "{faults:?}"
+        );
+        for (fault, again) in faults.iter().zip(commands) {
+            assert!(fault.ends_with(&again), "{fault}");
+        }
+    }
+
     /// The runs the policy walks to their end with stub fights.
     const POLICY_SEEDS: u32 = 10;
 
@@ -2397,7 +2442,15 @@ mod tests {
     #[ignore = "daily: DAILY_SEEDS whole runs per skill at full budget; the two run-fight tests above play at the tiny budget per pull request"]
     fn the_daily_sweep_plays_whole_runs_at_full_budget_and_prints_the_report() {
         let content = content();
-        let (text, faults) = sweep(DAILY_SEEDS, 0, &DAILY_SKILLS, "full", &Start::default(), &content);
+        let from = daily_from(week_of(today()));
+        let (text, faults) = sweep(
+            DAILY_SEEDS,
+            from,
+            &DAILY_SKILLS,
+            "full",
+            &Start::default(),
+            &content,
+        );
         println!("{text}");
         assert!(faults.is_empty(), "{faults:#?}");
         assert!(text.contains("runs won"), "{text}");
