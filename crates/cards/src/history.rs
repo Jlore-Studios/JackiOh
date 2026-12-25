@@ -6,17 +6,17 @@
 //! `record_at`, R3882000, `past_scripts`), walked from `PAST_FROM`, the oldest version the browser
 //! carries, so the browser and the server read one past.
 
-use std::sync::{LazyLock, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
 use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
-    CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameState, GrantKeywordArgs,
-    Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec, Zone, ZoneSlot,
-    active_units_of, adjacent, aura_hook, card_at, condition_hook, current_stats, first_entry_zone,
-    grant_keyword, hook, in_units_row_or_standing, is_simple, is_starship_piece, opponent_of, param,
-    row_size, slot_of, tags_of,
+    CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameEvent, GameState,
+    GrantKeywordArgs, Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl, TargetSpec,
+    TriggerWhen, Zone, ZoneSlot, active_units_of, adjacent, aura_hook, card_at, condition_hook,
+    current_stats, first_entry_zone, grant_keyword, hook, in_units_row_or_standing, is_simple,
+    is_starship_piece, opponent_of, param, row_size, slot_of, tags_of,
 };
 use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
@@ -3536,6 +3536,27 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:astrophage-gains-only-the-stats-it-really-steals",
         crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118,
     ),
+    // R767000, R2179002: traps on a played Unit answered one cast on draw or on discard.
+    (
+        crate::scripts::core::c041_sheepish::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        sheepish_before_9116,
+    ),
+    (
+        crate::scripts::training_grounds::c014_explosive_trap::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        explosive_runes_before_9116,
+    ),
+    (
+        crate::scripts::infinite_assault::c043_cognitive_dissonance::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        cognitive_dissonance_before_9116,
+    ),
+    (
+        crate::scripts::infinite_assault::c188_overfitting::ID,
+        "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
+        overfitting_before_9116,
+    ),
 ];
 
 /// R8973000, R767000: the fragment a copy keeps its card's printed numbers from. The rule is the engine's, on
@@ -3612,6 +3633,41 @@ fn brazen_billy_before_8972() -> CardScripts {
 
 fn in_too_deep_before_8972() -> CardScripts {
     aura_by_controller(crate::scripts::classic::c090_in_too_deep::script())
+}
+
+/// R767000, R2179002: `scripts` with each condition reading a cast on draw's `cardResolved` as a play's,
+/// as before #9116. Built here, as `aura_by_controller` is (R5558000).
+fn answering_casts_on_draw(mut scripts: CardScripts) -> CardScripts {
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        for trigger in &mut script.triggers {
+            trigger.when = trigger.when.take().map(|when| -> TriggerWhen {
+                Arc::new(move |ctx, event| {
+                    let mut played = event.clone();
+                    if let GameEvent::CardResolved { on_draw, .. } = &mut played {
+                        *on_draw = None;
+                    }
+                    when(ctx, &played)
+                })
+            });
+        }
+    }
+    scripts
+}
+
+fn sheepish_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::core::c041_sheepish::script())
+}
+
+fn explosive_runes_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::training_grounds::c014_explosive_trap::script())
+}
+
+fn cognitive_dissonance_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::infinite_assault::c043_cognitive_dissonance::script())
+}
+
+fn overfitting_before_9116() -> CardScripts {
+    answering_casts_on_draw(crate::scripts::infinite_assault::c188_overfitting::script())
 }
 
 // R767000, R8975000: what five cards read before #8975: a card's anchor lane alone. Their older kept scripts
@@ -6831,6 +6887,74 @@ mod tests {
                     kept_row(at_5966, id),
                     Some(before_5966),
                     "{id}: {at_5966} ran #5888's script"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r2179002_r767000_games_before_it_spring_the_four_traps_on_a_unit_cast_on_draw() {
+        const KEY: &str = "fragment:sheepish-explosive-runes-cognitive-dissonance-and";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 4] = [
+            (crate::scripts::core::c041_sheepish::ID, sheepish_before_9116),
+            (
+                crate::scripts::training_grounds::c014_explosive_trap::ID,
+                explosive_runes_before_9116,
+            ),
+            (
+                crate::scripts::infinite_assault::c043_cognitive_dissonance::ID,
+                cognitive_dissonance_before_9116,
+            ),
+            (
+                crate::scripts::infinite_assault::c188_overfitting::ID,
+                overfitting_before_9116,
+            ),
+        ];
+        for (id, before) in kept {
+            for radiant in [false, true] {
+                crate::under_kept_all(vec![(id, before())], || {
+                    // p1 draws the Cast on draw Unit (C+ #26 Tommy Tempo) as its turn starts.
+                    let mut s = crate::scenario(serde_json::json!({
+                        "active": "p2",
+                        "p1": { "library": ["classicplus-026", "core-008", "core-008"] },
+                        "p2": {
+                            "backrow": [{ "def": id, "radiant": radiant, "faceUp": false, "lane": 1 }],
+                            "hand": ["core-008"],
+                            "library": ["core-008", "core-008"],
+                        },
+                    }));
+                    s.end_turn();
+                    assert!(
+                        s.events().iter().any(
+                            |event| matches!(event, GameEvent::TrapFired { def_id, .. } if def_id == id)
+                        ),
+                        "{id} radiant={radiant}: the kept script answers the cast on draw"
+                    );
+                });
+            }
+        }
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
                 );
             }
         }

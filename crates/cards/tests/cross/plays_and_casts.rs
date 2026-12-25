@@ -8,6 +8,7 @@
 //!  - R2067000: one action casts at most 60 cast-on-draw cards over all its chains.
 
 use jackioh_cards::register_all;
+use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
@@ -171,6 +172,46 @@ mod r2179002_a_card_answering_a_play_passes_a_cast_on_draw_by {
     use super::*;
 
     const HONEYPOT: &str = "core-060";
+    const ZAO_GAO: &str = "core-080";
+    const TOMMY: &str = "classicplus-026";
+    const TRUTHER: &str = "vainglorious-003";
+    /// #9116: Sheepish, Explosive Runes, Cognitive Dissonance and Overfitting, each on a played Unit.
+    const UNIT_TRAPS: [&str; 4] =
+        [SHEEPISH, "traininggrounds-014", "infiniteassault-043", "infiniteassault-188"];
+
+    fn set_trap(trap: &str, radiant: bool) -> Value {
+        json!({ "def": trap, "radiant": radiant, "faceUp": false, "lane": 1 })
+    }
+
+    fn traps_fired(g: &Scenario) -> Vec<String> {
+        g.events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::TrapFired { def_id, .. } => Some(def_id.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The trap in `owner`'s backrow is still set, and `unit`, cast on draw or on discard, stands as it
+    /// was cast. `resolved` proves the trap was asked: its `cardResolved` went out, reporting `onDraw`.
+    fn assert_passed_by(g: &Scenario, trap: &str, owner: PlayerId, unit: &str, radiant: bool) {
+        let resolved = g.events().iter().any(|event| {
+            matches!(event, GameEvent::CardResolved { def_id, on_draw: Some(true), .. } if def_id == unit)
+        });
+        assert!(resolved, "{trap} radiant={radiant}: {unit} was cast and resolved");
+        assert_eq!(traps_fired(g), Vec::<String>::new(), "{trap} radiant={radiant}");
+        let set = g.backrow(owner, 1).expect("the trap's zone");
+        assert_eq!((set.def_id.as_str(), set.face_up), (trap, Some(false)), "radiant={radiant}");
+        let caster = if owner == P1 { P2 } else { P1 };
+        assert!(
+            [1, 2, 3, 4, 5]
+                .into_iter()
+                .filter_map(|lane| g.unit(caster, lane))
+                .any(|card| card.def_id == unit && card.damage == 0),
+            "{trap} radiant={radiant}: {unit} stands"
+        );
+    }
 
     #[test]
     fn r2179002_unstable_clone_machine_copies_no_card_cast_on_draw_and_copies_the_next_card_played() {
@@ -214,6 +255,84 @@ mod r2179002_a_card_answering_a_play_passes_a_cast_on_draw_by {
         assert!(g.events().iter().any(|event| matches!(event, GameEvent::CardPlayed { def_id, on_draw: Some(true), .. } if def_id == HINDER)));
         assert!(!g.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
         assert_eq!(g.card(HONEYPOT).face_up, Some(false));
+    }
+
+    #[test]
+    fn r2179002_a_trap_on_a_played_unit_stays_set_on_a_unit_cast_on_draw() {
+        register_all();
+        for trap in UNIT_TRAPS {
+            for radiant in [false, true] {
+                let mut g = scenario(json!({
+                    "active": "p2",
+                    "turn": 8,
+                    "p1": { "library": [TOMMY, VANILLA, VANILLA] },
+                    "p2": { "backrow": [set_trap(trap, radiant)], "hand": [VANILLA], "library": [RENO, RENO] },
+                }));
+
+                g.end_turn(); // p2 → p1: the draw casts Tommy Tempo, which ends p1's turn
+
+                assert_passed_by(&g, trap, P2, TOMMY, radiant);
+            }
+        }
+    }
+
+    #[test]
+    fn r2179002_r5865010_a_trap_on_a_played_unit_stays_set_on_a_unit_cast_on_discard() {
+        register_all();
+        for trap in UNIT_TRAPS {
+            for radiant in [false, true] {
+                // A Spell discards, so no play of a Unit is made: 3-Mans Truther is the hand's one card left.
+                let mut g = scenario(json!({
+                    "p1": { "hand": [ZAO_GAO, TRUTHER], "library": LIBRARY, "mana": 10 },
+                    "p2": { "backrow": [set_trap(trap, radiant)], "library": LIBRARY },
+                }));
+
+                g.play(ZAO_GAO, json!({}));
+
+                assert_passed_by(&g, trap, P2, TRUTHER, radiant);
+            }
+        }
+    }
+
+    #[test]
+    fn r2179002_r70_the_same_traps_still_spring_on_a_unit_played_from_hand_and_on_one_cast_by_a_card() {
+        register_all();
+        const CASTER: &str = "r2179002-cast-a-unit";
+        for trap in UNIT_TRAPS {
+            for radiant in [false, true] {
+                for cast in [false, true] {
+                    let mut g = scenario(json!({
+                        "p1": { "hand": [VANILLA, STOCKPILE], "library": LIBRARY, "mana": 10 },
+                        "p2": { "backrow": [set_trap(trap, radiant)], "library": LIBRARY },
+                    }));
+
+                    if cast {
+                        super::super::fixture(
+                            &mut g,
+                            CASTER,
+                            CardType::Spell,
+                            Script {
+                                cry: Some(hook(|_ctx| {
+                                    vec![effects::cast_new(effects::CastNewArgs {
+                                        def: effects::CastNewDef::Id(VANILLA.to_string()),
+                                        radiant: None,
+                                        how: effects::CastHow::default(),
+                                    })]
+                                })),
+                                ..Script::default()
+                            },
+                            None,
+                        );
+                        let spell = super::super::in_hand(&mut g, CASTER, P1);
+                        g.play(&spell.id, json!({}));
+                    } else {
+                        g.play(VANILLA, json!({ "zone": 1 }));
+                    }
+
+                    assert_eq!(traps_fired(&g), vec![trap.to_string()], "radiant={radiant} cast={cast}");
+                }
+            }
+        }
     }
 }
 
