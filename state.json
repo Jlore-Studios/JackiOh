@@ -36355,6 +36355,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9290": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T10:47:03Z",
+      "issue": 9217,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
