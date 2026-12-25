@@ -3267,6 +3267,8 @@ mod tests {
 
     #[test]
     fn r9133000_the_new_cards_are_the_newest_sets_and_those_a_micro_changed_since_the_days_patch() {
+        // It reads the pool's order (R380).
+        let _unshifted = jackioh_engine::testkit::hold_pool_shift(0);
         jackioh_cards::register_all();
         let history = jackioh_cards::patch_history_of(
             r#"[{"version": "a", "tier": "major", "plays": []},

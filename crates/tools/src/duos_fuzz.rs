@@ -2751,7 +2751,8 @@ mod tests {
             let restart = |from: CheckpointStart<DuosState>| check_seed_checkpoint(1, &run, Some(from));
             restart(checked(&run)).unwrap_or_else(|failure| panic!("{failure}"));
             let mut tampered = checked(&run);
-            tampered.state.duels[0].players[PlayerId::P1].hero.health += 1;
+            // Play never rewrites the seed; a health point it can erase (#9332).
+            tampered.state.seed.push_str("-tampered");
             let failure = restart(tampered).expect_err("a restart from a tampered state must fail");
             assert!(failure.message.starts_with("checkpoint: "), "{failure}");
         }
