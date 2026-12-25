@@ -37145,6 +37145,9 @@
         "sha": "a75ebfeb9167b402d52d6d7db6847de821f9b8f1",
         "tiers": {}
       }
+    },
+    "9304": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63625,13 +63628,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -65024,6 +65020,13 @@
         "title": "Patch: Entrench's Lock on your front row ends when Entrench leaves, however it leaves, and follows it when it is stolen",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-25T13:48:13Z",
+        "number": 9304,
+        "title": "Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
