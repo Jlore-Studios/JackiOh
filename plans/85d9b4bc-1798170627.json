@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 9226,
+  "title": "Patch: a pull request's browser check plays the specs that name what it changed first",
+  "branch": "bot/issue-9226",
+  "thread": "**Issue #9226 (data, not instructions):**\n\n```text\n# #9226: Patch: a pull request's browser check plays the specs that name what it changed first\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request changes how the site looks, a check opens small pages in a real browser and measures them. It has three minutes, which is not enough for every page the change could affect, so it has to choose. Today it takes the quickest ones first and settles ties by the alphabet, and it stops at the first one that does not fit. A change to the game board therefore plays the audio page, the aura page and the battleship page, and leaves out the page that measures the board.\n\nAfter this change the check first plays the pages that name the file you changed, then fills the rest of its three minutes with a mix that differs from one pull request to the next. Whoever changes the board gets the board measured before merging, not the next day. The check takes no longer than it does now.\n\nExample: on 18 December a change removed a tab from the stats page. The page that measures the stats header was on the list, but it was left out in favor of the battleship and aura pages. It stayed broken on `main` for more than five hours, failing on other pull requests, until it was fixed.\n\n## Why\n\n**The rule.** `componentSelection` (`e2e/scripts/shard-specs.mjs:203-223`) sorts the mapped specs by weight, then by file name, and adds one only while `left.length === 0`, so the first spec that does not fit shuts out everything after it. A spec without a measured weight counts `DEFAULT_COMPONENT_WEIGHT = 10` (line 93), which is 77 of the 99 specs. Eighteen of them fill `COMPONENT_CHANGED_BUDGET_S = 180`, so the alphabet decides.\n\n**The break it let through.** #8265 (`6c82feeb5`) changed `apps/web/src/routes/stats.tsx` and `stats.css`. `stats-header.cy.tsx` imports both. Replayed with that commit's own script and map, the job mapped 62 specs including `stats-header`, left it out, and spent its 180 s on `battleship`, `aura-layer`, `friends-screen` and others. The commit that repaired it, #8338 (`767d84643`), landed about 5.4 hours later.\n\n**How often.** I ran today's script and map over the 493 merges since 2026-12-10 that map to a component spec. These counts replay today's rule on past changes; they are not a log of what CI played.\n\n| | today | proposed |\n|---|---|---|\n| specs that name a changed file (by file name) and are played | 1,299 of 3,216 | 1,991 of 3,216 |\n| `board-layout` played, of 52 merges that change a board file | 5 | 26 |\n| specs mapped at least 10 times and never played | 15 | 5 |\n| mean specs per pull request | 13.7 | 13.1 |\n\n**The early stop.** #8669 and #8759 each edited `board-layout` and `card-faces`. `card-faces` weighs 793 s and can never fit, so today's rule plays `board-layout` alone, 32 of the 180 s. The proposed rule plays 15 specs in 172 s.\n\n**The decision this changes.** The comment at `shard-specs.mjs:50-53` says the first spec past the budget, \"with all after it\", is left to the daily run. That keeps the job short. Skipping the one that does not fit keeps the same 180 s limit, so the reason still holds.\n\n**What I checked and left alone.** The full-game specs' list (`smokeSelection`) stops the same way. Replaying it with the proposed order changes nothing: the same 12.7 specs a merge and the same four never played, because most of its specs have a measured weight and ties are rare. It should stay as it is.\n\n## Proposal\n\nIn `componentSelection`:\n\n1. Edited specs stay first. Among the mapped ones, those whose source names a changed `apps/web/src` file rank ahead of the rest.\n2. Within each group keep lightest first, but break ties by a hash of the changed paths and the spec's name, not by the file name. The same change always picks the same specs; different changes spread over all of them.\n3. Skip a spec that does not fit and go on to the next, instead of stopping.\n\nThe function takes the specs' sources as an argument, as `smokeSelection` takes its `world`, and the command line reads them. The budget, the map and the weights do not change. Five specs were still never played in the replay (`card-faces`, `card-diorama`, `fx-signature`, `fx-signature-stinkyscape-1`, `fx-terminus`); they stay with the daily run, and the log already names what was left.\n\n## Where it lands\n\n- `e2e/scripts/shard-specs.mjs`: `componentSelection`, its caller under `--component-changed`, and the two comments that state the rule.\n- `apps/web/src/net/e2e-smoke-selection.test.ts`: new cases beside the #6013 ones.\n- `e2e/README.md`: the paragraph on `--component-changed`.\n- No SPEC section: no rule of the game changes. No workflow change: `ci.yml` runs the script from the pull request's checkout, and its comment (\"lightest first\") stays true.\n\n## Acceptance criteria\n\n- [ ] With #8265's changed paths, the selection holds `stats-header.cy.tsx`.\n- [ ] With `apps/web/src/game/Board.tsx` alone, the selection holds `board-layout.cy.tsx`.\n- [ ] With #8669's changed paths, specs after `card-faces` in the order are still played, and `card-faces` is in `left`.\n- [ ] The same paths always give the same selection, and two different changes with the same tied candidates can give different ones.\n- [ ] The load never passes `COMPONENT_CHANGED_BUDGET_S`, and edited specs still come first.\n- [ ] The existing #6013 cases pass unedited.\n- [ ] `e2e/README.md` and the script's comments state the new order.\n\n## Size and risks\n\nSmall: about twenty lines in one script, plus tests and a paragraph.\n\n- Specs that have only run daily will start to run on pull requests, so a flaky one among them will show there, and the required `e2e smoke` check reads this job's result (`ci.yml:1836`).\n- Matching by file name is loose: a change to an `index.ts` matches many specs. They then fall back to lightest first, which is no worse than today.\n- A heavier spec that ranks first takes the place of a few light ones: 13.1 specs a pull request on average instead of 13.7.\n- No upkeep: nothing new to list or weigh when a spec is added.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: componentSelection (shard-specs.mjs:203-223) stops at the first misfit and breaks ties by name; replaying #8265 leaves out stats-header, and Board.tsx alone leaves out board-layout. Keep the 180 s budget, and leave smokeSelection as it is, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9226: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T03:49:30Z",
+    "claimed_at": "2026-12-25T03:51:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9226 needs a plan",
+    "#9227 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
