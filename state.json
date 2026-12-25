@@ -32561,9 +32561,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-25T05:54:14Z",
-      "owner_why": "its approval shipped `fa47f8dc9697`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-1",
+      "owner_since": "2026-12-25T05:57:12Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-24T22:59:06Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
@@ -33172,7 +33172,7 @@
       }
     },
     "9195": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 1,
@@ -33199,7 +33199,7 @@
       "interruptions": 0,
       "issue": 9182,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "main_red": {
         "early": false,
         "failed": "The merge queue took this out: CI failed on `main` with it on top",
@@ -33222,13 +33222,13 @@
       },
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-12-25T05:54:11Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "fa47f8dc96979f282eebe8e03ac018fff5f0c5ac": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
-      "run_id": "51682706857",
+      "run_id": "pending:cfab5301-1798178176",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -33248,7 +33248,7 @@
         "run": "51682706857"
       },
       "source": "ci",
-      "started_at": "2026-12-24T23:00:49Z",
+      "started_at": "2026-12-25T05:57:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35834,9 +35834,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T05:50:48Z",
+    "at": "2026-12-25T05:57:12Z",
     "url": "",
-    "what": "build #9243 on claude-3"
+    "what": "revise #9195 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T05:47:52Z",
