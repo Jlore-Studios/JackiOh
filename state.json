@@ -35332,6 +35332,13 @@
       "failures": 0,
       "feedback_since": "2026-12-25T03:51:37Z",
       "forced": false,
+      "hold": {
+        "ends": "2026-12-25T09:13:42Z",
+        "owner": "claude-1",
+        "since": "2026-12-25T07:13:42Z",
+        "until": "2026-12-25T07:30:00Z",
+        "why": "5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%)"
+      },
       "interruptions": 0,
       "issue": 9226,
       "kind": "revise",
