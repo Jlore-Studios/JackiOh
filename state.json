@@ -47229,10 +47229,6 @@
       "refused_until": "2026-11-28T12:00:00Z",
       "spent": [
         {
-          "at": "2026-12-17T12:23:14Z",
-          "minutes": 44.7
-        },
-        {
           "at": "2026-12-17T13:04:08Z",
           "minutes": 0.7
         },
@@ -48027,16 +48023,13 @@
         {
           "at": "2026-12-24T22:45:02Z",
           "minutes": 26.3
+        },
+        {
+          "at": "2026-12-25T01:36:05Z",
+          "minutes": 129.6
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-17T12:23:14Z",
-          "cache": 1881445,
-          "cost": 1.9847,
-          "input": 60,
-          "output": 16321
-        },
         {
           "at": "2026-12-17T13:04:08Z",
           "cache": 258189,
@@ -49429,14 +49422,21 @@
           "cost": 1.5904,
           "input": 30,
           "output": 11502
+        },
+        {
+          "at": "2026-12-25T01:36:05Z",
+          "cache": 2178153,
+          "cost": 1.7187,
+          "input": 52,
+          "output": 22042
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-25T03:30:00Z",
-          "utilization": 0.02
+          "utilization": 0.05
         },
-        "observed_at": "2026-12-24T22:45:02Z",
+        "observed_at": "2026-12-25T01:36:05Z",
         "status": "allowed"
       }
     },
@@ -62797,7 +62797,13 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-24T22:48:36Z,claude-7,ping,before,51680870274,2,2026-12-25T03:30:00Z,,,allowed,50,,",
+      "2026-12-24T22:49:37Z,claude-7,stream,call,51680870274,3,2026-12-25T03:30:00Z,,,allowed,50,,",
+      "2026-12-24T23:14:08Z,claude-7,stream,call,51680870274,4,2026-12-25T03:30:00Z,,,allowed,50,,",
+      "2026-12-25T00:38:26Z,claude-7,stream,call,51680870274,5,2026-12-25T03:30:00Z,,,allowed,50,,",
+      "2026-12-25T00:58:30Z,claude-7,stream,call,51680870274,5,2026-12-25T03:30:00Z,,,allowed,50,,"
+    ],
     "runs": [
       "2026-12-25T01:30:40Z,51692085048,claude-8,sonnet+opus,revise,9141,medium,built,,41.2,20,4078,690803,0.6191,23,1,,,7.2,claude-8,resumed,,1,,,"
     ]
