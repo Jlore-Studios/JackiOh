@@ -32175,6 +32175,7 @@
       "run_id": "51671802122",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1520,
       "started_at": "2026-12-24T21:40:22Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -59950,9 +59951,33 @@
         "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "3294be0764ee256f4a855a3b3b8faa1009e68ad7",
+        "issue": 9127,
+        "merged_at": "2026-12-25T01:32:32Z",
+        "n": 1520,
+        "pr": 9172,
+        "queued_at": "2026-12-25T01:32:32Z",
+        "sha": "74bd1688d42d0091cedbcb71e64600cec139fabf",
+        "status": "queued",
+        "title": "Patch: the AI values a start-of-turn effect by what it gives each turn, not the same amount for every card",
+        "tries": 0
       }
     ],
-    "count": 1519
+    "count": 1520
   },
   "statistics": {
     "at": "2026-12-25T01:26:21Z"
