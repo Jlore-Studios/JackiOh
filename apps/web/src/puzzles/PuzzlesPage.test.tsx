@@ -99,8 +99,12 @@ async function rewinds(on: boolean): Promise<void> {
   });
 }
 
+/** Waits for a Submit that can be pressed: between two puzzles the finished board stays, taking none. */
 async function submit(): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByTestId(testid.endTurn));
+  await waitFor(() => {
+    expect(screen.getByTestId(testid.endTurn)).toBeEnabled();
+  });
+  fireEvent.click(screen.getByTestId(testid.endTurn));
   return screen.findByTestId(puzzlesTestid.result);
 }
 
@@ -393,6 +397,61 @@ describe("the puzzle on the board", () => {
     expect(await screen.findByTestId(puzzlesTestid.failed)).toHaveTextContent("could not be built");
     fireEvent.click(screen.getByTestId(puzzlesTestid.retry));
     expect(await screen.findByTestId(puzzlesTestid.board)).toBeInTheDocument();
+  });
+});
+
+describe("between two puzzles", () => {
+  it("Next puzzle in Infinite keeps the board until the next one is ready", async () => {
+    serve();
+    const host = open("/puzzles/infinite");
+    await submit();
+    const board = screen.getByTestId(puzzlesTestid.board);
+    const release = host.hold("start");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1", "next-2"]);
+    });
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(board).toHaveAttribute("data-puzzle", "next-1");
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(screen.queryByTestId(puzzlesTestid.loading)).toBeNull();
+    expect(screen.getByTestId(testid.endTurn)).toBeDisabled();
+    release();
+    await waitFor(() => {
+      expect(board).toHaveAttribute("data-puzzle", "next-2");
+    });
+    expect(await submit()).toHaveAttribute("data-solved", "true");
+    expect(host.acts().filter((action) => action.type === "endTurn")).toHaveLength(2);
+  });
+
+  it("the first puzzle shows the setup screen", async () => {
+    serve();
+    const host = puzzleHost();
+    const release = host.hold("start");
+    open("/puzzles/infinite", host);
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1"]);
+    });
+    expect(screen.getByTestId(puzzlesTestid.loading)).toHaveTextContent("Setting up the puzzle");
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    release();
+    expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-1");
+  });
+
+  it("a next puzzle that fails to start shows the failure, and Try again the setup screen", async () => {
+    serve();
+    const host = open("/puzzles/infinite");
+    await submit();
+    host.failNext("start", "the puzzle could not be built");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    expect(await screen.findByTestId(puzzlesTestid.failed)).toHaveTextContent("could not be built");
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    const release = host.hold("start");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.retry));
+    expect(await screen.findByTestId(puzzlesTestid.loading)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    release();
+    expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "next-2");
   });
 });
 

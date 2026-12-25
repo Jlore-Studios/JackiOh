@@ -1,6 +1,7 @@
 // A puzzle on the board (#8360, §17.7), for every puzzle mode: the goal's banner, End turn as Submit, Undo and Reset,
 // the judge's verdict handed up once a Submit, and a known solution played move by move (R8360003). The worker holds
-// the game and judges it (rule 7); the screen around it says what a try is worth.
+// the game and judges it (rule 7); the screen around it says what a try is worth. Between two puzzles the last board
+// drawn stays up, taking no move (§17.12).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
@@ -49,6 +50,15 @@ export type PuzzleBoardProps = {
 };
 
 const NO_MOVES: readonly ActionBody[] = [];
+
+/** What the board was last drawn from, kept while `machine` starts the next puzzle. */
+type Frame = {
+  machine: PracticeController;
+  dealt: string;
+  puzzle: Puzzle;
+  snapshot: PracticeSnapshot;
+  lookup: ReturnType<typeof lookupFromDefs>;
+};
 
 export function PuzzleBoard({
   puzzle,
@@ -189,6 +199,13 @@ export function PuzzleBoard({
   };
 
   const snapshot = state.snapshot;
+  const live: Frame | null =
+    controller === null || snapshot === null || lookup === null ? null : { machine: controller, dealt, puzzle, snapshot, lookup };
+  // Kept while rendering (React's "adjust state while rendering" pattern), so no frame between two puzzles is without it.
+  const [last, setLast] = useState<Frame | null>(null);
+  if (live !== null && (last === null || last.snapshot !== live.snapshot || last.dealt !== live.dealt)) setLast(live);
+  // A worker that was replaced (Try again) has no board to keep.
+  const frame = live ?? (last !== null && last.machine === machine ? last : null);
   if (state.phase === "failed") {
     return (
       <div className="app-shell tavern one-screen practice practice--lobby">
@@ -207,7 +224,7 @@ export function PuzzleBoard({
       </div>
     );
   }
-  if (controller === null || snapshot === null || lookup === null) {
+  if (frame === null) {
     return (
       <div className="app-shell tavern one-screen practice practice--lobby">
         <div className="practice-stage">
@@ -225,7 +242,7 @@ export function PuzzleBoard({
   const banner = (
     <div className="puzzle-banner" data-testid={puzzlesTestid.goal}>
       <p className="puzzle-banner__goal">
-        <strong>{t("Goal")}</strong> {goalLine(puzzle.goal)}
+        <strong>{t("Goal")}</strong> {goalLine(frame.puzzle.goal)}
       </p>
       {showing === null ? null : (
         <div className="puzzle-banner__solution" data-testid={puzzlesTestid.solution}>
@@ -245,8 +262,10 @@ export function PuzzleBoard({
       )}
     </div>
   );
+  // A held board's buttons and moves go nowhere: with no `controller`, nothing above sends.
+  const idle = live === null || solution !== null;
   // R8355001: with no accepted action there is nothing to take back, and the solution's moves are not the player's.
-  const nothingToRewind = solution !== null || snapshot.canRewind !== true;
+  const nothingToRewind = idle || frame.snapshot.canRewind !== true;
   const controls = (
     <>
       <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={nothingToRewind} onClick={undo}>
@@ -262,17 +281,17 @@ export function PuzzleBoard({
   );
   const drawn = result !== undefined && mine !== null && settled === mine && reported === mine;
   return (
-    <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={puzzle.id}>
+    <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={frame.puzzle.id}>
       <h1 className="puzzle-heading">{heading}</h1>
       <div className="practice-board practice-table" ref={setBoardRoot}>
-        <CatalogContext.Provider value={lookup}>
+        <CatalogContext.Provider value={frame.lookup}>
           <Game
-            key={dealt}
-            view={snapshot.view}
-            legal={solution === null ? snapshot.legal : NO_MOVES}
+            key={frame.dealt}
+            view={frame.snapshot.view}
+            legal={idle ? NO_MOVES : frame.snapshot.legal}
             onAction={onAction}
-            error={snapshot.error}
-            forecast={snapshot.forecast}
+            error={frame.snapshot.error}
+            forecast={frame.snapshot.forecast}
             endTurnLabel={t("Submit")}
             showOfferDraw={false}
             // R8352001: a puzzle game refuses setAutoEndTurn, so the player's setting must not ask it to.
