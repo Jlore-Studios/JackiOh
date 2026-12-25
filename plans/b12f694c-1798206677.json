@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 9304,
+  "title": "Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones",
+  "branch": "bot/issue-9304",
+  "thread": "**Issue #9304 (data, not instructions):**\n\n```text\n# #9304: Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA GIGA Unit takes up two lanes. Three cards forget that.\n\nMimicked Bloodreaver refills your front row with your Units that died. Say your dead Units are a GIGA TmackTroggasaur, Krul and Taka, and the Bloodreaver stands behind lane 1. Today you get Krul and Taka back but never the TmackTroggasaur, even though three lanes are still empty. The game tries it in lane 1, finds the space behind blocked, and throws it away.\n\nEverything You've Ever Played fills your board with different Units your opponent played. If a GIGA lands first, the Unit picked for the lane it covers is thrown away too, so you can get two Units where three would fit.\n\nSilvernail's tripwire Locks each zone your opponent plays a card into. A GIGA played along it fills two zones but only one gets Locked.\n\nAfter this change every Unit that fits comes back, and the tripwire Locks both zones.\n\n## Why\n\nI ran all three on a copy of `main` with a scratch test:\n\n- **Radiant Bloodreaver** after TmackTroggasaur, Krul and Taka died, played in backrow lane 1: the front row came back as empty, Krul, Taka, empty, empty. The strongest dead Unit was lost with three zones open.\n- **Everything You've Ever Played** after the opponent played TmackTroggasaur, Mr. Vanilla and core-003, onto an empty board: 8 of 12 seeds summoned two Units, not three. In seed `d` the GIGA stood in lanes 1 and 2, one Unit in lane 3, and lanes 4 and 5 stayed empty.\n- **Silvernail** with the unit row wired: a TmackTroggasaur played in lane 2 Locked lane 2 only.\n\nIn `crates/engine/src/effects/played_copies.rs`, `summon_from_deaths` and the `fill` branch of `summon_played_copies` list the open zones once, then remove a Unit from their pool for each zone before knowing whether it can stand there. `trip_on_play` in `crates/engine/src/effects/lanes.rs` Locks only the card's anchor zone, while R3546001 puts a GIGA in both its lanes for every rule that reads a lane in its row and names lane Locks.\n\n**The decision this leaves alone:** R5865031 lets a random fill leave a zone open when the wide Unit drawn for it does not fit. That suits a fill from the whole catalog, where nothing runs out. These two cards draw from a short list and use each Unit once, so a failed placement loses a real Unit. The same ruling also says covered zones 'take no draw of their own', and these loops break that.\n\n## Proposal\n\n1. In both finite-list loops, skip a zone that is no longer open, and choose only among Units that can stand in the current zone. If none fits, leave that Unit in the list for later zones. 'Strongest first' becomes 'strongest that fits'.\n2. Put this behind an argument the two scripts pass, so the kept scripts replay old games unchanged. Leave `fill_board_random` and the Infinite Assault version, which allows repeats, as they are.\n3. Have the tripwire Lock every zone of its row that the played card fills, with one event per zone.\n4. Write a ruling for each part.\n\n## Where it lands\n\n- `crates/engine/src/effects/played_copies.rs` (`summon_from_deaths`, `summon_played_copies`), using the fit check in `crates/engine/src/effects/summon.rs:269` (`zone_and_stance_for`)\n- `crates/engine/src/effects/lanes.rs` (`trip_on_play`)\n- `crates/cards/src/scripts/vainglorious/c081_5_mimicked_bloodreaver.rs`, `crates/cards/src/scripts/felinors_vs_humans/c191_everything_youve_ever_played.rs`, `crates/cards/src/history.rs`, patch fragments\n- Tests in `crates/engine/tests/rules/vg_copy.rs` and `vg_lanes.rs`, and in the two card files\n- SPEC 8.14 row 191, 8.16 rows 81.5 and 127; R5865310, R6510001 and R7770008\n\n## Acceptance criteria\n\n- [ ] The Bloodreaver case above brings back all three Units: Krul in lane 1, TmackTroggasaur in lanes 2 and 3, Taka in lane 4.\n- [ ] The base Bloodreaver, which picks at random, never uses up a dead Unit it cannot place while a later zone could take it.\n- [ ] Everything You've Ever Played summons all three Units in the case above on every seed whose draw order leaves room for them, and never takes a Unit for a covered zone.\n- [ ] A GIGA with no room anywhere is skipped and the other Units still arrive.\n- [ ] A GIGA played along Silvernail's tripwire Locks both zones it fills in that row. A one-zone card still Locks one.\n- [ ] `fill_board_random` draws exactly as before.\n- [ ] Replays recorded before the change fold to the same hash or are refused as `rules_changed`.\n\n## Size and risks\n\nSmall to medium: two loops and one Lock.\n\n- **Replays:** the tripwire is engine code with no script argument to keep, so an old game with a GIGA on a tripwire may be refused as `rules_changed`, as R8817000 accepted for the Bloodreaver.\n- **Balance:** both fills get slightly stronger, only when a GIGA or three-zone Unit is in the list.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: played_copies.rs:69 and :165 use up a Unit before knowing it fits, and lanes.rs:322 Locks only the anchor zone, against R3546001. R5865031 covers catalog fills only, so leave fill_board_random and IA #230 as they are, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9304: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T13:48:16Z",
+    "claimed_at": "2026-12-25T13:52:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
