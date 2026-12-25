@@ -33507,6 +33507,8 @@
       "taken_asks": []
     },
     "9201": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-24T23:05:11Z",
@@ -33520,8 +33522,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145; cat .bot-notes.md 2>/dev/null; git status --short; git diff dbf1d7c6e2d604cf5d19bb7e1f47ab4408ad44fb...HEAD\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145; cat bot/web-gate.mjs; git log --oneline -3 origin/main; grep -n \\\"R5570000 a haul\\\" -B40 -A20 apps/web/src/packs/PackOpening.test.tsx | head -9\u2026\n- said: The one red check is a 5 s timeout in `PackOpening.test.tsx`, in a part of the app this diff doesn't edit. I'll measure it before deciding whether this branch caused it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145; printf -- '- pass 2: measuring the red PackOpening timeout alone, and checking whether its imports reach changed files.\\\\n' >> .bot-notes.md; n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145; ps -eo pid,pcpu,etime,args --sort=-pcpu | head -12 | cut -c1-200; pnpm --dir apps/web exec vitest run --project web src/packs/PackOpening.test.\u2026\n- said: Alone it passes in 1.8 s against a 5 s limit. Next I'll check whether anything this test loads, including through transitive imports, is a file this branch changed.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145/apps/web; cat > /tmp/walk-imports.mjs <<'EOF'\\nimport { existsSync, readFileSync, statSync } from \\\"node:fs\\\";\\nimport { dirname, resolve } from\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145; printf -- '- PackOpening haul test alone: 1.8 s of 5 s; only socialPoll.ts (one uncalled export) is in its imports. Running the full web gate a\u2026\n- Grep: {\"pattern\": \"fn battle_of|finished_at|ended_at\", \"path\": \"/home/runner/work/_temp/work/item-9145/crates/server/src/puzzles/battles.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"const over|const done|finished|setHeld|pollWhileVisible\", \"path\": \"/home/runner/work/_temp/work/item-9145/apps/web/src/puzzles/BattleScreen.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9145/crates/server/src/puzzles/battles.rs\", \"offset\": 320, \"limit\": 40}\n- Grep: {\"pattern\": \"fn open_battle_of|fn open_battle_for|battle_id_of|FROM rush_battles[^;]*finished\", \"path\": \"/home/runner/work/_temp/work/item-9145/crates/server/src\", \"output_mode\": \"content\", \"-A\": 14,\u2026\n- said: `battle_of` (`crates/server/src/puzzles/battles.rs:326`) names a battle only while the player's run is open and hasn't lapsed. That supports dropping it on `you.finished` as well as `over`, so the departure holds. I'm waiting for the gate now.\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-9145/123db32b-eed9-4f96-806a-01da319abbc2/tasks/birq9bf38.output\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145; grep -nE \\\"Test Files|Tests |R5570000 a haul|FAIL|\\u2717|\\u00d7\\\" /tmp/web-gate.log | tail -20; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145\\nprintf -- '- Full web gate: exit 0, 331 files, 8002 passed. No code change. Re-running old-code/break checks (files copied to /tmp and restored\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9145; sed -i 's/^## State$/## State\\\\n- Pass 2 (sonnet) DONE: no code change. Full web gate re-run exit 0 (331 files, 8002 passed); break checks, typ\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Rush battle rematch takes the challenger to the new battle\"} --> ## What changed A player who pressed Rematch on a finished Rush battle stayed on the old result while the new battle ran without them. The shell compared only the path, and every battle \u2026"
       },
       "issue": 9145,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T00:19:40Z",
         "from_run": "51683306097",
         "gates": [
           {
@@ -33645,7 +33650,11 @@
         "source": "build",
         "until": "2026-12-25T00:48:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-25T00:18:30Z",
+      "run_id": "pending:38e4d1fb-1798157943",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17810714363,
@@ -33663,6 +33672,9 @@
         "provider": "claude-3",
         "run": "51683306097"
       },
+      "started_at": "2026-12-25T00:19:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33676,9 +33688,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T00:15:33Z",
+    "at": "2026-12-25T00:19:40Z",
     "url": "",
-    "what": "plan #9200 on claude-3"
+    "what": "review #9201 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-25T00:10:50Z",
