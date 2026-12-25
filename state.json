@@ -65130,13 +65130,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T01:25:28Z",
-        "number": 6143,
-        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T00:03:06Z",
         "number": 6139,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
@@ -66528,15 +66521,17 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-25T16:08:46Z",
+        "number": 9340,
+        "reason": "It undoes B14 on a wrong premise: the client had sign-in from September, before #2821 (Nov 2) showed the Campaign disabled on purpose, and \u00a715.12 already put it in the second stage. Whether to stop announcing the mode is the maintainers' call",
+        "title": "Patch: the Dungeon run drops its Mode choice, which has only one answer and tells signed-in players to sign in",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
@@ -67730,6 +67725,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-25T16:08:46Z",
+        "number": 9340,
+        "reason": "It undoes B14 on a wrong premise: the client had sign-in from September, before #2821 (Nov 2) showed the Campaign disabled on purpose, and \u00a715.12 already put it in the second stage. Whether to stop announcing the mode is the maintainers' call",
+        "salvage": "Reword only the Campaign's note (StartScreen.tsx:219, its zh-CN.json entry and the B14 test): it tells signed-in players to sign in, which opens nothing. Say the Campaign is not open yet, and keep the Mode choice.",
+        "title": "Patch: the Dungeon run drops its Mode choice, which has only one answer and tells signed-in players to sign in",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-25T16:04:57Z",
