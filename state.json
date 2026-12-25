@@ -37455,6 +37455,22 @@
         "why": "line 1 (engine rules): the effect's label and CHAOS_VAIN_HAND_CAP are both in crates/engine/src/, though the change is tiny and play stays the same"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9293,
+          9141,
+          9065
+        ],
+        "building": [],
+        "ends": "2026-12-25T16:19:59Z",
+        "paths": [
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json",
+          "crates/engine/src/config.rs"
+        ],
+        "since": "2026-12-25T14:19:59Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T13:58:03Z",
