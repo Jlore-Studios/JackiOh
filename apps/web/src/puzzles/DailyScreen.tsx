@@ -10,8 +10,10 @@ import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type DailyPuzzleState, type DailyPuzzles, type Puzzler } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS } from "./config.ts";
+import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { PuzzleScreen } from "./PuzzleScreen.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
@@ -119,72 +121,76 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
 
   const heading = read.kind === "ready" ? formatDay(read.value.day) : day === null ? t("Today") : formatDay(day);
   return (
-    <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.dailyScreen}>
+    <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.dailyScreen}>
       <BackLink to={paths.puzzles} title={t("Daily puzzle")} />
-      <section className="panel puzzles-panel">
-        <h2>{heading}</h2>
-        <p>{past ? t("Past puzzles stay open to play, but move no rating and no streak.") : t("Three new puzzles a day, the same for everyone.")}</p>
-        {own.kind === "ready" ? <p data-testid={puzzlesTestid.dailyStreak}>{streakLine(own.value.streak)}</p> : null}
-        {read.kind === "loading" ? (
-          <p role="status" data-testid={puzzlesTestid.loading}>
-            {t("Loading the day's puzzles…")}
-          </p>
-        ) : read.kind === "failed" && read.failure.status === NOT_FOUND ? (
-          <p role="status" data-testid={puzzlesTestid.dailyNone}>
-            {t("No Daily puzzle was made that day, so there is none to play.")}
-          </p>
-        ) : read.kind === "failed" ? (
-          <LoadFailed what={t("The day's puzzles didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />
-        ) : (
-          <ul className="puzzles-cards">
-            {read.value.puzzles.map(({ tier, puzzle, state }) => (
-              <li key={tier}>
-                <button
-                  type="button"
-                  className="puzzles-card"
-                  data-testid={puzzlesTestid.dailyTier(tier)}
-                  data-state={state}
-                  disabled={puzzle === null}
-                  onClick={() => navigate(dailyPath(day, tier))}
-                >
-                  <span className="puzzles-card__name">{tierName(tier)}</span>
-                  <span className="puzzles-card__line">
-                    {puzzle === null
-                      ? waits || busy
-                        ? t("Still being made…")
-                        : t("Not ready yet. Come back later.")
-                      : who === "guest"
-                        ? t("Rating {rating}", { rating: formatNumber(puzzle.rating) })
-                        : `${stateLine(state)} · ${t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}`}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="panel puzzles-panel" aria-label={t("Past days")}>
-        <h2>{t("Past days")}</h2>
-        <div className="puzzles-days">
-          {day === null ? null : (
-            <button type="button" className="button-secondary" data-testid={puzzlesTestid.dailyToday} onClick={() => navigate(dailyPath(null, null))}>
-              {t("Today")}
-            </button>
+      <div className="one-screen__body one-screen__stack">
+        <section className="panel puzzles-panel">
+          <h2>{heading}</h2>
+          <p>{past ? t("Past puzzles stay open to play, but move no rating and no streak.") : t("Three new puzzles a day, the same for everyone.")}</p>
+          {who === "account" ? (
+            <p data-testid={own.kind === "ready" ? puzzlesTestid.dailyStreak : undefined} {...heldLine(own.kind !== "ready")}>
+              {streakLine((own.kind === "ready" ? own.value : OWN_STAND_IN).streak)}
+            </p>
+          ) : null}
+          {read.kind === "loading" ? (
+            <Skeleton variant="rows" label={t("Loading the day's puzzles…")} testId={puzzlesTestid.loading} />
+          ) : read.kind === "failed" && read.failure.status === NOT_FOUND ? (
+            <p role="status" data-testid={puzzlesTestid.dailyNone}>
+              {t("No Daily puzzle was made that day, so there is none to play.")}
+            </p>
+          ) : read.kind === "failed" ? (
+            <LoadFailed what={t("The day's puzzles didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />
+          ) : (
+            <ul className="puzzles-cards">
+              {read.value.puzzles.map(({ tier, puzzle, state }) => (
+                <li key={tier}>
+                  <button
+                    type="button"
+                    className="puzzles-card"
+                    data-testid={puzzlesTestid.dailyTier(tier)}
+                    data-state={state}
+                    disabled={puzzle === null}
+                    onClick={() => navigate(dailyPath(day, tier))}
+                  >
+                    <span className="puzzles-card__name">{tierName(tier)}</span>
+                    <span className="puzzles-card__line">
+                      {puzzle === null
+                        ? waits || busy
+                          ? t("Still being made…")
+                          : t("Not ready yet. Come back later.")
+                        : who === "guest"
+                          ? t("Rating {rating}", { rating: formatNumber(puzzle.rating) })
+                          : `${stateLine(state)} · ${t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}`}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-          {daysBefore(today ?? new Date().toISOString().slice(0, "YYYY-MM-DD".length), PUZZLE_ARCHIVE_DAYS).map((each) => (
-            <button
-              key={each}
-              type="button"
-              className="button-secondary button-toggle"
-              aria-pressed={each === day}
-              data-testid={puzzlesTestid.dailyPast(each)}
-              onClick={() => navigate(dailyPath(each, null))}
-            >
-              {formatDay(each)}
-            </button>
-          ))}
-        </div>
-      </section>
+        </section>
+        <section className="panel puzzles-panel" aria-label={t("Past days")}>
+          <h2>{t("Past days")}</h2>
+          <div className="puzzles-days">
+            {day === null ? null : (
+              <button type="button" className="button-secondary" data-testid={puzzlesTestid.dailyToday} onClick={() => navigate(dailyPath(null, null))}>
+                {t("Today")}
+              </button>
+            )}
+            {daysBefore(today ?? new Date().toISOString().slice(0, "YYYY-MM-DD".length), PUZZLE_ARCHIVE_DAYS).map((each) => (
+              <button
+                key={each}
+                type="button"
+                className="button-secondary button-toggle"
+                aria-pressed={each === day}
+                data-testid={puzzlesTestid.dailyPast(each)}
+                onClick={() => navigate(dailyPath(each, null))}
+              >
+                {formatDay(each)}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

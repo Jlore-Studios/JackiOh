@@ -3854,6 +3854,7 @@
   "Tickets": "票券",
   "Buff a card for {price} Tickets": "花费 {price} 票券强化一张牌",
   "Buff a card": "强化一张牌",
+  "Buff": "强化",
   "Buy {name}": "购买{name}",
   "Campfire": "营火",
   "Gain {n} max Health": "获得 {n} 点生命上限",
@@ -3870,6 +3871,7 @@
   "Sold": "已售出",
   "Stock": "商品",
   "{price} Coins": "{price} 金币",
+  "{price} Tickets": "{price} 票券",
   "Curse points": "诅咒点数",
   "Daily run": "每日探险",
   "Daily runs only": "仅限每日探险",
@@ -5077,6 +5079,7 @@
   "No puzzle of this difficulty is ready right now. Pick another one, or try again in a moment.": "目前没有这个难度的残局。请选择其他难度，或稍后再试。",
   "The puzzle didn't load.": "残局未能加载。",
   "The puzzle stopped": "残局已中断",
+  "This puzzle needs a newer version of the game. Reload the page in a moment to get it.": "这个残局需要更新版本的游戏。请稍后重新加载页面以获取新版本。",
   "Setting up the puzzle…": "正在布置残局……",
   "Goal": "目标",
   "The solution: move {played} of {total}": "解法：第 {played} 步，共 {total} 步",
@@ -5230,5 +5233,11 @@
   "too many replay requests; slow down": "回放请求过于频繁；请慢一点",
   "other replays are opening right now; try again in a moment": "其他回放正在打开中；请稍后再试",
   "that month and year of birth cannot be right": "这个出生年月不可能是正确的",
-  "{reason} ({count} left)": "{reason}（还剩 {count} 包）"
+  "{reason} ({count} left)": "{reason}（还剩 {count} 包）",
+  "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.": "JackiOh 是一款一对一卡牌游戏：你将单位召唤到各路战线上，并盖放陷阱。无需账号即可在浏览器里与 AI 对战，或凭邀请码与好友在线对战。",
+  "How it plays": "玩法规则",
+  "Each player brings a {deck}-card deck and a hero with {health} Health. Mana grows each turn, up to {mana}, and pays for Units that fight in shared lanes, Spells, and Traps set face down in the backrow, hidden from the opponent until they spring. Every card also has a Radiant face.": "每位玩家带一套 {deck} 张牌的牌组和一名 {health} 点生命值的英雄。法力值每回合增长，上限为 {mana}，用来打出在共享战线上作战的单位、法术，以及盖放在后排的陷阱；陷阱在触发前对对手隐藏。每张牌还有光辉面。",
+  "The cards come in {count} sets: {sets}.": "卡牌分为 {count} 个系列：{sets}。",
+  "Ways to play": "游玩方式",
+  "Play the AI in your browser with no account, at the difficulty you choose, or learn the game in the tutorial. Create an account and redeem an invite code to build decks and play friends online. Look up any card in the almanac, and read what each patch changed in the patch notes.": "无需账号即可在浏览器里按所选难度与 AI 对战，或通过教程学习游戏。创建账号并兑换邀请码后，即可组建牌组、与好友在线对战。在卡牌图鉴里查阅任意卡牌，在更新日志里了解每次更新改了什么。"
 }

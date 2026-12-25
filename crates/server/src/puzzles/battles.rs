@@ -363,7 +363,7 @@ enum Opened {
 
 /// Makes the battle and a run for each player in it, starting `RUSH_BATTLE_COUNTDOWN_MS` after its puzzles are
 /// drawn. An account plays one battle at a time (`rush_runs_open_battle_key`), read under the players' locks.
-async fn open_battle(app: &App, pairing: Pairing) -> Result<Opened, ApiError> {
+async fn open_battle(app: &Arc<App>, pairing: Pairing) -> Result<Opened, ApiError> {
     let id = uuid::Uuid::new_v4().to_string();
     let seed = uuid::Uuid::new_v4().to_string();
     let mut players = pairing.players();
@@ -468,6 +468,8 @@ async fn open_battle(app: &App, pairing: Pairing) -> Result<Opened, ApiError> {
     );
     let told: Vec<&str> = players.iter().map(String::as_str).collect();
     push_social(app, &told).await;
+    // R8359002: told again once it lapses, one past the grace, so a player who left drops it.
+    push_social_after(app, players, battle.deadline + RUSH_GRACE_MS + 1 - now_ms());
     Ok(Opened::Battle(id))
 }
 

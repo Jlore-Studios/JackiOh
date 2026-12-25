@@ -1,6 +1,10 @@
 // #8360: the Puzzles hub, Infinite and the Daily puzzle, with a stubbed server and a scripted host. R8360001: who plays
 // and what a try sends; R8360002: a day still being made and the archive; R8360003: the solution, move by move. R9110000: leaving asks nothing.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,18 +12,24 @@ import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { UPDATE_RELOAD_KEY, reloadPage } from "../net/update.ts";
 import { HISTORY_TURNS, pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
+import { expectSkeleton } from "../test/skeleton.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import { carriedVersions, catalogVersion } from "../wasm/index.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
 import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, PUZZLE_TIER_KEY, type PickedTier } from "./config.ts";
 import { daysBefore } from "./DailyScreen.tsx";
+import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { goalLine } from "./words.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
+// jsdom's `location.reload` cannot be replaced, so R9308000's reload is watched through this seam.
+vi.mock("../net/update.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), reloadPage: vi.fn() }));
 
 const { default: PuzzlesPage } = await import("./PuzzlesPage.tsx");
 
@@ -137,6 +147,121 @@ describe("the hub", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+});
+
+describe("R9218000 the player's numbers arriving after the screen", () => {
+  const PICKED = PICKED_TIERS.length;
+
+  it("R9218000 the hub holds the rating, the streak and both cards' notes until they arrive", async () => {
+    const own = heldReply();
+    const daily = heldReply();
+    serve({ "GET /api/puzzles/me": () => own.reply, "GET /api/puzzles/daily": () => daily.reply });
+    open("/puzzles");
+    const hub = await screen.findByTestId(puzzlesTestid.hub);
+    const rating = lineIn(hub, ".puzzles-own");
+    const today = lineIn(screen.getByTestId(puzzlesTestid.daily), ".puzzles-card__note");
+    const hall = lineIn(screen.getByTestId(puzzlesTestid.hall), ".puzzles-card__note");
+    const lines = [rating, today, hall];
+    const beside = lines.map((line) => line.parentElement?.children.length);
+    for (const line of lines) expectHeld(line);
+    for (const value of [puzzlesTestid.rating, puzzlesTestid.streak]) expect(screen.queryByTestId(value)).toBeNull();
+    expect(screen.getByTestId(puzzlesTestid.daily)).not.toHaveAccessibleName(/Solved today/u);
+
+    own.release({ status: 200, body: { ...OWN, hallSolved: 4 } });
+    daily.release({ status: 200, body: { day: DAY, puzzles: [slot("easy", "solved"), slot("medium", "failed"), slot("hard")] } });
+    expect(await screen.findByTestId(puzzlesTestid.rating)).toHaveTextContent("1,040");
+    expect(screen.getByTestId(puzzlesTestid.streak)).toHaveTextContent("2 days");
+    await waitFor(() => {
+      expectShown(today);
+    });
+    for (const line of lines) expectShown(line);
+    expect(today).toHaveTextContent(`Solved today: 1 of ${String(PICKED)}`);
+    expect(hall).toHaveTextContent("Solved: 4");
+    expect(lineIn(hub, ".puzzles-own"), "filled where it stood").toBe(rating);
+    expect(lines.map((line) => line.parentElement?.children.length)).toEqual(beside);
+  });
+
+  it("R9218000 the Daily puzzle shows a skeleton, and holds the streak's line", async () => {
+    const own = heldReply();
+    const daily = heldReply();
+    serve({ "GET /api/puzzles/me": () => own.reply, "GET /api/puzzles/daily": () => daily.reply });
+    open("/puzzles/daily");
+    const page = await screen.findByTestId(puzzlesTestid.dailyScreen);
+    const loading = within(page).getByTestId(puzzlesTestid.loading);
+    expectSkeleton(loading, "rows");
+    expect(loading).toHaveTextContent("Loading the day's puzzles…");
+    const streak = lineIn(page, ".puzzles-held");
+    const beside = streak.parentElement?.children.length;
+    expectHeld(streak);
+    expect(screen.queryByTestId(puzzlesTestid.dailyStreak)).toBeNull();
+
+    daily.release({ status: 200, body: { day: DAY, puzzles: [slot("easy"), slot("medium"), slot("hard")] } });
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    expect(within(page).queryByTestId(puzzlesTestid.loading)).toBeNull();
+    expectHeld(streak);
+    own.release({ status: 200, body: OWN });
+    expect(await screen.findByTestId(puzzlesTestid.dailyStreak), "filled where it stood").toBe(streak);
+    expectShown(streak);
+    expect(streak).toHaveTextContent("2 days");
+    expect(streak.parentElement?.children).toHaveLength(beside ?? 0);
+  });
+
+  it("R9218000 a failed read of the player's numbers leaves the hub's and the Daily puzzle's lines held", async () => {
+    const down = (): Reply => refusal(500, "internal", "down");
+    const server = serve({ "GET /api/puzzles/me": down, "GET /api/puzzles/daily": down });
+    open("/puzzles");
+    const hub = await screen.findByTestId(puzzlesTestid.hub);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/me")).toHaveLength(1);
+    });
+    await settle();
+    const lines = [
+      lineIn(hub, ".puzzles-own"),
+      lineIn(screen.getByTestId(puzzlesTestid.daily), ".puzzles-card__note"),
+      lineIn(screen.getByTestId(puzzlesTestid.hall), ".puzzles-card__note"),
+    ];
+    for (const line of lines) expectHeld(line);
+    for (const value of [puzzlesTestid.rating, puzzlesTestid.streak]) expect(screen.queryByTestId(value)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    cleanup();
+
+    const again = serve({ "GET /api/puzzles/me": down });
+    open("/puzzles/daily");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    await waitFor(() => {
+      expect(again.to("GET", "/api/puzzles/me")).toHaveLength(1);
+    });
+    await settle();
+    expectHeld(lineIn(screen.getByTestId(puzzlesTestid.dailyScreen), ".puzzles-held"));
+    expect(screen.queryByTestId(puzzlesTestid.dailyStreak)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("R9218000 a guest's hub and Daily puzzle hold no line", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = serve();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/daily")).toHaveLength(1);
+    });
+    await settle();
+    expect(document.querySelector(".puzzles-held, .puzzles-own, .puzzles-card__note")).toBeNull();
+    cleanup();
+
+    open("/puzzles/daily");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    expect(document.querySelector(".puzzles-held")).toBeNull();
+    expect(screen.queryByTestId(puzzlesTestid.dailyStreak)).toBeNull();
+    expect(server.to("GET", "/api/puzzles/me")).toHaveLength(0);
+  });
+
+  it("R9218000 a held line keeps its room", () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "puzzles.css"), "utf8");
+    // Unseen, not taken out of the layout.
+    expect(/\.puzzles-held\s*\{([^}]*)\}/u.exec(css)?.[1]?.trim()).toBe("visibility: hidden;");
   });
 });
 
@@ -754,3 +879,121 @@ describe("a puzzle's result", () => {
   });
 });
 
+
+describe("R9308000 a puzzle newer than the page", () => {
+  const RUNNING = "/assets/index-old.js";
+  const DEPLOYED = "/assets/index-new.js";
+  /** A version no build carries. */
+  const UNCARRIED = "v99.0.0";
+  const reloaded = vi.mocked(reloadPage);
+  let script: HTMLScriptElement;
+
+  beforeEach(() => {
+    reloaded.mockClear();
+    window.sessionStorage.clear();
+    script = document.createElement("script");
+    script.type = "module";
+    script.src = RUNNING;
+    document.head.append(script);
+  });
+
+  afterEach(() => {
+    script.remove();
+    window.sessionStorage.clear();
+  });
+
+  const deployed = (entry: string) => ({ "GET /version.json": (): Reply => ({ status: 200, body: { entry } }) });
+  const next = (id: string, catalog: string): Reply => ({ status: 200, body: { puzzle: puzzleFixture(id, { catalogVersion: catalog }), rating: OWN.rating } });
+  const address = (): string => window.location.pathname + window.location.search;
+
+  it("R9308000 a puzzle newer than the page shows the update notice and reloads once, at the same address", async () => {
+    const server = serve({ ...deployed(DEPLOYED), "GET /api/puzzles/next": () => next("newer", UNCARRIED) });
+    const host = open("/puzzles/infinite?tier=medium");
+    expect(await screen.findByTestId(puzzlesTestid.updating)).toHaveTextContent("JackiOh was just updated. Loading the new version…");
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    expect(address()).toBe("/puzzles/infinite?tier=medium");
+    expect(server.to("GET", "/version.json")).toHaveLength(1);
+    expect(host.started()).toEqual([]);
+    expect(screen.queryByTestId(puzzlesTestid.retry)).toBeNull();
+  });
+
+  it.each([
+    ["with no newer build", RUNNING, null],
+    ["after one reload for it", DEPLOYED, DEPLOYED],
+  ])("R9308000 %s, the screen offers Reload and Leave and does not loop", async (_when, entry, reloadedFor) => {
+    if (reloadedFor !== null) window.sessionStorage.setItem(UPDATE_RELOAD_KEY, reloadedFor);
+    serve({ ...deployed(entry), "GET /api/puzzles/next": () => next("newer", UNCARRIED) });
+    const host = open("/puzzles/infinite");
+    expect(await screen.findByTestId(puzzlesTestid.outdated)).toHaveTextContent("This puzzle needs a newer version of the game.");
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(reloaded).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(puzzlesTestid.retry)).toBeNull();
+    expect(screen.queryByTestId(puzzlesTestid.failed)).toBeNull();
+    expect(host.started()).toEqual([]);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.outdatedReload));
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.hub)).toBeInTheDocument();
+  });
+
+  it("R9308000 Infinite's next puzzle newer than the page replaces the held board with the notice", async () => {
+    let served = 0;
+    serve({
+      ...deployed(DEPLOYED),
+      "GET /api/puzzles/next": () => {
+        served += 1;
+        return next(`next-${String(served)}`, served === 1 ? catalogVersion() : UNCARRIED);
+      },
+    });
+    const host = open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    expect(await screen.findByTestId(puzzlesTestid.updating)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    expect(host.started()).toEqual(["next-1"]);
+  });
+
+  it("R9308000 leaving while the deployed version is read reloads nothing", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    let served = 0;
+    const server = serve({
+      "GET /version.json": () =>
+        new Promise<Reply>((resolve) => {
+          answer = resolve;
+        }),
+      "GET /api/puzzles/next": () => {
+        served += 1;
+        return next(`next-${String(served)}`, served === 1 ? catalogVersion() : UNCARRIED);
+      },
+    });
+    open("/puzzles/infinite");
+    await submit();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(server.to("GET", "/version.json")).toHaveLength(1);
+    });
+    // The finished board stays while the version is read, and Leave works on it.
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.hub)).toBeInTheDocument();
+    answer({ status: 200, body: { entry: DEPLOYED } });
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(reloaded).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
+  });
+
+  it("R9308000 a puzzle of the build's own or a carried version starts with no request for the version", async () => {
+    const carried = carriedVersions().at(-1);
+    expect(carried).toBeDefined();
+    for (const catalog of [catalogVersion(), carried as string]) {
+      const server = serve({ "GET /api/puzzles/next": () => next("carried", catalog) });
+      const host = open("/puzzles/infinite");
+      expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "carried");
+      expect(host.started()).toEqual(["carried"]);
+      expect(server.to("GET", "/version.json")).toHaveLength(0);
+      cleanup();
+      clearReadCache();
+    }
+  });
+});

@@ -6,7 +6,8 @@
   gap: var(--space-4);
 }
 
-.puzzles-panel > :where(h2, p) {
+.puzzles-panel > :where(h2, p),
+.puzzles-panel > .one-screen__body > :where(h2, p) {
   margin: 0;
 }
 
@@ -47,6 +48,11 @@
 .puzzles-card__line,
 .puzzles-card__note {
   color: var(--text-dim);
+}
+
+/* R9218000: a line whose numbers are still on their way keeps its room, at its own type and wrap, and shows nothing. */
+.puzzles-held {
+  visibility: hidden;
 }
 
 .puzzles-card[data-state="solved"] {
