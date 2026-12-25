@@ -31390,13 +31390,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
-        "sha": "3d629b69cf8231f8d6bc73830e24d4d5975ce31b",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "51702721803",
+            "tier": "strong"
+          }
+        ],
+        "sha": "86ec3a5b6e3e518f5d1e98b49e76e1ce54548079",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9142": {
