@@ -18,7 +18,7 @@ use jackioh_engine::config::{
     DRONE_CORE_XXX_ODDS_DENOMINATOR, DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_CAP, DUOS_PASS_COST,
     DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD, EARLIER_DECK_SIZE, EDGE_OF_THE_UNIVERSE_DEF_ID,
     EMOTE_COOLDOWN_MS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS,
-    FELINOR_COMPANION_ODDS_DENOMINATOR, FELINOR_COMPANION_RARE_DEF_IDS, FUSED_NAME_PREFIX,
+    FELINOR_COMPANION_ODDS_DENOMINATOR, FELINOR_COMPANION_RARE_DEF_IDS, FUSED_NAME_PREFIX, GAUNTLET_LANES,
     GIGA_RUSH_ODDS_DENOMINATOR, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR, GLITCH_ODDS_PER_SYSTEM_PLAY,
     HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP, JADE_BEAUTY_DEF_ID, KY_COMPETITION_SECONDS, LIBRARY_CAP,
     LOADOUT_DECKS, LOSER_DRAWS_REASONS, MARKET_GLITCH_ODDS_DENOMINATOR, MAX_COPIES, MAX_MANA, OPENING_DRAW,
@@ -169,6 +169,7 @@ fn engine_config_ts() -> String {
             Some("readonly string[]"),
             &FELINOR_COMPANION_RARE_DEF_IDS,
         ),
+        constant("GAUNTLET_LANES", Some("readonly number[]"), &GAUNTLET_LANES),
         constant("GIGA_RUSH_ODDS_DENOMINATOR", None, &GIGA_RUSH_ODDS_DENOMINATOR),
         constant("GLITCH_ODDS_DENOMINATOR", None, &GLITCH_ODDS_DENOMINATOR),
         constant("GLITCH_ODDS_PER_SYSTEM_PLAY", None, &GLITCH_ODDS_PER_SYSTEM_PLAY),
@@ -316,4 +317,5 @@ fn the_constants_are_sorted_and_carry_config_rs_values() {
         text.contains("export const DIFFICULTIES: readonly Difficulty[] = [\"easy\",\"medium\",\"hard\"];\n")
     );
     assert!(text.contains("export const OPENING_DRAW: readonly [number, ...number[]] = [3,4];\n"));
+    assert!(text.contains("export const GAUNTLET_LANES: readonly number[] = [2,3,4];\n"));
 }
