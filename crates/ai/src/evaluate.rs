@@ -20,6 +20,7 @@ use jackioh_engine::config::{
     TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
 };
 use jackioh_engine::discard_cast::casts_on_discard;
+use jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY;
 use jackioh_engine::effects::turn_buff::{timed_buffs_of, turn_buff_of};
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
@@ -76,6 +77,7 @@ use crate::config::{
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
+use crate::price_auras::price_rules_worth;
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
     AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, probe_fires_start,
@@ -1750,7 +1752,7 @@ const CRYSTALS_PER_TURN: i32 = 1;
 /// less `mana.perm_mod` and crystals stolen past the cap, R4331001) is below `MAX_MANA` plus the seat's cap
 /// raise (`mana_cap_bonus`, FvH #18, R5223000), moved by `rider_crystals`. Temporary mana and §2.3's floor at
 /// 0 are not counted.
-fn next_turn_crystals(side: &PlayerState) -> i32 {
+pub(crate) fn next_turn_crystals(side: &PlayerState) -> i32 {
     let max = side.mana.max;
     let capped = max - side.mana.perm_mod - stolen_mana_crystals_of(side);
     let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
@@ -2049,7 +2051,7 @@ fn marked_enemy_worth(auras: &AuraTable<'_>, player: PlayerId, w: &EvalWeights, 
 
 /// B5 E27 (Classic #37 Last Hurrah): whether a delayed discard of `player`'s hand waits
 /// (`DELAYED_DISCARD_HAND_HOOK`, run as its owner). Every delayed entry `redact` keeps is public (R185).
-fn discards_hand(state: &GameState, player: PlayerId) -> bool {
+pub(crate) fn discards_hand(state: &GameState, player: PlayerId) -> bool {
     state
         .delayed
         .iter()
@@ -3048,9 +3050,24 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 /// `w.strike_back_survival_read` (R4402000): an attacker a Taunt's strike back destroys swings no more.
 /// `w.splash_trample_read` (R4805000): a Cleave splash lands on each unit it strikes, a Trample excess on the
 /// hero. `w.kept_sick_read`: a unit its own text keeps summoning sick lands nothing on a hero without Charge
-/// (R5745000).
+/// (R5745000). A Flail unit lands one swing on a hero (`hero_swings`, R8389002), by any weights.
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(&AuraTable::with_units(state), attacker, w, false)
+}
+
+/// R8389002: how many of `unit`'s `swings` may reach a hero: one where an attack on a hero ends its attacks
+/// (VG #69's Devastation Flail), else all.
+pub(crate) fn hero_swings(unit: &CardInstance, swings: i32) -> i32 {
+    if unit.attack_ramp.and_then(|ramp| ramp.ends_on_hero) == Some(true) {
+        swings.min(1)
+    } else {
+        swings
+    }
+}
+
+/// R8389001: whether `unit` may attack no hero this turn (VG #69's Iron Mandate rotation).
+pub(crate) fn barred_from_hero(state: &GameState, unit: &CardInstance) -> bool {
+    unit.memory.get(NO_HERO_ATTACK_TURN_KEY) == Some(&serde_json::Value::from(state.turn))
 }
 
 /// `face_threat_with`, `on_turn_swings` saying whether the player on turn still has this turn's attacks to
@@ -3098,6 +3115,8 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
         }
         let sick_off_hero =
             refused_now && is_sick(state, unit) && !has_keyword(&view.keywords, KeywordKind::Charge);
+        // R8389001: nor does one an Iron Mandate rotation barred this turn hit a hero.
+        let barred_off_hero = refused_now && barred_from_hero(state, unit);
         let kept_sick_off_hero = kept_sick_bars(state, unit, &view, w, true);
         // R636: the next turn resets its exertion, so a Windfury unit swings twice; at the turn's end it is
         // sick only by its own text (R5745000), so only that and `may_hit_hero` keep a swing off the hero.
@@ -3105,11 +3124,13 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
         let across_only =
             w.static_attack_flags_read && flags_of(state, unit).attacks_only_across == Some(true);
         let may_hit_hero = !sick_off_hero
+            && !barred_off_hero
             && !kept_sick_off_hero
             && (!(gauntlet || across_only) || attack_restriction_in(auras, unit, &hero).is_ok());
-        for _ in 0..attacks_per_turn_in(auras, unit) {
-            attacks.push((unit, attack, may_hit_hero));
-        }
+        // R8389002: a Flail unit's swings go at Units but for one.
+        let swings = attacks_per_turn_in(auras, unit);
+        let at_hero = hero_swings(unit, swings);
+        attacks.extend((0..swings).map(|n| (unit, attack, may_hit_hero && n < at_hero)));
     }
     damage_past_taunts_from(auras, attacker.opponent(), &attacks, w, swings_now)
 }
@@ -3568,13 +3589,16 @@ fn soak_past_taunts(
         }
         // R4402000, R3543003: Frenzy's fresh exertion brings its attacker's swings back to
         // `attacks_per_turn`, each with the hit's own hero permission, before any Reborn body returns.
-        if let Some(entry) = frenzied {
+        // R8389002: a Flail unit whose hero swing made the kill gets one back, the rest for Units.
+        if let Some((attacker, attack, may_hit_hero)) = frenzied {
             let left = unbound
                 .iter()
-                .filter(|(attacker, _, _)| attacker.id == entry.0.id)
+                .filter(|(waiting, _, _)| waiting.id == attacker.id)
                 .count();
-            let fresh = usize::try_from(attacks_per_turn_in(auras, entry.0)).unwrap_or(0);
-            unbound.extend(std::iter::repeat_n(entry, fresh.saturating_sub(left)));
+            let left = i32::try_from(left).unwrap_or(i32::MAX);
+            let fresh = attacks_per_turn_in(auras, attacker).saturating_sub(left);
+            let at_hero = hero_swings(attacker, fresh);
+            unbound.extend((0..fresh).map(|n| (attacker, attack, may_hit_hero && n < at_hero)));
         }
         unbound.sort_by_key(|(_, attack, may_hit_hero)| (*may_hit_hero, *attack));
         free = unbound;
@@ -7409,6 +7433,7 @@ fn score_board(
         + pressure
         + closing
         - race
+        + price_rules_worth(state, seat, w)
 }
 
 #[cfg(test)]
@@ -7418,6 +7443,7 @@ pub(crate) mod tests {
     use jackioh_engine::testkit::{Value, json, scenario};
 
     use super::*;
+    use crate::config::GREEDY_EVAL;
 
     /// The pinned positions that hold a plain 1v1 state.
     const PINNED: [&str; 10] = [
@@ -7615,5 +7641,68 @@ pub(crate) mod tests {
             state.players[PlayerId::P1].graveyard[0].flashback_spent = Some(true);
             assert_eq!(playable_ids(&state, PlayerId::P1).len(), admitted[1]);
         }
+    }
+
+    /// p1's ready 5/5 against `theirs`, `change` made to it; p1 on turn.
+    fn five_five(theirs: Value, change: impl Fn(&mut CardInstance, i32)) -> GameState {
+        jackioh_cards::register_all();
+        let s = scenario(json!({
+            "active": "p1", "turn": 9,
+            "p1": { "field": ["stand-in (1) 5/5"] },
+            "p2": { "field": theirs, "health": 30 },
+        }));
+        let id = s.unit_at(PlayerId::P1, 1).id;
+        let mut state = s.state().clone();
+        let turn = state.turn;
+        change(find_instance_mut(&mut state, &id).expect("the 5/5"), turn);
+        state
+    }
+
+    fn flail(unit: &mut CardInstance) {
+        unit.attack_ramp = Some(jackioh_engine::state::AttackRamp {
+            attacks: 3,
+            percent: 15,
+            ends_on_hero: Some(true),
+        });
+    }
+
+    #[test]
+    fn r8389002_a_flail_unit_threatens_one_hit_on_the_hero() {
+        let flailed = five_five(json!([]), |unit, _| flail(unit));
+        let mut off_turn = flailed.clone();
+        off_turn.active = PlayerId::P2;
+        let windfury = five_five(json!([]), |unit, _| unit.granted_keywords.push(Keyword::Windfury));
+        for w in [&AI_EVAL, &GREEDY_EVAL] {
+            assert_eq!(face_threat_with(&flailed, PlayerId::P1, w), 5);
+            assert_eq!(face_threat_with(&off_turn, PlayerId::P1, w), 5);
+            assert_eq!(face_threat_with(&windfury, PlayerId::P1, w), 10);
+        }
+    }
+
+    /// The Taunt takes all three swings, so the one that may hit the hero makes the kill.
+    #[test]
+    fn r8389002_frenzy_gives_a_flail_unit_one_hero_hit_back() {
+        let state = five_five(json!(["stand-in (1) 0/15 Taunt"]), |unit, _| {
+            flail(unit);
+            unit.granted_keywords.push(Keyword::Frenzy);
+        });
+        assert_eq!(face_threat(&state, PlayerId::P1), 5);
+    }
+
+    #[test]
+    fn r8389001_the_bar_holds_only_for_this_turns_swings() {
+        let state = five_five(json!([]), |unit, turn| {
+            unit.memory
+                .insert(NO_HERO_ATTACK_TURN_KEY.to_string(), json!(turn));
+        });
+        let threat = |on_turn_swings| {
+            face_threat_from(
+                &AuraTable::with_units(&state),
+                PlayerId::P1,
+                &AI_EVAL,
+                on_turn_swings,
+            )
+        };
+        assert_eq!((threat(true), threat(false)), (0, 5));
     }
 }

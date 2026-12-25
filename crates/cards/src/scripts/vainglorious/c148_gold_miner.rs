@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #148 Gold Miner (R5865100, R7775003, R1840005, R78, R2476000, R8686001).
+//! SPEC §8.16 VG #148 Gold Miner (R8853000, R5865100, R7775003, R1840005, R78, R2476000, R8686001).
 //! At the end of its controller's turn it remembers `mine` more Credits (R7775003), kept on it while it
 //! stays (R78); its Death gains `credits` and what it mined. From player-turn 11 (`GameState.turn` past
 //! `PAST_TURN`) it transforms into VG #149 The Kraken, its face kept, as that turn starts or as it lands.
@@ -125,14 +125,14 @@ mod tests {
     }
 
     #[test]
-    fn its_radiant_death_gains_20_credits() {
-        assert_eq!(credits_on_death_of(true, 0), 20);
+    fn its_radiant_death_gains_40_credits() {
+        assert_eq!(credits_on_death_of(true, 0), 40);
     }
 
     #[test]
-    fn r7775003_radiant_each_end_of_your_turn_mines_20_more() {
-        assert_eq!(credits_on_death_of(true, 1), 40);
-        assert_eq!(credits_on_death_of(true, 3), 80);
+    fn r7775003_radiant_each_end_of_your_turn_mines_40_more() {
+        assert_eq!(credits_on_death_of(true, 1), 80);
+        assert_eq!(credits_on_death_of(true, 3), 160);
     }
 
     fn becomes_the_kraken_past_turn_15(radiant: bool) {

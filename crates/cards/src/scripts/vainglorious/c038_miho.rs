@@ -1,7 +1,7 @@
-//! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
+//! SPEC §8.16 VG #38 Miho (R8853000, R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
 //! R8513000, R8907000, R767000, §6.3, R437, R963, R1140, R5238008).
 //! Heroic, in printed order when Mighty, at the normal price but open once its holder has been Unlucky 5
-//! times (Radiant once, the tuned `unlucky`, R5865754) with Miho in hand. Options: Reizan, Charge and Divine
+//! times (Radiant twice, the tuned `unlucky`, R5865754) with Miho in hand. Options: Reizan, Charge and Divine
 //! Shield; Shingetsu marks 4 random cards of the opponent's hand, stolen at her controller's next turn start;
 //! Tsukuyomi Allures an enemy Unit and those beside it; Unguarded brings each delayed effect a turn closer,
 //! last when Mighty, so they come due.
@@ -16,8 +16,8 @@ const TSUKUYOMI: &str = "tsukuyomi";
 const UNGUARDED: &str = "unguarded";
 const OPTIONS: [&str; 4] = [REIZAN, SHINGETSU, TSUKUYOMI, UNGUARDED];
 
-const UNLUCKY: i32 = 5;
-const RADIANT_UNLUCKY: i32 = 1;
+pub(crate) const UNLUCKY: i32 = 5;
+const RADIANT_UNLUCKY: i32 = 2;
 const STEAL: i32 = 4;
 const STEAL_STEP: &str = "shingetsu";
 
@@ -98,7 +98,7 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })
 }
 
-fn face(unlucky: i32) -> Script {
+pub(crate) fn face(unlucky: i32) -> Script {
     let mut tsukuyomi_target = TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }));
     tsukuyomi_target.for_modes = Some(vec![TSUKUYOMI.to_string(), MIGHTY.to_string()]);
     Script {
