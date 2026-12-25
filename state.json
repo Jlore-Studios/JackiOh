@@ -1028,12 +1028,6 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7877310518": {
-      "at": "2026-12-20T00:16:16Z",
-      "lines": [
-        "@jgoetzmann-bot please revise this pull request until its required checks are green. CI run 50499643536 failed `rust` on 453e21774 in four tests:"
-      ]
-    },
     "c:7931839701": {
       "at": "2026-12-22T00:36:00Z",
       "lines": [
@@ -1086,6 +1080,12 @@
       "at": "2026-12-24T22:47:20Z",
       "lines": [
         "/harness review strong The conflicts with main are resolved and every required check is green on e74e6116. Beyond those merges, cdcc254a changes three fuzz invariants (I4, I16 and I32) that flagged lawful games, seeds 6316, 8047 and 21212, each with a test and a corpus record. Please check that each invariant still catches a real fault."
+      ]
+    },
+    "c:8055747368": {
+      "at": "2026-12-25T04:21:39Z",
+      "lines": [
+        "@jgoetzmann-bot The request changed: please plan from the current description, not the version you first queued. Trigor's rule and text change too, not only its preview. New text: \"Death: If this is the first Trigor that died this turn, summon one with this one's base stats +3/+3.\" The braces always show the next Trigor's stats, never a dash."
       ]
     }
   },
