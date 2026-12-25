@@ -45,10 +45,10 @@ export const BUSY_BOARD_UNITS_A: readonly BusyBoardUnit[] = [
   { defId: "stinkyscape-068", lane: 5 },
 ];
 
-/** P2's five: the same anchors, different loopers (State of the Game, Right-house defender). */
+/** P2's five: the same anchors, different loopers (Duo, Right-house defender). */
 export const BUSY_BOARD_UNITS_B: readonly BusyBoardUnit[] = [
   ...ANCHORS,
-  { defId: "classic-041", lane: 4 },
+  { defId: "stinkyscapeplus-036", lane: 4 },
   { defId: "core-003", lane: 5 },
 ];
 

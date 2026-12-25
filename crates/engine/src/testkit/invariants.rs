@@ -2294,6 +2294,41 @@ struct ImmutableMark {
 struct ImmutableStep {
     marks: IndexMap<String, ImmutableMark>,
     resets: Option<i32>,
+    /// R9131023: the board as the step begins, kept only where a mark has `while_only`.
+    start: Option<Box<GameState>>,
+}
+
+/// R9131023: the field card an event took out of its place, or `None`.
+fn left_its_place(event: &GameEvent) -> Option<&str> {
+    match event {
+        GameEvent::Destroyed { instance_id, .. }
+        | GameEvent::EnteredGraveyard { instance_id, .. }
+        | GameEvent::Exiled { instance_id, .. }
+        | GameEvent::Bounced { instance_id, .. }
+        | GameEvent::ShuffledIn { instance_id, .. }
+        | GameEvent::Transformed { instance_id, .. }
+        | GameEvent::ControlChanged { instance_id, .. }
+        | GameEvent::UnitMoved { instance_id, .. } => Some(instance_id),
+        _ => None,
+    }
+}
+
+/// R9131023: whether `mark`, Immutable only by a "while" keyword, lost it in the step: without the cards
+/// that had `left` their places by then, the board the step began with does not give it.
+fn while_lapsed(step: &ImmutableStep, mark: &ImmutableMark, left: &IndexSet<&str>) -> bool {
+    let (Some(card), Some(start)) = (&mark.while_only, &step.start) else {
+        return false;
+    };
+    if left.is_empty() {
+        return false;
+    }
+    let mut thinned = GameState::clone(start);
+    for id in left.iter().filter(|id| **id != card.id) {
+        if let Some(mut gone) = find_instance(&thinned, id).cloned() {
+            crate::zones::remove_from_any_zone(&mut thinned, &mut gone);
+        }
+    }
+    !immutable_by_keywords(&thinned, card, &own_keywords(&thinned, card))
 }
 
 /// I23 (R4353000): whether `keywords` make `card` Immutable: the keyword, or Indestructible on a Unit running
@@ -2351,7 +2386,7 @@ fn timed_immutable(state: &GameState, card: &CardInstance) -> bool {
 /// `judged_keywords`.
 fn immutable_step(state: &GameState) -> ImmutableStep {
     let table = AuraTable::new(state);
-    let marks = placed_cards(state)
+    let marks: IndexMap<String, ImmutableMark> = placed_cards(state)
         .into_iter()
         .filter_map(|placed| {
             let zone = placed.zone.z();
@@ -2398,9 +2433,14 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
             Some((placed.card.id.clone(), mark))
         })
         .collect();
+    let start = marks
+        .values()
+        .any(|mark| mark.while_only.is_some())
+        .then(|| Box::new(state.clone()));
     ImmutableStep {
         marks,
         resets: state.resets,
+        start,
     }
 }
 
@@ -2423,7 +2463,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
 /// summoned straight from a hand or library keeps its grants. R6158000: one past a restore of its side, by
-/// its printed keywords.
+/// its printed keywords. R9131023: one countered into a hand is reset as well, and one Immutable only "while"
+/// is let go once the cards its keyword rested on left their places.
 fn immutable_text_findings(
     step: &ImmutableStep,
     events: &[GameEvent],
@@ -2483,7 +2524,11 @@ fn immutable_text_findings(
     let mut wiped: IndexSet<&str> = IndexSet::new();
     // R6158000: the sides a restore put back.
     let mut put_back: Vec<PlayerId> = Vec::new();
+    // R9131023: the cards that have left their places so far.
+    let mut left: IndexSet<&str> = IndexSet::new();
     for event in events {
+        let left_before = left.len();
+        left.extend(left_its_place(event));
         let (id, lawful) = match event {
             // R4609001: a Replace in a hand or library, or (R4783002) in an exile or graveyard it was sent
             // to.
@@ -2524,6 +2569,12 @@ fn immutable_text_findings(
                 unjudged.swap_remove(instance_id.as_str());
                 continue;
             }
+            // R9131023, R215: a countered play lands reset, in a hand too.
+            GameEvent::Countered { instance_id, .. } => {
+                wiped.insert(instance_id);
+                reset.insert(instance_id);
+                continue;
+            }
             GameEvent::RolledBack { sides, .. } => {
                 put_back.extend(sides.iter().copied());
                 continue;
@@ -2551,6 +2602,10 @@ fn immutable_text_findings(
         // R6158000: past a restore of its side, by its printed keywords.
         let restored_away = put_back.contains(&mark.side) && !mark.printed;
         if lawful || reset_away || restored_away || released.contains(id) || !judged.contains(id) {
+            continue;
+        }
+        let gone_before: IndexSet<&str> = left.iter().take(left_before).copied().collect();
+        if while_lapsed(step, mark, &gone_before) {
             continue;
         }
         found.push(format!(
@@ -2596,7 +2651,7 @@ fn immutable_text_findings(
         let Some(card) = find_instance(after, id) else {
             continue;
         };
-        if card.zone.z() != mark.zone {
+        if card.zone.z() != mark.zone || while_lapsed(step, mark, &left) {
             continue;
         }
         let naming: Vec<&(usize, &str, Option<&Keyword>, bool)> =

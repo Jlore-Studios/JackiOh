@@ -8005,6 +8005,88 @@ mod i23 {
         }
     }
 
+    /// R9131023 (fuzz seed 14395): VG #185 Armory, Immutable while a friendly Unit shares its lane, may be
+    /// Degraded and replaced once that Unit left, though another stands there as the step ends; not before.
+    #[test]
+    fn r9131023_a_while_immutable_unit_whose_neighbor_left_in_the_step_may_change() {
+        use jackioh_engine::damage_rules::shares_lane_with_ally;
+        use jackioh_engine::zones::remove_from_any_zone;
+        const WHILE: &str = "stand-in (2) 3/3";
+        const FLEXIBLE: &str = "stand-in (1) 4/4 Flexible";
+        let mut state = playing("r9131023");
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            WHILE.to_string(),
+            both(Script {
+                conditional_keywords: Some(read_hook(|args| {
+                    if shares_lane_with_ally(args.state, args.self_) {
+                        vec![Keyword::Indestructible]
+                    } else {
+                        Vec::new()
+                    }
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let held = put_at(&mut state, WHILE, unit_slot(P2, 2)).id;
+        let neighbor = put_at(&mut state, FLEXIBLE, back_slot(P2, 2)).id;
+        let far = put_at(&mut state, PLAIN, unit_slot(P2, 4)).id;
+        let swapped = |old: &str| {
+            let mut after = state.clone();
+            let mut card = find_instance(&after, old).expect("the Unit").clone();
+            let slot = if old == neighbor {
+                back_slot(P2, 2)
+            } else {
+                unit_slot(P2, 4)
+            };
+            remove_from_any_zone(&mut after, &mut card);
+            put_at(&mut after, FLEXIBLE, slot);
+            after
+        };
+        for (left, judged) in [(&neighbor, false), (&far, true)] {
+            let after = edited(&swapped(left), &held, nerfed);
+            let events = [moved_off("enteredGraveyard", left), degraded(&held, WHILE)];
+            let found = i23(&state, &events, &after);
+            if judged {
+                only(&found, &held, &["I23", "degraded"]);
+            } else {
+                assert_eq!(found, Vec::<String>::new());
+            }
+            let [gone, change] = events;
+            only(&i23(&state, &[change, gone], &after), &held, &["I23", "degraded"]);
+        }
+    }
+
+    /// R9131023, R215 (fuzz seed 16539): a card Immutable by its printed keyword that a Counter sends back to a
+    /// hand is reset there, so its grants go; a hand card that lost them with no Counter is a finding.
+    #[test]
+    fn r9131023_a_countered_play_is_reset_in_the_hand_it_lands_in() {
+        let mut state = playing("r9131023-countered");
+        let held = in_hand(&mut state, INDESTRUCTIBLE, P2);
+        let before = granted(&state, &held, Keyword::Rush);
+        let after = edited(&before, &held, |card| card.granted_keywords.clear());
+        let countered: GameEvent = json_as(json!({
+            "type": "countered",
+            "player": "p2",
+            "instanceId": held,
+            "defId": INDESTRUCTIBLE,
+            "byInstanceId": null,
+            "to": "hand",
+        }));
+        assert_eq!(
+            i23(&before, std::slice::from_ref(&countered), &after),
+            Vec::<String>::new()
+        );
+        only(&i23(&before, &[], &after), &held, &["I23", "grantedKeywords"]);
+        // Its text is still held: the printed keyword outlives the reset.
+        let events = [
+            countered,
+            transformed(&held, INDESTRUCTIBLE, PLAIN, "i23-replaced", None),
+        ];
+        only(&i23(&before, &events, &after), &held, &["I23", "transformed"]);
+    }
+
     /// R5166001 (handicapped fuzz seed 5834): a card Immutable only by a grant (Stinkyscape+ #165) that an
     /// attack kills and Reborn returns comes back ungranted (R78), so a later Transform of it (S+ #33's, into
     /// a past version) is lawful; so is one of a granted hand card discarded and returned. Still judged: a
