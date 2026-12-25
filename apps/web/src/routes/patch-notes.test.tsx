@@ -106,7 +106,12 @@ describe("R388 the /patch-notes route", () => {
     cleanup();
 
     at(paths.landing);
-    render(<App />);
+    // A small history: the real one grows with every patch, and its render outran the test (the first test reads it).
+    render(
+      <PatchSourceProvider source={fixtureSource()}>
+        <App />
+      </PatchSourceProvider>,
+    );
     await userEvent.click(screen.getByTestId(siteFooterTestid.patchNotes));
     expect(window.location.pathname).toBe(paths.patchNotes);
     expect(await screen.findByTestId(patchTestid.screen, undefined, SLOW)).toBeInTheDocument();
