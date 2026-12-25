@@ -67723,17 +67723,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-25T15:56:06Z",
-        "provider": "claude-7",
-        "rejudge": [],
-        "run_id": "51809971555",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-21T15:08:25Z",
     "taken_asks": []
   },
