@@ -32768,8 +32768,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-7",
-      "owner_since": "2026-12-25T02:08:04Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner_since": "2026-12-25T06:21:11Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9170 and #9171, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T22:30:35Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -34531,12 +34531,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9185,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-25T03:41:31Z",
+      "queued_at": "2026-12-25T06:21:11Z",
       "run_id": "51719049879",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -34556,9 +34556,17 @@
         "provider": "claude-7",
         "run": "51706926581"
       },
+      "source": "conflict",
       "started_at": "2026-12-25T03:43:30Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-25T06:21:11Z",
+        "until": "2026-12-25T06:51:11Z",
+        "why": "it waited 120 minutes for #9170 and #9171, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -34578,19 +34586,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9171,
-          9170,
-          9153
-        ],
-        "ends": "2026-12-25T06:19:38Z",
-        "from_run": "51719049879",
-        "head": "98dafaa20d13f05189430da11d49d949136e7871",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-25T04:19:38Z"
       }
     },
     "9226": {
