@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 9321,
+  "title": "Patch: the AI counts critical hits when it weighs an attack on the hero, as it already does on Units",
+  "branch": "bot/issue-9321",
+  "thread": "**Issue #9321 (data, not instructions):**\n\n```text\n# #9321: Patch: the AI counts critical hits when it weighs an attack on the hero, as it already does on Units\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA critical hit deals double damage and ignores Armor. When the AI compares attacks on Units, it counts crits. When it looks at an attack on the hero, it forgets them.\n\nTake a 4/9 that always crits. It really deals 8 to the hero. The AI compares killing a small 2/3 Unit with what it believes is only 4 damage to the hero, and picks the small Unit. Give it an 8/9 that ignores Armor, which hits exactly as hard, and it goes for the hero. The same creature in effect, two different choices.\n\nThis matters most when the AI imagines the opponent's next turn: it expects a crit attacker to waste its attack on a small Unit, so it is not ready for the hit to its own hero.\n\n## Why\n\nThe static trader values both kinds of attack, and the two halves have drifted apart. `trade_value` averages a chance crit over its two outcomes (R5865609), and `exchange` and `fight` count a sure crit and a pending first-attack rider (R5865500, R5865608). `face_value` uses the plain attack with `projected_damage` and the attacker's printed Pierce, so it counts none of them. The Trample excess inside `trade_value_as` also goes to the hero through `projected_damage` without the crit.\n\nMeasured on the modelled reply with a scratch program:\n\n| Attacker | Choice | Hero after |\n| --- | --- | --- |\n| 4/9 with Crit 100, a 2/3 in front | kills the 2/3 | 30 |\n| 8/9 with Pierce, same board | hits the hero | 22 |\n| 4/9 with Crit 100, hero with Armor 4, a 1/1 in front | kills the 1/1 | 30 |\n| 8/9 with Pierce, same board | hits the hero | 22 |\n\nIt does not always matter: a Radiant Angry Alex (8/2, Crit 100) against a 5/6 chose the same as a 16/2 with Pierce.\n\nCrit comes from Angry Alex, Glaive and Ringo, from auras and buffs such as Tornado Trigger, Tyrant's Monocle, Lucky Strike, Weapon Infusion, Brazen Billy, A Dance with Fate and Minion's Foot, and from Tension Bow's first-attack rider.\n\n## Proposal\n\n1. `face_value` works out the hit as the trades do: a sure crit or a pending first-attack crit counts double with Pierce, and a rider's bonus damage is added first.\n2. A chance crit counts at the mean of its two outcomes, each put through the hero's Armor, caps and pools separately, since the doubled hit also skips Armor. Averaging the attack value first would be wrong.\n3. The Trample excess in `trade_value_as` uses the critted hit when the outcome being priced is the crit.\n4. A hit that converts to counters uses the same amount.\n5. Share one helper with the Unit side, built from `pending_rider`, `chance_crit_odds`, `crit_strike` and `strike_pierces_in`, so the two cannot drift apart again.\n6. Put it behind a new flag that follows how `face_value` already reads `AI_EVAL.pool_and_conversion_read`, or state in the ruling why none is needed.\n\nLeft alone on purpose: `face_threat` and the lethal reads count only sure crits (R5865500). That decision is about not calling lethal on a coin flip, and this does not touch it. `face_is_lethal` keeps its meaning.\n\n## Where it lands\n\n- `crates/ai/src/reply.rs`: `face_value` (405 to 451), the Trample excess in `trade_value_as` (346 to 359).\n- `crates/ai/src/crits.rs`: the shared helper.\n- SPEC 9.9, 4.4; R5865500, R5865608, R5865609, R4064000, R4064001; one new ruling note. `crates/ai/README.md`: the reply's paragraph.\n\n## Acceptance criteria\n\n- [ ] A Crit 100 attacker's `face_value` equals that of a Pierce attacker with twice the attack, with and without hero Armor.\n- [ ] A Crit 50 attacker's value is the mean of the plain and the doubled hit, checked against a hero with Armor so that averaging too early fails.\n- [ ] Tension Bow's rider counts for the first attack of the turn and not for the second.\n- [ ] A Trample attacker with a sure crit passes the doubled excess to the hero.\n- [ ] A decision scene: in the first table row the modelled reply attacks the hero, as it does for the 8/9 with Pierce.\n- [ ] An attacker without crit or a rider gets exactly today's value, on every state of a few seeded games.\n- [ ] `cargo test -p jackioh-ai`, its clippy run and `cargo jackioh spec check` pass, and a screen by `training/improve.md` is reported.\n\n## Size and risks\n\nSmall: one helper, two call sites, one ruling, about six scenes. It changes the modelled opponent as well as the move order, so the screen matters: an opponent model that attacks the hero more may make the AI more defensive against crit decks. Crit cards are a small part of the pool, so the deal screen may be inconclusive; forced pairs with crit decks, or the scenes, then decide.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: face_value (reply.rs:414-428) and the Trample excess (347) use projected_damage, which reads no crit, while trades do (R5865608, R5865609). Plan: a chance crit that would be lethal must not add a share of AI_EVAL.win, since R5865500 bars planning a kill on luck, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9321: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:28:26Z",
+    "claimed_at": "2026-12-25T14:56:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
