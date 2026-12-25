@@ -189,6 +189,16 @@ impl TokenSource {
     }
 }
 
+fn holds_password(connection_string: &str) -> bool {
+    let server = connection_string
+        .split_once("://")
+        .map_or(connection_string, |(_, rest)| rest);
+    let server = server.split(['/', '?']).next().unwrap_or("");
+    server
+        .rsplit_once('@')
+        .is_some_and(|(login, _)| login.contains(':'))
+}
+
 /// How to connect to `connection_string`: as it says, and on Amplify with a fresh token for its password,
 /// over TLS that checks the server's name.
 pub async fn connect_options(connection_string: &str) -> anyhow::Result<PgConnectOptions> {
@@ -196,8 +206,8 @@ pub async fn connect_options(connection_string: &str) -> anyhow::Result<PgConnec
     match kind::current() {
         DatabaseKind::Supabase => Ok(options),
         DatabaseKind::Amplify => {
-            // A test's database, whose password is in its address.
-            if std::env::var(AWS_ACCESS_KEY_ID).is_err() {
+            // A test's database, whose password is in its address. Amplify's address holds none.
+            if holds_password(connection_string) {
                 return Ok(options);
             }
             let source = TokenSource::from_env(|name| std::env::var(name).ok())
@@ -293,6 +303,22 @@ mod tests {
                      SignedHeaders=content-type;host;x-amz-date{signed}, Signature={signature}"
                 )
             );
+        }
+    }
+
+    #[test]
+    fn only_an_address_with_a_password_in_it_goes_without_a_token() {
+        for held in [
+            "postgres://amplify_admin:x@127.0.0.1:5432/jackioh",
+            "postgresql://a:b@h/d?sslmode=disable",
+        ] {
+            assert!(holds_password(held), "{held}");
+        }
+        for none in [
+            "postgres://amplify_admin@x.db.amplify.app:5432/amplify",
+            "postgres://h:5432/d?a=b:c@d",
+        ] {
+            assert!(!holds_password(none), "{none}");
         }
     }
 
