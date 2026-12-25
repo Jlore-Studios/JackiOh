@@ -20,20 +20,21 @@ fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.live_self().map_or(0, |card| lucky_on(&*ctx.state, card))
 }
 
-fn roll_of(rng: &mut Rng, even: bool) -> i32 {
+fn roll_of(rng: &mut Rng, even: bool, most: i32) -> i32 {
     if even {
-        MIN_TOKENS + rng.int(MAX_TOKENS - MIN_TOKENS + 1)
+        MIN_TOKENS + rng.int(most - MIN_TOKENS + 1)
     } else if rng.int(PERCENT) < ONE_TOKEN_CHANCE {
         MIN_TOKENS
     } else {
-        MAX_TOKENS
+        most
     }
 }
 
 fn book_of_tokens(radiant: bool, even: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let roll = |rng: &mut Rng| -> i32 { roll_of(rng, even) };
+            let most = param_or(&*ctx, "most", MAX_TOKENS).max(MIN_TOKENS);
+            let roll = |rng: &mut Rng| -> i32 { roll_of(rng, even, most) };
             // R987: the controller's Luck rolls too.
             let lucky = lucky_of(ctx) + luck_of(&*ctx.state, ctx.controller);
             // R5236020: a net luck below 0 rolls again, keeping the worst.

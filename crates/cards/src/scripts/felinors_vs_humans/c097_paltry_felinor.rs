@@ -16,7 +16,7 @@ fn paltry(cost: i32) -> Script {
     Script {
         death: Some(hook(move |ctx| {
             vec![summon_random_with(json_as(json!({
-                "query": { "type": "Unit", "cost": cost },
+                "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", cost) },
                 "dormantTurns": param(ctx, "dormant"),
             })))]
         })),

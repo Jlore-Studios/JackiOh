@@ -39,8 +39,8 @@ use crate::config::{
 use crate::layers::{card_keywords, printed_keywords_of, stats_with_buffs, unclamped_attack, unit_view};
 use crate::mana::is_x_cost;
 use crate::numbers::{
-    NumberRef, NumberedKey, current_stats, number_key, number_on, number_ref_id, numbered_keywords_on,
-    numbers_on, own_cost, parse_number_ref,
+    NumberOnCard, NumberRef, NumberedKey, current_stats, number_key, number_on, numbered_keywords_on,
+    numbers_on, own_cost, parse_number_ref, settable_numbers,
 };
 use crate::params::{set_param, step_param, steppable_params_in};
 use crate::prompts::{OpenPromptArgs, open_prompt, resume_self};
@@ -1166,6 +1166,9 @@ pub struct SetNumberArgs {
     pub instance_id: Option<String>,
     pub which: NumberWhich,
     pub value: i32,
+    /// R8854002: `"random"` draws among `settable_numbers` alone; absent, every number not yet `value`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub settable: bool,
 }
 
 /// Classic+ #41 KY's Constant: set a number to `value`; `"random"` picks uniformly (R60) among those not yet
@@ -1177,7 +1180,7 @@ pub fn set_number(args: SetNumberArgs) -> Effect {
             return;
         };
         let value = args.value;
-        let Some(number) = ref_for(ctx, &card, &args.which, value) else {
+        let Some(number) = ref_for(ctx, &card, &args.which, value, args.settable) else {
             return;
         };
         // R3800002: graveyard and exile costs are printed (R766), so a cost set there does nothing.
@@ -1210,12 +1213,12 @@ fn ref_for(
     card: &CardInstance,
     which: &NumberWhich,
     value: i32,
+    settable: bool,
 ) -> Option<NumberRef> {
-    let numbers = numbers_on(ctx.state, card);
     if let NumberWhich::Id(id) = which
         && id == "random"
     {
-        let open: Vec<_> = numbers.into_iter().filter(|entry| entry.value != value).collect();
+        let open = open_numbers(ctx.state, card, value, settable);
         if open.is_empty() {
             return None;
         }
@@ -1225,12 +1228,17 @@ fn ref_for(
         NumberWhich::Ref(number) => number.clone(),
         NumberWhich::Id(id) => parse_number_ref(id)?,
     };
-    let id = number_ref_id(&number);
-    if numbers.iter().any(|entry| entry.id == id) {
-        Some(number)
-    } else {
-        None
+    number_on(ctx.state, card, &number).map(|_| number)
+}
+
+/// The numbers KY's Constant may set to `value`: R8854002's, or every one not yet `value`.
+fn open_numbers(state: &GameState, card: &CardInstance, value: i32, settable: bool) -> Vec<NumberOnCard> {
+    if settable {
+        return settable_numbers(state, card, value);
     }
+    let mut open = numbers_on(state, card);
+    open.retain(|entry| entry.value != value);
+    open
 }
 
 /// The data key of `discover_number`'s card id.
@@ -1246,6 +1254,9 @@ pub struct DiscoverNumberArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
     pub value: i32,
+    /// `SetNumberArgs`'s.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub settable: bool,
     pub count: i32,
     pub step: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1260,10 +1271,7 @@ pub fn discover_number(args: DiscoverNumberArgs) -> Effect {
         let Some(card) = named_card(ctx, args.target.as_ref(), args.instance_id.as_deref()) else {
             return;
         };
-        let open: Vec<_> = numbers_on(ctx.state, &card)
-            .into_iter()
-            .filter(|entry| entry.value != args.value)
-            .collect();
+        let open = open_numbers(ctx.state, &card, args.value, args.settable);
         let count = args.count.max(0) as usize;
         if open.is_empty() || count == 0 {
             return;

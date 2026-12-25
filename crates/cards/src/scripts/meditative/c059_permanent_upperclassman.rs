@@ -14,10 +14,10 @@ pub const FUSED_BOOK_DEATH: &str = "meditative-059#fusedBookDeath";
 /// Summon a random (4) Unit and grant it the fused Book Death (one summon, read off `summoned_so_far`).
 fn upperclassman(radiant: bool, simplest: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             vec![
                 summon_random(json_as(json!({
-                    "query": { "type": "Unit", "cost": 4 },
+                    "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", 4) },
                     "radiant": radiant,
                 }))),
                 for_each_card(ForEachCardArgs {

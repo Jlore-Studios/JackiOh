@@ -40,10 +40,10 @@ pub fn script_v0_6_9n() -> CardScripts {
 fn galaxy(units: i32) -> CardScripts {
     let base = Script {
         static_flags: tribute(units),
-        cry: Some(hook(|_ctx| {
+        cry: Some(hook(|ctx| {
             vec![equip_picks(json_as(json!({
                 "query": crate::query::miners(),
-                "times": PICKS,
+                "times": param_or(&*ctx, "miners", PICKS),
                 "radiant": true,
             })))]
         })),
