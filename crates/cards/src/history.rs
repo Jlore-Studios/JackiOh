@@ -3557,6 +3557,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:sheepish-explosive-runes-cognitive-dissonance-and",
         overfitting_before_9116,
     ),
+    // #9234 (R767000, R9234000): Trigor's chain mark, before its Death read the turn's first Trigor death.
+    (
+        crate::scripts::training_grounds::c025_trigor::ID,
+        "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
+        crate::scripts::training_grounds::c025_trigor::script_before_first_death,
+    ),
 ];
 
 /// R8973000, R767000: the fragment a copy keeps its card's printed numbers from. The rule is the engine's, on
