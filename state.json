@@ -37577,6 +37577,13 @@
     "9315": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T15:56:51Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "no line of the rule holds: one bounded in-memory map in the server's puzzles module plus its tests, docs and one ruling (12 files), with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
