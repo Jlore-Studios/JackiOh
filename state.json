@@ -26931,18 +26931,19 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-25T01:14:03Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "51700158971",
+      "run_id": "pending:f88004ba-1798185985",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1530,
-      "started_at": "2026-12-25T01:15:04Z",
+      "started_at": "2026-12-25T08:07:09Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -36344,9 +36345,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T08:06:11Z",
+    "at": "2026-12-25T08:07:09Z",
     "url": "",
-    "what": "revise #9270 on claude-3"
+    "what": "spot-check #9011 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T07:58:07Z",
@@ -62741,7 +62742,15 @@
         "n": 1530,
         "pr": 9011,
         "queued_at": "2026-12-25T08:06:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:f88004ba-1798185985",
         "sha": "b00154d80b71fe2e436c21dde12fc920d7f23909",
+        "started_at": "2026-12-25T08:07:09Z",
         "status": "queued",
         "title": "Patch: Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill",
         "tries": 0
