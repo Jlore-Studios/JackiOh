@@ -37,7 +37,7 @@ mod tests {
     const TRAINER: &str = super::ID;
     const HUMAN: &str = "traininggrounds-001"; // Spikey Steven: Human
     const BEAST: &str = "core-012"; // Duplicating Felinors: Felinor: no Human
-    const REWIND: &str = "classic-054"; // triggers a Cry on the field
+    const REWIND: &str = "classic-054"; // Rewind: triggers a Cry on the field
 
     /// p1 holds the Trainer, a Human in lane 1 and a Felinor in lane 2; p2 a Human in lane 1.
     fn trainer(radiant: bool) -> Scenario {
