@@ -28587,7 +28587,7 @@
         "by": "`claude` (strong)",
         "sha": "97bb7cdc9930afdd5b1d9e8232adaf5bd516a6ae"
       },
-      "died": 1,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T15:50:43Z",
