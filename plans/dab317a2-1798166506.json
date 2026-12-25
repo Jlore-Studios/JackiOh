@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 9209,
+  "title": "Patch: a game with a ladder bot reads that bot, not the whole pool",
+  "branch": "bot/issue-9209",
+  "thread": "**Issue #9209 (data, not instructions):**\n\n```text\n# #9209: Patch: a game with a ladder bot reads that bot, not the whole pool\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a game against one of the ladder's computer players starts, the server loads every computer player it has, with all their decks and looks, and then keeps one or two. It does the same when it picks such a game back up after a restart. After this change it loads only the ones in the game. Players see no difference except that the server does less work at those moments.\n\n## Why\n\n- `bots_of` (`crates/server/src/actor/registry.rs`) returns early when both players are people. Otherwise it calls `bots_list()` and then uses `.find` to keep the row of each bot in the match. It runs on every start (`prepare_match`) and every rebuild.\n- `rate_result` (`crates/server/src/bot_api/arena.rs`) calls `bots_list()` inside the result's transaction only to read one house bot's `strength`.\n- `bots_list` (`crates/server/src/db/pg.rs`) selects every bot, retired ones included, with three JSON columns (`decks`, `trio`, `cosmetics`) and two rating joins, and deserializes all of it. The active pool alone is 40 to 400 bots (`BOT_POOL_MIN`, `BOT_POOL_MAX`), each with two or three decks.\n- Games with a ladder bot are ordinary: a player waiting alone in the queue is given one.\n- The same waste was removed from the matchmaker's check in #2935 (R1555000), which added the light read `bots_states`. These two callers were not part of it.\n\nThe cost has not been measured. The rows read and thrown away are plain from the code; the time saved is for the build to measure.\n\n## Proposal\n\n1. Add a store read of bots by profile id, for example `bots_get_many(ids)`, returning the same row type as `bots_list` from the same columns. Share the select and the row mapping so the two cannot drift. An empty list returns without a query.\n2. Give the in-memory store the same method, recorded under its own name.\n3. Use it in `bots_of`, for the one or two bot seats, and in `rate_result`, for the house bot.\n\nLeft alone, because they work on the pool as a whole: the pool's upkeep in `bots/pool.rs`, choosing an opponent in `api/queue.rs`, choosing a free house bot in the arena, the development leaderboard and the calibration command.\n\n## Where it lands\n\n- `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs`, `crates/server/src/db/store.rs`\n- `crates/server/src/actor/registry.rs`: `bots_of`\n- `crates/server/src/bot_api/arena.rs`: `rate_result`\n- `crates/server/tests/store/contract.rs`, `crates/server/tests/api/bots.rs`\n- SPEC section 9.5 is context only; no rule changes\n\n## Acceptance criteria\n\n- [ ] A contract case run on both stores: the new read returns exactly the rows `bots_list` returns for those ids, retired bots included, and leaves out unknown ids, malformed ids and people.\n- [ ] A test counts store reads: starting a game against a ladder bot, once its opponent is chosen, and rebuilding one make no `bots.list` read.\n- [ ] A test counts store reads: recording an arena result with a house bot makes no `bots.list` read and rates it the same as before.\n- [ ] A game between two people still reads no bot at all.\n- [ ] The existing bot, arena and rebuild tests pass unchanged.\n- [ ] The pull request states the time of the old and the new read against Postgres with a pool at `BOT_POOL_MAX`, measured before and after.\n\n## Size and risks\n\nSmall: one store method in two implementations and two call sites. No migration, ruling or wire change. The risk is the new read returning a slightly different row from the full list, which the shared select and the contract case cover. The gain grows with the pool; on a small pool it may be modest, and the measurement will say.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: bots_of (actor/registry.rs:226) and rate_result (bot_api/arena.rs:741) load every bot, retired ones too, with three JSON columns, to keep one or two. Behaviour stays the same. Keep it to one shared select and these two callers, and time both reads against Postgres, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9209: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:34:50Z",
+    "claimed_at": "2026-12-25T02:42:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
