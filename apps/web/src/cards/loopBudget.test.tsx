@@ -330,6 +330,24 @@ describe("R5389000 each host claims what it runs", () => {
     expect(cardLoops({ ...NONE, glow: true, sick: true }).look).toBe("glow,sick");
   });
 
+  it("R5389000 a Dormant backrow card claims its seal's loops and holds them under reduced motion", () => {
+    // The backrow hands Card its own view as the card, which says `slumber` (Backrow.tsx).
+    const sleeping = { ...card({ instanceId: "b1", defId: "stinkyscape-023" }), slumber: { turns: 2 } };
+    const awake = card({ instanceId: "b2", defId: "stinkyscape-023" });
+    const { getByTestId } = render(
+      <div>
+        <Card card={sleeping} testId="sleeping" type="Field Spell" onField className="card-backrow" />
+        <Card card={awake} testId="awake" type="Field Spell" onField className="card-backrow" />
+      </div>,
+    );
+    expect(getByTestId("sleeping").getAttribute("data-loop-motion")).toBe("on");
+    expect(getByTestId("awake").hasAttribute("data-loop-motion")).toBe(false);
+    act(() => {
+      writeSettings({ reduceMotion: true });
+    });
+    expect(getByTestId("sleeping").getAttribute("data-loop-motion")).toBe("held");
+  });
+
   it("R5389000 a board hero portrait claims its breath and motes; other portraits claim none", () => {
     // R5391000: the motes drift in PORTRAIT_MOTE_PHASES groups, so that is what the idle runs (not one a mote).
     expect(PORTRAIT_LOOPS).toBe(MOTION_LOOP_COSTS.portraitBreath + PORTRAIT_MOTE_PHASES);
