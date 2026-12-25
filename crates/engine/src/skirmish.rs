@@ -4,8 +4,9 @@
 //!
 //! What the mark changes: no hero can die and nothing ends the game (`state::hero_floor_of`,
 //! `win_conditions::win_check`, `game_over::end_game`), nothing draws or fatigues (`draw::draw_blocked`), a Unit
-//! that enters mid-combat is not summoning sick (`combat::is_sick`), and every prompt, either seat's, is
-//! answered from the match rng as an off-turn one is (R5710000). The whole combat is one turn, numbered
+//! that enters mid-combat is not summoning sick (`combat::is_sick`), Flying, Evasive and "Can't be attacked" mean
+//! attacked last (`restrictions::nothing_in_reach`, R9249022), and every prompt, either seat's, is answered from
+//! the match rng as an off-turn one is (R5710000). The whole combat is one turn, numbered
 //! `SKIRMISH_TURN`, so "this turn" lasts it and "once per turn" is once in it; its cleanup and end of turn
 //! never run.
 

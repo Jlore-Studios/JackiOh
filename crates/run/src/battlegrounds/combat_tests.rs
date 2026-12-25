@@ -38,6 +38,15 @@ const BOOK_WORM: &str = "classicplus-039";
 /// Meditative #49.2, Yile's Virus: "Start of turn: Deal {damage} damage to your hero…"
 const VIRUS: &str = "meditative-049-2";
 
+/// Stinkyscape #68, Stratos: a Flying Ranged Unit with no other text.
+const STRATOS: &str = "stinkyscape-068";
+/// Vainglorious #125, Blackfeather: a 1/6 Evasive.
+const BLACKFEATHER: &str = "vainglorious-125";
+/// Classic+ #51, Jlockeed's J15 Fighter: Flying, Ranged, Evasive and flagged "can't be attacked".
+const J15: &str = "classicplus-051";
+/// Felinors vs Humans #97, Paltry Felinor: a 1/1, "Death: Summon a random (3) Cost Unit. It is Dormant…"
+const PALTRY: &str = "felinorsvshumans-097";
+
 /// Random boards the sweep fights.
 const SWEEP_SEEDS: usize = 300;
 /// The seeds a drawn choice is watched over.
@@ -164,7 +173,7 @@ impl Watched {
 }
 
 #[test]
-fn equal_units_kill_each_other_and_the_combat_is_a_tie() {
+fn r9249023_equal_units_kill_each_other_and_the_combat_is_a_tie() {
     let fought = watch(&input(
         "tie",
         side(vec![unit(3, 4, 4, &[])]),
@@ -209,7 +218,7 @@ fn an_empty_board_loses_and_two_tie_without_an_attack() {
 }
 
 #[test]
-fn the_larger_side_attacks_first_and_the_seed_breaks_a_tie() {
+fn r9249021_the_larger_side_attacks_first_and_the_seed_breaks_a_tie() {
     let one = || side(vec![unit(3, 1, 1, &[])]);
     let two = || side(vec![unit(1, 1, 1, &[]), unit(2, 1, 1, &[])]);
     let mut firsts = BTreeSet::new();
@@ -227,7 +236,7 @@ fn the_larger_side_attacks_first_and_the_seed_breaks_a_tie() {
 }
 
 #[test]
-fn sides_alternate_and_attackers_go_left_to_right_and_loop() {
+fn r9249021_sides_alternate_and_attackers_go_left_to_right_and_loop() {
     let row = || side((1..=3).map(|lane| unit(lane, 1, 40, &[])).collect());
     let mut p1 = row();
     p1.units.push(unit(5, 1, 40, &[]));
@@ -271,7 +280,7 @@ fn an_attack_takes_a_taunt_while_one_stands_and_any_unit_otherwise() {
 }
 
 #[test]
-fn a_unit_with_no_attack_or_that_cannot_attack_is_passed_over() {
+fn r9249021_a_unit_with_no_attack_or_that_cannot_attack_is_passed_over() {
     let fought = watch(&input(
         "pass",
         side(vec![
@@ -312,7 +321,7 @@ fn a_reborn_unit_returns_once_and_fights_on() {
 }
 
 #[test]
-fn windfury_attacks_twice_in_its_turn() {
+fn r9249021_windfury_attacks_twice_in_its_turn() {
     let fought = watch(&input(
         "windfury",
         side(vec![unit(1, 1, 90, &[Keyword::Windfury]), unit(2, 1, 90, &[])]),
@@ -341,7 +350,7 @@ fn windfury_attacks_twice_in_its_turn() {
 }
 
 #[test]
-fn a_death_summons_onto_the_row_and_what_it_summons_attacks() {
+fn r9249020_a_death_summons_onto_the_row_and_what_it_summons_attacks() {
     let fought = watch(&input(
         "lar",
         side(vec![printed(LAR, 2)]),
@@ -383,7 +392,7 @@ fn a_death_summons_only_what_a_full_row_has_room_for() {
 }
 
 #[test]
-fn a_trap_answers_a_declared_attack_and_a_frozen_unit_loses_its_turn_to_thaw() {
+fn r9249021_a_trap_answers_a_declared_attack_and_a_frozen_unit_loses_its_turn_to_thaw() {
     let fought = watch(&input(
         "trap",
         side(vec![unit(2, 3, 9, &[])]),
@@ -428,7 +437,7 @@ fn a_field_spells_aura_reaches_its_side() {
 }
 
 #[test]
-fn a_prompt_is_answered_from_the_seed() {
+fn r9249020_a_prompt_is_answered_from_the_seed() {
     let mut boards = BTreeSet::new();
     for seed in 0..DRAW_SEEDS {
         let given = input(
@@ -451,7 +460,7 @@ fn a_prompt_is_answered_from_the_seed() {
 }
 
 #[test]
-fn each_start_of_turn_runs_once_before_the_first_attack_and_no_end_of_turn_does() {
+fn r9249021_each_start_of_turn_runs_once_before_the_first_attack_and_no_end_of_turn_does() {
     let worms = || side(vec![printed(BOOK_WORM, 3)]);
     let fought = watch(&input("start", worms(), worms()));
     let kinds: Vec<&str> = fought
@@ -475,7 +484,7 @@ fn each_start_of_turn_runs_once_before_the_first_attack_and_no_end_of_turn_does(
 }
 
 #[test]
-fn no_hero_dies_and_nothing_draws_or_fatigues() {
+fn r9249020_no_hero_dies_and_nothing_draws_or_fatigues() {
     let mut sick = side(vec![printed(VIRUS, 1), printed(SHEEOPLE, 3)]);
     sick.health = Some(1);
     let fought = watch(&input("hero", sick, side(vec![unit(3, 4, 40, &[])])));
@@ -495,7 +504,7 @@ fn no_hero_dies_and_nothing_draws_or_fatigues() {
 }
 
 #[test]
-fn units_that_cannot_attack_stand_off_and_units_that_cannot_die_reach_the_cap() {
+fn r9249023_units_that_cannot_attack_stand_off_and_units_that_cannot_die_reach_the_cap() {
     let still = || side(vec![unit(3, 0, 1, &[])]);
     let result = run_combat(&input("still", still(), still())).expect("a fight");
     assert_eq!(
@@ -511,7 +520,7 @@ fn units_that_cannot_attack_stand_off_and_units_that_cannot_die_reach_the_cap() 
 }
 
 #[test]
-fn growth_from_earlier_rounds_is_carried_in() {
+fn r9249020_growth_from_earlier_rounds_is_carried_in() {
     let mut grown = printed(BOOK_WORM, 4);
     grown.radiant = true;
     grown.buffs = Some(AttackHealth { attack: 5, health: 6 });
@@ -526,6 +535,52 @@ fn growth_from_earlier_rounds_is_carried_in() {
     assert_eq!(Some(view.max_health), face.health.map(|health| health + 6));
     assert!(view.keywords.contains(&Keyword::Taunt));
     assert_eq!(card.memory["kills"], 3);
+}
+
+#[test]
+fn r9249022_a_lone_unit_out_of_reach_is_attacked_and_can_lose() {
+    for card in [STRATOS, BLACKFEATHER, J15] {
+        let ground = || side(vec![unit(2, 2, 40, &[]), unit(4, 2, 40, &[])]);
+        let fought = watch(&input("reach", side(vec![printed(card, 3)]), ground()));
+        assert_eq!(fought.result.winner, Winner::P2, "{card}");
+        let on_it = fought
+            .attacks()
+            .into_iter()
+            .find(|(_, to)| *to == (PlayerId::P1, 3));
+        assert!(on_it.is_some(), "{card} is attacked");
+    }
+}
+
+#[test]
+fn r9249022_a_unit_out_of_reach_is_attacked_after_its_friends_in_reach() {
+    for card in [STRATOS, BLACKFEATHER, J15] {
+        let guarded = side(vec![printed(card, 1), unit(3, 0, 5, &[]), unit(5, 0, 5, &[])]);
+        let fought = watch(&input("friend", guarded, side(vec![unit(3, 1, 300, &[])])));
+        let hit: Vec<i32> = fought
+            .attacks()
+            .into_iter()
+            .filter(|(_, (player, _))| *player == PlayerId::P1)
+            .map(|(_, (_, lane))| lane)
+            .collect();
+        let friends = hit.iter().take_while(|lane| **lane != 1).count();
+        assert_eq!(friends, 10, "{card}: five hits of 1 on each 0/5 first");
+        assert!(hit[friends..].iter().all(|lane| *lane == 1), "{card}");
+        assert_eq!(fought.result.winner, Winner::P2, "{card}");
+    }
+}
+
+#[test]
+fn r9249023_a_dormant_unit_does_not_keep_its_side_standing() {
+    let fought = watch(&input(
+        "dormant",
+        side(vec![printed(PALTRY, 3)]),
+        side(vec![unit(3, 1, 9, &[])]),
+    ));
+    assert_eq!((fought.result.winner, fought.result.attacks), (Winner::P2, 1));
+    let last = fought.boards.last().expect("a board");
+    let dormant = every_instance(last)
+        .any(|card| card.controller == PlayerId::P1 && jackioh_engine::slumber::is_slumbering(card));
+    assert!(dormant, "its Death's Unit lies Dormant on the field");
 }
 
 #[test]
@@ -566,7 +621,7 @@ fn a_replay_hides_the_other_sides_traps_and_its_views_share_a_window() {
 }
 
 #[test]
-fn a_combat_is_a_function_of_its_input_sent_as_json_too() {
+fn r9249020_a_combat_is_a_function_of_its_input_sent_as_json_too() {
     let (units, backrow) = pools();
     let mut hashes = BTreeSet::new();
     for seed in 0..DRAW_SEEDS {
