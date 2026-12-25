@@ -28754,7 +28754,7 @@
       "started_at": "2026-12-25T02:10:30Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 4,
       "votes": {
         "approvals": [],
         "builder": "claude",
