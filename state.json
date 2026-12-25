@@ -38063,7 +38063,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T14:32:21Z",
       "issue": 9314,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "ade3e8782b1362c34d83c67baad2ba69634a2c03",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
