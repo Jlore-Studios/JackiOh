@@ -34870,6 +34870,13 @@
         "sha": "f5af19fa5fef9d2e243ccd8e81dca721cbc8d1f4",
         "tiers": {}
       }
+    },
+    "9223": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T02:41:31Z",
+      "issue": 9208,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
