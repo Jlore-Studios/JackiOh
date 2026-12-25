@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 9319,
+  "title": "Patch: the AI counts the attack of a Field Spell that comes alive on its owner's turn, its own and the opponent's",
+  "branch": "bot/issue-9319",
+  "thread": "**Issue #9319 (data, not instructions):**\n\n```text\n# #9319: Patch: the AI counts the attack of a Field Spell that comes alive on its owner's turn, its own and the opponent's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards sit in the back row during the other player's turn, then turn into a Unit at the start of their owner's turn, attack at once, and go back. Sorrow Blade does this as a 9/3.\n\nThe AI cannot see that attack coming. If the opponent has a 9/3 Unit on the board, the AI knows 9 damage may arrive next turn and defends. If the opponent has a face-up Sorrow Blade, which will deal the same 9 damage next turn, the AI counts 0 and swings away with the Unit it needed for defense. It makes the same mistake about its own Sorrow Blade: it does not see that it is 9 damage closer to winning.\n\nAfter this change the AI treats these cards as the attackers they are about to be.\n\n## Why\n\n`face_threat_from` and `coming_attackers` loop over `active_units_of`, which holds only Units standing in unit zones. On the other player's turn an Animated on your turn card is in the backrow, so both miss it. The rules leave no doubt that it attacks: it animates at its controller's start of turn (R383) and is not summoning sick if it was on that side when the turn began (R1062).\n\nCards this covers: Sorrow Blade 9/3 (Radiant 18/6), Frostspatula 7/3, Infiltrator 5/1, CN C35 Fighter 4/1, Bonesaw 3/6, Fiery Waraxe 3/2, The Cane 3/1, and Units that Mechanic Break turns into this kind of card.\n\nMeasured with a scratch program on this commit:\n\n- For Sorrow Blade, Bonesaw, Infiltrator, CN C35 Fighter and Fiery Waraxe, the threat reads 0 on the other player's turn, then 9, 3, 5, 4 and 3 on the owner's turn with a legal attack on the hero, then 0 again.\n- At 9 life with the opponent to move next, the board scores -55.2 against Sorrow Blade and -102.4 against a plain 9/3 Unit. With nothing there it is -43.6.\n- For its own side, with the enemy at 9 life, its own Sorrow Blade scores 16.2 and its own 9/3 Unit 38.4.\n- It changes play. With one 5/12 and 10 to 18 life, the AI goes to Defense against a visible 9/90 Unit and attacks the hero against Sorrow Blade. At exactly 9 life it defends against both, because its simulated reply sees the kill. So the blind spot is the turns before the last one, where defending still saves the game.\n\nEvery one of these cards is face up, so this opens no route to hidden information.\n\n## Proposal\n\n1. Add one helper that lists the cards a player's next turn start will animate: face-up, unlocked, Animated on your turn, on that side now, and with an open, unlocked unit zone for each (the engine's `unit_zone_for` order, the one in its lane first). With fewer open zones than cards, count only those that fit, in the order the engine animates them.\n2. When the player is not on turn, `face_threat_from` counts each one as an attacker with its unit face (its stats, keywords and Radiant form, as `animated_with_stats` would build it), able to attack the hero, through the same Taunt walk as any other.\n3. `coming_attackers` counts them too, and so do `stands_down` and the wall switches that ask who could attack next turn.\n4. On the owner's own turn nothing changes: the card is a standing Unit then and already counted. A test must show it is never counted twice.\n5. Put it behind a new `EvalWeights` flag, off in `GREEDY_EVAL`. Check that the card's flat backrow worth (`animated_share`, marked in its doc as an untuned start) does not now pay twice for the same attack, and retune it in the same screen if it does.\n\nDormant Units stay as they are: I checked that they wake summoning sick and cannot attack the hero, so their 0 is right.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs`: `face_threat_from` (3075), `coming_attackers` (6550).\n- `crates/ai/src/candidates.rs`: `stands_down` (1578), `wall_switches_priced` (1604), `could_attack_next_turn` (1644).\n- `crates/ai/src/config.rs`: the flag, and `animated_share` if the screen asks for it.\n- `crates/engine/src/animated.rs`: only if a read helper needs to be public; no rule changes.\n- SPEC 6.1 (Animated), 9.9; R383, R1062; one new ruling note. `crates/ai/README.md`: the threat paragraph.\n\n## Acceptance criteria\n\n- [ ] For every catalog card with Animated on your turn, a test sets it face up on one side, reads `face_threat` on the other player's turn, ends the turn, and finds the same number as the damage its attack on an undefended hero deals. The test walks the catalog, so a new card is covered.\n- [ ] With all unit zones full or locked the card adds 0; with one open zone and two such cards only one is counted.\n- [ ] A Taunt in Defense in front of the hero stops it as it stops a Unit.\n- [ ] On its owner's turn the threat equals today's value.\n- [ ] A decision scene: one 5/12, 12 life, the enemy with Sorrow Blade; the AI chooses Defense, as it does against the visible Unit.\n- [ ] With the flag off, `GREEDY_EVAL` reads as today.\n- [ ] `cargo test -p jackioh-ai`, its clippy run and `cargo jackioh spec check` pass, and a screen by `training/improve.md` is reported.\n\n## Size and risks\n\nMedium: one helper, three or four callers, one flag, one ruling. The main risk is defending too often against a small one such as The Cane; the existing threat weights already scale with damage and life, and the screen would show it. Aura buffs for a card not yet in a unit zone are the fiddly part: reading its own stats without board auras is an acceptable first version if the ruling says so. Open pull request #9165 may change some of these cards' numbers, so tests should read stats from the catalog.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: face_threat_from (evaluate.rs:3088) and coming_attackers (6551) read only active_units_of, so a face-up Sorrow Blade in the backrow counts 0, though it attacks from its turn's start (R383, R1062). Keep the first version to its own stats, and check animated_share isn't paid twice, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9319: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:28:10Z",
+    "claimed_at": "2026-12-25T14:45:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
