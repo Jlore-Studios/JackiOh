@@ -36315,7 +36315,7 @@
       }
     },
     "9276": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -36337,12 +36337,12 @@
       "interruptions": 0,
       "issue": 9213,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-25T09:11:40Z",
-      "run_id": "51750785392",
+      "run_id": "pending:82e9ee9b-1798190921",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -36362,16 +36362,9 @@
         "run": "51733779317"
       },
       "source": "conflict",
-      "started_at": "2026-12-25T07:53:30Z",
+      "started_at": "2026-12-25T09:29:46Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-25T09:11:40Z",
-        "until": "2026-12-25T09:41:40Z",
-        "why": "it conflicts with `main` now"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -36471,9 +36464,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T09:28:26Z",
+    "at": "2026-12-25T09:29:46Z",
     "url": "",
-    "what": "revise #9187 on claude-8"
+    "what": "revise #9276 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-25T08:37:39Z",
