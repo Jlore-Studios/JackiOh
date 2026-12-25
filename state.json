@@ -37726,8 +37726,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-25T17:38:02Z",
-      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-7` is busy: its lanes are all taken",
+      "owner_since": "2026-12-25T21:38:18Z",
+      "owner_why": "its turn came (#9354, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-25T16:36:53Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
@@ -38606,14 +38606,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9319,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
-      "queued_at": "2026-12-25T19:04:01Z",
+      "queued_at": "2026-12-25T21:38:18Z",
       "round_tier": "strong",
       "run_id": "51833763250",
       "runs_on": "ubuntu-latest",
@@ -38634,10 +38634,17 @@
         "provider": "claude-1",
         "run": "51833763250"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-25T19:05:30Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-25T21:38:18Z",
+        "until": "2026-12-25T22:08:18Z",
+        "why": "#9354, which it waited behind, closed"
+      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -38658,17 +38665,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9354
-        ],
-        "ends": "2026-12-25T22:42:41Z",
-        "from_run": "51833763250",
-        "head": "2597ef074c12d9fbbe734e6a25a66d043424e64e",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-25T20:42:41Z"
       }
     },
     "9346": {
