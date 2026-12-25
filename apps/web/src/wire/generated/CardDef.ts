@@ -90,7 +90,7 @@ craft?: CraftRecipe,
  */
 snapshotOf?: string, 
 /**
- * R9249053: the card whose picture, sounds, effects and flavour line this one wears: a Battlegrounds
- * rewrite's original. Presentation only, read by no rule. Absent elsewhere.
+ * R9249053: the card a Battlegrounds rewrite rewrites, whose name it shares and whose picture, sounds,
+ * effects and flavour line it wears. Presentation only, read by no rule. Absent elsewhere.
  */
 lookOf?: string, base: CardFace, radiant: CardFace, };
