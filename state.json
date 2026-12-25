@@ -34922,6 +34922,8 @@
       "taken_asks": []
     },
     "9236": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T02:42:30Z",
@@ -34935,8 +34937,11 @@
         "trail": "\"command\": \"cd /home/runner/work/_temp/work/item-9209/crates/server/tests && grep -n \\\"mod bots\\\\|both_stores!\\\\|fn .*bots\\\\|bots_list\\\\|bots_states\\\" store/contract.rs | head -80; ls api; grep -n \\\u2026\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|^use\\\\|record_calls\\\\|calls()\\\" api/bot_arena.rs | head -90; grep -rn \\\"fn record_calls\\\\|fn calls\\\\b\\\\|fn calls(\\\" . ../src/db/fake.rs\", \"description\": \"Survey the arena\u2026\n- Bash: {\"command\": \"sed -n 1,125p api/bots.rs; sed -n 213,300p api/bots.rs; sed -n 940,1030p api/bots.rs; sed -n 60,100p support/store.rs\", \"description\": \"Read bots test helpers\"}\n- Bash: {\"command\": \"sed -n 37,235p api/bot_arena.rs; sed -n 360,425p api/bot_arena.rs; sed -n 489,515p api/bot_arena.rs; sed -n 620,680p api/bot_arena.rs\", \"description\": \"Read arena test helpers\"}\n- Bash: {\"command\": \"sed -n 7717,7800p store/contract.rs; sed -n 7930,8060p store/contract.rs; sed -n 8395,8460p store/contract.rs; sed -n 12215,12270p store/contract.rs\", \"description\": \"Read the bots contr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9209 && cat >> .bot-notes.md <<'EOF'\\n\\n## State (builder, sonnet)\\n- Following the plan. Done: nothing yet. Next: store.rs/pg.rs/fake.rs, call sites\u2026\n- said: The store method and both call sites are in. Next: the README line and the tests.\n- Bash: {\"command\": \"sed -n 1238,1256p crates/server/README.md; grep -n \\\"rate_arena_game\\\\|house_glicko\\\" -A3 crates/shared/src/bot_arena.rs | head -40; grep -n \\\"struct BotRow\\\" -B4 crates/server/src/db/st\u2026\n- Bash: {\"command\": \"sed -n 6418,6432p crates/server/tests/store/contract.rs; sed -n 1,75p crates/server/tests/store/contract.rs | grep -n \\\"use\\\\|BotRow\\\\|BotState\\\\|BotRating\\\"; sed -n 7717,7725p crates/se\u2026\n- said: Now the tests: the contract case on both stores, then the read counts.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, 'w').write(s.replace(old, new))\\n\\n\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-server --test server_store bots_get_many 2>&1 | tail -15) && (cargo test -p jackioh-server --test server -- api::bots:: api::bot_arena:: actor::bot_seat:: bots:: 2\u2026\n- said: The server tests pass (160). The contract test just needs an import inside its module.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/server/tests/store/contract.rs'\\ns=open(p).read()\\nold='''mod bots {\\n use super::*;\\n\\n const DAY'''\\nassert s.count(old)==1\\ns=s.replace(old,'''mod bots\u2026\n- said: The new tests pass, but the Postgres variant finishing in 0.00s means it skipped without a database. Running the real Postgres suite now, keeping the container for the timing measurement.\n- Bash: {\"command\": \"cat crates/server/tests/db/run.sh; docker version --format '{{.Server.Version}}' 2>&1 | tail -3; docker ps 2>&1 | head\", \"description\": \"Read the DB test script and check Docker\"}\n- Bash: {\"command\": \"echo \\\"- unit tests green (fake). Running db suite with KEEP_DB=1, then measure.\\\" >> .bot-notes.md; KEEP_DB=1 sh crates/server/tests/db/run.sh > /tmp/db-9209.log 2>&1; echo \\\"exit $?\\\";\u2026\n- Bash: {\"command\": \"grep -n \\\"^pub fn\\\\|^pub struct\\\\|^pub async fn\\\\|^ pub \\\\|^pub const\\\" -A2 crates/server/src/bots/cosmetics.rs | head -80; grep -n \\\"pub const BOT_POOL_MAX\\\\|pub const BOT_DECK\\\\|pub co\u2026\n- Bash: {\"command\": \"grep -rn \\\"BOT_POOL_MAX\\\\b.*=\\\" crates/*/src; ls crates/server/src/bots* ; grep -rn \\\"pub fn draw\\\\|pub struct BotCosmetics\\\\|pub struct BotDraw\\\" -A6 crates/server/src/bots* crates/shar\u2026\n- said: `BotRow` carries the per-card cosmetics too, so I'll seed them. The timing test is temporary: it goes into the contract module, runs once against this Postgres in a release build, and then comes out.\n- Bash: {\"command\": \"cp crates/server/tests/store/contract.rs /tmp/contract.rs.keep && python3 -I - <<'EOF'\\np='crates/server/tests/store/contract.rs'\\ns=open(p).read()\\nold=''' both_stores!(\\n bots_get_many\u2026\n- said: The release build is still compiling in the background. While it runs, I'll read over the source diff.\n- Bash: {\"command\": \"git diff -- crates/server/src crates/server/README.md; grep -n -A6 \\\"\\\\[profile.release\\\" Cargo.toml\", \"description\": \"Review the source diff\"}\n- said: The source diff is as intended. I'm waiting for the timing run to finish.\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9209/185a7e5d-19ba-429c-a430-d59520b6d63e/tasks/bdrb261h5.output\", \"description\": \"Wait for the measurement output\", \"ti\u2026\n- Bash: {\"command\": \"cp /tmp/contract.rs.keep crates/server/tests/store/contract.rs && docker rm -f jackioh-pg-store-test && ! grep -n zz_measure crates/server/tests/store/contract.rs && git diff --stat && c\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -4; cargo jackioh comments check 2>&1 | tail -4; cargo jackioh patches check 2>&1 | tail -3\", \"description\": \"Run spec, comments and patches checks\",\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\" | head -30; git status --porcelain\", \"description\": \"Run the whole server crate's tests\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9209/185a7e5d-19ba-429c-a430-d59520b6d63e/tasks/baz8fch1v.output\", \"description\": \"Wait for the server test run\", \"timeo\u2026\n- said: All server tests pass, and nothing under `apps/web/src/wire` changed. One last cheap check is CI's classify step.\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; git status --porcelain; docker ps --format '{{.Names}}'; echo \\\"- all checks green; done, final report next\\\" >> .bot-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a game with a ladder bot reads that bot, not the whole pool\"} --> A match start, a rebuild and an arena result now read only their own bots, through a new store read, `bots_get_many(ids)`. It returns the same rows as `bots_list`, in the same order. In P\u2026"
       },
       "issue": 9209,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T04:07:42Z",
         "from_run": "51711334532",
         "gates": [
           {
@@ -35061,7 +35066,11 @@
         "source": "build",
         "until": "2026-12-25T04:36:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-25T04:06:24Z",
+      "run_id": "pending:4e972f13-1798171622",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17823820698,
@@ -35079,6 +35088,9 @@
         "provider": "claude-3",
         "run": "51711334532"
       },
+      "started_at": "2026-12-25T04:07:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35092,9 +35104,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T04:04:31Z",
+    "at": "2026-12-25T04:07:42Z",
     "url": "",
-    "what": "plan #9235 on claude-3"
+    "what": "review #9236 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-25T03:52:25Z",
