@@ -63996,6 +63996,10 @@
       "9319": {
         "at": "2026-12-25T14:27:39Z",
         "why": "Confirmed: face_threat_from (evaluate.rs:3088) and coming_attackers (6551) read only active_units_of, so a face-up Sorrow Blade in the backrow counts 0, though it attacks from its turn's start (R383, R1062). Keep the first version to its own stats, and check animated_share isn't paid twice."
+      },
+      "9320": {
+        "at": "2026-12-25T14:27:41Z",
+        "why": "Confirmed: the forecast adds near_attack_armor (damage.rs:1442) and strike_raise (query.rs:1348), crates/ai/src uses neither, and the agreement test skips only sure_crit (candidates.rs:3090). #9044 fixed the same class. Use the engine's functions, and keep the daily sweep small."
       }
     },
     "auto_approved": [
