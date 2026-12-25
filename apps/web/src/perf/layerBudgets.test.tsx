@@ -17,8 +17,10 @@ import { MinionFace } from "../cards/MinionFace.tsx";
 import { faceModel } from "../cards/model.ts";
 import { PORTRAIT_MOTE_PHASES } from "../emotes/config.ts";
 import { PORTRAIT_LOOPS, PortraitArt } from "../emotes/PortraitArt.tsx";
+import AuraLayer from "../fx/aura/AuraLayer.tsx";
+import { FX_CARD_TABLE } from "../fx/cards/tables.ts";
 import { cardLoops } from "../game/cardLoops.ts";
-import { unit } from "../test/fixtures.ts";
+import { baseView, emptySide, faceUpBackrow, unit } from "../test/fixtures.ts";
 import { animatedElements } from "../test/animationCount.ts";
 import { parseSheet } from "../test/cssSheet.ts";
 import { readSheet } from "../test/setup.ts";
@@ -33,6 +35,7 @@ import {
 const PORTRAIT = parseSheet(readSheet("src/emotes/portrait.css"));
 const MARKS = parseSheet(readSheet("src/cards/marks.css"));
 const KEYWORDS = parseSheet(readSheet("src/cards/keywords.css"));
+const AURA = parseSheet(readSheet("src/fx/aura/aura.css"));
 
 afterEach(() => {
   cleanup();
@@ -163,5 +166,21 @@ describe("R5391000 a looping effect's animation budget", () => {
 
     document.documentElement.removeAttribute("data-low-graphics");
     expect(portraitCount(portrait.container)).toBeGreaterThan(0);
+  });
+});
+
+describe("R9199000 The Gauntlet's boundary", () => {
+  it("R9199000 a standing boundary runs no CSS animation of its own", () => {
+    const gauntlet = faceUpBackrow("p1", { defId: "stinkyscape-157", type: "Field Spell" });
+    const view = baseView({ you: emptySide("p1", { backrow: [gauntlet, null, null, null, null] }) });
+    const box = { x: 0, y: 0, width: 300, height: 200 };
+    // Its energy runs on the aura layer's one canvas, which the frame loop draws: no element loops.
+    const { container } = render(<AuraLayer view={view} seams={{ measure: () => box, surface: () => null, table: FX_CARD_TABLE }} />);
+    const layer = container.querySelector<HTMLElement>(".aura-layer");
+    expect(layer?.querySelector('.aura[data-aura-scope="arena"][data-aura-phase="standing"]')).not.toBeNull();
+    expect(animatedElements([AURA], layer as HTMLElement)).toHaveLength(0);
+    const lineRules = AURA.rules.filter((rule) => rule.selectors.some((selector) => selector.includes('data-aura-scope="arena"')));
+    expect(lineRules.length).toBeGreaterThan(0);
+    for (const rule of lineRules) expect([rule.decls.get("animation"), rule.decls.get("animation-name")]).toEqual([undefined, undefined]);
   });
 });

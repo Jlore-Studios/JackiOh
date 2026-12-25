@@ -5,6 +5,7 @@
 //! item (a clash errs only where named); not `effects`, `subsystems`, `validator`. Three clashes resolve at
 //! the root: `UnitView` is `layers`' (§10.4), `HeroView` `query`'s, `PlayAction` `play_choices`'.
 
+mod id_table;
 pub mod wire;
 
 // The engine, alphabetical.

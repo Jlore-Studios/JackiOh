@@ -104,6 +104,7 @@ describe("SETTINGS_SLOTS mounts every task's controls in its own section", () =>
       ["visuals", "card-set-watermarks"],
       ["visuals", "card-opponent-cosmetics"],
       ["visuals", "card-board-names"],
+      ["visuals", "card-board-default-looks"],
       ["visuals", "card-device-tilt"],
       ["audio", "audio"],
       ["gameplay", "language"],
@@ -123,6 +124,24 @@ describe("SETTINGS_SLOTS mounts every task's controls in its own section", () =>
     const slot = SETTINGS_SLOTS.find((s) => s.id === "card-board-names");
     slot?.reset?.();
     expect(readCardSettings().boardNames).toBe("artFirst");
+  });
+
+  it("R9235000 Default looks on the board is a switch under Visuals, off by default, and resets off", () => {
+    render(<SettingsPanel onClose={noop} />);
+    const control = toggle("setting-boardDefaultLooks");
+    expect(control.checked).toBe(false);
+    expect(screen.getByLabelText("Default looks on the board")).toBe(control);
+    fireEvent.click(control);
+    expect(readCardSettings().boardDefaultLooks).toBe(true);
+    expect(control.checked).toBe(true);
+
+    const slot = SETTINGS_SLOTS.find((s) => s.id === "card-board-default-looks");
+    expect(slot?.section).toBe("visuals");
+    act(() => {
+      slot?.reset?.();
+    });
+    expect(readCardSettings().boardDefaultLooks).toBe(false);
+    expect(control.checked).toBe(false);
   });
 
   it("R1579000 the settings offer no cosmetic selection on any tab", () => {

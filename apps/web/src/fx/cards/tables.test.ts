@@ -17,7 +17,7 @@ import { CATALOG } from "../../wire/cards.ts";
 import { AURA_LOOK_NAMES, AURA_SCOPES, AURA_SIGNATURE_LOOK_NAMES } from "../aura/looks.ts";
 import { entranceKeyOf } from "../cardFx.ts";
 import { ENTRANCES } from "../entrances.ts";
-import { FX_PALETTES } from "../flavors.ts";
+import { FX_PALETTES, paletteLook } from "../flavors.ts";
 import { FX_MOTIF_NAMES } from "../motifs/names.ts";
 import { SET_PIECE_KEYS } from "../setPieceKeys.ts";
 import { takeoverLookOf } from "../takeover.ts";
@@ -711,4 +711,25 @@ describe("R2784000 the per-set effects tables", () => {
   // R9249052: the Battlegrounds file writes no example: it holds only the cards new to the mode.
   expect(files.size).toBe(FX_CARD_FILES.filter((file) => file.set !== "Battlegrounds").length);
 });
+});
+
+describe("R9199000 the arena scope", () => {
+  it("R9199000 an arena aura is a Field card's alone, and The Gauntlet wears it in violet", () => {
+    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    for (const id of ["core-014", "core-018"]) {
+      expect(entryAura(parse(`"${id}": { aura: { look: "storm", scope: "arena" } }`).get(id)), id).toEqual({ look: "storm", scope: "arena" });
+    }
+    for (const [id, type] of [
+      ["core-020", "Unit"],
+      ["core-035", "Spell"],
+      ["classic-009", "Trap"],
+    ] as const) {
+      expect(CATALOG[id]?.type, id).toBe(type);
+      expect(() => parse(`"${id}": { aura: { look: "storm", scope: "arena" } }`), id).toThrow(`an arena aura is a Field card's; this card is a ${type}`);
+    }
+    expect(entryAura(FX_CARD_TABLE.get("stinkyscape-157"))).toEqual({ look: "storm", palette: "Nerd", scope: "arena" });
+    expect(paletteLook("Nerd")?.colors[2]).toBe("#8a5cff");
+    // The one card that marks an arena: its rule's lanes are the only ones there are to mark.
+    expect([...FX_CARD_TABLE].filter(([, entry]) => entryAura(entry)?.scope === "arena").map(([id]) => id)).toEqual(["stinkyscape-157"]);
+  });
 });

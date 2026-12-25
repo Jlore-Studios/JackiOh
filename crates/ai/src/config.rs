@@ -1450,11 +1450,13 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
-    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the two static
-    /// attack flags the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
+    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
+    /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
     /// it as of a Unit in The Gauntlet's lanes, landing nothing past the Taunts. An attacker that Ignores
-    /// Taunt (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included. Off, neither is read.
+    /// Taunt, printed (S+ #121 Toxopid) or given (R5865963: VG #23 Bonesaw, #80.3 Mechanic Break), is bound
+    /// by no Taunt, Defense Position's included, and a carried Taunt (R446, C+ #33 Ivory Tower) binds no
+    /// attacker (#9241). Off, none is read.
     pub static_attack_flags_read: bool,
     /// R3937000, #3937: whether `damage_past_taunts_with` (so `face_threat`, the threat and pressure terms,
     /// `wall_switches`, `ready_gap` and the learned features) walks the Taunts as the opponent would: an

@@ -17,6 +17,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::catalog::IdHash;
 use crate::config::DAMAGE_REDIRECT_CAP;
 use crate::damage::{DamageArgs, DamageTarget};
 use crate::script::{EffectContext, EngineSink, InsteadLasting, InsteadTo};
@@ -88,17 +89,17 @@ struct Candidate {
     zone: CandidateZone,
 }
 
-fn add_candidate(
+fn add_candidate<'a>(
     out: &mut Vec<Candidate>,
-    seen: &mut IndexSet<String>,
-    card: &CardInstance,
+    seen: &mut IndexSet<&'a str, IdHash>,
+    may_answer: &impl Fn(&CardInstance) -> bool,
+    card: &'a CardInstance,
     controller: PlayerId,
     zone: CandidateZone,
 ) {
-    if seen.contains(&card.id) {
+    if !seen.insert(card.id.as_str()) || !may_answer(card) {
         return;
     }
-    seen.insert(card.id.clone());
     out.push(Candidate {
         card: card.clone(),
         controller,
@@ -106,25 +107,52 @@ fn add_candidate(
     });
 }
 
-/// Cards that could replace, in R68's order: active side first, each side's units then backrow by lane, hand,
-/// then `about` (the event's card if elsewhere). No graveyard card replaces.
-fn candidates(state: &GameState, about: Option<&CardInstance>) -> Vec<Candidate> {
+/// Cards whose text could replace at `moment`, in R68's order: active side first, each side's units then
+/// backrow by lane, hand, then `about` (the event's card if elsewhere). No graveyard card replaces.
+fn candidates(state: &GameState, about: Option<&CardInstance>, moment: ReplacementMoment) -> Vec<Candidate> {
+    // Most cards replace nothing, so only one whose text might is copied (#9284).
+    let may_answer = |card: &CardInstance| {
+        let script = crate::scripts::script_of(state, card);
+        script.replacements.iter().any(|def| def.on == moment)
+            || (moment == ReplacementMoment::Healed && script.flags().heal_to_damage == Some(true))
+    };
     let mut out: Vec<Candidate> = Vec::new();
-    let mut seen: IndexSet<String> = IndexSet::new();
+    let mut seen: IndexSet<&str, IdHash> = IndexSet::default();
     for player in active_first(state) {
         for card in crate::zones::active_units_of(state, player) {
-            add_candidate(&mut out, &mut seen, card, player, CandidateZone::Field);
+            add_candidate(
+                &mut out,
+                &mut seen,
+                &may_answer,
+                card,
+                player,
+                CandidateZone::Field,
+            );
         }
         for slot in crate::zones::slots_of(player, Row::Backrow) {
             // R1839000: a Dormant Unit replaces nothing until it awakens.
             if let Some(card) = crate::zones::card_at(state, slot)
                 && !crate::slumber::is_slumbering(card)
             {
-                add_candidate(&mut out, &mut seen, card, player, CandidateZone::Backrow);
+                add_candidate(
+                    &mut out,
+                    &mut seen,
+                    &may_answer,
+                    card,
+                    player,
+                    CandidateZone::Backrow,
+                );
             }
         }
         for card in &state.players[player].hand {
-            add_candidate(&mut out, &mut seen, card, player, CandidateZone::Hand);
+            add_candidate(
+                &mut out,
+                &mut seen,
+                &may_answer,
+                card,
+                player,
+                CandidateZone::Hand,
+            );
         }
         if let Some(about) = about
             && about.owner == player
@@ -132,6 +160,7 @@ fn candidates(state: &GameState, about: Option<&CardInstance>) -> Vec<Candidate>
             add_candidate(
                 &mut out,
                 &mut seen,
+                &may_answer,
                 about,
                 about.controller,
                 CandidateZone::Elsewhere,
@@ -356,7 +385,7 @@ pub fn lethal_hit_window(
             DamageTarget::Unit { instance } => Some(instance.id.clone()),
         },
     };
-    for mut cand in candidates(sink.state, None) {
+    for mut cand in candidates(sink.state, None, ReplacementMoment::LethalHit) {
         if cand.controller != controller {
             continue;
         }
@@ -552,7 +581,7 @@ pub fn healing_replaced(sink: &mut EngineSink<'_>, target: &DamageTarget, amount
         DamageTarget::Unit { instance } => Some(instance.clone()),
         DamageTarget::Hero { .. } => None,
     };
-    for mut cand in candidates(sink.state, about.as_ref()) {
+    for mut cand in candidates(sink.state, about.as_ref(), ReplacementMoment::Healed) {
         if cand.controller == healed {
             continue;
         }
@@ -632,7 +661,7 @@ pub fn would_die_window(
     if !left.iter().any(|card| in_unit_zone(sink.state, card)) {
         return WouldDie::Die(left);
     }
-    for mut cand in candidates(sink.state, None) {
+    for mut cand in candidates(sink.state, None, ReplacementMoment::WouldDie) {
         // R1884001: nor one resolving up this call: its follow-up's check (R460) would ask it again, for ever
         // if it is never spent.
         if resolved_first.contains(&cand.card.id) || sink.dying_replaced_by.contains(&cand.card.id) {
@@ -750,7 +779,7 @@ pub fn graveyard_redirect_for(state: &GameState, card: &CardInstance) -> Option<
         owner: card.owner,
         from: card.zone.z().as_str().to_string(),
     };
-    for cand in candidates(state, Some(card)) {
+    for cand in candidates(state, Some(card), ReplacementMoment::ToGraveyard) {
         let Some(def) = answering(state, &cand, ReplacementMoment::ToGraveyard, &event) else {
             continue;
         };
@@ -788,7 +817,7 @@ pub fn answer_targeting(
         what,
         source: None,
     };
-    for cand in candidates(sink.state, Some(target)) {
+    for cand in candidates(sink.state, Some(target), ReplacementMoment::Targeted) {
         if cand.controller != defender {
             continue;
         }
