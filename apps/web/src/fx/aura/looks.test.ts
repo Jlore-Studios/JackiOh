@@ -34,8 +34,8 @@ describe("aura looks", () => {
     expect(isSignatureAuraLook("nope")).toBe(false);
   });
 
-  it("accepts the five scopes and the two field types, and nothing else", () => {
-    expect(AURA_SCOPES).toEqual(["tile", "zone", "lane", "side", "board"]);
+  it("accepts the six scopes and the two field types, and nothing else", () => {
+    expect(AURA_SCOPES).toEqual(["tile", "zone", "lane", "arena", "side", "board"]);
     for (const scope of AURA_SCOPES) expect(isAuraScope(scope)).toBe(true);
     expect(isAuraScope("card")).toBe(false);
     expect(AURA_FIELD_TYPES).toEqual(["Field Spell", "Field Trap"]);
