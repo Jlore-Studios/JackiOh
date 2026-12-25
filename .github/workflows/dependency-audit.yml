@@ -21,7 +21,7 @@
 #
 # What it costs: four small jobs a week, none of which builds the workspace. Not a required check and
 # not on pull requests: an advisory published today would turn every open pull request red for
-# something none of them changed. CodeQL is not here; it is the repository's code scanning setting.
+# something none of them changed. CodeQL is not here; it is codeql.yml.
 #
 # On demand: `gh workflow run dependency-audit.yml`.
 name: dependency audit
