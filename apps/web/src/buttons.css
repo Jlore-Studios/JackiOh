@@ -6,6 +6,9 @@
      button-danger     the act that cannot be taken back: Concede, Delete account, Leave
      link-button       a quiet text action
 
+   A button that stays on and keeps its words also names `button-toggle`, a state and no role: on
+   (`aria-pressed="true"`), it wears the Segmented's chosen look (R9217000). Off, it keeps its role's.
+
    A control keeps only its own layout (size, margin, place) and names its role for the skin; no
    other sheet restates one (buttons.test.ts holds it, and its UNROLED lists the skins that remain).
    The top bar's `top-bar-button` keeps its own (routes/top-bar.css, #3189), as card faces do.
@@ -53,9 +56,19 @@ button,
    A pressed or selected button keeps its own look (#8771): touch leaves the hover on the last tap. */
 .app-shell button:where(:not(.button-primary, .button-danger, .link-button, .cf-kw-more, .giga-placement-pad, [aria-pressed="true"], [aria-selected="true"], [data-selected="true"])):hover:not(:disabled),
 .form-card button:where(:not(.button-primary, .button-danger, .link-button, .giga-placement-pad, [aria-pressed="true"], [aria-selected="true"], [data-selected="true"])):hover:not(:disabled),
-.button-secondary:hover:not(:disabled, [aria-disabled="true"]) {
+.button-secondary:where(:not(.button-toggle[aria-pressed="true"])):hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--text-dim);
   background: color-mix(in srgb, var(--bg-raised) 70%, var(--line-bright));
+}
+
+/* ---- on: a button that stays pressed and keeps its words (R9217000) ------------------------ */
+
+/* The Segmented's chosen look (tabs.css). The fill is written here rather than as a :root token, so
+   on the board it follows the board's own --selected (board.css). */
+.button-toggle[aria-pressed="true"] {
+  border-color: var(--selected);
+  background: color-mix(in srgb, var(--selected) 12%, var(--bg-raised));
+  color: var(--text);
 }
 
 /* ---- primary ------------------------------------------------------------------------------- */
