@@ -33355,17 +33355,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/puzzles/Leaderboards.test.tsx"
+          ],
+          "from": "c077128172509f4cccb3c3c507be1ae76debd4b0",
+          "main": "62a67f0993fad082d219a729f62142d3474a918f"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "51678511785",
+            "provider": "claude-6",
+            "run": "51701498945",
             "tier": "strong"
           }
         ],
-        "sha": "c077128172509f4cccb3c3c507be1ae76debd4b0",
+        "sha": "26a27fc59578826d5a152723c375ecb711aaff4c",
         "tiers": {
           "claude": "strong"
         }
