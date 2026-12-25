@@ -6,6 +6,7 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{anywhere, of_goal};
 use crate::minions::summon_random_minions;
 
 pub const ID: &str = "vainglorious-185";
@@ -51,6 +52,10 @@ fn face(radiant: bool) -> Script {
         }),
         hero_guard: Some(hero_immune()),
         death: Some(hook(move |ctx| summon_random_minions(ctx, 1, radiant, 0))),
+        preview: Some(anywhere(|ctx| {
+            let armories = standing_named(ctx.state, ctx.controller, ID);
+            [of_goal("or more", armories, HERO_IMMUNE_AT)]
+        })),
         ..Script::default()
     }
 }

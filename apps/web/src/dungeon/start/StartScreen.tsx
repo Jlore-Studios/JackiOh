@@ -105,7 +105,7 @@ function SavedRun({ dungeon, onEnter }: StartScreenProps): ReactElement {
             data-testid={dungeonTestid.abandonAsk}
             onKeyDown={cancelOnEscape}
           >
-            <p id={questionId}>{t("Abandon this run? It ends here and cannot be undone.")}</p>
+            <p id={questionId}>{t("Abandon this run? It ends here and can't be undone.")}</p>
             {/* R3221000: the safe choice first, holding the focus, and the act last. */}
             <div className="dungeon-actions">
               <button type="button" data-testid={dungeonTestid.abandonCancel} autoFocus onClick={cancel}>
@@ -229,7 +229,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
           {slots.map((count, column) =>
             count === 0 ? null : (
               <li key={column} data-testid={dungeonTestid.slot(SLOT_IDS[column] ?? String(column))}>
-                {t("{slot} × {count}", { slot: slotName(column), count: formatNumber(count) })}
+                {t("{count} × {slot}", { slot: slotName(column), count: formatNumber(count) })}
               </li>
             ),
           )}
@@ -432,7 +432,7 @@ export function StartScreen({ dungeon, onEnter }: StartScreenProps): ReactElemen
           <p className="notice" role="status" data-testid={dungeonTestid.notice}>
             {dungeon.notice === "patchEndedRun"
               ? t("The patch ended your last run as lost. What you had extracted is kept.")
-              : t("This device could not keep your run, so a reload will lose it.")}
+              : t("This device couldn't keep your run, so a reload will lose it.")}
           </p>
         )}
         <Progress dungeon={dungeon} />

@@ -7716,6 +7716,7 @@ mod r1442_play_telemetry {
 // The ladder bots (R1453, R1454, R1452, migration 0032)
 mod bots {
     use super::*;
+    use jackioh_server::bots::cosmetics::BotCosmetics;
 
     const DAY: i64 = 86_400_000;
 
@@ -8440,7 +8441,69 @@ mod bots {
         assert_eq!(states, listed, "the list's bots, in the list's order");
     }
 
+    /// The read by id is the list, cut to the bots asked for.
+    async fn bots_get_many_answers_the_lists_rows_for_the_ids_asked(harness: &StoreHarness) {
+        let now = harness.now();
+        let version = harness.catalog_version.clone();
+        let person = active_profile(harness, None).await;
+
+        // `twin` and `dressed` share a `created_at`: the tie is on the id.
+        let playing = new_bot(1, now - 3 * DAY, 900.0);
+        let retired = new_bot(3, now - 2 * DAY, 1000.0);
+        let twin = new_bot(0, now - DAY, 800.0);
+        let dressed = new_bot(2, now - DAY, 1100.0);
+        let unasked = new_bot(4, now - DAY, 1200.0);
+        for bot in [&dressed, &unasked, &playing, &twin, &retired] {
+            q!(harness, bots_create(bot));
+        }
+        q!(harness, bots_set_retired(&retired.profile_id, Some(now)));
+        q!(harness, bots_set_grinding(&playing.profile_id, true));
+        let players = (person.id.clone(), playing.profile_id.clone());
+        assert!(q!(harness, bots_claim_for_rematch(&playing.profile_id, &players, &id(), &version, now)));
+        q!(harness, bots_set_decks(&dressed.profile_id, &[deck(harness)], &version));
+        q!(harness, bots_set_trio(&dressed.profile_id, &frozen_trio(harness, None), &version));
+        let drawn: BotCosmetics = from(json!({
+            "wardrobe": { "cards": [], "account": ["table-velvet"] },
+            "account": { "picks": { "table": "table-felt" }, "fullArt": true },
+            "drawnAt": now,
+        }));
+        q!(harness, bots_set_cosmetics(&dressed.profile_id, &drawn));
+        let random: BotRating = from(json!({
+            "botId": dressed.profile_id,
+            "format": "random",
+            "glicko": { "rating": 1337.5, "deviation": 300.25, "volatility": 0.06 },
+            "games": 3,
+            "updatedAt": now,
+        }));
+        q!(harness, ranked_put_bot(&random));
+
+        let asked: Vec<String> = [
+            &dressed.profile_id,
+            &retired.profile_id,
+            &id(),
+            &"not-a-uuid".to_string(),
+            &String::new(),
+            &person.id,
+            &twin.profile_id,
+            &playing.profile_id,
+            &dressed.profile_id,
+        ]
+        .into_iter()
+        .cloned()
+        .collect();
+        let got = q!(harness, bots_get_many(&asked));
+        let mut listed = q!(harness, bots_list());
+        listed.retain(|bot| bot.profile_id != unasked.profile_id);
+        assert_eq!(listed.len(), 4, "every bot asked for, the retired one too");
+        assert_eq!(got, listed, "the list's rows, in the list's order, each once");
+
+        assert!(q!(harness, bots_get_many(&[])).is_empty());
+        let malformed = ["not-a-uuid".to_string(), String::new()];
+        assert!(q!(harness, bots_get_many(&malformed)).is_empty());
+    }
+
     both_stores!(
+        bots_get_many_answers_the_lists_rows_for_the_ids_asked,
         r1555000_a_grind_counts_its_wins_and_steps_the_strength,
         r1555000_a_pair_claim_takes_two_free_bots_once,
         r1555000_bots_states_answers_the_kickoffs_reads_in_the_lists_order,

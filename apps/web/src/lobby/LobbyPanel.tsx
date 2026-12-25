@@ -132,7 +132,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
       )}
       <p className="lobby-note">
         {format === "duel"
-          ? t("Make a private lobby, invite a friend, and start when you are both ready.")
+          ? t("Make a private lobby, invite a friend, and start when you're both ready.")
           : t("Make a co-op lobby, invite a friend, and take on the AI team together.")}
       </p>
       <button

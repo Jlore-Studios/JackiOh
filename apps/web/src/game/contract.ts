@@ -120,7 +120,7 @@ export const testid = {
   drawOutcome: "draw-outcome",
   /** In the mulligan picker: `data-ready="true|false"`, whether the opponent has answered its own. */
   mulliganOpponentStatus: "mulligan-opponent-status",
-  /** Inside that status, only once the opponent has answered: "Opponent is ready". */
+  /** Inside that status, only once the opponent has answered: "Your opponent is ready". */
   mulliganOpponentReady: "mulligan-opponent-ready",
   /** After the viewer's own answer, until both are in: the hand with the cards going back marked. */
   mulliganWaiting: "mulligan-waiting",
@@ -399,7 +399,7 @@ export type BoardProps = {
   /** #8289: the status is filled all game: a phone held upright keeps it in the control bar, not over the opponent's hand. */
   matchStatusStays?: boolean;
   /**
-   * R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone.
+   * R7329000: a line of the turn plate (practice's "The AI is thinking…"), alone in the bar's row upright on a phone.
    * #7906: `null` keeps the line, empty; absent, the route has no note.
    */
   turnNote?: ReactNode;

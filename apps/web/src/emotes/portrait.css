@@ -233,13 +233,13 @@
 
 .hero-inspect-seat {
   color: var(--text-dim);
-  font-size: 0.72em;
-  font-weight: 700;
+  font-size: var(--type-xs-em);
+  font-weight: var(--weight-bold);
 }
 
 .hero-inspect-name {
   margin: 0;
-  font-size: 1.35em;
+  font-size: var(--type-xl-em);
 }
 
 .hero-inspect-title,
@@ -274,12 +274,12 @@
 
 .hero-inspect-stat dt {
   color: var(--text-dim);
-  font-size: 0.8em;
+  font-size: var(--type-sm-em);
 }
 
 .hero-inspect-stat dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 /* A phone held sideways has no height for the portrait over the words: it stands beside them. */

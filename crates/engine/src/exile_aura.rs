@@ -13,9 +13,9 @@ fn exile_auras(state: &GameState) -> Vec<(String, i32)> {
     let mut auras: Vec<(String, i32)> = Vec::new();
     for player in PLAYER_IDS {
         for card in crate::damage::acting_texts_of(state, player) {
-            for text in crate::scripts::texts_of(state, &card) {
+            for text in crate::scripts::texts_of(state, card) {
                 if let Some(printed) = text.flags.exiles_costing_at_most {
-                    let n = crate::params::declared_or(state, &card, EXILE_COST_PARAM, printed);
+                    let n = crate::params::declared_or(state, card, EXILE_COST_PARAM, printed);
                     auras.push((card.id.clone(), n));
                 }
             }

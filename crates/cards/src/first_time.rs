@@ -25,6 +25,16 @@ pub fn first_time(ctx: &EffectContext<'_>, effects: Vec<Effect>) -> Vec<Effect> 
     out
 }
 
+/// R8855000: whether this stay's first time is spent, after the words that promise it.
+pub fn first_time_preview(label: &'static str) -> PreviewHook {
+    crate::live_counts::on_field(move |ctx| {
+        [crate::live_counts::once(
+            label,
+            crate::live_counts::remembers_true(ctx.self_, MARK),
+        )]
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use crate::testing::*;

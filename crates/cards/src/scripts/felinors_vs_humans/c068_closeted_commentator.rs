@@ -7,7 +7,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::{answered, first_time};
+use crate::first_time::{answered, first_time, first_time_preview};
 
 pub const ID: &str = "felinorsvshumans-068";
 
@@ -30,6 +30,7 @@ pub fn script() -> CardScripts {
             })
             .with_when(|ctx, _event| !answered(ctx)),
         ],
+        preview: Some(first_time_preview("The first time a card transforms")),
         ..Script::default()
     };
     let radiant = Script {

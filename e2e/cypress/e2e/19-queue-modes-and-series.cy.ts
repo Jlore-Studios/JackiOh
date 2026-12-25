@@ -613,7 +613,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
         expect(response.status, "R264: a choice in another mode is a conflict").to.eq(409);
         expect(response.body.error.code).to.eq("conflict");
         expect(response.body.error.details, "and names the room's mode").to.deep.eq({ mode: "bo3" });
-        expect(response.body.error.message).to.eq("This room plays Conquest: pick one of your trios.");
+        expect(response.body.error.message).to.eq("This lobby plays Conquest: pick one of your trios.");
       });
     });
     cy.then(() => {
