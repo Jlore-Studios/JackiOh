@@ -3,7 +3,7 @@
 import { fetchUpstream } from "./headers.ts";
 
 /** The Zero Trust team (docs/deploy-cloudflare.md). */
-export const ACCESS_TEAM = "https://jackioh.cloudflareaccess.com";
+export const ACCESS_TEAM = "https://jlorestudios.cloudflareaccess.com";
 
 /** The team's JWK set. */
 export const ACCESS_CERTS_URL = `${ACCESS_TEAM}/cdn-cgi/access/certs`;
