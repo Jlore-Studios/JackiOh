@@ -32293,8 +32293,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-25T10:17:28Z",
-      "owner_why": "its approval shipped `cbbcb82d3e54`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-25T14:21:46Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9290 and #9297, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T22:26:33Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -33261,14 +33261,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9177,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
-      "queued_at": "2026-12-25T11:39:12Z",
+      "queued_at": "2026-12-25T14:21:46Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "51779709728",
@@ -33290,10 +33290,17 @@
         "provider": "claude-1",
         "run": "51771997965"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-25T11:43:27Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-25T14:21:46Z",
+        "until": "2026-12-25T14:51:46Z",
+        "why": "it waited 120 minutes for #9290 and #9297, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -33315,19 +33322,7 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 8059395185,
-      "waiting_turn": {
-        "behind": [
-          9297,
-          9290
-        ],
-        "ends": "2026-12-25T14:20:53Z",
-        "from_run": "51779709728",
-        "head": "496c9078926204848ff5b759348d03a48eee1f3b",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-25T12:20:53Z"
-      }
+      "waiting_comment": 8059395185
     },
     "9195": {
       "action": "review",
