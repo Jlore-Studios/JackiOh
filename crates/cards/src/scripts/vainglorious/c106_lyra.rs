@@ -80,8 +80,12 @@ fn preview(books: i32) -> PreviewHook {
         if ctx.zone != ConditionZone::Hand {
             return vec![];
         }
-        let label = if books == RADIANT_BOOKS { "cast a Book this game" } else { "cast 3 Books this game" };
-        vec![count_preview(label, books_played(ctx.state, ctx.controller))]
+        let label = match (books, param_or(&ctx, "books", books)) {
+            (RADIANT_BOOKS, _) => "cast a Book this game".to_string(),
+            (_, 1) => "cast 1 Book this game".to_string(),
+            (_, needed) => format!("cast {needed} Books this game"),
+        };
+        vec![count_preview(&label, books_played(ctx.state, ctx.controller))]
     })
 }
 
@@ -341,6 +345,17 @@ mod tests {
         let book = s.hand(P1).into_iter().find(|card| card.def_id == BOOK).expect("a Book");
         s.play(book.id.as_str(), json!({}));
         assert!(heroic_mighty(s.state(), P1, ID));
+    }
+
+    #[test]
+    fn r9023000_the_label_follows_a_tuned_count() {
+        let mut s = board(false, vec![]);
+        for (books, label) in [(2, "cast 2 Books this game"), (1, "cast 1 Book this game")] {
+            assert_eq!(crate::upgrade_number(&mut s, ID, "books"), books);
+            assert_eq!(braced_in_hand(&s, P1, ID), format!("{label} {{0}}"));
+            let printed = fill_params(&card_def(ID), FaceKind::Base, Some(&IndexMap::from([("books".to_string(), books)])));
+            assert!(printed.contains(label), "{printed}");
+        }
     }
 
     #[test]

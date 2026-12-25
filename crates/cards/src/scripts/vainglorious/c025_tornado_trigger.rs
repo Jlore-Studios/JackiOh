@@ -16,7 +16,7 @@ fn aura() -> AuraHook {
         vec![AuraEntry {
             applies: your_units(&a),
             mod_: StatMod {
-                keywords: Some(vec![Keyword::Crit { n: CRIT }]),
+                keywords: Some(vec![Keyword::Crit { n: param_or(&a, "crit", CRIT) }]),
                 ..StatMod::default()
             },
         }]

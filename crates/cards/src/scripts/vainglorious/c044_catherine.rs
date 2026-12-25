@@ -243,6 +243,99 @@ mod tests {
         assert_eq!(s.state().players[P1].subdued, None);
     }
 
+    const HRIMTHURR: &str = "vainglorious-215-6"; // Hrimthurr: "Can't be Frozen"
+    const WALL: &str = "stand-in (1) 0/99";
+
+    /// Catherine in P1's hand, so the game counts (R7759003's gate), beside `hand`.
+    fn counting(hand: &[&str], mine: Value, theirs: Value) -> Scenario {
+        let mut cards = vec![ID];
+        cards.extend(hand);
+        let mut s = scenario(json!({
+            "p1": { "hand": cards, "field": mine, "mana": 10, "library": filler(6) },
+            "p2": { "hand": filler(1), "field": theirs, "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    /// R7759003, R7781000: a Freeze a Unit refuses never landed, so it neither starts the count nor adds to it.
+    #[test]
+    fn r7759003_a_freeze_refused_by_cant_be_frozen_counts_nothing() {
+        const ZERO: &str = "stinkyscape-002"; // Absolute Zero
+        let mut s = counting(&[ZERO, ZERO, ZERO], json!([]), json!([HRIMTHURR, WALL]));
+        let (giant, wall) = (s.unit_at(P2, 1), s.unit_at(P2, 2));
+        let zeros: Vec<String> =
+            s.hand(P1).iter().filter(|card| card.def_id == ZERO).map(|card| card.id.clone()).collect();
+        for (zero, target, count) in [(0, &giant, None), (1, &wall, Some(1)), (2, &giant, Some(1))] {
+            s.play(zeros[zero].as_str(), json!({ "targets": pick::instance(target) }));
+            assert_eq!(s.state().players[P1].subdued, count, "Absolute Zero {zero}");
+        }
+        assert!(s.card(&giant).frozen.is_none());
+        assert!(s.card(&wall).frozen.is_some());
+        s.play(ID, json!({ "modes": [CAPTAIN] }));
+        assert_eq!(armor(&s, &catherine(&s)), 1);
+    }
+
+    /// R7759003: a board Freeze counts each Unit it Froze, through `freezeAll` (Flash Freeze) and
+    /// `freezeAllFor` (Bob).
+    #[test]
+    fn r7759003_a_board_freeze_counts_only_the_units_it_froze() {
+        for (freezer, play) in [
+            ("stinkyscape-146", json!({})),
+            ("meditativeplus-024", json!({ "zone": 1, "modes": ["freeze"] })),
+        ] {
+            let mut s = counting(&[freezer], json!([]), json!([HRIMTHURR, WALL]));
+            let (giant, wall) = (s.unit_at(P2, 1), s.unit_at(P2, 2));
+            s.play(freezer, play);
+            assert!(s.card(&giant).frozen.is_none(), "{freezer}");
+            assert!(s.card(&wall).frozen.is_some(), "{freezer}");
+            assert_eq!(s.state().players[P1].subdued, Some(1), "{freezer}");
+        }
+    }
+
+    /// `attacker` (a sure crit when `crit`) hits Hrimthurr in one game and an ordinary Unit in another.
+    fn a_freezing_hit_counts_only_a_unit_it_froze(attacker: &str, crit: bool) {
+        for (target, count) in [(HRIMTHURR, None), (WALL, Some(1))] {
+            let mut s = counting(&[], json!([attacker]), json!([target]));
+            if crit {
+                s.card_mut(attacker).granted_keywords.push(Keyword::Crit { n: 75 });
+            }
+            let hit = s.unit_at(P2, 1);
+            s.attack(attacker, &hit);
+            assert!(s.card(&hit).damage > 0, "{target} was hit");
+            assert_eq!(s.card(&hit).frozen.is_some(), count.is_some(), "{target}");
+            assert_eq!(s.state().players[P1].subdued, count, "{target}");
+        }
+    }
+
+    /// R7759003, R3550002: "Damage also Freezes" (Mimicked Elemental).
+    #[test]
+    fn r7759003_damage_that_freezes_counts_only_a_unit_it_froze() {
+        a_freezing_hit_counts_only_a_unit_it_froze("vainglorious-081-2", false);
+    }
+
+    /// R7759003, R5865218: a freezing crit (Ringo, whose Crit 25 and 75 more is sure).
+    #[test]
+    fn r7759003_a_freezing_crit_counts_only_a_unit_it_froze() {
+        a_freezing_hit_counts_only_a_unit_it_froze("vainglorious-072", true);
+    }
+
+    /// R7759003, R7781000: her Vanilla strips "Can't be Frozen" before her Freeze, so both land and count.
+    #[test]
+    fn r7759003_her_attack_on_a_unit_that_cant_be_frozen_counts_both() {
+        let mut s = scenario(json!({
+            "p1": { "hand": filler(1), "field": [ID], "library": filler(6) },
+            "p2": { "hand": filler(1), "field": [HRIMTHURR], "library": filler(6) },
+        }));
+        let giant = s.unit_at(P2, 1);
+        s.attack(ID, &giant);
+        assert!(s.card(&giant).vanilla, "Vanilla'd");
+        assert!(s.card(&giant).frozen.is_some(), "Frozen");
+        assert_eq!(s.state().players[P1].subdued, Some(2));
+    }
+
     /// R7759001: Blast Tremor's 2 damage reaches every enemy, the hero too; only the Units are Vanilla'd.
     #[test]
     fn r7759001_blast_tremor_also_hits_the_enemy_hero() {

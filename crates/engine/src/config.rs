@@ -675,6 +675,10 @@ pub const PARAM_DEFAULT_STEP: ParamDefaultStep = ParamDefaultStep {
 /// B3.4 rule 5, R386: a tuned number's floor (a declared number naming no `min`, an X, a numbered keyword, a
 /// Brittle count).
 pub const TUNE_MIN_AMOUNT: i32 = 1;
+/// R8854000: a set cost's floor, a percentage's cap and the most one step moves a percentage.
+pub const TUNE_SET_COST_FLOOR: i32 = 0;
+pub const TUNE_PERCENT_MAX: i32 = 100;
+pub const TUNE_PERCENT_STEP_MOST: i32 = 10;
 /// R5236021: a tuned Unlucky's floor (other numbered keywords use `TUNE_MIN_AMOUNT`).
 pub const UNLUCKY_TUNED_FLOOR: i32 = 0;
 /// R5236000: Durability per use (an `activate`, or a `run_activation` with `spend_use`).

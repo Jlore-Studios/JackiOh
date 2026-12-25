@@ -111,6 +111,36 @@ describe("R711000 a refused Assault action or try-again follows a language switc
   });
 });
 
+describe("R1581000 the Tower's menus are one screen", () => {
+  it("R1581000 a refusal on a menu screen is drawn inside the screen, above its scrolling region", () => {
+    const refused = () => ({ say: () => t("The attempt is over.") });
+    const expectAboveRegion = (): void => {
+      const line = screen.getByTestId(assaultTestid.refusal);
+      expect(line.parentElement).toHaveClass("app-shell", "one-screen");
+      expect(line.nextElementSibling).toHaveClass("one-screen__frame");
+      expect(line.closest(".one-screen__body")).toBeNull();
+    };
+
+    mockedAssault.mockReturnValue(fakeAssault({ state: briefing, act: vi.fn(refused) }));
+    render(<AssaultPage />);
+    fireEvent.click(screen.getByTestId(assaultTestid.fightStart));
+    expectAboveRegion();
+    cleanup();
+
+    mockedAssault.mockReturnValue(fakeAssault({ state: lost, tryAgain: vi.fn(refused) }));
+    render(<AssaultPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expectAboveRegion();
+    cleanup();
+
+    // The fight's board is no menu: the line stays after it.
+    mockedAssault.mockReturnValue(fakeAssault({ state: { ...briefing, phase: "fight" }, act: vi.fn(refused) }));
+    render(<AssaultPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Stand-in win" }));
+    expect(screen.getByTestId(assaultTestid.refusal).parentElement).toBe(screen.getByTestId(assaultTestid.page));
+  });
+});
+
 describe("#8948 the Tower's screens and the page's scroll", () => {
   const fightOf = (level: number): AssaultState => ({ ...briefing, level, phase: "fight" });
   const atBriefing = (level: number): AssaultState => ({ ...briefing, level });

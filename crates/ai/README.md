@@ -134,9 +134,10 @@ keeper's card on the side it died on and a unit token at its summoned X/X, `rebo
 #4798, off in `GREEDY_EVAL`, and less what its Death leaves behind, R2424000; plus a Trample
 attacker's excess on the hero and a Lifesteal attacker's heal, #1820, which its hit on the hero counts
 too, #3858; an attacker a First Strike defender destroys first earning no chip and no shield pop, since
-`fight` reads a blow that never lands as none, R4171000), and once none is worth making, or facing lethal
-against its best attack (R4187000), the switches to Defense Position its own evaluation prefers, and
-in the first case its switches back to Attack Position of units without Deft too, up to
+`fight` reads a blow that never lands as none, R4171000; its blows and `splashes`' Cleave hits meet
+near-attack Armor and Immunity and are raised by Spell Damage as the combat forecast's are, R9320000), and
+once none is worth making, or facing lethal against its best attack (R4187000), the switches to Defense
+Position its own evaluation prefers, and in the first case its switches back to Attack Position of units without Deft too, up to
 `AI_REPLY.attack_switches`, R4433000; known plays and Activates together take at most
 `AI_REPLY.play_steps` of its `AI_REPLY.max_steps` steps, so its attacks keep the rest, and a reply
 whose steps run out still ends its turn, in up to `AI_REPLY.close_steps` more, R4810000) on every
@@ -469,6 +470,14 @@ hand earns nothing; outside a decision the term reads the state it scores. `GREE
 An own hand card under a `costOverride` (R65) reads `hand_cost_delta` a crystal its own price (`own_cost`) stands
 from its printed one, each within `hand_cost_cap` (`price_shift`, R7320001), as a `costMod` does; with none, the
 `costMod` alone (`cost_shift`).
+An own hand card in `material` counts one crystal of its cost less, never below 0, for each its own cost (or its
+printed one, if lower) stands past the most crystals the seat can count on (`crystals_past_reach`, R9124000), 0 when
+its price now is within them; a price Aura that leaves it past them moves nothing here or in `price_auras`: the
+largest of this turn's `mana.max`, its cap (`MAX_MANA` with its raise, `perm_mod` and the crystals stolen past it) and
+`next_turn_crystals`, never the handicap. While any is owed a discount on the card earns nothing. A "Float reduces
+cost" card (`float_credit`), a Cast on Discard card, an X cost and a dead Tradable card keep their price, and no
+other reader of `hand_card_value` (the mulligan, a library mark, a seen enemy card) reads the reach. The switch is
+`hand_cost_reach`; `GREEDY_EVAL` keeps it off.
 A Radiant mark, a `costMod` or a `costOverride` a line writes on a card of the seat's own library (core #42
 Selective Breeding's rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount, FvH #3 KY's Pocket Galaxy's
 "now costs (2)", R7320001) counts for it in `material` (`library_marks_worth`, R5455000): each library card that

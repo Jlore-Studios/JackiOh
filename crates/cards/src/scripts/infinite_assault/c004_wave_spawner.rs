@@ -11,8 +11,8 @@ pub const ID: &str = "infiniteassault-004";
 /// IA #4.1 Drone.
 const DRONE: &str = "infiniteassault-004-1";
 
-const DRONES: usize = 1;
-const RADIANT_DRONES: usize = 2;
+const DRONES: i32 = 1;
+const RADIANT_DRONES: i32 = 2;
 
 fn played_a_created_card(state: &GameState, player: PlayerId) -> bool {
     played_ids_this_turn(state, player)
@@ -29,13 +29,13 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn spawner(drones: usize) -> Script {
+fn spawner(drones: i32) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
             if !played_a_created_card(ctx.state, ctx.controller) {
                 return vec![];
             }
-            (0..drones)
+            (0..param_or(&*ctx, "drones", drones))
                 .map(|_| summon(json_as(json!({ "defId": DRONE, "player": "self" }))))
                 .collect()
         })),
@@ -79,12 +79,20 @@ mod tests {
     }
 
     fn play_the_created_one(s: &mut Scenario) {
-        let made = s.hand(P1).into_iter().find(|card| card.created == Some(true)).expect("the Created card");
+        let made = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.created == Some(true))
+            .expect("the Created card");
         s.play(&made, json!({}));
     }
 
     fn play_the_dealt_one(s: &mut Scenario) {
-        let dealt = s.hand(P1).into_iter().find(|card| card.created != Some(true)).expect("the dealt card");
+        let dealt = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.created != Some(true))
+            .expect("the dealt card");
         s.play(&dealt, json!({}));
     }
 
@@ -211,6 +219,10 @@ mod tests {
         assert_eq!(braced(&s, P2, ID), "");
         s.play(TRAP, json!({ "zone": 1 }));
         assert_eq!(spawner(&s), CHECK, "its controller knows the card they set");
-        assert_eq!(braced(&s, P2, ID), "", "the opponent does not learn it is Created");
+        assert_eq!(
+            braced(&s, P2, ID),
+            "",
+            "the opponent does not learn it is Created"
+        );
     }
 }

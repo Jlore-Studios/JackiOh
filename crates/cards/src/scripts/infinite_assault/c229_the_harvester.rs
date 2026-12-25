@@ -16,31 +16,26 @@ const STEALS: i32 = 3;
 const COPIES: i32 = 1;
 const RADIANT_COPIES: i32 = 2;
 
-fn preview(copies: i32) -> PreviewHook {
-    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         let pool = played_unit_pool(ctx.state, opponent_of(ctx.controller));
-        let label = if copies == COPIES {
-            "a copy of a random Unit your opponent played this game"
-        } else {
-            "two copies of a random Unit your opponent played this game"
-        };
-        vec![count_preview(label, count_of(pool.len()))]
+        vec![count_preview("a random Unit your opponent played this game", count_of(pool.len()))]
     })
 }
 
 fn harvester(copies: i32) -> Script {
     Script {
-        cry: Some(hook(|_| {
+        cry: Some(hook(|ctx| {
             vec![take_from_library(json_as(json!({
                 "from": "enemy",
                 "pick": "random",
-                "count": STEALS,
+                "count": param_or(&*ctx, "steals", STEALS),
             })))]
         })),
-        start_of_turn: Some(hook(move |_| {
-            vec![summon_played_copies(json_as(json!({ "copies": copies })))]
+        start_of_turn: Some(hook(move |ctx| {
+            vec![summon_played_copies(json_as(json!({ "copies": param_or(&*ctx, "copies", copies) })))]
         })),
-        preview: Some(preview(copies)),
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -132,8 +127,8 @@ mod tests {
 
     #[test]
     fn r9023000_it_counts_the_units_its_start_then_picks_among() {
-        for (radiant, copied) in [(false, "a copy"), (true, "two copies")] {
-            let shown = |n: i32| format!("{copied} of a random Unit your opponent played this game {{{n}}}");
+        for radiant in [false, true] {
+            let shown = |n: i32| format!("a random Unit your opponent played this game {{{n}}}");
             let mut s = scenario(json!({
                 "active": "p2",
                 "p1": { "field": [{ "def": ID, "radiant": radiant, "lane": 5 }], "hand": [card_spec(ID, radiant), STOCKPILE], "library": crate::filler(4) },

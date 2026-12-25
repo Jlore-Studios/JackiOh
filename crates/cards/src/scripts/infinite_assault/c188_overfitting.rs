@@ -11,10 +11,11 @@ use jackioh_engine::query::left_field_since_resolved;
 pub const ID: &str = "infiniteassault-188";
 
 fn overfitting(radiant: bool) -> Script {
-    let trigger = TriggerDef::new("overfitting", &[GameEventType::CardResolved], move |_ctx, event| {
+    let trigger = TriggerDef::new("overfitting", &[GameEventType::CardResolved], move |ctx, event| {
         let GameEvent::CardResolved { instance_id, .. } = event else {
             return vec![];
         };
+        let gain = param_or(&*ctx, "buff", 2);
         let mut effects = vec![summon_copy(SummonCopyArgs {
             of: TargetSpec::Instance {
                 instance_id: instance_id.clone(),
@@ -33,21 +34,18 @@ fn overfitting(radiant: bool) -> Script {
         }
         effects.push(for_each_card(ForEachCardArgs {
             cards: Arc::new(|ctx| summoned_so_far(ctx)),
-            each: Arc::new(|id| {
+            each: Arc::new(move |id| {
                 buff(json_as(json!({
                     "target": { "of": "instance", "instanceId": id },
-                    "attack": 2,
-                    "health": 2,
+                    "attack": gain,
+                    "health": gain,
                 })))
             }),
         }));
         effects
     })
     .with_when(|ctx, event| {
-        let GameEvent::CardResolved {
-            player, permanent, ..
-        } = event
-        else {
+        let GameEvent::CardResolved { player, permanent, .. } = event else {
             return false;
         };
         *player != ctx.controller

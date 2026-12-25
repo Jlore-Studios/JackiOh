@@ -9,12 +9,12 @@ pub const ID: &str = "infiniteassault-082";
 /// IA #82.1 Fork.
 const FORK: &str = "infiniteassault-082-1";
 
-const FORKS: usize = 2;
+const FORKS: i32 = 2;
 
 fn fork_bomb(radiant: bool) -> Script {
     Script {
-        death: Some(hook(move |_ctx| {
-            (0..FORKS)
+        death: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "forks", FORKS))
                 .map(|_| {
                     let mut args = json!({ "defId": FORK, "player": "self" });
                     if radiant {

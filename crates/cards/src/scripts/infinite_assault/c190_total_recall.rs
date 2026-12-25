@@ -13,9 +13,9 @@ fn preview() -> PreviewHook {
         if ctx.zone != ConditionZone::Hand {
             return vec![];
         }
-        let last = usize::try_from(LAST).unwrap_or(0);
+        let last = usize::try_from(param_or(&ctx, "cards", LAST)).unwrap_or(0);
         let plays = last_plays(ctx.state, opponent_of(ctx.controller), last);
-        vec![plays_preview(ctx.state, "the last five cards your opponent played", &plays)]
+        vec![plays_preview(ctx.state, "your opponent played", &plays)]
     })
 }
 
@@ -29,7 +29,7 @@ fn total_recall(radiant: bool) -> Script {
             };
             vec![add_play_copies(AddPlayCopiesArgs {
                 of: PlayerSpec::Enemy,
-                last: Some(LAST),
+                last: Some(param_or(&*ctx, "cards", LAST).max(0)),
                 last_turn: None,
                 copies: None,
                 cost_mod,
@@ -105,7 +105,7 @@ mod tests {
                 "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(3) },
                 "p2": { "hand": [NETHER, MENACE, HINDER, FILLER], "library": filler(3), "mana": 20 },
             }));
-            assert_eq!(braced_in_hand(&s, P1, ID), "the last five cards your opponent played {—}");
+            assert_eq!(braced_in_hand(&s, P1, ID), "your opponent played {—}");
             for play in PLAYS {
                 s.play(play, json!({}));
             }
@@ -113,10 +113,27 @@ mod tests {
             s.state_mut().players[P1].mana.current = 10;
             let taken = &PLAYS[PLAYS.len() - 3..];
             let names: Vec<String> = taken.iter().map(|id| card_def(id).name.clone()).collect();
-            assert_eq!(braced_in_hand(&s, P1, ID), format!("the last five cards your opponent played {{{}}}", names.join(", ")));
+            assert_eq!(braced_in_hand(&s, P1, ID), format!("your opponent played {{{}}}", names.join(", ")));
             s.play(ID, json!({}));
             let hand = def_ids(&s.hand(P1));
             assert_eq!(&hand[hand.len() - taken.len()..], taken, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r9023000_a_tuned_number_moves_the_names_with_the_copies() {
+        for radiant in [false, true] {
+            let mut s = board(radiant);
+            for _ in 0..4 {
+                crate::tune_number(&mut s, ID, "cards", jackioh_engine::effects::TuneDirection::Degrade);
+            }
+            s.play(SPELL, json!({}));
+            s.play(SPELL, json!({}));
+            s.end_turn();
+            let name = &card_def(SPELL).name;
+            assert_eq!(braced_in_hand(&s, P1, ID), format!("your opponent played {{{name}}}"));
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(s.hand(P1).iter().filter(|card| card.def_id == SPELL).count(), 1, "radiant {radiant}");
         }
     }
 }

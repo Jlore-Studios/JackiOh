@@ -30,6 +30,7 @@ fn preview() -> PreviewHook {
 fn callback(copies: i32) -> Script {
     Script {
         death: Some(hook(move |ctx| {
+            let copies = param_or(&*ctx, "copies", copies);
             let Some(last) = last_spell(ctx.state, ctx.controller) else {
                 return vec![];
             };

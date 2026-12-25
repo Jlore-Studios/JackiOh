@@ -31,7 +31,7 @@ pub fn script() -> CardScripts {
         cry: Some(hook(|ctx| {
             vec![
                 add_cost_rule(json_as(json!({
-                    "rule": { "setTo": SET_COST },
+                    "rule": { "setTo": param_or(&*ctx, "setCost", SET_COST) },
                     "lasts": "thisTurn",
                 }))),
                 delay(json_as(json!({

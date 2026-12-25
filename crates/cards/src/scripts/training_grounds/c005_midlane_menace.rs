@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #5 Midlane Menace (R1420, R2194000, R7203003).
+//! SPEC §8.11 TG #5 Midlane Menace (R3546001, R386, R1420, R2194000, R7203003).
 //! Midlane test (R685; backrow counts, R1081000). Permanent buff and granted Rush on itself (§6.1; on play only, R1).
 
 use jackioh_engine::prelude::*;
@@ -175,8 +175,8 @@ mod tests {
         }
 
         #[test]
-        fn r386_r7203003_an_upgrade_gives_7_7_a_degrade_5_5() {
-            for (step, gain) in [(1, 7), (-1, 5)] {
+        fn r386_r7203003_an_upgrade_gives_8_8_a_degrade_4_4() {
+            for (step, gain) in [(1, 8), (-1, 4)] {
                 let mut s = menace(false);
                 step_param(s.card_mut(MENACE), "buff", step);
                 s.play(MENACE, json!({ "zone": 3 }));

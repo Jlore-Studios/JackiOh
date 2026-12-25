@@ -40,9 +40,9 @@ fn airdrop(radiant: bool) -> ActivationDecl {
     ActivationDecl {
         id: AIRDROP.to_string(),
         label: if radiant {
-            "Summon a random Radiant (2) Cost Human".to_string()
+            "Summon a random Radiant Human".to_string()
         } else {
-            "Summon a random (2) Cost Human".to_string()
+            "Summon a random Human".to_string()
         },
         uses: ActivationUses::Count(USES),
         cost: None,
@@ -50,9 +50,9 @@ fn airdrop(radiant: bool) -> ActivationDecl {
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(move |_ctx| {
+        run: hook(move |ctx| {
             vec![summon_random(json_as(json!({
-                "query": { "type": "Unit", "cost": HUMAN_COST, "tags": ["Human"] },
+                "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", HUMAN_COST), "tags": ["Human"] },
                 "radiant": radiant,
             })))]
         }),
