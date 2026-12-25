@@ -2126,7 +2126,7 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub puzzle: Option<crate::puzzle::PuzzleGame>,
-    /// Battlegrounds' automatic combat (`skirmish.rs`); absent in every other game, which so hashes as before.
+    /// `skirmish.rs`; absent in every other game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub skirmish: Option<crate::skirmish::Skirmish>,
@@ -2846,8 +2846,7 @@ fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
         && handicap.draw_every.is_none_or(|every| every == DRAW_EVERY_TURN)
 }
 
-/// R2201000: the least health `player`'s hero can fall to, when its handicap sets a floor or no hero can die
-/// (a skirmish).
+/// R2201000: the least health `player`'s hero can fall to, when its handicap or a skirmish sets a floor.
 pub fn hero_floor_of(state: &GameState, player: PlayerId) -> Option<i32> {
     if state.skirmish.is_some() {
         return Some(crate::config::SKIRMISH_HERO_FLOOR);

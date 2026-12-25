@@ -17,7 +17,7 @@ pub fn end_game_won_by(
     reason: GameOverReason,
     won_by: Option<String>,
 ) {
-    // A skirmish is not a game: its host reads who is left standing.
+    // R9249020
     if crate::skirmish::is_skirmish(sink.state) {
         return;
     }

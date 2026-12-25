@@ -156,15 +156,15 @@ pub struct FieldEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attacked: Option<bool>,
-    /// §10.4: Attack and Health the unit was given, as `CardInstance.buffs` keeps them.
+    /// `CardInstance.buffs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub buffs: Option<AttackHealth>,
-    /// Keywords it was given, as `CardInstance.granted_keywords` keeps them.
+    /// `CardInstance.granted_keywords`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
     pub granted_keywords: Vec<Keyword>,
-    /// What its script remembers (`CardInstance.memory`), boxed so that an entry stays small beside a name.
+    /// `CardInstance.memory`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
     pub memory: Option<Box<IndexMap<String, Value>>>,

@@ -289,15 +289,14 @@ pub fn attack_restriction_in(
     refused
 }
 
-/// Whether Flying, Evasive and a printed "Can't be attacked" keep an attacker off.
+/// Whether Flying, Evasive and "Can't be attacked" bar an attacker.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reach {
     Kept,
     Waived,
 }
 
-/// R9249022: in a skirmish those three mean "attacked last": they give way against an enemy Unit while no enemy
-/// Unit is in `attacker`'s reach. Every other bar holds.
+/// R9249022: in a skirmish those three give way while they leave `attacker` no enemy Unit to attack.
 fn nothing_in_reach(auras: &AuraTable<'_>, attacker: &CardInstance, target: &DamageTarget) -> bool {
     let state = auras.state();
     let enemy = crate::wire::opponent_of(attacker.controller);

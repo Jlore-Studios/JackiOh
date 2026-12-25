@@ -291,7 +291,7 @@ pub fn exertion_unspent_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: Exe
 /// §4.1: entered the field this turn, a Reborn body (R83), new controller (R171) or uncovered card (R1829000)
 /// too.
 pub fn is_sick(state: &GameState, unit: &CardInstance) -> bool {
-    // A Unit that enters mid-skirmish attacks when its turn comes; one its own text keeps sick does not.
+    // R9249020: entering a skirmish sickens nobody.
     (unit.summoned_turn == Some(state.turn) && state.skirmish.is_none()) || stays_sick(state, unit)
 }
 
