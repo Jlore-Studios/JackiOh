@@ -36584,6 +36584,8 @@
       }
     },
     "9290": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T10:47:03Z",
@@ -36597,8 +36599,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9217/apps/web/src/buttons.css\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9217/apps/web/src/buttons.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217/apps/web/src; sed -n 75,120p tabs/tabs.css; echo ----; sed -n 195,220p shop/PackDetail.tsx; echo ----; sed -n 150,200p puzzles/DailyScreen.tsx; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217; sed -n 1,200p spec/README.md | grep -n -i -A25 \\\"adding a ruling\\\" | head -60; cat spec/rulings/R3324003.md spec/rulings/R7324002.md; ls spec/p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217; sed -n 55,75p spec/README.md; sed -n 154,166p apps/web/README.md; grep -n \\\"R7324002\\\\|R3219\\\\|button\\\" spec/10-engine-guide/10.10-client-rende\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217/apps/web/src; grep -n \\\"quick\\\\|qty\\\\|^ it\\\\|^describe\\\\|function \\\\|^import\\\" shop/Shop.test.tsx | head -60; echo ----; grep -n \\\"dailyPast\\\\|^\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217/apps/web/src; sed -n 205,262p shop/Shop.test.tsx; sed -n 342,372p shop/Shop.test.tsx; sed -n 400,425p shop/Shop.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217/apps/web/src; sed -n 57,110p puzzles/PuzzlesPage.test.tsx; sed -n 415,434p puzzles/PuzzlesPage.test.tsx; grep -n \\\"DuosChrome\\\\|toggleBoth\\\\|duo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217/apps/web/src; grep -n \\\"collection-look\\\\b\\\\|collection-look[^_a-z-]\\\\|collection-look button\\\\|look-hover\\\\|item-preview\\\" collection/*.css | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217 && cat > /tmp/edit_9217.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.co\u2026\n- Bash: {\"command\": \"grep -n \\\"R7326000\\\\|R3219\\\\|R3324\\\\|R7324\\\\|[Bb]utton\\\\b\\\\|buttons\\\" spec/10-engine-guide/10.10-client-rendering.md | cut -c1-20 ; grep -o \\\"[^.]*\\\\(button\\\\|control\\\\)[^.]*\\\\.\\\" spec/1\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"spec/10-engine-guide/10.10-client-rendering.md\\\")\\nlines = p.read_text().split(\\\"\\\\n\\\")\\nhits = [i for i, l in enumerate(lines) i\u2026\n- said: All 9 test files pass (294 tests). Next I'm checking that the new tests fail without the CSS change, so they are not passing vacuously.\n- Bash: {\"command\": \"cp apps/web/src/buttons.css /tmp/buttons.css.new && sed -i 's/:where(:not(\\\\.button-toggle\\\\[aria-pressed=\\\"true\\\"\\\\]))//' apps/web/src/buttons.css && echo \\\"== without the hover skip\\\" \u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -3; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9217/apps/web && pnpm exec vitest run src/shop src/puzzles src/duos src/collection src/test/ux src/typography.test.ts src/lobby src/routes/stats.test\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\".bot-notes.md\\\")\\ns = p.read_text() if p.exists() else \\\"\\\"\\nstate = \\\"\\\"\\\"## State\\n\\nDone (build pass 1): the whole plan below,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every button that stays on looks on: the shop's 1, 5 and 10, the puzzle day you picked, Both boards and the Collection's Show Radiant\"} --> The four buttons that set `aria-pressed` with nothing drawing it now light up like the `Segmented` control's chos\u2026"
       },
       "issue": 9217,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T11:32:16Z",
         "from_run": "51772841035",
         "gates": [
           {
@@ -36720,7 +36725,11 @@
         "source": "build",
         "until": "2026-12-25T11:42:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-25T11:12:29Z",
+      "run_id": "pending:d1bd3569-1798198284",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17843948133,
@@ -36738,6 +36747,9 @@
         "provider": "claude-6",
         "run": "51772841035"
       },
+      "started_at": "2026-12-25T11:32:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37117,9 +37129,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T11:31:09Z",
+    "at": "2026-12-25T11:32:16Z",
     "url": "",
-    "what": "review #9291 on claude-7"
+    "what": "review #9290 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-25T10:51:02Z",
