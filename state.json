@@ -37607,6 +37607,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9318": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64051,13 +64054,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:37Z",
-        "number": 4646,
-        "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:18Z",
         "number": 4645,
         "title": "Patch: a fuzz rotation offers and answers draws",
@@ -65447,6 +65443,13 @@
         "at": "2026-12-25T14:18:25Z",
         "number": 9316,
         "title": "Patch: the dashboard's Pipeline tab asks again for a part GitHub failed to answer, instead of showing it as unavailable for ten minutes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T14:27:49Z",
+        "number": 9318,
+        "title": "Patch: the AI stops fearing lethal hits that Unan, the Shield Layer or The Rock's working Taunt would take",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
