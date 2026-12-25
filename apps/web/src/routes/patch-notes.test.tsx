@@ -39,6 +39,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
@@ -95,6 +96,9 @@ describe("R388 the /patch-notes route", () => {
   });
 
   it("R388 the site footer links it on the landing page and the sign-in screen, and opens it in place", async () => {
+    // The link, not the history, which the tests above read. Drawn again here, the card art of its newest release
+    // took most of this test's time, and the history grows with every release.
+    vi.spyOn(realPatchSource, "patches").mockResolvedValue([]);
     render(<LandingRoute />);
     const link = within(screen.getByTestId(siteFooterTestid.root)).getByTestId(siteFooterTestid.patchNotes);
     expect(link).toHaveAttribute("href", paths.patchNotes);
@@ -105,8 +109,10 @@ describe("R388 the /patch-notes route", () => {
     expect(within(screen.getByTestId(siteFooterTestid.root)).getByTestId(siteFooterTestid.patchNotes)).toBeInTheDocument();
     cleanup();
 
+    // One patch of the history: all of it is thousands of nodes, grows with every patch, and the tests above read it.
+    vi.spyOn(realPatchSource, "patches").mockResolvedValue((await realPatchSource.patches()).slice(-1));
     at(paths.landing);
-    // A small history: the real one grows with every patch, and its render outran the test (the first test reads it).
+    // The link is what's under test: the real history (read above) would render its whole newest entry here.
     render(
       <PatchSourceProvider source={fixtureSource()}>
         <App />

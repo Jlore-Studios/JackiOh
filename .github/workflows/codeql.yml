@@ -1,0 +1,78 @@
+# CodeQL, GitHub's code scanning, in place of the repository's default setup (#9215), which scans every
+# language on every pull request: its Rust scan took 24 minutes each, about 8% of the runner time of
+# 12 hours of 2026-12-24, on the runners every check waits for.
+#
+#   pull request to main   actions, go, javascript-typescript, python: a few minutes each
+#   push to main, weekly   those and rust, so a Rust finding arrives after its merge (the owner's call),
+#                          in Security -> Code scanning, not on the pull request
+#
+# The queries are the default setup's: its `default` suite and the `remote` threat model, CodeQL's own
+# defaults. One Rust scan runs at a time: while it does, GitHub keeps only the newest push waiting, so a
+# busy hour's merges share a scan. Not a required check, as before.
+#
+# It runs only while the repository variable CODEQL_WORKFLOW is `true` (docs/repository-secrets.md):
+# GitHub refuses a workflow's results while the default setup is on, and only a repository admin turns
+# that off. Unset, each job is skipped and holds no runner. In this order:
+#
+#   gh api -X PATCH repos/Jlore-Studios/JackiOh/code-scanning/default-setup -f state=not-configured
+#   gh variable set CODEQL_WORKFLOW --body true
+name: CodeQL
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 3 * * 3"
+
+permissions: {}
+
+jobs:
+  analyze:
+    if: vars.RELEASE_LINE_OWNER != 'false' && (vars.CODEQL_WORKFLOW == 'true')
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    concurrency:
+      group: codeql-${{ matrix.language }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: actions, build: none }
+          - { language: go, build: autobuild }
+          - { language: javascript-typescript, build: none }
+          - { language: python, build: none }
+    steps: &scan
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build }}
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+
+  analyze-rust:
+    if: vars.RELEASE_LINE_OWNER != 'false' && (vars.CODEQL_WORKFLOW == 'true' && github.event_name != 'pull_request')
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    concurrency:
+      group: codeql-rust-${{ github.ref }}
+      cancel-in-progress: false
+    strategy:
+      matrix:
+        include:
+          - { language: rust, build: none }
+    steps: *scan

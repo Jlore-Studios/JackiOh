@@ -192,6 +192,8 @@ export type PackSceneProps = {
   /** R5571000: the collection as it stood when the cards were dealt; null: stamps show, progress lines do not. */
   collection?: CollectionResponse | null;
   error: string | null;
+  /** R7052000: the packs an Open all had still to open when `error` stopped it; absent: the line shows no count. */
+  unopenedLeft?: number | undefined;
   left: number;
   /** R5570000: every opening of the batch the server answered, in pack order; empty for a single pack (no haul). */
   batch: OpenedPackResponse[];
@@ -205,6 +207,7 @@ export function PackScene({
   opened,
   busy,
   error,
+  unopenedLeft,
   left,
   batch,
   collection = null,
@@ -949,7 +952,9 @@ export function PackScene({
 
       {!refused ? null : (
         <p className="notice" role="alert" data-testid={packTestid.error}>
-          {t(error)}
+          {unopenedLeft === undefined
+            ? t(error)
+            : t("{reason} ({count} left)", { reason: t(error), count: formatNumber(unopenedLeft) })}
         </p>
       )}
 
@@ -1043,7 +1048,9 @@ export default function PackOpening({
   const [scene, setScene] = useState<SceneState | null>(null);
   const [round, setRound] = useState(0);
   const [opened, setOpened] = useState<OpenedPackResponse | null>(null);
-  const [openError, setOpenError] = useState<string | null>(null);
+  // R7052000, R711000: the refusal as the server or the client worded it, and the packs an Open all had left. The
+  // scene words both as it draws them, so the line follows a language switch.
+  const [openError, setOpenError] = useState<{ reason: string; left?: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const readKey = JSON.stringify([token, revision, attempt]);
@@ -1183,7 +1190,7 @@ export default function PackOpening({
         const [first, ...rest] = openings;
         const last = rest.at(-1) ?? first;
         if (first === undefined || last === undefined) {
-          setOpenError(messageOf(refused));
+          setOpenError({ reason: messageOf(refused) });
           return;
         }
         queued.current = rest;
@@ -1208,7 +1215,7 @@ export default function PackOpening({
         spent.current = true;
         onChanged?.(last);
         if (refused !== null) {
-          setOpenError(`${messageOf(refused)} (${String(toOpen.current)} left)`);
+          setOpenError({ reason: messageOf(refused), left: toOpen.current });
         }
       })
       .finally(() => {
@@ -1275,7 +1282,8 @@ export default function PackOpening({
           pack={scene.pack}
           opened={opened}
           busy={busy}
-          error={openError}
+          error={openError?.reason ?? null}
+          unopenedLeft={openError?.left}
           left={left}
           batch={batch}
           collection={dealtCollection}

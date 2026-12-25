@@ -9,7 +9,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::first_time::first_time;
+use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "stinkyscapeplus-027";
 
@@ -49,10 +49,12 @@ pub fn script() -> CardScripts {
                 vec![freeze(json_as(json!({ "target": { "of": "self" } })))]
             })),
             triggers: vec![first_time_below_half(false)],
+            preview: Some(first_time_preview("The first time this falls below half Health")),
             ..Script::default()
         },
         radiant: Script {
             triggers: vec![first_time_below_half(true)],
+            preview: Some(first_time_preview("The first time this falls below half Health")),
             ..Script::default()
         },
     }
