@@ -279,7 +279,6 @@ mod fully_applied_ {
         assert!(fully_applied(DatabaseKind::Supabase, &held));
     }
 
-    /// #9323: the same ledger, and on Amplify one file more, which Supabase never asks for.
     #[test]
     fn amplify_needs_its_first_file_too_and_supabase_never_does() {
         assert!(!fully_applied(DatabaseKind::Amplify, &ledger()));

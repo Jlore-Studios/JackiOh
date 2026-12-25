@@ -830,7 +830,7 @@ async fn run_migrations(
     }
 
     for (filename, sql) in list_migrations(kind) {
-        // The file's own sum, whatever names it is applied under, so one ledger reads the same on both kinds.
+        // Of the file as written, so the ledger reads the same on both kinds.
         let sum = checksum(sql);
 
         // One transaction per file, so it lands whole or not at all. Reading the ledger under the lock

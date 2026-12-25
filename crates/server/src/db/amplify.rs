@@ -7,7 +7,6 @@ use crate::db::store::StoreError;
 /// What Amplify answered for a live session, so a request with none, or an ended one, makes no row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SeenAccount {
-    /// Amplify's id: an imported player's is the uuid they had, a new player's no uuid.
     pub auth_id: String,
     pub email: Option<String>,
     pub email_verified: bool,
@@ -30,7 +29,7 @@ const WRITE_SQL: &str = "insert into app.auth_users as u (id, auth_id, email, em
         end
   returning u.id::text as id";
 
-/// The uuid `auth_id` already is, written as Postgres writes one; `None` for a new player's.
+/// `auth_id` where it is a uuid as Postgres writes one.
 fn imported_id(auth_id: &str) -> Option<&str> {
     uuid::Uuid::parse_str(auth_id)
         .is_ok_and(|id| id.hyphenated().to_string() == auth_id)

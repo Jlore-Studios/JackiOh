@@ -30,13 +30,13 @@ pub mod stats_files;
 pub mod stats_plans;
 pub mod timing_fit;
 
-/// #9323: whether DATABASE_URL names the Amplify-shaped database (tests/db/run.sh runs the suite on both).
+/// #9323: tests/db/run.sh runs the suite on both databases.
 pub fn on_amplify() -> bool {
     jackioh_server::db::kind::current() == jackioh_server::db::kind::DatabaseKind::Amplify
 }
 
-/// #9323: where a superuser signs in, for what the server's login may not do on Amplify: load rows with the
-/// triggers off, make a database or a role. The case itself runs as DATABASE_URL's login.
+/// #9323: a superuser's address, for what Amplify's login may not do: load rows with the triggers off, make a
+/// database or a role.
 pub fn superuser_url(database_url: &str) -> String {
     match std::env::var("DATABASE_SUPERUSER_URL").ok().filter(|url| !url.is_empty()) {
         Some(url) => url,

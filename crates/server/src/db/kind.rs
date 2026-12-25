@@ -9,7 +9,7 @@ use sqlx::AssertSqlSafe;
 
 pub const DATABASE_KIND: &str = "DATABASE_KIND";
 
-/// The ledger's name for `AMPLIFY_FIRST`, sorted before every migration's.
+/// `AMPLIFY_FIRST`'s name in the ledger.
 pub const AMPLIFY_FIRST_NAME: &str = "0000_amplify_auth_users.sql";
 /// Applied before 0001 on Amplify, and never on Supabase.
 pub const AMPLIFY_FIRST: &str = include_str!("../../amplify/0000_auth_users.sql");
@@ -50,7 +50,6 @@ impl DatabaseKind {
         }
     }
 
-    /// `text` with this database's names; Supabase's is `text` itself.
     pub fn sql(self, text: &'static str) -> Cow<'static, str> {
         match self {
             Self::Supabase => Cow::Borrowed(text),

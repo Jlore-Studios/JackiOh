@@ -152,7 +152,6 @@ async fn a_later_session_check_brings_the_address_and_its_verification_up_to_dat
     pool.close().await;
 }
 
-/// A session read just before its account was deleted.
 #[tokio::test]
 async fn an_account_amplify_no_longer_holds_makes_no_row() {
     let _one_at_a_time = PG_SERIAL.lock().await;
