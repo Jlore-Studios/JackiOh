@@ -111,14 +111,31 @@ docker cp "$FILES"/. "$CONTAINER":/tmp/ >/dev/null
 
 $PSQL -d jackioh -f "/tmp/00_${DB_KIND}_stub.sql" >/dev/null
 
+# The one line each of these three files prints on Amplify, whole, so any other line of theirs, and these
+# from another file, is still a PROBLEM. Nothing is lost by any of them:
+#   * 0001: `app` is there already, made by 0000_auth_users.sql, which has to come first.
+#   * 0005: `auth` belongs to Amplify, and amplify_admin may use it but not hand that on. service_role needs
+#     no use of it there: the server never becomes service_role, and every `auth.` name a migration writes is
+#     one of ours in `app` (`db::kind`'s test). The file's other grant, on our own table, does take effect.
+#   * 0112: Amplify's backend comes with an `extensions` schema, and pg_trgm still goes in it.
+expected_on_amplify() {
+  [ "$DB_KIND" = amplify ] || return 0
+  case "$1" in
+    0001_profiles_and_invites) echo 'psql:/tmp/0001_profiles_and_invites.sql:31: NOTICE:  schema "app" already exists, skipping' ;;
+    0005_service_role_reads_auth_users) echo 'psql:/tmp/0005_service_role_reads_auth_users.sql:37: WARNING:  no privileges were granted for "auth"' ;;
+    0112_players_search_trgm) echo 'psql:/tmp/0112_players_search_trgm.sql:32: NOTICE:  schema "extensions" already exists, skipping' ;;
+  esac
+}
+
 # One migration file, applied the way src/db/migrate.rs applies it: inside a
 # transaction of its own, so a file lands whole or not at all. "Clean" means
 # psql said nothing but the expected "does not exist, skipping" notices of a
-# drop-if-exists on a first run.
+# drop-if-exists on a first run, or the line `expected_on_amplify` names (none is an empty pattern, which
+# takes out empty lines alone).
 apply_migration() {
   printf '%s: ' "$1"
   out=$(docker exec "$CONTAINER" psql -U "$MIGRATE_AS" -v ON_ERROR_STOP=1 -q -d jackioh -1 -f "/tmp/$1.sql" 2>&1 |
-    grep -v "does not exist, skipping" | grep -v "^$" || true)
+    grep -v "does not exist, skipping" | grep -v "^$" | grep -vxF -e "$(expected_on_amplify "$1")" || true)
   if [ -z "$out" ]; then
     echo "clean"
   else

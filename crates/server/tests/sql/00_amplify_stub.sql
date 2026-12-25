@@ -21,9 +21,19 @@ begin
     -- No CREATEROLE and no membership: it can make no login and become no other role.
     create role amplify_admin login password 'amplify' bypassrls;
   end if;
+end $$;
+
+-- What the backend sets on the database itself, not on anything in it. `create database … template` copies
+-- neither, so tests/db/run.sh calls this again in each copy it makes.
+create schema if not exists stub;
+create or replace procedure stub.set_up_database()
+language plpgsql
+as $$
+begin
   execute format('grant create on database %I to amplify_admin', current_database());
   execute format('alter database %I set search_path = public, extensions', current_database());
 end $$;
+call stub.set_up_database();
 
 grant usage, create on schema public to amplify_admin;
 grant usage on schema public to anon, authenticated, service_role;
@@ -53,7 +63,6 @@ grant usage on schema auth to anon, authenticated, service_role, amplify_admin;
 grant execute on function auth.uid() to public;
 grant select (id, name, email, "emailVerified", "createdAt"), references (id) on auth."user" to amplify_admin;
 
-create schema if not exists stub;
 create or replace function stub.enable_rls()
 returns event_trigger
 language plpgsql

@@ -117,9 +117,8 @@ fn loser_draws_reasons() -> Vec<String> {
 }
 
 /// Migration 0001 §8's `service_role`, the only role granted EXECUTE on `app.*`: a call this file gets
-/// wrong fails with `insufficient_privilege` instead of succeeding as the table's owner. Amplify's login can
-/// become no other role, so there a call runs as itself (`DatabaseKind::acting_role`, #9323), and it is the
-/// Supabase half of the store suite that catches such a call.
+/// wrong fails with `insufficient_privilege` instead of succeeding as the table's owner. On Amplify a
+/// call runs as that owner (`DatabaseKind::acting_role`), so only the store suite's Supabase half catches it.
 fn acting_role() -> Option<&'static str> {
     kind::current().acting_role()
 }
@@ -144,7 +143,6 @@ fn is_results_key_conflict(error: &sqlx::Error) -> bool {
 /// sees the call's profile.
 const SESSION_SQL: &str =
     "select set_config('role', $1, true), set_config('request.jwt.claim.sub', $2, true)";
-/// `SESSION_SQL` on Amplify.
 const AMPLIFY_SESSION_SQL: &str = "select set_config('app.profile_id', $1, true)";
 
 fn db_error(error: sqlx::Error) -> StoreError {

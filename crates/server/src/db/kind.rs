@@ -24,7 +24,6 @@ pub enum DatabaseKind {
 }
 
 impl DatabaseKind {
-    /// `DATABASE_KIND`'s value; unset or empty is Supabase.
     pub fn parse(value: Option<&str>) -> Result<Self, String> {
         match value.unwrap_or("") {
             "" | "supabase" => Ok(Self::Supabase),
@@ -72,7 +71,6 @@ pub fn current() -> DatabaseKind {
     })
 }
 
-/// One of the store's own statements, in this process's names.
 pub fn query_text(text: &'static str) -> AssertSqlSafe<Cow<'static, str>> {
     AssertSqlSafe(current().sql(text))
 }
@@ -122,7 +120,6 @@ mod tests {
         }
     }
 
-    /// The SQL suite renames with sed, so it must rename exactly what `sql` does.
     #[test]
     fn the_sql_suite_renames_what_the_server_does() {
         let script = include_str!("../../tests/sql/run.sh");

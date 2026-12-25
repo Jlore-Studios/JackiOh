@@ -286,8 +286,7 @@ async fn create_match(db: &Db, row: Value) {
 mod the_acting_role {
     use super::*;
 
-    /// `current_user` and the `role` setting inside a store transaction. Supabase's login becomes
-    /// `service_role`; Amplify's can become no other role and stays itself (#9323).
+    /// `current_user` and the `role` setting inside a store transaction.
     fn acting() -> (&'static str, &'static str) {
         if crate::store::on_amplify() { ("amplify_admin", "none") } else { ("service_role", "service_role") }
     }

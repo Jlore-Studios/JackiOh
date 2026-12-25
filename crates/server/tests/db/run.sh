@@ -155,6 +155,10 @@ k=1
 while [ "$k" -le "$SHARDS" ]; do
   if [ "$k" -gt 1 ]; then
     docker exec "$CONTAINER" psql -U postgres -q -c "create database jackioh_$k template jackioh" >/dev/null
+    # A copy leaves out what is set on the database itself: Amplify's login could make no schema in it.
+    if [ "$DB_KIND" = amplify ]; then
+      docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d "jackioh_$k" -c 'call stub.set_up_database()'
+    fi
   fi
   k=$((k + 1))
 done

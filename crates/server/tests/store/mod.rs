@@ -47,7 +47,6 @@ pub fn superuser_url(database_url: &str) -> String {
     }
 }
 
-/// Runs `sql` once at `superuser_url`, on a connection of its own.
 pub async fn as_superuser(database_url: &str, sql: String) {
     use sqlx::Connection;
     let mut superuser = sqlx::postgres::PgConnection::connect(&superuser_url(database_url))

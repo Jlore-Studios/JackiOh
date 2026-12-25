@@ -619,8 +619,7 @@ async fn a_ban_applies_to_the_next_request() {
 
 /// A login role that is no member of `service_role`, so `pg::begin`'s session statement fails for it,
 /// and the statement that makes it once per cluster (the shards' databases share their roles). On Amplify
-/// the statement switches to no role, so there the case has a database of its own where nobody may set a
-/// setting, and it fails for that.
+/// it switches to no role, so there it fails in a database of the case's own where nobody may set a setting.
 const OUTSIDER_ROLE: &str = "store_probe_outsider";
 const OUTSIDER_PASSWORD: &str = "outsider";
 const OUTSIDER_SETUP: &str = "do $$ begin
