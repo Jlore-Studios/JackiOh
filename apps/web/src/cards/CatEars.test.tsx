@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { clearSceneDataForTests, drawKitPart, installSceneData } from "./art/scene.ts";
-import { ALT_SCENE_RECIPES, SCENE_KIT, SCENE_RECIPES, drawFigure } from "./art/sceneData.ts";
+import { SCENE_TABLES } from "./art/sceneData.ts";
 import { CAT_EARS_TAG, CatEars } from "./CatEars.tsx";
 
 /** The ears' view box: x from -9 across 18, y from -8.4 down 9. */
@@ -14,7 +14,7 @@ const VIEW_BOX = { left: -9, top: -8.4, width: 18, height: 9 } as const;
 afterEach(() => {
   cleanup();
   // As the test setup installs them (src/test/lazyTables.ts), for a test that emptied the slot.
-  installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES });
+  installSceneData(SCENE_TABLES);
 });
 
 /** Every drawn path's `d`, in order. */

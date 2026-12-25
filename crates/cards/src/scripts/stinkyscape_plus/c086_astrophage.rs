@@ -4,7 +4,8 @@
 //! `excludeSelf`; a Dormant card is passed by, R1839000), the Unit just played among them. It places one
 //! Plague Counter on each (`place_plague_each`, R471), then steals the face's points from each (R3541000):
 //! Attack while it has any, then Health, never the Health it needs to live; Astrophage gains what was
-//! taken, stat for stat, in one buff after the thefts. A Unit with nothing to give still gets its Counter.
+//! taken, stat for stat, in one buff after the thefts. A Unit with nothing to give still gets its Counter,
+//! and so does an Immutable one, which gives nothing: the theft is a debuff it refuses (R5113000, R4353000).
 //! Row: R767000, R3536001, R3536000.
 
 use jackioh_engine::prelude::*;
@@ -28,7 +29,8 @@ fn stolen_from(view: &UnitView, points: i32) -> (i32, i32) {
     (attack, health)
 }
 
-fn drain_each_unit(ctx: &EffectContext<'_>) -> Vec<Effect> {
+/// `skip_immutable` is off only in `script_before_9118`.
+fn drain_each_unit(ctx: &EffectContext<'_>, skip_immutable: bool) -> Vec<Effect> {
     {
         let points = if ctx.radiant {
             param(ctx, "unit")
@@ -42,6 +44,10 @@ fn drain_each_unit(ctx: &EffectContext<'_>) -> Vec<Effect> {
         })];
         let (mut gained_attack, mut gained_health) = (0, 0);
         for victim in cards_in_scope_aimed(ctx, &scope, TargetAim::Harm) {
+            // R3541000: nothing is gained from a Unit that refuses the debuff (R5113000).
+            if skip_immutable && is_immutable(ctx.state, &victim) {
+                continue;
+            }
             let (attack, health) = stolen_from(&unit_view(ctx.state, &victim), points);
             if attack == 0 && health == 0 {
                 continue;
@@ -65,11 +71,11 @@ fn drain_each_unit(ctx: &EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
-fn first_time_the_opponent_plays_a_unit() -> TriggerDef {
+fn first_time_the_opponent_plays_a_unit(skip_immutable: bool) -> TriggerDef {
     TriggerDef::new(
         "drainOnOpposingUnit",
         &[GameEventType::CardPlayed],
-        |ctx, event| {
+        move |ctx, event| {
             let GameEvent::CardPlayed { player, .. } = event else {
                 return vec![];
             };
@@ -79,7 +85,7 @@ fn first_time_the_opponent_plays_a_unit() -> TriggerDef {
             // R783005: the play as it counts, so a Unit set face-down by its Cloaked is a Trap play.
             let is_unit = played_type_of(&*ctx.state, event) == Some(CardType::Unit);
             if is_unit {
-                first_time(ctx, drain_each_unit(ctx))
+                first_time(ctx, drain_each_unit(ctx, skip_immutable))
             } else {
                 vec![]
             }
@@ -87,14 +93,23 @@ fn first_time_the_opponent_plays_a_unit() -> TriggerDef {
     )
 }
 
-pub fn script() -> CardScripts {
+fn drain_scripts(skip_immutable: bool) -> CardScripts {
     let base = Script {
-        triggers: vec![first_time_the_opponent_plays_a_unit()],
+        triggers: vec![first_time_the_opponent_plays_a_unit(skip_immutable)],
         ..Script::default()
     };
     // One script: the face's points are `BASE_POINTS` or its declared `unit`.
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    drain_scripts(true)
+}
+
+/// R767000: replays before issue #9118, which also gained the points an Immutable Unit refused.
+pub fn script_before_9118() -> CardScripts {
+    drain_scripts(false)
 }
 
 /// R767000: replays before issue #7619, whose script ran an Evolve text.
@@ -190,13 +205,15 @@ mod before_7619 {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_9118};
     use crate::testing::*;
 
     const TWO_TWO: &str = "stand-in (1) 2/2";
     const NO_ATTACK: &str = "stand-in (1) 0/3";
     const FRAGILE: &str = "stand-in (1) 0/1";
     const SPELL: &str = "stand-in (0) Spell";
+    const THE_ROCK: &str = "core-066";
+    const PHASE_WALL: &str = "stinkyscapeplus-067";
 
     fn board(radiant: bool, mine: Vec<Value>, theirs: Vec<Value>, hand: &[&str]) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
@@ -209,6 +226,79 @@ mod tests {
 
     fn plague_on(s: &Scenario, card: &CardInstance) -> i32 {
         s.card(card).counters.plague.unwrap_or(0)
+    }
+
+    fn stats(s: &Scenario, card: &CardInstance) -> (i32, i32) {
+        let view = unit_view(s.state(), s.card(card));
+        (view.attack, view.health)
+    }
+
+    /// The opponent plays a 0/1, which has nothing to give, with `mine` and `theirs` already standing.
+    fn drain_past(radiant: bool, mine: Vec<Value>, theirs: Vec<Value>) -> Scenario {
+        let mut s = board(radiant, mine, theirs, &[FRAGILE]);
+        s.end_turn();
+        s.play(FRAGILE, json!({}));
+        assert!(first_time_spent(&s, s.unit_at(P1, 1)));
+        s
+    }
+
+    /// Astrophage keeps its printed stats, and the one Immutable Unit keeps its own and takes a Counter.
+    fn expect_nothing_taken(s: &Scenario, radiant: bool, immutable: &CardInstance, its: (i32, i32)) {
+        let printed = if radiant { (0, 2) } else { (0, 1) };
+        assert_eq!(stats(s, &s.unit_at(P1, 1)), printed, "radiant {radiant}");
+        assert_eq!(stats(s, immutable), its, "radiant {radiant}");
+        assert_eq!(plague_on(s, immutable), 1, "radiant {radiant}");
+    }
+
+    #[test]
+    fn r3541000_the_rock_gives_nothing_and_is_still_plagued() {
+        for radiant in [false, true] {
+            let s = drain_past(radiant, vec![], vec![json!(THE_ROCK)]);
+            expect_nothing_taken(&s, radiant, &s.unit_at(P2, 1), (10, 10));
+        }
+    }
+
+    #[test]
+    fn r3541000_a_unit_only_immutable_gives_nothing_on_either_side() {
+        for radiant in [false, true] {
+            let s = drain_past(radiant, vec![json!(PHASE_WALL)], vec![]);
+            expect_nothing_taken(&s, radiant, &s.unit_at(P1, 2), (1, 5));
+
+            let mut s = board(radiant, vec![], vec![], &[PHASE_WALL]);
+            s.end_turn();
+            s.play(PHASE_WALL, json!({ "zone": 1 }));
+            assert!(first_time_spent(&s, s.unit_at(P1, 1)));
+            expect_nothing_taken(&s, radiant, &s.unit_at(P2, 1), (1, 5));
+        }
+    }
+
+    #[test]
+    fn r3541000_only_the_ordinary_unit_s_points_are_gained() {
+        for radiant in [false, true] {
+            let s = drain_past(radiant, vec![json!(VANILLA)], vec![json!(THE_ROCK)]);
+            let (ordinary, rock) = (s.unit_at(P1, 2), s.unit_at(P2, 1));
+            // The 4/4 gives Attack alone; nothing comes from The Rock or the 0/1.
+            let taken = if radiant { 3 } else { 1 };
+            let health = if radiant { 2 } else { 1 };
+            assert_eq!(stats(&s, &ordinary), (4 - taken, 4), "radiant {radiant}");
+            assert_eq!(stats(&s, &s.unit_at(P1, 1)), (taken, health), "radiant {radiant}");
+            assert_eq!(stats(&s, &rock), (10, 10), "radiant {radiant}");
+            assert_eq!(plague_on(&s, &rock), 1, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3541000_r767000_the_kept_script_still_gains_from_the_rock() {
+        for radiant in [false, true] {
+            let s = crate::under_kept(ID, script_before_9118(), || {
+                drain_past(radiant, vec![], vec![json!(THE_ROCK)])
+            });
+            let rock = s.unit_at(P2, 1);
+            let gained = if radiant { (3, 2) } else { (1, 1) };
+            assert_eq!(stats(&s, &s.unit_at(P1, 1)), gained, "radiant {radiant}");
+            assert_eq!(stats(&s, &rock), (10, 10), "radiant {radiant}");
+            assert_eq!(plague_on(&s, &rock), 1, "radiant {radiant}");
+        }
     }
 
     mod base {

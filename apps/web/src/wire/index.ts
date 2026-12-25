@@ -1,5 +1,5 @@
 // `@jackioh/shared` for the web client (docs/v0.3.0/SURFACE.md §10.4): the wire types and the small
-// helpers every client layer imports. apps/web/vite.config.ts, vitest.config.ts and tsconfig.json
+// helpers every client layer imports. apps/web/aliases.ts and tsconfig.json
 // alias the specifier here, so the files that import it need no edit.
 //
 // THE TYPES ARE GENERATED. `cargo test -p jackioh-engine --features ts export_bindings` writes one

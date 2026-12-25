@@ -36,7 +36,7 @@ import { FRIENDS_POLL_MS } from "./config.ts";
 import { FriendList } from "./FriendList.tsx";
 import { AddFriend, type Challenging } from "./FriendRows.tsx";
 import { usePolled } from "./session.ts";
-import { noteFriends, onFriendsPush, reloadSocial, useSocialPoll } from "./socialPoll.ts";
+import { noteFriends, notificationAnswered, onFriendsPush, reloadSocial, useSocialPoll } from "./socialPoll.ts";
 import { BlockedTab, RecentTab, RequestsTab, SharedTab } from "./TogetherPanels.tsx";
 import { togetherTabTestid, togetherTestid } from "./testids.ts";
 import { useFriendActions } from "./useFriendActions.ts";
@@ -111,7 +111,12 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
         <BackLayer onClose={leaveReplay} />
         <OpenedReplay
           key={watching.matchId}
-          load={() => withSession((token) => openOnlineMatchReplay(token, watching.matchId))}
+          load={async () => {
+            const replay = await withSession((token) => openOnlineMatchReplay(token, watching.matchId));
+            // R9144000: opened, so its notice goes.
+            notificationAnswered("replayShared", watching.matchId);
+            return replay;
+          }}
           onLeave={leaveReplay}
         />
       </CatalogContext.Provider>

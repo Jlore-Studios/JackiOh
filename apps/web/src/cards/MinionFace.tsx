@@ -41,7 +41,7 @@ import { hasKeyword, keywordKey, type Keyword, type UnitView } from "@jackioh/sh
 
 import { CardArt } from "./art/index.ts";
 import { shownDioramaOf } from "./art/dioramas/index.ts";
-import { shipArtOf } from "./art/stinkyscape.ts";
+import { shipArtOf } from "./art/stinkySubject.ts";
 import { CardStates } from "./CardStates.tsx";
 import { costDigits, hasCrest } from "./CardFace.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";

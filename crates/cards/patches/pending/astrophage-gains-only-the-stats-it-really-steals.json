@@ -1,0 +1,19 @@
+{
+  "title": "Patch: Astrophage gains only the stats it really steals",
+  "sources": "#9118",
+  "notes": "R3541000: Astrophage gains nothing from an Immutable Unit (every Indestructible one too), which refuses the theft. Its Plague Counter is unchanged.",
+  "player": {
+    "title": "Astrophage gains only what it steals",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Astrophage no longer gains stats from Immutable or Indestructible Units, such as The Rock, which lose none to it."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "stinkyscapeplus-086"
+  ]
+}

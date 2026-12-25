@@ -702,7 +702,9 @@ func TestWorkflows_ItBuildsWhatTheGatesCompile(t *testing.T) {
 	tests := strings.Split(workflowsInput1(t, gates, "cargo tests"), " && ")[0]
 	assertEqual(t, tests, "cargo test "+gatespkg.GroupSlot)
 	assertIn(t, "run: "+strings.ReplaceAll(tests, gatespkg.GroupSlot, gatespkg.Everything)+" --no-run\n", cache)
-	assertTrue(t, strings.HasPrefix(workflowsInput1(t, gates, "web tests"), "sh scripts/build-wasm.sh && "))
+	// #8277: the web gate builds the module only for tests to load, by the script the cache runs.
+	assertEqual(t, workflowsInput1(t, gates, "web tests"), "node bot/web-gate.mjs origin/main")
+	assertIn(t, `run("sh", ["scripts/build-wasm.sh"])`, readText(t, filepath.Join(config.RepoRoot, "bot", "web-gate.mjs")))
 	assertIn(t, "run: sh scripts/build-wasm.sh\n", cache)
 }
 
@@ -1113,6 +1115,8 @@ func TestWorkflows_GatherPlaysAndKeepsItsGames(t *testing.T) {
 	assertTrue(t, regexp.MustCompile(`(?m)^  GATHER_FILING: "daily"$`).MatchString(gather), "GATHER_FILING")
 	play := workflowsScript(t, workflowsJob(t, gather, "gather"), workflowsGatherPlay)
 	assertIn(t, `--from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir"`, play)
+	// R9133000: every card dealt about as often, and the new ones twice as often.
+	assertIn(t, `stats --series gather --even --patch "$patch"`, play)
 	assertNotIn(t, "stats-import", gather)
 	assertNotIn(t, "file-records.sh", gather)
 	assertIn(t, `sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day"`, workflowsRead(t, "gather-production.yml"))

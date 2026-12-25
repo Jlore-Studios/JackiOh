@@ -8,7 +8,7 @@
 import type { ReactElement } from "react";
 
 import type { StarshipPieceRef } from "../wire/generated/StarshipPieceRef.ts";
-import { starshipModuleOf } from "./art/starshipModules.ts";
+import { starshipModuleOf } from "./art/starshipParts.ts";
 import { starshipModuleIconUri } from "./art/svg.ts";
 import { STARSHIP_HULL_PLATES_MAX } from "./constants.ts";
 
