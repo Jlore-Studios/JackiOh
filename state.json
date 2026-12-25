@@ -27458,11 +27458,6 @@
         "tier": "strong",
         "why": "no hard line holds: only test modules in five crates/tools files plus one Clone derive, with no engine or AI source, cross-crate design or migration"
       },
-      "escalated": {
-        "at": "2026-12-24T23:41:18Z",
-        "consult": true,
-        "why": "CI still failed after 1 fix(es); CI still failed after 2 fix(es); CI still failed after 3 fix(es)"
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
