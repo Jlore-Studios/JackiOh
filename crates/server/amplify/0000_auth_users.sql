@@ -25,8 +25,15 @@ comment on table app.auth_users is
 -- RLS on and no policy: only the owner, which bypasses it, and roles that do may read an address.
 alter table app.auth_users enable row level security;
 
--- The signed-in account as our uuid. SECURITY DEFINER: a policy runs it as `authenticated`, which may not
--- read app.auth_users.
+-- Whose call this is, as our uuid, for both kinds of caller:
+--   * the server signs in as `amplify_admin` and names the profile it acts for in `app.profile_id`, which is
+--     already our uuid (`pg::begin`, `pg::run_as`);
+--   * a client reaches the database only through Amplify's data API, whose own login says who is signed in
+--     by Amplify's id, and only the table above turns that into ours.
+-- `session_user` tells them apart: `set role` and SECURITY DEFINER leave it alone, so a client that managed
+-- to set `app.profile_id` would still be known by Amplify's id and nothing else.
+--
+-- SECURITY DEFINER: a policy runs it as `authenticated`, which may not read app.auth_users.
 create function app.auth_uid()
 returns uuid
 language sql
@@ -34,7 +41,10 @@ stable
 security definer
 set search_path = ''
 as $$
-  select u.id from app.auth_users u where u.auth_id = auth.uid();
+  select case
+    when session_user = 'amplify_admin' then nullif(current_setting('app.profile_id', true), '')::uuid
+    else (select u.id from app.auth_users u where u.auth_id = auth.uid())
+  end;
 $$;
 
 revoke all on function app.auth_uid() from public;

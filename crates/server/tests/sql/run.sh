@@ -54,6 +54,8 @@ if [ -z "${DB_KIND:-}" ]; then
   exit 0
 fi
 AMPLIFY_NAMES='s/auth\.users/app.auth_users/g; s/auth\.uid()/app.auth_uid()/g'
+# A client is signed in by Amplify's id for the account, not by our uuid (00_amplify_accounts.sql).
+AMPLIFY_CLIENT="s/set_config\\('request.jwt.claim.sub', (.*), true\\)/set_config('request.jwt.claim.sub', stub.signed_in_as(\\1), true)/"
 case "$DB_KIND" in
   supabase) IMAGE=postgres:16 MIGRATE_AS=postgres ;;
   amplify) IMAGE=postgres:17 MIGRATE_AS=amplify_admin ;;
@@ -95,7 +97,11 @@ trap 'rm -rf "$FILES"' EXIT
 cp "$SQL"/*.sql "$MIGRATIONS"/*.sql "$REPO"/crates/server/amplify/*.sql "$FILES"/
 if [ "$DB_KIND" = amplify ]; then
   for f in "$SQL"/[0-9]*.sql "$MIGRATIONS"/*.sql; do
-    case "$f" in */00_*) ;; *) sed "$AMPLIFY_NAMES" "$f" >"$FILES/$(basename "$f")" ;; esac
+    case "$f" in
+      */00_*) ;;
+      "$SQL"/*) sed -E "$AMPLIFY_CLIENT" "$f" | sed "$AMPLIFY_NAMES" >"$FILES/$(basename "$f")" ;;
+      *) sed "$AMPLIFY_NAMES" "$f" >"$FILES/$(basename "$f")" ;;
+    esac
   done
 fi
 chmod -R a+rX "$FILES"

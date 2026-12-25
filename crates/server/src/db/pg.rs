@@ -144,8 +144,9 @@ fn is_results_key_conflict(error: &sqlx::Error) -> bool {
 /// sees the call's profile.
 const SESSION_SQL: &str =
     "select set_config('role', $1, true), set_config('request.jwt.claim.sub', $2, true)";
-/// `SESSION_SQL` for a database whose login stays itself (`acting_role`).
-const SUBJECT_SQL: &str = "select set_config('request.jwt.claim.sub', $1, true)";
+/// `SESSION_SQL` on Amplify, whose login stays itself (`acting_role`) and whose `app.auth_uid()` reads the
+/// server's subject from a setting of its own (`DatabaseKind::subject_setting`).
+const AMPLIFY_SESSION_SQL: &str = "select set_config('app.profile_id', $1, true)";
 
 fn db_error(error: sqlx::Error) -> StoreError {
     StoreError::Db(error)
@@ -497,7 +498,8 @@ fn begin_statement(kind: DatabaseKind, subject: &str) -> Option<String> {
         .map(|role| format!("set_config('role', '{role}', true), "))
         .unwrap_or_default();
     Some(format!(
-        "select {role}set_config('request.jwt.claim.sub', '{subject}', true); begin"
+        "select {role}set_config('{}', '{subject}', true); begin",
+        kind.subject_setting()
     ))
 }
 
@@ -516,7 +518,7 @@ pub(crate) async fn run_as(t: &mut PgTx<'_>, subject: Option<&str>) -> Result<()
     }
     let stamp = match acting_role() {
         Some(role) => sqlx::query(SESSION_SQL).bind(role),
-        None => sqlx::query(SUBJECT_SQL),
+        None => sqlx::query(AMPLIFY_SESSION_SQL),
     };
     stamp.bind(subject).execute(&mut **t).await.map_err(db_error)?;
     t.stamped = Some(subject.to_string());
@@ -10823,7 +10825,7 @@ mod tests {
     fn the_begin_statement_switches_to_no_role_on_amplify() {
         assert_eq!(
             begin_statement(DatabaseKind::Amplify, "").as_deref(),
-            Some("select set_config('request.jwt.claim.sub', '', true); begin")
+            Some("select set_config('app.profile_id', '', true); begin")
         );
     }
 
