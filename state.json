@@ -38482,6 +38482,13 @@
     "9338": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T17:25:50Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only layout change to two dungeon screens, about 7 files, with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
