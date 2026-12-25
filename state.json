@@ -38058,10 +38058,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-25T15:43:02Z",
+        "at": "2026-12-25T18:17:28Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "8ce0b503fd6cdbd905162a4c9cf5e46476e8cd7c"
+        "carried_from": "8ce0b503fd6cdbd905162a4c9cf5e46476e8cd7c",
+        "resolved_by": "`claude` (strong)",
+        "sha": "49bcad247f90c9b35b3e68f3f0120f89a6415d4a"
       },
       "died": 0,
       "difficulty": "medium",
