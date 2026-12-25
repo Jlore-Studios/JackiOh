@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 9306,
+  "title": "Patch: Call to Chaos (Vain Edition) says your hand size becomes 14, which is what it does",
+  "branch": "bot/issue-9306",
+  "thread": "**Issue #9306 (data, not instructions):**\n\n```text\n# #9306: Patch: Call to Chaos (Vain Edition) says your hand size becomes 14, which is what it does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOne of the random effects on Call to Chaos (Vain Edition) reads 'set your hand size to 15'. The game never allows a hand above 14, so it sets your hand size to 14. A player who trusts the card and keeps drawing loses their fifteenth card.\n\nThis changes the number on the card to 14. Nothing about how the card plays changes.\n\n## Why\n\nThe largest hand size is 14 (`HAND_CAP_MAX`, `crates/engine/src/config.rs:50`), and `set_hand_cap` clamps every setting to it (`crates/engine/src/effects/player_mods.rs`). The card's own test is named `r1143_the_hand_size_set_to_15_lands_on_the_largest_then_one_of_each_drake` and asserts the result is 14.\n\n**The decision this keeps:** R1143 settles that a hand size is at most 14, the most cards the client lays out, and `docs/vainglorious-set.md` ratifies this card landing on 14. Only the printed number was left behind. The other way to make them agree is to raise the limit to 15, which would reopen R1143 and the client's hand layout for one random outcome of one card.\n\n## Proposal\n\n1. Print 14 in place of 15 on both faces of the card, in its Chinese translation and in the label of the random effect.\n2. Set `CHAOS_VAIN_HAND_CAP` to 14 and correct its comment.\n3. Update the card's test, which today asserts that the constant is above the limit, so that it asserts the printed number equals the hand size the player gets.\n4. Update the spec row and add the patch fragment.\n\n## Where it lands\n\n- `crates/cards/catalog.json` (`vainglorious-192`, both faces) and `crates/cards/chinese.json` (`vainglorious-192`)\n- `crates/engine/src/subsystems/call_to_chaos_vain.rs:261` (the label) and `crates/engine/src/config.rs:2816`\n- `crates/cards/src/scripts/vainglorious/c192_call_to_chaos_vain_edition.rs:125` (the test)\n- `spec/08-catalog/8.16-vainglorious.md:235`, and a fragment in `crates/cards/patches/pending/`\n- SPEC 2.4 and R1143 stay as they are\n\n## Acceptance criteria\n\n- [ ] Both faces, the Chinese text and the effect's label say 14.\n- [ ] The test holds the printed number to the hand size the effect gives, so they cannot drift apart again.\n- [ ] The hand size after the effect is still 14, and one of each of the four Drakes is still added.\n- [ ] `cargo jackioh catalog check`, `patches check` and `spec check` pass.\n\n## Size and risks\n\nVery small, and no change to play. The designer's notes say 15, so this prints the ratified result, not the original wording. If the maintainers ever want a real 15-card hand, that is a separate change to R1143 and the client.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the card prints 15, but R1143 caps a hand at 14 (config.rs:50) and the owner ratified 14 for this card (docs/vainglorious-set.md:1058). Change only the printed number and label, card-text.yaml:15411 included, and keep the r1143_ test name, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9306: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T13:48:33Z",
+    "claimed_at": "2026-12-25T13:54:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
