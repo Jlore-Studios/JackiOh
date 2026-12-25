@@ -1,12 +1,14 @@
 //! R8362001 (#8362): every puzzle leaderboard's page walks the index in its own order (migrations 0124 and
 //! 0129), first page and after a cursor, so a page never sorts the players. Planned generically over tables sized
 //! so a walk and a sort differ, as `player_stats_plans.rs` plans the players list. Database only
-//! (`DATABASE_URL`, `tests/db/run.sh`); without one it returns.
+//! (`DATABASE_URL`, `tests/db/run.sh`); without one it returns. R9094000 (#9094): so is the puzzle log purge,
+//! which reads migration 0130's index.
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, Row};
 
 use jackioh_server::puzzles::boards::{BoardKey, board_page_sql, board_standing_sql};
+use jackioh_server::puzzles::store::PUZZLE_LOGS_PURGE_SQL;
 
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
 
@@ -76,4 +78,38 @@ async fn r8362001_a_board_page_walks_its_index() {
     sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+/// 20 000 attempts, one in twenty still holding its log, as a table some passes have been over.
+const ATTEMPTS_SEED: &str = "
+set local session_replication_role = replica;
+insert into public.puzzle_attempts (id, profile_id, puzzle_id, mode, rated, solved, counted, log, client_ms, at)
+  select ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid,
+         ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'puzzle-' || n, 'infinite', true, false,
+         false, case when n % 20 = 0 then '[{\"type\": \"endTurn\"}]'::jsonb else '[]'::jsonb end, 5000, n
+    from generate_series(1, 20000) n;
+analyze public.puzzle_attempts;";
+
+#[tokio::test]
+async fn r9094000_the_purge_reads_its_index() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url() else {
+        return;
+    };
+    let admin = admin_client(&url).await;
+    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(AssertSqlSafe(format!("begin; {ATTEMPTS_SEED} commit;")))
+        .execute(&admin)
+        .await
+        .expect("seed puzzle_attempts");
+    let explain = format!("explain (generic_plan, format json) {PUZZLE_LOGS_PURGE_SQL}");
+    let rows = sqlx::raw_sql(AssertSqlSafe(explain)).fetch_all(&admin).await.expect("explain");
+    let plan: Value = rows[0].try_get(0).expect("the plan's JSON");
+    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    admin.close().await;
+
+    let mut all = Vec::new();
+    nodes(&plan[0]["Plan"], &mut all);
+    assert!(all.iter().any(|node| node["Index Name"] == "puzzle_attempts_log_idx"), "{plan:#}");
+    assert!(all.iter().all(|node| node["Node Type"] != "Seq Scan"), "{plan:#}");
 }

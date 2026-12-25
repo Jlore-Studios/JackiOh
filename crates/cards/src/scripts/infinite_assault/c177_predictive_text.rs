@@ -6,7 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-177";
 
 const DRAW: i32 = 2;
-/// R767000: before the catalog declared it (R7239000).
+/// R767000, R7239000.
 const RADIANT_DRAW: i32 = 3;
 
 fn predictive_text(radiant: bool) -> Script {

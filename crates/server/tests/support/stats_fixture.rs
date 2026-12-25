@@ -6,8 +6,9 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use indexmap::IndexMap;
 use jackioh_engine::config::SWING_TURN_BUCKETS;
 use jackioh_engine::wire::stats::{
-    CardChoices, CardStats, CardTotal, FaceTally, GAME_MODES, GAME_SOURCES, GameMode, GameSource, GameTotal,
-    OfferTally, PILOTS, Pilot, RecordsKey, StatsTotals, SwingSums, SwingTally, Tally, TotalsKey,
+    ACTIVATED_NEVER_KEY, ActivatedTally, CardChoices, CardStats, CardTotal, FaceCount, FaceTally, GAME_MODES,
+    GAME_SOURCES, GameMode, GameSource, GameTotal, OfferTally, PILOTS, Pilot, RecordsKey, StatsTotals,
+    SwingSums, SwingTally, Tally, TotalsKey,
 };
 use jackioh_server::config::PUBLIC_STATS_MIN_LIVE_GAMES;
 
@@ -127,6 +128,18 @@ fn face_tally(games: i32) -> FaceTally {
     FaceTally { radiant: tally(games / 4), normal: tally(games) }
 }
 
+/// R9123001: an Activate's two options and the games it went unused.
+fn activated(games: i32) -> IndexMap<String, ActivatedTally> {
+    let uses = i64::from(games);
+    let used =
+        ActivatedTally { games: face_tally(games), uses: FaceCount { radiant: uses / 4, normal: uses } };
+    let never = ActivatedTally { uses: FaceCount::default(), ..used };
+    [("0:0", used), ("0:1", used), (ACTIVATED_NEVER_KEY, never)]
+        .into_iter()
+        .map(|(key, tally)| (key.to_string(), tally))
+        .collect()
+}
+
 fn choices(games: i32, cards: &[String]) -> CardChoices {
     CardChoices {
         variants: ["first", "second"].iter().map(|label| (label.to_string(), face_tally(games))).collect(),
@@ -140,6 +153,7 @@ fn choices(games: i32, cards: &[String]) -> CardChoices {
             })
             .collect(),
         rolled: IndexMap::new(),
+        activated: activated(games),
     }
 }
 
@@ -157,6 +171,7 @@ fn heavy_choices(games: i32, cards: &[String], at: usize, offers: usize) -> Card
             .map(|k| (card(k + 1), OfferTally { offered: face_tally(games), picked: face_tally(games / 3) }))
             .collect(),
         rolled: IndexMap::new(),
+        activated: activated(games),
     }
 }
 

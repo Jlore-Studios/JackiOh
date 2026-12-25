@@ -7,6 +7,7 @@
 //! played (`last_face_up_played`, R451: casts count, R70; a face-down Trap never; AI generated cards
 //! passed over), on the face it was played, a Chinese one Chinese (R1300), added with `add_to_hand`'s
 //! `costMod` of `surcharge`, not capped; a full hand burns it (§2.4); nothing before a play.
+//! R8973000: the copy keeps the numbers its play logged. Its preview names the card (R2476000).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -32,6 +33,7 @@ fn copy_last_play(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         "defId": last.def_id,
         "radiant": radiant || last.radiant,
         "costMod": param(ctx, "surcharge"),
+        "copiedStamp": last.stamped,
     });
     // R1300: a copy of a Chinese card is Chinese.
     if last.chinese == Some(true) {
@@ -278,6 +280,18 @@ mod tests {
             let (s, copy) = copied_after_a_play(true, false);
             assert!(copy.radiant);
             assert_eq!(play_cost(s.state(), &copy), 2);
+        }
+    }
+
+    #[test]
+    fn r8973000_the_copy_keeps_the_numbers_of_the_card_played() {
+        for radiant in [false, true] {
+            let mut s = table(radiant, json!([crate::JOLT, FILLER]));
+            s.state_mut().players[P1].mana.current = 10;
+            let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+            s.play(&jolt, pick::targets(pick::hero(P2)));
+            copy(&mut s);
+            crate::expect_numbers(&held(&s, crate::JOLT)[0], Some(4));
         }
     }
 }

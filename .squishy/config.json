@@ -104,7 +104,7 @@
     },
     {
       "name": "web tests",
-      "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+      "run": "node bot/web-gate.mjs origin/main",
       "timeout_minutes": 20,
       "machine": false,
       "scope": "web"

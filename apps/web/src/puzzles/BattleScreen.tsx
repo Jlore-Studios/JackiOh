@@ -11,7 +11,7 @@ import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { navigate, paths, rushBattlePath } from "../net/navigate.ts";
+import { navigate, paths, rushBattlePath, useLeaveGuard } from "../net/navigate.ts";
 import { askRushQueue, getOwnPuzzles, getRushBattle, leaveRushQueue, type BattleSide, type Puzzler, type RushBattle } from "../net/puzzles.ts";
 import { createRushChallenge } from "../net/social.ts";
 import type { PracticeHost } from "../practice/host.ts";
@@ -21,7 +21,7 @@ import { reloadSocial } from "../together/socialPoll.ts";
 import { RUSH_TICK_MS } from "./config.ts";
 import { moveLine } from "./PuzzleResult.tsx";
 import { secondsLeft } from "./RushClock.tsx";
-import { RushPlay, strikesText } from "./RushPlay.tsx";
+import { LeaveQuestion, RushPlay, strikesText } from "./RushPlay.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
@@ -237,8 +237,10 @@ function Countdown({ battle, skew }: { battle: RushBattle; skew: number }): Reac
 function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle; skew: number; onAnswered: () => void; hostFactory?: () => PracticeHost }): ReactElement {
   const play = useRushRun(battle.you.runId, null, onAnswered);
   const { run } = play;
-  if (run !== null && run.finishedAt === null && run.puzzle !== null && !battle.you.finished) {
-    return (
+  // R9110000: until the player's own run is over; a run not read yet is one of a battle already on.
+  const [leaving, setLeaving] = useLeaveGuard(!battle.you.finished && (run === null || run.finishedAt === null));
+  const screen =
+    run !== null && run.finishedAt === null && run.puzzle !== null && !battle.you.finished ? (
       <RushPlay
         play={play}
         heading={t("Rush battle against {name}", { name: nameOf(battle.opponent) })}
@@ -246,23 +248,28 @@ function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle
         onLeave={() => navigate(paths.puzzles)}
         hostFactory={hostFactory}
       />
+    ) : (
+      <Page>
+        {play.failure !== null ? (
+          <LoadFailed what={t("The battle didn't load.")} failure={play.failure} onRetry={play.retry} retryTestId={puzzlesTestid.retry} />
+        ) : run === null || run.now < run.startedAt ? (
+          <Countdown battle={battle} skew={skew} />
+        ) : (
+          <div data-testid={puzzlesTestid.battleWait}>
+            <Scores battle={battle} />
+            <p role="status">
+              {battle.opponent.finished ? t("Working out who won…") : t("You're done. {name} is still playing.", { name: nameOf(battle.opponent) })}
+            </p>
+          </div>
+        )}
+      </Page>
     );
-  }
+  // One place for the question, so one opened in the countdown stays when the board is dealt.
   return (
-    <Page>
-      {play.failure !== null ? (
-        <LoadFailed what={t("The battle didn't load.")} failure={play.failure} onRetry={play.retry} retryTestId={puzzlesTestid.retry} />
-      ) : run === null || run.now < run.startedAt ? (
-        <Countdown battle={battle} skew={skew} />
-      ) : (
-        <div data-testid={puzzlesTestid.battleWait}>
-          <Scores battle={battle} />
-          <p role="status">
-            {battle.opponent.finished ? t("Working out who won…") : t("You're done. {name} is still playing.", { name: nameOf(battle.opponent) })}
-          </p>
-        </div>
-      )}
-    </Page>
+    <>
+      {screen}
+      <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this battle?")} body={t("It goes on without you. What you solved so far still counts.")} />
+    </>
   );
 }
 

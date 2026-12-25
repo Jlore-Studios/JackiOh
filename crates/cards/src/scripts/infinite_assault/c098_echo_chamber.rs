@@ -36,7 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the Radiant pass (#8853).
+/// R767000 (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: face(ECHO),
@@ -86,7 +86,6 @@ mod tests {
             crate::under_kept(ID, script_before_8853(), || hits(3));
         }
 
-        /// The Radiant cast at a Unit of 20 Health: 2 damage from it and from each Echo.
         fn hits(casts: i32) {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(ID, true)] },

@@ -16,6 +16,8 @@
 //!    old version's card totals, rolled up first (`api::stats::roll_up_totals`, R5368000), and a bot
 //!    token's conduct and hour rows, old or of a token gone with its account (`purge_bot_records`, R7865001),
 //!    with the closed arena tickets and the address hashes of closed tickets in that step (R8776000).
+//!
+//! It also empties an old puzzle attempt's log and keeps the row (`purge_puzzle_logs`, R9094000).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,7 +34,7 @@ use crate::config::{
     BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS, CODE_ATTEMPT_RETENTION_DAYS,
     GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS, GAME_RECORD_REFILE_WINDOW_SECONDS,
     MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS,
-    QUEUE_TICKET_CANCELLED_KEEP_SECONDS, RETENTION_PURGE_INTERVAL_SECONDS,
+    PUZZLE_LOG_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS, RETENTION_PURGE_INTERVAL_SECONDS,
 };
 use crate::db::store::{RetentionPurgeInput, RetentionPurgeResult, StoreError};
 use crate::loops::FailingStreak;
@@ -78,6 +80,15 @@ pub async fn purge_tickets(app: &App) -> Result<i64, StoreError> {
     let cutoff = now_ms() - QUEUE_TICKET_CANCELLED_KEEP_SECONDS * MS_PER_SECOND;
     let mut tx = app.db.begin(None).await?;
     let purged = tx.tickets_purge(cutoff).await?;
+    tx.commit().await?;
+    Ok(purged)
+}
+
+/// R9094000: empties the log of every puzzle attempt past `PUZZLE_LOG_RETENTION_DAYS`; the row stays.
+pub async fn purge_puzzle_logs(app: &App) -> Result<u64, StoreError> {
+    let before = now_ms() - PUZZLE_LOG_RETENTION_DAYS * MS_PER_DAY;
+    let mut tx = app.db.begin(None).await?;
+    let purged = tx.puzzle_attempts_purge_logs(before).await?;
     tx.commit().await?;
     Ok(purged)
 }
@@ -159,6 +170,7 @@ pub async fn run_purge(app: Arc<App>) {
     let mut botting = FailingStreak::new("bots.purge");
     let mut chatting = FailingStreak::new("chat.purge");
     let mut logging = FailingStreak::new("duos.logs.purge");
+    let mut puzzling = FailingStreak::new("puzzles.logs.purge");
     let mut expiring = FailingStreak::new("idempotency.sweep");
     let mut lobbying = FailingStreak::new("lobbies.sweep");
     let mut settling = FailingStreak::new("practice.sweep");
@@ -247,6 +259,15 @@ pub async fn run_purge(app: Arc<App>) {
             Ok(0) => {}
             Ok(purged) => log_info("duos.logs.purged", json!({ "actions": purged })),
             Err(error) => log_warn("duos.logs.purge_failed", json!({ "message": error.to_string() })),
+        }
+        // R9094000: the puzzle attempts' logs.
+        match puzzling.track(purge_puzzle_logs(&app).await) {
+            Ok(0) => {}
+            Ok(purged) => log_info("puzzles.logs.purged", json!({ "attempts": purged })),
+            Err(error) => log_warn(
+                "puzzles.logs.purge_failed",
+                json!({ "message": error.to_string() }),
+            ),
         }
         // R2124000: the spends' idempotency keys.
         match expiring.track(crate::economy::idempotency::sweep_expired(&app).await) {

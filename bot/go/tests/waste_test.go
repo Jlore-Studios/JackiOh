@@ -214,11 +214,11 @@ func TestWaste_TheCommittedTestGateRunsOnlyRelatedTestsInMinutes(t *testing.T) {
 	if gate == nil {
 		t.Fatal("StopIteration: no gate named web tests")
 	}
-	assertIn(t, "vitest run --project web --changed origin/main", gate.Run)
-	for _, skipped := range []string{"'**/src/audio/**'", "'**/src/fx/**'",
-		"'**/src/cards/art/convention.test.ts'"} {
-		assertIn(t, "--exclude "+skipped, gate.Run)
-	}
+	assertEqual(t, gate.Run, "node bot/web-gate.mjs origin/main")
+	// The script selects the tests (#8277); apps/web/src/net/web-gate.test.ts holds what it selects.
+	script := readText(t, filepath.Join(config.RepoRoot, "bot", "web-gate.mjs"))
+	assertIn(t, `LEFT_OUT = ["**/src/audio/**", "**/src/fx/**", "**/src/cards/art/convention.test.ts"]`, script)
+	assertIn(t, `LEFT_OUT.flatMap((glob) => ["--exclude", glob])`, script)
 	assertLessEqual(t, gate.TimeoutMinutes, 20)
 }
 

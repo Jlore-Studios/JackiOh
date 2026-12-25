@@ -15,11 +15,12 @@
 // R7599000: while the game runs, each of the opponent's cards the viewer has seen (`SideView.revealedHand`) is
 // face up where it sits among the backs, read and never played, as R434's are.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 
 import type { CardView, PlayerId, PlayerView, RevealedHandCard } from "@jackioh/shared";
 
 import { BadgeBubble } from "./badgeBubble.tsx";
+import { sameButFor, sameCardsAt } from "./boardSlices.ts";
 import Card, { isSelected } from "./Card.tsx";
 import { useSetHoveredHandCard } from "./hoveredHandCard.tsx";
 import type { HandHint, HintView } from "./handHints.ts";
@@ -29,7 +30,7 @@ import { FOCUS_HOME } from "./focusKeeper.ts";
 import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSetting } from "../settings/index.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { handPlace } from "./placeWords.ts";
 
 export type HandProps = {
@@ -105,8 +106,10 @@ function RevealedSlot({
   );
 }
 
-export default function Hand(props: HandProps): ReactElement {
+function Hand(props: HandProps): ReactElement {
   const { hand, side, cap, marked, view } = props;
+  // A hand keeps what it drew over another region's change (below), so it listens for the language itself (R711000).
+  useLocale();
   const count = handCount(hand);
   const yours = side === "you";
   const revealed = !yours && Array.isArray(hand);
@@ -273,3 +276,14 @@ export default function Hand(props: HandProps): ReactElement {
     </div>
   );
 }
+
+const HAND_SLICED: ReadonlySet<string> = new Set(["highlight", "animating"] satisfies (keyof HandProps)[]);
+
+/** #8852: whether a hand would draw what it drew: the runner and the highlight count only at its own cards, and a back reads neither. */
+export function sameHandProps(prev: Readonly<HandProps>, next: Readonly<HandProps>): boolean {
+  if (!sameButFor(prev, next, HAND_SLICED)) return false;
+  const cards = Array.isArray(next.hand) ? next.hand.map((card) => card.instanceId) : [];
+  return sameCardsAt(prev, next, cards, testid.handCard);
+}
+
+export default memo(Hand, sameHandProps);

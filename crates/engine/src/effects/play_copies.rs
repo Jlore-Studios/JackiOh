@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::effects::cast::{CastHow, CopiedCard, cast_copy};
+use crate::effects::stamp::copied_x;
 use crate::effects::targets::{PlayerSpec, player_of};
 use crate::prelude::json_as;
 use crate::recursion_log::{FaceUpPlay, last_plays, plays_last_turn};
@@ -56,6 +58,9 @@ pub fn add_play_copies(args: AddPlayCopiesArgs) -> Effect {
                 if pick.chinese == Some(true) {
                     payload["chinese"] = json!(true);
                 }
+                if let Some(numbers) = &pick.stamped {
+                    payload["copiedStamp"] = json!(numbers);
+                }
                 let effect = crate::effects::add_to_hand::add_to_hand(json_as(payload));
                 (effect.apply)(ctx);
             }
@@ -64,7 +69,8 @@ pub fn add_play_copies(args: AddPlayCopiesArgs) -> Effect {
 }
 
 /// R5865309 (VG #81.4 Mimicked The Hollow): what a copy of the last Spell or Unit `player` played costs, its
-/// printed cost (X as 0, an Embiggen card its normal price) less `discount`, never below 0; `None` with none.
+/// printed cost (X as its stamped cost, R8973000, else 0; an Embiggen card its normal price) less `discount`,
+/// never below 0; `None` with none.
 pub fn last_played_copy_price(
     state: &crate::state::GameState,
     player: crate::wire::PlayerId,
@@ -73,7 +79,7 @@ pub fn last_played_copy_price(
     let play = crate::recursion_log::last_spell_or_unit_played(state, player)?;
     let printed = match crate::catalog::def_of(Some(state), &play.def_id).cost {
         crate::wire::CardCost::Fixed(cost) => cost,
-        crate::wire::CardCost::X => 0,
+        crate::wire::CardCost::X => copied_x(state, &play.def_id, play.stamped.as_ref()).unwrap_or(0),
         crate::wire::CardCost::Embiggen { base, .. } => base,
     };
     Some((printed - discount).max(0))
@@ -110,14 +116,8 @@ pub fn cast_last_played(args: CastLastPlayedArgs) -> Effect {
             return;
         }
         crate::credit::pay_mana(ctx.sink.state, player, price);
-        let cast = crate::effects::cast::cast_new(crate::effects::cast::CastNewArgs {
-            def: crate::effects::cast::CastNewDef::Def(crate::effects::cast::CastDef {
-                def_id: play.def_id.clone(),
-                radiant: Some(play.radiant),
-            }),
-            radiant: None,
-            how: Default::default(),
-        });
+        let copy = CopiedCard::of_play(&play);
+        let cast = cast_copy(CastHow::default(), move |_| Some(copy.clone()));
         (cast.apply)(ctx);
     })
 }

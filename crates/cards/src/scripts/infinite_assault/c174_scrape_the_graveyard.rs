@@ -6,7 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "infiniteassault-174";
 
 const CARDS: i32 = 2;
-/// R767000: before the catalog declared it (R7239000).
+/// R767000, R7239000.
 const RADIANT_CARDS: i32 = 3;
 
 fn scrape(radiant: bool) -> Script {

@@ -8,7 +8,7 @@
 import type { ReactElement } from "react";
 
 import { t, useLocale } from "../i18n/i18n.ts";
-import { starshipModuleOf } from "./art/starshipModules.ts";
+import { starshipModuleOf } from "./art/starshipParts.ts";
 import { starshipModuleIconUri } from "./art/svg.ts";
 import { readerName } from "./chinese.ts";
 import { CardRef } from "./CardRef.tsx";

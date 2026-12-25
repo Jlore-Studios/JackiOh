@@ -58,7 +58,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the Radiant pass (#8853) the Radiant token had twice its stats.
+/// R767000: the Radiant token had twice its stats.
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: chamber(false, false, false),

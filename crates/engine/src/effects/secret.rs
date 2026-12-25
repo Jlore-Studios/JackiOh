@@ -115,6 +115,7 @@ pub fn keep_secret(args: KeepSecretArgs) -> Effect {
                 memory: Some(memory),
                 fixed_x: None,
                 stamped: None,
+                copied_stamp: None,
                 stamp_random: None,
                 at: None,
             })

@@ -492,18 +492,17 @@ mod r5355001_a_radiant_face_names_every_card_of_a_list_radiant {
     }
 }
 
-/// R8853000: the most a Radiant number may be of its base, and its inverse for one better lower.
+/// R8853000: the most a Radiant number is of its base; the inverse for one better lower.
 const CAP: i64 = 3;
 
-/// `(card, what, why)`; `docs/radiant-audit.md` lists the same.
+/// `(card, what, why)`, as `docs/radiant-audit.md` lists.
 const CAP_EXEMPTIONS: &[(&str, &str, &str)] = &[(
     "classic-023",
     "discards",
     "Devil's Pact discards 666, a joke for \"everything\": a hand and deck hold about 12 cards, so its Radiant 6 halves the drawback",
 )];
 
-/// R8853000: the cards whose number past the cap an owner's balance issue set by name, `(card, issue, what)`;
-/// `docs/radiant-audit.md` lists the same.
+/// R8853000: numbers an owner's balance issue set past the cap, `(card, issue, what)`.
 const OWNER_NUMBERS: &[(&str, &str, &str)] = &[
     ("meditative-092", "#7203", "Armor 1, Radiant 4"),
     ("stinkyscape-128", "#5700", "Embiggened +1 Attack, Radiant +4"),
@@ -548,7 +547,7 @@ fn echoes_of(text: &str) -> (i64, String) {
     }
 }
 
-/// A line's words and numbers, less what a Radiant face adds to a name or a count's grammar.
+/// A line's words and numbers, less a Radiant face's added words.
 fn tokens(line: &str) -> Vec<String> {
     line.split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty() && !["Radiant", "a", "an", "random"].contains(word))
@@ -573,7 +572,7 @@ fn paired_numbers(base: &str, radiant: &str) -> Option<Vec<(i64, i64)>> {
     Some(pairs)
 }
 
-/// R8853000, R8853001: each number of `card`'s Radiant face past the cap, named by what prints it.
+/// R8853000, R8853001: each number of `card` past the cap, by what prints it.
 fn past_the_cap(card: &CardDef) -> Vec<String> {
     let mut past = Vec::new();
     for param in card.params.iter().flatten() {

@@ -90,6 +90,8 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
         earned={(answer: AttemptAnswer) => <EarnedBacks ids={answer.granted} />}
         next={{ label: t("Back to the hall of fame"), onClick: leave }}
         onLeave={leave}
+        // R9100000: an answered try may have moved the marks, however the board is left.
+        onAnswered={who === "account" ? read.again : undefined}
         hostFactory={hostFactory}
       />
     );
@@ -98,7 +100,7 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
     <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.hallScreen}>
       <BackLink to={paths.puzzles} title={t("Puzzle hall of fame")} />
       <section className="panel puzzles-panel">
-        <p>{t("Hand-made puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
+        <p>{t("Twenty chosen puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
         {read.kind === "loading" ? (
           <p role="status" data-testid={puzzlesTestid.loading}>
             {t("Loading the hall of fame…")}

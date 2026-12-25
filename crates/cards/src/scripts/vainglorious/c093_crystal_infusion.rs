@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #93 Crystal Infusion (R5865100, R71, R2179002, R7773002).
 //! S+ #74's first-play trigger: a fresh copy of its controller's first damaging Spell each turn, cheaper.
 //! R8686001 (R2476000): whether this turn's copy is spent shows after "your first damaging Spell each turn".
+//! R8973000: the copy keeps the numbers printed on the Spell.
 
 use jackioh_engine::prelude::*;
 
@@ -8,9 +9,10 @@ pub const ID: &str = "vainglorious-093";
 
 const COPIED_TURN: &str = "copiedTurn";
 
-fn damaging_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(String, bool)> {
+fn damaging_spell<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<(&'e str, &'e str, bool)> {
     let GameEvent::CardResolved {
         player,
+        instance_id,
         def_id,
         radiant,
         ..
@@ -27,12 +29,13 @@ fn damaging_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<(String,
     {
         return None;
     }
-    Some((def_id.clone(), *radiant == Some(true)))
+    Some((instance_id, def_id, *radiant == Some(true)))
 }
 
-fn first_damaging_spell(radiant: bool) -> TriggerDef {
+/// `numbers`: the copy keeps those printed on the Spell (R8973000).
+fn first_damaging_spell(radiant: bool, numbers: bool) -> TriggerDef {
     TriggerDef::new("crystal-infusion-first-spell", &[GameEventType::CardResolved], move |ctx, event| {
-        let Some((def_id, was_radiant)) = damaging_spell(&*ctx, event) else {
+        let Some((played, def_id, was_radiant)) = damaging_spell(&*ctx, event) else {
             return vec![];
         };
         let turn = ctx.state.turn;
@@ -45,6 +48,7 @@ fn first_damaging_spell(radiant: bool) -> TriggerDef {
                 "defId": def_id,
                 "radiant": radiant || was_radiant,
                 "costMod": -param(&*ctx, "discount"),
+                "copiedStamp": copied_numbers(ctx.state, played, def_id).filter(|_| numbers),
             }))),
         ]
     })
@@ -66,9 +70,9 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, numbers: bool) -> Script {
     Script {
-        triggers: vec![first_damaging_spell(radiant)],
+        triggers: vec![first_damaging_spell(radiant, numbers)],
         preview: Some(preview()),
         ..Script::default()
     }
@@ -76,8 +80,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000, R8973000: before #8973 its copy dropped the numbers printed on the Spell.
+pub fn script_before_8973() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
@@ -209,5 +221,45 @@ mod tests {
             crate::remembering(&mut s, &id, super::super::COPIED_TURN, json!(turn - 1));
             assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));
         }
+    }
+
+    /// VG #62 Tributes a (3) 7/6 for a Second Jolt; the Infusion copies it as it resolves.
+    fn copies_a_made_jolt(radiant: bool) {
+        const CURRENT: &str = "vainglorious-062";
+        const TRIBUTE: &str = "stand-in (3) 7/6";
+        let mut s = scenario(json!({
+            "p1": {
+                "field": [TRIBUTE],
+                "backrow": [
+                    { "def": ID, "radiant": radiant, "faceUp": true, "lane": 1 },
+                    { "def": CURRENT, "faceUp": true, "lane": 2 },
+                ],
+                "hand": [FILLER],
+                "library": filler(6),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "field": ["stand-in (1) 0/90"], "library": filler(6) },
+        }));
+        let tribute = s.unit_at(P1, 1);
+        s.activate(CURRENT, json!({ "targets": pick::instance(&tribute) }));
+        let made = s.card(crate::JOLT).clone();
+        assert_eq!(made.fixed_x, Some(3));
+        let enemy = s.unit_at(P2, 1);
+        s.play(&made.id, pick::targets(pick::instance(&enemy)));
+        let hit = 90 - s.stats(&enemy).health;
+        assert!(hit >= 7, "the made one dealt {hit}");
+
+        let copy = s.hand(P1).into_iter().find(|card| card.def_id == crate::JOLT).expect("the copy");
+        assert_eq!((copy.stamped.clone(), copy.fixed_x), (made.stamped, Some(3)));
+        assert_eq!(effective_cost(s.state(), &copy, Default::default()), 3, "a set X takes no discount (R65)");
+        s.play(&copy.id, pick::targets(pick::instance(&enemy)));
+        let times = if radiant { 14 - 7 } else { 0 };
+        s.expect_stats(&enemy, json!({ "health": 90 - hit - (hit + times) }));
+    }
+
+    #[test]
+    fn r8973000_a_copied_second_jolt_keeps_its_damage_heal_and_cost_and_deals_it() {
+        copies_a_made_jolt(false);
+        copies_a_made_jolt(true);
     }
 }

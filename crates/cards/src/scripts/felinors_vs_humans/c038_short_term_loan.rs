@@ -17,7 +17,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // Same script: `loss` is declared.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

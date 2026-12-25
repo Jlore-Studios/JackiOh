@@ -1,5 +1,5 @@
 //! Daily games (SPEC §9.13): R3727000, R3727004, R3727005, R3727007, R3727008, R3934000, R4621000,
-//! R8433000, R8433001, R8433002.
+//! R8433000, R8433001, R8433002, R8481000, R9175000.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -21,26 +21,27 @@ use jackioh_engine::testkit::{clear_overrides, register_catalog, register_shippe
 use jackioh_engine::{CardCost, CardDefs, ShippedCatalog};
 use jackioh_server::actor::checkpoint::RULES_FINGERPRINT;
 use jackioh_server::api::catalog::{LoadCatalogOptions, load_catalog};
+use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS,
-    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS, PUSH_FIELD_MAX_LENGTH,
-    PUSH_MAX_DEVICES,
+    MATCH_ACTION_RETENTION_DAYS, MAX_SAVED_DECKS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
+    PUSH_FIELD_MAX_LENGTH, PUSH_MAX_DEVICES,
 };
 use jackioh_server::daily::notify::{push_payload, sweep};
 use jackioh_server::db::store::{DailyNotifyRow, MatchCheckpointRow, MatchStatus, ProfileStatus, PushSubRow};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, WaitingGame, decide_notify};
 
-use crate::support::common::{api, api_expect, record_store_calls};
+use crate::support::common::{api, api_expect, real_decks, record_store_calls};
 use crate::support::deps::{
     TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
 };
 use crate::support::engine::{TEST_GLITCH_VOID, fake_deck, install_test_cards};
 use crate::support::store::{
-    Account, account, befriend, fail_on, fake, fake_lock, feed, q, record_calls, stop_failing,
+    Account, account, befriend, fail_on, fake, fake_lock, feed, from, q, record_calls, stop_failing,
 };
 
 fn code_of(body: &Value) -> &str {
@@ -141,6 +142,7 @@ async fn waiting_pairs(app: &Arc<App>, first: u32, pairs: u32) {
 async fn read(app: &Arc<App>, who: &Account, match_id: &str) -> Value {
     let (status, body) =
         api(app, "GET", &format!("/api/daily/games/{match_id}"), &who.token, Value::Null).await;
+    app.daily.told.idle().await;
     assert_eq!(status, 200, "{body}");
     body
 }
@@ -153,14 +155,16 @@ async fn send(
     nonce: &str,
     action: Value,
 ) -> (u16, Value) {
-    api(
+    let answer = api(
         app,
         "POST",
         &format!("/api/daily/games/{match_id}/actions"),
         &who.token,
         json!({ "after": after, "nonce": nonce, "action": action }),
     )
-    .await
+    .await;
+    app.daily.told.idle().await;
+    answer
 }
 
 /// Whether `GET /api/daily` lists `match_id` as `who`'s move. Marks nothing (R4233000).
@@ -327,6 +331,7 @@ async fn eventually(what: &str, mut done: impl FnMut() -> bool) {
 
 async fn daily_sweep(app: &Arc<App>) -> (u16, Value) {
     let (status, _headers, body) = call(app, "POST", "/daily-sweep", None, Value::Null).await;
+    app.daily.told.idle().await;
     (status, body)
 }
 
@@ -699,6 +704,33 @@ async fn r8433002_a_daily_fold_refusal_is_filed_as_a_daily_game() {
     assert!(title.contains("(DailyRebuild/"), "{title}");
     assert!(reports[0].body.contains("loading the daily game from its log"), "{}", reports[0].body);
     assert!(!reports[0].body.contains("no-such-card"), "{}", reports[0].body);
+}
+
+// R8481000: opening a finished game a later build's rules refuse files nothing
+
+#[tokio::test]
+async fn r8481000_a_finished_daily_games_fold_refusal_is_logged_and_files_nothing() {
+    let logs = record_logs();
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    for n in 0..3 {
+        one_move(&app, [&ada, &bo], &match_id, n).await;
+    }
+    let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
+    let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+    let (status, body) = send(&app, on_move, &match_id, seq, "concede", json!({ "type": "concede" })).await;
+    assert_eq!((status, &body["over"]), (200, &json!(true)), "{body}");
+    let (_, before) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
+
+    plant_refused_row(&app, &match_id, 1).await;
+    for player in [&ada, &bo] {
+        assert_eq!(read(&app, player, &match_id).await["over"], true);
+    }
+    assert_eq!(logs.named("daily.fold.finished").len(), 2, "each read says so in the server's log");
+    assert!(logs.named("daily.fold.errors").is_empty());
+    assert!(app.bug_reports.recorded().is_empty(), "{:?}", app.bug_reports.recorded());
+    let (_, after) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
+    assert_eq!(after["games"][0]["result"], before["games"][0]["result"], "its result stands");
 }
 
 // R3727000: an expired move loses for its holder, whether the sweep or a read finds it first
@@ -1092,6 +1124,109 @@ async fn a_daily_challenge_to_an_offline_friend_opens_and_to_a_stranger_is_refus
     let (status, body) =
         api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 2)).await;
     assert_eq!((status, code_of(&body)), (422, "bad_time"), "{body}");
+}
+
+/// `GET /api/daily` as `who`.
+async fn daily_list(app: &Arc<App>, who: &Account) -> Value {
+    api_expect(200, app, "GET", "/api/daily", &who.token, Value::Null).await
+}
+
+/// The invite `id` in one of `list`'s three invite lists.
+fn listed<'a>(list: &'a Value, lane: &str, id: &str) -> &'a Value {
+    let rows = if lane == "seeks" { &list["seeks"] } else { &list["challenges"][lane] };
+    rows.as_array()
+        .and_then(|rows| rows.iter().find(|row| row["id"] == id))
+        .unwrap_or_else(|| panic!("no {lane} invite {id}: {list}"))
+}
+
+/// Sends `from`'s challenge to `to`, naming `format` unless null; answers its id.
+async fn challenge_in(app: &Arc<App>, from: &Account, to: &Account, format: Value) -> String {
+    let mut body = random_challenge(to, 1);
+    if !format.is_null() {
+        body["format"] = format;
+    }
+    let body = api_expect(201, app, "POST", "/api/daily/challenges", &from.token, body).await;
+    body["id"].as_str().expect("a challenge id").to_string()
+}
+
+async fn friend_of(app: &Arc<App>, of: &Account, n: u32, base: &str) -> Account {
+    let friend = person(app, n, base).await;
+    befriend(app, of, &friend).await;
+    friend
+}
+
+#[tokio::test]
+async fn r9175000_the_daily_list_names_an_invites_format() {
+    let (app, ada, bo) = two_friends().await;
+    let cy = friend_of(&app, &ada, 3, "Cy").await;
+    let di = friend_of(&app, &ada, 5, "Di").await;
+    let ed = friend_of(&app, &ada, 6, "Ed").await;
+
+    let core = challenge_in(&app, &ada, &bo, json!("core")).await;
+    let unnamed = challenge_in(&app, &ada, &cy, Value::Null).await;
+    let all = challenge_in(&app, &ada, &di, json!("all")).await;
+
+    // R111: the launch grant, so Ada owns a deck's cards.
+    grant_entire_catalog(&app, &ada.id, None).await.expect("the launch grant");
+    let deck_id = "00000000-0000-4000-8000-000000009175";
+    let now = now_ms();
+    q!(
+        &app,
+        decks_upsert(
+            &from(json!({
+                "id": deck_id,
+                "profileId": ada.id,
+                "name": "Ada's deck",
+                "cards": real_decks().0,
+                "portrait": null,
+                "catalogVersion": app.catalog.version,
+                "createdAt": now,
+                "updatedAt": now,
+            })),
+            MAX_SAVED_DECKS as i64,
+        )
+    );
+    let body = json!({ "friendId": ed.id, "mode": "bo1", "deckId": deck_id, "perMoveDays": 1 });
+    let body = api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, body).await;
+    let bo1 = body["id"].as_str().expect("a challenge id").to_string();
+
+    let seek = json!({ "mode": "random", "perMoveDays": 3, "format": "random" });
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &ada.token, seek).await;
+    let seek = body["seekId"].as_str().expect("a seek id").to_string();
+
+    let list = daily_list(&app, &ada).await;
+    assert_eq!(listed(&list, "outgoing", &core)["format"], "core", "{list}");
+    // The stored pick, never a drawn format.
+    assert_eq!(listed(&list, "seeks", &seek)["format"], "random", "{list}");
+    for id in [&unnamed, &all, &bo1] {
+        let row = listed(&list, "outgoing", id);
+        assert!(row.as_object().is_some_and(|row| !row.contains_key("format")), "{row}");
+    }
+    let theirs = daily_list(&app, &bo).await;
+    assert_eq!(listed(&theirs, "incoming", &core)["format"], "core", "{theirs}");
+}
+
+#[tokio::test]
+async fn r9175000_an_invite_whose_stored_choice_is_unreadable_still_lists() {
+    let (app, ada, bo) = two_friends().await;
+    let cy = friend_of(&app, &ada, 3, "Cy").await;
+    let unreadable = challenge_in(&app, &ada, &bo, json!("core")).await;
+    let fine = challenge_in(&app, &ada, &cy, json!("core")).await;
+    // A format this build does not know, as a newer build's row after a rollback.
+    fake_lock(&app)
+        .await
+        .tables
+        .daily
+        .invites
+        .iter_mut()
+        .find(|row| row.id == unreadable)
+        .expect("the stored challenge")
+        .choice = json!({ "mode": "random", "format": "someday" });
+
+    let list = daily_list(&app, &ada).await;
+    let row = listed(&list, "outgoing", &unreadable);
+    assert!(row.as_object().is_some_and(|row| !row.contains_key("format")), "{row}");
+    assert_eq!(listed(&list, "outgoing", &fine)["format"], "core", "{list}");
 }
 
 #[tokio::test]
@@ -3374,6 +3509,124 @@ mod r4233000_read_on_open {
         assert_eq!(body["seq"], before["seq"].as_i64().expect("a seq") + 1, "{body}");
         stop_failing(&app).await;
         assert!(!logs.named("notifications.mark_failed").is_empty(), "{:?}", logs.entries());
+    }
+}
+
+mod r8852000_a_move_is_one_write {
+    use super::*;
+    use crate::support::store::record_calls;
+
+    /// What a read asks of the store before it answers.
+    const READ: [&str; 6] = [
+        "dailyGames.get",
+        "matches.get",
+        "matches.actions",
+        "matches.checkpoint",
+        "profiles.getById",
+        "dailyGames.of",
+    ];
+
+    /// The recorded calls past the caller's own lookup.
+    fn from_the_game(calls: &Arc<std::sync::Mutex<Vec<String>>>) -> Vec<String> {
+        let calls = calls.lock().expect("the calls").clone();
+        let at = calls.iter().position(|call| call == READ[0]).expect("the game is read");
+        calls[at..].to_vec()
+    }
+
+    #[tokio::test]
+    async fn r8852000_a_move_reads_once_writes_once_and_tells_behind_its_answer() {
+        let (app, ada, bo) = two_friends().await;
+        let match_id = daily_game(&app, &ada, &bo, 3).await;
+        let game = read(&app, &ada, &match_id).await;
+
+        let calls = record_calls(&app).await;
+        read(&app, &ada, &match_id).await;
+        let mut want: Vec<&str> = READ.to_vec();
+        want.push("notifications.markGame");
+        assert_eq!(from_the_game(&calls), want, "a read");
+
+        let calls = record_calls(&app).await;
+        let seq = game["seq"].as_i64().expect("a seq");
+        let (status, body) = send(&app, &ada, &match_id, seq, "keep", next_move(&game)).await;
+        assert_eq!(status, 200, "{body}");
+        app.daily.notifier.idle().await;
+        let all = from_the_game(&calls);
+        let mut answered: Vec<&str> = READ.to_vec();
+        answered.extend(["matches.appendActions", "dailyGames.put", "matches.putCheckpoint"]);
+        let before_the_answer: Vec<&str> = all
+            .iter()
+            .map(String::as_str)
+            .filter(|call| answered.contains(call))
+            .take(answered.len())
+            .collect();
+        assert_eq!(before_the_answer, answered, "{all:?}");
+        for told in ["notifications.add", "notifications.markGame"] {
+            assert!(all.iter().filter(|call| *call == told).count() <= 1, "{told} once at most: {all:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn r8852000_an_answer_waits_for_nothing_it_tells() {
+        let (app, ada, bo) = two_friends().await;
+        let match_id = begun(&app, &ada, &bo).await;
+        let (on_move, other) = holder(&app, [&ada, &bo], &match_id).await;
+        // The feed cannot be written.
+        fail_on(&app, "notifications.add", "the store cannot answer").await;
+        let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+        let (status, body) =
+            send(&app, on_move, &match_id, seq, "concede", json!({ "type": "concede" })).await;
+        assert_eq!((status, &body["over"]), (200, &json!(true)), "{body}");
+        stop_failing(&app).await;
+        assert_eq!(read(&app, other, &match_id).await["over"], true);
+    }
+
+    #[tokio::test]
+    async fn r8852000_a_game_that_ends_on_a_read_is_told_before_the_read_marks_it() {
+        let (app, ada, bo) = two_friends().await;
+        let match_id = begun(&app, &ada, &bo).await;
+        app.daily.set_offset(MS_PER_DAY + 1);
+        read(&app, &ada, &match_id).await;
+        let ended = of_kind(&app, &ada, "dailyEnded").await;
+        assert_eq!(ended.len(), 1, "{ended:?}");
+        assert_eq!(ended[0]["read"], json!(true), "the read that settled it has seen it: {ended:?}");
+        assert_eq!(unread(&app, &bo).await.iter().filter(|row| row["kind"] == "dailyEnded").count(), 1);
+    }
+
+    #[tokio::test]
+    async fn r8852000_a_telling_that_panics_loses_none_queued_behind_it() {
+        let (app, ada, bo) = two_friends().await;
+        let match_id = begun(&app, &ada, &bo).await;
+        let (on_move, other) = holder(&app, [&ada, &bo], &match_id).await;
+        let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+        // The concession queues its board's mark, then what it tells.
+        fake(&app).lock().await.on_call = Some(Arc::new(|called: &str| {
+            assert_ne!(called, "notifications.markGame", "the mark panics");
+            Ok(())
+        }));
+        let nonce = seq.to_string();
+        let conceded = send(&app, on_move, &match_id, seq, &nonce, json!({ "type": "concede" }));
+        let (status, body) =
+            tokio::time::timeout(Duration::from_secs(20), conceded).await.expect("the queue comes to rest");
+        assert_eq!(status, 200, "{body}");
+        stop_failing(&app).await;
+        assert_eq!(of_kind(&app, other, "dailyEnded").await.len(), 1, "the other player is told");
+    }
+
+    #[tokio::test]
+    async fn r8852000_a_checkpoint_the_store_refuses_fails_no_move() {
+        let logs = record_logs();
+        let (app, ada, bo) = two_friends().await;
+        let match_id = daily_game(&app, &ada, &bo, 3).await;
+        one_move(&app, [&ada, &bo], &match_id, 0).await;
+        fail_on(&app, "matches.putCheckpoint", "the store cannot answer").await;
+        one_move(&app, [&ada, &bo], &match_id, 1).await;
+        stop_failing(&app).await;
+        let (head, _) = log_head(&app, &match_id).await;
+        assert_eq!(head, 2, "the action is logged once");
+        assert_eq!(stored_checkpoint(&app, &match_id).await.expect("the first move's").seq, 1);
+        assert_eq!(logs.named("daily.checkpoint.failed").len(), 1, "{:?}", logs.entries());
+        one_move(&app, [&ada, &bo], &match_id, 2).await;
+        assert_eq!(stored_checkpoint(&app, &match_id).await.expect("the third move's").seq, 3);
     }
 }
 

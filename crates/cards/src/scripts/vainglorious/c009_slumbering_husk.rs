@@ -34,7 +34,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the Radiant pass (#8853).
+/// R767000 (#8853).
 pub fn script_before_8853() -> CardScripts {
     CardScripts {
         base: husk(printed(false)),

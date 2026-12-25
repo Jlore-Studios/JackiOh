@@ -31,10 +31,11 @@ const SOURCE = join(SRC, "patches/source.ts");
  * the bot opt-in on screens the entry draws: 385,243 bytes measured in CI); lowered by #4130, #4180, #4222,
  * #4435, #4428, #4444, #4517, #4714 and #8811 (the animation planner, the move rules and the Dev tools:
  * 368,048 bytes measured, down from 386,130) and #9059 (the inbox's panel and the match result it brought:
- * 366,307 bytes measured, down from 372,917; now 45.25 × 8192), each of which would cross it again if its moved
+ * 366,307 bytes measured, down from 372,917) and #9112 (the painters of three card sets and the Starships:
+ * 323,399 bytes measured, down from 366,454; now 40.25 × 8192), each of which would cross it again if its moved
  * data came back.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 370_688;
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 329_728;
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -278,6 +279,37 @@ it("#9059 the entry's static graph holds neither the inbox panel nor the match r
   }
 });
 
+/**
+ * #9112: the painters that load with the scene tables, each with a runtime string of its own: drawing data the
+ * minifier keeps, found in `src` outside the tests only in that file.
+ */
+const PAINTER_PROBES: Readonly<Record<string, string>> = {
+  "cards/art/stinkyscape.ts": "M-40 0A40 11 0 0 1 40 0L26 0A26 6 0 0 0 -26 0Z",
+  "cards/art/stinkyscapeplus.ts": "#e0561a",
+  "cards/art/traininggrounds.ts": "M-8 -10L4 -10L-4 0L8 0L-6 12M-2 -16L-2 -12M2 14L2 18",
+  "cards/art/starshipHulls.ts": "courier-post",
+  "cards/art/starshipModules.ts": "M-7 -1.2Q-3.5 -2.6 0 -1.2T7 -1.2M-7 1.4Q-3.5 0 0 1.4T7 1.4",
+};
+
+it("#9112 the entry's static graph holds no card painter", () => {
+  // The scene tables' chunk brings them, and the small modules hold what the entry reads without drawing; a
+  // static importer would pull a painter back. `fx/` may import them: only lazy chunks reach it.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable.size).toBeGreaterThan(100);
+  for (const kept of ["svg.ts", "stinkySubject.ts", "yardSubject.ts", "starshipParts.ts"]) expect(reachable).toContain(`cards/art/${kept}`);
+  for (const lazy of Object.keys(PAINTER_PROBES)) {
+    expect(existsSync(join(SRC, lazy)), lazy).toBe(true);
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
+});
+
+it("#9112 each painter's probe is in that painter alone", () => {
+  const files = sources(SRC).map((path): [string, string] => [relative(SRC, path), readFileSync(path, "utf8")]);
+  for (const [painter, probe] of Object.entries(PAINTER_PROBES)) {
+    expect(files.filter(([, text]) => text.includes(probe)).map(([rel]) => rel)).toEqual([painter]);
+  }
+});
+
 it("#7553 no component spec reaches the app entry, its route map or the hotseat dev route", () => {
   // `main.tsx` mounts at `#root` as a module side effect and `routes/chunks.tsx` pulls the
   // dev-only `window.__jackioh` globals (`routes/dev/hotseat.tsx`) into the specs' typecheck, where
@@ -502,6 +534,16 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     }
   });
 
+  it("#9112 the entry chunk and its preloads hold no card painter", () => {
+    const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
+    // Each must be in some built script, or it would pass vacuously.
+    const scripts = [...builtScripts().values()];
+    for (const probe of Object.values(PAINTER_PROBES)) {
+      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
+      for (const text of texts) expect(text).not.toContain(probe);
+    }
+  });
+
   it("#4517 the entry chunk and its preloads hold no card-history text", () => {
     const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
     // Runtime strings (minification keeps them) found in `src` only in the history view.
@@ -627,7 +669,7 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
       return text.includes("the practice engine could not be loaded");
     });
     expect(workers.length).toBeGreaterThan(0);
-    const sceneProbes = ["bone-scarecrow", "pose-genuflect", "item-trunk-club"];
+    const sceneProbes = ["bone-scarecrow", "pose-genuflect", "item-trunk-club", ...Object.values(PAINTER_PROBES)];
     for (const name of workers) {
       const text = readFileSync(join(assets, name), "utf8");
       for (const probe of sceneProbes) expect(text, name).not.toContain(probe);

@@ -1523,8 +1523,8 @@ pub struct EvalWeights {
     /// end (R4154000). The lethal solver's walk, which never ends the turn, reads it off
     /// (`lethal::LETHAL_WALK`). Off, no hit adds a counter.
     pub damage_rider_read: bool,
-    /// R7998002 to R7998004, R9021000: whether `material` prices a side's rest-of-game player modifiers
-    /// (`lasting_mods_worth`).
+    /// R7998002 to R7998004, R9021000, R9091000: whether `material` prices a side's rest-of-game player
+    /// modifiers (`lasting_mods_worth`, `lent_hand_worth`).
     pub lasting_player_mods_read: bool,
     /// Per point of unitView.health (current).
     pub health: f64,
@@ -1733,6 +1733,9 @@ pub struct EvalWeights {
     /// worth on that card in hand (`evaluate::library_marks_worth`). Below 1, since a deck card may never be
     /// drawn. Only a card that differs from its `knownAs` record counts, and the enemy's library is never read.
     pub library_marks: f64,
+    /// R9090000: the share of what a card the searched line shuffled into the deciding seat's own library is
+    /// worth, times the chance it is drawn, that it counts (`evaluate::library_created_worth`).
+    pub library_created: f64,
     /// Per crystal left at the end of the seat's own turn (terminal only).
     pub unspent_mana: f64,
     /// R3695000: per crystal of a passed line's Float that a "Float reduces cost" card in the seat's own
@@ -1819,6 +1822,14 @@ pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
 /// R7998004: the keys of a Disenchant watch's data that hold its Credits, one per rarity.
 pub const AI_DISENCHANT_WATCH_CREDIT_KEYS: [&str; 5] = ["common", "rare", "epic", "legendary", "mythic"];
 
+/// R9091000: the Lucky points infinite luck (VG #80.5) is worth, twice Lucky 3's, the most a card gives. By
+/// reasoning, unscreened: the best of n + 1 rolls gains n/(n + 1) - 1/2 on the mean, 0.25 at 3 and 0.5 with
+/// no end to them.
+pub const AI_INFINITE_LUCK_POINTS: f64 = 6.0;
+
+/// R9091000: the key of a summon watch's data that holds the stats it sets (FvH #4).
+pub const AI_SUMMON_WATCH_STATS_KEY: &str = "stats";
+
 /// R9021000: the last card a play watch lists, and the unlisted one its play adds.
 pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
     ("stinkyscapeplus-113", "stinkyscapeplus-114"),
@@ -1826,11 +1837,72 @@ pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
     ("stinkyscapeplus-133-4", "stinkyscapeplus-133-5"),
 ];
 
-/// R9020000: the firings `start_of_turn_effect` stands for, its holder's next two turns'.
+/// R9020000: the firings `start_of_turn_effect` stands for, its holder's next two turns'. One of them is what
+/// a firing without a root price counts (R9127000).
 pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
 /// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
 pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
+
+/// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
+/// and a price for each side would no longer cancel out (R9020000).
+pub const AI_UNPRICED_HELD_EFFECTS: [&str; 2] = [
+    "stinkyscapeplus-t-tears-of-the-kwzki-tree",
+    "stinkyscapeplus-t-the-enigmata",
+];
+
+/// R9127000: the firings whose median prices a held effect that draws at random. A mean let one tail set it.
+pub const AI_HELD_EFFECT_SAMPLES: usize = 5;
+
+/// R9127000: the most nodes a decision's held-effect probes (`evaluate::held_effect_prices`) spend: a node and
+/// its events per firing, `AI_HELD_EFFECT_SAMPLES` at most an effect, and a play for a card in hand.
+pub const AI_HELD_EFFECT_PROBE_NODES: usize = 24;
+
+/// R9127000: the hand cards whose play starts a rest-of-game effect, cast at the root to price it.
+/// Test-pinned (`crates/tools/tests/acceptance.rs`): each card that starts one is here or in
+/// `HELD_EFFECT_WAIVED`.
+pub const AI_HELD_EFFECT_CARDS: &[&str] = &[
+    "classicplus-052",
+    "stinkyscape-126",
+    "stinkyscapeplus-026",
+    "stinkyscapeplus-082",
+    "stinkyscapeplus-166",
+    "vainglorious-102",
+    "vainglorious-139",
+];
+
+/// R9127000: why the three Calls to Chaos are no `AI_HELD_EFFECT_CARDS`.
+const HELD_EFFECT_ONE_ROLL: &str =
+    "only one of its random entries starts the effect, so a cast at the root seldom would; priced once held";
+
+/// R9127000: the cards that start a rest-of-game effect not in `AI_HELD_EFFECT_CARDS`, each with why its play
+/// is not cast to price it. The AI never reads it.
+pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
+    ("meditative-095", HELD_EFFECT_ONE_ROLL),
+    (
+        "stinkyscape-039",
+        "its Death starts the effect, not its play; priced once held",
+    ),
+    ("stinkyscape-151", HELD_EFFECT_ONE_ROLL),
+    (
+        "stinkyscapeplus-080",
+        "it exiles its caster's own deck and the search counts the fatigue after at nothing, so its price made \
+         Hard cast it over a winning board (R9127000's scenes); priced once held",
+    ),
+    (
+        "stinkyscapeplus-t-tears-of-the-kwzki-tree",
+        "both players hold its effect (AI_UNPRICED_HELD_EFFECTS)",
+    ),
+    (
+        "stinkyscapeplus-t-the-enigmata",
+        "both players hold its effect (AI_UNPRICED_HELD_EFFECTS)",
+    ),
+    ("traininggrounds-039", HELD_EFFECT_ONE_ROLL),
+    (
+        "vainglorious-097",
+        "its hunt keeps its flat worth (AI_FLAT_HELD_EFFECTS, R7997002)",
+    ),
+];
 
 /// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
 pub const AI_ALTERNATE_EFFECT: &str = "stinkyscapeplus-082";
@@ -1880,7 +1952,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     armor_wear_read: true,
     // #5229: on; screen inconclusive (R4319000).
     damage_rider_read: true,
-    // #7998: on, by reasoning, unscreened (R7998002 to R7998004).
+    // #7998: on, by reasoning, unscreened (R7998002 to R7998004); #9091: screen inconclusive (R9091000).
     lasting_player_mods_read: true,
     health: 1.0,
     armor_point: 0.8,
@@ -2072,6 +2144,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // Kethspiracy's Radiant face write such marks. Its scenes cast Breeding on all 6 seeds at 0.5 and 0.9,
     // on 2 at 0.25 and none at 0; screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     library_marks: 0.5,
+    // R9090000 (issue #9090): the smallest of 0.25, 0.5 and 0.75 that passes every library_created scene; the
+    // forced S+ #24 screen +1.1 points (-4.4 to +6.5), 7 decided (4-3) vs control 04af3ca1c: inconclusive.
+    library_created: 0.5,
     unspent_mana: 0.8,
     // R3695000: a crystal Floated toward a Float-discount card still above the crystals counts as one left
     // unspent does, the least #3695 allows: on it the line nets the card's `hand_cost_delta` and no more.
@@ -2144,6 +2219,12 @@ const _: () = assert!(AI_EVAL.infinite_mana >= 0.0);
 const _: () = assert!(AI_EVAL.max_mana_upkeep >= 0.0);
 const _: () = assert!(AI_EVAL.lasting_max_mana >= 0.0);
 const _: () = assert!(AI_EVAL.library_marks >= 0.0 && AI_EVAL.library_marks < 1.0);
+const _: () = assert!(AI_EVAL.library_created >= 0.0 && AI_EVAL.library_created < 1.0);
+
+/// R9090000: the cards whose draw only harms the one who draws them, worth 0 shuffled into the seat's own
+/// library: core #90.1 Super-Virus, Meditative #28.1 Ancient Curse and Classic+ #26 Tommy Tempo, whose draw
+/// ends the turn.
+pub const AI_HARMFUL_DRAWS: &[&str] = &["core-090-1", "meditative-028-1", "classicplus-026"];
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
 /// the Radiant Husk's 25% gives a full Unit three, and a lower cap, or a cap of 0, counts no more.
@@ -3014,6 +3095,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     library_card: 0.1,
     library_comfort: 10.0,
     library_marks: 0.0,
+    library_created: 0.0,
     unspent_mana: 0.8,
     float_discount: 0.0,
     owed_mana: 0.0,
@@ -3700,6 +3782,7 @@ mod tests {
             library_card,
             library_comfort,
             library_marks,
+            library_created,
             unspent_mana,
             float_discount,
             owed_mana,
@@ -3811,6 +3894,7 @@ mod tests {
         assert_eq!(library_card, 0.1, "library_card");
         assert_eq!(library_comfort, 10.0, "library_comfort");
         assert_eq!(library_marks, 0.0, "library_marks");
+        assert_eq!(library_created, 0.0, "library_created");
         assert_eq!(unspent_mana, 0.8, "unspent_mana");
         assert_eq!(float_discount, 0.0, "float_discount");
         assert_eq!(owed_mana, 0.0, "owed_mana");

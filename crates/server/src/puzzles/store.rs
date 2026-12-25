@@ -10,6 +10,11 @@ use super::rush::{RushCandidate, RushRun};
 use super::{AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleProfile, PuzzleRow, TierCounts};
 use crate::db::store::{StoreResult, Tx};
 
+/// R9094000: empties the logs of the attempts before `$1`. Its `log` condition is migration 0130's index
+/// predicate word for word, without which the update scans the table (`tests/store/puzzle_boards_plans.rs`).
+pub const PUZZLE_LOGS_PURGE_SQL: &str =
+    "update public.puzzle_attempts set log = '[]'::jsonb where at < $1 and log <> '[]'::jsonb";
+
 /// The fake's tables.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PuzzleTables {
@@ -161,6 +166,11 @@ impl Tx<'_> {
     /// The account's attempts, oldest first.
     pub async fn puzzle_attempts_of(&mut self, profile_id: &str) -> StoreResult<Vec<AttemptRow>> {
         puzzles_dispatch!(self, attempts_of(profile_id))
+    }
+
+    /// R9094000: empties the log of every attempt made before `before` and keeps its row; answers how many held one.
+    pub async fn puzzle_attempts_purge_logs(&mut self, before: i64) -> StoreResult<u64> {
+        puzzles_dispatch!(self, attempts_purge_logs(before))
     }
 
     /// R8358000: every unretired generated puzzle whose solution the account has not seen, by id.
@@ -907,6 +917,15 @@ mod pg {
                 })
             })
             .collect()
+    }
+
+    pub async fn attempts_purge_logs(t: &mut PgTx<'_>, before: i64) -> Result<u64, StoreError> {
+        run_as(t, None).await?;
+        let done = sqlx::query(super::PUZZLE_LOGS_PURGE_SQL)
+            .bind(before)
+            .execute(&mut **t)
+            .await?;
+        Ok(done.rows_affected())
     }
 
     pub async fn rush_candidates(
@@ -1691,6 +1710,20 @@ mod fake {
             .filter(|held| held.profile_id == profile_id)
             .cloned()
             .collect())
+    }
+
+    pub fn attempts_purge_logs(f: &mut FakeTx<'_>, before: i64) -> Result<u64, StoreError> {
+        let tables = call(f, "puzzleAttempts.purgeLogs")?;
+        let mut emptied = 0;
+        for held in tables
+            .attempts
+            .iter_mut()
+            .filter(|held| held.at < before && !held.log.is_empty())
+        {
+            held.log.clear();
+            emptied += 1;
+        }
+        Ok(emptied)
     }
 
     pub fn rush_candidates(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<RushCandidate>, StoreError> {

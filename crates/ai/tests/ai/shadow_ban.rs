@@ -2926,12 +2926,16 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     }
 
     /// The count: 10 rows of 2026-12-15 and 50 of 2026-12-19, less those cleared since: 27 Vainglorious
-    /// (R8000000, R8001000), 4 (R8388000), 6 (R8927000) and 7 (R9018000).
+    /// (R8000000, R8001000), 4 (R8388000), 6 (R8927000), 7 (R9018000) and 2 (R9089000).
     #[test]
     fn r7563000_r8388000_a_sweep_of_record_that_sweeps_every_lifted_card_empties_the_unban_lane() {
         jackioh_cards::register_all();
         assert!(SHADOW_UNBANNED.is_empty(), "{SHADOW_UNBANNED:?}");
-        assert_eq!(SHADOW_BAN.len(), 10 + (50 - 27 - 4 - 6 - 7), "{SHADOW_BAN_IDS:?}");
+        assert_eq!(
+            SHADOW_BAN.len(),
+            10 + (50 - 27 - 4 - 6 - 7 - 2),
+            "{SHADOW_BAN_IDS:?}"
+        );
         for def_id in [
             "meditative-021",
             "meditative-033",
@@ -3018,6 +3022,53 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
             let row = SHADOW_BAN.iter().find(|(id, _)| *id == def_id);
             assert_eq!(row, None, "{def_id}: the sweep found no flag");
+        }
+    }
+
+    /// R9089000: seven `neverPlayed` bans judged again, and the cards the run did not reach.
+    #[test]
+    fn r9089000_the_cards_swept_again_hold_the_verdicts_of_the_new_record() {
+        let row = |table: &[(&str, &'static str)], def_id: &str| {
+            table
+                .iter()
+                .find(|(id, _)| *id == def_id)
+                .map(|(_, reason)| *reason)
+        };
+        for (def_id, starts) in [
+            ("meditative-026", "neverPlayed: easy (Radiant): "),
+            ("stinkyscapeplus-052", "neverPlayed: hard: "),
+            ("stinkyscapeplus-053", "neverPlayed: easy (Radiant): "),
+            ("stinkyscapeplus-069", "neverPlayed: hard: "),
+            ("stinkyscapeplus-081", "error, neverPlayed: hard: "),
+        ] {
+            let reason = row(SHADOW_BAN, def_id).unwrap_or_else(|| panic!("{def_id}: banned again"));
+            assert!(reason.starts_with(starts), "{def_id}: {reason}");
+            assert_eq!(
+                row(SHADOW_WATCH, def_id),
+                None,
+                "{def_id}: banned, so not watched"
+            );
+        }
+        for def_id in ["meditative-048", "stinkyscapeplus-089"] {
+            assert!(!SHADOW_UNBANNED.contains(&def_id), "{def_id}: lifted by hand");
+            assert_eq!(row(SHADOW_BAN, def_id), None, "{def_id}: lifted");
+            assert!(row(SHADOW_WATCH, def_id).is_some(), "{def_id}: watched");
+        }
+        for def_id in [
+            "felinorsvshumans-034",
+            "felinorsvshumans-114",
+            "felinorsvshumans-115",
+            "felinorsvshumans-173",
+            "felinorsvshumans-183",
+            "meditativeplus-022",
+            "stinkyscape-004",
+            "stinkyscape-022",
+            "stinkyscapeplusplus-041",
+        ] {
+            assert!(
+                row(SHADOW_BAN, def_id).is_some(),
+                "{def_id}: not swept, so its ban stands"
+            );
         }
     }
 

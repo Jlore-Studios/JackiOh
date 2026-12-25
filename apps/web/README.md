@@ -472,7 +472,7 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
-**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS.
+**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/RushPlay.tsx`) draws `rush-leave-dialog`.
 
 **A draw offer is a question with two answers** (SPEC §2.5, R36, R269). Only the active player
 offers, and `view.drawOffer = { by }` stands on both seats until the offer is answered or lapses at
@@ -750,7 +750,9 @@ for work on what a player sees, and nothing else.
 Replays (SPEC §9.3, §9.9, R768, R768000) open from three places: `/replays` (`routes/replays.tsx`) lists
 the practice games kept on the device and, signed in, the account's online games a page at a time, a tavern menu like the others with Open replay JSON a button in its page header and each game a card whose answers wrap under its words (R7362001; an account
 that owes the age check or the terms meets the consent screen there first, R970000; closing a replay returns
-to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000); the
+to the list where it was left, here and on Shared with me, `shell/useKeptScroll.ts`, R768000;
+`?match=<id>`, which the account's Watch replay leads to, opens that online game once the list holds it,
+and closing it leaves plain `/replays`, R9056000); the
 practice result dialog and an online match's result panel offer "Watch the replay" (step 0) and "Share the
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
@@ -930,16 +932,20 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         Grape tiers, the Raisins — and the caller's own standing, on Constructed or All
                         Random by its switch (`?ladder=random`, R2778000); rank/rank.ts says
                         a visible rank in a player's words and rank/RankCrest.tsx draws it as a crest
-                        (#1650), for this screen, the account, Play and the board; rank/LadderRow.tsx is
-                        a ladder's row, this screen's and `/arena`'s (#8997); rank/StreakFlame.tsx
-                        draws a ranked win streak as a flame on the account and a ranked match's
+                        (#1650), for this screen, the account, Play, the board and a ranked match's
+                        result panel, where rank/RankMoves.tsx draws each seat's crest before and after
+                        under the reason, keeping its room until the record lands (R2388000, #8996);
+                        rank/LadderRow.tsx is a ladder's row, this screen's, `/arena`'s (#8997) and the
+                        puzzle leaderboards' (#9174);
+                        rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
                         Member since, each ladder's rank, season record and flame) over a settings list of six
                         sections by `?section=` (routes/accountSections.ts: Overview, Match history, Sign-in &
                         security, Notifications, Privacy & data, Delete account; only the open one mounts); the
                         list beside the section over 600 px, the list and then one section on a phone; the history
-                        is GET /api/replays worded by routes/replayWords.ts, shared with /replays
+                        is GET /api/replays worded by routes/replayWords.ts, shared with /replays, each row's
+                        Watch replay opening that game there (R9056000)
 routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): four tabs over the whole window,
                         Cards, Decks, Cosmetics and Progress, by `?section=` (net/navigate.ts `useSearch`; Cards
                         when it names none), the route holding the Cards and Cosmetics tabs' search and filters so
@@ -1098,7 +1104,8 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         Cosmetics and Tokens sections, `storefront.css` the frame)
 ```
 
-A practice game offers the account's complete saved decks by name, read from `GET /api/decks`.
+A practice game offers the account's complete saved decks by name, read from `GET /api/decks`. The setup
+remembers a saved deck by its id, not its place in that list (R9143000).
 
 **A deletion is undone, not asked** (R2119000, `undo/`). Delete deck, Delete trio and
 Remove on a friend's row take the item off the screen at once and show a toast, "Deck
@@ -1165,7 +1172,8 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
   /puzzles/hall-of-fame
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
-                         DailyScreen.tsx. PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
+                         DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
+                         device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
@@ -1194,7 +1202,8 @@ together/FriendsButton.tsx  the Friends button on every signed-in screen (the me
                          one primary button and a ⋯ menu, the rows of FriendRows.tsx, shared with
                          /together) and a link to /together; the friends list is read only while the
                          panel is open, ChatPanel (the drawer too, from the shell) and ChallengeDialog
-                         open from it without leaving the screen
+                         open from it without leaving the screen; a link inside any of the three closes
+                         it and then moves (R9097000)
 together/socialPoll.ts   the one SOCIAL_POLL_MS read per tab (challenges and unread counts, one
                          GET /api/social, R3210000) the toast,
                          the button and /together share, and the badge's count (paused while the tab is
@@ -1678,7 +1687,9 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
-  `src/cards/art/sceneLoader.ts`): `EngineGate` and `useEngineReady` wait for both before a face draws,
+  `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
+  pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`, and
+  `net/first-load.test.ts` keeps them out of the entry's graph): `EngineGate` and `useEngineReady` wait for both before a face draws,
   and a unit test that imports `cards/art/scene.ts` has the tables installed (`src/test/`, above). The cosmetic offers (`COSMETIC_OFFERS`, each
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the

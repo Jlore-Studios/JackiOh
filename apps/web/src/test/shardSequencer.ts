@@ -5,15 +5,20 @@
 // A file is known to the table by its path from the repository root with `/` separators; CI runs from
 // the root, so the keys match. Run from another directory, the paths differ, every file counts
 // DEFAULT_WEIGHT_S and the deal is still a partition (each file in exactly one shard), only by count.
+//
+// The table is loaded only to deal, by an address Vite's config loader cannot follow: a file the root
+// config imports reruns every test of `vitest run --changed` when it changes (#8277), and the table's
+// times decide no test.
 
 import { relative, sep } from "node:path";
 
 import { BaseSequencer, type TestSpecification } from "vitest/node";
 
-import { dealShards } from "./shardWeights.ts";
+const TABLE = new URL("./shardWeights.ts", import.meta.url).href;
 
 export default class WeightedShardSequencer extends BaseSequencer {
   override async shard(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const { dealShards } = (await import(TABLE)) as typeof import("./shardWeights.ts");
     const { index, count } = this.ctx.config.shard ?? { index: 1, count: 1 };
     // A file two projects both run has one path and, here, one entry holding both specifications.
     const byPath = new Map<string, TestSpecification[]>();

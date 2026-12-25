@@ -185,6 +185,7 @@ Copy what you need before it is purged or rotated, into the advisory or a privat
 | Admin and moderation actions | `admin_actions`, the dev dashboard's Audit tab | For good: a trigger refuses every update and delete (migration 0080), and a deleted account's rows stay with the actor forgotten |
 | Chat messages and reports | `moderate chat-reports` | `CHAT_RETENTION_DAYS` (30) after the message |
 | Match logs | `match_actions` | `MATCH_ACTION_RETENTION_DAYS` (90) |
+| Puzzle attempts' moves | `puzzle_attempts.log` | `PUZZLE_LOG_RETENTION_DAYS` (90), then emptied; the attempt's row stays |
 | Invite-code attempts (hashed addresses) | `code_attempts` | `CODE_ATTEMPT_RETENTION_DAYS` (30) |
 | Sign-in and database logs | The Supabase project's dashboard | Supabase's own retention, not recorded in the repo |
 | Sent and bounced mail | Resend's dashboard, Emails (`docs/deploy-cloudflare.md` §8) | Resend's own retention |

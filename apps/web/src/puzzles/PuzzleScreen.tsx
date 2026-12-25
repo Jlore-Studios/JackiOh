@@ -12,7 +12,7 @@ import type { PracticeHost } from "../practice/host.ts";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import type { PuzzlePlayed } from "./game.ts";
 import { PuzzleBoard } from "./PuzzleBoard.tsx";
-import { PuzzleResult, type PuzzleResultProps } from "./PuzzleResult.tsx";
+import { PuzzleResult, type PuzzleResultProps, type SolutionRequest } from "./PuzzleResult.tsx";
 import { useAttempt } from "./useAttempt.ts";
 import { tierName } from "./words.ts";
 
@@ -35,74 +35,78 @@ export type PuzzleScreenProps = {
   hostFactory?: () => PracticeHost;
 };
 
+/** The solution one puzzle was asked for: the request, or the line it answered. */
+type Asked = { puzzleId: string } & (Exclude<SolutionRequest, { kind: "idle" }> | { kind: "line"; log: Action[] });
+
 export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered, solvedBefore = false, earned, hostFactory }: PuzzleScreenProps): ReactElement {
   const attempts = useAttempt(who, mode, onAnswered);
   const { tried, send } = attempts;
-  const [solution, setSolution] = useState<{ puzzleId: string; log: Action[] } | null>(null);
-  const [refused, setRefused] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
   const onPlayed = useCallback(
     (played: PuzzlePlayed): void => {
-      setRefused(null);
+      // A new try drops the last failure, and leaves a request still out to answer.
+      setAsked((current) => (current?.kind === "failed" ? null : current));
       send(puzzle.id, played);
     },
     [puzzle.id, send],
   );
   const onSolution = (): void => {
-    getSolution(puzzle.id).then(
+    const puzzleId = puzzle.id;
+    setAsked({ puzzleId, kind: "loading" });
+    // An answer is dropped once another puzzle's solution has been asked for.
+    const settle = (next: Asked): void => {
+      setAsked((current) => (current?.puzzleId === puzzleId ? next : current));
+    };
+    getSolution(puzzleId).then(
       (answer) => {
-        setSolution({ puzzleId: answer.puzzleId, log: answer.log });
+        settle({ puzzleId, kind: "line", log: answer.log });
       },
       (cause: unknown) => {
-        setRefused(readFailureOf(cause).message);
+        settle({ puzzleId, kind: "failed", reason: readFailureOf(cause).message });
       },
     );
   };
-  const line = solution !== null && solution.puzzleId === puzzle.id ? solution.log : null;
+  const here = asked !== null && asked.puzzleId === puzzle.id ? asked : null;
+  const line = here?.kind === "line" ? here.log : null;
   const rated = tried?.sent.kind === "answered" ? tried.sent.answer.rating?.after : undefined;
   const mine = rated ?? ownRating;
   const counted = tried?.sent.kind === "answered" && tried.sent.answer.counted;
   // R8366002: the server shows a Hall of Fame puzzle's solution only once it is solved.
   const showsSolution = who === "account" && (mode !== "hall" || solvedBefore || counted);
   return (
-    <>
-      <PuzzleBoard
-        puzzle={puzzle}
-        round={round}
-        heading={heading}
-        onPlayed={onPlayed}
-        onLeave={onLeave}
-        solution={line}
-        onSolutionDone={() => setSolution(null)}
-        hostFactory={hostFactory}
-        matchStatus={
-          <span className="puzzle-status">
-            <strong>{t("{tier} puzzle", { tier: tierName(puzzle.tier) })}</strong>
-            <span>{t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}</span>
-            {mine === null ? null : <span>{t("You {rating}", { rating: formatNumber(mine) })}</span>}
-          </span>
-        }
-        result={({ reset, view }) =>
-          tried === null || tried.puzzleId !== puzzle.id ? null : (
-            <PuzzleResult
-              tried={tried}
-              who={who}
-              mode={mode}
-              ratedMode={ratedMode}
-              onResend={attempts.resend}
-              onAgain={reset}
-              next={next}
-              onSolution={showsSolution ? onSolution : undefined}
-              earned={earned}
-              onView={view}
-            />
-          )
-        }
-      />
-      {refused === null ? null : (
-        <p className="notice" role="alert">
-          {t("The solution didn't load: {reason}", { reason: t(refused) })}
-        </p>
-      )}
-    </>
+    <PuzzleBoard
+      puzzle={puzzle}
+      round={round}
+      heading={heading}
+      onPlayed={onPlayed}
+      onLeave={onLeave}
+      solution={line}
+      onSolutionDone={() => setAsked(null)}
+      hostFactory={hostFactory}
+      matchStatus={
+        <span className="puzzle-status">
+          <strong>{t("{tier} puzzle", { tier: tierName(puzzle.tier) })}</strong>
+          <span>{t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}</span>
+          {mine === null ? null : <span>{t("You {rating}", { rating: formatNumber(mine) })}</span>}
+        </span>
+      }
+      result={({ reset, view }) =>
+        tried === null || tried.puzzleId !== puzzle.id ? null : (
+          <PuzzleResult
+            tried={tried}
+            who={who}
+            mode={mode}
+            ratedMode={ratedMode}
+            onResend={attempts.resend}
+            onAgain={reset}
+            next={next}
+            onSolution={showsSolution ? onSolution : undefined}
+            solution={here === null || here.kind === "line" ? { kind: "idle" } : here}
+            earned={earned}
+            onView={view}
+          />
+        )
+      }
+    />
   );
 }

@@ -1,13 +1,13 @@
 //! C #7 InfiniScepter (SPEC §8.6 row 7, R386, R453, R57, R102, R2476000).
 //! The Cry (a Field Spell's, as #73 Anti-oneshot Armor's) declares a hand pick (R81): a Spell whose cost
 //! now (R65; an X Spell 0) is within `costLimit`, a `targetChecks` rule (§10.6) since Degrade and Upgrade
-//! move it. It exiles the card and remembers its definition and Radiant flag (`memory.scepter`); with
+//! move it. It exiles the card and remembers its definition, Radiant flag and printed numbers (R8973000; `memory.scepter`); with
 //! none the play is legal (R90) and it never activates. Activate (R384), once a turn, casts a free fresh
 //! copy (§6.3 Cast, `castNew`), a play where the activation is not (R70), Radiant flag kept,
 //! targets prompted as the cast begins (R81), into your graveyard (R87). Leaving clears the memory
 //! (R78). R520: an X-cost copy takes the X its caster picks, 1 to their mana (R348), paying nothing.
 
-use jackioh_engine::effects::{cast_new, exile, instance_of, remember};
+use jackioh_engine::effects::{cast_copy, exile, instance_of, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-007";
@@ -15,23 +15,18 @@ pub const ID: &str = "classic-007";
 const SCEPTER: &str = "scepter";
 const WITHIN_LIMIT: &str = "spellWithinLimit";
 
-#[derive(Clone, Debug, PartialEq)]
-struct Held {
-    def_id: String,
-    radiant: bool,
-}
-
 /// Read as `query::recalled` reads it (a fused card's running ingredient's own key, R102); the memory
 /// is JSON, so it is narrowed, never cast.
-fn held_spell(self_: Option<&CardInstance>, data: &IndexMap<String, Value>) -> Option<Held> {
+fn held_spell(self_: Option<&CardInstance>, data: &IndexMap<String, Value>) -> Option<CopiedCard> {
     let held = self_?
         .memory
         .get(&jackioh_engine::work::part_memory_key(data, SCEPTER))?;
     let held = held.as_object()?;
     let def_id = held.get("defId")?.as_str()?;
-    Some(Held {
+    Some(CopiedCard {
         def_id: def_id.to_string(),
         radiant: held.get("radiant") == Some(&Value::Bool(true)),
+        stamped: held.get("stamped").map(|numbers| json_as(numbers.clone())),
     })
 }
 
@@ -72,7 +67,7 @@ fn cry(ctx: &EffectContext<'_>) -> Vec<Effect> {
         return vec![];
     };
     vec![
-        remember(json_as(json!({ "key": SCEPTER, "value": { "defId": picked.def_id, "radiant": picked.radiant } }))),
+        remember(json_as(json!({ "key": SCEPTER, "value": CopiedCard::of(&picked) }))),
         exile(json_as(json!({ "target": { "of": "chosen" } }))),
     ]
 }
@@ -97,14 +92,7 @@ pub fn script() -> CardScripts {
             can_activate: Some(condition_hook(|c| held_spell(Some(c.self_), &IndexMap::new()).is_some())),
             has: None,
             run: hook(|_ctx| {
-                vec![cast_new(CastNewArgs {
-                    def: CastNewDef::Read(Arc::new(|ctx: &mut EffectContext<'_>| -> Option<CastDef> {
-                        held_spell(ctx.live_self(), &ctx.data)
-                            .map(|held| json_as(json!({ "defId": held.def_id, "radiant": held.radiant })))
-                    })),
-                    radiant: None,
-                    how: CastHow::default(),
-                })]
+                vec![cast_copy(CastHow::default(), |ctx| held_spell(ctx.live_self(), &ctx.data))]
             }),
         }],
         ..Script::default()
@@ -524,6 +512,28 @@ mod tests {
                     1
                 );
             }
+        }
+    }
+
+    #[test]
+    fn r8973000_it_remembers_the_numbers_and_each_copy_it_casts_has_them() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = setup(json!({ "hand": [card_spec(SCEPTER, radiant), crate::JOLT, FILLER] }), false, json!({}));
+            let jolt = s.card(crate::JOLT).id.clone();
+            let numbers = IndexMap::from([("cost".to_string(), 1), ("damage".to_string(), 7)]);
+            s.card_mut(&jolt).stamped = Some(numbers);
+            s.card_mut(&jolt).fixed_x = Some(1);
+            s.play(SCEPTER, json!({ "zone": 1, "targets": pick::id(&jolt) }));
+            assert_eq!(
+                remembered(&s, SCEPTER),
+                Some(json!({ "defId": crate::JOLT, "radiant": false, "stamped": { "cost": 1, "damage": 7 } }))
+            );
+            let before = s.state().players[P2].hero.health;
+            s.activate(SCEPTER, json!({}));
+            assert_eq!(s.state().pending.as_ref().map(|asked| asked.kind), Some(PromptKind::Target), "no X asked");
+            s.answer(pick::hero(P2));
+            assert_eq!(s.state().players[P2].hero.health, before - 7);
         }
     }
 }

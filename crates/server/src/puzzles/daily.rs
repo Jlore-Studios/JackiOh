@@ -1,6 +1,6 @@
 //! SPEC §17.10 (#8357): the Daily puzzle: one puzzle per tier per UTC day, the same for everyone, made from
-//! the day's stream on the first request (R8357000), counted toward dailies and the streak in its day's time
-//! (R8357001), and kept playable from the archive (R8357002).
+//! the day's stream by the pool loop or a request (R8357000, R9092000), counted toward dailies and the streak
+//! in its day's time (R8357001), and kept playable from the archive (R8357002).
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -63,7 +63,7 @@ impl DailyMaker {
         *lock(&self.generator) = generator;
     }
 
-    fn generator(&self) -> DailyGenerator {
+    pub(super) fn generator(&self) -> DailyGenerator {
         Arc::clone(&lock(&self.generator))
     }
 }
@@ -155,7 +155,7 @@ async fn rows_of(app: &Arc<App>, day: &str) -> StoreResult<Vec<PuzzleRow>> {
     Ok(rows)
 }
 
-fn live_of(rows: &[PuzzleRow], tier: Tier) -> Option<&PuzzleRow> {
+pub(super) fn live_of(rows: &[PuzzleRow], tier: Tier) -> Option<&PuzzleRow> {
     rows.iter()
         .find(|row| row.daily_tier == Some(tier) && row.retired_at.is_none())
 }
@@ -200,24 +200,9 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
             None => missing.push(tier),
         }
     }
-    // Nothing is awaited from a slot's mark to its walk's spawn, so a client that hangs up cancels no walk.
-    let mut waits = Vec::new();
-    let mut walks = Vec::new();
-    for tier in missing {
-        let (wait, walk) = make(app, &day, tier);
-        waits.push(wait);
-        walks.extend(walk);
-    }
-    if !walks.is_empty() {
-        // Off the request. Polled in tier order, so the tiers queue for the generator Easy first.
-        tokio::spawn(futures_util::future::join_all(walks));
-    }
+    let waits = start(app, &day, missing);
     if !waits.is_empty() {
-        let all = futures_util::future::join_all(waits.into_iter().map(|mut done| async move {
-            // Ends when the walk drops its sender.
-            while done.changed().await.is_ok() {}
-        }));
-        let _ = tokio::time::timeout(Duration::from_millis(PUZZLE_DAILY_WAIT_MS), all).await;
+        let _ = tokio::time::timeout(Duration::from_millis(PUZZLE_DAILY_WAIT_MS), settled(waits)).await;
         for row in rows_of(app, &day).await? {
             let tier = row.daily_tier;
             if row.retired_at.is_none() && !ready.iter().any(|held| held.daily_tier == tier) {
@@ -250,6 +235,51 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
         })
         .collect();
     ok_of(&DailyAnswer { day, puzzles })
+}
+
+/// R9092000: makes today's missing tiers, never a later day's, and waits for them.
+pub(super) async fn make_today(app: &Arc<App>) {
+    let day = day_of(now_ms());
+    match rows_of(app, &day).await {
+        Ok(rows) => {
+            // No serve check: each request runs it.
+            let missing = DAILY_TIERS
+                .into_iter()
+                .filter(|tier| live_of(&rows, *tier).is_none())
+                .collect();
+            settled(start(app, &day, missing)).await;
+        }
+        Err(error) => log_warn(
+            "puzzles.daily.failed",
+            json!({ "day": day, "error": error.to_string() }),
+        ),
+    }
+}
+
+/// R8357000: spawns a walk for each tier nobody is making, and returns the waits on all. Not `async`, so a
+/// caller that stops cancels no walk.
+fn start(app: &Arc<App>, day: &str, tiers: Vec<Tier>) -> Vec<watch::Receiver<()>> {
+    let mut waits = Vec::new();
+    let mut walks = Vec::new();
+    for tier in tiers {
+        let (wait, walk) = make(app, day, tier);
+        waits.push(wait);
+        walks.extend(walk);
+    }
+    if !walks.is_empty() {
+        // Polled in tier order, so the tiers queue for the generator Easy first.
+        tokio::spawn(futures_util::future::join_all(walks));
+    }
+    waits
+}
+
+async fn settled(waits: Vec<watch::Receiver<()>>) {
+    futures_util::future::join_all(
+        waits
+            .into_iter()
+            .map(|mut done| async move { while done.changed().await.is_ok() {} }),
+    )
+    .await;
 }
 
 /// R8357000: the wait on a slot's puzzle and, when nobody is making it yet, the walk that will.

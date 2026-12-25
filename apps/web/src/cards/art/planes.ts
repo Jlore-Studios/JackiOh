@@ -12,11 +12,10 @@ import { ART_MANIFEST, artLayers, artUrl, type ArtManifest } from "./manifest.ts
 import type { ArtMotion } from "./motion.ts";
 import { motifFor } from "./motifs.ts";
 import type { ArtPlane } from "./pictures.ts";
-import { isStinkyscapeArt } from "./stinkyscape.ts";
-import { isStinkyscapePlusArt } from "./stinkyscapeplus.ts";
+import { isStinkyscapeArt, isStinkyscapePlusArt } from "./stinkySubject.ts";
 import { proceduralArtUri, stinkyscapeArtUri, stinkyscapePlusArtUri, trainingGroundsArtUri } from "./svg.ts";
 import { compositionOf, themeFor } from "./themes.ts";
-import { isTrainingGroundsArt } from "./traininggrounds.ts";
+import { isTrainingGroundsArt } from "./yardSubject.ts";
 
 /**
  * R3345000: returns a data URI for one depth plane of `defId`'s picture. R3350000: or for its whole picture (`plane`

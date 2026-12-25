@@ -1447,9 +1447,12 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      read, edit and run commands;
    - the checks from `.harness/config.json`, any also red on untouched `main` marked not this
      change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches,
-     spec and comment-density checks (`comments check`, the ratchet CI's tools tests hold), the cargo tests, and the web's unit tests the change can affect (`vitest run
-     --project web --changed origin/main`, after the WASM build, without the daily audio, fx and
-     asset tests). A check with a `scope` runs what CI would run for the change (#6045,
+     spec and comment-density checks (`comments check`, the ratchet CI's tools tests hold), the cargo tests, and the web's unit tests the change can affect
+     ([`web-gate.mjs`](web-gate.mjs), without the daily audio, fx and asset tests): what
+     `vitest --changed` selects, plus each test that reads a changed file by its path. The WASM
+     module is built only for a test to load or when what builds it changed; any other crate change
+     is compiled for its target, unoptimized (#8277). The check's last lines say
+     what the module and the tests each took. A check with a `scope` runs what CI would run for the change (#6045,
      [`go/internal/gates/scope.go`](go/internal/gates/scope.go)): `scripts/ci-scope.sh` prints the
      lines the diff turns on, and a check scoped to one (rustfmt and clippy to `clippy`, the web's
      tests to `web`) is skipped when it is off. The cargo tests (`"scope": "rust"`) run their command
@@ -1465,7 +1468,10 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      no 30 minutes holds, and CI runs them anyway. With `rest_minutes` (3 for the cargo tests), the
      groups of the crates the diff does not touch get only that long once the touched ones passed,
      and the rest is left to CI the same way (#148): before it, every bot pull request's tests ran
-     the whole 15 minutes then allowed, nearly all of it on groups CI runs again. The `checks` step records a check
+     the whole 15 minutes then allowed, nearly all of it on groups CI runs again. Of those, the groups
+     whose crates a touched group already compiled go first (`Group.Warm`, #8277): any other mostly
+     compiles past the 3 minutes. The server's groups drop CI's opt-level flags
+     (`OneBuild`), so its crates compile once here, not once per flag. The `checks` step records a check
      left to CI as `left to CI: <name>`, not red. Each delivery counts the rest, and a check that ran
      out of time in most of its last twenty builds (11) gets one
      `human` issue saying so, once
