@@ -28,8 +28,8 @@ use crate::config::{
 };
 use crate::crits::{crit_strike, pending_rider, strike_pierces_in};
 use crate::evaluate::{
-    Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
-    exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
+    Prices, afflicted_before_swing, animating_attackers, can_swing, crumbles_before_swing, dead_in_hand,
+    deft_in_defense, exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
     plague_bomb_on_field,
 };
 use crate::lethal::ready_gap;
@@ -1573,8 +1573,9 @@ pub(crate) fn plague_aims_first(
     enemy.into_iter().chain(own).collect()
 }
 
-/// Whether `action` switches a unit to Defense that an enemy able to attack it next turn (R2021000) would
-/// kill and survive.
+/// Whether `action` switches a unit to Defense that an enemy able to attack it next turn (R2021000), one its
+/// turn start animates among them (`animating_attackers`, R9319000, by `AI_EVAL`'s flag), would kill and
+/// survive.
 pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
     let ActionBody::SwitchPosition { instance_id } = action else {
         return false;
@@ -1588,8 +1589,11 @@ pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
     let target = AttackTarget::Unit {
         instance: unit.clone(),
     };
-    active_units_of(state, unit.controller.opponent())
+    let enemy = unit.controller.opponent();
+    let animating = animating_attackers(&AuraTable::per_read(state), enemy, &AI_EVAL);
+    active_units_of(state, enemy)
         .into_iter()
+        .chain(&animating)
         .any(|enemy| could_attack_next_turn(state, enemy, &target) && kills_and_survives(state, enemy, unit))
 }
 
