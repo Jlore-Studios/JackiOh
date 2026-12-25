@@ -34233,6 +34233,13 @@
     "9214": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T03:29:27Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: one client component, its test file and two spec notes change (4 files), with no engine, AI, migration or cross-crate design; the planner's git fetch was stopped at its time limit, so #9201's state is checked against the local base only, as the plan notes"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
