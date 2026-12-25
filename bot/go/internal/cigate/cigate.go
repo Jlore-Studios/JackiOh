@@ -16,7 +16,10 @@
 // `main`'s CI; then pull requests': a ready one's, then a draft's, each the oldest first. Past the
 // target, each rung may always start one run of more than `SmallJobs` when none of its own goes, so
 // the pull requests that feed the merge queue never stop. A run of `SmallJobs` or fewer never waits,
-// and a small run goes past a large one that does not fit.
+// and a small run goes past a large one that does not fit. Last of all come the scans (`Scans`, #9282:
+// CodeQL, the mutants, the dependency audit, the shadow-ban sweep), which no pull request needs: one
+// starts, whatever its size, only when no run above it is left waiting and all of it fits, or once it has
+// waited `MaxWaitScan`.
 //
 // A run that has waited `MaxWaitRelease` or `MaxWaitPull` goes first of its rung, and one that does
 // not fit then holds its rung's later runs back until it does, so a large run never starves behind
@@ -31,7 +34,8 @@
 // CI_GATE_ENVIRONMENT, set in infra/github.json) for a pull request's run and a push to `main` (but a
 // push whose commit a merge-queue build already passed, which does not wait, #6039), and its
 // name carries the run's size in jobs (`GateJob`); super.yml's first jobs name it for every run but
-// its schedule's. A person's dispatch of ci.yml never waits. The status loop runs a tick every
+// its schedule's, and each scan's `gate` job names it for the events in `Gated`. A person's dispatch of
+// ci.yml or a scan never waits. The status loop runs a tick every
 // `--gate-every` seconds, and every sweep runs one too, so a stopped loop slows the gate to the
 // sweep's pace rather than stopping CI.
 package cigate
@@ -74,7 +78,17 @@ var Production = "_production"
 var Gated = map[string][]string{
 	Workflow: {"pull_request", "push"},
 	Super:    {"pull_request", "workflow_dispatch"},
+
+	"codeql.yml":           {"schedule"},
+	"dependency-audit.yml": {"schedule"},
+	"mutants.yml":          {"schedule", "pull_request"},
+	"sweep.yml":            {"push"},
 }
+
+// Scans is the gated workflows whose runs go last (#9282): tests of `main` no pull request waits for.
+// Each has a `gate` job whose name carries how many runners the run takes at once. Once going they
+// are counted with the other workflows' (`Others`), by the jobs they hold.
+var Scans = []string{"codeql.yml", "dependency-audit.yml", "mutants.yml", "sweep.yml"}
 
 // Runners is GitHub's hosted runners the organization may hold at once, every repository's jobs
 // together (the Team plan's 60 since 2026-11-11, #3740; `dashboard.HostedRunners` reads it).
@@ -158,16 +172,19 @@ var Sizes = map[string]int{}
 var DeadAfter = 30 * time.Minute
 
 // MaxWaitRelease and MaxWaitPull: a run of staging's or production's, or of `main`'s or a pull
-// request's, that has waited this long goes first of its rung.
+// request's, that has waited this long goes first of its rung. MaxWaitScan: a scan that has waited this
+// long starts whatever the runners hold, so a day whose pull requests never stop still scans `main`.
 var (
 	MaxWaitRelease = 15 * time.Minute
 	MaxWaitPull    = 30 * time.Minute
+	MaxWaitScan    = 2 * time.Hour
 )
 
 const (
 	rungRelease = iota // staging's and production's checks
 	rungMain           // `main`'s CI
 	rungPulls          // pull requests'
+	rungScans          // the scans
 	rungs
 )
 
@@ -221,7 +238,7 @@ func tick(ctx *hctx.Context) string {
 		return now.Sub(clock.ParseISOValue(run.Get("created_at")))
 	}
 	overdue := func(run *pyjson.Object) bool {
-		return waited(run) >= [rungs]time.Duration{MaxWaitRelease, MaxWaitPull, MaxWaitPull}[rung(run)]
+		return waited(run) >= [rungs]time.Duration{MaxWaitRelease, MaxWaitPull, MaxWaitPull, MaxWaitScan}[rung(run)]
 	}
 	drafts := Drafts(ctx, waiting)
 	// Each rung in turn; in it, a run that waited too long first, then a ready pull request's, each
@@ -247,6 +264,7 @@ func tick(ctx *hctx.Context) string {
 	buried := bury(ctx, going.Dead)
 	var started, why []string
 	var holding [rungs]bool // an overdue run of the rung did not fit
+	left := 0               // the runs passed over so far
 	for _, run := range waiting {
 		g, size := rung(run), Size(ctx, run)
 		ask := Ask(size)
@@ -255,8 +273,14 @@ func tick(ctx *hctx.Context) string {
 		// theirs; or the rung's one large run; or small.
 		fits := going.Held()+(ask+1)/2 <= Target && (g != rungRelease || going.Rung[g]+ask <= ReleaseJobs) ||
 			going.Big[g] == 0 || size <= SmallJobs
+		if g == rungScans {
+			// A scan asks for all of its jobs at once, and goes behind every other run.
+			ask = size
+			fits = left == 0 && going.Held()+ask <= Target || overdue(run)
+		}
 		if !fits || holding[g] && size > SmallJobs {
 			holding[g] = holding[g] || overdue(run)
+			left++
 			continue
 		}
 		reason := fmt.Sprintf("%d of the %d hosted runners it fills held or promised (%d by CI and CD, %d by "+
@@ -431,7 +455,7 @@ func OnRunner(job *pyjson.Object) bool {
 }
 
 // Others is the hosted runners the other workflows' runs hold or are queued for (those not of
-// `Counted`, which never wait: the bots' runs, the status loop, gather, triage …), from the
+// `Counted`: the bots' runs, the status loop, gather, triage …, which never wait, and the `Scans`), from the
 // repository's list, at most `OtherRuns` of each status: a run going holds its jobs `OnRunner`; a
 // queued one asks for one, but one unchanged for `DeadAfter` holds its jobs `OnRunner` (GitHub
 // leaves some queued with no job for good, #6037), so only those are read. False when a list cannot
@@ -493,7 +517,7 @@ func Size(ctx *hctx.Context, run *pyjson.Object) int {
 	if size, ok := Sizes[key]; ok {
 		return size
 	}
-	if !isWorkflow(run, Workflow) {
+	if !isWorkflow(run, Workflow) && !scan(run) {
 		return SizeOf(run, nil)
 	}
 	jobs, _ := jobsOf(ctx, run)
@@ -693,6 +717,8 @@ func approve(ctx *hctx.Context, run *pyjson.Object, reason string) string {
 
 func rung(run *pyjson.Object) int {
 	switch {
+	case scan(run):
+		return rungScans
 	case release(run):
 		return rungRelease
 	case pyjson.Equal(run.Get("event"), "push"):
@@ -715,6 +741,16 @@ func gated(run *pyjson.Object) bool {
 	return false
 }
 
+// scan is whether a run is one of `Scans`'.
+func scan(run *pyjson.Object) bool {
+	for _, workflow := range Scans {
+		if isWorkflow(run, workflow) {
+			return true
+		}
+	}
+	return false
+}
+
 func release(run *pyjson.Object) bool {
 	if isWorkflow(run, Super) || strings.HasPrefix(py.OrStr(run.Get("head_branch"), ""), "promote/") {
 		return true
@@ -731,6 +767,11 @@ func describe(run *pyjson.Object) string {
 	what := "run"
 	if isWorkflow(run, Super) {
 		what = "super run"
+	}
+	for _, workflow := range Scans {
+		if isWorkflow(run, workflow) {
+			what = strings.TrimSuffix(workflow, ".yml") + " run"
+		}
 	}
 	return fmt.Sprintf("%s %s on %s", what, py.Str(run.Get("id")), py.OrStr(run.Get("head_branch"), ""))
 }

@@ -422,7 +422,8 @@ jobs:
   # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
   # the push to `main`, then pull requests'). Its name carries the run's size, `changes`' `jobs`,
   # which the gate reads from the run's jobs (`cigate.GateJob`). Every job that does the run's heavy
-  # work needs this one, so the run waits past `changes` alone. It is skipped where those jobs are,
+  # work needs this one, and bot selftest too (#9282), so the run waits past `changes` alone. It is
+  # skipped where the heavy jobs are,
   # on `full == 'false'`, so a run with only bot selftest to do never waits. A merge-queue build never
   # waits (the queue builds three at once already), nor a dispatch (a person's): the job runs
   # without an environment. Nor does a push to `main` whose merge-queue build passed (`changes`'
@@ -1654,10 +1655,12 @@ jobs:
   # every workflow (the bot's, this one, the pull request title check, which runs the bot's title
   # rule `harness pr-title`, the daily super run and the deploys). One job, so
   # its name is the required check's. It runs when the `changes` job says `bot`, and also whenever
-  # that job did not succeed, so an empty output never skips the check into a pass.
+  # that job did not succeed, so an empty output never skips the check into a pass. It needs the runner
+  # gate, so it waits with the rest of its run (#9282); a run with nothing else to do skips the gate, and
+  # `!cancelled()` starts this one at once.
   bot-selftest:
     name: bot selftest
-    needs: changes
+    needs: [changes, gate]
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.bot != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
