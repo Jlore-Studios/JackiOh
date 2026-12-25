@@ -34482,9 +34482,11 @@
         "sha": "f5af19fa5fef9d2e243ccd8e81dca721cbc8d1f4"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T02:52:40Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-25T03:24:51Z",
         "family": "claude",
@@ -34494,6 +34496,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; git log --oneline -3; cat apps/web/src/puzzles/BattleScreen.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/puzzles/Rush.test.tsx; cat spec/rulings/R8361001.md; grep -n \\\"rated\\\\|Rush battle\\\\|another opponent\\\" spec/17-puzzles.md; cat apps/web/src/puzzles/PuzzlesPage.tsx\"}\n- Bash: {\"command\": \"sed -n 40,200p apps/web/src/puzzles/Rush.test.tsx\"}\n- Bash: {\"command\": \"sed -n 200,460p apps/web/src/puzzles/Rush.test.tsx\"}\n- Bash: {\"command\": \"cat spec/rulings/R8361001.md; grep -n \\\"rated\\\\|Rush battle\\\\|another opponent\\\" spec/17-puzzles.md; cat apps/web/src/puzzles/PuzzlesPage.tsx; cat apps/web/src/test/history.ts; sed -n 92\u2026\n- said: The code matches the plan, so I'll implement it.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/BattleScreen.tsx'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub('''function Lobby(): ReactElemen\u2026\n- said: The component edit applied; the test edit stopped because that stub appears twice. Next I'll anchor it better and check the e2e spec that clicks this button.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/puzzles/Rush.test.tsx'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a)\\n s=s.replace(a,b)\\nsub('''// R8361001: a rema\u2026\n- said: All 27 pass. Now I'll confirm the Back/Forward test really depends on the clearing line, then run typecheck, eslint and the spec check.\n- Bash: {\"command\": \"f=apps/web/src/puzzles/BattleScreen.tsx; cp $f /tmp/BattleScreen.bak && sed -i 's/^ if (queued && id !== null) setQueued(false);$/ /' $f && (cd apps/web && pnpm exec vitest run src/puzzl\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/puzzles 2>&1 | tail -10; echo \\\"eslint exit $?\\\"; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comme\u2026\n- said: Removing the clearing line fails exactly the Back/Forward test, and the file is restored. One last check: whether a client-only `Patch:` change usually adds a pending patch fragment.\n- Bash: {\"command\": \"git log -12 --format='%h %s' --name-only | grep -E \\\"^[0-9a-f]{9}|patch\\\" | head -40; ls patches* 2>/dev/null | head; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -15; git d\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nopen('.bot-notes.md','w').write('''## State\\nDONE. Plan below followed as written; nothing left to build.\\n- BattleScreen.tsx, Rush.tes\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again\"} --> One press of **Find another opponent** at a rated Rush battle's end now opens the battle page already searching. Before, it on\u2026"
       },
+      "interruptions": 0,
       "issue": 9214,
       "kind": "review",
       "live": "reviewing",
