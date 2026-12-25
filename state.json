@@ -34777,7 +34777,7 @@
       }
     },
     "9223": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -34801,26 +34801,19 @@
       "issue": 9208,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-25T06:59:30Z",
       "round_tier": "medium",
-      "run_id": "51725704499",
+      "run_id": "pending:e394aa73-1798183288",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-25T04:37:14Z",
+      "started_at": "2026-12-25T07:22:28Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-25T06:59:30Z",
-        "until": "2026-12-25T07:29:30Z",
-        "why": "it waited 120 minutes for #9220, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -36497,9 +36490,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T07:21:11Z",
+    "at": "2026-12-25T07:22:28Z",
     "url": "",
-    "what": "revise #9141 on claude-8"
+    "what": "revise #9223 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T06:56:52Z",
