@@ -337,6 +337,48 @@ fn i6_a_starship_that_ceased_at_a_full_library_is_judged_by_itself_not_by_its_pi
     );
 }
 
+/// R9157001, R11: a Fused token that vanishes with no event of its own, as one crushed beneath a Stack card
+/// does (R5238003), is judged by what its last Fuse made it, as the view judges it (R97).
+#[test]
+fn r9157001_a_fused_token_that_vanished_unreported_is_judged_by_what_its_fuse_made_it() {
+    let mut state = playing("i6-vanished-fused");
+    let mut defs = catalog_override().expect("the fixture catalog").clone();
+    let mut fused = defs["fx-30"].clone();
+    fused.id = "fx-998".to_string();
+    fused.token = true;
+    defs.insert(fused.id.clone(), fused);
+    register_catalog(defs);
+    let mut found = |made: &str| {
+        state.applied.push(AppliedAction {
+            nonce: format!("i6-vanished-{made}"),
+            events: vec![
+                GameEvent::HookResolving {
+                    source_id: "gone".to_string(),
+                    def_id: "fx-30".to_string(),
+                    controller: P1,
+                    hook: HookKind::Cry,
+                    hidden_from: None,
+                },
+                GameEvent::Fused {
+                    instance_ids: vec!["part".to_string(), "gone".to_string()],
+                    result_instance_id: "gone".to_string(),
+                    def_id: made.to_string(),
+                },
+            ],
+            causes: Vec::new(),
+        });
+        let view = view_for(&state, P2);
+        let legal = legal_actions(&state, P2);
+        invariant("I6", hidden_information_violations(&state, P2, &view, &legal))
+    };
+    assert_eq!(found("fx-998"), Vec::<String>::new());
+    let hidden = found("fx-30");
+    assert!(
+        hidden.iter().any(|finding| finding.contains("\"gone\"")),
+        "{hidden:?}"
+    );
+}
+
 // I12: a switch and an attack share exertion unless the Unit has Deft (§4.1, R49, R636)
 
 fn exertion_state(seed: &str, attacker_def: &str) -> (GameState, String, String) {

@@ -272,8 +272,8 @@ struct Lineage {
     never_made: IndexSet<String>,
     /// Each id, and the definitions the engine's own events pair with it.
     ties: IndexMap<String, IndexSet<String>>,
-    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`), surer than all it wore (R77,
-    /// R419).
+    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`) or was last fused into, a
+    /// token's exit not always having an event (R9157001); surer than all it wore (R77, R419).
     gone_as: IndexMap<String, String>,
     /// R1074000: in a duel, each id last seen in a hand, with its player; one now in no pile was passed
     /// (B20).
@@ -474,9 +474,10 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
         if let GameEvent::Fused {
             instance_ids,
             result_instance_id,
-            ..
+            def_id,
         } = event
         {
+            gone_as.insert(result_instance_id.clone(), def_id.clone());
             for id in instance_ids {
                 if id != result_instance_id {
                     next.insert(id.clone(), result_instance_id.clone());
