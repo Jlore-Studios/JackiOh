@@ -37718,6 +37718,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9314": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64158,13 +64161,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:26Z",
-        "number": 4688,
-        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:52Z",
         "number": 4687,
         "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
@@ -65554,6 +65550,13 @@
         "at": "2026-12-25T14:18:00Z",
         "number": 9313,
         "title": "Patch: a Rush battle that has ended is no longer offered as still on in your other tabs",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T14:18:08Z",
+        "number": 9314,
+        "title": "Patch: opening your daily games reads them from the database once, not three times",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
