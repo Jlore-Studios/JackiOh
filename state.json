@@ -35388,6 +35388,7 @@
       "run_id": "51778516941",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1545,
       "started_at": "2026-12-25T11:33:24Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63328,9 +63329,33 @@
         "title": "Patch: a Unit Frozen for two turns stays Frozen that long after it changes sides",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "40e98db66d2b977c0032bfec29e86fc645d4b116",
+        "issue": 9226,
+        "merged_at": "2026-12-25T13:42:06Z",
+        "n": 1545,
+        "pr": 9244,
+        "queued_at": "2026-12-25T13:42:06Z",
+        "sha": "5268c0ad6c611677b9552331046dd9ba1b3873c4",
+        "status": "queued",
+        "title": "Patch: a pull request's browser check plays the specs that name what it changed first",
+        "tries": 0
       }
     ],
-    "count": 1544
+    "count": 1545
   },
   "statistics": {
     "at": "2026-12-25T13:32:22Z"
