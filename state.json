@@ -60628,6 +60628,10 @@
       "9213": {
         "at": "2026-12-25T02:39:50Z",
         "why": "Confirmed: inbox/store.ts:109 drops the re-read a pushed dailyWaiting change asks for, and InboxBell.tsx:78 ignores that count once a list is held. R3840000 already re-reads on a count change. Keep it to one re-read per change, ideally of the daily list alone, and amend R3729002."
+      },
+      "9214": {
+        "at": "2026-12-25T02:39:53Z",
+        "why": "Confirmed: BattleScreen.tsx:218 only navigates, and Lobby starts with queued false (:118), so Find another opponent queues nobody. No ruling asks for the second press. Keep the flag one-time, so Back, links and reloads never queue, and build on top of #9201."
       }
     },
     "auto_approved": [
