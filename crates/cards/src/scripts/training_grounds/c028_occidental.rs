@@ -16,6 +16,7 @@ const RADIANT_LANES: i32 = 2;
 /// `lanes`: how many lanes, counted in from the rightmost, the sweep reaches.
 fn sweep(side: ScopeSide, lanes: i32) -> Script {
     let in_the_lane = move |ctx: &mut EffectContext<'_>| -> Vec<String> {
+        let lanes = param_or(&*ctx, "lanes", lanes);
         cards_in_scope(ctx, &json_as(json!({ "side": side, "rows": ["units", "backrow"] })))
             .into_iter()
             .filter(|card| !is_carried(&*ctx.state, card))

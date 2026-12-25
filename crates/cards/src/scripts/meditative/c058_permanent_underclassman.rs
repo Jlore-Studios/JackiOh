@@ -18,7 +18,7 @@ fn underclassman(radiant: bool) -> Script {
             let books = param(&*ctx, "books");
             vec![
                 summon_random(json_as(json!({
-                    "query": { "type": "Unit", "cost": 1 },
+                    "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", 1) },
                     "radiant": radiant,
                 }))),
                 for_each_card(ForEachCardArgs {

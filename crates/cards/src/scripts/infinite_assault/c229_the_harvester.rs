@@ -17,15 +17,15 @@ const RADIANT_COPIES: i32 = 2;
 
 fn harvester(copies: i32) -> Script {
     Script {
-        cry: Some(hook(|_| {
+        cry: Some(hook(|ctx| {
             vec![take_from_library(json_as(json!({
                 "from": "enemy",
                 "pick": "random",
-                "count": STEALS,
+                "count": param_or(&*ctx, "steals", STEALS),
             })))]
         })),
-        start_of_turn: Some(hook(move |_| {
-            vec![summon_played_copies(json_as(json!({ "copies": copies })))]
+        start_of_turn: Some(hook(move |ctx| {
+            vec![summon_played_copies(json_as(json!({ "copies": param_or(&*ctx, "copies", copies) })))]
         })),
         ..Script::default()
     }

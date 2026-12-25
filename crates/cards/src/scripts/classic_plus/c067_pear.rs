@@ -15,7 +15,7 @@ fn pear(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             (0..param(ctx, "units"))
                 .map(|_| {
-                    let mut args = json!({ "query": { "type": "Unit", "cost": UNIT_COST, "rarity": "Common" } });
+                    let mut args = json!({ "query": { "type": "Unit", "cost": param_or(&*ctx, "cost", UNIT_COST), "rarity": "Common" } });
                     if radiant {
                         args["radiant"] = json!(true);
                     }
@@ -77,16 +77,16 @@ mod tests {
         let def = crate::card_def(ID);
         assert_eq!(
             fill_params(&def, FaceKind::Base, Some(&values(&[("units", 1)]))),
-            "Summon 1 random (1) Cost Common Unit."
+            "Summon 1 random Common Unit of (1) Cost."
         );
-        assert_eq!(fill_params(&def, FaceKind::Base, None), "Summon 2 random (1) Cost Common Units.");
+        assert_eq!(fill_params(&def, FaceKind::Base, None), "Summon 2 random Common Units of (1) Cost.");
         assert_eq!(
             fill_params(&def, FaceKind::Radiant, Some(&values(&[("units", 1)]))),
-            "Summon 1 random Radiant (1) Cost Common Unit."
+            "Summon 1 random Radiant Common Unit of (1) Cost."
         );
         assert_eq!(
             fill_params(&def, FaceKind::Radiant, Some(&values(&[("units", 3)]))),
-            "Summon 3 random Radiant (1) Cost Common Units."
+            "Summon 3 random Radiant Common Units of (1) Cost."
         );
     }
 

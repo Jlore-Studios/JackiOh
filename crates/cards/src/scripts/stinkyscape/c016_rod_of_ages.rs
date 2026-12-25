@@ -28,7 +28,7 @@ fn face(radiant_at_keywords: Option<i32>) -> Script {
         })),
         radiant_at_keywords,
         preview: radiant_at_keywords.map(|goal| {
-            on_field(move |ctx| [of_goal("make this Radiant", keyword_kinds(ctx.state, ctx.self_), goal)])
+            on_field(move |ctx| [of_goal("make this Radiant", keyword_kinds(ctx.state, ctx.self_), param_or(ctx, "goal", goal))])
         }),
         ..Script::default()
     }

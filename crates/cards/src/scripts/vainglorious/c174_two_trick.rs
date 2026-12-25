@@ -11,11 +11,11 @@ pub const ID: &str = "vainglorious-174";
 pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
-            cry: Some(hook(|ctx| vec![tricks(param(ctx, "units"), false)])),
+            cry: Some(hook(|ctx| vec![tricks(param(ctx, "units"), None)])),
             ..Script::default()
         },
         radiant: Script {
-            cry: Some(hook(|ctx| vec![tricks(param(ctx, "units"), true)])),
+            cry: Some(hook(|ctx| vec![tricks(param(ctx, "units"), Some(param_or(&*ctx, "setCost", 0)))])),
             ..Script::default()
         },
     }

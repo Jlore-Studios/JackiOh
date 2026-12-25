@@ -1,10 +1,10 @@
-//! C+ #54 Book of Books (SPEC §8.7 row 54, §6.1, §2.4).
+//! C+ #54 Book of Books (SPEC §8.7 row 54, §6.1, §2.4, R74, R97, R386).
 //! Non-token Books of every set (R380) but this one (R387), no repeat until the pool runs out (R3563000);
 //! `costOverride` 0 and Temporary (R637), so an unplayed Book is discarded at turn end; the hand cap burns
 //! extras. `addRandomFromCatalog` prices only a card that reached the hand (R4). R5482001: the count is one
 //! even draw of 1 or 2 from the match rng, as C+ #53 rolled through v0.5.9f; Lucky X (§6.1) rolls X more
 //! times keeping the most: Radiant prints Lucky 1, read off the running card (R1438), beside its
-//! controller's Luck (R987). No declared number, so no Buff or Nerf moves it (`tests/cross/params.rs`).
+//! controller's Luck (R987). The high end is the declared `most` (R8854001).
 //! `script_before_5482` keeps the declared `books`, 2 (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
@@ -20,19 +20,19 @@ fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.live_self().map_or(0, |card| lucky_on(&*ctx.state, card))
 }
 
-fn roll_of(rng: &mut Rng) -> i32 {
-    FEWEST_BOOKS + rng.int(MOST_BOOKS - FEWEST_BOOKS + 1)
+fn roll_of(rng: &mut Rng, most: i32) -> i32 {
+    FEWEST_BOOKS + rng.int(most - FEWEST_BOOKS + 1)
 }
 
 fn add_books(ctx: &EffectContext<'_>, radiant: bool, count: i32) -> Effect {
-    add_random_from_catalog(json_as(json!({
+    let args = json!({
         "query": { "tags": ["Book"] },
         "count": count,
         // "Each costs (0)": the declared `setCost` (R386).
         "costOverride": param(ctx, "setCost"),
         "radiant": radiant,
-        "temporary": true,
-    })))
+    });
+    add_random_from_catalog(json_as(crate::query::with_temporary(args, param_or(ctx, "temporary", 1))))
 }
 
 fn book_of_books(radiant: bool) -> Script {
@@ -41,10 +41,11 @@ fn book_of_books(radiant: bool) -> Script {
         // R987: the controller's Luck rolls too.
             let lucky = lucky_of(ctx) + luck_of(&*ctx.state, ctx.controller);
         // R5236020: a net luck below 0 rolls again, keeping the worst.
+            let most = param_or(&*ctx, "most", MOST_BOOKS).max(FEWEST_BOOKS);
             let count = if lucky != 0 {
-                ctx.rng.lucky(lucky, roll_of, |a, b| a.max(b))
+                ctx.rng.lucky(lucky, |rng| roll_of(rng, most), |a, b| a.max(b))
             } else {
-                roll_of(&mut *ctx.rng)
+                roll_of(&mut *ctx.rng, most)
             };
             vec![add_books(ctx, radiant, count)]
         })),
