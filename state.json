@@ -36637,6 +36637,7 @@
       "run_id": "51798041698",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1555,
       "started_at": "2026-12-25T14:14:33Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65693,9 +65694,33 @@
         "title": "Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "9b64305834b121bff1ca8712aec0d7e8b1088d11",
+        "issue": 9218,
+        "merged_at": "2026-12-25T17:59:47Z",
+        "n": 1555,
+        "pr": 9297,
+        "queued_at": "2026-12-25T17:59:47Z",
+        "sha": "5b785c2c7b10c659aacf95fd13830e3285829c98",
+        "status": "queued",
+        "title": "Patch: the Puzzles screens hold their place while they load, instead of printing Loading lines and pushing the buttons down",
+        "tries": 0
       }
     ],
-    "count": 1554
+    "count": 1555
   },
   "statistics": {
     "at": "2026-12-25T17:59:33Z"
