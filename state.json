@@ -34682,7 +34682,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T02:52:40Z",
       "issue": 9214,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f5af19fa5fef9d2e243ccd8e81dca721cbc8d1f4",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
