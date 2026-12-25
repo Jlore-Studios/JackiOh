@@ -878,8 +878,9 @@ when all its jobs end. The harness takes a failed build out sooner
   build that never started.
 - **The current build.** Each build is on `gh-readonly-queue/main/pr-<n>-<sha>`, `<sha>` being the
   head of the build ahead, or `main`'s for the first. A pull request's current build is its newest
-  on that; others are never read, and one not yet started ends the look (unless GitHub never started it,
-  below).
+  on that whose commit is still the head of a queue ref, since a pull request built again on the same
+  commit gets the same ref name; others are never read, and one not yet started ends the look (unless
+  GitHub never started it, below).
 - **Whose failure it is.** Its own only when every build ahead has passed that job (or skipped it,
   or passed whole). The look stops at the first build with a required job red: it goes out when
   the failure is its own, and otherwise waits for the builds ahead.

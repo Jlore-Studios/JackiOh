@@ -86,6 +86,19 @@ function open(path: string, host: PuzzleHost = puzzleHost()): PuzzleHost {
   return host;
 }
 
+/** The armed host's one move that ends no puzzle: its unit at the enemy hero. */
+async function attack(): Promise<void> {
+  fireEvent.click(await screen.findByTestId(testid.card("u1")));
+  fireEvent.click(screen.getByTestId(testid.hero("opponent")));
+}
+
+/** Both of the board's Undo and Reset are pressable, or neither is. */
+async function rewinds(on: boolean): Promise<void> {
+  await waitFor(() => {
+    for (const id of [puzzlesTestid.undo, puzzlesTestid.reset]) expect((screen.getByTestId(id) as HTMLButtonElement).disabled).toBe(!on);
+  });
+}
+
 /** Waits for a Submit that can be pressed: between two puzzles the finished board stays, taking none. */
 async function submit(): Promise<HTMLElement> {
   await waitFor(() => {
@@ -266,12 +279,43 @@ describe("the puzzle on the board", () => {
 
   it("Undo and Reset go to the machine", async () => {
     serve();
-    const host = open("/puzzles/infinite");
-    fireEvent.click(await screen.findByTestId(puzzlesTestid.undo));
+    const host = open("/puzzles/infinite", puzzleHost([], 0, true));
+    await attack();
+    await rewinds(true);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.undo));
+    await rewinds(false);
+    await attack();
+    await rewinds(true);
     fireEvent.click(screen.getByTestId(puzzlesTestid.reset));
     await waitFor(() => {
       expect([host.count("undo"), host.count("reset")]).toEqual([1, 1]);
     });
+  });
+
+  it("R8355001 Undo and Reset are off at the opening, on after an accepted move, and off again once it is taken back", async () => {
+    serve();
+    const host = open("/puzzles/infinite", puzzleHost([], 0, true));
+    await screen.findByTestId(puzzlesTestid.board);
+    await rewinds(false);
+    host.refuseNext("that unit cannot attack");
+    await attack();
+    expect(await screen.findByTestId("action-error")).toHaveTextContent("that unit cannot attack");
+    await rewinds(false);
+    await attack();
+    await rewinds(true);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.undo));
+    await rewinds(false);
+    await attack();
+    await rewinds(true);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.reset));
+    await rewinds(false);
+  });
+
+  it("R8355001 both stay on after a Submit that missed", async () => {
+    serve({ "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ verdict: { solved: false, reason: "judged" } }) }) });
+    open("/puzzles/infinite", puzzleHost([false]));
+    expect(await submit()).toHaveAttribute("data-solved", "false");
+    await rewinds(true);
   });
 
   it("R8360001 a try that never arrived is sent again as it was", async () => {
@@ -322,6 +366,11 @@ describe("the puzzle on the board", () => {
     expect(host.count("reset")).toBe(1);
     const before = host.acts().length;
     fireEvent.click(step);
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.solution)).toHaveTextContent("move 1 of 2");
+    });
+    // The machine's log holds the solution's move, which is not the player's to take back.
+    await rewinds(false);
     fireEvent.click(step);
     await waitFor(() => {
       expect(host.acts().slice(before)).toEqual([{ type: "attack", attackerId: "u1", targetId: "hero-p2" }, { type: "endTurn" }]);
@@ -335,6 +384,7 @@ describe("the puzzle on the board", () => {
       expect(host.count("reset")).toBe(2);
     });
     expect(screen.queryByTestId(puzzlesTestid.solutionStep)).toBeNull();
+    await rewinds(false);
   });
 
   it("says when no puzzle of the tier is ready, and when the puzzle stopped", async () => {
@@ -488,6 +538,24 @@ describe("the Daily puzzle", () => {
     fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
     await submit();
     expect(await screen.findByTestId(puzzlesTestid.resultNote)).toHaveTextContent("This puzzle moves no rating");
+  });
+
+  it("R9217000 the past day that is open is the one day button on", async () => {
+    serve();
+    open("/puzzles/daily");
+    await screen.findByTestId(puzzlesTestid.dailyTier("easy"));
+    const days = daysBefore(DAY, PUZZLE_ARCHIVE_DAYS);
+    const lit = (): string[] =>
+      days.filter((day) => {
+        const button = screen.getByTestId(puzzlesTestid.dailyPast(day));
+        expect(button).toHaveClass("button-secondary", "button-toggle");
+        return button.getAttribute("aria-pressed") === "true";
+      });
+    expect(lit()).toEqual([]);
+    for (const day of ["2026-12-22", "2026-12-20"]) {
+      fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast(day)));
+      await waitFor(() => expect(lit()).toEqual([day]));
+    }
   });
 
   it("R8360002 a puzzle still being made is asked for again until it is, and only so many times", async () => {

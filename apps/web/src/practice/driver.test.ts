@@ -1208,6 +1208,7 @@ describe("R1373 practice's Random deck with more cards from the newest set", () 
         buildAiDeck(createRng(`${seed}:human-deck`), DECK_SIZE, {
           banned: [],
           gatedSets: [],
+          primed: true,
           leanSet: newestShippedSet(),
         }),
       );
@@ -1226,7 +1227,12 @@ describe("R1373 practice's Random deck with more cards from the newest set", () 
     const human = seatIndex("p1");
     const picked = debugOf(classic).decks[human];
     expect(picked).toEqual(
-      buildAiDeck(createRng(`${seed}:human-deck`), DECK_SIZE, { banned: [], gatedSets: [], leanSet: "Classic" }),
+      buildAiDeck(createRng(`${seed}:human-deck`), DECK_SIZE, {
+        banned: [],
+        gatedSets: [],
+        primed: true,
+        leanSet: "Classic",
+      }),
     );
     const defs = registeredCatalog();
     expect(picked.filter((id) => defs[id]?.set === "Classic").length).toBeGreaterThanOrEqual(

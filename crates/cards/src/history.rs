@@ -3553,6 +3553,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:astrophage-gains-only-the-stats-it-really-steals",
         crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118,
     ),
+    // R6510008: before #9117 its watch looked the dead card up, so a dead token never counted.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:the-last-meow-ends-the-game-when-its-last-token-dies",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_9117,
+    ),
     // R767000, R2179002: traps on a played Unit answered one cast on draw or on discard.
     (
         crate::scripts::core::c041_sheepish::ID,

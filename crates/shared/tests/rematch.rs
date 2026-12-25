@@ -448,6 +448,20 @@ fn r1372_r924000_an_all_random_rematch_deals_fresh_decks_and_portraits_and_wears
     assert_ne!(other.0.deck, first.deck);
 }
 
+/// R9288000: an All Random rematch and a ladder bot's random deck are a player's deal, primed.
+#[test]
+fn r9288000_a_rematch_and_a_ladder_bot_are_dealt_primed_decks() {
+    jackioh_cards::register_all();
+    let deal = |seed: &str| {
+        let mut rng = jackioh_engine::Rng::new(seed, 0);
+        jackioh_ai::build_ai_deck(&mut rng, jackioh_engine::DECK_SIZE, &jackioh_ai::AiDeckOptions::player())
+    };
+    let (first, second) = next_seats(&finished(), true, "r9288000", (None, None), None);
+    assert_eq!((first.deck, second.deck), (deal("r9288000:p1-deck"), deal("r9288000:p2-deck")));
+    let bot = jackioh_shared::bots::pool::deal_bot_deck("r9288000-bot", None, 0.0, None);
+    assert_eq!(bot, deal("r9288000-bot"));
+}
+
 #[test]
 fn r6370000_next_seats_deals_both_seats_in_the_format() {
     jackioh_cards::register_all();

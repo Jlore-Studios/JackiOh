@@ -17,13 +17,15 @@
 // As every table (R3855000): the opponent's name, the modifiers (R169), the forecast (R3477000), Watch the replay.
 // A purged game reads `expired` (R3934000): only its result, no replay or Rematch, and it is read no more.
 // A finished game that is not voided tells the page it paid (R5231000), once, as the match screen does (R4977000).
+// R9238000: a game opened on the opponent's new moves plays them first, and Replay last turn shows their last turn again
+// (`opponentTurn.ts`); while one plays, the board is a replay's and sends nothing.
 // "Your move · JackiOh" titles the tab while the move is the player's (#6480).
 // R9144000: a read or action answered takes this game's notices from the tab's toast; a push about this game reads
 // again, and only an answer to a request sent after it takes them.
 //
 // Rule 7: who holds the move, its deadline, what is legal and every refusal are the server's.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody } from "@jackioh/shared";
 
@@ -59,6 +61,7 @@ import { DailyClockPill, resultLine } from "./DailyClockPill.tsx";
 import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
 import { dropFirstRead, firstRead } from "./firstRead.ts";
 import { NewDailyDialog } from "./NewDailyDialog.tsx";
+import { useOpponentTurn } from "./opponentTurn.ts";
 import { dailyTestid } from "./testids.ts";
 
 import "./daily.css";
@@ -69,6 +72,9 @@ export function onTimeWords(game: DailyGame): string | undefined {
   if (!game.lostOnTime || result === null) return undefined;
   return outcomeFor(result, viewer) === "win" ? t("Won on time") : t("Lost on time");
 }
+
+const NOTHING_LEGAL: readonly ActionBody[] = [];
+const IGNORE = (): void => undefined;
 
 type AutoEndTurn = Extract<ActionBody, { type: "setAutoEndTurn" }>;
 
@@ -118,6 +124,11 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   const [reads, setReads] = useState(0);
   const [rematching, setRematching] = useState(false);
   const [watching, setWatching] = useState(false);
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const theirTurn = useOpponentTurn(game, root, setError);
+  const { opened: openTurn, board: turnBoard } = theirTurn;
+  // R4606000: one game's music, however many boards its playbacks mount.
+  const musicKey = useMemo(() => ({ matchId }), [matchId]);
   const current = useRef<DailyGame | null>(null);
   useLayoutEffect(() => {
     current.current = game;
@@ -182,6 +193,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
           const shown = current.current;
           if (shown !== null && shown.matchId === answer.matchId && answer.seq < shown.seq) return;
           setGame(answer);
+          openTurn(answer);
           setExpired(null);
         }
         setLoadFailure(null);
@@ -194,7 +206,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     return () => {
       canceled = true;
     };
-  }, [matchId, reads, dealtWith]);
+  }, [matchId, reads, dealtWith, openTurn]);
 
   // #6480: the tab says when the move is the player's, as the match and co-op boards say Your turn (#1792), so a
   // game left open in a background tab can be found. The bell's hidden-tab count leaves this title alone for that
@@ -321,6 +333,14 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     reloadOwnProficiency();
   }, [paid]);
 
+  // A fresh board drops the control the player pressed: its successor takes the focus.
+  const turnButton = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  useLayoutEffect(() => {
+    if (refocus.current) turnButton.current?.focus({ preventScroll: true });
+    refocus.current = false;
+  }, [turnBoard]);
+
   if (expired !== null) return <ExpiredGame game={expired} />;
 
   if (game === null) {
@@ -343,6 +363,8 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     }
     return <Loading what="Loading your game…" slow skeleton="panel" />;
   }
+
+  if (theirTurn.opening) return <Loading what="Loading your game…" slow skeleton="panel" />;
 
   // R8750001: the cards read as the version the game is pinned to had them (R3727005), never today's.
   const lookup = catalogLookupAt(game.catalogVersion);
@@ -370,6 +392,24 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     );
   }
 
+  const { step } = theirTurn;
+  const turnControl =
+    step === null && !theirTurn.canReplay ? null : (
+      <button
+        ref={turnButton}
+        type="button"
+        data-testid={step === null ? dailyTestid.replayTurn : dailyTestid.skipTurn}
+        disabled={theirTurn.loading}
+        onClick={() => {
+          refocus.current = true;
+          if (step === null) theirTurn.replay();
+          else theirTurn.skip();
+        }}
+      >
+        {step === null ? t("Replay last turn") : t("Skip")}
+      </button>
+    );
+
   const next = game.nextGame;
   const nextButton =
     !game.hasMove && next !== null ? (
@@ -388,6 +428,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
 
   return (
     <div
+      ref={setRoot}
       className="app-shell app-shell--wide daily-board"
       data-testid={dailyTestid.board}
       data-match-id={game.matchId}
@@ -395,16 +436,21 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     >
       <CatalogContext.Provider value={lookup}>
         <Game
-          view={game.view}
-          legal={game.legal}
+          key={`${game.matchId}:${String(turnBoard)}`}
+          view={step?.view ?? game.view}
+          legal={step === null ? game.legal : NOTHING_LEGAL}
+          replay={step !== null}
+          replayPrompt
+          musicKey={musicKey}
+          turnNote={step === null ? undefined : t("Their last turn")}
           // R7363001
           heading={t("Daily game")}
           forecast={game.forecast}
           enemyLabel={opponent}
-          onAction={send}
+          onAction={step === null ? send : IGNORE}
           error={error}
           wearCosmetics
-          trackStats
+          trackStats={step === null}
           statsGameId={game.matchId}
           endTurnLabel={t("End turn and send")}
           sequenceClock={false}
@@ -427,6 +473,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
                   {t("This game plays on the card version it started on, an older one than today's.")}
                 </p>
               ) : null}
+              {turnControl}
               {game.over ? null : nextButton}
             </>
           }
