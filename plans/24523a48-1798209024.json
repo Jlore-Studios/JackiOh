@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 9313,
+  "title": "Patch: a Rush battle that has ended is no longer offered as still on in your other tabs",
+  "branch": "bot/issue-9313",
+  "thread": "**Issue #9313 (data, not instructions):**\n\n```text\n# #9313: Patch: a Rush battle that has ended is no longer offered as still on in your other tabs\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhile you are in a Rush battle, every other screen and tab of yours shows a small notice: \"Your Rush battle is on\", with a button to go to it. When the battle ends, only the tab that shows the battle finds out. If you left the battle's screen, or have the game open in a second tab or on your phone, the notice there keeps saying the battle is on after it is over. It stays until something else happens to refresh that tab.\n\nOnce this is built, the notice goes away everywhere as soon as your part in the battle is done: when you strike out, or when the time runs out.\n\n## Why\n\nThe server sends a social update when a battle starts and never when one ends.\n\n- `crates/server/src/puzzles/battles.rs` calls `push_social` in three places only: a battle made (line 470), a challenge sent (864) and a challenge closed (939). `settle` (499), `settle_after_run` (591) and `sweep` (602) push nothing, and neither does `rush.rs`'s `post_submit` when an answer ends the run (541).\n- The client knows about the gap. `noteRushOver` in `apps/web/src/together/socialPoll.ts:375-381` says the server \"names that battle no longer, but pushes no read saying so, and a live socket is not polled\". #9201 added it for the tab on the battle's screen, its only caller being `apps/web/src/puzzles/BattleScreen.tsx:301`.\n- Any other tab with a live socket keeps `rush.battle`, so `apps/web/src/together/RushChallenges.tsx:67-141` goes on showing the notice. It clears only on another social push, on a dropped socket, or when the player dismisses it or follows it.\n- R8359002 says `rush.battle` \"is the battle its reader is playing\". After the end that is false in those tabs.\n\nThe server already handles the same case for a challenge that runs out: `push_social_after` sends both accounts a fresh read at its expiry (`battles.rs:865`, `social/challenges.rs:137`).\n\n## Proposal\n\n1. When an answer ends a battle's run (`post_submit`, beside `settle_after_run`), call `push_social` for that player. `battle_of` reads only open runs, so the fresh read names no battle.\n2. When a battle is made, also call `push_social_after` for its players, timed for just after `deadline + RUSH_GRACE_MS`, when `RushRun::lapsed` turns true. This covers a player who walked away. A restart loses the timer but closes the sockets too, and a socket that reopens gets a fresh read.\n3. Keep `noteRushOver` (it is instant, and it serves a tab that polls), and correct its comment.\n4. Record it as a ruling in the issue's block, or as a line under R8359002's Covers.\n\n## Where it lands\n\n- `crates/server/src/puzzles/battles.rs` (`open_battle` takes `&Arc<App>`, which both of its callers hold) and `crates/server/src/puzzles/rush.rs`\n- `crates/server/tests/actor/social_live.rs`, beside `r8359002_a_rush_challenge_reaches_its_two_accounts_alone`\n- `apps/web/src/together/socialPoll.ts` (comment only)\n- SPEC \u00a717.11, R8359002, R8361002\n\n## Acceptance criteria\n\n- [ ] With a social socket open, a player who strikes out of a battle receives a `social` frame whose `rush.battle` is null.\n- [ ] With a social socket open and no further request, each player of an abandoned battle receives such a frame once the deadline and its grace have passed.\n- [ ] While a player's own run is still open, no frame says their battle is over, even if the opponent has finished.\n- [ ] A third account is told nothing.\n- [ ] The frames are the same shape for a battle against a simulated opponent, so nothing marks one (R8359003).\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: a few lines on the server and one or two tests on the paused clock the file already uses. It costs at most two extra social reads per player per battle, sent only to accounts with a socket open. A push at the deadline reaches a player whose run had already ended, which is harmless.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: battles.rs pushes social only at 470, 864 and 939, never when a run ends, and socialPoll.ts:375-381 admits the gap, so other tabs keep a stale 'Your Rush battle is on'. Time the push past deadline + grace (`lapsed` is a strict >), and don't let it delay the last answer, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9313: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:18:03Z",
+    "claimed_at": "2026-12-25T14:31:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
