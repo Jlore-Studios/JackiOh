@@ -32809,6 +32809,19 @@
         "why": "No line of the rule holds: about 20 files, all in crates/cards and spec/, with no engine rules, AI, cross-crate design or migration, and #8905 is a merged precedent for the same steps"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9187,
+          9141,
+          9011
+        ],
+        "building": [],
+        "ends": "2026-12-25T04:21:30Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-25T02:21:30Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-24T21:18:16Z",
