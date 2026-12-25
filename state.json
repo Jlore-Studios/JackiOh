@@ -33362,7 +33362,7 @@
       "requeued": {
         "fa47f8dc96979f282eebe8e03ac018fff5f0c5ac": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
-      "round_tier": "",
+      "round_tier": "medium",
       "run_id": "51748128470",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -33386,7 +33386,7 @@
       "started_at": "2026-12-25T07:32:54Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
