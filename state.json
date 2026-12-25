@@ -65065,7 +65065,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9337": {
+        "at": "2026-12-25T16:08:32Z",
+        "why": "Confirmed: main.tsx:620-626 holds every Puzzles path in EngineGate, though Hub.tsx and LeaderboardsScreen.tsx draw only server answers, and no ruling requires the gate. Measure bundle sizes and time to the first card first, and split RushPlay.tsx's helpers from the board too."
+      }
+    },
     "auto_approved": [
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
