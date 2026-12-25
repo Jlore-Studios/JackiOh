@@ -282,6 +282,16 @@
   overscroll-behavior: auto;
 }
 
+/* The tavern's button size (auth/tavern.css) reaches these chips, so a phone cannot hold the workshop's one
+   row of eight costs (deckbuilder.css), and the screen's region clips what overflows it (R1581000). Two
+   rows of four. */
+@media (max-width: 600px) {
+  .dungeon-browser .db-filter-row--cost .db-chip-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 601px) and (min-height: 501px) {
   .dungeon-browser.deckbuilder.app-shell {
     height: auto;

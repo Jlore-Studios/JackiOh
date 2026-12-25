@@ -70,4 +70,10 @@ describe("every menu is one screen", () => {
     expect(rule).toMatch(/\boverflow:\s*visible;/u);
     expect(rule).toMatch(/\boverscroll-behavior:\s*auto;/u);
   });
+
+  it("R1581000 the dungeon's cost filters take two rows on a phone, so the screen's region clips none", () => {
+    const css = readFileSync(join(SRC, "dungeon/dungeon.css"), "utf8");
+    const rule = /^ {2}\.dungeon-browser \.db-filter-row--cost \.db-chip-group \{([^}]*)\}/mu.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/\bgrid-template-columns:\s*repeat\(4,/u);
+  });
 });

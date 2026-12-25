@@ -274,11 +274,15 @@ function expectInWindow(selector: string, what: string): void {
 
 /**
  * R1581000: a menu on one screen with Back and the title in view still, once its region is scrolled to its end: the
- * page is the window's still, and did not scroll with it.
+ * page is the window's still, and did not scroll with it. The region clips sideways, so nothing in it may be wider
+ * than it is: what is past its edge can be neither seen nor tapped.
  */
 function expectBarStays(viewport: MenuSize): void {
   expectBackLinkBarOrder();
   expectOnScreen(viewport, ONE_SCREEN);
+  cy.get(".one-screen__body").should(($body) => {
+    expect($body[0]!.scrollWidth, "nothing is clipped at the region's side").to.be.at.most($body[0]!.clientWidth + EDGE_SLACK_PX);
+  });
   cy.get(".one-screen__body").scrollTo("bottom", { ensureScrollable: false });
   expectInWindow(ts(NAV_BACK), "Back");
   expectInWindow("nav.screen-nav h1", "the title");
