@@ -22,8 +22,9 @@ end $$;
 create trigger stub_make_account before insert on app.auth_users
   for each row execute function stub.make_account();
 
--- The SQL suites sign a client in as a profile by its uuid. Amplify's data API would name the account by its
--- own id, so run.sh passes each through this: the account's id for one of our uuids, anything else as given.
+-- The SQL suites sign a client in as a profile by its uuid, in the setting Supabase's auth.uid() reads here.
+-- Amplify's data API names the account by its own id, among the token's claims, so run.sh has each write
+-- `request.jwt.claims` with this: the account's id for one of our uuids, anything else as given.
 create or replace function stub.signed_in_as(who text)
 returns text
 language sql
@@ -31,7 +32,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((select u.auth_id from app.auth_users u where u.id::text = who), who);
+  select case when who = '' then '' else jsonb_build_object('sub',
+    coalesce((select u.auth_id from app.auth_users u where u.id::text = who), who))::text end;
 $$;
 grant usage on schema stub to public;
 grant execute on function stub.signed_in_as(text) to public;

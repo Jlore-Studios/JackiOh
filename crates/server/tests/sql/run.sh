@@ -55,7 +55,7 @@ if [ -z "${DB_KIND:-}" ]; then
 fi
 AMPLIFY_NAMES='s/auth\.users/app.auth_users/g; s/auth\.uid()/app.auth_uid()/g'
 # A client is signed in by Amplify's id for the account, not by our uuid (00_amplify_accounts.sql).
-AMPLIFY_CLIENT="s/set_config\\('request.jwt.claim.sub', (.*), true\\)/set_config('request.jwt.claim.sub', stub.signed_in_as(\\1), true)/"
+AMPLIFY_CLIENT="s/set_config\\('request.jwt.claim.sub', (.*), true\\)/set_config('request.jwt.claims', stub.signed_in_as(\\1), true)/"
 case "$DB_KIND" in
   supabase) IMAGE=postgres:16 MIGRATE_AS=postgres ;;
   amplify) IMAGE=postgres:17 MIGRATE_AS=amplify_admin ;;

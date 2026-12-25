@@ -40,13 +40,13 @@ create table auth."user" (
   "createdAt"     timestamptz not null default now()
 );
 
--- Text, where Supabase's is a uuid.
+-- Text, where Supabase's is a uuid, and read from the token's claims as JSON: a real backend's own body.
 create or replace function auth.uid()
 returns text
 language sql
 stable
 as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '');
+  select nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub';
 $$;
 
 grant usage on schema auth to anon, authenticated, service_role, amplify_admin;

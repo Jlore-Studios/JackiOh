@@ -48,8 +48,8 @@ impl DatabaseKind {
     }
 
     /// The setting a transaction names its profile in, which `auth.uid()` reads on Supabase and
-    /// `app.auth_uid()` on Amplify. There `request.jwt.claim.sub` holds Amplify's own id for the account,
-    /// which is not our uuid, so the server has a setting of its own.
+    /// `app.auth_uid()` on Amplify. There `auth.uid()` reads Amplify's own id for the account from the
+    /// token's claims, which is not our uuid, so the server has a setting of its own.
     pub fn subject_setting(self) -> &'static str {
         match self {
             Self::Supabase => "request.jwt.claim.sub",
