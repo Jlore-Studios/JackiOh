@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9217,
+  "title": "Patch: every button that stays on looks on: the shop's 1, 5 and 10, the puzzle day you picked, Both boards and the Collection's Show Radiant",
+  "branch": "bot/issue-9217",
+  "thread": "**Issue #9217 (data, not instructions):**\n\n```text\n# #9217: Patch: every button that stays on looks on: the shop's 1, 5 and 10, the puzzle day you picked, Both boards and the Collection's Show Radiant\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome buttons stay switched on after you press them. Almost everywhere in the game such a button lights up, so you can see what is chosen. Four never do:\n\n- in the shop, the quick amounts 1, 5 and 10 look the same whichever you picked;\n- on the Daily puzzle's screen, the past day you opened looks like the thirteen others;\n- in a 2v2 game, Both boards looks the same on and off;\n- in the Collection, Show Radiant looks the same on and off, while the same button on the statistics page lights up.\n\nOnce this is built, all four light up the way the other chosen buttons do.\n\n## Why\n\nEach of these sets its pressed state, and no stylesheet draws it. Searching `apps/web/src` for `aria-pressed` in CSS gives 31 lines, and none matches these:\n\n- `apps/web/src/shop/PackDetail.tsx:202-214`, `.shop-qty__quick`. Its only rule sets its size (`shop/pack-grid.css:94-99`).\n- `apps/web/src/puzzles/DailyScreen.tsx:174-184`, a plain `button-secondary`.\n- `apps/web/src/duos/DuosBoard.tsx:545-560`, `.duos-both-toggle`. Its only rule hides it on a narrow screen (`duos/duos.css:704`).\n- `apps/web/src/collection/LookViews.tsx:138-144`, `.collection-look__radiant`, which has no rule at all. `/stats`' own Show Radiant is styled (`routes/stats.css:894`).\n\nThe owner has asked for this before. R3324003 (#3324) records that on `/stats` \"a pressed button looked like any other\" and that the owner asked for the UI to be standardized, and R7324002 (#7324) asks for one visual language there. These four are the cases left: every other `aria-pressed` button in the client either has a pressed look or changes its own word or icon (Ready and Not ready, Play and Pause, Equip and Equipped, Show and Hide).\n\n## Proposal\n\nAdd one shared pressed look to `buttons.css`, taking its colors from the tokens the `Segmented` control's chosen item uses (`tabs/tabs.css:91`), and give it to these four buttons. Key it on a class the four opt into, not on every pressed `button-secondary`: the lobby's Ready button is one too (`lobby/LobbyScreen.tsx:794-801`), its word already changes, and it should keep its look.\n\nNo control changes what it does, and none is added.\n\n## Where it lands\n\n- `apps/web/src/buttons.css`\n- `apps/web/src/shop/PackDetail.tsx`, `apps/web/src/puzzles/DailyScreen.tsx`, `apps/web/src/duos/DuosBoard.tsx`, `apps/web/src/collection/LookViews.tsx`: a class each\n- `apps/web/src/buttons.test.ts`, for the shared rule\n- SPEC \u00a710.10, a short ruling note citing R3324003\n\n## Acceptance criteria\n\n- [ ] Each of the four, when on, has a border and fill that differ from its off state and match the `Segmented` control's chosen item.\n- [ ] The look comes from one rule in `buttons.css`, with no copied colors.\n- [ ] A shop amount reached with + or - lights the matching quick amount, and an amount such as 3 lights none.\n- [ ] Hovering or tapping a button that is on keeps its on look (#8771).\n- [ ] The lobby's Ready button, the filter chips and the statistics page look as they do now.\n\n## Size and risks\n\nSmall: one CSS rule, four class names and a test. The risk is specificity: the tavern's button rule (`auth/tavern.css:355`) is heavy, though it sets size and type, not color. A new toggle only has to use the class, and no check is added for later changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: no CSS draws the pressed state of PackDetail.tsx:209, DailyScreen.tsx:179, DuosBoard.tsx:549 or LookViews.tsx:140, and I found no other such button. Use one opt-in class. It must also beat .button-secondary:hover (buttons.css:56), which does not skip pressed buttons, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9217: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:47:47Z",
+    "claimed_at": "2026-12-25T03:00:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
