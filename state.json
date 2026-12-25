@@ -64064,6 +64064,10 @@
       "9310": {
         "at": "2026-12-25T14:16:17Z",
         "why": "Confirmed: TileScreens.tsx:177 has no disabled test and :91 checks only Tickets, lib.rs:1626 and :1987 print ids, and the start refusals lack zh-CN entries. Keep to refusals the screens can send. RunScreen.test.tsx:1118 expects Radiant cards enabled in these lists, so update it on purpose."
+      },
+      "9311": {
+        "at": "2026-12-25T14:16:19Z",
+        "why": "Confirmed: purchases.tsx:316 freezes the access token in state and useRead (:67-94) resends it on every Try again, with no renewal on a 401; the page never uses useAccount. withSession (gate.ts) reads and renews at each call. Keep R1665000: signed out, no request."
       }
     },
     "auto_approved": [
