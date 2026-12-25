@@ -36998,6 +36998,13 @@
     "9304": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T15:09:58Z",
+        "difficulty": "hard",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Line 1 (engine rules): it changes how two board fills and the tripwire Lock resolve in crates/engine/src/effects/, with kept scripts needed for replays"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
