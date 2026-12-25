@@ -24,6 +24,7 @@ fn crown(radiant: bool) -> Script {
             }),
             ..StaticFlags::default()
         }),
+        preview: Some(crate::live_counts::first_attack()),
         ..Script::default()
     }
 }

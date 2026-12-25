@@ -1695,6 +1695,10 @@ pub struct EvalWeights {
     /// R7322000: the share of one reveal's worth of an own face-down Trap (`evaluate::trap_prices`), times
     /// its chance (`evaluate::reveal_chance`), that `material` adds. At 0 the root probes nothing.
     pub trap_reveal: f64,
+    /// R9126000: the share of an open quest's reward (`evaluate::quest_prices`), times the square of its
+    /// progress over its goal, that `material` adds for each face-up quest card, either side's. Below 1, so a
+    /// reward taken beats one still to come. At 0 nothing reads it and the root probes nothing.
+    pub quest: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
     /// point taken off its worth; a Divine Shield a tick takes costs the same share of
@@ -1837,11 +1841,72 @@ pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
     ("stinkyscapeplus-133-4", "stinkyscapeplus-133-5"),
 ];
 
-/// R9020000: the firings `start_of_turn_effect` stands for, its holder's next two turns'.
+/// R9020000: the firings `start_of_turn_effect` stands for, its holder's next two turns'. One of them is what
+/// a firing without a root price counts (R9127000).
 pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
 /// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
 pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
+
+/// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
+/// and a price for each side would no longer cancel out (R9020000).
+pub const AI_UNPRICED_HELD_EFFECTS: [&str; 2] = [
+    "stinkyscapeplus-t-tears-of-the-kwzki-tree",
+    "stinkyscapeplus-t-the-enigmata",
+];
+
+/// R9127000: the firings whose median prices a held effect that draws at random. A mean let one tail set it.
+pub const AI_HELD_EFFECT_SAMPLES: usize = 5;
+
+/// R9127000: the most nodes a decision's held-effect probes (`evaluate::held_effect_prices`) spend: a node and
+/// its events per firing, `AI_HELD_EFFECT_SAMPLES` at most an effect, and a play for a card in hand.
+pub const AI_HELD_EFFECT_PROBE_NODES: usize = 24;
+
+/// R9127000: the hand cards whose play starts a rest-of-game effect, cast at the root to price it.
+/// Test-pinned (`crates/tools/tests/acceptance.rs`): each card that starts one is here or in
+/// `HELD_EFFECT_WAIVED`.
+pub const AI_HELD_EFFECT_CARDS: &[&str] = &[
+    "classicplus-052",
+    "stinkyscape-126",
+    "stinkyscapeplus-026",
+    "stinkyscapeplus-082",
+    "stinkyscapeplus-166",
+    "vainglorious-102",
+    "vainglorious-139",
+];
+
+/// R9127000: why the three Calls to Chaos are no `AI_HELD_EFFECT_CARDS`.
+const HELD_EFFECT_ONE_ROLL: &str =
+    "only one of its random entries starts the effect, so a cast at the root seldom would; priced once held";
+
+/// R9127000: the cards that start a rest-of-game effect not in `AI_HELD_EFFECT_CARDS`, each with why its play
+/// is not cast to price it. The AI never reads it.
+pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
+    ("meditative-095", HELD_EFFECT_ONE_ROLL),
+    (
+        "stinkyscape-039",
+        "its Death starts the effect, not its play; priced once held",
+    ),
+    ("stinkyscape-151", HELD_EFFECT_ONE_ROLL),
+    (
+        "stinkyscapeplus-080",
+        "it exiles its caster's own deck and the search counts the fatigue after at nothing, so its price made \
+         Hard cast it over a winning board (R9127000's scenes); priced once held",
+    ),
+    (
+        "stinkyscapeplus-t-tears-of-the-kwzki-tree",
+        "both players hold its effect (AI_UNPRICED_HELD_EFFECTS)",
+    ),
+    (
+        "stinkyscapeplus-t-the-enigmata",
+        "both players hold its effect (AI_UNPRICED_HELD_EFFECTS)",
+    ),
+    ("traininggrounds-039", HELD_EFFECT_ONE_ROLL),
+    (
+        "vainglorious-097",
+        "its hunt keeps its flat worth (AI_FLAT_HELD_EFFECTS, R7997002)",
+    ),
+];
 
 /// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
 pub const AI_ALTERNATE_EFFECT: &str = "stinkyscapeplus-082";
@@ -2054,6 +2119,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7322000: #7921 fork-screened 1.0 on improve-dev, cut 74/200, vs 8918cb8e4: 16 forks, 8 live, -0.051
     // (-0.177..+0.074); 50-game rerun: 15, 8, -0.091. Inconclusive.
     trap_reveal: 0.5,
+    // R9126000: an untuned start, as R2688000's. Forced pairs (stats --force classic-090, games 1-40), the
+    // holder 55.0% -> 50.0%, paired -0.050 (-0.118 to +0.018), 2 decided (0-2) vs control 7c438b796:
+    // inconclusive (R4319000); its scenes hold it.
+    quest: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
@@ -2195,6 +2264,8 @@ const _: () = assert!(AI_EVAL.credits_card_discount >= 0.0 && AI_EVAL.credits_ca
 const _: () = assert!(AI_EVAL.evolve_event_share >= 0.0 && AI_EVAL.evolve_event_share <= 1.0);
 // R5247000: a share, so a unit's text never counts for more than what one of each staged event gives.
 const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
+// R9126000: below 1, so a quest's reward counts for more taken than nearly earned.
+const _: () = assert!(AI_EVAL.quest >= 0.0 && AI_EVAL.quest < 1.0);
 
 /// R4154402: the cards whose turn hooks destroy every permanent with a Plague Counter that the player whose
 /// turn starts controls (Classic #62 Living Bomb, R400): its start-of-turn hook its controller's, its
@@ -2864,6 +2935,10 @@ pub const AI_AWAKEN_PROBE_NODES: usize = 16;
 /// evolve for each own hand Unit with an Evolve text.
 pub const AI_EVOLVE_PROBE_NODES: usize = 16;
 
+/// R9126000: the most nodes a decision's quest probes (`evaluate::quest_prices`) spend: about two quests whose
+/// rewards ask.
+pub const AI_QUEST_PROBE_NODES: usize = 16;
+
 /// R5247000: the most nodes a decision's trigger probes (`evaluate::trigger_prices`) spend: two (the
 /// unit's and its hookless twin's) per staged summon, play or hit its text answers, three per staged death
 /// (the victim's spawn, then two destroys), and a spawn more per own hand Unit: about three engines, on
@@ -3021,6 +3096,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     evolve_event_share: 0.0,
     trigger: 0.0,
     trap_reveal: 0.0,
+    quest: 0.0,
     unit_affliction: 0.0,
     unit_doomed: 0.0,
     hero_affliction: 0.0,
@@ -3708,6 +3784,7 @@ mod tests {
             evolve_event_share,
             trigger,
             trap_reveal,
+            quest,
             unit_affliction,
             unit_doomed,
             hero_affliction,
@@ -3820,6 +3897,7 @@ mod tests {
         assert_eq!(evolve_event_share, 0.0, "evolve_event_share");
         assert_eq!(trigger, 0.0, "trigger");
         assert_eq!(trap_reveal, 0.0, "trap_reveal");
+        assert_eq!(quest, 0.0, "quest");
         assert_eq!(unit_affliction, 0.0, "unit_affliction");
         assert_eq!(unit_doomed, 0.0, "unit_doomed");
         assert_eq!(hero_affliction, 0.0, "hero_affliction");

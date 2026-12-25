@@ -131,7 +131,7 @@ const CONTENT: RunContent = {
       id: "test-event",
       text: "A stranger offers a deal.",
       options: [
-        { text: "Lose 5 max HP for 5 Coins", maxHp: -5, coins: 5, tickets: 0, card: false, artifact: false },
+        { text: "Lose 5 max Health for 5 Coins", maxHp: -5, coins: 5, tickets: 0, card: false, artifact: false },
         { text: "Walk away", maxHp: 0, coins: 0, tickets: 0, card: false, artifact: false },
       ],
     },
@@ -265,7 +265,7 @@ afterEach(() => {
 
 /** B30: HP (the run's max), Coins, Tickets, the deck, the relic held and the score, on every screen. */
 function expectHud(coins = "11", tickets = "3"): void {
-  expect(screen.getByTestId(dungeonMapTestid.hp)).toHaveTextContent("HP: 20");
+  expect(screen.getByTestId(dungeonMapTestid.hp)).toHaveTextContent("Health: 20");
   expect(screen.getByTestId(dungeonMapTestid.coins)).toHaveTextContent(coins);
   expect(screen.getByTestId(dungeonMapTestid.tickets)).toHaveTextContent(tickets);
   expect(screen.getByTestId(dungeonMapTestid.deckSize)).toHaveTextContent("3");
@@ -1135,6 +1135,39 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     expect(screen.queryByTestId(dungeonMapTestid.shopLevel(0))).not.toBeInTheDocument();
   });
 
+  it("R9179000 a relic at the keep limit shows Highest level and no Level up button", () => {
+    const content: RunContent = {
+      ...CONTENT,
+      passives: [
+        ...CONTENT.passives,
+        {
+          id: "temp-greedy",
+          name: "Temp Greedy",
+          kind: "economic",
+          text: "Keep 1 more card from each pack for each level, up to 5.",
+          tier: "gold",
+          effect: { type: "keepMore", n: 1 },
+          starter: true,
+          unobtainable: false,
+          god: null,
+        },
+      ],
+    };
+    const shopAt = (level: number): void => {
+      const run = shopRun({ coins: 900, tickets: 90, artifacts: [{ id: "temp-greedy", level }] });
+      const { dungeon } = fakeDungeon(run);
+      render(<RunScreen dungeon={{ ...dungeon, content }} />);
+    };
+
+    shopAt(1);
+    expect(screen.getByTestId(dungeonMapTestid.shopLevel(0))).toBeEnabled();
+    cleanup();
+
+    shopAt(2);
+    expect(screen.getByTestId(dungeonMapTestid.shopLevelMax(0))).toHaveTextContent("Highest level");
+    expect(screen.queryByTestId(dungeonMapTestid.shopLevel(0))).not.toBeInTheDocument();
+  });
+
   it("R711000 the campfire's counts print in the reader's digits", () => {
     const restore = writeArabicDigits();
     try {
@@ -1142,7 +1175,7 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
       const { dungeon } = fakeDungeon(runWith({ phase: "campfire" }));
       render(<RunScreen dungeon={dungeon} />);
       expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent(
-        `Gain ${arabicDigits(campfireMaxHp)} max HP`,
+        `Gain ${arabicDigits(campfireMaxHp)} max Health`,
       );
       expect(screen.getByRole("heading", { name: `Remove ${arabicDigits(campfireRemove)} cards` })).toBeInTheDocument();
       expect(screen.getAllByText(`Buffs: ${arabicDigits(2)}`).length).toBeGreaterThan(0);
@@ -1154,7 +1187,7 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
   it("B30 the campfire offers max HP, Radiants, buffs and removes the toggled cards", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "campfire" }));
     render(<RunScreen dungeon={dungeon} />);
-    expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent("Gain 5 max HP");
+    expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent("Gain 5 max Health");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireMaxHp));
     expect(act).toHaveBeenCalledWith({ type: "gainMaxHp" });
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRadiant(1)));
@@ -1218,7 +1251,7 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "event", id: "test-event" }));
     render(<RunScreen dungeon={dungeon} />);
     expect(screen.getByTestId(dungeonMapTestid.event)).toHaveTextContent("A stranger offers a deal.");
-    expect(screen.getByTestId(dungeonMapTestid.eventOption(0))).toHaveTextContent("Lose 5 max HP for 5 Coins");
+    expect(screen.getByTestId(dungeonMapTestid.eventOption(0))).toHaveTextContent("Lose 5 max Health for 5 Coins");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.eventOption(0)));
     expect(act).toHaveBeenCalledWith({ type: "choose", index: 0 });
     expectHud();

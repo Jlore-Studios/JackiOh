@@ -9,8 +9,8 @@
   min-width: 34px;
   min-height: 30px;
   padding: 4px 10px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--type-md);
+  font-weight: var(--weight-semibold);
   line-height: 1;
   white-space: nowrap;
 }

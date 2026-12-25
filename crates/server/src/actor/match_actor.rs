@@ -1795,11 +1795,7 @@ impl MatchActor {
     /// Applies one action as engine seat `player`, stamped here, never taken from the client (§9.1).
     pub async fn submit(&self, player: PlayerId, nonce: String, body: ActionBody) -> ServerMessage {
         let (reply, answer) = oneshot::channel();
-        let failed = error_message(
-            SocketErrorCode::Internal,
-            "the match is not running",
-            Some(&nonce),
-        );
+        let failed = error_message(SocketErrorCode::Internal, "the match isn't running", Some(&nonce));
         self.enqueue(Task::Submit {
             player,
             nonce,

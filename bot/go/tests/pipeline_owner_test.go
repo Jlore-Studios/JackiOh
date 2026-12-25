@@ -76,6 +76,7 @@ var ownerOf = map[string]string{
 	"ci-duration.yml":        releaseLineOwner,
 	"lock-conversations.yml": releaseLineOwner,
 	"dependency-audit.yml":   releaseLineOwner,
+	"codeql.yml":             releaseLineOwner, // and off until CODEQL_WORKFLOW is `true` (#9215)
 	"dequeued.yml":           releaseLineOwner,
 }
 

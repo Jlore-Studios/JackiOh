@@ -145,7 +145,7 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
       {phase.kind === "loading" ? <Skeleton variant="rows" label={t("Loading…")} /> : null}
       {phase.kind === "unknown" ? (
         <div className="account-actions">
-          <p>{t("Couldn't load your sign-in methods.")}</p>
+          <p>{t("Your sign-in methods didn't load.")}</p>
           <button
             type="button"
             className="link-button"

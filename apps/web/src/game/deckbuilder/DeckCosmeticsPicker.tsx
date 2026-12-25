@@ -62,7 +62,7 @@ export default function DeckCosmeticsPicker({
       {open ? (
         <div className="ws-cosmetics-panel" role="dialog" aria-label={t("Deck cosmetics")}>
           <BackLayer onClose={close} />
-          {/* R1297000: the deck's own playmat, backdrop and card back; "As equipped in Collection" leaves
+          {/* R1297000: the deck's own playmat, backdrop and card back; "As equipped in the Collection" leaves
               the pick to the account's, equipped in the collection's Cosmetics section (R1579000), then
               the default. */}
           {DECK_COSMETIC_FIELDS.map((slot) => {
@@ -79,7 +79,7 @@ export default function DeckCosmeticsPicker({
                     onCosmetic(slot.kind, event.target.value === "" ? null : event.target.value);
                   }}
                 >
-                  <option value="">{t("As equipped in Collection")}</option>
+                  <option value="">{t("As equipped in the Collection")}</option>
                   {cosmeticsOf(slot.kind)
                     .filter((cosmetic) => owns(cosmetic.id))
                     .map((cosmetic) => (

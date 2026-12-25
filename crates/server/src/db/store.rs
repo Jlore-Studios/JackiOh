@@ -2576,6 +2576,12 @@ impl Tx<'_> {
         dispatch!(self, bots_list())
     }
 
+    /// `bots_list`'s rows for these profiles, in its order, retired ones included, each bot once; an id
+    /// that names no bot adds nothing.
+    pub async fn bots_get_many(&mut self, profile_ids: &[String]) -> StoreResult<Vec<BotRow>> {
+        dispatch!(self, bots_get_many(profile_ids))
+    }
+
     /// R1555000: in `bots_list`'s order.
     pub async fn bots_states(&mut self) -> StoreResult<Vec<BotState>> {
         dispatch!(self, bots_states())

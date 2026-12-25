@@ -15,7 +15,7 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), the Trap reveal prices (R7322000), each side's crystals an infinite-mana card frees it (R5413000), and the turns its root expects the game to run on (R7319000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), the Trap reveal prices (R7322000), the quest prices (R9126000), each side's crystals an infinite-mana card frees it (R5413000), and the turns its root expects the game to run on (R7319000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
@@ -316,7 +316,12 @@ A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458
 at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
 `AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played
 that firing, and counts S+ #82's only at the turns it fires on. Outside a decision, in `GREEDY_EVAL` and for
-VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight.
+VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight. In a decision one firing counts what it
+gives instead (R9127000): last of the root's probes, within `AI_HELD_EFFECT_PROBE_NODES`, `held_effect_prices`
+fires each effect either player holds up to `AI_HELD_EFFECT_SAMPLES` times on a sandbox copy and keeps the
+median gain, keyed by holder, card face and step, then does the same for what each castable
+`AI_HELD_EFFECT_CARDS` card of the seat's hand starts, cast first. An effect both players hold
+(`AI_UNPRICED_HELD_EFFECTS`) and a firing with no price count the 1.5.
 `activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
@@ -401,6 +406,15 @@ A Field Spell of the seat's own whose text answers a play counts by its first pl
 set first, and on a sandbox copy within `AI_PLAY_TRIGGER_PROBE_NODES` casts a Mr. Vanilla for the seat on a
 fresh turn's log beside the same cast with the Field Spell as its hookless twin. The price is kept apart from
 the trigger prices, which can key the same card (R7471000), and `material` adds `AI_EVAL.trigger` of it, never below 0, over the Field Spell's stay (R7319000).
+An open quest counts by how far it has come (R9126000): `quest_prices` takes each open quest of a face-up quest
+card on either side that can stand partway, completes it alone (`subsystems::complete_quest`) on a sandbox copy
+at its controller's turn within `AI_QUEST_PROBE_NODES`, answers the reward's prompts at their best, and prices
+the controller's evaluation after it less before it, never below 0. A card its own reward spends (Cull) is
+taken off the copy before too, so its standing worth is not charged to the reward. A reward that is an Activate
+(In Pursuit of Arcane Dust) counts `AI_EVAL.activation` of one use, and that use joins the activation prices,
+which the finished card reads. `material` adds `AI_EVAL.quest` of the price times the square of the progress
+the card shows over its goal (R9022000), inside its Brittle share. A goal of 1, a deed, or different costs in
+one turn counts nothing; a quest a line opens has no price until the next decision; `GREEDY_EVAL` keeps 0.
 A face-down Trap of the seat's own counts by what one reveal gives it (R7322000): `trap_prices` takes each
 of its set Traps and Field Traps whose triggers answer an event it can stage, and each such card in its hand
 it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PROBE_NODES` stages each one:
