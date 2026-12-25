@@ -38694,6 +38694,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9338": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65141,13 +65144,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T13:55:40Z",
-        "number": 4186,
-        "title": "Patch: strict servers need the two-step code for the dev tools too",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T05:22:17Z",
         "number": 4163,
         "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
@@ -66538,6 +66534,13 @@
         "at": "2026-12-25T16:08:52Z",
         "number": 9337,
         "title": "Patch: the Puzzles menus open at once, instead of waiting for the game engine and the board to download",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T16:09:02Z",
+        "number": 9338,
+        "title": "Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
