@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn r767000_the_script_kept_for_v0_6_7k_prices_both_cards_0() {
-        crate::under_kept(ID, script_v0_6_7k(), || {
+        crate::under_kept_as(ID, script_v0_6_7k(), crate::undeclared(&["theirCost", "setCost"]), || {
             for radiant in [false, true] {
                 let s = wildar_at(0, radiant);
                 assert_eq!(cost_of(&s, &gained(&s, P2)[0]), COST_V0_6_7K, "radiant {radiant}");

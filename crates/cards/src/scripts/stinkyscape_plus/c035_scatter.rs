@@ -236,7 +236,7 @@ mod tests {
 
         #[test]
         fn r767000_the_script_before_8853_rolls_1_to_3() {
-            crate::under_kept(ID, script_before_8853(), || {
+            crate::under_kept_as(ID, script_before_8853(), crate::undeclared(&["least", "most"]), || {
                 scatter_as_foreseen(
                     true,
                     "s035-kept",

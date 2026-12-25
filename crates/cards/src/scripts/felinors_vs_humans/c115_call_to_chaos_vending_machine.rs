@@ -167,8 +167,9 @@ mod tests {
     }
 
     #[test]
-    fn declares_no_tuned_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
+    fn r8854001_declares_its_price() {
+        crate::register_all();
+        crate::declares(ID, &[("price", 2, 2)]);
     }
 
     mod base {

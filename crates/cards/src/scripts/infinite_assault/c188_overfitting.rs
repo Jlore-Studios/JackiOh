@@ -45,10 +45,7 @@ fn overfitting(radiant: bool) -> Script {
         effects
     })
     .with_when(|ctx, event| {
-        let GameEvent::CardResolved {
-            player, permanent, ..
-        } = event
-        else {
+        let GameEvent::CardResolved { player, permanent, .. } = event else {
             return false;
         };
         *player != ctx.controller

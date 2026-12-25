@@ -84,8 +84,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn declares_no_tuned_numbers() {
-            assert!(crate::card_def(ID).params.is_none());
+        fn r8854001_declares_the_cost_it_becomes() {
+            crate::register_all();
+            crate::declares(ID, &[("cost", 4, 4)]);
         }
 
         #[test]

@@ -212,8 +212,9 @@ mod tests {
     }
 
     #[test]
-    fn declares_no_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
+    fn r8854001_declares_the_cost_it_summons() {
+        crate::register_all();
+        crate::declares(ID, &[("cost", 2, 2)]);
     }
 
     #[test]

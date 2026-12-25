@@ -244,13 +244,13 @@ mod tests {
         }
 
         #[test]
-        fn r386_its_damage_reads_through_param_an_upgrade_adds_a_hit() {
+        fn r386_its_damage_reads_through_param_an_upgrade_adds_two_hits() {
             let mut s = played(false, json!({}), "cosmality");
-            assert_eq!(crate::upgrade_number(&mut s, ID, "damage"), 9);
+            assert_eq!(crate::upgrade_number(&mut s, ID, "damage"), 10);
             to_its_awakening(&mut s);
 
-            assert_eq!(hits(&s).len(), 9);
-            s.expect_health(P2, HERO_HEALTH - 9);
+            assert_eq!(hits(&s).len(), 10);
+            s.expect_health(P2, HERO_HEALTH - 10);
         }
     }
 

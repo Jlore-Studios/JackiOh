@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn r5691008_the_script_kept_before_issue_5691_gains_three_resources() {
         crate::register_all();
-        crate::under_kept(ID, super::script_before_5691(), || {
+        crate::under_kept_as(ID, super::script_before_5691(), crate::undeclared(&["casts", "resources"]), || {
             let mut s = board(false, json!([UNIT, UNIT, UNIT]));
             s.play(ID, json!({}));
             assert_eq!(resources_in_hand(&s, P1).len(), 3);

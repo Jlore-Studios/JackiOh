@@ -165,7 +165,7 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_of_most_to_9_rolls_up_to_9() {
+        fn r386_an_upgrade_of_most_to_10_rolls_up_to_10() {
             let mut seen: IndexSet<i32> = IndexSet::new();
             for seed in 0..60 {
                 let mut s = scenario(json!({
@@ -177,8 +177,8 @@ mod tests {
                 s.play(FORTIFY, json!({}));
                 seen.insert(armor_of(&s, P1));
             }
-            assert!(seen.contains(&9), "{seen:?}");
-            assert!(seen.iter().all(|armor| (5..=9).contains(armor)), "{seen:?}");
+            assert!(seen.contains(&10), "{seen:?}");
+            assert!(seen.iter().all(|armor| (5..=10).contains(armor)), "{seen:?}");
         }
     }
 

@@ -285,8 +285,8 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_flips_7_coins_and_a_degrade_5() {
-            for (upgrade, coins) in [(true, 7), (false, 5)] {
+        fn r386_an_upgrade_flips_8_coins_and_a_degrade_4() {
+            for (upgrade, coins) in [(true, 8), (false, 4)] {
                 let mut s = scenario(json!({ "seed": "core-004-tuned", "p1": { "hand": ["core-004"] } }));
                 let moved = if upgrade {
                     crate::upgrade_number(&mut s, "core-004", "coins")
@@ -301,7 +301,7 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_makes_heads_worth_2_attack_and_tails_2_health_and_a_radiant_degrade_flips_11() {
+        fn r386_an_upgrade_makes_heads_worth_2_attack_and_tails_2_health_and_a_radiant_degrade_flips_10() {
             let mut s = scenario(json!({ "seed": "core-004-tuned", "p1": { "hand": ["core-004"] } }));
             assert_eq!(crate::upgrade_number(&mut s, "core-004", "perHeads"), 2);
             assert_eq!(crate::upgrade_number(&mut s, "core-004", "perTails"), 2);
@@ -315,10 +315,10 @@ mod tests {
             }));
             assert!(!crate::can_degrade_number(&radiant, "core-004", "perHeads"));
             assert!(!crate::can_degrade_number(&radiant, "core-004", "perTails"));
-            assert_eq!(crate::degrade_number(&mut radiant, "core-004", "coins"), 11);
+            assert_eq!(crate::degrade_number(&mut radiant, "core-004", "coins"), 10);
             radiant.play("core-004", json!({}));
             let (attack, health) = gains(&radiant, "core-004");
-            assert_eq!(attack + health, 11);
+            assert_eq!(attack + health, 10);
         }
 
         /// R767000: the kept scripts, with the 5 coins (Radiant 10) declared then.

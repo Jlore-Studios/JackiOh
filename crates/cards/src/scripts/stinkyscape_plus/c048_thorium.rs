@@ -119,11 +119,11 @@ mod tests {
         #[test]
         fn the_numbers_read_through_param() {
             let mut s = board(false, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, THORIUM, "buff"), 7);
+            assert_eq!(upgrade_number(&mut s, THORIUM, "buff"), 8);
             assert_eq!(upgrade_number(&mut s, THORIUM, "brittle2"), 2);
             let unit = s.unit_at(P1, 1);
             s.play(THORIUM, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 11, "health": 11 }));
+            s.expect_stats(&unit, json!({ "attack": 12, "health": 12 }));
             assert_eq!(brittle(&s, &unit), Some(2));
         }
     }
@@ -144,11 +144,11 @@ mod tests {
         #[test]
         fn the_numbers_read_through_param_on_their_own_face() {
             let mut s = board(true, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, THORIUM, "buff2"), 13);
+            assert_eq!(upgrade_number(&mut s, THORIUM, "buff2"), 14);
             assert_eq!(upgrade_number(&mut s, THORIUM, "brittle2"), 3);
             let unit = s.unit_at(P1, 1);
             s.play(THORIUM, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 17, "health": 17 }));
+            s.expect_stats(&unit, json!({ "attack": 18, "health": 18 }));
             assert_eq!(brittle(&s, &unit), Some(3));
         }
     }

@@ -134,7 +134,7 @@ mod tests {
 
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_triggers_no_death() {
-        crate::under_kept(ID, super::script_v0_6_6h(), || {
+        crate::under_kept_as(ID, super::script_v0_6_6h(), crate::undeclared(&["times"]), || {
             for radiant in [false, true] {
                 let mut s = holding(radiant, json!([LAR]), json!([]));
                 s.play(ID, json!({ "zone": 1 }));

@@ -330,7 +330,7 @@ mod tests {
 
         #[test]
         fn r767000_a_game_on_v0_5_2_adds_1_to_3() {
-            crate::under_kept(ID, super::super::script_v0_5_2(), || {
+            crate::under_kept_as(ID, super::super::script_v0_5_2(), crate::undeclared(&["draw", "jade"]), || {
                 let mut jade_seen: Vec<i32> = Vec::new();
                 for n in 0..60 {
                     let (_, jade, _) = cry(holding(&format!("catboy-maid-kept-{n}"), false));

@@ -202,7 +202,7 @@ mod tests {
         let mut s = board(false, "c077-upgraded", vec![], vec![]);
         step_param(s.card_mut(ID), "permanents", 1);
         s.play(ID, json!({}));
-        assert_eq!(s.state().black_hole.map(|hole| hole.closes_at()), Some(8));
+        assert_eq!(s.state().black_hole.map(|hole| hole.closes_at()), Some(9));
     }
 
     #[test]

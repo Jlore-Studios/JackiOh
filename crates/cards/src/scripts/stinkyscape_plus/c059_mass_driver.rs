@@ -206,10 +206,10 @@ mod tests {
             let def = crate::card_def(ID);
             let label = script().base.activations[0].label.clone();
             let printed = fill_text(&label, &def, FaceKind::Base, None);
-            assert_eq!(printed, "In 2 turns: add two Minerals at (0) and a Resource");
+            assert_eq!(printed, "In 2 turns: add Minerals and a Resource");
             let nerfed = IndexMap::from([("count".to_string(), 3)]);
             let tuned = fill_text(&label, &def, FaceKind::Base, Some(&nerfed));
-            assert_eq!(tuned, "In 3 turns: add two Minerals at (0) and a Resource");
+            assert_eq!(tuned, "In 3 turns: add Minerals and a Resource");
         }
 
         #[test]

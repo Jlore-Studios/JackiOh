@@ -212,7 +212,7 @@ mod tests {
     /// R767000: the script kept for v0.7.0 and before launched for (3), its Radiant face's Starship plain.
     #[test]
     fn r767000_the_kept_script_launches_for_3_and_its_radiant_starship_is_plain() {
-        crate::under_kept(ID, super::script_before_5382(), || {
+        crate::under_kept_as(ID, super::script_before_5382(), crate::undeclared(&["setCost"]), || {
             let mut s = vagabonding(false);
             s.play(VAGABOND, json!({}));
             let ship = dormant_starship_of(s.state(), P1).cloned().expect("a Terminus Starship");

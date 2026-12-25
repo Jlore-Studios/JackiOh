@@ -129,7 +129,13 @@ mod tests {
             def.params.unwrap_or_default().iter().map(|entry| json!([entry.key, entry.base, entry.radiant])).collect();
         assert_eq!(
             params,
-            vec![json!(["mana", 1, 2]), json!(["discards", 1, 2]), json!(["heal", 5, 10]), json!(["setCost", 0, 0])]
+            vec![
+                json!(["mana", 1, 2]),
+                json!(["discards", 1, 2]),
+                json!(["heal", 5, 10]),
+                json!(["setCost", 0, 0]),
+                json!(["cost", 4, 4])
+            ]
         );
     }
 

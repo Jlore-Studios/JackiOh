@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn r767000_the_script_kept_for_v0_6_5b_takes_no_tribute() {
-        crate::under_kept(ID, script_v0_6_5b(), || {
+        crate::under_kept_as(ID, script_v0_6_5b(), crate::undeclared(&["pieces"]), || {
             let mut s = board(false, json!([]));
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 0);
             s.play(ID, json!({ "zone": 1, "modes": [CRY_PIECE] }));
@@ -383,7 +383,7 @@ mod tests {
 
     #[test]
     fn r5700004_r767000_the_script_kept_before_issue_5700_summons_one() {
-        crate::under_kept(ID, script_before_5700(), || {
+        crate::under_kept_as(ID, script_before_5700(), crate::undeclared(&["pieces"]), || {
             for radiant in [false, true] {
                 let mut s = paying(radiant, json!([]));
                 cry(&mut s, CRY_PIECE);

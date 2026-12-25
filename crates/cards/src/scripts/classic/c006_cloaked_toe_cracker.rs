@@ -110,11 +110,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn declares_its_one_number_the_base_face_s_discount_r386() {
+        fn declares_the_base_face_s_discount_and_the_radiant_set_cost_r386() {
             crate::register_all();
             assert_eq!(
                 js(&crate::card_def(CRACKER).params),
-                json!([{ "key": "discount", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" }])
+                json!([
+                    { "key": "discount", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" },
+                    { "key": "setCost", "base": 0, "radiant": 0, "better": "down", "step": 1, "min": 0, "tunedOn": "radiant" }
+                ])
             );
             let scripts = script();
             assert!(scripts.base.triggers.is_empty());
@@ -251,7 +254,7 @@ mod tests {
                     assert!(face.text.starts_with("Cloaked\nAura: Your Traps cost ("), "{}", face.text);
                 }
                 assert!(def.base.text.ends_with("cost ({discount}) less."), "{}", def.base.text);
-                assert!(def.radiant.text.ends_with("cost (0)."), "{}", def.radiant.text);
+                assert!(def.radiant.text.ends_with("cost ({setCost})."), "{}", def.radiant.text);
             }
 
             #[test]

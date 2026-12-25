@@ -79,9 +79,9 @@ mod tests {
     }
 
     #[test]
-    fn declares_no_tuned_numbers() {
+    fn r8854001_declares_its_radiant_repeats() {
         crate::register_all();
-        assert!(crate::card_def(ID).params.is_none());
+        crate::declares(ID, &[("times", 2, 2)]);
     }
 
     /// The Strong's +3 Attack and the Sturdy's +2 Health, buffs over their printed lines, are what it reads.
