@@ -28646,11 +28646,11 @@
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "51707234004",
+            "run": "51748393334",
             "tier": "strong"
           }
         ],
-        "sha": "40cc814f7d57482cbc559762ba614442c5f24ea0",
+        "sha": "0d272bf9c305ba126109adf613cfb22c14aaac51",
         "tiers": {
           "claude": "strong"
         }
