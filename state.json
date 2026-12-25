@@ -60714,6 +60714,10 @@
       "9218": {
         "at": "2026-12-25T02:47:18Z",
         "why": "Confirmed: DailyScreen.tsx:129 and HallScreen.tsx:105 print the line R2115000 retired, and Hub.tsx:78 inserts a row above the picker. Also hold the late notes on the hub's Daily and Hall cards (54, 66) and the Rush end's best line (RushScreen.tsx:125). Build after #9191 and #9201."
+      },
+      "9219": {
+        "at": "2026-12-25T02:47:25Z",
+        "why": "Confirmed: PuzzleBoard.tsx:250-253 disables both only during a solution, while host.rs:777-783 refuses an Undo on an empty log and the client drops that refusal. Keep it to one optional puzzle-only snapshot field. Build after suggestion 1, which touches the same two buttons."
       }
     },
     "auto_approved": [
