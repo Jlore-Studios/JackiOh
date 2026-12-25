@@ -637,13 +637,13 @@ fn r8000001_a_face_up_scout_charges_nothing() {
     assert_eq!((scouted_surcharge_nodes(&stepped), used), (0, 1));
 }
 
-/// R9131021: a wide board under a Scout Mine (VG #115), where every step pays for the enemy's four cards: at
+/// R9185000: a wide board under a Scout Mine (VG #115), where every step pays for the enemy's four cards: at
 /// the least nodes a fat state gets, the probes leave the search enough to close a line.
 #[test]
-fn r9131021_probes_under_a_scout_leave_the_search_its_share() {
+fn r9185000_probes_under_a_scout_leave_the_search_its_share() {
     register_cards();
     let mut s = scenario(json!({
-        "seed": "r9131021", "active": AI, "turn": 16,
+        "seed": "r9185000", "active": AI, "turn": 16,
         "p1": {
             "hand": ["stinkyscapeplus-106", "core-051", "classicplus-001", "classic-072", "meditative-038",
                 "stinkyscapeplusplus-019"],
@@ -668,7 +668,7 @@ fn r9131021_probes_under_a_scout_leave_the_search_its_share() {
     let decision = decide(
         s.state(),
         AI,
-        &mut AiOptions::with_budget(create_rng("r9131021", 0), budget),
+        &mut AiOptions::with_budget(create_rng("r9185000", 0), budget),
     )
     .expect("the AI acts");
     assert_ne!(decision.reason, DecisionReason::Fallback, "{:?}", decision.stats);

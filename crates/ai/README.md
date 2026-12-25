@@ -25,7 +25,7 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR`, `AI_PRICING_SHARE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
 `DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`, beside the Duos AI seats' `DUOS_AI_BUDGET`
@@ -707,8 +707,7 @@ play the other side's Pareto Optimality judges, per card held; #1240),
 and once a step has run, for each such card it cast without playing it, from a graveyard or at random
 (`announced_surcharge_nodes`, read off its `cardAnnounced` events; #1347).
 While a Scout (VG #114, #115) stands face-down, any step that leaves a main phase open pays
-`judged_card_nodes` for each card in the hand it judged, once it has run (`scouted_surcharge_nodes`, R8000001), and the decision's
-probes spend at most half its nodes (`AI_SCOUTED_PROBE_SHARE`, R9131021).
+`judged_card_nodes` for each card in the hand it judged, once it has run (`scouted_surcharge_nodes`, R8000001).
 Once it has run, a step also pays `AI_SEARCH.catalog_discover_nodes` for each whole-catalog Discover of a
 `catalog_discover_def_ids` card (Half-True Craft a Card) it ran: once for a Discover it left open, and
 `catalog_cast_discovers` times for each cast of one it announced without playing it (R8127000).
@@ -777,8 +776,15 @@ the replies. A beam its slice never refused decides node for node as before (`AI
 clock, or a wrap-up that never fires, a decision is node for node what it was.
 
 R7318001: the width that scales a decision's budget down (`fat_width`, R2575000) counts a Play's Tribute
-sets as one candidate in each placement (`tribute_free_width`): which Units a play sacrifices makes no
-step dearer.
+sets as one candidate in each placement (`counted_width`): which Units a play sacrifices makes no
+step dearer. R9185000: a Play that carries an X counts once in each placement too, whatever its X, modes and
+targets; a Play without one still counts each of its modes and targets.
+
+R9185000: `plan` runs `decision_prices` on a slice of at most `1 / AI_PRICING_SHARE_DIVISOR` (2) of the
+scaled nodes, since the probes' own caps add up to more than the 150 of `AI_SEARCH.fat_min_nodes` and could
+leave the solver and the beam none. What the probes do not spend of it goes to the search, and a probe group
+the slice cuts keeps the prices it has. At `AI_BUDGET` and `DUOS_AI_BUDGET` the slice (600 and 300) is past
+those caps, so a decision of ordinary width is node for node what it was.
 
 R4788000: on a decision whose budget was scaled down (a width past `AI_SEARCH.fat_reference`, R2575000),
 the lethal solver has a reach, the caller's own `lethal_nodes` (at most its `nodes`, R4802000): its walks
@@ -906,9 +912,9 @@ needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC 
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under
-`AI_GATE.max_decision_ms`, and all three pinned fixtures (`tests/fixtures/pinned-*.json`, #1240)
-under `AI_GATE.pinned_decision_ms`. Tuning changes the weights in `src/config.rs`, never the floors,
-the seed counts or the brief's rates. The gates see only a broken AI; whether a change made it
+`AI_GATE.max_decision_ms`, and its four pinned fixtures (`tests/fixtures/pinned-*.json`, #1240; `x-cost-width`
+with every set previewed, as the sweep that found it plays, R9185000) under `AI_GATE.pinned_decision_ms`.
+Tuning changes the weights in `src/config.rs`, never the floors, the seed counts or the brief's rates. The gates see only a broken AI; whether a change made it
 stronger is a screen's question (`training/improve.md`, How you measure).
 
 Every gate game is clean (B31): nothing refused or thrown, no fallback, a result, a log that folds to
