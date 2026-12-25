@@ -38,10 +38,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The weekly run waits here, behind every CI run, holding no runner (bot/README.md, "The runner gate",
+  # #9282); a dispatch, a person's, does not. Its name carries the run's size, which the gate reads.
+  gate:
+    # A copy of this repository runs it by hand only (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    name: runner gate (4 jobs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ github.event_name != 'workflow_dispatch' && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - run: echo "The runners have room for the audit."
+
   cargo:
     # A copy of this repository runs it by hand only (infra/README.md, The two owners).
     if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: cargo (RustSec)
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -60,6 +74,7 @@ jobs:
   licences:
     if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: cargo (licences)
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -80,6 +95,7 @@ jobs:
   pnpm:
     if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: pnpm (npm advisories)
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -94,6 +110,7 @@ jobs:
   go:
     if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: go (govulncheck)
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
