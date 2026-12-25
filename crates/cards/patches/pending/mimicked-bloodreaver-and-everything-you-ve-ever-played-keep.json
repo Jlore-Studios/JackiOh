@@ -1,0 +1,21 @@
+{
+  "title": "Mimicked Bloodreaver and Everything You've Ever Played keep a Unit that does not fit, and a tripwire Locks every zone a card fills",
+  "sources": "#9304",
+  "notes": "R9304000: VG #81.5 and FvH #191 fill each zone with a Unit that fits it and keep the rest for later zones, so a GIGA or a wide Unit costs no Unit. R9304001: VG #127 Silvernail's tripwire Locks every zone of its row the played card fills. Games before it fold #81.5 and #191 under their kept scripts (R767000); the tripwire is the engine's, so an old game with such a card on a wire may be refused as rules_changed. No catalog entry changed.",
+  "player": {
+    "title": "Big Units no longer cost you a Unit",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Mimicked Bloodreaver now brings back every dead Unit that fits. A GIGA Unit with no room in one zone waits for the next instead of being lost.",
+      "Plagiarized: Everything You've Ever Played no longer loses a Unit to a zone a GIGA already covers.",
+      "Silvernail's tripwire now Locks every zone a card fills in that row: both for a GIGA, all three for Mr. Wide."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "felinorsvshumans-191"
+  ]
+}

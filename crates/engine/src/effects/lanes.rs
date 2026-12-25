@@ -305,7 +305,8 @@ pub fn tripwired(state: &GameState, side: PlayerId, row: Row) -> bool {
         .is_some_and(|wires| wires.contains(&row))
 }
 
-/// R7770008: a card played (§10.5 step 4) into its own side's tripwired zone Locks it, before its Cry.
+/// R7770008: a card played (§10.5 step 4) into its own side's tripwired zone Locks it, before its Cry;
+/// R9304001: each zone of that row it fills, a GIGA's two and a wide Unit's three.
 pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: PlayerId, card_id: &str) {
     let Some(card) = crate::state::find_instance(sink.state, card_id) else {
         return;
@@ -316,15 +317,18 @@ pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: Pla
     if slot.player != player || !tripwired(sink.state, slot.player, slot.row) {
         return;
     }
-    if crate::zones::is_locked(sink.state, slot) {
-        return;
+    for lane in crate::giga::lanes_of(card) {
+        let filled = ZoneSlot { lane, ..slot };
+        if crate::zones::is_locked(sink.state, filled) {
+            continue;
+        }
+        crate::zones::lock_zone(sink.state, filled);
+        sink.events.push(crate::wire::GameEvent::Locked {
+            player: filled.player,
+            row: filled.row,
+            lane: filled.lane,
+        });
     }
-    crate::zones::lock_zone(sink.state, slot);
-    sink.events.push(crate::wire::GameEvent::Locked {
-        player: slot.player,
-        row: slot.row,
-        lane: slot.lane,
-    });
 }
 
 // R7770009 to R7770011 (VG #106 Lyra): a move to any open unit zone, a lane sigil and a bulwark.

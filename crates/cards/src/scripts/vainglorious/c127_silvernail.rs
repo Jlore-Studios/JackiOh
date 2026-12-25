@@ -1,7 +1,8 @@
 //! SPEC §8.16 VG #127 Silvernail (R5865100, R7770008).
 //! Ranged is catalog data. Cry: a tripwire (engine F's `stretch_tripwire`, E26) across the enemy unit row or
 //! backrow, the one its controller chose as it was played (a Choose one); the Radiant face stretches both. A
-//! card the opponent then plays into a zone of a wired row Locks that zone (R7770008), for the rest of the game.
+//! card the opponent then plays into a zone of a wired row Locks that zone (R7770008), for the rest of the game,
+//! a card filling several lanes each of its zones in that row (R9304001).
 
 use jackioh_engine::effects::{StretchTripwireArgs, stretch_tripwire};
 use jackioh_engine::prelude::*;
@@ -93,6 +94,26 @@ mod tests {
         assert!(locked(&s, Row::Units, 3));
         s.play(TRAP, json!({ "zone": 2 }));
         assert!(!locked(&s, Row::Backrow, 2));
+    }
+
+    #[test]
+    fn r9304001_a_giga_played_along_the_wire_locks_both_zones() {
+        const GIGA: &str = "vainglorious-086";
+        for radiant in [false, true] {
+            let mut s = crate::scenario(json!({
+                "seed": "silvernail-giga",
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": { "hand": [GIGA, FILLER], "library": crate::filler(4), "mana": 10 },
+            }));
+            let play = if radiant { json!({ "zone": 1 }) } else { json!({ "zone": 1, "modes": [UNIT_ZONES_MODE] }) };
+            s.play(ID, play);
+            s.end_turn();
+            s.play(GIGA, json!({ "zone": 2 }));
+            for lane in 1..=5 {
+                assert_eq!(locked(&s, Row::Units, lane), lane == 2 || lane == 3, "lane {lane}");
+                assert!(!locked(&s, Row::Backrow, lane), "its own row alone, lane {lane}");
+            }
+        }
     }
 
     #[test]

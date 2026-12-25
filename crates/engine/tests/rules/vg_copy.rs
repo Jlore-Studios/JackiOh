@@ -1,4 +1,4 @@
-//! VG copies and returning deaths (B7, R5865309, R5865310).
+//! VG copies and returning deaths (B7, R5865309, R5865310, R9304000).
 
 use jackioh_engine::effects::{self, CastLastPlayedArgs, SummonFromDeathsArgs, last_played_copy_price};
 use jackioh_engine::recursion_log::{RecursionLog, deaths_this_game};
@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::active_units_of;
 
-use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
+use crate::rules::fixtures::harness::{Bench, both, put_at, setup_catalog, slot};
 
 const BOLT: &str = "vg-copy-bolt";
 const ORC: &str = "vg-copy-orc";
@@ -14,6 +14,11 @@ const PAWN: &str = "vg-copy-pawn";
 /// An X-cost Spell dealing the damage printed on it, as VG #62.1 does.
 const JOLT: &str = "vg-copy-jolt";
 const TOKEN: &str = "fx-token-rush";
+/// A 6/6 GIGA and a 7/7 that stands in three unit zones.
+const GIANT: &str = "vg-copy-giant";
+const WIDE: &str = "vg-copy-wide";
+/// A Field Spell, to hold a backrow zone.
+const ROCK: &str = "vg-copy-rock";
 
 const MANA: i32 = 10;
 const BOLT_COST: i32 = 3;
@@ -52,6 +57,13 @@ fn board(seed: &str, field: Value, hand: Value) -> Scenario {
     ] {
         catalog.insert(def.id.clone(), def);
     }
+    let mut giant = card(9304001, GIANT, "Unit", 2, 6);
+    giant.base.keywords.push(Keyword::Giga);
+    giant.radiant.keywords.push(Keyword::Giga);
+    let rock = card(9304004, ROCK, "Field Spell", 1, 0);
+    for def in [giant, card(9304002, WIDE, "Unit", 2, 7), rock] {
+        catalog.insert(def.id.clone(), def);
+    }
     let mut jolt = card(8973002, JOLT, "Spell", 0, 0);
     jolt.cost = jackioh_engine::wire::CardCost::X;
     catalog.insert(JOLT.to_string(), jolt);
@@ -83,9 +95,17 @@ fn board(seed: &str, field: Value, hand: Value) -> Scenario {
             ..Script::default()
         }),
     );
-    for id in [ORC, PAWN] {
+    for id in [ORC, PAWN, GIANT, ROCK] {
         scripts.insert(id.to_string(), both(Script::default()));
     }
+    let stands_wide = Script {
+        static_flags: Some(StaticFlags {
+            stands_wide: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    scripts.insert(WIDE.to_string(), both(stands_wide));
     register_scripts(scripts);
     let mut s = scenario(json!({
         "seed": seed,
@@ -254,6 +274,7 @@ mod r5865310_filling_the_board_with_units_that_died {
                     attack: BUFF,
                     health: BUFF,
                 }),
+                ..SummonFromDeathsArgs::default()
             }),
         );
         let units = active_units_of(s.state(), P1);
@@ -276,7 +297,7 @@ mod r5865310_filling_the_board_with_units_that_died {
             kill_all(&mut s);
             let strongest = SummonFromDeathsArgs {
                 strongest: Some(true),
-                buff: None,
+                ..SummonFromDeathsArgs::default()
             };
             run(&mut s, effects::summon_from_deaths(strongest));
             let units = active_units_of(s.state(), P1);
@@ -296,5 +317,164 @@ mod r5865310_filling_the_board_with_units_that_died {
             effects::summon_from_deaths(SummonFromDeathsArgs::default()),
         );
         assert!(active_units_of(s.state(), P1).is_empty());
+    }
+}
+
+mod r9304000_a_zone_takes_only_a_unit_that_fits {
+    use super::*;
+    use jackioh_engine::effects::SummonPlayedCopiesArgs;
+    use jackioh_engine::giga::lanes_of;
+    use jackioh_engine::recursion_log::{DeathRecord, FaceUpPlay};
+
+    /// The Bloodreaver's zone, behind lane 1.
+    const BEHIND: [(&str, Row, i32); 1] = [(ROCK, Row::Backrow, 1)];
+
+    /// P1's `held` cards on its board, `units` P1's dead and P2's played, in that order.
+    fn logged(seed: &str, held: &[(&str, Row, i32)], units: &[&str]) -> Scenario {
+        let mut s = board(seed, json!([]), json!([]));
+        for (def, row, lane) in held {
+            put_at(s.state_mut(), def, slot(P1, *row, *lane));
+        }
+        let deaths = units
+            .iter()
+            .map(|def_id| DeathRecord {
+                def_id: (*def_id).to_string(),
+                radiant: false,
+                turn: 0,
+                token_face: None,
+            })
+            .collect();
+        let played = units
+            .iter()
+            .map(|def_id| FaceUpPlay {
+                def_id: (*def_id).to_string(),
+                radiant: false,
+                type_: CardType::Unit,
+                chinese: None,
+                stamped: None,
+                turn: 0,
+            })
+            .collect();
+        s.state_mut().players.p1.recursion = Some(RecursionLog {
+            deaths,
+            ..RecursionLog::default()
+        });
+        s.state_mut().players.p2.recursion = Some(RecursionLog {
+            played,
+            ..RecursionLog::default()
+        });
+        s
+    }
+
+    fn from_deaths(strongest: bool, fitting: bool) -> Effect {
+        effects::summon_from_deaths(SummonFromDeathsArgs {
+            strongest: strongest.then_some(true),
+            fitting: fitting.then_some(true),
+            ..SummonFromDeathsArgs::default()
+        })
+    }
+
+    fn from_plays(fitting: bool) -> Effect {
+        effects::summon_played_copies(SummonPlayedCopiesArgs {
+            fill: Some(true),
+            unique: Some(true),
+            fitting: fitting.then_some(true),
+            ..SummonPlayedCopiesArgs::default()
+        })
+    }
+
+    /// Runs `effect` and lists the Units it summoned, by lane.
+    fn summoned(s: &mut Scenario, effect: Effect) -> Vec<(String, Vec<i32>)> {
+        let before: Vec<String> = active_units_of(s.state(), P1)
+            .iter()
+            .map(|card| card.id.clone())
+            .collect();
+        run(s, effect);
+        active_units_of(s.state(), P1)
+            .into_iter()
+            .filter(|card| !before.contains(&card.id))
+            .map(|card| (card.def_id.clone(), lanes_of(card)))
+            .collect()
+    }
+
+    fn placed(units: &[(&str, &[i32])]) -> Vec<(String, Vec<i32>)> {
+        units
+            .iter()
+            .map(|(def, lanes)| (def.to_string(), lanes.to_vec()))
+            .collect()
+    }
+
+    #[test]
+    fn r9304000_the_strongest_that_fits_takes_each_zone() {
+        let mut s = logged("r9304000-strongest", &BEHIND, &[PAWN, GIANT, ORC]);
+        assert_eq!(
+            summoned(&mut s, from_deaths(true, true)),
+            placed(&[(ORC, &[1]), (GIANT, &[2, 3]), (PAWN, &[4])])
+        );
+    }
+
+    #[test]
+    fn r9304000_a_random_fill_uses_up_no_unit_it_cannot_place() {
+        for seed in 0..12 {
+            for effect in [from_deaths(false, true), from_plays(true)] {
+                let mut s = logged(&format!("r9304000-random-{seed}"), &BEHIND, &[PAWN, GIANT, ORC]);
+                let cursor = s.state().rng_cursor;
+                let back = summoned(&mut s, effect);
+                assert_eq!(back.len(), 3, "seed {seed}: {back:?}");
+                assert_eq!(
+                    s.state().rng_cursor - cursor,
+                    3,
+                    "a draw for each Unit, none for a covered zone"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r9304000_a_wide_unit_waits_for_three_open_zones() {
+        let field = [(PAWN, Row::Units, 2)];
+        let mut s = logged("r9304000-wide", &field, &[ORC, WIDE]);
+        let want = placed(&[(ORC, &[1]), (WIDE, &[3, 4, 5])]);
+        assert_eq!(summoned(&mut s, from_deaths(true, true)), want);
+        let mut s = logged("r9304000-wide-played", &field, &[ORC, WIDE]);
+        assert_eq!(summoned(&mut s, from_plays(true)), want);
+    }
+
+    /// Alone in the pool the GIGA fits no zone, and lane 1 being refused does not end the fill.
+    #[test]
+    fn r9304000_a_giga_with_no_room_is_skipped() {
+        let split = [(PAWN, Row::Units, 2), (PAWN, Row::Units, 4)];
+        for played in [false, true] {
+            let effect = || {
+                if played {
+                    from_plays(true)
+                } else {
+                    from_deaths(true, true)
+                }
+            };
+            let mut s = logged("r9304000-no-room", &split, &[GIANT, ORC]);
+            assert_eq!(
+                summoned(&mut s, effect()),
+                placed(&[(ORC, &[1])]),
+                "played {played}"
+            );
+            let mut s = logged("r9304000-later", &BEHIND, &[GIANT]);
+            assert_eq!(
+                summoned(&mut s, effect()),
+                placed(&[(GIANT, &[2, 3])]),
+                "played {played}"
+            );
+        }
+    }
+
+    #[test]
+    fn r9304000_without_fitting_the_fill_is_as_before() {
+        let mut s = logged("r9304000-kept", &BEHIND, &[PAWN, GIANT, ORC]);
+        assert_eq!(
+            summoned(&mut s, from_deaths(true, false)),
+            placed(&[(ORC, &[2]), (PAWN, &[3])])
+        );
+        let mut s = logged("r9304000-kept-played", &BEHIND, &[GIANT]);
+        assert_eq!(summoned(&mut s, from_plays(false)), placed(&[]));
     }
 }
