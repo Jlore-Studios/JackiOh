@@ -13,8 +13,8 @@ import { CATALOG } from "../../wire/cards.ts";
 import { entryAura, FX_CARD_TABLE } from "./tables.ts";
 import { FX_COVERAGE_FLOOR } from "../constants.ts";
 
-/** The catalog's non-token cards, in catalog order. */
-const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true);
+/** The catalog's non-token cards, in catalog order, less the Battlegrounds rewrites, which wear another's entry (R9249053). */
+const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true && CATALOG[id]?.lookOf === undefined);
 
 /**
  * The census `CARDS` holds: 634 before Stinkyscape+ shipped its 166 (#3596), then 800 before the Infinite

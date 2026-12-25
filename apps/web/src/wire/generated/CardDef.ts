@@ -88,4 +88,9 @@ craft?: CraftRecipe,
  * replay's carried catalog (R767000) does, so offers match. Absent elsewhere, so states serialize, hash
  * and replay as before (TG4 D11).
  */
-snapshotOf?: string, base: CardFace, radiant: CardFace, };
+snapshotOf?: string, 
+/**
+ * R9249053: the card whose picture, sounds, effects and flavour line this one wears: a Battlegrounds
+ * rewrite's original. Presentation only, read by no rule. Absent elsewhere.
+ */
+lookOf?: string, base: CardFace, radiant: CardFace, };

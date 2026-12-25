@@ -11,6 +11,7 @@ import type { CardDef, Tag } from "@jackioh/shared";
 import { currentCatalog } from "../../game/currentCatalog.ts";
 import { wasmLoaded } from "../../wasm/index.ts";
 import { DORMANT_STARSHIP_ID, fusedParts, type DefOf } from "../fused.ts";
+import { lookDef, lookIdOf } from "../lookOf.ts";
 import { STINKYSCAPE_PREFIX } from "./stinkySubject.ts";
 
 /** What an art window is drawn from: a card's id, its (English) name and its tags. */
@@ -39,9 +40,18 @@ const WEAPON_TAG: Tag = "Weapon";
  * R3045000: the card whose art `subject` draws. A fused definition (through `defOf`) holding a Miner, a
  * Weapon or a Module (R5482006) draws the card it was fused onto, the last ingredient that is neither (an Equip's host is the last
  * ingredient, play_steps.rs `fuse_equip`): that card's id, name and tags, so its picture, seed and theme.
- * Anything else, and a fusion a digest id (R468) hides, draws as it is given.
+ * Anything else, and a fusion a digest id (R468) hides, draws as it is given. R9249053: a Battlegrounds
+ * rewrite then draws the card its `lookOf` names.
  */
 export function artSubjectOf(subject: ArtSubject, defOf: DefOf | null): ArtSubject {
+  const host = hostSubjectOf(subject, defOf);
+  const worn = lookIdOf(host.defId, defOf);
+  const def = worn === host.defId ? undefined : lookDef(worn, defOf);
+  return def === undefined ? host : { defId: worn, name: def.name, tags: def.tags };
+}
+
+/** R3045000: the card a fusion was equipped onto, else `subject`. */
+function hostSubjectOf(subject: ArtSubject, defOf: DefOf | null): ArtSubject {
   if (defOf === null) return subject;
   const ids = fusedParts(subject.defId, defOf);
   if (ids === null || ids.length < 2) return subject;
@@ -72,7 +82,7 @@ function knownCards(): Readonly<Record<string, CardDef>> | null {
 
 export function fullScreenArtId(defId: string, defOf: DefOf | null): string | null {
   const catalog = knownCards();
-  if (catalog?.[defId] !== undefined) return defId;
+  if (catalog?.[defId] !== undefined) return lookIdOf(defId, defOf);
   const lookup: DefOf = (id) => defOf?.(id) ?? catalog?.[id];
   const parts = fusedParts(defId, lookup);
   if (parts === null) return null;

@@ -95,6 +95,47 @@ reads: `SetName`, the catalog order, the sets that ship, the deck codes' set off
 Its cards still need their own files, row by row above: the catalog entries, the fixture rows, the FX table
 (`apps/web/src/fx/cards/<set>.json5`), the art, the sounds and the text.
 
+### A Battlegrounds card
+
+The Battlegrounds set (id segment `battlegrounds`, `BG #N`) holds the eight-player mode's own cards. It stays `HeldSinglePlayer`
+for good (R9249052), so no pool, pack, deck, Almanac list or statistic of the card game reaches one, no fragment names one
+(no row 9), and the census's totals don't move. A game pinned to an older version finds the set at the build's definition, as the
+Puzzle Box's (R8363004), so `crates/run` looks its cards up under any version. Two kinds of card differ in what they touch.
+
+**A rewrite** of a card players know carries `"lookOf": "<the original's id>"` in its catalog entry and wears that card's
+picture, sounds, effects, intro and flavour line everywhere (R9249053, `apps/web/src/cards/lookOf.ts`). Its `name`, `type`,
+`rarity` and `flavor` are its original's (`catalog check` holds them), its Chinese name too, and a test that means it uses its id,
+since a name alone means the original. Copy BG #1 (`battlegrounds-001`); the files are:
+
+| # | File | What changes |
+|---|---|---|
+| 1 | `spec/08-catalog/8.18-battlegrounds.md` | the card's row |
+| 2 | `crates/cards/catalog.json` | the entry, last in the file, with `lookOf` after `loc`; then `cargo jackioh format-json` |
+| 3 | `crates/cards/src/scripts/battlegrounds/cNNN_slug.rs` | the script and its tests |
+| 4 | `crates/cards/tests/cross/catalog.rs`, `crates/cards/src/census.rs` | its row in `BATTLEGROUNDS`; the set's `cards` and its rarity's count |
+| 5 | `crates/cards/card-text.yaml` | its entry with `zh` alone, no `flavour` and no `voice`; then `cargo test -p jackioh-tools --test export_card_text` |
+
+It has no line in `card-audio.json5`, `fx/cards/battlegrounds.json5`, `music-cards.json`, the scene recipes, the motion and
+diorama lists or `docs/art-direction/`, and `scripts/art_direction.py check` refuses one there. `docs/radiant-audit.md` takes a row
+only when the Radiant face is not plainly double: other text or keywords, or a stat or a declared number that is not exactly
+twice the base's (R9249054). Declare every number the text prints in `params`, so the same text serves both faces. As for any
+card, a text that leaves its target or its count unsaid takes an entry in `crates/shared/data/long-texts.json` (row 13), a
+prompt its Chinese in `zh-CN.json` (row 11), and a Trap its row in the bots' table (`crates/ai/src/config.rs`).
+
+**A card new to the mode** has no `lookOf`. It touches the files above and those a rewrite borrows:
+
+| # | File | What changes |
+|---|---|---|
+| 6 | `crates/cards/card-text.yaml` | its `flavour`, and its `voice` lines |
+| 7 | `apps/web/src/audio/card-audio.json5` | its voices and effects (row 6 of §1) |
+| 8 | `apps/web/src/fx/cards/battlegrounds.json5` | its line (row 12 of §1); the counts in `fx/cards/coverage.test.ts` and `routes/dev/fx.test.tsx` move |
+| 9 | `apps/web/src/cards/art/battlegroundsRecipes.ts` | its row in `BATTLEGROUNDS_SCENE_CARDS`: what stands in the tavern |
+| 10 | `docs/art-direction/groups/battlegrounds.json` | its brief; the first one creates the file. Then `python3 scripts/art_direction.py accept <id>` |
+| 11 | a Legendary or Mythic: `apps/web/src/cards/art/motion.ts` (`RARE_CARDS`, at its end), `fx/cards/signature.test.ts` (`SIGNATURE_PENDING`); a Mythic also a diorama in `cards/art/dioramas/battlegrounds/`, listed in `dioramas/index.ts`, the first with the folder's row in `dioramas.test.ts` (`SET_DIRS`) | its motion, its place in the queue for a signature animation, its diorama |
+| 12 | `crates/cards/patches/pending/<slug>.json` | a `--visual` fragment for the pull request, since row 9 is under `apps/web/src/cards/` (R2529000) |
+
+A pool of the mode's own names the set or the card (`"set": "Battlegrounds"`, or `defId`).
+
 ## 2. Templates
 
 **Catalog entry** (C+ #6). `loc` is the script's lines of code, from `cargo jackioh catalog loc <script path>` once the script is written

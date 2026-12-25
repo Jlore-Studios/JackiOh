@@ -571,6 +571,7 @@ fn stand_in(id: &str, type_: CardType) -> CardDef {
         ingredients: None,
         craft: None,
         snapshot_of: None,
+        look_of: None,
         base: face.clone(),
         radiant: face,
     }

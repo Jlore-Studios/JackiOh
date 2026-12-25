@@ -1,0 +1,4 @@
+// The Battlegrounds set's effects (R2784000, tables.ts): an entry for each card new to the mode. A rewrite (`lookOf`)
+// has none: it wears its original's (R9249053).
+{
+}

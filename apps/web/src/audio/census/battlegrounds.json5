@@ -1,0 +1,9 @@
+// The sounds census (R5188001) for the Battlegrounds set (test/censusSets.ts, #6050). Every id here is one of this set's.
+{
+  ranges: [
+    // R9249053: a rewrite sounds as its original, whose set counts it; the cards new to the mode are voiced by no one yet.
+  ],
+  castOnly: [],
+  castOnlyDespiteWords: {},
+  silentHooks: {},
+}

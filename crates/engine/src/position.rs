@@ -318,7 +318,8 @@ fn stand_in_ids(_state: &GameState, _text: &str) -> Option<Vec<String>> {
     None
 }
 
-/// The defIds matching at the first resolution step that matches (`testkit::scenario`'s header).
+/// The defIds matching at the first resolution step that matches (`testkit::scenario`'s header). R9249053: a
+/// name means the card itself, never the Battlegrounds rewrite that shares it; its id names that one.
 pub(crate) fn def_ids_for(state: &GameState, text: &str) -> Vec<String> {
     if let Some(ids) = stand_in_ids(state, text) {
         return ids;
@@ -328,8 +329,8 @@ pub(crate) fn def_ids_for(state: &GameState, text: &str) -> Vec<String> {
     let steps: [&dyn Fn(&CardDef) -> bool; 4] = [
         &|def: &CardDef| def.id == text,
         &|def: &CardDef| def.index == text,
-        &|def: &CardDef| def.name == text,
-        &|def: &CardDef| def.name.to_lowercase() == lower,
+        &|def: &CardDef| def.look_of.is_none() && def.name == text,
+        &|def: &CardDef| def.look_of.is_none() && def.name.to_lowercase() == lower,
     ];
     for step in steps {
         let hit: Vec<String> = defs
