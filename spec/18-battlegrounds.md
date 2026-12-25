@@ -7,7 +7,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | Constant | What it holds | Where |
 | --- | --- | --- |
 | `BG_ATTACK_CAP` | The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible, high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84: 100 | [[§18.8]] |
-| `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none; no rule of the mode reads it: HERO_HEALTH | [[§18.6]] |
+| `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none: HERO_HEALTH | [[§18.6]] |
 | `BG_SEATS_MIN` | Fewest seats of a lobby: 2 | [[§18.1]] |
 | `BG_SEATS_MAX` | Most seats of a lobby: 8 | [[§18.1]] |
 | `BG_LANES` | Unit lanes, and backrow lanes behind them: 5 | [[§18.3]] |
@@ -114,8 +114,9 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Who attacks.** The side with more Units attacks first, the seed deciding between equals. The sides alternate. A side's Units attack in lane order and round again, one Unit a turn with all the attacks it has; a Unit that cannot attack is passed by, and a Frozen one thaws instead ([[R9249021]]).
 - **Whom.** A random enemy Unit among those [[§4.2]] lets it attack, so Taunt comes first. Heroes are not in the fight. A Unit that Flying or Evasive puts out of reach is attacked once nothing else is left ([[R9249022]]).
 - **Attacks are declared**, so Traps spring on them as they do in a game.
-- **Before the first attack** each side's "start of combat" runs, the first side's first.
-- **A combat ends** when a side has no Unit left, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks, it is a tie ([[R9249023]]).
+- **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Burn, Toxic and Dormant never tick. A random Unit comes from the whole catalog, as in a game.
+- **Before the first attack** each side's start-of-turn text runs once, the first side's first.
+- **A combat ends** when a side has no Unit left, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units died.
 - **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened.
 
