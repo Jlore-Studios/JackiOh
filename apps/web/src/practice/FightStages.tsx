@@ -32,7 +32,7 @@ export function fightNoSetup(testids: FightStageTestids): ReactElement {
     <FightShell variant="lobby" testids={testids}>
       <div className="practice-stage">
         <p className="notice" data-testid={testids.noSetup} role="alert">
-          {t("This fight could not be set up.")}
+          {t("This fight couldn't be set up.")}
         </p>
       </div>
     </FightShell>
@@ -93,7 +93,7 @@ export function FightMenuButton({
       title={t("Main menu")}
       onClick={onClick}
     >
-      {t("Menu")}
+      {t("Main menu")}
     </button>
   );
 }

@@ -87,7 +87,7 @@ describe("R370 a face-down trap shows its cost", () => {
       expect(back.getAttribute("data-face-down")).toBe("true");
       expect(back.getAttribute("data-facedown-cost")).toBe(String(cost));
       expect(back.querySelector(".facedown-cost")?.textContent).toBe(String(cost));
-      expect(back.getAttribute("aria-label")).toBe(`Face-down trap, (${String(cost)}) Cost`);
+      expect(back.getAttribute("aria-label")).toBe(`Face-down Trap, (${String(cost)}) Cost`);
       // Still a back: no name, no definition, no instance id, no face.
       expect(back.textContent).toBe(String(cost));
       expect(back.hasAttribute("data-def-id")).toBe(false);
@@ -102,7 +102,7 @@ describe("R370 a face-down trap shows its cost", () => {
     const back = backIn("opponent", 3);
     expect(back.querySelector(".facedown-cost")).toBeNull();
     expect(back.hasAttribute("data-facedown-cost")).toBe(false);
-    expect(back.getAttribute("aria-label")).toBe("Face-down trap");
+    expect(back.getAttribute("aria-label")).toBe("Face-down Trap");
     expect(back.textContent).toBe("");
   });
 
@@ -113,7 +113,7 @@ describe("R370 a face-down trap shows its cost", () => {
     const preview = screen.getByTestId(INSPECT_FACE_DOWN);
     expect(preview.getAttribute("data-mode")).toBe("hover");
     expect(preview.getAttribute("aria-hidden")).toBe("true");
-    expect(preview.textContent).toContain("Face-down trap");
+    expect(preview.textContent).toContain("Face-down Trap");
     expect(within(preview).getByTestId(INSPECT_FACE_DOWN_COST).textContent).toBe("(2) Cost");
     expect(preview.textContent).toContain("Only the player who set it can see what it is.");
     // A back has no face to show large.
@@ -127,7 +127,7 @@ describe("R370 a face-down trap shows its cost", () => {
     openSheet(backIn("opponent", 3));
     const sheet = screen.getByTestId(INSPECT_FACE_DOWN);
     expect(sheet.getAttribute("role")).toBe("dialog");
-    expect(sheet.getAttribute("aria-label")).toBe("Face-down trap");
+    expect(sheet.getAttribute("aria-label")).toBe("Face-down Trap");
     expect(within(sheet).queryByTestId(INSPECT_FACE_DOWN_COST)).toBeNull();
     fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
     expect(screen.queryByTestId(INSPECT_FACE_DOWN)).toBeNull();
@@ -260,14 +260,14 @@ describe("R471 a face-down card's Plague Counters are public", () => {
     const back = backIn("opponent", 1);
     expect(back.querySelector('[data-counter="plague"]')?.textContent).toBe("3");
     expect(back.getAttribute("data-facedown-plague")).toBe("3");
-    expect(back.getAttribute("aria-label")).toBe("Face-down trap, (2) Cost, Plague Counters: 3");
+    expect(back.getAttribute("aria-label")).toBe("Face-down Trap, (2) Cost, Plague Counters: 3");
     expect(back.hasAttribute("data-def-id")).toBe(false);
     expect(back.hasAttribute("data-testid")).toBe(false);
 
     const bare = backIn("opponent", 2);
     expect(bare.querySelector('[data-counter="plague"]')).toBeNull();
     expect(bare.hasAttribute("data-facedown-plague")).toBe(false);
-    expect(bare.getAttribute("aria-label")).toBe("Face-down trap, (1) Cost");
+    expect(bare.getAttribute("aria-label")).toBe("Face-down Trap, (1) Cost");
   });
 
   it("R471 the player who set the card sees the same count on it", () => {
@@ -317,7 +317,7 @@ describe("#6937 a back's digits", () => {
       );
       const back = backIn("opponent", 1);
       expect(back.getAttribute("aria-label")).toBe(
-        `Face-down trap, (${arabicDigits(2)}) Cost, Plague Counters: ${arabicDigits(3)}`,
+        `Face-down Trap, (${arabicDigits(2)}) Cost, Plague Counters: ${arabicDigits(3)}`,
       );
       expect(back.querySelector(".facedown-cost")).toHaveTextContent(arabicDigits(2));
       expect(back.querySelector(".facedown-cost")).toHaveAttribute("data-cost", "2");

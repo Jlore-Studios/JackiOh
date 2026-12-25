@@ -254,8 +254,8 @@
   clip-path: polygon(18% 0, 100% 8%, 86% 100%, 0 84%);
   background: linear-gradient(160deg, #f2f8ff, #a9c1d8);
   color: #13202c;
-  font-size: max(7px, 10cqmin);
-  font-weight: 900;
+  font-size: max(var(--card-floor-mark), 10cqmin);
+  font-weight: var(--weight-black);
   line-height: 1;
 }
 
@@ -280,8 +280,8 @@
   display: grid;
   place-items: center;
   color: #e6efff;
-  font-size: max(8px, 13cqmin);
-  font-weight: 900;
+  font-size: max(var(--card-floor-chip), 13cqmin);
+  font-weight: var(--weight-black);
   line-height: 1;
   text-shadow: 0 0 0.8cqmin #0b1638, 0 0 1.6cqmin #3a6cff, 0 0.4cqmin 0.6cqmin var(--pal-black);
 }
@@ -371,8 +371,8 @@
   background: #16693a;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--pal-black) 85%, transparent);
   color: var(--pal-white);
-  font-size: max(7px, 8cqmin);
-  font-weight: 900;
+  font-size: max(var(--card-floor-mark), 8cqmin);
+  font-weight: var(--weight-black);
   line-height: 1.1;
   text-align: center;
 }

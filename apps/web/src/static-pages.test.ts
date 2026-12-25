@@ -382,7 +382,7 @@ describe("the static pages", () => {
     const text = doc.querySelector("#root .static-body")?.textContent ?? "";
     for (const want of [
       `${String(DECK_SIZE)}-card deck`,
-      `${String(HERO_HEALTH)} health`,
+      `${String(HERO_HEALTH)} Health`,
       `up to ${String(MAX_MANA)}`,
       "shared lanes",
       "face down in the backrow",

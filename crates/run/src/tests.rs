@@ -762,7 +762,7 @@ fn r3584001_an_event_refused_below_one_max_hp_leaves_the_state_unchanged() {
     };
     let before = state.clone();
     let err = run_reduce(&state, &content, &RunAction::Choose { index: 1 }).unwrap_err();
-    assert!(err.contains("not enough max HP"), "{err}");
+    assert!(err.contains("not enough max Health"), "{err}");
     assert_eq!(state, before, "a refused option leaves the state unchanged");
 }
 
@@ -2230,7 +2230,7 @@ fn marked(content: &RunContent, id: &str, immutable: bool, immutable_radiant: bo
     content
 }
 
-const NO_BUFF: &str = "a Buff cannot change this card";
+const NO_BUFF: &str = "a Buff can't change this card";
 
 fn shop_with_tickets(content: &RunContent, tickets: i32) -> RunState {
     let mut state = start(content);

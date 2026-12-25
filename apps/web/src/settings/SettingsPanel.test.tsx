@@ -173,7 +173,7 @@ describe("R6984000 the settings dialog's notice of a switch the device refused t
       expect(readSettings().confirmEndTurn).toBe(!before);
       expect(isSettingsUnsaved()).toBe(true);
       expect(screen.getByTestId("storage-notice-confirmEndTurn")).toHaveTextContent(
-        "This device could not keep this setting",
+        "This device couldn't keep this setting",
       );
       expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
     } finally {
@@ -209,7 +209,7 @@ describe("R6984000 the settings dialog's notice of a switch the device refused t
       expect(isSettingsUnsaved()).toBe(true);
       expect(readSettings().confirmEndTurn).toBe(!before);
       expect(screen.getByTestId("storage-notice-confirmEndTurn")).toHaveTextContent(
-        "This device could not keep this setting",
+        "This device couldn't keep this setting",
       );
       expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
     } finally {

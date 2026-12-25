@@ -252,7 +252,7 @@ function RungRow({
               ? missingWords(cosmetic, copies)
               : read === "reading"
                 ? t("Checking your tokens…")
-                : t("Your tokens could not be read.")}
+                : t("Your tokens didn't load.")}
           </span>
         ) : null}
         {first === undefined && copies >= MAX_COPIES && read === "failed" ? (

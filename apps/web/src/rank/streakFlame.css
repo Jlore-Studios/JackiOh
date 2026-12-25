@@ -13,5 +13,5 @@
 }
 
 .streak-flame__count {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }

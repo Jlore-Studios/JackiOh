@@ -58,7 +58,7 @@ afterEach(() => {
   faceRenders.clear();
 });
 
-describe("R6124000 the Win % sort's badge", () => {
+describe("R6124000 the Win rate sort's badge", () => {
   it("R6124000 a pool card wears its win rate, or 'not enough games', when given the rates", () => {
     const winRates = new Map([
       ["core-002", { winRate: 0.543, hasEnoughGames: true }],

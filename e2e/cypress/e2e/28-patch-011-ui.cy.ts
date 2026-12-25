@@ -91,14 +91,14 @@ function faceDownTrap(viewport: Viewport | null): void {
     const back = `${ts(zoneId("opponent", "backrow", 3))} .card-back`;
     cy.get(ts(zoneId("opponent", "backrow", 3))).find(own).should("not.exist");
     cy.get(back).should("have.attr", "data-face-down", "true").and("not.have.attr", "data-def-id");
-    cy.get(back).invoke("attr", "aria-label").should("match", /^Face-down trap/).and("not.contain", SHEEPISH);
+    cy.get(back).invoke("attr", "aria-label").should("match", /^Face-down Trap/).and("not.contain", SHEEPISH);
     hover(back);
-    cy.get(ts(INSPECT_FACE_DOWN)).should("be.visible").and("contain.text", "Face-down trap").and("not.contain.text", SHEEPISH);
+    cy.get(ts(INSPECT_FACE_DOWN)).should("be.visible").and("contain.text", "Face-down Trap").and("not.contain.text", SHEEPISH);
     cy.get(ts(INSPECT_FACE_DOWN)).find(".cf").should("not.exist");
 
     cy.get(back).should("have.attr", "data-facedown-cost", String(SHEEPISH_COST));
     cy.get(back).find(".facedown-cost").should("have.text", String(SHEEPISH_COST));
-    cy.get(back).should("have.attr", "aria-label", `Face-down trap, (${String(SHEEPISH_COST)}) Cost`);
+    cy.get(back).should("have.attr", "aria-label", `Face-down Trap, (${String(SHEEPISH_COST)}) Cost`);
     cy.get(ts(INSPECT_FACE_DOWN)).find(ts(INSPECT_FACE_DOWN_COST)).should("have.text", `(${String(SHEEPISH_COST)}) Cost`);
     shoot(viewport, "opponent-face-down-trap-hover");
     unhover(back);
