@@ -109,13 +109,10 @@ describe("R388 the /patch-notes route", () => {
     expect(within(screen.getByTestId(siteFooterTestid.root)).getByTestId(siteFooterTestid.patchNotes)).toBeInTheDocument();
     cleanup();
 
+    // One patch of the history: all of it is thousands of nodes, grows with every patch, and the tests above read it.
+    vi.spyOn(realPatchSource, "patches").mockResolvedValue((await realPatchSource.patches()).slice(-1));
     at(paths.landing);
-    // The fixture's history: the real one renders thousands of nodes here, past the test's time on a busy runner.
-    render(
-      <PatchSourceProvider source={fixtureSource()}>
-        <App />
-      </PatchSourceProvider>,
-    );
+    render(<App />);
     await userEvent.click(screen.getByTestId(siteFooterTestid.patchNotes));
     expect(window.location.pathname).toBe(paths.patchNotes);
     expect(await screen.findByTestId(patchTestid.screen, undefined, SLOW)).toBeInTheDocument();
