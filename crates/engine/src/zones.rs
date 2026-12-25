@@ -1336,6 +1336,7 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.wide = None;
     // R1174000: Frozen too.
     instance.frozen = None;
+    instance.frozen_turns = None;
     // R3548001: a card back is stamped again.
     instance.woozy = None;
     // R5238001: a secret grant's disguise, with its hidden keyword.
