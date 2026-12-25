@@ -61155,7 +61155,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9226": {
+        "at": "2026-12-25T03:49:18Z",
+        "why": "Confirmed: componentSelection (shard-specs.mjs:203-223) stops at the first misfit and breaks ties by name; replaying #8265 leaves out stats-header, and Board.tsx alone leaves out board-layout. Keep the 180 s budget, and leave smokeSelection as it is."
+      }
+    },
     "auto_approved": [
       "2026-12-24T06:19:57Z",
       "2026-12-24T06:19:57Z",
