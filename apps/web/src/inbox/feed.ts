@@ -15,7 +15,7 @@ import { attempt } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { botApiLive } from "../bots/api.ts";
-import { botStandingNews, getNotifications, markNotificationsRead, type FeedNotification } from "../net/notifications.ts";
+import { botStandingNews, getNotifications, markNotificationsRead, type FeedKind, type FeedNotification } from "../net/notifications.ts";
 import { readSession } from "../net/session.ts";
 import { friendsSectionPath, sharedWithMePath } from "../together/anchors.ts";
 import { reloadSocial } from "../together/socialPoll.ts";
@@ -130,6 +130,18 @@ function snapshot(): FeedReads {
 
 export function useFeed(): FeedReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+/** R9144000: whether `row` is of `kind` and about `id`: its subject, but the game an accepted `dailyAnswered` names. */
+export function feedIsAbout(row: FeedNotification, kind: FeedKind, id: string): boolean {
+  return row.kind === kind && (kind === "dailyAnswered" ? row.payload.matchId : row.subject) === id;
+}
+
+/** R9144000: what a read of a daily game's board deals with, as the server marks them read (R4233000, R5638000). */
+export const DAILY_BOARD_KINDS = ["dailyMove", "dailyEnded", "dailyAnswered"] as const;
+
+export function isAboutDailyGame(row: FeedNotification, matchId: string): boolean {
+  return DAILY_BOARD_KINDS.some((kind) => feedIsAbout(row, kind, matchId));
 }
 
 export function feedName(row: FeedNotification): string {

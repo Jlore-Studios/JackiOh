@@ -118,7 +118,7 @@ don't identify you may be kept indefinitely" covers both, so this changed none o
 
 The ladder bots (SPEC §9.12) pass as people: nothing in the game marks one. The Terms' "AI opponents"
 section (`apps/web/src/routes/terms.tsx`) is how players learn of them, as Hearthstone's patch notes
-and Fortnite's support page are for theirs. It says only that ranked may match a player with an AI
+and Fortnite's support page are for theirs. It says only that ranked or a Rush battle (R8367000) may match a player with an AI
 opponent when no one near their rank is available, and that nothing in the game marks which opponents
 are AI. The owner dropped what one looks like and does, and that a friend's challenge is always that
 friend (#3110); the bots themselves did not change (R1452).

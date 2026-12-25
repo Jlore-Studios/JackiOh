@@ -66,6 +66,8 @@ use jackioh_engine::SetName;
 // Sweep of record: 2026-12-23 (UTC), `cargo jackioh sweep`, pass 1 over 6 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 6 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-12-24.md
 // Sweep of record: 2026-12-24 (UTC), `cargo jackioh sweep`, pass 1 over 7 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 7 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-24-2.md
+// Sweep of record: 2026-12-24 (UTC), `cargo jackioh sweep`, pass 1 over 7 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 7 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
 /// R186: defId → why the AI never deals it to itself; each reason starts "<SweepFlag>: <tier>: ". Sorted
@@ -96,11 +98,7 @@ pub const SHADOW_BAN: &[(&str, &str)] = &[
     ),
     (
         "meditative-026",
-        "neverPlayed: hard (Radiant): affordable in hand on 23 turns and playable on 22 over 24 pass-2 games, never played",
-    ),
-    (
-        "meditative-048",
-        "neverPlayed: hard (Radiant): affordable in hand on 30 turns and playable on 30 over 24 pass-2 games, never played",
+        "neverPlayed: easy (Radiant): affordable in hand on 24 turns and playable on 23 over 24 pass-2 games, never played",
     ),
     (
         "meditativeplus-022",
@@ -116,23 +114,19 @@ pub const SHADOW_BAN: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-052",
-        "neverPlayed: hard (Radiant): affordable in hand on 43 turns and playable on 26 over 24 pass-2 games, never played",
+        "neverPlayed: hard: affordable in hand on 33 turns and playable on 25 over 32 pass-2 games, never played; hard (Radiant): affordable in hand on 42 turns and playable on 30 over 24 pass-2 games, never played",
     ),
     (
         "stinkyscapeplus-053",
-        "neverPlayed: hard (Radiant): affordable in hand on 37 turns and playable on 8 over 24 pass-2 games, never played",
+        "neverPlayed: easy (Radiant): affordable in hand on 16 turns and playable on 7 over 24 pass-2 games, never played; hard: affordable in hand on 48 turns and playable on 21 over 34 pass-2 games, never played",
     ),
     (
         "stinkyscapeplus-069",
-        "neverPlayed: hard (Radiant): affordable in hand on 45 turns and playable on 45 over 24 pass-2 games, never played",
+        "neverPlayed: hard: affordable in hand on 62 turns and playable on 62 over 41 pass-2 games, never played",
     ),
     (
         "stinkyscapeplus-081",
-        "neverPlayed: hard (Radiant): affordable in hand on 39 turns and playable on 35 over 24 pass-2 games, never played",
-    ),
-    (
-        "stinkyscapeplus-089",
-        "neverPlayed: easy (Radiant): affordable in hand on 20 turns and playable on 20 over 24 pass-2 games, never played",
+        "error, neverPlayed: hard: affordable in hand on 39 turns and playable on 32 over 24 pass-2 games, never played; hard (Radiant): 1 engine or search error(s) over 32 games, affordable in hand on 50 turns and playable on 28 over 24 pass-2 games, never played",
     ),
     (
         "stinkyscapeplusplus-041",
@@ -722,6 +716,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 5.5; pass 2 cleared: 13 plays over 24 games",
     ),
     (
+        "meditative-048",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 4 plays over 26 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; pass 2 affordable on 42 turns and playable on 42 over 24 games, never played, no play had odds 0.22 at its base face's 2 play(s) on 57 playable turns, above 0.05",
+    ),
+    (
         "meditative-049",
         "at risk: hard: pass 1 affordable on 16 turns and playable on 10 over 8 games, never played; pass 2 cleared: 115 plays over 1122 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 4 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
@@ -1148,6 +1146,10 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "stinkyscapeplus-085",
         "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 3.4",
+    ),
+    (
+        "stinkyscapeplus-089",
+        "at risk: easy: pass 2 affordable on 30 turns and playable on 32 over 29 games, played 1 time(s), mean evaluate change 0.6; easy (Radiant): pass 1 affordable on 31 turns and playable on 31 over 8 games, never played; pass 2 affordable on 25 turns and playable on 25 over 24 games, played 1 time(s), mean evaluate change 5.5; hard: pass 1 affordable on 24 turns and playable on 24 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 2 plays over 30 games; hard (Radiant): pass 1 affordable on 22 turns and playable on 25 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "stinkyscapeplus-098",

@@ -9,7 +9,8 @@
 // `lobbyInviteGone` (R5476000). R3576000: a tab hidden for `HIDDEN_QUIET_MS` closes its socket so the server
 // can sleep. R4039000: the read counts unread notifications; a `notification` push goes to
 // `onNotificationPush` (R4039001); `notificationGone` (R5535000), a take-back, goes to `onNotificationGonePush`
-// to drop its toast. R5659000: `notificationAnswered` reaches those same listeners when the player answers in this tab.
+// to drop its toast. R5659000: `notificationAnswered` reaches those same listeners when the player answers in this tab,
+// R9144000: or opens the daily game or shared replay.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -18,7 +19,7 @@ import { tabIdle } from "../game/idle.ts";
 import { pollWhileVisible, quietWhileAway } from "../game/net.ts";
 import { noteWrite } from "../net/readCache.ts";
 import { readSession } from "../net/session.ts";
-import type { FeedNotification } from "../net/notifications.ts";
+import type { FeedKind, FeedNotification } from "../net/notifications.ts";
 import { getSocial, type Challenge, type PlayerRef, type RushChallenge, type SocialRead, type SocialRush } from "../net/social.ts";
 import { HIDDEN_QUIET_MS, SOCIAL_POLL_MS } from "./config.ts";
 import { followingChallenge } from "./follow.ts";
@@ -84,7 +85,10 @@ const lobbyListeners = new Set<(code: string) => void>();
 const lobbyInviteListeners = new Set<(invite: LobbyInvite) => void>();
 const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
-const notificationGoneListeners = new Set<(kind: NotificationGoneKind, subject: string) => void>();
+const notificationGoneListeners = new Set<(kind: NotificationAnsweredKind, id: string) => void>();
+
+/** What a sender takes back (R5535000), and the daily games' kinds, which only this tab deals with (R9144000). */
+export type NotificationAnsweredKind = NotificationGoneKind | Extract<FeedKind, "dailyMove" | "dailyEnded" | "dailyAnswered">;
 
 /** R3730005 */
 export type LobbyInvite = { code: string; format: LobbyFormat; from: PlayerRef };
@@ -348,16 +352,19 @@ export function onNotificationPush(listener: (notification: FeedNotification) =>
 }
 
 /** R5535000: each friend request or daily challenge its sender took back. */
-export function onNotificationGonePush(listener: (kind: NotificationGoneKind, subject: string) => void): () => void {
+export function onNotificationGonePush(listener: (kind: NotificationAnsweredKind, id: string) => void): () => void {
   notificationGoneListeners.add(listener);
   return () => {
     notificationGoneListeners.delete(listener);
   };
 }
 
-/** R5659000: the player answered `subject` in this tab; `onNotificationGonePush` hears it as a take-back. Sends nothing. */
-export function notificationAnswered(kind: Extract<NotificationGoneKind, "friendRequest" | "dailyChallenge">, subject: string): void {
-  for (const listener of [...notificationGoneListeners]) listener(kind, subject);
+/**
+ * R5659000, R9144000: the player answered or opened what `id` names in this tab; `onNotificationGonePush` hears it as a
+ * take-back. `id` is the row's subject, but the game's for `dailyAnswered`. Sends nothing.
+ */
+export function notificationAnswered(kind: NotificationAnsweredKind, id: string): void {
+  for (const listener of [...notificationGoneListeners]) listener(kind, id);
 }
 
 export function noteFriends(answer: { incoming?: unknown }): void {

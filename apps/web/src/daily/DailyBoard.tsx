@@ -18,6 +18,8 @@
 // A purged game reads `expired` (R3934000): only its result, no replay or Rematch, and it is read no more.
 // A finished game that is not voided tells the page it paid (R5231000), once, as the match screen does (R4977000).
 // "Your move · JackiOh" titles the tab while the move is the player's (#6480).
+// R9144000: a read or action answered takes this game's notices from the tab's toast; a push about this game reads
+// again, and only an answer to a request sent after it takes them.
 //
 // Rule 7: who holds the move, its deadline, what is legal and every refusal are the server's.
 
@@ -39,6 +41,7 @@ import { outcomeFor } from "../game/Result.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { DAILY_BOARD_KINDS, isAboutDailyGame } from "../inbox/feed.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -51,7 +54,7 @@ import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
-import { useSocialReads } from "../together/socialPoll.ts";
+import { notificationAnswered, onNotificationPush, useSocialReads } from "../together/socialPoll.ts";
 import { DailyClockPill, resultLine } from "./DailyClockPill.tsx";
 import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
 import { dropFirstRead, firstRead } from "./firstRead.ts";
@@ -131,8 +134,39 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     setReads((before) => before + 1);
   }, []);
 
+  /** R9144000: the game this board is mounted on, how many pushes about it came, and whether one owes a read. */
+  const onBoard = useRef<string | null>(null);
+  const noticed = useRef(0);
+  const owesRead = useRef(false);
+  useLayoutEffect(() => {
+    onBoard.current = matchId;
+    return () => {
+      onBoard.current = null;
+      owesRead.current = false;
+    };
+  }, [matchId]);
+
+  useEffect(
+    () =>
+      onNotificationPush((row) => {
+        if (!isAboutDailyGame(row, matchId)) return;
+        noticed.current += 1;
+        // An action out: its answer may predate the move, so read once it has settled.
+        if (sending.current) owesRead.current = true;
+        else reread();
+      }),
+    [matchId, reread],
+  );
+
+  /** R9144000: a request sent at `noticedThen` pushes was answered, so this game's notices are dealt with. */
+  const dealtWith = useCallback((game: string, noticedThen: number): void => {
+    if (onBoard.current !== game || noticed.current !== noticedThen) return;
+    for (const kind of DAILY_BOARD_KINDS) notificationAnswered(kind, game);
+  }, []);
+
   useEffect(() => {
     let canceled = false;
+    const noticedThen = noticed.current;
     attempt(() => (reads === 0 ? firstRead(matchId) : getDailyGame(matchId))).then(
       (answer) => {
         dropFirstRead();
@@ -151,6 +185,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
           setExpired(null);
         }
         setLoadFailure(null);
+        dealtWith(matchId, noticedThen);
       },
       (cause: unknown) => {
         if (!canceled) setLoadFailure(readFailureOf(cause));
@@ -159,7 +194,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     return () => {
       canceled = true;
     };
-  }, [matchId, reads]);
+  }, [matchId, reads, dealtWith]);
 
   // #6480: the tab says when the move is the player's, as the match and co-op boards say Your turn (#1792), so a
   // game left open in a background tab can be found. The bell's hidden-tab count leaves this title alone for that
@@ -221,6 +256,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
       sending.current = true;
       out.current = action;
       setError(null);
+      const noticedThen = noticed.current;
       let after = shown.seq;
       let settingSent = setting === null;
       attempt(async () => {
@@ -235,6 +271,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
         .then(
           (answer) => {
             setGame(answer);
+            dealtWith(matchId, noticedThen);
           },
           (cause: unknown) => {
             waiting.current = [];
@@ -248,9 +285,13 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
         .finally(() => {
           sending.current = false;
           setSends((before) => before + 1);
+          if (owesRead.current) {
+            owesRead.current = false;
+            reread();
+          }
         });
     },
-    [matchId, reread],
+    [matchId, reread, dealtWith],
   );
 
   useEffect(() => {

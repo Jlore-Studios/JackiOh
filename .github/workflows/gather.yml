@@ -22,9 +22,10 @@
 #
 # Since #3740 it runs all the time, on five of the organization's 60 hosted jobs since 2026-11-26 (two
 # before); CI and the bots take the rest. A run is five parts side by side, each playing GATHER_HOURS
-# hours of `cargo jackioh stats --series gather` (AI against AI on R258's All Random deals at the
-# browser's budget) on main as it was when the run started, in one process that writes each
-# GATHER_FILE_GAMES games to a file of their own as soon as they have all finished. The files are
+# hours of `cargo jackioh stats --series gather --even` (AI against AI at the browser's budget, each
+# card dealt about as often and the new ones twice as often, R9133000) on main as it was when the run
+# started, in one process that writes each GATHER_FILE_GAMES games to a file of their own as soon as
+# they have all finished. The files are
 # the run's artifacts, `gather-<run>-<part>`, for GATHER_RETENTION_DAYS, and nothing else: the run
 # files nothing itself (GATHER_FILING says so to the filing, which reads each run's copy of this file).
 # As a run ends it starts the next (`next`), which plays main as it is then: a version shipped meanwhile
@@ -167,7 +168,7 @@ jobs:
           # R6019000: `--played` lists each game as it finishes, for the count below. R6019001: past
           # `--stop-at` the tool plays out the files it began; `timeout` is the hard stop after that.
           timeout "$(( deadline - $(date +%s) + GATHER_STOP_GRACE_MINUTES * 60 ))" \
-            target/release/jackioh stats --series gather --patch "$patch" \
+            target/release/jackioh stats --series gather --even --patch "$patch" \
             --played "$RUNNER_TEMP/played" --stop-at "$deadline" \
             --from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir" > /dev/null || status=$?
           # 124 is timeout's own: the hard stop ended a part still playing out its files past the grace.
