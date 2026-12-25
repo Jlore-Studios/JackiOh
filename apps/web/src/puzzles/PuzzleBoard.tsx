@@ -259,12 +259,14 @@ export function PuzzleBoard({
   );
   // A held board's buttons and moves go nowhere: with no `controller`, nothing above sends.
   const idle = live === null || solution !== null;
+  // R8355001: with no accepted action there is nothing to take back, and the solution's moves are not the player's.
+  const nothingToRewind = idle || frame.snapshot.canRewind !== true;
   const controls = (
     <>
-      <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={idle} onClick={undo}>
+      <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={nothingToRewind} onClick={undo}>
         {t("Undo")}
       </button>
-      <button type="button" className="control" data-testid={puzzlesTestid.reset} disabled={idle} onClick={reset}>
+      <button type="button" className="control" data-testid={puzzlesTestid.reset} disabled={nothingToRewind} onClick={reset}>
         {t("Reset")}
       </button>
       <button type="button" className="control" data-testid={puzzlesTestid.leave} onClick={onLeave}>

@@ -169,7 +169,7 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
             <button
               key={each}
               type="button"
-              className="button-secondary"
+              className="button-secondary button-toggle"
               aria-pressed={each === day}
               data-testid={puzzlesTestid.dailyPast(each)}
               onClick={() => navigate(dailyPath(each, null))}

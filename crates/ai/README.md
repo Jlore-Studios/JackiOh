@@ -25,7 +25,7 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR`, `AI_PRICING_SHARE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
 `DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`, beside the Duos AI seats' `DUOS_AI_BUDGET`
@@ -776,8 +776,15 @@ the replies. A beam its slice never refused decides node for node as before (`AI
 clock, or a wrap-up that never fires, a decision is node for node what it was.
 
 R7318001: the width that scales a decision's budget down (`fat_width`, R2575000) counts a Play's Tribute
-sets as one candidate in each placement (`tribute_free_width`): which Units a play sacrifices makes no
-step dearer.
+sets as one candidate in each placement (`counted_width`): which Units a play sacrifices makes no
+step dearer. R9185000: a Play that carries an X counts once in each placement too, whatever its X, modes and
+targets; a Play without one still counts each of its modes and targets.
+
+R9185000: `plan` runs `decision_prices` on a slice of at most `1 / AI_PRICING_SHARE_DIVISOR` (2) of the
+scaled nodes, since the probes' own caps add up to more than the 150 of `AI_SEARCH.fat_min_nodes` and could
+leave the solver and the beam none. What the probes do not spend of it goes to the search, and a probe group
+the slice cuts keeps the prices it has. At `AI_BUDGET` and `DUOS_AI_BUDGET` the slice (600 and 300) is past
+those caps, so a decision of ordinary width is node for node what it was.
 
 R4788000: on a decision whose budget was scaled down (a width past `AI_SEARCH.fat_reference`, R2575000),
 the lethal solver has a reach, the caller's own `lethal_nodes` (at most its `nodes`, R4802000): its walks
@@ -816,7 +823,7 @@ slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (
 need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
 state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
 
-## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000)
+## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000, R9288000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
 weighted sampling without replacement (`AI_DECK`), leaving out `SHADOW_BAN_IDS` unless `banned` says
@@ -853,6 +860,11 @@ when no play was unlikely at the rate its other face was played at that tier, `(
 `AI_SWEEP.never_played_odds` (0.05), and is watched otherwise, its reason giving the odds; with no such
 rate (the other face never played, or on fewer than 6 turns) it is banned as before (R8416000). Pass 2's
 filler deals only base faces, so a Radiant face has only its own 24 games to speak for it.
+A player's random deck is `AiDeckOptions::player()`: nothing banned, no gate, and `primed` (R9288000). Its
+first `AI_DECK.primers` cards (`primers_leaning` beside a `lean_set`) are each of another set family, and
+each pick after them draws a set evenly, a primed family weighing `primed_boost` sets until the deck holds
+`primed_cards` of it, then a card of it by the weights above; a leaned set stops at its floor. It adds no
+rng draw, and an unprimed deal, every one of the AI's own, is what it was.
 `src/shadow_ban.rs` holds `SHADOW_BAN` (each card with the sweep flags that banned it) and
 `SHADOW_WATCH` (cards found at risk and cleared). Both are decided by the sweep, never by hand, and
 never copied in by hand either: `cargo jackioh sweep --write <report>…` rewrites the file's header block
@@ -905,9 +917,9 @@ needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC 
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under
-`AI_GATE.max_decision_ms`, and all three pinned fixtures (`tests/fixtures/pinned-*.json`, #1240)
-under `AI_GATE.pinned_decision_ms`. Tuning changes the weights in `src/config.rs`, never the floors,
-the seed counts or the brief's rates. The gates see only a broken AI; whether a change made it
+`AI_GATE.max_decision_ms`, and its four pinned fixtures (`tests/fixtures/pinned-*.json`, #1240; `x-cost-width`
+with every set previewed, as the sweep that found it plays, R9185000) under `AI_GATE.pinned_decision_ms`.
+Tuning changes the weights in `src/config.rs`, never the floors, the seed counts or the brief's rates. The gates see only a broken AI; whether a change made it
 stronger is a screen's question (`training/improve.md`, How you measure).
 
 Every gate game is clean (B31): nothing refused or thrown, no fallback, a result, a log that folds to
