@@ -64099,6 +64099,10 @@
       "9315": {
         "at": "2026-12-25T14:17:52Z",
         "why": "Confirmed: check_stored (puzzles/mod.rs:595) refolds the solution on every serve, three per Daily read. A per-process memory keeps R8354003's reason, as rules change only with a new build. Measure first; keep the map small, keyed by contents, passes only, and amend the rulings that say every read."
+      },
+      "9316": {
+        "at": "2026-12-25T14:17:54Z",
+        "why": "Confirmed: pipelineAnswer (apps/admin/worker/pipeline.ts:626-631) holds a failed part for the full 600 s, while traffic.ts:511 and the Access keys retry failures; this is the last such cache in that Worker. Keep it small: failed parts only, at most once a minute, nothing asked with no token."
       }
     },
     "auto_approved": [
