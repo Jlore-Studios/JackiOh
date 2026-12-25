@@ -58,10 +58,22 @@ function hitBox(win: Window, el: Element): Box {
   return labelsOf(el).reduce((sum, label) => union(sum, hitBox(win, label)), hit);
 }
 
+/**
+ * Whether `el`'s overflow is the window's, so it clips nothing to its own box: the root's always is, and the body's
+ * while the root declares none (CSS Overflow 3). The computed style still says `hidden` or `auto` there.
+ */
+function overflowsToWindow(win: Window, el: Element): boolean {
+  const root = win.document.documentElement;
+  if (el === root) return true;
+  const style = win.getComputedStyle(root);
+  return el === win.document.body && style.overflowX === "visible" && style.overflowY === "visible";
+}
+
 /** The part of `box` that `el`'s clipping ancestors leave: what they clip takes no tap and shows nothing. */
 function clipped(win: Window, el: Element, box: Box): Box {
   let left = box;
   for (let up = el.parentElement; up !== null; up = up.parentElement) {
+    if (overflowsToWindow(win, up)) continue;
     const style = win.getComputedStyle(up);
     const clip = boxOf(up);
     if (style.overflowX !== "visible") left = { ...left, left: Math.max(left.left, clip.left), right: Math.min(left.right, clip.right) };
@@ -98,6 +110,11 @@ function controlsOf(win: Window): Control[] {
     controls.push({ el, name: nameOf(el), own, shown, hit, taps: clipped(win, el, hit), exempt: el.matches(EXEMPT) });
   }
   return controls;
+}
+
+/** The elements the measure reads now, for a spec to hold that the ones it means are among them. */
+export function measuredControls(win: Window): Element[] {
+  return controlsOf(win).map((control) => control.el);
 }
 
 /**
