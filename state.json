@@ -61933,41 +61933,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T08:51:00Z",
-        "every": 5,
-        "findings": 0,
-        "head": "4a5921d49f91b5358e28afbe682eb8f8bfec2124",
-        "issue": 7699,
-        "merged_at": "2026-12-16T08:45:26Z",
-        "n": 1055,
-        "pr": 7711,
-        "queued_at": "2026-12-16T08:45:26Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49756781640",
-        "sha": "f68ab779d79a8102a34b32bd8a0a22554fe00b3e",
-        "started_at": "2026-12-16T08:47:04Z",
-        "status": "done",
-        "title": "Patch: one helper reads the opponents' usernames for a page of matches",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-1",
           "tier": "medium"
         },
@@ -65446,7 +65411,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-25T18:13:04Z",
         "every": 5,
+        "findings": 0,
         "head": "9b64305834b121bff1ca8712aec0d7e8b1088d11",
         "issue": 9218,
         "merged_at": "2026-12-25T17:59:47Z",
@@ -65459,12 +65426,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:06fbae2c-1798222120",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51826937584",
         "sha": "5b785c2c7b10c659aacf95fd13830e3285829c98",
         "started_at": "2026-12-25T18:09:25Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Puzzles screens hold their place while they load, instead of printing Loading lines and pushing the buttons down",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1555
