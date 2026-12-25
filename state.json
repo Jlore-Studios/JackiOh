@@ -33109,8 +33109,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "cbbcb82d3e5434847d9442181623698a0d4e5f12": 1
+      },
       "ci_run_id": 51721244596,
       "ci_sha": "cbbcb82d3e5434847d9442181623698a0d4e5f12",
       "cleared": {
