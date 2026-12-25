@@ -1783,7 +1783,7 @@ describe("R9238000 the opponent's moves on a daily board", () => {
 
   it("R9238000 steps slower than the wait never hold the board, and are dropped when they land", async () => {
     let answer: (reply: Reply) => void = () => undefined;
-    let asked: Call | null = null;
+    let asked = null as Call | null;
     serve(newGame, (call) => {
       if (!isTurn(call)) return undefined;
       asked = call;
