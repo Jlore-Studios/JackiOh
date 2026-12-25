@@ -33263,6 +33263,7 @@
       "run_id": "51748128470",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1535,
       "started_at": "2026-12-25T07:32:54Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62857,9 +62858,33 @@
         "title": "Patch: Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "6cf35e8dec7c2ffb6fc901e6b29193a189aeba54",
+        "issue": 9182,
+        "merged_at": "2026-12-25T09:37:55Z",
+        "n": 1535,
+        "pr": 9195,
+        "queued_at": "2026-12-25T09:37:55Z",
+        "sha": "ce36ab0ed2d655f882dc72b62c4b94aac0036826",
+        "status": "queued",
+        "title": "Patch: the fuzz stops replaying and rebuilding what it has just worked out",
+        "tries": 0
       }
     ],
-    "count": 1534
+    "count": 1535
   },
   "statistics": {
     "at": "2026-12-25T09:31:40Z"
