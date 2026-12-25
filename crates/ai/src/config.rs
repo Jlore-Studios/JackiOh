@@ -114,6 +114,12 @@ pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 /// 3a4f8344a: inconclusive (R4319000), so it stays 2.
 pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 
+/// R9185000: `decide` runs its pricing probes on at most `nodes / AI_PRICING_SHARE_DIVISOR` of the decision's
+/// scaled nodes, so the lethal solver and the beam always keep a share. The probes' own caps (`AI_*_NODES`)
+/// add up to more than `AiSearch::fat_min_nodes`. Idle at `AI_BUDGET` and at `DUOS_AI_BUDGET`, whose halves
+/// (600 and 300) are past those caps. A plain const since `AiSearch` derives `Eq`.
+pub const AI_PRICING_SHARE_DIVISOR: usize = 2;
+
 /// R7066000: the most extra worlds `decide` samples, past `determinizations`, for the finalists whose lines
 /// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
 /// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
@@ -377,13 +383,14 @@ pub struct AiSearch {
     pub probe_seed: &'static str,
     /// R90, R1282: the most sets a shipped card lists, #55's 3 of ten units.
     pub tribute_sets: i32,
-    /// A decision's width (decide.rs `fat_width`) at or under which the searched part of its budget is
-    /// spent in full; above it the budget shrinks in inverse proportion, so the slow states of a long
-    /// hand and a full board (R186's sweep flags a decision over 2 s) cost about an ordinary one.
+    /// A decision's width (decide.rs `fat_width`, a card's Tribute sets and an X play's X, modes and
+    /// targets counted once in each placement: R7318001, R9185000) at or under which the searched part of
+    /// its budget is spent in full; above it the budget shrinks in inverse proportion, so the slow states of
+    /// a long hand and a full board (R186's sweep flags a decision over 2 s) cost about an ordinary one.
     pub fat_reference: i32,
     /// The least the scaled budget ever holds (the lethal walk still gets its depth-first pass and
-    /// the beam a few expansions at the widest states), unless the budget's own `nodes` is less
-    /// (R4802000).
+    /// the beam a few expansions at the widest states, the pricing probes being held to their share,
+    /// R9185000), unless the budget's own `nodes` is less (R4802000).
     pub fat_min_nodes: i32,
     /// The least of the scaled budget the lethal solver's allowance shrinks to, unless the budget's own
     /// `lethal_nodes` is less (R4802000). A state that is not fat keeps the budget's own allowance.
@@ -1450,11 +1457,13 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
-    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the two static
-    /// attack flags the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
+    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
+    /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
     /// it as of a Unit in The Gauntlet's lanes, landing nothing past the Taunts. An attacker that Ignores
-    /// Taunt (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included. Off, neither is read.
+    /// Taunt, printed (S+ #121 Toxopid) or given (R5865963: VG #23 Bonesaw, #80.3 Mechanic Break), is bound
+    /// by no Taunt, Defense Position's included, and a carried Taunt (R446, C+ #33 Ivory Tower) binds no
+    /// attacker (#9241). Off, none is read.
     pub static_attack_flags_read: bool,
     /// R3937000, #3937: whether `damage_past_taunts_with` (so `face_threat`, the threat and pressure terms,
     /// `wall_switches`, `ready_gap` and the learned features) walks the Taunts as the opponent would: an
