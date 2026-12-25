@@ -37800,6 +37800,8 @@
       }
     },
     "9326": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T14:21:28Z",
@@ -37813,8 +37815,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status --short; git diff 4052c9dc586c3851c87ef4abc49e6bf585f05e6a...HEAD; ls bot/web-gate.mjs; cat bot/web-gate.mjs; nproc; uptime\", \"description\": \"Re\u2026\n- said: The only failures are three 5000 ms timeouts in `src/i18n/i18n.test.ts`, which this change doesn't touch. I'll time that file alone, then run the whole gate to see whether load causes them.\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg | head; ps aux --sort=-%cpu | head -8 | cut -c1-200; time pnpm exec vitest run --project web src/i18n/i18n.test.ts --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2\u2026\n- said: Alone, the three timed-out tests take 1.5 to 1.7 s against the 5 s limit, and the whole file passes (44/44). Next I'll rerun the exact gate the harness ran.\n- Bash: {\"command\": \"printf -- '- pass 2: i18n.test.ts alone 44/44 (slow ones 1.5-1.7s); rerunning full web gate (~9 min)\\\\n' >> .bot-notes.md && git rev-parse --short origin/main && node bot/web-gate.mjs or\u2026\n- Bash: {\"command\": \"grep -E \\\"drag-layer\\\\.test|i18n\\\\.test\\\" /tmp/web-gate-9309.log | head; pnpm exec eslint apps/web/src/game/drag/DragLayer.tsx apps/web/src/test/ux/drag-layer.test.tsx && echo eslint ok;\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nDone. Code from pass 1 is unchanged. Pass 2: the gate's only reds were three 5000 ms timeouts in\\nsrc/i18n/i18n.test.ts (load on the runner, not th\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: on a phone, holding a card to read it no longer cancels the card you were about to play\"} --> ## What changed and why On a phone, you could pick a Spell or a Unit and then hold an enemy card to read it, and the hold would drop your selection. Chrome on \u2026"
       },
       "issue": 9309,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-25T15:18:21Z",
+      "run_id": "pending:14ea8cf9-1798213014",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17855847370,
@@ -37832,6 +37839,9 @@
         "provider": "claude-3",
         "run": "51798901292"
       },
+      "started_at": "2026-12-25T15:37:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38093,9 +38103,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T15:31:54Z",
+    "at": "2026-12-25T15:37:52Z",
     "url": "",
-    "what": "revise #9301 on claude-4"
+    "what": "review #9326 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T15:31:22Z",
