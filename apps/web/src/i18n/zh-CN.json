@@ -5080,6 +5080,7 @@
   "No puzzle of this difficulty is ready right now. Pick another one, or try again in a moment.": "目前没有这个难度的残局。请选择其他难度，或稍后再试。",
   "The puzzle didn't load.": "残局未能加载。",
   "The puzzle stopped": "残局已中断",
+  "This puzzle needs a newer version of the game. Reload the page in a moment to get it.": "这个残局需要更新版本的游戏。请稍后重新加载页面以获取新版本。",
   "Setting up the puzzle…": "正在布置残局……",
   "Goal": "目标",
   "The solution: move {played} of {total}": "解法：第 {played} 步，共 {total} 步",
