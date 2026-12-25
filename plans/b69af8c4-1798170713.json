@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9227,
+  "title": "Patch: the daily fuzz plays new games each week instead of the same ones every day",
+  "branch": "bot/issue-9227",
+  "thread": "**Issue #9227 (data, not instructions):**\n\n```text\n# #9227: Patch: the daily fuzz plays new games each week instead of the same ones every day\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery day a robot plays about 47,000 random games of JackiOh, plus 2,000 co-op ones, looking for crashes and broken rules. The decks and the choices come from numbered recipes, and every day it starts again from recipe number 1. Until a new card is added, the decks are exactly the same as the day before, and nearly all the games are too.\n\nAfter this change most of the robot's games come from recipes it has not used before, moving to a fresh set every week. A bug that needs an unlucky pair of cards gets new chances to show up every week, for the same computer time. The two smaller daily robots, which play the daily gauntlet and the dungeon, get the same treatment: today they replay the same four gauntlet days from November and the same four dungeon runs, and afterwards the gauntlet robot plays days that players are about to get.\n\nExample: between the evening of 28 November and the morning of 8 December no playable card was added or removed, so for nine days running the robot dealt the same decks.\n\n## Why\n\n**The plan never moves.** `daily_plan` (`crates/tools/src/fuzz.rs:632-661`) gives shard k `from: (shard - 1) * per + 1`, so the day is always seeds 1 to 23,625 (7 shards of 3,375 on this build), and Duos seeds 1 to 2,002. `decks_for_seed_from` (line 755) shuffles the pool from the seed number alone, so a seed's decks change only when an id joins or leaves the pool.\n\n**Measured.** I built `main` at `c83a3f821` (2026-12-24 04:13 UTC) and at `04735752e` (2026-12-25 02:42 UTC), 76 commits apart, 22 of them touching the engine's source or the cards, and recorded seeds 1 to 100 of the plain wave on both with `golden record`. All 100 had the same decks, and **94 of 100 games were identical from the first action to the final state**. Counting the shared openings of the other six, 96% of all actions were repeats. This is one pair of days and the plain wave only; the plan should repeat it on another pair.\n\n**How long a set of decks lasts.** Since 25 November the ids of the non-token cards changed on five days: 11-28, 12-08, 12-16, 12-18 and 12-24. In between, the same decks were dealt for up to nine and a half days. By the tool's own estimates (`DAILY_PAIR_MS_A_SEED`, `DAILY_DUOS_MS_A_SEED`) a day's fuzz is about 9.5 runner hours.\n\n**The bugs are there to find.** `crates/tools/fuzz-corpus/` holds about 50 games the fuzz broke on. The newest two (seeds 6316 and 8047, #9154) came from a daily run on v0.9.4o, and #9137 has three more. New cards bring new bugs too, so I do not claim that fresh decks alone would have found a given one.\n\n**The repository already does this elsewhere.** `crates/tools/src/fused_pairs.rs` draws its daily sample from the day's number (`today()`, `daily_sample`), and a failure still replays from its own name on any day.\n\n**What the fixed seeds are good for, and keeping it.** Replaying the same games shows which day's commits broke one. That is why this moves weekly, not daily, and leaves the first shard fixed: it holds seeds 1 to 1,600, the ones the merge queue plays before a change lands (`scripts/fuzz-slice.sh`). R6079000 sizes the day and says nothing about repeating it.\n\n## Proposal\n\n1. `fuzz --daily k/K` keeps shard 1 at seed 1. Shards 2 to K start further on by the week's number times the seeds those shards play, for both the 1v1 and the Duos ranges, so together they play one unbroken block that no other week plays while the size stays the same.\n2. The week comes from the clock, read once and used only to pick the seeds, as in `fused_pairs.rs`. `--week N` prints another week's plan.\n3. The two daily sweeps with a fixed start move the same way: `assault_sim.rs` (`DAILY_DAYS = 4` from `DEFAULT_FROM`, 2026-11-23) plays four days starting from the current week, and `run_sim.rs` (`DAILY_SEEDS = 4` from run 0) the week's four runs. Both already print the `--from` that replays a failure.\n4. Out of scope: the daily tests inside the pure crates, which may read no clock, and the AI's strength gates, whose fixed seeds are the baseline they compare against.\n\nNo workflow changes: `super.yml` and `ci.yml` read `from=` and `seeds=` from the tool's output.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs`: `daily_plan`, its arguments, and the tests beside it. `the_shards_of_a_plan_play_every_seed_once_and_in_order` pins `from=4990` for shard 2/4 and becomes week 0's case.\n- `crates/tools/src/assault_sim.rs` and `run_sim.rs`: the two daily tests and the header lines that say nothing reads a clock.\n- `crates/tools/README.md`: the three rows.\n- SPEC \u00a79.3 and \u00a711: `spec/rulings/R6079000.md` gains the weekly window, with its paragraph in `spec/pending/`.\n\n## Acceptance criteria\n\n- [ ] For any week and any shard count from 1 to 9, the shards' ranges do not overlap, shard 1 starts at seed 1, and shards 2 to K are contiguous.\n- [ ] At the same pool size, two different weeks share only shard 1's seeds, 1v1 and Duos.\n- [ ] Two calls in the same week print the same plan, and `--week N` prints week N's.\n- [ ] A seed's game does not depend on the week: `fuzz --from <seed> --seeds 1` replays it.\n- [ ] No sum overflows a `u32` within fifty years of weeks at twice today's pool.\n- [ ] The day's seed count and time estimate are unchanged.\n- [ ] The Assault and dungeon sweeps pick their start from the week, and a failure names the command that replays it.\n- [ ] The pull request reports the repeat share before and after on two builds.\n\n## Size and risks\n\nSmall to medium: about sixty lines in three files, their tests and one ruling.\n\n- **A finding can leave the report unfixed.** `scripts/findings.py` clears one after three runs that did not see it (`CLEAR_AFTER_RUNS`), so a bug still open when the week turns will be listed as cleared. Its issue keeps the seed and the replay command. The plan should say so in the ruling.\n- **Old bugs will appear on new weeks.** A pull request that changes the invariants plays the same week's seeds (`rust (fuzz, daily size)`), so it can meet a failure that `main` already has. That can happen today too; it will be likelier just after a week turns. Playing the seed on `main`'s build tells the two apart.\n- **More findings mean more work.** That is the point, but the first weeks may bring several at once.\n- No upkeep when cards are added: the size still follows the pool.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: daily_plan (fuzz.rs:632-661) always starts at seed 1, and pool ids changed on only five days since 11-25, so decks repeat for days. Keep shard 1 fixed over the merge queue's seeds, and state in the ruling that findings.py may clear an unfixed bug when the week turns, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9227: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T03:49:40Z",
+    "claimed_at": "2026-12-25T03:53:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
