@@ -1342,7 +1342,9 @@ routes (net/navigate.ts paths, public/_redirects, behind the gate as /together i
                          shows (R3840000); a finished game whose moves the retention purge took (its
                          read says `expired`) shows its result, both heroes' life, when it ended, a line
                          that its moves are no longer kept and Back to daily games, with no replay or
-                         rematch (R3934000)
+                         rematch (R3934000); daily/opponentTurn.ts: a game opened on the opponent's new
+                         moves plays them a step at a time first, with Skip, and Replay last turn shows
+                         their last turn again, from GET /api/daily/games/:id/opponent-turn (R9238000)
 net/daily.ts             fetch wrappers for every daily route, typed
 daily/NewDailyDialog.tsx challenge any friend (online or not) or find an opponent, with daily/DailyFields.tsx:
                          the mode, its deck or lean, and the time per move on the segmented toggle; as a
@@ -1438,6 +1440,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   testid>`, R4290000); the Show attack outcomes setting (`attackOutcomes`,
   on by default) hides it. A seat's 1v1 and Duos `view` frames carry the same field (`net.ts`,
   `duos/socket.ts`), and a watcher's never does.
+- A puzzle's snapshot adds `canRewind: true` while its log holds an accepted action (R8355001). The puzzle
+  board's Undo and Reset are off without it, so at the opening both are off.
 - A claim's answer (`net/practice.ts`) carries `jlore` as the server paid it and `jloreCapped` (R1483000): when the daily Jlore cap held some back, the result dialog's line keeps the paid amounts and adds "Daily Jlore reached" (`practice/earning.ts`). It also carries the `tracks` the game moved and the `quests` it completed, which the result dialog plays (`economy/XpReveal.tsx`). A seed the server refuses (the account holds `PRACTICE_SEEDS_OPEN_MAX` open ones) leaves the game played as before, earning nothing.
 - A question sequence's 60 seconds (Meditative+ #20 KY's Competition, R1563006) are the machine's: an answer carries `timers`
   (`PracticeTimer`, a delay in ms from the answer), the controller keeps each as a timeout and sends `timerFired` when it is

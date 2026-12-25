@@ -811,6 +811,8 @@ export type AiDeckRequest = StreamAt & {
   leanSet?: SetName;
   /** R1390: the sets the draw never deals from; default the AI's soft gate, [] for a human's random deck. */
   gatedSets?: readonly SetName[];
+  /** R9288000: a player's random deck, primed by its first cards. */
+  primed?: boolean;
 };
 
 export function buildAiDeck(request: AiDeckRequest): { deck: string[]; rngCursor: number } {
@@ -877,6 +879,13 @@ export type AiDeckConstants = {
   leanBoost: number;
   /** R817000: a random deck holds at most this many Quickdraw cards. */
   maxQuickdraw: number;
+  /** R9288000: a primed deck's primers, with no lean and beside one. */
+  primers: number;
+  primersLeaning: number;
+  /** R9288000: a primed family is likelier until the deck holds this many of its cards. */
+  primedCards: number;
+  /** R9288000: how many sets' worth of weight it has until then. */
+  primedBoost: number;
 };
 
 export type AiConstants = {

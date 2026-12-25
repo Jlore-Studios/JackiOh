@@ -667,6 +667,8 @@ impl PracticeHost {
             // R3100000, R3477000: every snapshot; a lesson's coach names its attacks by it.
             forecast: Some(jackioh_engine::combat_forecast(&self.game, human)),
             submits: self.submits().then_some(true),
+            // R8355001: only a puzzle is rewound; a refused action never enters its log.
+            can_rewind: (self.config.is_puzzle() && !self.log.is_empty()).then_some(true),
         }
     }
 

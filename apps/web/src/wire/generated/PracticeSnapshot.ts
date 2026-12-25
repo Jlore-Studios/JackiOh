@@ -29,4 +29,8 @@ forecast?: CombatForecast,
 /**
  * R9269002: Submit would solve this puzzle now.
  */
-submits?: true, };
+submits?: true, 
+/**
+ * R8355001: a puzzle's log holds an accepted action, so there is one for Undo or Reset to take back.
+ */
+canRewind?: true, };
