@@ -398,7 +398,6 @@ mod r7769002_credits_for_each_unit_a_player_destroys {
 mod r8974001_a_killer_that_dies_with_its_victim {
     use super::*;
 
-    /// The last action's death of `id`.
     fn death_of(s: &Scenario, id: &str) -> GameEvent {
         s.last_events()
             .iter()

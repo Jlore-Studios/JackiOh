@@ -1160,7 +1160,6 @@ fn r8974001_no_seat_sees_the_killers_controller() {
 
 #[test]
 fn r8974001_the_hash_leaves_it_out_of_dispatch_queue_and_work() {
-    // The death waiting in `place`, its killer controlled by `player`.
     let held_in = |place: &str, player: Option<PlayerId>| {
         let mut state = playing("killer-controller-hash");
         let card = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 1));

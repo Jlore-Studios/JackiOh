@@ -118,13 +118,13 @@ pub struct SummonFittingArgs {
     /// Every card Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R767000: every card not lane-bound in the list's order, as before R8974000; kept scripts alone.
+    /// Kept scripts' order before R8974000 (R767000): all but lane-bound cards in turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flexible_in_turn: Option<bool>,
 }
 
-/// R8974000: whether a card may stand in either row: a Unit whose printed face is Flexible (R3543000), no GIGA
-/// (R3546000). Printed, so an aura that arrives midway never reorders a list `lazy_part` rebuilds.
+/// R8974000: a Flexible Unit (R3543000), no GIGA (R3546000), by its printed face: an aura arriving midway must
+/// not reorder a list `lazy_part` rebuilds.
 fn fits_either_row(state: &GameState, card: &CardInstance) -> bool {
     let prints = |test: fn(KeywordKind) -> bool| {
         crate::faces::running_face(state, card)
@@ -161,7 +161,6 @@ pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
                 (group, def_id.clone(), lanes)
             })
             .collect();
-        // A stable sort: each group keeps the list's order.
         ordered.sort_by_key(|(group, ..)| *group);
         let effects: Vec<Effect> = ordered
             .into_iter()

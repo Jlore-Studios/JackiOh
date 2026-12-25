@@ -153,9 +153,8 @@ diedAs?: CardType,
  */
 tokenFace?: TokenFace, 
 /**
- * R8974001: who controlled the killer as it died, set only when it died in the same check as a token
- * or a stolen card exiled (R1849002), so it no longer tells. Rules read it; no seat sees it, and no hash
- * holds it.
+ * R8974001: the killer's controller, set only when it died in the same check as a token or a stolen card
+ * exiled (R1849002). In no view and no hash.
  */
 killerController?: PlayerId, 
 /**
