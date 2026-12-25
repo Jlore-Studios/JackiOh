@@ -26,6 +26,7 @@ fn limiter(limit: i32) -> Script {
             opponent_attack_limit: Some(limit),
             ..Default::default()
         }),
+        preview: Some(crate::live_counts::attackers(limit)),
         ..Script::default()
     }
 }

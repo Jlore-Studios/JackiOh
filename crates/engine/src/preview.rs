@@ -30,7 +30,10 @@ pub fn is_face_down(state: &GameState, card: &CardInstance) -> bool {
 /// stay live (R1149000). A `Script::live_face_down` card (R767000) and the AI's placeholder (R185) never
 /// sleep.
 pub fn lasting_text_dormant(state: &GameState, card: &CardInstance) -> bool {
-    crate::catalog::find_def(Some(state), &card.def_id).is_some()
+    // Its own marks first: most cards end here, and every unit read asks this of each backrow card.
+    card.face_up != Some(true)
+        && card.revealed != Some(true)
+        && crate::catalog::find_def(Some(state), &card.def_id).is_some()
         && is_face_down(state, card)
         && !crate::scripts::script_of(state, card).live_face_down
 }
@@ -120,7 +123,9 @@ pub fn preview_of(
     // B5 E14, R547: a copier (Classic #57 Echo) previews the text it has, on that face.
     let script = crate::subsystems::copied_text::running_script_of(state, card);
     let quote = sell_quote_preview(state, card, zone);
-    let Some(hook) = script.preview.as_ref() else {
+    // R8855000.
+    let readable = !script.preview_private || card.controller == viewer;
+    let Some(hook) = script.preview.as_ref().filter(|_| readable) else {
         return quote.map(|value| vec![value]);
     };
     let face = crate::subsystems::copied_text::text_face_of(state, card);

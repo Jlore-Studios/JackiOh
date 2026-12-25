@@ -223,7 +223,12 @@ async fn bots_of(
     if !is_bot(&players.0) && !is_bot(&players.1) {
         return Ok(PerPlayer::new(None, None));
     }
-    let bots = t.bots_list().await?;
+    let ids: Vec<String> = [&players.0, &players.1]
+        .into_iter()
+        .filter(|id| is_bot(id))
+        .cloned()
+        .collect();
+    let bots = t.bots_get_many(&ids).await?;
     let strength = crate::bot_api::arena::house_strength(t, match_id).await?;
     let bot = |id: &str| {
         is_bot(id)

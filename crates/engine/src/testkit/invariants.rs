@@ -5,7 +5,7 @@
 //! `cargo jackioh fuzz` runs one monitor per game (SURFACE §8, §12), `fuzz --duos` one per duel through
 //! `DuosInvariantMonitor` (§13.4, §13.6); the edge-case hunters reuse it.
 //!
-//! THE MONITOR IS AN ORACLE, NOT THE FIX RESTATED: it reads `summonedTurn` only to settle what its shadow can
+//! An oracle, not the fix restated: it reads `summonedTurn` only to settle what its shadow can
 //! bound. The shadow is built from events and Stack piles alone: `turn`; `entered` and `stint` (latest entry
 //! turn and count: plays, summons, control changes, `animated` (R383, R1062), a `transformed` to a new
 //! instance, a Stack pile uncovering (R1829000, R212); `fused` keeps the entry, R77); `lastAttack` (declared,
@@ -44,8 +44,7 @@
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
 //!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the I29
-//!      and I32 listing halves) on every `I14_LISTING_STRIDE`-th sampled branch, not on all of them (a cost
-//!      decision, see that constant). At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      and I32 listing halves) on every `I14_LISTING_STRIDE`-th sampled branch. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
@@ -90,11 +89,10 @@
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
 //!      met once: only a pile holding a Dormant card, under a hole that does not swallow them, stands there
-//!      (R3554000, R4524000, R7905000, `hole_standing_findings`), the settled-state complement of I25.
+//!      (R3554000, R4524000, R7905000, `hole_standing_findings`).
 //!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
-//!   I28 a settled board holds no card at all in the slashed void lane, a Dormant one included (the slash
-//!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
-//!      settled-state complement of I27.
+//!   I28 a settled board holds no card in the slashed void lane, a Dormant one included (R3554002,
+//!      `void_standing_findings`).
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`); I14's branches and each
 //!      Duos duel run the step.
@@ -3347,12 +3345,23 @@ pub fn hidden_information_violations(
     view: &PlayerView,
     legal: &[ActionBody],
 ) -> Vec<String> {
+    information_violations_against(state, viewer, view, legal, &hidden_from(state, viewer))
+}
+
+/// `hidden_information_violations` against a hidden set the caller made.
+fn information_violations_against(
+    state: &GameState,
+    viewer: PlayerId,
+    view: &PlayerView,
+    legal: &[ActionBody],
+    hidden: &HiddenSet,
+) -> Vec<String> {
     let HiddenSet {
         ids,
         defs,
         bare,
         offered_bare,
-    } = hidden_from(state, viewer);
+    } = hidden;
 
     // The view's events, the log's tail less R2652000's withheld rolls, are lined up to find a `stolen`.
     let withheld = crate::view_for::withheld_rolls(state, viewer);
@@ -3448,7 +3457,7 @@ pub fn hidden_information_violations(
             if into == "legalActions" { ", R177" } else { "" }
         ));
     };
-    for (id, where_) in &ids {
+    for (id, where_) in ids {
         if let Some(at) = named.get(id) {
             report("card", "the view", id, at, where_);
         }
@@ -3458,7 +3467,7 @@ pub fn hidden_information_violations(
             report("card", "legalActions", id, offer, where_);
         }
     }
-    for (def, where_) in &defs {
+    for (def, where_) in defs {
         if let Some(at) = named.get(def) {
             report("definition", "the view", def, at, where_);
         }
@@ -3493,6 +3502,7 @@ pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<Strin
         state,
         viewer,
         &crate::subsystems::scorer::concealed_copy(state, viewer),
+        &hidden_from(state, viewer),
     )
 }
 
@@ -3565,10 +3575,15 @@ pub fn hold_branch_listing_tamper(tamper: ListingTamper) -> BranchListingTamperH
     BranchListingTamperHold(BRANCH_LISTING_TAMPER.with(|cell| cell.replace(Some(tamper))))
 }
 
-/// `concealed_copy_findings` over a `copy` the caller made.
-fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameState) -> Vec<String> {
+/// `concealed_copy_findings` over a `copy` and a hidden set the caller made.
+fn concealed_copy_findings_of(
+    state: &GameState,
+    viewer: PlayerId,
+    copy: &GameState,
+    hidden: &HiddenSet,
+) -> Vec<String> {
     use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID};
-    let hidden = hidden_from(state, viewer).ids;
+    let hidden = &hidden.ids;
     let mut found: Vec<String> = Vec::new();
     // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
     // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
@@ -6133,6 +6148,10 @@ impl InvariantMonitor {
                 new_instance_id,
                 ..
             } => {
+                // Changed in place (§6.3 Vanilla): the card never left, so its stay stands.
+                if new_instance_id == instance_id {
+                    return None;
+                }
                 // A new instance: the stay restarts on it only when the old one was a hand stay.
                 if let Some(stay) = self.hand_stay.shift_remove(instance_id) {
                     self.hand_stay.insert(
@@ -7664,8 +7683,10 @@ impl InvariantMonitor {
             let checked = catch_unwind(AssertUnwindSafe(|| {
                 let view = crate::view_for::view_for(state, viewer);
                 let legal = crate::reduce::legal_actions(state, viewer);
+                // One hidden set a seat, for both checks that read it.
+                let hidden = hidden_from(state, viewer);
                 // I13 and I15 read the same view and listing (R2975000, R3061000).
-                let mut violations = hidden_information_violations(state, viewer, &view, &legal);
+                let mut violations = information_violations_against(state, viewer, &view, &legal, &hidden);
                 violations.extend(play_reason_violations(state, viewer, &view, &legal));
                 violations.extend(activation_reason_violations(state, viewer, &view, &legal));
                 violations.extend(hole_play_findings(state, viewer, &legal));
@@ -7676,7 +7697,7 @@ impl InvariantMonitor {
                 if let Some(tamper) = COPY_TAMPER.with(Cell::get) {
                     tamper(&mut copy);
                 }
-                violations.extend(concealed_copy_findings_of(state, viewer, &copy));
+                violations.extend(concealed_copy_findings_of(state, viewer, &copy, &hidden));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
                 // I32: and no Mighty a shut terms lists (R5865401).
@@ -9753,6 +9774,40 @@ mod tests {
             assert!(i32_only(monitor.after(&events, s.state())).is_empty());
         }
 
+        /// R5865401: a Vanilla changes the card in its hand, so its stay and its count stand (fuzz seed 21212); a
+        /// Transform into a new card starts a new one.
+        #[test]
+        fn i32_a_vanilla_in_hand_keeps_its_stay() {
+            let (mut s, _guard) = board(
+                "i31-vanilla",
+                "p1",
+                serde_json::json!({ "hand": [GAMBLER, TAILS] }),
+                serde_json::json!({}),
+            );
+            let mut monitor = create_invariant_monitor(s.state());
+            let tails = hand_id(&s, P1, TAILS);
+            s.play(tails.as_str(), serde_json::json!({}));
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+            let gambler = hand_id(&s, P1, GAMBLER);
+            s.card_mut(gambler.as_str()).vanilla = true;
+            assert!(heroic::mighty_terms(s.state(), s.card(gambler.as_str())).is_none());
+            let into = |new: &str| {
+                vec![GameEvent::Transformed {
+                    instance_id: gambler.clone(),
+                    from_def_id: GAMBLER.to_string(),
+                    to_def_id: GAMBLER.to_string(),
+                    new_instance_id: new.to_string(),
+                    hidden_from: None,
+                    creator: None,
+                }]
+            };
+            let kept = i32_only(monitor.clone().after(&into(&gambler), s.state()));
+            assert!(kept.is_empty(), "{kept:?}");
+            let fresh = i32_only(monitor.after(&into("i31-new"), s.state()));
+            assert_eq!(fresh.len(), 1, "{fresh:?}");
+            assert!(fresh[0].starts_with("I32 heroic stray unlucky"), "{}", fresh[0]);
+        }
+
         /// A Mighty its outcomes open lists clean, as a shut one does.
         #[test]
         fn i32_an_opened_mighty_lists_clean() {
@@ -10143,6 +10198,7 @@ mod tests {
             animated: None,
             died_as: None,
             token_face: None,
+            killer_controller: None,
             via: None,
         };
         // The room stands at rest, but a death after the discard may have opened it after the entry ran.

@@ -19,6 +19,11 @@ const FIRST: i64 = 1;
 const SECOND: i64 = 2;
 pub(crate) const THIRD: i64 = 3;
 
+/// R8855000: the Shawarmas `unit` has eaten.
+pub(crate) fn eaten_by(unit: &CardInstance) -> i32 {
+    unit.memory.get(EATEN).and_then(Value::as_i64).unwrap_or(0) as i32
+}
+
 struct Eater {
     id: String,
     controller: PlayerId,
@@ -100,6 +105,15 @@ fn law(radiant: bool, through_v0_6_6h: bool, tributes: bool) -> Script {
                 effects.extend(serving(param(ctx, "health"), param(ctx, "brittle2"), &unit.id, n));
             }
             effects
+        })),
+        tallies: Some(condition_hook(|ctx: ConditionContext<'_>| -> Vec<UnitTally> {
+            let units = PLAYER_IDS.into_iter().flat_map(|player| active_units_of(ctx.state, player));
+            let eaten = units.map(|unit| UnitTally {
+                instance_id: unit.id.clone(),
+                value: eaten_by(unit),
+                goal: THIRD as i32,
+            });
+            eaten.filter(|tally| tally.value > 0).collect()
         })),
         ..Script::default()
     }

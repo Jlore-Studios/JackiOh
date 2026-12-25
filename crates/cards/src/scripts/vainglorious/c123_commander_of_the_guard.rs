@@ -72,6 +72,7 @@ fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| cry(ctx, radiant))),
         triggers: vec![guard()],
+        preview: Some(crate::live_counts::gained("this attacks her attacker too", GUARD_KEY)),
         ..Script::default()
     }
 }
