@@ -37655,6 +37655,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9344,
           9170
         ],
         "building": [],
@@ -37662,6 +37663,7 @@
         "paths": [
           "crates/ai/src/evaluate.rs",
           "crates/ai/src/config.rs",
+          "crates/ai/tests/ai/mod.rs",
           "crates/ai/README.md",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
