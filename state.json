@@ -63548,6 +63548,10 @@
       "9304": {
         "at": "2026-12-25T13:48:01Z",
         "why": "Confirmed: played_copies.rs:69 and :165 use up a Unit before knowing it fits, and lanes.rs:322 Locks only the anchor zone, against R3546001. R5865031 covers catalog fills only, so leave fill_board_random and IA #230 as they are."
+      },
+      "9305": {
+        "at": "2026-12-25T13:48:03Z",
+        "why": "Confirmed: c115_scout_mine.rs:30 takes standing Units against R1081000, c035_grumpjaw.rs:21 reads a token as 0/0, and c190:66 skips the backrow though the owner ratified 'hand, field and deck' (docs/vainglorious-set.md:1058). Check PR #9165 first."
       }
     },
     "auto_approved": [
