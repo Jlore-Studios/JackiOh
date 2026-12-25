@@ -721,6 +721,11 @@ pub(crate) async fn waiting_count(tx: &mut Tx<'_>, profile_id: &str, now: i64) -
         .count())
 }
 
+/// Whether `row` is a running game past its deadline at `now`, so lost on time (R3727000).
+fn is_overdue(row: &DailyGameRow, now: i64) -> bool {
+    row.ended_at.is_none() && row.next_deadline_at.is_some_and(|at| at <= now)
+}
+
 /// Every one of `profile_id`'s games past its deadline at `now`, settled (R3727000): the list's read,
 /// the cap's check and what holds an account from deletion (R3727004, R3727008) share it, so no screen
 /// shows a game past its time between sweeps. A game that fails to settle stays running.
@@ -737,7 +742,7 @@ async fn settle_overdue_unboxed(app: &Arc<App>, profile_id: &str, now: i64) -> R
     let rows = tx.daily_games_of(profile_id, 0).await?;
     tx.commit().await?;
     for row in &rows {
-        if !row.next_deadline_at.is_some_and(|at| at <= now) {
+        if !is_overdue(row, now) {
             continue;
         }
         let id = row.match_id.clone();
@@ -1081,10 +1086,16 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let now = app.daily.now();
     let recent = i64::from(DAILY_RECENT_FINISHED);
-    running_after_settling(app, &me, now).await?;
-
     let mut tx = app.db.begin(Some(&me)).await?;
-    let rows = tx.daily_games_of(&me, recent).await?;
+    let mut rows = tx.daily_games_of(&me, recent).await?;
+    if rows.iter().any(|row| is_overdue(row, now)) {
+        // `settle_overdue` opens transactions of its own, so none is held across it, and everything
+        // is read again. Once: a game that fails to settle stays overdue and is listed as running.
+        tx.commit().await?;
+        settle_overdue(app, &me, now).await?;
+        tx = app.db.begin(Some(&me)).await?;
+        rows = tx.daily_games_of(&me, recent).await?;
+    }
     let invites = tx.daily_invites_open_of(&me, now).await?;
     let ids: Vec<String> = rows.iter().map(|row| row.match_id.clone()).collect();
     let portraits: indexmap::IndexMap<String, Option<(PortraitId, PortraitId)>> =
