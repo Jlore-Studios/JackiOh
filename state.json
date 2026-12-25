@@ -34378,6 +34378,27 @@
         "why": "none of the hard lines holds: a client-only change to five Puzzles screens, their stylesheet, tests and one ruling note, 14 files, with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9220,
+          9201,
+          9191
+        ],
+        "building": [],
+        "ends": "2026-12-25T05:26:57Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/puzzles/BattleScreen.tsx",
+          "apps/web/src/puzzles/Rush.test.tsx",
+          "apps/web/src/puzzles/Hub.tsx",
+          "apps/web/src/puzzles/DailyScreen.tsx",
+          "apps/web/src/puzzles/HallScreen.tsx",
+          "apps/web/src/puzzles/RushScreen.tsx",
+          "apps/web/src/puzzles/puzzles.css",
+          "apps/web/src/puzzles/Hall.test.tsx"
+        ],
+        "since": "2026-12-25T03:26:57Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T03:22:23Z",
