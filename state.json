@@ -32863,10 +32863,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-25T07:30:17Z",
+        "at": "2026-12-25T10:51:51Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "d74157f9c659aec8dd16d9732005dbcea679d98f"
+        "carried_from": "d74157f9c659aec8dd16d9732005dbcea679d98f",
+        "resolved_by": "`claude` (strong)",
+        "sha": "13d569aac8ba3307bf7287debc4ba6395b8019ac"
       },
       "cross_rounds": 0,
       "died": 0,
