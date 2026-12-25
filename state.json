@@ -28567,10 +28567,12 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "at": "2026-12-25T18:28:42Z",
+        "at": "2026-12-25T20:55:56Z",
         "built_by": "claude-3",
         "by": "`claude` (strong)",
-        "sha": "97bb7cdc9930afdd5b1d9e8232adaf5bd516a6ae"
+        "carried_from": "97bb7cdc9930afdd5b1d9e8232adaf5bd516a6ae",
+        "resolved_by": "`claude` (strong)",
+        "sha": "be9b0517e225ecbf71844bcb13818d6ad6a9b4ec"
       },
       "died": 0,
       "difficulty": "hard",
