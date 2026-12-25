@@ -63557,6 +63557,10 @@
       "9305": {
         "at": "2026-12-25T13:48:03Z",
         "why": "Confirmed: c115_scout_mine.rs:30 takes standing Units against R1081000, c035_grumpjaw.rs:21 reads a token as 0/0, and c190:66 skips the backrow though the owner ratified 'hand, field and deck' (docs/vainglorious-set.md:1058). Check PR #9165 first."
+      },
+      "9306": {
+        "at": "2026-12-25T13:48:09Z",
+        "why": "Confirmed: the card prints 15, but R1143 caps a hand at 14 (config.rs:50) and the owner ratified 14 for this card (docs/vainglorious-set.md:1058). Change only the printed number and label, card-text.yaml:15411 included, and keep the r1143_ test name."
       }
     },
     "auto_approved": [
