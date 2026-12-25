@@ -35132,6 +35132,8 @@
       "taken_asks": []
     },
     "9244": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T03:51:37Z",
@@ -35145,8 +35147,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git diff 9b8989b7e2c90a3489ec3e1e4c52fcc1b46fdd10...HEAD\", \"description\": \"Read notes and the branch diff\"}\n- Bash: {\"command\": \"sed -n 1180,1310p apps/web/src/net/ci-scope.test.ts; grep -n \\\"implicit-states\\\\|spec/pending\\\\|crates/cards/patches\\\" scripts/ci-scope.sh | head -40; sed -n 1,80p scripts/ci-scope.sh\", \u2026\n- Bash: {\"command\": \"nproc; uptime; pnpm --dir apps/web test src/writing.test.ts src/i18n/i18n.test.ts 2>&1 | tail -30; node -e '\\nconst fs=require(\\\"fs\\\");\\n' ; sh -c 'true'; grep -n \\\"implicit-states\\\\|doc\u2026\n- Bash: {\"command\": \"git diff --name-only 6c82feeb5^ 6c82feeb5; cd e2e && cat > /tmp/probe.mjs <<'EOF'\\nimport { readFileSync, readdirSync } from \\\"node:fs\\\";\\nconst s = await import(\\\"/home/runner/work/_tem\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9226 && cat > /tmp/probe2.mjs <<'EOF'\\nimport { readFileSync, readdirSync } from \\\"node:fs\\\";\\nimport { execFileSync } from \\\"node:child_process\\\";\\n\u2026\n- Bash: {\"command\": \"git log --oneline -1 e0b80c4cf && git diff --name-only e0b80c4cf^ e0b80c4cf\", \"description\": \"List the other replayed commit's paths\"}\n- said: #8669's list is the complete diff. #8265's left out the rulings and SPEC note but kept the `docs/` page.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np = \\\"apps/web/src/net/e2e-smoke-selection.test.ts\\\"\\ns = open(p).read()\\nold = \\\"\\\"\\\"// #9226 replays: what #8265 (the stats page's tabs), and #8669 (a marked card\u2026\n- said: Both pass now (528 tests). Next is the harness's web gate itself, to see whether the three timeouts come back, plus lint and the comment check.\n- Bash: {\"command\": \"uptime; node bot/web-gate.mjs origin/main > /tmp/gate.log 2>&1; echo \\\"gate exit $?\\\"; grep -E \\\"Test Files|Tests |FAIL|::error|web-gate:\\\" /tmp/gate.log | cut -c1-400 | tail -30\", \"desc\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/net/e2e-smoke-selection.test.ts e2e/scripts/shard-specs.mjs; echo \\\"eslint $?\\\"; pnpm --dir apps/web typecheck 2>&1 | tail -5; cargo jackioh comments check \u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Pass 2 done: web gate exit 0 (56 files, 1670 passed, 20 skipped); eslint, web typecheck, comments, fmt, patches, spec check ok. Nothing left but the repor\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pull request's browser check plays the specs that name what it changed first\", \"next_model\": \"sonnet\"} --> ## What changed and why `e2e component (changed)` has 180 s of browser specs to spend. It took the lightest first, settled ties by file name, an\u2026"
       },
       "issue": 9226,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T04:36:19Z",
         "from_run": "51720040996",
         "gates": [
           {
@@ -35270,7 +35275,11 @@
         "source": "build",
         "until": "2026-12-25T05:02:43Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-25T04:32:43Z",
+      "run_id": "pending:14cfcb1b-1798173328",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17823309460,
@@ -35288,6 +35297,9 @@
         "provider": "claude-1",
         "run": "51720040996"
       },
+      "started_at": "2026-12-25T04:36:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35301,9 +35313,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T04:30:47Z",
+    "at": "2026-12-25T04:36:19Z",
     "url": "",
-    "what": "plan #9241 on claude-3"
+    "what": "review #9244 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T04:15:33Z",
