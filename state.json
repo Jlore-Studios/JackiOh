@@ -33318,35 +33318,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/src/assault/AssaultPage.tsx",
-            "apps/web/src/assault/day/Briefing.tsx",
-            "apps/web/src/assault/day/DayScreen.tsx",
-            "apps/web/src/dungeon/start/StartScreen.tsx"
-          ],
-          "from": "26a27fc59578826d5a152723c375ecb711aaff4c",
-          "main": "9b8989b7e2c90a3489ec3e1e4c52fcc1b46fdd10"
-        },
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "51718588548",
-            "tier": "strong"
-          }
-        ],
-        "sha": "cbbcb82d3e5434847d9442181623698a0d4e5f12",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "496c9078926204848ff5b759348d03a48eee1f3b",
+        "tiers": {}
       },
       "waiting_comment": 8059395185
     },
