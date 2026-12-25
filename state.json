@@ -36801,16 +36801,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/engine/src/freeze.rs"
+          ],
+          "from": "cd9497a0f408068a43d9704706781117875d1e22",
+          "main": "1288bb055bf0c62adba44d9a1239194927c59e72"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "51780640491",
+            "run": "51787939487",
             "tier": "strong"
           }
         ],
-        "sha": "cd9497a0f408068a43d9704706781117875d1e22",
+        "sha": "3b3e700163e8cbb0699fd43a76f6276c2bf2349d",
         "tiers": {
           "claude": "strong"
         }
