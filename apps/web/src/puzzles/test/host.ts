@@ -11,12 +11,14 @@ import type { Action, ActionBody } from "@jackioh/shared";
 import type { PracticeHost } from "../../practice/host.ts";
 import type { PracticeRequestBody, PracticeResponse, PracticeSnapshot } from "../../practice/protocol.ts";
 import { baseView, emptySide, unit } from "../../test/fixtures.ts";
+import { catalogVersion } from "../../wasm/index.ts";
 import type { Puzzle } from "../../wire/generated/Puzzle.ts";
 
 export function puzzleFixture(id: string, overrides: Partial<Puzzle> = {}): Puzzle {
   return {
     id,
-    catalogVersion: "v1",
+    // R9308000: a board starts only a version the build carries.
+    catalogVersion: catalogVersion(),
     generatorVersion: 1,
     policyVersion: "v1",
     tier: "easy",

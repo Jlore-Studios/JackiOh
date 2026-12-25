@@ -1,5 +1,6 @@
 // #8361: Puzzle Rush and Rush battles, with a stubbed server and a scripted host. R8361000: every clock is the server's;
-// R8361001: a rematch goes to the friend the battle names. R9110000: every way off a live Rush or battle asks first.
+// R8361001: a rematch goes to the friend the battle names, and one press after a rated battle searches again.
+// R9110000: every way off a live Rush or battle asks first.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -14,9 +15,10 @@ import { navigate, paths } from "../net/navigate.ts";
 import { leaveFirst } from "../net/navigate.ts";
 import type { RushAnswer, RushBattle, RushRun } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { reloadPage } from "../net/update.ts";
 import type { SocialRush } from "../net/social.ts";
 import { navTestid } from "../routes/nav.tsx";
-import { pressBack } from "../test/history.ts";
+import { pressBack, pressForward } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
 import { press } from "../test/ui.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
@@ -33,6 +35,8 @@ import { nextReadIn } from "./useRushRun.ts";
 import { goalLine } from "./words.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
+// jsdom's `location.reload` cannot be replaced, so R9308000's reload is watched through this seam.
+vi.mock("../net/update.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), reloadPage: vi.fn() }));
 
 const { default: PuzzlesPage } = await import("./PuzzlesPage.tsx");
 
@@ -340,6 +344,10 @@ describe("R9218000 the player's numbers arriving after the screen", () => {
   });
 });
 
+const QUEUE = "/api/puzzles/battles/queue";
+const waiting = (): Reply => ({ status: 200, body: { state: "waiting", battleId: null } });
+const ratedOver = (): Reply => ({ status: 200, body: battle({ state: "over", result: "win", rating: { before: 1000, after: 1015 } }) });
+
 describe("Rush battles", () => {
   it("waits in the queue, asking again, until it is matched", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -377,7 +385,7 @@ describe("Rush battles", () => {
   it("both scores follow the polls, and the end says who won and moves the battle rating", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let now = battle();
-    serve({ "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: now }) });
+    serve({ "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: now }), [`POST ${QUEUE}`]: waiting });
     open("/puzzles/battle?id=b-1");
     expect(await screen.findByTestId(puzzlesTestid.battleRival)).toHaveTextContent("Ann#2: 0 solved");
     now = battle({ opponent: { name: "Ann#2", score: 4, strikes: 1, finished: false } });
@@ -405,7 +413,55 @@ describe("Rush battles", () => {
     expect(screen.getByTestId(puzzlesTestid.battleRating)).toHaveTextContent("1,015 to 1,003 (-12)");
     expect(screen.queryByTestId(puzzlesTestid.battleRematch)).toBeNull();
     fireEvent.click(screen.getByTestId(puzzlesTestid.battleFind));
+    expect(await screen.findByTestId(puzzlesTestid.battleQueue)).toBeInTheDocument();
+  });
+
+  it("R8361001 one press of Find another opponent searches, and leaving the queue shows the battle page", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const server = serve({ "GET /api/puzzles/battles/b-1": ratedOver, [`POST ${QUEUE}`]: waiting });
+    open("/puzzles/battle?id=b-1");
+    const find = await screen.findByTestId(puzzlesTestid.battleFind);
+    expect(server.to("POST", QUEUE)).toHaveLength(0);
+    fireEvent.click(find);
+    expect(await screen.findByTestId(puzzlesTestid.battleQueue)).toBeInTheDocument();
+    expect(address()).toBe("/puzzles/battle");
+    expect(server.to("POST", QUEUE).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.battleQueueLeave));
     expect(await screen.findByTestId(puzzlesTestid.battleLobby)).toBeInTheDocument();
+    expect(server.to("DELETE", QUEUE).length).toBeGreaterThan(0);
+    const asked = server.to("POST", QUEUE).length;
+    await vi.advanceTimersByTimeAsync(2 * RUSH_BATTLE_POLL_MS + 50);
+    expect(server.to("POST", QUEUE)).toHaveLength(asked);
+  });
+
+  it("R8361001 Back and Forward after Find another opponent never join the queue again", async () => {
+    const server = serve({ "GET /api/puzzles/battles/b-1": ratedOver, [`POST ${QUEUE}`]: waiting });
+    open("/puzzles/battle?id=b-1");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.battleFind));
+    expect(await screen.findByTestId(puzzlesTestid.battleQueue)).toBeInTheDocument();
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.battleResult)).toBeInTheDocument();
+    expect(server.to("DELETE", QUEUE)).toHaveLength(1);
+    const asked = server.to("POST", QUEUE).length;
+    await pressForward();
+    expect(await screen.findByTestId(puzzlesTestid.battleLobby)).toBeInTheDocument();
+    expect(server.to("POST", QUEUE)).toHaveLength(asked);
+    // The next press searches as the first did.
+    await pressBack();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.battleFind));
+    expect(await screen.findByTestId(puzzlesTestid.battleQueue)).toBeInTheDocument();
+    expect(server.to("POST", QUEUE).length).toBeGreaterThan(asked);
+  });
+
+  it("R8361001 the battle page opened by its address or from the Rush picker waits for the button", async () => {
+    const server = serve({ [`POST ${QUEUE}`]: waiting });
+    open("/puzzles/battle");
+    expect(await screen.findByTestId(puzzlesTestid.battleLobby)).toBeInTheDocument();
+    cleanup();
+    open("/puzzles/rush");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.battleOpen));
+    expect(await screen.findByTestId(puzzlesTestid.battleLobby)).toBeInTheDocument();
+    expect(server.to("POST", QUEUE)).toHaveLength(0);
   });
 
   it("names what decided each result", () => {
@@ -434,7 +490,9 @@ describe("Rush battles", () => {
       "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ startedAt: serverNow() + 4_000, puzzle: null }) }),
     });
     openInShell("/puzzles/battle?id=b-1");
-    fireEvent.click(await screen.findByTestId(puzzlesTestid.battleRematch));
+    const rematch = await screen.findByTestId(puzzlesTestid.battleRematch);
+    expect(screen.queryByTestId(puzzlesTestid.battleFind)).toBeNull();
+    fireEvent.click(rematch);
     expect(await screen.findByText(/Challenge sent\. The battle starts when Ann#2 accepts\./u)).toBeInTheDocument();
     expect(server.to("POST", "/api/puzzles/battles/challenges")[0]?.body).toEqual({ friendId: "f-ann" });
     // Ann accepts; this read stands for the poll's next one.
@@ -823,5 +881,56 @@ describe("between two puzzles", () => {
     await waitFor(() => {
       expect(board).toHaveAttribute("data-puzzle", "rush-1");
     });
+  });
+});
+
+describe("R9308000 a Rush's next puzzle newer than the page", () => {
+  const RUNNING = "/assets/index-old.js";
+  const DEPLOYED = "/assets/index-new.js";
+  const reloaded = vi.mocked(reloadPage);
+  let script: HTMLScriptElement;
+
+  beforeEach(() => {
+    reloaded.mockClear();
+    window.sessionStorage.clear();
+    script = document.createElement("script");
+    script.type = "module";
+    script.src = RUNNING;
+    document.head.append(script);
+  });
+
+  afterEach(() => {
+    script.remove();
+    window.sessionStorage.clear();
+  });
+
+  /** A run whose second puzzle is of a version no build carries, with `entry` deployed. */
+  function newerNext(entry: string): void {
+    serve({
+      "GET /version.json": () => ({ status: 200, body: { entry } }),
+      "POST /api/puzzles/rush/run-1/submit": () => ({ status: 200, body: moved({ k: 1, score: 1, puzzle: puzzleFixture("rush-1", { catalogVersion: "v99.0.0" }) }) }),
+    });
+  }
+
+  it("R9308000 a Rush's next puzzle newer than the page reloads once, at the run's address", async () => {
+    newerNext(DEPLOYED);
+    const host = open("/puzzles/rush?run=run-1");
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.updating)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    expect(reloaded).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname + window.location.search).toBe("/puzzles/rush?run=run-1");
+    expect(host.started()).toEqual(["rush-0"]);
+  });
+
+  it("R9308000 with no newer build a Rush's next puzzle offers Reload, and Leave still asks", async () => {
+    newerNext(RUNNING);
+    open("/puzzles/rush?run=run-1");
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.outdated)).toBeInTheDocument();
+    expect(screen.getByTestId(puzzlesTestid.outdatedReload)).toBeInTheDocument();
+    expect(reloaded).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.leaveDialog)).toBeInTheDocument();
   });
 });

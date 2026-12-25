@@ -4,7 +4,13 @@ import type { Action, ActionBody } from "@jackioh/shared";
 
 import { PRACTICE_DEFAULT_DIFFICULTY } from "../practice/config.ts";
 import type { PracticeStartConfig, PuzzleReport } from "../practice/protocol.ts";
+import { carriedVersions, catalogVersion } from "../wasm/index.ts";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
+
+/** R9308000: whether this build has the cards a puzzle was made with, its own version or a carried one (R8355000). */
+export function carriesPuzzle(puzzle: Puzzle): boolean {
+  return puzzle.catalogVersion === catalogVersion() || carriedVersions().includes(puzzle.catalogVersion);
+}
 
 /** R8355000: the machine takes the seat and the seed from the position; these only fill the config's shape. */
 export function puzzleConfig(puzzle: Puzzle): PracticeStartConfig {

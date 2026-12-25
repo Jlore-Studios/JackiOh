@@ -18,6 +18,10 @@ export const puzzlesTestid = {
   loading: "puzzle-loading",
   failed: "puzzle-failed",
   retry: "puzzle-retry",
+  /** R9308000: a puzzle newer than the page, loading the new build or saying it needs one. */
+  updating: "puzzle-updating",
+  outdated: "puzzle-outdated",
+  outdatedReload: "puzzle-outdated-reload",
   goal: "puzzle-goal",
   undo: "puzzle-undo",
   reset: "puzzle-reset",
