@@ -10,6 +10,7 @@ import { dailyTestid } from "../daily/testids.ts";
 import { testid } from "../game/contract.ts";
 import { WORKSHOP } from "../game/deckbuilder/testids.ts";
 import { decksResponse } from "../game/deckbuilder/testkit.ts";
+import { puzzlesTestid } from "../puzzles/testids.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "../stats/config.ts";
 import { STAGE_INSTANCE_ID } from "../stats/showcaseStage.ts";
 import { dropPlayerStatsCache } from "../stats/store.ts";
@@ -258,6 +259,44 @@ describe("#778 the screens that never call the engine", () => {
     expect(await screen.findByTestId(inviteTestid.input, undefined, SLOW)).toBeTruthy();
     expect(window.location.pathname).toBe("/invite");
     expect(screen.queryByTestId(shellTestid.engineLoading)).toBeNull();
+  });
+
+  it("R9337000 /puzzles and /puzzles/leaderboards draw while the module is still loading", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: unknown) => {
+        const url = String(input);
+        if (url.includes("/api/puzzles/daily")) return Promise.resolve(jsonResponse(200, { day: "2026-12-23", puzzles: [] }));
+        if (url.includes("/api/puzzles/leaderboards")) {
+          const rows = [{ profileId: "p-1", username: "Ann#1", rank: 1, value: 1_640, you: false }];
+          return Promise.resolve(jsonResponse(200, { board: "rating", tab: "all", rows, nextAfter: null, you: null }));
+        }
+        return Promise.resolve(jsonResponse(404, { error: { code: "not_found", message: `no stub for ${url}` } }));
+      }),
+    );
+    for (const [path, testId] of [
+      ["/puzzles", puzzlesTestid.hub],
+      ["/puzzles/leaderboards", puzzlesTestid.boardRow],
+    ] as const) {
+      at(path);
+      render(<App />);
+      expect(await screen.findByTestId(testId, undefined, SLOW)).toBeTruthy();
+      expect(screen.queryByTestId(shellTestid.engineLoading)).toBeNull();
+      expect(screen.queryByTestId(shellTestid.loadFailed)).toBeNull();
+      cleanup();
+      at("/");
+    }
+    expect(arrived).toBe(false);
+  });
+
+  it("R9337000 /puzzles asks for the engine's module as it mounts", async () => {
+    serveAs("active");
+    at("/puzzles");
+    render(<App />);
+    await waitFor(() => {
+      expect(downloads).toBeGreaterThan(0);
+    });
+    expect(arrived).toBe(false);
   });
 
   it("#4180 the entry screens import and render without the module, and the menu opens card-free", async () => {

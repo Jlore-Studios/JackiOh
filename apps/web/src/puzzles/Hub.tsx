@@ -7,10 +7,10 @@ import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type Puzzler } from "../net/puzzles.ts";
 import { BackLink } from "../routes/nav.tsx";
 import type { PickedTier } from "./config.ts";
-import { streakLine } from "./DailyScreen.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { storedTier, TierPicker } from "./TierPicker.tsx";
 import { useRead } from "./useRead.ts";
+import { streakLine } from "./words.ts";
 
 type HubCard = { testid: string; name: string; line: string; note?: string | null; href: string };
 

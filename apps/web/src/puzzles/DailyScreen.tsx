@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import { daysWord } from "../game/countWords.ts";
 import { formatDay, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type DailyPuzzleState, type DailyPuzzles, type Puzzler } from "../net/puzzles.ts";
@@ -15,7 +14,7 @@ import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_R
 import { PuzzleScreen } from "./PuzzleScreen.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
-import { tierName } from "./words.ts";
+import { streakLine, tierName } from "./words.ts";
 
 const NOT_FOUND = 404;
 
@@ -47,11 +46,6 @@ function stateLine(state: DailyPuzzleState): string {
     case "unattempted":
       return t("Not tried yet");
   }
-}
-
-/** The day's streak in words. */
-export function streakLine(days: number): string {
-  return t("Streak: {days}", { days: daysWord(days) });
 }
 
 export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search: string; hostFactory?: () => PracticeHost }): ReactElement {

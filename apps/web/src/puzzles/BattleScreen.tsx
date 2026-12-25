@@ -18,14 +18,18 @@ import type { PracticeHost } from "../practice/host.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { followChallenge } from "../together/follow.ts";
 import { noteRushOver, reloadSocial } from "../together/socialPoll.ts";
+import { useWhenPlayable } from "./boardChunk.ts";
 import { RUSH_TICK_MS } from "./config.ts";
 import { moveLine } from "./PuzzleResult.tsx";
+import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { secondsLeft } from "./RushClock.tsx";
-import { LeaveQuestion, RushPlay, strikesText } from "./RushPlay.tsx";
+import { LeaveQuestion } from "./LeaveQuestion.tsx";
+import { RushPlay } from "./RushPlay.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
 import { useRushRun } from "./useRushRun.ts";
+import { strikesText } from "./words.ts";
 
 const CONFLICT = 409;
 const UNAVAILABLE = 503;
@@ -116,6 +120,9 @@ function Queue({ onLeft }: { onLeft: () => void }): ReactElement {
 function Lobby(): ReactElement {
   const own = useRead("own", getOwnPuzzles);
   const [queued, setQueued] = useState(false);
+  // R9337000: a battle's clock starts once two are paired, so nobody joins the queue without a board.
+  const { whenPlayable, waiting } = useWhenPlayable();
+  const [failure, setFailure] = useState<ReadFailure | null>(null);
   if (queued) return <Queue onLeft={() => setQueued(false)} />;
   return (
     <div className="puzzles-panel" data-testid={puzzlesTestid.battleLobby}>
@@ -123,8 +130,24 @@ function Lobby(): ReactElement {
       {own.kind === "ready" ? (
         <p data-testid={puzzlesTestid.battleRating}>{t("Your battle rating: {rating}", { rating: formatNumber(own.value.battleRating) })}</p>
       ) : null}
+      {failure === null ? null : (
+        <p className="notice" role="alert">
+          {t(failure.message)}
+        </p>
+      )}
+      {waiting ? <SettingUpPuzzle /> : null}
       <p>
-        <button type="button" className="button-primary" data-testid={puzzlesTestid.battleFind} onClick={() => setQueued(true)}>
+        <button
+          type="button"
+          className="button-primary"
+          data-testid={puzzlesTestid.battleFind}
+          disabled={waiting}
+          aria-busy={waiting}
+          onClick={() => {
+            setFailure(null);
+            whenPlayable(() => setQueued(true), setFailure);
+          }}
+        >
           {t("Find an opponent")}
         </button>
       </p>

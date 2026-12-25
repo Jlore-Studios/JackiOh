@@ -7,6 +7,7 @@ import {
   UPDATE_FETCH_TIMEOUT_MS,
   UPDATE_RELOAD_KEY,
   checkForUpdate,
+  claimStaleReload,
   noteReloadedEntry,
   readDeployedEntry,
   resetUpdateForTests,
@@ -281,5 +282,15 @@ describe("R4605000 a reloaded entry is remembered for the tab", () => {
       if (saved !== undefined) Object.defineProperty(window, "sessionStorage", saved);
       else delete (window as unknown as Record<string, unknown>).sessionStorage;
     }
+  });
+});
+
+describe("R4605000 the reload after a chunk failed to load", () => {
+  it("R4605000 the shared reload runs once for a new build and not for the same one", async () => {
+    deployed({ entry: RUNNING });
+    expect(await claimStaleReload()).toBe(false);
+    deployed({ entry: NEWER });
+    expect(await claimStaleReload()).toBe(true);
+    expect(await claimStaleReload()).toBe(false);
   });
 });

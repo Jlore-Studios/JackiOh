@@ -82,6 +82,17 @@ export function noteReloadedEntry(entry: string): boolean {
   return !setStored(UPDATE_RELOAD_KEY, entry, store);
 }
 
+/**
+ * R4605000: asked after a lazy chunk failed to load. True when the deployed build is newer than the running one and no
+ * failure has reloaded for it yet: the caller then calls `reloadPage`. It never throws.
+ */
+export async function claimStaleReload(): Promise<boolean> {
+  const deployed = await readDeployedEntry();
+  const running = runningEntry();
+  if (deployed === null || running === null || deployed === running) return false;
+  return !noteReloadedEntry(deployed);
+}
+
 /** Test seam: a tab with no update waiting and no check behind it. */
 export function resetUpdateForTests(): void {
   waiting = null;
