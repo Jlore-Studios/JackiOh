@@ -55,10 +55,6 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_PAIR_WORTH` | What each copy already owned is worth: 5 | [[§18.11]] |
 | `BG_BOT_REPLACE_MARGIN` | How much better than the weakest Unit fielded a card must be to take its lane: 3 | [[§18.11]] |
 | `BG_BOT_HAND_FULL` | Cards in hand from which a bot sells what it cannot play: 7 | [[§18.11]] |
-| `BG_WALK_GAMES` | Lobbies of bots the Battlegrounds walk (`battlegrounds::walk_tests`) plays, 2 to 8 seats in turn: 210 | [[§18.11]] |
-| `BG_WALK_DAILY_GAMES` | Lobbies the ignored daily walk plays: 1000 | [[§18.11]] |
-| `BG_WALK_SHARDS` | Tests that share the walk's lobbies: 4 | [[§18.11]] |
-| `BG_WALK_FOLD_EACH` | Of this many lobbies in a row the walk folds the first `BG_WALK_SHARDS` again from their logs: 20 | [[§18.11]] |
 
 ### 18.1 The round
 
@@ -81,7 +77,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers. A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
 - **Tribes**: Human, Felinor, Plagiarized, Fleet and Monster, the same five in every game. A Unit may have several, all or none. The last two are the mode's own.
 - **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely.
-- **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made. A Radiant copy never fuses.
+- **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses.
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]).
 - **A Unit summoned in the shop is Created**: it is no copy of the pool's, never fuses and sells for 0. A card added to the hand is an ordinary copy.
 - **A Dormant Unit** holds its lane and joins no combat until its rounds are over.
@@ -99,7 +95,7 @@ A tavern spell is bought with its price and cast from the hand for nothing, in t
 
 ### 18.6 Heroes
 
-A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health and that Armor, which damage takes first and nothing gives back. A power is passive or has a price, and is used once a round unless it says otherwise. Two players may have the same hero.
+A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health and that Armor, which damage takes first. A power is passive or has a price, and is used once a round unless it says otherwise. Two players may have the same hero.
 
 ### 18.7 Augments
 
@@ -116,7 +112,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Attacks are declared**, so Traps spring on them as they do in a game.
 - **Before the first attack** each side's "start of combat" runs, the first side's first.
 - **A combat ends** when a side has no Unit left, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks, it is a tie ([[R9249023]]).
-- **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only what [[§18.1]]'s rules read: who won, and which Units died.
+- **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units died.
 - **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened.
 
 ### 18.9 Damage, pairs and places
@@ -128,11 +124,11 @@ One combat is a function of its two warbands and a seed, played by the card game
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]).
 
 ### 18.11 Bots
 
-A bot takes the actions a person may, from what `bg_view` shows its seat, by rules of thumb: never by the card game's search AI (`crates/ai`), and never more than `BG_BOT_ACTIONS_MAX` a shop. Its strength is an index into `BG_BOT_NOISE`. A person who leaves is played by a bot from the next shop on, and may take the seat back.
+A bot takes the actions a person may, by rules of thumb, reading its own seat and of the others only what [[§18.10]] shows: never by the card game's search AI (`crates/ai`), and never more than `BG_BOT_ACTIONS_MAX` a shop. Its strength is an index into `BG_BOT_NOISE`. A person who leaves is played by a bot from the next shop on, and may take the seat back.
 
 ### 18.12 What is built
 

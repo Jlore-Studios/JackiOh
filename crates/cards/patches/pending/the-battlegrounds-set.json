@@ -1,14 +1,14 @@
 {
-  "title": "The Battlegrounds set's first card",
+  "title": "Cards that wear another card's look",
   "sources": "#9249",
   "notes": "R9249052 to R9249054: the Battlegrounds set, held for good, and its first card, a rewrite that wears its original's look (`lookOf`). No deck, pack, pool or Discover reaches the set, so no card is claimed; the art code under apps/web/src/cards/ reads the look, hence visual (R2529000).",
   "player": {
-    "title": "Battlegrounds is on its way",
-    "new": [
-      "We've started building Battlegrounds, a mode for eight players with its own cards. It isn't open yet, and its cards are never in packs, decks or normal games."
-    ],
+    "title": "Shared card looks",
+    "new": [],
     "balance": [],
-    "changes": [],
+    "changes": [
+      "Behind the scenes, a card can now borrow another card's picture, sounds and effects. No card you own looks or plays any differently."
+    ],
     "text": [],
     "fixes": []
   },

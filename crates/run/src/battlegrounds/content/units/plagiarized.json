@@ -13,6 +13,17 @@
     "radiantRules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
   },
   {
+    "id": "bg-plagiarized-crash-test-dummy",
+    "name": "Plagiarized: Crash Test Dummy",
+    "def": "battlegrounds-001",
+    "tier": 1,
+    "tribes": ["Plagiarized"],
+    "attack": 1,
+    "health": 3,
+    "text": "Taunt. Death: Deal 2 damage to a random enemy Unit.",
+    "radiantText": "Taunt. Death: Deal 4 damage to a random enemy Unit."
+  },
+  {
     "id": "bg-plagiarized-patient-machine",
     "name": "Plagiarized: Patient Machine",
     "def": "felinorsvshumans-155",
