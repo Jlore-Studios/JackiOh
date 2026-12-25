@@ -13,6 +13,7 @@ import { getPuzzleHall, type AttemptAnswer, type PuzzleHall, type Puzzler } from
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { useKeptScroll } from "../shell/useKeptScroll.ts";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { PuzzleScreen } from "./PuzzleScreen.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
@@ -107,9 +108,7 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
         <div className="one-screen__body one-screen__stack" ref={box}>
           <p>{t("Twenty chosen puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
           {read.kind === "loading" ? (
-            <p role="status" data-testid={puzzlesTestid.loading}>
-              {t("Loading the hall of fame…")}
-            </p>
+            <Skeleton variant="rows" label={t("Loading the hall of fame…")} testId={puzzlesTestid.loading} />
           ) : read.kind === "failed" ? (
             <LoadFailed what={t("The hall of fame didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />
           ) : (

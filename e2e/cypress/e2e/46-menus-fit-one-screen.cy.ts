@@ -19,6 +19,7 @@ import { puzzlesTestid } from "../../../apps/web/src/puzzles/testids.ts";
 import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
+import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "../../../apps/web/src/stats/config.ts";
 import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
 import { allCardIds } from "../../support/cards.ts";
 import { MENU_SIZES, accounts, constants, routes, timeouts, type E2EAccount, type MenuSize } from "../../support/config.ts";
@@ -59,6 +60,8 @@ import { seriesPicking } from "../../support/online.ts";
 
 /** #1576's tavern home: its main screen and one more below the floor. */
 const LANDING_SCREENS = 2;
+/** R9230000: a signed-out visitor whose device holds stats has the About section above the stats' own window. */
+const LANDING_SCREENS_WITH_STATS = 3;
 
 const ONE_SCREEN = 1;
 
@@ -353,9 +356,26 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             expect($cards.length, "the fan holds its cards").to.be.greaterThan(0);
             for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
           });
+          // R9230000: the section is drawn once the account is known to be nobody's, and measured with it.
+          cy.get(ts(landingTestid.about), { timeout: timeouts.view }).should("be.visible");
           expectLandingCornerOrder();
           expectShellNav(false);
           expectOnScreen(viewport, LANDING_SCREENS);
+        });
+
+        it("R9230000 /, with stats", () => {
+          cy.visit("/", {
+            onBeforeLoad(win) {
+              win.localStorage.setItem(
+                PLAYER_STATS_KEY,
+                JSON.stringify({ v: PLAYER_STATS_VERSION, games: 12, wins: 7, losses: 5, draws: 0, cards: { "core-004": { seen: 12, played: 9 } } }),
+              );
+            },
+          });
+          cy.get(ts(landingTestid.about), { timeout: timeouts.view }).should("be.visible");
+          cy.get(ts(landingTestid.showcase), { timeout: timeouts.view }).should("exist");
+          expectShellNav(false);
+          expectOnScreen(viewport, LANDING_SCREENS_WITH_STATS);
         });
 
         it("R1581000 /, the settings open", () => {

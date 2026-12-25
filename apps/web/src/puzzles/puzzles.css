@@ -50,6 +50,11 @@
   color: var(--text-dim);
 }
 
+/* R9218000: a line whose numbers are still on their way keeps its room, at its own type and wrap, and shows nothing. */
+.puzzles-held {
+  visibility: hidden;
+}
+
 .puzzles-card[data-state="solved"] {
   border-color: var(--selected);
 }
