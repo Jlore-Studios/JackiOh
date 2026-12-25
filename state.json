@@ -33414,9 +33414,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-25T05:16:59Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "owner": "claude-4",
+      "owner_since": "2026-12-25T07:42:25Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-25T07:54:17Z",
       "pending_at": "2026-12-25T00:15:07Z",
       "pending_by": "MaxGoetzmann",
       "pending_request": false,
@@ -33966,10 +33966,10 @@
       "live": "fixing-ci",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "queued_at": "2026-12-25T07:04:17Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51730637406",
+      "run_id": "pending:9a1ad961-1798184502",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -33989,7 +33989,7 @@
         "run": "51695298451"
       },
       "source": "ci",
-      "started_at": "2026-12-25T05:16:59Z",
+      "started_at": "2026-12-25T07:42:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36131,9 +36131,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T07:41:28Z",
+    "at": "2026-12-25T07:42:25Z",
     "url": "",
-    "what": "review #9141 on claude-3"
+    "what": "revise #9211 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T07:12:17Z",
