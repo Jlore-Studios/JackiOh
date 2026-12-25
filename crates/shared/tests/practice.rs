@@ -1983,3 +1983,19 @@ mod scripted {
         );
     }
 }
+
+#[test]
+fn r8355001_no_other_practice_game_says_it_can_be_taken_back() {
+    let games = [
+        ("a free game", config("practice-r8355001", P2)),
+        ("a lesson", lesson_config("practice-r8355001-lesson")),
+        ("a dungeon fight", run_config("practice-r8355001-run")),
+        ("an Assault fight", assault_config("practice-r8355001-assault")),
+    ];
+    for (kind, setup) in games {
+        let mut session = Session::start(&setup).expect("starts");
+        session.concede();
+        assert!(!session.log().is_empty(), "{kind}: the premise");
+        assert!(session.snapshots.iter().all(|snapshot| snapshot.can_rewind.is_none()), "{kind}");
+    }
+}
