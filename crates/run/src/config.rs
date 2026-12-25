@@ -484,7 +484,7 @@ pub const SOLVER_NEAR_MISS: i32 = 2;
 /// R9269001: the most near misses a report counts.
 pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 5;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 6;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.

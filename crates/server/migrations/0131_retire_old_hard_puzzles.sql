@@ -1,8 +1,8 @@
 -- ============================================================================
--- Migration 0131: the Hard puzzles generated before version 5 are retired
+-- Migration 0131: the Hard puzzles generated before version 6 are retired
 -- (SPEC §17.8; R9269005; issue #9269)
 -- ============================================================================
--- Version 5 of the puzzle generator deals Hard puzzles another way (R9269000):
+-- Version 6 of the puzzle generator deals Hard puzzles another way (R9269000):
 -- no Mirror, no Reach health. The pool counts every unretired puzzle against
 -- PUZZLE_POOL_TIER_MAX, so the old ones would keep the new ones out and go on
 -- being served. Each is retired, as the serve check retires one the rules
@@ -19,7 +19,7 @@ update public.puzzles
        retired_reason = 'rules_changed'
  where kind = 'generated'
    and tier = 'hard'
-   and generator_version < 5
+   and generator_version < 6
    and retired_at is null;
 
 -- ----------------------------------------------------------------------------
