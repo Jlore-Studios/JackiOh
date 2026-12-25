@@ -39034,6 +39034,8 @@
       }
     },
     "9349": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T15:52:01Z",
@@ -39047,8 +39049,11 @@
         "trail": "- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/tools/src/duos_fuzz.rs'; t=open(p).read()\\na=\\\" tampered.state.duels[0].players[PlayerId::P1].hero.health += 1;\\\\n\\\"\\nassert t.count(a)==1\\nt=t.repl\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/tests/pool_probe.rs'; t=open(p).read()\\ndef sub(a,b):\\n global t\\n assert t.count(a)==1,(t.count(a),a); t=t.replace(a,b)\\nsub(\\\"\\\"\\\"hold the\\n//! daily l\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --features jackioh-engine/pool-probe --target-dir /home/runner/work/_temp/probe-target --no-fail-fast > /tmp/p.log 2>&1; echo \\\"exit $?\\\" >> /tmp/p.log\", \"des\u2026\n- Bash: {\"command\": \"git diff; for i in $(seq 1 110); do grep -q \\\"test result\\\\|^error\\\" /tmp/a.log && break; sleep 5; done; tail -30 /tmp/a.log; free -m | sed -n 2p\", \"description\": \"Review the diff and wa\u2026\n- Bash: {\"command\": \"pgrep -af \\\"bin/cargo test\\\" | cut -c1-150; for i in $(seq 1 115); do grep -q \\\"^test result\\\" /tmp/b.log 2>/dev/null && break; grep -q \\\"^error\\\" /tmp/a.log /tmp/b.log 2>/dev/null && br\u2026\n- Bash: {\"command\": \"cat > /tmp/daily.sh <<'E'\\ncd /home/runner/work/_temp/work/item-9332\\nuntil grep -q \\\"^done\\\" /tmp/c0.log; do sleep 1; done\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps\\nR=$(gr\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- plain tests and the guard pass; rotated suite running in /tmp/p.log (own target dir ~/work/_temp/probe-target, delete at the end), four daily tests in /tmp/\u2026\n- said: The rotated main suite is green: 990 passed and none failed, including all three changed tests. The rest is finishing.\n- Bash: {\"command\": \"cat /tmp/claude-1001/*/2d1f3e70*/tasks/b7g0fcatf.output | tail -8; for i in $(seq 1 100); do grep -q \\\"^exit\\\" /tmp/p.log && [ -f /tmp/d-done ] && break; sleep 5; done; date +%T; grep -a\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance > /tmp/acc.log 2>&1; grep \\\"FAILED\\\\|test result\\\" /tmp/acc.log; ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh 2>&1 | tail\u2026\n- Bash: {\"command\": \"head -4 /tmp/claude-1001/*/2d1f3e70*/tasks/b7g0fcatf.output; tail -2 /tmp/clippy.log; J=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; for c in \\\"comments check\\\" \\\"spec check\\\"\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok\", \"description\": \"Confirm formatting\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: super run's report-only jobs failed\"} --> This fixes the two tests that fail in the `pool probe, tools` job. It also prepares the fix for the `every crate but the AI and the tools` job, which still needs one line from a person in `.github/workflows/super.y\u2026"
       },
       "issue": 9332,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T17:47:53Z",
         "from_run": "51810091209",
         "gates": [
           {
@@ -39167,7 +39172,11 @@
         "source": "build",
         "until": "2026-12-25T18:16:17Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-25T17:46:17Z",
+      "run_id": "pending:90b53f90-1798220820",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17862533417,
@@ -39185,6 +39194,9 @@
         "provider": "claude-3",
         "run": "51810091209"
       },
+      "started_at": "2026-12-25T17:47:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39198,9 +39210,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T17:41:43Z",
+    "at": "2026-12-25T17:47:53Z",
     "url": "",
-    "what": "revise #9325 on claude-4"
+    "what": "review #9349 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-25T17:29:25Z",
