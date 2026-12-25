@@ -36138,6 +36138,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9276": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T05:41:59Z",
+      "issue": 9213,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
