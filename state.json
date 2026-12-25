@@ -35484,6 +35484,8 @@
       "stop_requested": false
     },
     "9266": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T05:15:42Z",
@@ -35497,8 +35499,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229; cat .bot-notes.md; echo ----; tail -60 .bot-journal.md; echo ----; git log --oneline -5; git status --short\", \"description\": \"Read handoff note\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229; git diff fc7b63417..HEAD --stat; git diff fc7b63417..HEAD -- apps/web/static-pages.ts apps/web/index.html apps/web/src/net/head.ts apps/web/pub\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229; git show a5acb72b4 --stat --format='%P %s' | head -20; git log --oneline 2fec8ec73..a5acb72b4 | head; git log -3 --oneline origin/main\", \"descr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; ls routes puzzles assault 2>/dev/null | head -80; grep -rln \\\"PurchasesScreen\\\\|PlayScreen\\\\|TowerScreen\\\\|TutorialScreen\\\" --incl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; grep -rln \\\"purchases\\\" --include=*.tsx routes shop . | grep -v test | sort -u | head; cat routes/PlayHub.tsx | head -150\", \"descr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; cat routes/playModes.ts; grep -n \\\"PlayHub\\\\|signedOut\\\\|signed-out\\\\|guest\\\\|invite\\\\|R1578000\\\" routes/play.tsx | head -40\", \"de\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; cat routes/purchases.tsx | head -150; grep -n \\\"odds\\\\|pity\\\\|real money\\\\|Sign in\\\" routes/purchases.tsx\", \"description\": \"Read t\u2026\n- said: The earlier run reports everything finished and passing. Before trusting that, I'm checking the new page descriptions against what a signed-out visitor actually sees, then re-running the checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; grep -ohE 't\\\\(\\\"[^\\\"]{25,}\\\"' assault/AssaultPage.tsx assault/TowerPicker.tsx | head -40; echo ---; grep -ohE 't\\\\(\\\"[^\\\"]{20,}\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; ls dungeon tutorial; grep -ohE 't\\\\(\\\"[^\\\"]{20,}\\\"' dungeon/*.tsx tutorial/*.tsx 2>/dev/null | head -60\", \"description\": \"Read the\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; sed -n 1,60p puzzles/InfiniteScreen.tsx | grep -n \\\"guest\\\\|tier\\\\|signed\\\\|rating\\\"; grep -ohE 't\\\\(\\\"[^\\\"]+\\\"' puzzles/Leaderboa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; ls dungeon/start; grep -ohiE '(t\\\\(\\\"[^\\\"]*(relic|curse|seed)[^\\\"]*\\\")' dungeon/start/*.tsx dungeon/DungeonPage.tsx | head -20; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; grep -n -i \\\"relic\\\\|curse\\\\|unlock\\\\|seed\\\" dungeon/start/StartScreen.tsx | head -50; grep -rn -i \\\"unlock\\\\|starting relic\\\\|ext\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; sed -n 163,172p dungeon/start/StartScreen.tsx; grep -rn '\\\"starter\\\": *true\\\\|starter: true' ../../../crates/run 2>/dev/null | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229; grep -n -i \\\"upgrad\\\\|boost\\\\|reward\\\\|draft\\\\|choose a deck\\\\|deck\\\" crates/run/src/assault/mod.rs 2>/dev/null | head -30; ls crates/run/src/a\u2026\n- said: Checked so far: the Play, Purchases, Puzzles and Dungeon descriptions match their screens. Still checking one Tower claim, that the player \"upgrades as you go\".\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229; sed -n 100,150p crates/run/src/assault/mod.rs; grep -n -i \\\"upgrade\\\" spec/16-infinite-assault.md | head -12\", \"description\": \"Read Assault upg\u2026\n- said: The \"upgrading as you go\" claim looks false: the upgrades in \u00a716 belong to the enemy (the Assault). Checking whether the player gains anything between levels.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229; sed -n 1,20p spec/16-infinite-assault.md; grep -n -i \\\"the player\\\\|human\\\\|your deck\\\\|between levels\\\\|keeps\\\" spec/16-infinite-assault.md | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229/apps/web/src; grep -rn \\\"localStorage\\\\|setStored\\\\|writeJson\\\\|sessionStorage\\\" puzzles/*.ts puzzles/*.tsx | grep -v test | head; echo ---; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9229 && python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/static-pages.ts\\\")\\ns = p.read_text()\\ndef sub(old, new):\\n global s\\n asse\u2026\n- said: Fixed the wording. Now re-running the checks on the current tree: the touched test files plus the `/play` and writing and wording tests, typecheck, eslint, and the repo checks.\n- Bash: {\"command\": \"echo \\\"- pass 2 (sonnet): fixed false 'upgrading as you go' (Assault upgrades are the enemy's) and two wording points in static-pages.ts; re-running checks\\\" >> .bot-notes.md && timeout \u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -6; pnpm exec eslint apps/web 2>&1 | tail -10; echo \\\"eslint exit ${PIPESTATUS[0]}\\\"; cargo fmt --check && echo fmt ok; cargo jackioh spec check\u2026\n- said: All 279 tests in those ten files pass, and typecheck, eslint, fmt and the spec, comments and patches checks are clean. Last, I'm rewrapping two over-long README lines from the earlier pass.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/README.md\\\")\\ns = p.read_text()\\ndef sub(old, new):\\n global s\\n assert s.count(old) == 1, old\\n s = s.replace(old, new)\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\".bot-notes.md\\\")\\ns = p.read_text()\\nold = \\\"ALL DONE and verified (full web suite, typecheck, eslint, spec/comments/patches chec\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 1 of 5): every public page tells search engines what it is\"} --> Each public page now tells a search engine what it is in the HTML served before any script runs. The only visible change is the tab title on `/`. Closes #9229; part of #9228. ## What \u2026"
       },
       "issue": 9229,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T05:49:34Z",
         "from_run": "51730470151",
         "gates": [
           {
@@ -35623,7 +35628,11 @@
         "source": "build",
         "until": "2026-12-25T06:16:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-25T05:46:37Z",
+      "run_id": "pending:7e47f09b-1798177709",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17827114805,
@@ -35641,6 +35650,9 @@
         "provider": "claude-1",
         "run": "51730470151"
       },
+      "started_at": "2026-12-25T05:49:34Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35921,9 +35933,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T05:41:59Z",
+    "at": "2026-12-25T05:49:34Z",
     "url": "",
-    "what": "build #9213 on claude-7"
+    "what": "review #9266 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T05:31:43Z",
