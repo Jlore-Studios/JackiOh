@@ -36,7 +36,7 @@ fn visions(radiant: bool) -> Script {
                 let mut args = json!({ "copyOf": instance_id });
                 if radiant {
                     args["radiant"] = json!(true);
-                    args["costMod"] = json!(-DISCOUNT);
+                    args["costMod"] = json!(-param_or(&*ctx, "discount", DISCOUNT));
                 }
                 vec![add_to_hand(json_as(args))]
             }),

@@ -34,14 +34,15 @@ fn draws_in(remembered: Option<&Value>, turn: i32) -> i32 {
 }
 
 /// R8686001: this turn's draws of its cap.
-fn preview(cap: i32) -> PreviewHook {
+fn preview(printed: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let cap = param_or(&ctx, "timesPerTurn", printed);
         if ctx.zone != ConditionZone::Field {
             return vec![];
         }
         let drawn = draws_in(ctx.self_.memory.get(DRAWN_KEY), ctx.state.turn);
-        let label = if cap == ONCE { "Once per turn" } else { "Twice per turn" };
-        vec![PreviewValue { label: label.to_string(), value: drawn, display: Some(format!("{drawn}/{cap}")), ids: None }]
+        let label = match (printed, cap) { (ONCE, _) => "Once per turn".to_string(), (_, 1) => "1 time per turn".to_string(), (_, n) => format!("{n} times per turn") };
+        vec![PreviewValue { label, value: drawn, display: Some(format!("{drawn}/{cap}")), ids: None }]
     })
 }
 
@@ -62,7 +63,7 @@ fn answers(ctx: &EffectContext<'_>, event: &GameEvent, cap: i32) -> bool {
     if ctx.self_.as_ref().is_some_and(|me| me.id == *instance_id) {
         return false;
     }
-    draws_this_turn(ctx) < cap
+    draws_this_turn(ctx) < param_or(ctx, "timesPerTurn", cap)
 }
 
 fn distributed_mind(cap: i32) -> Script {
@@ -75,7 +76,7 @@ fn distributed_mind(cap: i32) -> Script {
                 "key": DRAWN_KEY,
                 "value": { "turn": ctx.state.turn, "draws": draws_this_turn(ctx) + 1 },
             }))),
-            draw(json_as(json!({ "count": DRAWS }))),
+            draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAWS) }))),
         ]
     })
     .with_when(move |ctx, event| answers(ctx, event, cap));
@@ -177,7 +178,7 @@ mod tests {
 
         #[test]
         fn r8686001_it_shows_this_turns_uses_of_its_cap_and_forgets_an_earlier_turns() {
-            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "Twice per turn", 2)] {
+            for (radiant, label, cap) in [(false, "Once per turn", 1), (true, "2 times per turn", 2)] {
                 let mut s = board(json!({ "def": super::super::ID, "lane": 1, "radiant": radiant }));
                 let id = s.card(super::super::ID).id.clone();
                 assert_eq!(crate::preview_seen(&s, P1, &id), shown(label, 0, cap));

@@ -41,7 +41,7 @@ fn loopback() -> Script {
                 if !returned_by_reborn(&me) {
                     return vec![];
                 }
-                let mut keys = (1..=RETURNS).map(|n| return_key(&me.id, n));
+                let mut keys = (1..=param_or(&*ctx, "returns", RETURNS)).map(|n| return_key(&me.id, n));
                 let Some(key) = keys.find(|key| !once_a_game_used(ctx.state, ctx.controller, key)) else {
                     return vec![];
                 };

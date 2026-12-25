@@ -24,13 +24,13 @@ fn long_game(radiant_face: bool) -> Script {
             }),
             ..StaticFlags::default()
         }),
-        triggers: vec![when_this_awakens("awakens", move |_ctx, _event| {
+        triggers: vec![when_this_awakens("awakens", move |ctx, _event| {
             let mut effects = vec![destroy_all(json_as(json!({
                 "side": "enemy",
                 "rows": ["units"],
             })))];
             if radiant_face {
-                effects.push(draw(json_as(json!({ "count": RADIANT_DRAWS }))));
+                effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", RADIANT_DRAWS) }))));
             }
             effects
         })],
