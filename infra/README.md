@@ -167,6 +167,7 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `ci-duration.yml` | `RELEASE_LINE_OWNER` | CI's budget alert |
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
+| `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's scans; off here too until `CODEQL_WORKFLOW` is `true` |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
 **Set `false` in every copy.** `github.json` has both `true` here (Settings -> Secrets and variables

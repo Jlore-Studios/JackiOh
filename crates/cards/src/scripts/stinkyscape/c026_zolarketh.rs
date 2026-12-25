@@ -11,6 +11,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::gained;
+
 pub const ID: &str = "stinkyscape-026";
 
 const UNIVERSITY: &str = "meditative-097-6";
@@ -183,6 +185,7 @@ fn chooses(radiant: bool, pieces: Option<usize>, tribute: Option<i32>) -> Script
         })),
         activations: if pieces.is_some() { vec![] } else { vec![gained_ability(radiant)] },
         end_of_turn: pieces.map(|pieces| hook(move |ctx| gained_end_of_turn(ctx, radiant, pieces))),
+        preview: pieces.map(|_| gained("End of turn", GAINED_KEY)),
         ..Script::default()
     }
 }
