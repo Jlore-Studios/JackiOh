@@ -33148,17 +33148,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/puzzles/DailyScreen.tsx"
+          ],
+          "from": "5c80e945b6c48b1c6e0e39445568de27f4d756cd",
+          "main": "c04564e5a9da55963e3f4df98ff6415880046c74"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "51801001412",
+            "run": "51824912227",
             "tier": "strong"
           }
         ],
-        "sha": "5c80e945b6c48b1c6e0e39445568de27f4d756cd",
+        "sha": "904a8fcb4796201498ff4811ff0e5853c6501171",
         "tiers": {
           "claude": "strong"
         }
