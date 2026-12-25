@@ -37259,6 +37259,13 @@
     "9309": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T15:15:51Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "None of the rule's five lines holds: the change is one client event handler in DragLayer.tsx, its test file and one sentence in a ruling note, with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
