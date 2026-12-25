@@ -36970,6 +36970,8 @@
       }
     },
     "9302": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T11:53:47Z",
@@ -36983,8 +36985,11 @@
         "trail": "u2716|passing|failing|R9230000| /\\\" |\u2026\n- said: Spec 46 passes all 238 tests: the home page with and without stats at all seven sizes, and `/login` with the longer footer. Running spec 47.\n- Bash: {\"command\": \"pnpm --dir e2e exec cypress run --browser chrome --spec cypress/e2e/47-tap-areas.cy.ts > /tmp/e2e-9230-47.log 2>&1\", \"description\": \"Run the tap-area spec against the local build\", \"time\u2026\n- Bash: {\"command\": \"sleep 560; grep -cE \\\"\\u2713\\\" /tmp/e2e-9230-47.log; grep -nE \\\"\\u2716|passing|failing|pending|AssertionError\\\" /tmp/e2e-9230-47.log | head -30\", \"description\": \"Wait, then check spec 47\u2026\n- said: Spec 47 passes all 227 tests. Now specs 62 (landmarks) and 38 (axe), since the home page gained a region and new text.\n- Bash: {\"command\": \"timeout 590 pnpm --dir e2e exec cypress run --browser chrome --spec cypress/e2e/62-keyboard-and-landmarks.cy.ts > /tmp/e2e-9230-62.log 2>&1; grep -nE \\\"\\u2716|passing|failing|AssertionEr\u2026\n- Bash: {\"command\": \"pnpm --dir e2e exec cypress run --browser chrome --spec cypress/e2e/38-accessibility.cy.ts > /tmp/e2e-9230-38.log 2>&1\", \"description\": \"Run the axe accessibility spec against the local \u2026\n- said: Spec 62 passes (8 of 8). While 38 runs, I'm writing a throwaway spec to measure the first screen's boxes and take screenshots, for a before/after comparison against `main`.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9230/e2e/cypress/e2e/zz-tmp-first-screen.cy.ts\", \"content\": \"// Temporary (#9230): the first screen's boxes and two pictures. Delete before finishing.\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/e2e/zz-tmp-first-screen.cy.ts'\\ns=open(p).read()\\na=s.index(' cy.task(\\\"log\\\"')\\nb=s.index(' cy.writeFile(')\\ns=s[:a]+s[b:]\\ns=s.replace('`/tmp/first-sc\u2026\n- said: Specs 38 (73 of 73) and 62 also pass. Now measuring the first screen on this branch.\n- Bash: {\"command\": \"timeout 590 pnpm --dir e2e exec cypress run --browser chrome --spec cypress/e2e/zz-tmp-first-screen.cy.ts > /tmp/e2e-9230-fs.log 2>&1; grep -nE \\\"passing|failing|Error\\\" /tmp/e2e-9230-fs\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9230/e2e/artifacts/screenshots/zz-tmp-first-screen.cy.ts/about-390.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9230/e2e/artifacts/screenshots/zz-tmp-first-screen.cy.ts/about-1280.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9230/e2e/artifacts/screenshots/zz-tmp-first-screen.cy.ts/first-1280.png\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/routes/landing.css'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,new)\\nsub('''/* Below the first scr\u2026\n- Bash: {\"command\": \"B=$(mktemp -d /tmp/keep-9230-XXXXXX) && FILES=\\\"apps/web/src/routes/landing.tsx apps/web/src/routes/landing.css apps/web/src/routes/SiteFooter.tsx apps/web/static-pages.ts\\\" && git diff \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9230/e2e/artifacts/screenshots/zz-tmp-first-screen.cy.ts/first-1280.png\"}\n- Bash: {\"command\": \"timeout 500 pnpm --dir apps/web build:e2e > /tmp/e2ebuild-9230.log 2>&1; tail -1 /tmp/e2ebuild-9230.log; git status --short\", \"description\": \"Rebuild the client with my changes\", \"timeou\u2026\n- said: `main` has the same scrollbar, so it comes from the headless window. Since the CSS changed, I'm removing the throwaway spec and rerunning the component spec, 46 and 47 on the final code.\n- Bash: {\"command\": \"rm e2e/cypress/e2e/zz-tmp-first-screen.cy.ts && timeout 590 pnpm --dir e2e exec cypress run --component --browser chrome --spec cypress/component/landing-and-code-field.cy.tsx > /tmp/ct-\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir e2e exec cypress run --browser chrome --spec cypress/e2e/46-menus-fit-one-screen.cy.ts > /tmp/e2e-9230-46.log 2>&1; grep -nE \\\"passing|failing|\\u2716\\\" /tmp/e2e-92\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir e2e exec cypress run --browser chrome --spec cypress/e2e/47-tap-areas.cy.ts > /tmp/e2e-9230-47.log 2>&1; grep -nE \\\"passing|failing|\\u2716\\\" /tmp/e2e-9230-47.log |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9230; pkill -f \\\"vite preview --port 5173\\\"; pkill -x jackioh-server; echo \\\"- run 2: e2e 46/47/62/38 + component green on final CSS; first screen id\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/gate-9230.log 2>&1; echo \\\"exit $?\\\" >> /tmp/gate-9230.log\", \"description\": \"Run the harness's web test gate\", \"timeout\": 5400000, \"run_in_backgr\u2026\n- said: Those two exits are expected: I stopped the preview and server. Waiting on the web gate.\n- Bash: {\"command\": \"sleep 570; wc -l /tmp/gate-9230.log; grep -nE \\\"^ FAIL|\\u00d7|Test Files|^exit\\\" /tmp/gate-9230.log | head -30\", \"description\": \"Wait on the web gate\", \"timeout\": 590000}\n- said: All 349 test files in the gate pass. Last: the remaining harness checks, CI's `classify`, and the title convention.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; timeout 590 cargo jackioh spec check 2>&1 | tail -1; timeout 590 cargo jackioh comments check 2>&1 | tail -1; timeout 590 cargo jackioh patches check 2>\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web typecheck 2>&1 | tail -2; timeout 590 pnpm --dir e2e typecheck 2>&1 | tail -2; timeout 590 pnpm --dir e2e typecheck:component 2>&1 | tail -2; timeout 590 \u2026\n- Bash: {\"command\": \"grep -rn \\\"static-pages\\\\|SiteFooter\\\\|landing\\\\.\\\\(tsx\\\\|css\\\\)\\\\|R1581000\\\" crates --include=*.rs --include=*.toml | head; git diff --stat HEAD | tail -1\", \"description\": \"Check whethe\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\ns=s[:i]+'''## State\\nDONE (run 2). Everything in the plan is built and checked; nothing left to do.\\n- Gree\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 2 of 5): the home page says what the game is, and links Practice and the tutorial\"} --> A signed-out visitor's home page now says what the game is below the first screen, and the site footer leads with Practice and Tutorial. ## What changed - **One\u2026"
       },
       "issue": 9230,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T13:44:56Z",
         "from_run": "51780915906",
         "gates": [
           {
@@ -37106,7 +37111,11 @@
         "source": "build",
         "until": "2026-12-25T14:13:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-25T13:43:24Z",
+      "run_id": "pending:555e9e4e-1798206244",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17851537419,
@@ -37124,6 +37133,9 @@
         "provider": "claude-6",
         "run": "51780915906"
       },
+      "started_at": "2026-12-25T13:44:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37137,9 +37149,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T13:23:58Z",
+    "at": "2026-12-25T13:44:56Z",
     "url": "",
-    "what": "suggestions (rules) on claude-7"
+    "what": "review #9302 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-25T13:33:04Z",
