@@ -63827,17 +63827,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-25T03:27:19Z",
-        "provider": "claude-1",
-        "rejudge": [],
-        "run_id": "51717021503",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-21T15:08:25Z",
     "taken_asks": []
   },
