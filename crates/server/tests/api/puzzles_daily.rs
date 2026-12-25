@@ -2,6 +2,7 @@
 //! (R8357000), its own day, the grace and the streak (R8357001), the archive (R8357002) and the pool loop's
 //! making (R9092000), on a paused clock with a stub generator.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -18,7 +19,8 @@ use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 
 use crate::support::deps::{call, empty_test_app, live_app};
-use crate::support::puzzles::{Asked, daily_stub, line_of, stub_generated};
+use crate::support::engine::install_panicking_plays;
+use crate::support::puzzles::{Asked, SPELL, daily_stub, line_of, spell_puzzle, stub_generated};
 use crate::support::store::{Account, account, advance, fake_lock, q};
 
 const DAILY: &str = "/api/puzzles/daily";
@@ -612,4 +614,25 @@ async fn r9092000_a_request_during_the_loops_walk_joins_it() {
     let tiers: Vec<Tier> = asked.lock().expect("asked").iter().map(|(_, tier, _)| *tier).collect();
     assert_eq!(tiers, [Tier::Easy, Tier::Medium, Tier::Hard]);
     looping.abort();
+}
+
+#[tokio::test]
+async fn r9315000_a_second_daily_read_folds_nothing() {
+    let (app, who, asked) = solver().await;
+    let day = today();
+    for (name, tier) in TIERS.into_iter().zip([Tier::Easy, Tier::Medium, Tier::Hard]) {
+        let mut stored = PuzzleRow::generated(spell_puzzle(&format!("puzzle-{name}"), tier), "test-seed", 1);
+        stored.kind = PuzzleKind::Daily;
+        stored.day = Some(day.clone());
+        stored.daily_tier = Some(tier);
+        assert!(q!(app, puzzles_insert(&stored)), "{name}");
+    }
+    let first = ids(&served(&app, &who, None).await);
+    assert_eq!(first, TIERS.map(|name| Some(format!("puzzle-{name}"))));
+    // From here on, a fold of any of the three panics, is counted and retires it.
+    let runs = Arc::new(AtomicUsize::new(0));
+    install_panicking_plays(&[SPELL.to_string()], Arc::clone(&runs));
+    assert_eq!(ids(&served(&app, &who, None).await), first);
+    assert_eq!(runs.load(Ordering::SeqCst), 0);
+    assert!(asked.lock().expect("the candidates").is_empty());
 }
