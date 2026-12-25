@@ -6,13 +6,13 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-073";
 
-const COPIES: usize = 1;
-const RADIANT_COPIES: usize = 2;
+const COPIES: i32 = 1;
+const RADIANT_COPIES: i32 = 2;
 
-fn worker_thread(copies: usize) -> Script {
+fn worker_thread(copies: i32) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            (0..copies)
+        cry: Some(hook(move |ctx| {
+            (0..param_or(&*ctx, "copies", copies))
                 .map(|_| summon_copy(json_as(json!({ "of": { "of": "self" }, "player": "self" }))))
                 .collect()
         })),

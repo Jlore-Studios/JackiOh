@@ -32,7 +32,7 @@ fn figment_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<Stri
 
 fn echo(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| set_figments(if radiant { 2 } else { 1 }, radiant))),
+        start_of_turn: Some(hook(move |ctx| set_figments(param_or(&*ctx, "figments", if radiant { 2 } else { 1 }), radiant))),
         triggers: vec![TriggerDef::new(
             "echo-1",
             &[GameEventType::TrapFired],

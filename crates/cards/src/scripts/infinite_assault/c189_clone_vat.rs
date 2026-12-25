@@ -11,7 +11,7 @@ pub const ID: &str = "infiniteassault-189";
 fn clone_vat(radiant: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
-            let opp = opponent_of(ctx.controller);
+            let (opp, n) = (opponent_of(ctx.controller), param_or(&*ctx, "brittleGain", 2));
             let enemy_ids: Vec<String> = active_units_of(ctx.state, opp)
                 .into_iter()
                 .map(|u| u.id.clone())
@@ -32,7 +32,7 @@ fn clone_vat(radiant: bool) -> Script {
             if !radiant {
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(|ctx| summoned_so_far(ctx)),
-                    each: Arc::new(|id| give_brittle(json_as(json!({ "instanceId": id, "n": 2 })))),
+                    each: Arc::new(move |id| give_brittle(json_as(json!({ "instanceId": id, "n": n })))),
                 }));
             }
             effects

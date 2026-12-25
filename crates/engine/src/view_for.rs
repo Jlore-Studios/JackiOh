@@ -1190,6 +1190,7 @@ fn backrow_view(
         brittle: view.brittle,
         element: view.element,
         params: view.params,
+        spell_damage: crate::preview::spell_damage_on_field(state, card, viewer),
         tuning: view.tuning,
         enchantments: view.enchantments,
         // R5236031: Durability shows what is left.

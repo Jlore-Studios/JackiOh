@@ -35,8 +35,9 @@ pub(crate) fn face(radiant: bool, rolls: bool, net_luck: bool) -> Script {
         end_of_turn: Some(hook(move |ctx| {
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
             let lucky = if net_luck { lucky } else { 0 };
+            let most = param_or(&*ctx, "most", MOST_INTERCEPTORS);
             let drawn = |rng: &mut Rng| match rng.int(INTERCEPTOR_ODDS) {
-                0 => MOST_INTERCEPTORS,
+                0 => most,
                 _ => FEWEST_INTERCEPTORS,
             };
             let count = if rolls { ctx.rng.lucky(lucky, drawn, i32::max) } else { FEWEST_INTERCEPTORS };

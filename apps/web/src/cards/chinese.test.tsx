@@ -253,11 +253,12 @@ describe("R1301 a Chinese card in a match", () => {
     expect(base.name).toBe(`${zh("core-011").name} + ${zh("core-089").name}`);
     expect(base.text.full).toBe(`${zh("core-011").base}\n${zh("core-089").base}`);
     const radiant = faceModel({ defId: fused.id, def: fused, radiant: true, chinese: true, inPlay: {} });
-    expect(radiant.text.full).toBe(`${zh("core-011").radiant}\n${zh("core-089").radiant}`);
+    // R8854001: the Radiant Corpse Eater's `multiple` is a declared number, filled as the face prints it.
+    expect(radiant.text.full).toBe(`${zh("core-011").radiant}\n${zh("core-089").radiant.replace("{multiple}", "2")}`);
     // R102, R1302: each Chinese Radiant line is marked against its own Chinese base line (the Corpse Eater's
     // 易碎3 against 易碎1, issue #3139, among them; its Radiant 圣盾 went in issue #4292). Since issue #5038
-    // (R5038000) its hand trigger reads "这张牌获得其两倍的攻击力和生命值" against "这张牌获得其攻击力和生命值".
-    expect(markedText(radiant.text.full, legacyText(radiant.text).marks)).toEqual(["冲锋", "3", "两倍的"]);
+    // (R5038000) its hand trigger reads "这张牌获得其2倍的攻击力和生命值" against "这张牌获得其攻击力和生命值".
+    expect(markedText(radiant.text.full, legacyText(radiant.text).marks)).toEqual(["冲锋", "3", "2倍的"]);
     // R469: an ingredient fused on its Radiant face puts that face into the base form too.
     const forced = { ...fused, ingredients: [{ defId: "core-011", radiant: true as const }, { defId: "core-089" }] };
     expect(chineseDef(forced).base.text).toBe(`${zh("core-011").radiant}\n${zh("core-089").base}`);

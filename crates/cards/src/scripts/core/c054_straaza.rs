@@ -17,10 +17,10 @@ const POOL_COST: i32 = 3;
 const POOL_MAX_V0_4_0F: i32 = 4;
 
 /// §5.1's pool: Units costing `POOL_COST` to `max`, no tokens, never Straaza herself (`ID`, R387).
-fn unit_pool(max: i32) -> Value {
+fn unit_pool(cost: i32, max: i32) -> Value {
     json!({
         "type": "Unit",
-        "costRange": { "min": POOL_COST, "max": max },
+        "costRange": { "min": cost, "max": max - POOL_COST + cost },
         "excludeDefId": ID,
     })
 }
@@ -30,7 +30,7 @@ fn straaza(radiant: bool, max: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             vec![add_random_from_catalog(json_as(json!({
-                "query": unit_pool(max),
+                "query": unit_pool(param_or(&*ctx, "cost", POOL_COST), max),
                 "count": param_or(&*ctx, "cards", COUNT),
                 "costOverride": param(&*ctx, "setCost"),
                 "radiant": radiant,
