@@ -31947,14 +31947,6 @@
       "failures": 0,
       "feedback_since": "2026-12-25T01:31:24Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-25T09:13:26Z",
-        "lifted": "2026-12-25T07:32:32Z",
-        "owner": "claude-1",
-        "since": "2026-12-25T07:13:26Z",
-        "until": "2026-12-25T07:30:00Z",
-        "why": "5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%)"
-      },
       "interruptions": 0,
       "issue": 9125,
       "kind": "revise",
@@ -31966,7 +31958,7 @@
       "question": "",
       "queued_at": "2026-12-25T06:21:27Z",
       "round_tier": "strong",
-      "run_id": "51702279864",
+      "run_id": "pending:f1d6bd05-1798183988",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -31986,7 +31978,7 @@
         "run": "51702279864"
       },
       "source": "conflict",
-      "started_at": "2026-12-25T01:31:24Z",
+      "started_at": "2026-12-25T07:33:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -36367,9 +36359,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T07:32:54Z",
+    "at": "2026-12-25T07:33:55Z",
     "url": "",
-    "what": "review #9195 on claude-1"
+    "what": "revise #9171 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T07:12:17Z",
