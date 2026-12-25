@@ -38248,6 +38248,13 @@
         "sha": "ade3e8782b1362c34d83c67baad2ba69634a2c03",
         "tiers": {}
       }
+    },
+    "9334": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T14:31:14Z",
+      "issue": 9313,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
