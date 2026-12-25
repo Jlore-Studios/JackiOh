@@ -39523,10 +39523,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [],
-        "sha": "577f1ae72a81e056bc7cf31f5fb572c6e58c1e3e",
+        "sha": "6bfcc4b8215cbf342002d8b254869d1e34c7e4a3",
         "tiers": {}
       }
     },
