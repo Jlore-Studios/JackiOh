@@ -34830,6 +34830,24 @@
     "9235": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9211,
+          9207,
+          9212
+        ],
+        "building": [
+          9212
+        ],
+        "ends": "2026-12-25T06:20:50Z",
+        "paths": [
+          "spec/10-engine-guide/10.10-client-rendering.md",
+          "apps/web/src/cards/CardFace.tsx",
+          "apps/web/src/game/Card.tsx",
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-25T04:20:50Z"
+      },
       "handoff": {
         "at": "2026-12-25T04:16:28Z",
         "family": "claude",
