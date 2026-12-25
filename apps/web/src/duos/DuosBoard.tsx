@@ -544,7 +544,7 @@ export function DuosBoard({
         {!replay ? (
           <button
             type="button"
-            className="duos-both-toggle"
+            className="duos-both-toggle button-toggle"
             data-testid={duosTestid.both}
             aria-pressed={both}
             onClick={() => {

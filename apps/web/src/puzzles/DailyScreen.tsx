@@ -10,8 +10,10 @@ import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type DailyPuzzleState, type DailyPuzzles, type Puzzler } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS } from "./config.ts";
+import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { PuzzleScreen } from "./PuzzleScreen.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
@@ -124,11 +126,13 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
       <section className="panel puzzles-panel">
         <h2>{heading}</h2>
         <p>{past ? t("Past puzzles stay open to play, but move no rating and no streak.") : t("Three new puzzles a day, the same for everyone.")}</p>
-        {own.kind === "ready" ? <p data-testid={puzzlesTestid.dailyStreak}>{streakLine(own.value.streak)}</p> : null}
-        {read.kind === "loading" ? (
-          <p role="status" data-testid={puzzlesTestid.loading}>
-            {t("Loading the day's puzzles…")}
+        {who === "account" ? (
+          <p data-testid={own.kind === "ready" ? puzzlesTestid.dailyStreak : undefined} {...heldLine(own.kind !== "ready")}>
+            {streakLine((own.kind === "ready" ? own.value : OWN_STAND_IN).streak)}
           </p>
+        ) : null}
+        {read.kind === "loading" ? (
+          <Skeleton variant="rows" label={t("Loading the day's puzzles…")} testId={puzzlesTestid.loading} />
         ) : read.kind === "failed" && read.failure.status === NOT_FOUND ? (
           <p role="status" data-testid={puzzlesTestid.dailyNone}>
             {t("No Daily puzzle was made that day, so there is none to play.")}
@@ -175,7 +179,7 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
             <button
               key={each}
               type="button"
-              className="button-secondary"
+              className="button-secondary button-toggle"
               aria-pressed={each === day}
               data-testid={puzzlesTestid.dailyPast(each)}
               onClick={() => navigate(dailyPath(each, null))}

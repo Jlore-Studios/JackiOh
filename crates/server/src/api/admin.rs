@@ -1,5 +1,5 @@
-//! The dev dashboard's routes (SPEC §14.10, §14.13; issue #3074). The dashboard is `apps/admin`, a
-//! separate app behind Cloudflare Access that only sends intent (CLAUDE.md rule 7); every route here
+//! The dev dashboard's routes (SPEC §14.10, §14.13; issue #3074). Its app is gone
+//! and the site's Worker answers these paths 404, so nothing public reaches them (R9312000); every route here
 //! checks for itself that the caller is a dev account (`api::dev::dev_caller`, R1300000) and, on a strict
 //! server (`DEV_STRICT`, R3074000), that the session proved the two-step code (`aal2`), and answers anyone
 //! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
