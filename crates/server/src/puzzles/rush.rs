@@ -28,8 +28,8 @@ use crate::api::http::{
 };
 use crate::app::{App, now_ms};
 use crate::config::{
-    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_SERVE_TRIES, RUSH_DURATION_MS, RUSH_GRACE_MS,
-    RUSH_RAMP_STEP, RUSH_STRIKES, RUSH_SWEEP_AFTER_MS, RUSH_SWEEP_MS,
+    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_SERVE_TRIES, RUSH_GRACE_MS, RUSH_RAMP_STEP,
+    RUSH_STRIKES, RUSH_SWEEP_AFTER_MS, RUSH_SWEEP_MS,
 };
 use crate::db::store::{StoreResult, Tx};
 use crate::loops::FailingStreak;
@@ -406,7 +406,7 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
         battle: None,
         seed,
         started_at: now,
-        deadline: now + RUSH_DURATION_MS,
+        deadline: now + app.puzzles.rush_ms(),
         puzzles: vec![first.puzzle.id.clone()],
         served_at: now,
         score: 0,
