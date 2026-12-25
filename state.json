@@ -37655,6 +37655,13 @@
     "9320": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T15:43:56Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule 2: it changes the AI's trade reads (fight_as, exchange, the Cleave splash) in crates/ai/src"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
