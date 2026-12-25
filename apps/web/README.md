@@ -881,7 +881,8 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         `inboxPanelChunk.ts`, #9059): under "Waiting on you", live challenges, lobby invites
                         (`invites.ts`, kept in the tab), daily games on the player's move, daily challenges,
                         friend requests and shared replays, in `order.ts`'s order, each answered inline;
-                        `store.ts` reads the daily list, friends and shared replays beside the social read.
+                        `store.ts` reads the daily list, friends and shared replays beside the social read,
+                        and the daily list alone when `dailyWaiting` changes inside their gap (R9213000).
                         R4039001: under "Recent" (`RecentSection.tsx`, `feed.ts`), the notification feed the
                         server keeps (R4039000, `net/notifications.ts`), newest first, each row in words, its
                         time ago and Open, "Show older" a page at a time; opening the panel marks it read up

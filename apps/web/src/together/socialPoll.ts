@@ -132,6 +132,9 @@ function rushOf(value: unknown): SocialRush {
 
 function applySocial(answer: SocialRead): void {
   refusedToken = null;
+  const dailyWaiting = dailyWaitingOf(answer.dailyWaiting);
+  // R9213000: a changed count says the daily games changed, so a read already out may predate it (R6015000).
+  if (reads.challengeReads > 0 && dailyWaiting !== reads.dailyWaiting) noteWrite();
   // Checked as lists whatever answered: the toast sits over every screen.
   publish({
     ...reads,
@@ -140,7 +143,7 @@ function applySocial(answer: SocialRead): void {
     challengeReads: reads.challengeReads + 1,
     unread: unreadCountsOf(answer),
     refused: false,
-    dailyWaiting: dailyWaitingOf(answer.dailyWaiting),
+    dailyWaiting,
     notificationsUnread: dailyWaitingOf(answer.notificationsUnread),
     rush: rushOf(answer.rush),
   });
@@ -279,6 +282,11 @@ function snapshot(): SocialReads {
 /** R6027000: whether the social socket is live, so the server is awake for this tab. */
 export function socialSocketLive(): boolean {
   return reads.live;
+}
+
+/** R9213000 */
+export function socialDailyWaiting(): number {
+  return reads.dailyWaiting;
 }
 
 /** What the tab last read, with no reading of its own. */
