@@ -38109,16 +38109,25 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/puzzles/test/host.ts",
+            "spec/17-puzzles.md"
+          ],
+          "from": "8ce0b503fd6cdbd905162a4c9cf5e46476e8cd7c",
+          "main": "2889dbea3fca6a402be896a3eb88bd194025b405"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "51806845308",
+            "run": "51816170166",
             "tier": "strong"
           }
         ],
-        "sha": "8ce0b503fd6cdbd905162a4c9cf5e46476e8cd7c",
+        "sha": "49bcad247f90c9b35b3e68f3f0120f89a6415d4a",
         "tiers": {
           "claude": "strong"
         }
