@@ -698,6 +698,8 @@ core-064: # Gifted Program
       - You're all special. Mostly you.
       - Gold stars all round.
   zh:
+    previews:
+      card you play each turn: 你每回合打出的第一张
     name: 资优计划
     base: 光环：你每回合打出的第一张法力值消耗为({giftLimit})或更低的牌会在打出时变为光辉。
     radiant: 光环：你每回合打出的第一张法力值消耗为({giftLimit})或更低的牌会在打出时变为光辉。
@@ -828,6 +830,8 @@ core-076: # Field of Dreams
       - If you build it...
       - They come back.
   zh:
+    previews:
+      as it holds: 数量等于其牌数
     name: 梦幻之地
     base: 将你的手牌替换为数量等于其牌数加1的追忆。放逐这张牌。
     radiant: 将你的手牌替换为数量等于其牌数加1的光辉追忆。放逐这张牌。
@@ -1700,6 +1704,8 @@ classic-049: # Anti-Greed Machine
     attack: Correcting greed.
     death: System. Shutting. Down.
   zh:
+    previews:
+      each turn: 每回合
     name: 反贪婪机器
     base: "突袭\n光环：所有玩家每回合最多只能抽1张牌。"
     radiant: "突袭\n光环：你的对手每回合最多只能抽{limit}张牌。"
@@ -2508,6 +2514,8 @@ classicplus-026: # Tommy Tempo
     attack: Speed run!
     death: Out of time.
   zh:
+    previews:
+      per mana lost: 每失去一点法力值
     name: 汤米节奏
     base: "嘲讽\n抽到时施放：结束回合。\n战吼：失去你所有的法力值。每失去一点法力值，获得+{per}/+{per}。"
     radiant: "嘲讽\n抽到时施放：你可以再进行{actions}次行动。然后你的回合结束。\n战吼：失去你所有的法力值。每失去一点法力值，获得+{per}/+{per}。"
@@ -3342,6 +3350,8 @@ meditative-005: # Death by 1000 cuts
       - One little cut. Then another.
       - Snip. Snip. Snip.
   zh:
+    previews:
+      Echo X: 回响X
     name: 千刀万剐
     base: "回响X，穿透\n对一个单位造成{damage}点伤害。X等于支付此牌后你剩余法力值的{echo}倍。"
     radiant: "回响X，穿透，吸血\n对一个单位造成{damage}点伤害。X等于支付此牌后你剩余法力值的{echo}倍。"
@@ -3414,6 +3424,8 @@ meditative-011: # Double Header
       - Twice the action!
       - Instant replay!
   zh:
+    previews:
+      The first card you play each turn: 你每回合打出的第一张牌
     name: 一日双赛
     base: "可交易，不可摧毁\n光环：你每回合打出的第一张牌会将它的一张复制置入你的手牌。该复制不是光辉牌，其法力值消耗为({setCost})。"
     radiant: "可交易，不可摧毁\n光环：你每回合打出的第一张牌会将它的一张光辉复制置入你的手牌。其法力值消耗为({setCost})。"
@@ -4263,6 +4275,8 @@ meditative-073: # Plate Packer
     death: Spot me... spot me!
     hurt: Lighter than squats!
   zh:
+    previews:
+      for each Armor on the field: 场上每有1点护甲
     name: 加片狂人
     base: 战吼：场上每有1点护甲，便获得+{per}/+{per}，英雄的护甲也计算在内。
     radiant: 战吼：场上每有1点护甲，便获得+{per}/+{per}，英雄的护甲也计算在内。
@@ -5401,6 +5415,8 @@ stinkyscape-016: # Rod of Ages
       - Every age, one rod.
     endOfTurn: Another lesson learned.
   zh:
+    previews:
+      make this Radiant: 使其变为光辉
     name: 万古之杖
     base: "活化\n你打出到此牌上的第一个单位会被装备进此牌。\n回合结束时：获得{keywords}个随机战斗关键词。\n当此牌拥有12个关键词时，使其变为光辉。"
     radiant: "不可摧毁，活化\n你打出到此牌上的第一个单位会被装备进此牌。\n回合结束时：获得{keywords}个随机战斗关键词。"
@@ -5541,6 +5557,8 @@ stinkyscape-026: # ZolarKeth
       - Office hours are over.
       - Grade me kindly.
   zh:
+    previews:
+      End of turn: 回合结束时
     name: ZolarKeth
     base: "献祭2\n战吼：抉择：召唤一个大学；或此单位获得“回合结束时：随机召唤两个星舰部件。”"
     radiant: "献祭2\n战吼：抉择：召唤一个光辉大学；或此单位获得“回合结束时：随机召唤两个光辉星舰部件。”"
@@ -5767,6 +5785,8 @@ stinkyscape-046: # Circadian Halfcycler
       - Autopilot, half on.
     endOfTurn: Night shift reporting.
   zh:
+    previews:
+      actions of each of your turns: 你每个回合的前3个行动
     name: 昼夜半循环器
     base: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到2架无人截击机。"
     radiant: "光环：你每个回合的前3个行动由AI代为进行。\n回合结束时：召唤1到2架光辉无人截击机。"
@@ -6824,6 +6844,8 @@ stinkyscape-133: # Ultra Capacitor
     attack: Zap!
     death: Fully drained.
   zh:
+    previews:
+      Starship Piece fused into it: 星舰部件，
     name: 超级电容
     base: "星舰部件\n发射时，你的星舰中每有一个其他星舰部件，你的星舰便获得+{per}/+{per}。"
     radiant: "星舰部件\n发射时，你的星舰中每有一个星舰部件，你的星舰便获得+{per}/+{per}。"
@@ -6896,6 +6918,8 @@ stinkyscape-137-2: # Sea Doctrine
   voice:
     cast: Steady as she goes. Hold the line.
   zh:
+    previews:
+      your Starship's Health: 你的星舰生命值
     name: 海战条令
     base: 在本局对战的剩余时间内，你的单位具有灵巧。为你的英雄恢复等同于你的星舰生命值{multiplier}倍的生命值。
     radiant: 在本局对战的剩余时间内，你的单位具有灵巧。为你的英雄恢复等同于你的星舰生命值{multiplier}倍的生命值。
@@ -6904,6 +6928,8 @@ stinkyscape-137-3: # Air Doctrine
   voice:
     cast: Air superiority achieved. Begin the run.
   zh:
+    previews:
+      your Starship's Attack: 你的星舰攻击力
     name: 空战条令
     base: 在本局对战的剩余时间内，你的单位具有突袭。造成等同于你的星舰攻击力{multiplier}倍的伤害，随机分配到所有敌人身上。
     radiant: 在本局对战的剩余时间内，你的单位具有突袭。造成等同于你的星舰攻击力{multiplier}倍的伤害，随机分配到所有敌人身上。
@@ -8570,6 +8596,8 @@ stinkyscapeplus-027: # Gargantuar
     death: Timber! Watch the lawn!
     afterAttack: Brr. Need a nap.
   zh:
+    previews:
+      The first time this falls below half Health: 此单位的生命值首次降至一半以下时
     name: 巨人僵尸
     base: "此单位攻击后，冻结此单位。\n此单位的生命值首次降至一半以下时，召唤一个小鬼。"
     radiant: "此单位的生命值首次降至一半以下时，召唤一个光辉小鬼。"
@@ -8611,6 +8639,8 @@ stinkyscapeplus-030: # Yeah I’m a War Hero
       - Yeah, I'm a war hero.
       - Did I mention medals?
   zh:
+    previews:
+      The first card you draw each turn: 你每回合抽的第一张牌
     name: 没错，我是战争英雄
     base: 光环：你每回合抽的第一张牌会被替换为一张战争英雄衍生物。
     radiant: 光环：你每回合抽的第一张牌会被替换为一张光辉战争英雄衍生物。
@@ -8748,6 +8778,8 @@ stinkyscapeplus-043: # Segment
       - Not through me.
       - Halt right there.
   zh:
+    previews:
+      per turn: 每回合
     name: 分段炮
     base: 每回合第一次敌方远程攻击或激活会被反制。
     radiant: 所有敌方远程攻击或激活都会被反制。
@@ -9120,6 +9152,8 @@ stinkyscapeplus-075: # J-lease S-Space EX-plorer
       - Lost in space. Again.
       - Unwrap my legacy.
   zh:
+    previews:
+      The first time you launch a Starship: 你首次发射星舰时
     name: J星空EX探险家
     base: "隐匿\n你首次发射星舰时，将一张J星空EX探险家补充包置于你的牌库顶。"
     radiant: "隐匿\n你首次发射星舰时，将一张光辉J星空EX探险家补充包置于你的牌库顶。"
@@ -9272,6 +9306,8 @@ stinkyscapeplus-086: # Astrophage
     attack: Nibble!
     death: Glowed too bright.
   zh:
+    previews:
+      The first time your opponent plays a Unit: 你的对手首次打出单位时
     name: 噬星体
     base: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的一点属性：先攻击力，后生命值，绝不会偷取最后一点生命值。"
     radiant: "你的对手首次打出单位时，在每个单位上放置一个瘟疫指示物，并偷取每个单位的{unit}点属性：先攻击力，后生命值，绝不会偷取最后一点生命值。"
@@ -9282,6 +9318,8 @@ stinkyscapeplus-087: # Frontier Flora
       - Growing on the frontier!
       - Something's sprouting!
   zh:
+    previews:
+      The first time a Starship is launched: 首次有星舰发射时
     name: 边疆植物
     base: "活化\n首次有星舰发射时，在这张牌上放置{counters}个瘟疫指示物。\n每有一个瘟疫指示物，便拥有3X/3X的属性。"
     radiant: "活化\n首次有星舰发射时，在这张牌上放置{counters}个瘟疫指示物。\n每有一个瘟疫指示物，便拥有3X/3X的属性。"
@@ -9292,6 +9330,8 @@ stinkyscapeplus-088: # Colony Watcher
     attack: Watch this!
     death: Colony, I failed.
   zh:
+    previews:
+      The first time this switches from Defense Position to Attack Position: 此单位首次从守备表示切换为攻击表示时
     name: 殖民地守望者
     base: "此单位首次从守备表示切换为攻击表示时，招募一个单位。"
     radiant: "此单位首次从守备表示切换为攻击表示时，招募{card}个单位。"
@@ -9339,6 +9379,8 @@ stinkyscapeplus-092: # Crystalline Chiton
     attack: Clack!
     death: Cracked up.
   zh:
+    previews:
+      The first time this survives damage: 此单位首次在受到伤害后存活时
     name: 晶质石鳖
     base: "此单位首次在受到伤害后存活时，将你的玉计数器提高{jade}点。"
     radiant: "此单位首次在受到伤害后存活时，将你的玉计数器提高{jade}点。"
@@ -9436,6 +9478,8 @@ stinkyscapeplus-101: # A Wee Whelp
     attack: Tiny teeth, big hopes!
     death: I was going to be huge.
   zh:
+    previews:
+      The first time this destroys a Unit: 此单位首次消灭一个单位时
     name: 小小幼龙
     base: "此单位首次消灭一个单位时，获得+{buff}/+{buff}。"
     radiant: "此单位首次消灭一个单位时，获得+{buff2}/+{buff2}。"
@@ -10221,6 +10265,8 @@ stinkyscapeplus-161: # Space Invader
     death: Game over. Insert coin.
     startOfTurn: Another one landing.
   zh:
+    previews:
+      The first time your turn starts: 你的回合首次开始时
     name: 太空入侵者
     base: "你的回合首次开始时，召唤此单位的一个复制。"
     radiant: "星舰部件\n你的回合首次开始时，召唤此单位的一个复制。"
@@ -10581,6 +10627,8 @@ stinkyscapeplus-t-ai-05: # Lantern Distiller
     attack: Glow up!
     death: Lights out, friends.
   zh:
+    previews:
+      The first time your turn starts: 你的回合首次开始时
     name: 灯笼蒸馏器
     base: "你的回合首次开始时，获得+2/+2。"
     radiant: "你的回合首次开始时，获得+4/+4。"
@@ -10947,6 +10995,9 @@ felinorsvshumans-035: # Looksmaxxer
     attack: Mogged!
     death: My jawline...
   zh:
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
     name: 颜值最大化者
     base: 战吼：将此单位的攻击力变为单位中的最高攻击力，并将其生命值变为单位中的最高生命值。
     radiant: 战吼：将此单位的攻击力变为单位中的最高攻击力，并将其生命值变为单位中的最高生命值。然后强化此单位两次。
@@ -11139,6 +11190,8 @@ felinorsvshumans-054: # Intrepid Initiate
     attack: For practice!
     death: Class dismissed.
   zh:
+    previews:
+      The first time you play a Spell: 你第一次打出法术时
     name: 无畏新手
     base: 你第一次打出法术时，此单位获得+{attack}攻击力和圣盾。
     radiant: 在你打出一张法术后，此单位获得+{attack}攻击力和圣盾。
@@ -11338,6 +11391,8 @@ felinorsvshumans-068: # Closeted Commentator
     attack: Hot take!
     death: Fine. I love cats.
   zh:
+    previews:
+      The first time a card transforms: 一张牌首次变形时
     name: 柜中评论员
     base: "一张牌首次变形时，获得猫族标签，并迷惑每个敌方单位。"
     radiant: "战吼：获得猫族标签，并迷惑每个敌方单位。"
@@ -11450,6 +11505,8 @@ felinorsvshumans-076: # Desecrator
     attack: Desecrate!
     death: Buried at last.
   zh:
+    previews:
+      for each card exiled: 每放逐一张牌
     name: 亵渎者
     base: "陨坑\n战吼：放逐你的墓地。每放逐一张牌，此单位获得+{stats}/+{stats}。"
     radiant: "陨坑\n战吼：放逐你的墓地。每放逐一张牌，此单位获得+{stats}/+{stats}。"
@@ -11778,6 +11835,8 @@ felinorsvshumans-104: # Dark Skies
   voice:
     cast: The sky darkens. Pick a prayer.
   zh:
+    previews:
+      for each card in your hand: 你手牌中每有一张牌
     name: 暗黑天空
     base: "穿透\n对一个随机单位造成{damage}点伤害。你手牌中每有一张牌，便重复{repeat}次。\n连击：抽{draw}张牌。"
     radiant: "穿透\n对一个随机单位造成{damage}点伤害。你手牌中每有一张牌，便重复{repeat}次。\n连击：抽{draw}张牌。"
@@ -12040,6 +12099,9 @@ felinorsvshumans-118: # Plagiarized: Benchmark Run
   voice:
     cast: Benchmark complete. We win, obviously.
   zh:
+    previews:
+      the highest Attack: 最高攻击力
+      the highest Health: 最高生命值
     name: 抄袭：基准测试
     base: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，并将其生命值变为敌方单位中的最高生命值。
     radiant: 将一个友方单位的攻击力变为敌方单位中的最高攻击力，将其生命值变为敌方单位中的最高生命值，并使其获得突袭。
@@ -12184,6 +12246,8 @@ felinorsvshumans-134: # Plagiarized: Second Draft
   voice:
     cast: Bin it. Deal again.
   zh:
+    previews:
+      Draw that many cards: 抽同样数量的牌
     name: 抄袭：第二稿
     base: 弃掉你的手牌。抽同样数量的牌，再加一张。
     radiant: 弃掉你的手牌。抽同样数量的牌，再加{extra}张。
@@ -12284,6 +12348,8 @@ felinorsvshumans-145: # Plagiarized: Evolutionary Loop
     attack: Adapting!
     death: Evolving anyway.
   zh:
+    previews:
+      The first time a friendly Unit dies: 一个友方单位首次死亡时
     name: 抄袭：进化循环
     base: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
     radiant: "一个友方单位首次死亡时，获得+{buff}/+{buff}与复生。"
@@ -12404,6 +12470,8 @@ felinorsvshumans-158: # Plagiarized: Quickgen Turret
     attack: Pew pew!
     death: Turret garbage collected.
   zh:
+    previews:
+      for each Created card in your hand: 你手牌中每有一张生成牌
     name: 抄袭：快速生成炮塔
     base: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
     radiant: "远程\n回合开始时：你手牌中每有一张生成牌，便对一个随机敌人造成{damage}点伤害。"
@@ -12422,6 +12490,8 @@ felinorsvshumans-160: # Plagiarized: Rate Limiter
     attack: Next!
     death: Limit lifted. Chaos resumes.
   zh:
+    previews:
+      each turn: 每个回合
     name: 抄袭：速率限制器
     base: "嘲讽\n光环：你的对手每个回合至多以两个单位发起攻击。"
     radiant: "嘲讽\n光环：你的对手每个回合至多以一个单位发起攻击。"
@@ -12484,6 +12554,8 @@ felinorsvshumans-167: # Plagiarized: Thermal Throttler
     attack: Sip power!
     death: Cooled at last.
   zh:
+    previews:
+      Health your hero is missing: 点生命值
     name: 抄袭：热节流阀
     base: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
     radiant: 回合开始时：你的英雄每缺失{health}点生命值，便在本回合中获得{mana}点法力值。
@@ -12712,6 +12784,8 @@ felinorsvshumans-192: # Plagiarized: Loopback, Who Returns
     attack: Again!
     death: See you soon.
   zh:
+    previews:
+      a game: 每局对战
     name: 抄袭：回环者
     base: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
     radiant: "复生\n当本牌通过复生返回时，使其获得+{buff}/+{buff}和复生，每局对战最多三次。"
@@ -12884,6 +12958,9 @@ stinkyscapeplusplus-010: # Wax Rager
     death: Another wick waits.
     hit: Hot wax, hot wax!
   zh:
+    previews:
+      Summon a Wax Rager: 召唤一个狂怒蜡人
+      Summon a Radiant Wax Rager: 召唤一个光辉狂怒蜡人
     name: 狂怒蜡人
     base: 亡语：召唤一个狂怒蜡人。
     radiant: 亡语：召唤一个光辉狂怒蜡人。
@@ -13562,6 +13639,8 @@ vainglorious-028: # Tension Bow
   voice:
     cast: Full draw.
   zh:
+    previews:
+      Your first attack each turn: 你每回合的第一次攻击
     name: "张力之弓"
     base: "光环：你每回合的第一次攻击必定暴击。"
     radiant: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，必定暴击，并拥有践踏。"
@@ -13692,6 +13771,8 @@ vainglorious-042: # Storm Crown
   voice:
     cast: Thunder calls.
   zh:
+    previews:
+      Your first attack each turn: 你每回合的第一次攻击
     name: "风暴王冠"
     base: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，并拥有穿透和先攻。"
     radiant: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，并拥有穿透、先攻和践踏。"
@@ -13720,6 +13801,8 @@ vainglorious-045: # Twilight Drake
     attack: Swoop!
     death: Night falls.
   zh:
+    previews:
+      for each card in your hand: 你的手牌中每有一张牌
     name: "暮光幼龙"
     base: "战吼：你的手牌中每有一张牌，获得+{gain}生命值。"
     radiant: "战吼：你的手牌中每有一张牌，获得+{gain}生命值。"
@@ -13730,6 +13813,8 @@ vainglorious-046: # Midnight Drake
     attack: Bite!
     death: Dawn comes.
   zh:
+    previews:
+      for each card in your hand: 你的手牌中每有一张牌
     name: "午夜幼龙"
     base: "战吼：你的手牌中每有一张牌，获得+{gain}攻击力。"
     radiant: "战吼：你的手牌中每有一张牌，获得+{gain}攻击力。"
@@ -13740,6 +13825,8 @@ vainglorious-047: # Sunrise Drake
     attack: Burn bright!
     death: Sun sets.
   zh:
+    previews:
+      for each empty space in your hand: 你的手牌中每有一个空位
     name: "日出幼龙"
     base: "战吼：你的手牌中每有一个空位，获得+{gain}生命值。"
     radiant: "战吼：你的手牌中每有一个空位，获得+{gain}生命值。"
@@ -13750,6 +13837,8 @@ vainglorious-048: # Midday Drake
     attack: Scorch!
     death: Too hot.
   zh:
+    previews:
+      for each empty space in your hand: 你的手牌中每有一个空位
     name: "正午幼龙"
     base: "战吼：你的手牌中每有一个空位，获得+{gain}攻击力。"
     radiant: "战吼：你的手牌中每有一个空位，获得+{gain}攻击力。"
@@ -13778,6 +13867,9 @@ vainglorious-051: # GIGA Drake
     attack: Crush!
     death: Too big.
   zh:
+    previews:
+      for each card in your hand: 你的手牌中每有一张牌
+      for each empty space in it: 每有一个空位
     name: "巨型幼龙"
     base: "巨型\n战吼：你的手牌中每有一张牌或每有一个空位，随机选择一项，获得+{gain}/+{gain}。"
     radiant: "巨型，幸运1\n战吼：你的手牌中每有一张牌或每有一个空位，随机选择一项，获得+{gain}/+{gain}。"
@@ -14534,6 +14626,8 @@ vainglorious-113: # Pound Packer
     attack: Belly bump!
     death: Food coma.
   zh:
+    previews:
+      eats its next Shawarma: 下一份沙瓦玛
     name: "增重大胃王"
     base: "回合开始时：此单位吃下沙瓦玛法则中的下一份沙瓦玛。"
     radiant: "激活：此单位吃下沙瓦玛法则中的下一份沙瓦玛。"
@@ -14566,6 +14660,8 @@ vainglorious-117: # Aftershock
   voice:
     cast: Feel the tremor.
   zh:
+    previews:
+      per Spell Damage you have: 你每有1点法术伤害
     name: "余震"
     base: "在一个友方单位攻击后，本回合获得法术伤害+{spellDamage}。\n激活：对一个随机敌人造成{damage}点伤害，你每有1点法术伤害，额外重复一次。"
     radiant: "在一个友方单位攻击后，本回合获得法术伤害+{spellDamage}。\n激活：对一个随机敌人造成{damage}点伤害，你每有1点法术伤害，额外重复一次。"
@@ -14620,6 +14716,8 @@ vainglorious-123: # Commander of the Guard
     attack: Forward, march!
     death: Hold them, lads.
   zh:
+    previews:
+      this attacks her attacker too: 此单位也攻击她的攻击者
     name: "卫队指挥官"
     base: "无法守备，护甲4\n凯瑟琳的门徒：将凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
     radiant: "无法守备，护甲8\n凯瑟琳的门徒：将一张光辉凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为白板化你对手手牌中的所有单位，并获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
@@ -15110,6 +15208,8 @@ vainglorious-177: # Malene
     attack: Ribbons and tendrils!
     death: Ribbons unravel.
   zh:
+    previews:
+      to gain as a Death: 作为亡语获得
     name: "玛琳"
     base: "闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。存活者获得脆弱。\n皇家赦免：获得+{buff}/+{buff}和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
     radiant: "分解，闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的{hits}个随机敌方单位造成{damage}点伤害。存活者获得脆弱。\n皇家赦免：获得+{buff}/+{buff}和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
@@ -15120,6 +15220,8 @@ vainglorious-178: # Manor Attendant
     attack: For the manor!
     death: Dust the halls.
   zh:
+    previews:
+      gain: 并获得
     name: "庄园侍从"
     base: "玛琳的门徒：将玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
     radiant: "玛琳的门徒：将一张光辉玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
@@ -15222,6 +15324,8 @@ vainglorious-185: # Armory
     attack: Racks emptied, charge!
     death: The weapon racks topple.
   zh:
+    previews:
+      or more: 或更多军械库
     name: "军械库"
     base: "灵活\n光环：你的单位拥有护甲+{armor}。当有友方单位与此单位处于同一纵列时，此单位不可摧毁。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
     radiant: "灵活\n光环：你的单位拥有护甲+{armor}。当有友方单位与此单位处于同一纵列时，此单位不可摧毁。当你拥有3个或更多军械库时，你的英雄对伤害免疫。\n亡语：召唤一个随机光辉小兵(近战小兵、远程小兵、重型小兵或小兵队长)。"
@@ -15276,6 +15380,8 @@ vainglorious-191: # Vain Crystal
     attack: Vanity flares!
     death: The vain shard shatters.
   zh:
+    previews:
+      the share of its Health this was infused with: 此单位所注入的那部分生命值
     name: "虚荣水晶"
     base: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的50%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：4/8，护甲2。其激活施放破裂瀑流或宁静飞弹。\n50%：6/14，护甲5，法术免疫。其激活施放两者。\n全部：8/20，护甲7，法术免疫。其激活施放两者，每回合两次。\n激活：施放其注入等级的法术。"
     radiant: "无法攻击\n战吼：将你的生命注入此单位：无，或你英雄生命值的50%或全部。\n亡语：你的英雄失去此单位所注入的那部分生命值。\n无：8/16，护甲4。其激活施放一个光辉破裂瀑流或一个光辉宁静飞弹。\n50%：12/28，护甲10，法术免疫。其激活施放两者，均为光辉。\n全部：16/40，护甲14，法术免疫。其激活施放两者，均为光辉，每回合两次。\n激活：施放其注入等级的法术。"
@@ -15346,6 +15452,8 @@ vainglorious-195: # Black Hands
   voice:
     cast: Turn on each other!
   zh:
+    previews:
+      in a turn: 在一回合中
     name: "黑手"
     base: "当你的对手在一回合中打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位立即互相攻击。"
     radiant: "当你的对手在一回合中打出第二个单位时揭示。\n光环：你的对手每回合打出的前两个单位获得脆弱并立即互相攻击。"
