@@ -607,7 +607,7 @@ describe("#1307 WalletPanel", () => {
 
     expect(screen.getByTestId(T.noPacks)).toHaveTextContent("No unopened packs.");
     const noPacks = expectEmptyState(screen.getByTestId(T.noPacks));
-    expect(within(noPacks).getByText("Get packs in the shop")).toHaveAttribute("href", "/shop");
+    expect(within(noPacks).getByText("Get packs in the Shop")).toHaveAttribute("href", "/shop");
     expect(screen.queryByTestId(T.cosmeticPacks)).toBeNull();
   });
 });

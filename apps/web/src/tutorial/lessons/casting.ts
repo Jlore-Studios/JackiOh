@@ -49,5 +49,5 @@ export const lesson: TutorialLesson = {
     "traininggrounds-015", // In a hurry
     "traininggrounds-042", // Legacy: Stockpile
   ],
-  retryTip: "Save a removal spell for a unit you can't beat in a fight, and keep your units attacking.",
+  retryTip: "Save a removal Spell for a Unit you can't beat in a fight, and keep your Units attacking.",
 };

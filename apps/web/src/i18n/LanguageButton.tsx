@@ -87,7 +87,7 @@ export function LanguageSwitchStatus({ testIdSuffix }: { testIdSuffix: string })
   if (failed === null) return null;
   return (
     <p className="notice language-switch-failed" role="status" data-testid={`language-switch-failed-${testIdSuffix}`}>
-      {t("Could not switch to {name}, so the screens stay in {current}. Try again.", { name: LOCALES[failed].name, current: LOCALES[locale].name })}
+      {t("Couldn't switch to {name}, so the screens stay in {current}. Try again.", { name: LOCALES[failed].name, current: LOCALES[locale].name })}
     </p>
   );
 }

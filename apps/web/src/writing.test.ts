@@ -54,14 +54,20 @@ function sources(dir: string): string[] {
   });
 }
 
-function wordsIn(path: string): { at: string; text: string }[] {
+/** Each dictionary key's words before its first `{placeholder}`: how a template the client fills in begins. */
+const KEY_HEADS = new Set(Object.keys(zhCN).flatMap((key) => (key.indexOf("{") > 0 ? [key.slice(0, key.indexOf("{"))] : [])));
+
+type PlayerText = { at: string; text: string; /** The words before a template's first `${…}`, not a whole sentence. */ opening: boolean };
+
+function wordsIn(path: string): PlayerText[] {
   const text = readFileSync(path, "utf8");
   // No doc comments or parent pointers, and a literal's line is found only once it is kept (#5280 timed out at 10 s).
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  const out: { at: string; text: string }[] = [];
+  const out: PlayerText[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
+    const opening = ts.isTemplateHead(node) && KEY_HEADS.has(node.text) && !Object.hasOwn(zhCN, node.text) && !Object.hasOwn(zhCN, node.text.trim());
     if (
       (ts.isStringLiteral(node) ||
         ts.isNoSubstitutionTemplateLiteral(node) ||
@@ -69,10 +75,10 @@ function wordsIn(path: string): { at: string; text: string }[] {
         ts.isTemplateMiddle(node) ||
         ts.isTemplateTail(node) ||
         ts.isJsxText(node)) &&
-      (Object.hasOwn(zhCN, node.text) || Object.hasOwn(zhCN, node.text.trim()))
+      (Object.hasOwn(zhCN, node.text) || Object.hasOwn(zhCN, node.text.trim()) || opening)
     ) {
       const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-      out.push({ at: `${relative(SRC, path)}:${String(line)}`, text: node.text });
+      out.push({ at: `${relative(SRC, path)}:${String(line)}`, text: node.text, opening });
     }
     ts.forEachChild(node, visit);
   };
@@ -90,6 +96,7 @@ const JARGON: readonly { word: string; pattern: RegExp }[] = [
   { word: "SFX", pattern: /\bSFX\b/ },
   { word: "a rule's or section's number", pattern: /\bRule [A-Z]\d|§/u },
   { word: "Failed to", pattern: /^Failed to\b/ },
+  { word: "validate", pattern: /\bvalidat/i },
 ];
 
 const MARKS: readonly { word: string; pattern: RegExp }[] = [
@@ -99,23 +106,72 @@ const MARKS: readonly { word: string; pattern: RegExp }[] = [
 
 /** WRITING.md, Consistent: American spelling (#2445). "optimism" and "optimistic" are American too. */
 const BRITISH =
-  /colour|behaviour|centre|honour|favour|armour|licence|defence|catalogue|labell(ed|ing)|cancell(ed|ing)|modell(ed|ing)|travell(ed|ing)|(serial|normal|recogn|optim|organ)is[eai]/i;
+  /colour|behaviour|centre|honour|favour|armour|licence|defence|catalogue|neighbour|rumour|apologis|sceptre|any more[.!?]|\btick(ed)? the box|labell(ed|ing)|cancell(ed|ing)|modell(ed|ing)|travell(ed|ing)|(serial|normal|recogn|optim|organ)is[eai]/i;
 
 /**
  * BRITISH and the words only a card's flavour line has used (#8005). A flavour line is prose with no
  * name on the wire or in storage, so it needs no shipped spelling, which some client keys keep.
  */
 const BRITISH_FLAVOUR = new RegExp(
-  `${BRITISH.source}|neighbour|rumour|apologis|sceptre|flavours?\\b|travell(ed|ing|ers?)|\\bgrey`,
+  `${BRITISH.source}|flavours?\\b|travell(ed|ing|ers?)|\\bgrey`,
   "i",
 );
 
-let cachedTexts: { at: string; text: string }[] | undefined;
+/**
+ * R8857000: WRITING.md's rules on how one thing is said, by the pattern that breaks each. Held over the
+ * client's own sentences alone (`saidTexts`, a template's opening words included): the engine's, the server's and
+ * the cards' are not reworded here.
+ */
+const SAID_ONE_WAY: readonly { rule: string; pattern: RegExp }[] = [
+  {
+    rule: "a contraction",
+    pattern: /\b(could|did|does|do|is|was|were|are|has|have|had|will|would|should) not\b|\bcannot\b|\byou (are(?! here\b)|will)\b/i,
+  },
+  // "Unit zone" is a place on the board, which the cards print as "unit zone".
+  { rule: "a game term's capital", pattern: /\b(units?(?! zones?\b)|spells?|traps?|tributes?|health)\b(?![^{]*\})/ },
+  { rule: "a counter's capitals", pattern: /\b(Plague|Grade|Brittle|Burn|Toxic|Woozy) counters?\b/ },
+  { rule: "tap or press, never click", pattern: /\bclick/i },
+  { rule: "a space before a unit of time", pattern: /[\d}](s|m|min|h|d)\b/ },
+  { rule: "the count first: {count} × {thing}", pattern: /\} × \{(count|stacks|n)\}/ },
+  { rule: "… didn't load", pattern: /couldn't load|couldn't be loaded|^Reading / },
+];
+
+/** R8857000: a name that gave way to the one the page, the mode or the rules print. */
+const OLD_NAMES: readonly { was: RegExp; now: string }[] = [
+  { was: /\bPlay together\b/, now: "Friends" },
+  { was: /\bvs AI\b/, now: "against the AI" },
+  { was: /\b(room code|co-op room|'s room|(this|that) room)\b/i, now: "lobby" },
+  { was: /\bHeld packs\b/i, now: "Unopened packs" },
+  { was: /\bHP\b/, now: "Health" },
+  { was: /\bRetry\b/, now: "Try again" },
+  { was: /\bWin %/, now: "Win rate" },
+  { was: /^(Exit|Exit \w+)$/, now: "Leave" },
+  { was: /\bin (Almanac|Collection)\b/, now: "the Almanac, the Collection" },
+  { was: /\b(run|player|full|extended|loading) stats\b/i, now: "statistics" },
+];
+
+/** A lowercase word alone ("units", "trap") is a machine's: a zone, a kind, a test id. */
+const MACHINE_WORD = /^[a-z]+$/;
+
+function saidWrong(text: string): string[] {
+  if (MACHINE_WORD.test(text)) return [];
+  return SAID_ONE_WAY.filter(({ pattern }) => pattern.test(text)).map(({ rule }) => rule);
+}
+
+function oldNamesIn(text: string): string[] {
+  return OLD_NAMES.filter(({ was }) => was.test(text)).map(({ now }) => now);
+}
+
+let cachedTexts: PlayerText[] | undefined;
 
 /** Parsing every source is the slow part, so the file's tests share one pass. */
-function playerTexts(): { at: string; text: string }[] {
+function saidTexts(): PlayerText[] {
   cachedTexts ??= sources(SRC).flatMap(wordsIn);
   return cachedTexts;
+}
+
+function playerTexts(): PlayerText[] {
+  return saidTexts().filter(({ opening }) => !opening);
 }
 
 function jargonIn(text: string): string[] {
@@ -206,6 +262,64 @@ describe("WRITING.md the client's words for players", () => {
     expect(marksIn("“not enough games”")).toEqual([]);
   });
 
+  it("R8857000 the client says one thing one way: contractions, the game's capitals, tap and press, times, counts and failed loads", () => {
+    const found = saidTexts()
+      // The cards' own words, which `modeText.ts` holds, are the catalog's.
+      .filter(({ at }) => !at.startsWith("game/modeText.ts:"))
+      .flatMap(({ at, text }) => saidWrong(text).map((rule) => `${at}: ${rule}: ${JSON.stringify(text)}`))
+      .sort();
+    expect(found).toEqual([]);
+  });
+
+  it("R8857000 no sentence the client shows a player uses a name the site has retired", () => {
+    const found = saidTexts()
+      .flatMap(({ at, text }) => oldNamesIn(text).map((now) => `${at}: say ${now}: ${JSON.stringify(text)}`))
+      .sort();
+    expect(found).toEqual([]);
+  });
+
+  it("R8857000 the page drawn before the client loads (index.html) says it the same way", () => {
+    const html = readFileSync(join(SRC, "..", "index.html"), "utf8");
+    const page = new DOMParser().parseFromString(html, "text/html");
+    for (const element of page.querySelectorAll("script, style")) element.remove();
+    const texts = [...page.querySelectorAll("*")]
+      .flatMap((element) => [...element.childNodes])
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .flatMap((node) => (node.textContent ?? "").trim() || []);
+    const described = [...page.querySelectorAll("meta[content]")].map((meta) => meta.getAttribute("content") ?? "").filter((text) => text.includes(". "));
+    expect(texts).toContain("Play against the AI");
+    expect(described.length).toBeGreaterThan(0);
+    expect([...texts, ...described].filter((text) => saidWrong(text).length + oldNamesIn(text).length > 0)).toEqual([]);
+  });
+
+  it("R8857000 the guards flag the old ways and names and pass the new ones", () => {
+    const wrong = [
+      "This device could not keep your run.",
+      "You are reconnecting",
+      "Your enemy units",
+      "Plague counters",
+      "+{more} more · click to see them all",
+      "{days}d {hours}h left",
+      "{item} × {count}",
+      "Your collection couldn't be loaded.",
+    ];
+    for (const text of wrong) expect(saidWrong(text), text).not.toEqual([]);
+    const right = [
+      "You are here",
+      "This {type} stands in a unit zone",
+      "{health} Health",
+      "Plague Counters",
+      "{days} d {hours} h left",
+      "{count} × {item}",
+      "Your collection didn't load.",
+    ];
+    for (const text of right) expect(saidWrong(text), text).toEqual([]);
+    expect(oldNamesIn("Back to Play together")).toEqual(["Friends"]);
+    expect(oldNamesIn("Dungeon run stats")).toEqual(["statistics"]);
+    expect(oldNamesIn("Radiant stats")).toEqual([]);
+    expect(oldNamesIn("Collection")).toEqual([]);
+  });
+
   it("R3230000 no label has a capital past its first word outside the allowlist", () => {
     const hits: { key: string; flagged: string[] }[] = [];
     for (const key of Object.keys(zhCN)) {
@@ -224,7 +338,7 @@ describe("WRITING.md the client's words for players", () => {
     expect(strayCapitals("Dungeon Run")).toEqual(["Run"]);
     expect(strayCapitals("Most Toppled")).toEqual(["Toppled"]);
     expect(strayCapitals("Dungeon run")).toEqual([]);
-    expect(strayCapitals("Back to Play together")).toEqual([]);
+    expect(strayCapitals("Back to Friends")).toEqual([]);
     expect(strayCapitals("Back to Play")).toEqual([]);
     expect(strayCapitals("Quick Play")).toEqual(["Play"]);
     expect(strayCapitals("Gain Armor")).toEqual([]);
@@ -263,7 +377,6 @@ describe("WRITING.md the client's words for players", () => {
       "Most Toppled",
       "Never Tried It",
       "Field Guide",
-      "Field Spells and Traps",
       "Keep playing",
       "Leave game",
       "Leave fight",
@@ -370,7 +483,7 @@ const ASSAULT_NAMES = ((content) => [
 const PUZZLE_TITLES = (hallOfFame as { title: string }[]).map(({ title }) => title);
 
 // "Back to Play" is removed whole (R9058000): it names the page Play, and any other "Play" stays flagged.
-const PHRASES_TO_REMOVE = [...cardNames, "Back to Play", "Play together", ...PROPER_NAMES, ...ASSAULT_NAMES, ...PUZZLE_TITLES].sort((a, b) => b.length - a.length);
+const PHRASES_TO_REMOVE = [...cardNames, "Back to Play", "Friends", "Shop", ...PROPER_NAMES, ...ASSAULT_NAMES, ...PUZZLE_TITLES].sort((a, b) => b.length - a.length);
 
 const cardTypes = Object.values(CATALOG).flatMap((c) => (c.type ? c.type.split(/\s+/) : []));
 const cardTags = Object.values(CATALOG).flatMap((c) => (c.tags ?? []).flatMap((t) => t.split(/\s+/)));
@@ -696,7 +809,6 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "the disconnect grace is 60 seconds",
   },
   { key: "seen {n} of {m} cards", reason: "the noun agrees with {m}, the pool's card count" },
-  { key: "{count} / {size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
   { key: "{count} packs", reason: "the pity thresholds are 10, 20 and 30 packs" },
   { key: "{count}/{size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
   { key: "{count}/{size} decks", reason: "the noun agrees with {size}, the trio's 3 slots" },

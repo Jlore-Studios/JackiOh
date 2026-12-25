@@ -1711,7 +1711,7 @@ export type PublicCardStat = {
   hasEnoughGames: boolean;
   window?: PublicCardWindow;
   /**
-   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended statistics' (the
    * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
    */
   traits?: CardTrait[];
@@ -1751,7 +1751,7 @@ export type PublicCreatedStat = {
   hasEnoughGames: boolean;
   window: PublicCardWindow;
   /**
-   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended statistics' (the
    * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
    */
   traits?: CardTrait[];

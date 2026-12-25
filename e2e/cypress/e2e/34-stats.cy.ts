@@ -4,7 +4,7 @@
 // `/stats`; no provisional banner and no reading notes (R2325000); no data source is named anywhere.
 // R4680001: the Experimental tab's Versions view opens an old play version's drill-down, drawn from the
 // catalog files the built client carries; R7324000: the tab is a dev account's, so that test signs one in.
-// R4676001: at a phone's size the drill-down's Extended stats panel opens from a shared link inside the screen.
+// R4676001: at a phone's size the drill-down's Extended statistics panel opens from a shared link inside the screen.
 
 import { landingTestid } from "../../../apps/web/src/auth/testids.ts";
 import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
@@ -276,7 +276,7 @@ describe("Spec 34 — the public Statistics page (R654)", () => {
     cy.location("search").should("not.include", "version=");
   });
 
-  it("R4676001 at a phone's size the Extended stats panel opens from a shared link inside the dialog and the screen", () => {
+  it("R4676001 at a phone's size the Extended statistics panel opens from a shared link inside the dialog and the screen", () => {
     const figures = (rate: number, tier: string) => ({
       games: 40,
       adjustedWinRate: rate,

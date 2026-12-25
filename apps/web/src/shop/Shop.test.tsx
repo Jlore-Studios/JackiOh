@@ -596,7 +596,7 @@ describe("#1309 the Jlore shop", () => {
       <>
         <Shop token={TOKEN} />
         <button type="button" data-testid={packTestid.trayEntry}>
-          Held packs
+          Unopened packs
         </button>
       </>,
     );

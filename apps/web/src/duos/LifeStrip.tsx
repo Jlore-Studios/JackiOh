@@ -38,8 +38,8 @@ function SeatLife({ seat, life, you }: { seat: DuosSeat; life: DuosSideLife | un
       role="img"
       aria-label={
         life.spent
-          ? t("{who}: own health spent, hits come off the pool", { who })
-          : t("{who}: {health} health", { who, health: formatNumber(life.own) })
+          ? t("{who}: own Health spent, hits come off the pool", { who })
+          : t("{who}: {health} Health", { who, health: formatNumber(life.own) })
       }
     >
       <span className="duos-life__who" aria-hidden="true">
@@ -156,7 +156,7 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
       </span>{" "}
       {/* The spaces between parts are for its text (screen reader, copy); the flex layout draws none. */}
       <span className="duos-teammate__hp">
-        {life === undefined ? null : life.spent ? t("On the pool") : t("{health} health", { health: formatNumber(life.own) })}
+        {life === undefined ? null : life.spent ? t("On the pool") : t("{health} Health", { health: formatNumber(life.own) })}
       </span>{" "}
       <span className="duos-teammate__mana">
         {t("{current}/{max} mana", { current: formatNumber(side.mana.current), max: formatNumber(side.mana.max) })}

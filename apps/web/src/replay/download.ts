@@ -83,7 +83,7 @@ export function downloadFile(file: File): void {
 }
 
 export { NOT_A_REPLAY, TOO_BIG, UNSUPPORTED };
-export const OTHER_PATCH = "This replay file is from another patch and cannot be opened here.";
+export const OTHER_PATCH = "This replay file is from another patch and can't be opened here.";
 
 /** The file's JSON object, packed steps rebuilt under `steps`, held to the cap before and after unzip. */
 export async function readReplayJsonFile(file: File): Promise<Record<string, unknown>> {

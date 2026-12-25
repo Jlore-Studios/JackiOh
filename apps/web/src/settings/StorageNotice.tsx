@@ -19,7 +19,7 @@ export default function StorageNotice({ testId, retryTestId, onRetry }: StorageN
   return (
     <div className="storage-notice">
       <p className="notice" role="status" data-testid={testId}>
-        {t("This device could not keep this setting, so it lasts only until you reload.")}
+        {t("This device couldn't keep this setting, so it lasts only until you reload.")}
       </p>
       <TryAgainButton onRetry={onRetry} testId={retryTestId} />
     </div>

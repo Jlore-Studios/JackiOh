@@ -40,7 +40,7 @@ describe("R6984000 the Plain text button says when the device refused to keep th
     fireEvent.click(screen.getByTestId(statsTestid.plainTextToggle));
     expect(screen.getByTestId(statsTestid.plainTextToggle)).toHaveAttribute("aria-pressed", "true");
     expect(isPlainTextUnsaved()).toBe(true);
-    expect(screen.getByTestId(notice)).toHaveTextContent("This device could not keep this setting");
+    expect(screen.getByTestId(notice)).toHaveTextContent("This device couldn't keep this setting");
     // Still refused: Try again leaves the notice up.
     fireEvent.click(screen.getByTestId(retry));
     expect(screen.getByTestId(notice)).toBeInTheDocument();

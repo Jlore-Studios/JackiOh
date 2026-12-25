@@ -106,7 +106,7 @@ describe("R711000 the start screen's counts", () => {
     try {
       show();
       expect(byId(dungeonTestid.level)).toHaveTextContent(`Starting deck level ${arabicDigits(1)}`);
-      expect(byId(dungeonTestid.slot("Common"))).toHaveTextContent(`Common × ${arabicDigits(5)}`);
+      expect(byId(dungeonTestid.slot("Common"))).toHaveTextContent(`${arabicDigits(5)} × Common`);
       expect(byId(dungeonTestid.relicCount)).toHaveTextContent(
         `Relics: ${arabicDigits(0)} of ${arabicDigits(3)}`,
       );
@@ -200,15 +200,15 @@ describe("B16 the starting deck", () => {
     show();
 
     // The level's slots, from the ladder the run states: level 1 has no Epic, Legendary or Mythic slot.
-    expect(byId(dungeonTestid.slot("Common"))).toHaveTextContent("Common × 5");
-    expect(byId(dungeonTestid.slot("Rare"))).toHaveTextContent("Rare × 4");
-    expect(byId(dungeonTestid.slot("Anything"))).toHaveTextContent("Anything × 1");
+    expect(byId(dungeonTestid.slot("Common"))).toHaveTextContent("5 × Common");
+    expect(byId(dungeonTestid.slot("Rare"))).toHaveTextContent("4 × Rare");
+    expect(byId(dungeonTestid.slot("Anything"))).toHaveTextContent("1 × Anything");
     expect(screen.queryByTestId(dungeonTestid.slot("Epic"))).toBeNull();
     expect(wasmBindings.runConstants).toHaveBeenCalled();
 
     const presets = byId(dungeonTestid.presets);
     for (const [id, name, theme] of [
-      ["first-charge", "First Charge", "Cheap units that hit fast and hit hard."],
+      ["first-charge", "First Charge", "Cheap Units that hit fast and hit hard."],
       ["spell-tricks", "Spell tricks", "Spells and helpers that out-trick the enemy."],
       ["hold-the-line", "Hold the line", "Tough bodies that hold the line, then win late."],
     ] as Array<[string, string, string]>) {
@@ -463,7 +463,7 @@ describe("B18 the starting deck's level", () => {
     view.rerender(<StartScreen dungeon={dungeonOf({ progress: { unlocks: unlocks({ level: 6 }), embers: 500 } })} onEnter={vi.fn()} />);
     expect(screen.queryByTestId(dungeonTestid.buyLevel)).toBeNull();
     expect(screen.getByText("Your starting deck is at its top level.")).toBeInTheDocument();
-    expect(byId(dungeonTestid.slot("Anything"))).toHaveTextContent("Anything × 2");
+    expect(byId(dungeonTestid.slot("Anything"))).toHaveTextContent("2 × Anything");
     expect(screen.queryByTestId(dungeonTestid.slot("Common"))).toBeNull();
   });
 });
@@ -549,7 +549,7 @@ describe("B19 a run in progress", () => {
     // R2972000: Abandon asks first; only Confirm gives the run up.
     fireEvent.click(byId(dungeonTestid.abandonRun));
     expect(abandon).not.toHaveBeenCalled();
-    expect(byId(dungeonTestid.abandonAsk)).toHaveTextContent("Abandon this run? It ends here and cannot be undone.");
+    expect(byId(dungeonTestid.abandonAsk)).toHaveTextContent("Abandon this run? It ends here and can't be undone.");
     fireEvent.click(byId(dungeonTestid.abandonConfirm));
     expect(abandon).toHaveBeenCalledTimes(1);
     expect(onEnter).toHaveBeenCalledTimes(1);
@@ -612,7 +612,7 @@ describe("R7047000 a run the device could not keep", () => {
     show(dungeonOf({ notice: "runUnkept" }));
 
     const notice = byId(dungeonTestid.notice);
-    expect(notice).toHaveTextContent("This device could not keep your run, so a reload will lose it.");
+    expect(notice).toHaveTextContent("This device couldn't keep your run, so a reload will lose it.");
     expect(notice).toHaveAttribute("role", "status");
   });
 

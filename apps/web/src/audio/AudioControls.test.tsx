@@ -226,7 +226,7 @@ describe("R6984000 a preference the device refused to keep", () => {
       expect(mute.checked).toBe(true);
       expect(readAudioSettings().muted).toBe(true);
       expect(isAudioSettingsUnsaved()).toBe(true);
-      expect(screen.getByTestId("storage-notice-audio")).toHaveTextContent("This device could not keep this setting");
+      expect(screen.getByTestId("storage-notice-audio")).toHaveTextContent("This device couldn't keep this setting");
     } finally {
       setItem.mockRestore();
     }

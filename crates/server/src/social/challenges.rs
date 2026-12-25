@@ -80,7 +80,7 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
     };
     let open = tx.challenges_open_of(&me, now).await?;
     let Some(friend) = friend else {
-        return Err(not_found("that player is not your friend"));
+        return Err(not_found("that player isn't your friend"));
     };
     if open
         .iter()
@@ -117,7 +117,7 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
     if !are_friends(&mut tx, &me, &friend.id).await? {
         release_room(&mut tx, &room.code).await?;
         tx.commit().await?;
-        return Err(not_found("that player is not your friend"));
+        return Err(not_found("that player isn't your friend"));
     }
     if !tx.challenges_create(&challenge, now_ms()).await? {
         release_room(&mut tx, &room.code).await?;
@@ -317,7 +317,7 @@ async fn join_of(app: &App, tx: &mut Tx<'_>, code: &str, joiner: &str) -> Result
 
 /// The one answer every refused join of a challenge's room gets: an unknown code's (R1689000).
 fn room_not_open() -> ApiError {
-    not_found("that room code is not open")
+    not_found("that lobby code isn't open")
 }
 
 /// B49, R1689000: a challenge's room is its friend's to join while the two are friends and neither blocks
