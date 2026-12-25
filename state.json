@@ -32972,12 +32972,12 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
-      "ci_early": false,
+      "ci_early": true,
       "ci_fixed_head": "d74157f9c659aec8dd16d9732005dbcea679d98f",
-      "ci_fixes": 1,
+      "ci_fixes": 2,
       "ci_on_head": false,
-      "ci_run_id": 51724955595,
-      "ci_sha": "510143c929053766e46ee405851a600fb7ea09ff",
+      "ci_run_id": 51784998144,
+      "ci_sha": "13d569aac8ba3307bf7287debc4ba6395b8019ac",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -33007,7 +33007,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-25T09:11:51Z",
+      "queued_at": "2026-12-25T12:41:17Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "d74157f9c659aec8dd16d9732005dbcea679d98f": "df1c36b2ef2cc8662399f99ebcdd495cdcfb7ff5"
@@ -33034,7 +33034,7 @@
         "provider": "claude-8",
         "run": "51763058049"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-25T09:28:26Z",
       "stop_requested": false,
       "taken_asks": [],
