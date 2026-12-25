@@ -61159,6 +61159,10 @@
       "9226": {
         "at": "2026-12-25T03:49:18Z",
         "why": "Confirmed: componentSelection (shard-specs.mjs:203-223) stops at the first misfit and breaks ties by name; replaying #8265 leaves out stats-header, and Board.tsx alone leaves out board-layout. Keep the 180 s budget, and leave smokeSelection as it is."
+      },
+      "9227": {
+        "at": "2026-12-25T03:49:21Z",
+        "why": "Confirmed: daily_plan (fuzz.rs:632-661) always starts at seed 1, and pool ids changed on only five days since 11-25, so decks repeat for days. Keep shard 1 fixed over the merge queue's seeds, and state in the ruling that findings.py may clear an unfixed bug when the week turns."
       }
     },
     "auto_approved": [
