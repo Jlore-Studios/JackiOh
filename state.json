@@ -39390,6 +39390,13 @@
         "sha": "77867b330c0cdd524840f382502711877ddefca6",
         "tiers": {}
       }
+    },
+    "9356": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-25T18:18:50Z",
+      "issue": 9306,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
