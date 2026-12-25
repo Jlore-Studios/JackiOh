@@ -24,7 +24,7 @@ Every number is a constant of `crates/run/src/config.rs`; a position's bounds an
 | `SOLVER_PLAIN_ENEMY_KEYWORDS` | The keywords the enemy's plain Units may hold beside those: Frenzy | [[§17.4]], [[R8445000]] |
 | `SOLVER_PLAIN_SPELL_KEYWORDS` | The keywords a plain Spell may hold: Pierce, Lifesteal | [[§17.4]], [[R8445000]] |
 | `DEFENSE_ARMOR` | The Armor Defense Position adds ([[§4.1]]), as the bound reads it: 1 | [[§17.4]], [[R8445001]] |
-| `PUZZLE_GENERATOR_VERSION` | The generator's version, on every puzzle it makes: 4 | [[§17.6]], [[R8354003]] |
+| `PUZZLE_GENERATOR_VERSION` | The generator's version, on every puzzle it makes: 5 | [[§17.6]], [[R8354003]] |
 | `PUZZLE_BOX_PERCENT_MEDIUM` | How many of a hundred Medium deals use a Puzzle Box card, a strawman: 10 | [[§17.5]], [[R8363005]] |
 | `PUZZLE_BOX_PERCENT_HARD` | How many of a hundred Hard deals do, a strawman: 25 | [[§17.5]], [[R8363005]] |
 | `PUZZLE_BOX_PERCENT_EXTREME` | How many of a hundred Extreme deals do, a strawman: 60 | [[§17.5]], [[R8365000]] |
