@@ -34823,19 +34823,17 @@
       "asks": [],
       "file_wait": {
         "behind": [
+          9247,
           9211,
-          9207,
-          9212
+          9207
         ],
-        "building": [
-          9212
-        ],
+        "building": [],
         "ends": "2026-12-25T06:20:50Z",
         "paths": [
+          "apps/web/src/i18n/zh-CN.json",
           "spec/10-engine-guide/10.10-client-rendering.md",
           "apps/web/src/cards/CardFace.tsx",
-          "apps/web/src/game/Card.tsx",
-          "apps/web/src/i18n/zh-CN.json"
+          "apps/web/src/game/Card.tsx"
         ],
         "since": "2026-12-25T04:20:50Z"
       },
