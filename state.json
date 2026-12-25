@@ -32875,6 +32875,18 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          9166,
+          9141
+        ],
+        "ends": "2026-12-25T02:11:26Z",
+        "from_run": "51674090002",
+        "head": "4133c146536ca245b4a2aa7dbc0d27e8ef586f98",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-25T00:11:26Z"
       }
     },
     "9188": {
