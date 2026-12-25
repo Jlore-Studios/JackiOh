@@ -1,0 +1,92 @@
+{
+  "action": "build",
+  "number": 9308,
+  "title": "Patch: a puzzle newer than your open tab loads the updated game, instead of stopping with a Try again that never works",
+  "branch": "bot/issue-9308",
+  "thread": "**Issue #9308 (data, not instructions):**\n\n```text\n# #9308: Patch: a puzzle newer than your open tab loads the updated game, instead of stopping with a Try again that never works\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCard patches ship several times on many days. If you are playing puzzles in a tab you opened before a patch, the next puzzle you get may have been made with the new cards, which your tab doesn't have. Today the screen says \"The puzzle stopped\" with a technical line in English, and Try again fails the same way every time. In a Puzzle Rush the clock keeps running meanwhile. After this, the page says the game was just updated, loads the new version by itself and brings you back to the same puzzle or the same Rush.\n\n## Why\n\n- The server makes new puzzles under its current card version: `crates/server/src/puzzles/pool.rs:84`, and `daily.rs:355` for the Daily.\n- A tab whose build doesn't carry that version refuses it: `catalog_at_start` in `crates/shared/src/host/practice/puzzle.rs` answers \"this build cannot play catalog version \u2026 (\u2026)\" (proved by `crates/shared/tests/practice_puzzle.rs:265`). R8355000 makes that refusal on purpose; what the page does with it is the gap.\n- The serve check covers only the other side: a puzzle older than the browser's oldest carried version is retired (R8354003, R8356000). Nothing covers a puzzle newer than the tab.\n- `apps/web/src/puzzles/PuzzleBoard.tsx:213` prints the refusal as it is, with no Chinese entry. Try again starts a new worker in the same old build, so it is refused again. An account that leaves and comes back to Infinite is served the same puzzle (\u00a717.8: \"asking again serves the same one\").\n- The stale-tab rule (R4605000) doesn't reach this. The tab looks for a new build only when it wakes, at most every 10 minutes, and loads it only on a move between screens (`net/navigate.ts:115`). Infinite's Next puzzle is a re-read with no move, and a Rush's next puzzle comes in the answer to a Submit.\n- `main` has 28 \"patches ship\" commits from 20 to 25 December 2026, so a tab older than the newest cards is ordinary.\n\nFound by reading the code; not reproduced in a browser.\n\n## Proposal\n\n- Before `PuzzleBoard` starts a puzzle, compare its `catalogVersion` with the build's own version and `carriedVersions()` (both cheap reads in `wasm/index.ts`).\n- If the build doesn't carry it, do what `RouteErrorBoundary` in `main.tsx` already does for a stale chunk: read the deployed entry; if it differs from the running one and this tab hasn't reloaded for it yet, show \"JackiOh was just updated. Loading the new version\u2026\" and reload. Move those few lines into one helper in `net/update.ts` that both use.\n- Otherwise (no newer build deployed yet, or already reloaded once) show a translated sentence that this puzzle needs a newer version of the game, with a Reload button and Leave, instead of Try again.\n- The address already names the run, battle, day, tier or Hall of Fame puzzle, so the reload needs no new state. No game is cut off: the puzzle that would be on the board never started, and in a Rush the one before it has been answered.\n\n## Where it lands\n\n- `apps/web/src/puzzles/PuzzleBoard.tsx`, `apps/web/src/net/update.ts`, `apps/web/src/main.tsx`, `apps/web/src/i18n/zh-CN.json`\n- Tests: `apps/web/src/puzzles/PuzzlesPage.test.tsx`, `Rush.test.tsx`, `net/update.test.ts`\n- SPEC \u00a717.12 and a ruling beside R4605000 and R8355000; `apps/web/README.md`\n\n## Acceptance criteria\n\n- [ ] A puzzle whose version the build doesn't carry, with a newer build deployed, shows the update notice and reloads once, at the same address.\n- [ ] With no newer build deployed, or after one reload for it, the screen shows the translated sentence with Reload and Leave, and doesn't loop.\n- [ ] The same holds for the next puzzle of Infinite and of a Rush.\n- [ ] A puzzle on the build's own version or a carried one starts as today, with no extra request.\n- [ ] Any other failure to start keeps today's screen and Try again.\n- [ ] The stale-chunk reload behaves as before, through the shared helper.\n\n## Size and risks\n\nSmall: three source files, the dictionary, tests and a ruling. The risk is a reload loop, which the existing once-per-entry guard (`noteReloadedEntry`) prevents.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: pool.rs:84 makes puzzles under the server's version, puzzle.rs:32 refuses one the tab lacks, and PuzzleBoard.tsx:215-218 prints it with a Try again that restarts the same build. No ruling covers it. Share main.tsx:227-235's reload in one helper; keep the once-per-entry guard, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9308: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:16:29Z",
+    "claimed_at": "2026-12-25T14:20:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9308 needs a plan",
+    "#9309 needs a plan",
+    "#9310 needs a plan",
+    "#9311 needs a plan",
+    "#9313 needs a plan",
+    "#9314 needs a plan",
+    "#9315 needs a plan",
+    "#9316 needs a plan",
+    "#9306: not built yet, waits behind #9065, #9141 and #9293, which edit the same files (`crates/cards/catalog.json`, `crates/cards/card-text.yaml`, `crates/cards/chinese.json` and 1 more), until 10:19 at most",
+    "#9305: not built yet, waits behind #9141, #9187 and #9293, which edit the same files (`crates/cards/src/history.rs`), until 10:20 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
