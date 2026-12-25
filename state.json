@@ -34773,6 +34773,9 @@
         "sha": "98dafaa20d13f05189430da11d49d949136e7871",
         "tiers": {}
       }
+    },
+    "9226": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61225,13 +61228,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4645,
-        "title": "Patch: a fuzz rotation offers and answers draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
@@ -62624,6 +62620,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-25T03:49:26Z",
+        "number": 9226,
+        "title": "Patch: a pull request's browser check plays the specs that name what it changed first",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
