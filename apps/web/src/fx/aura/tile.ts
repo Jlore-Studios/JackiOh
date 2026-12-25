@@ -258,6 +258,7 @@ export function planTileAura(
             (live as PublicBackrowView).unit!.frozen === true ||
             (live as PublicBackrowView).unit!.frozenForever === true ||
             (live as PublicBackrowView).unit!.vanilla === true)) ||
+        (live as PublicBackrowView).slumber !== undefined ||
         (live as { vanilla?: boolean }).vanilla === true;
 
   const key = `tile-${side}-${row}-${lane}-${live.instanceId}`;

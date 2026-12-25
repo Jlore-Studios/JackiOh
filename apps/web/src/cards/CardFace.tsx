@@ -126,6 +126,7 @@ import { artUrl } from "./art/manifest.ts";
 import { ART_PLANES, showcaseFamilyOf } from "./art/pictures.ts";
 import { BoardMarks, boardMarksOf } from "./BoardMarks.tsx";
 import { CardStates } from "./CardStates.tsx";
+import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
 import { useArtLive } from "./artLive.ts";
 import { useImmersiveShift } from "./immersive.ts";
 import { slotRarityOf } from "./motionSlots.ts";
@@ -463,6 +464,8 @@ function CardFace({
   // the same slot, one per face, Animated or not. R3340000: a card in play moves its art for an animated or signed level and
   // for a Mythic; a hovered or focused one claims a slot to answer in, ranked first (motionSlots.ts).
   const board = !full && onBoard;
+  // #9200: the seal is for a card on the board; the hover preview and inspect sheet share its face, not its seal.
+  const dormant = board ? dormantAttr(face.dormant) : undefined;
   // R3015002: one picture per variant at every level, and its own motion at every animated one.
   const picture = artPictureOf(look.version, face.set);
   // R3344000: an Epic or rarer face, or a full-art one, draws its picture as depth planes unless the viewer's motion
@@ -536,6 +539,7 @@ function CardFace({
       data-radiant-face={face.radiant ? "true" : undefined}
       data-in-play={face.inPlay ? "true" : undefined}
       data-vanilla={face.vanilla ? "true" : undefined}
+      data-dormant={dormant}
       data-tuned={face.tuning?.verdict}
       data-glitch={glitch ? "true" : undefined}
       data-full-art={fullArt ? "true" : undefined}
@@ -749,6 +753,7 @@ function CardFace({
 
         {!glitch && !bare && <SetMarkBadge set={face.set} />}
 
+        {dormant !== undefined && <DormantSeal />}
         <CardStates face={face} />
 
         {/* R8394000 */}
