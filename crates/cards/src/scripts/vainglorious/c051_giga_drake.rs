@@ -19,6 +19,7 @@ fn giga() -> Script {
             let gain = count_of(per_card) * param(&*ctx, "gain");
             vec![buff(json_as(json!({ "target": { "of": "self" }, "attack": gain, "health": gain })))]
         })),
+        preview: Some(crate::live_counts::cards_or_spaces()),
         ..Script::default()
     }
 }
