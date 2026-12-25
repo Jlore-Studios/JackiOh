@@ -86,7 +86,7 @@ pub const RUN_PRESET_DECKS: [(&str, &str, &str, [&str; RUN_STARTER_SIZE]); 3] = 
     (
         "first-charge",
         "First Charge",
-        "Cheap units that hit fast and hit hard.",
+        "Cheap Units that hit fast and hit hard.",
         [
             "traininggrounds-001",
             "traininggrounds-002",
@@ -480,7 +480,7 @@ pub const SOLVER_PLAIN_SPELL_KEYWORDS: [KeywordKind; 2] = [KeywordKind::Pierce, 
 // ---- Puzzle generator and ratings (§17.5, §17.6, #8354) ----
 
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 3;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 4;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.

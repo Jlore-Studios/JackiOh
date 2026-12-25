@@ -1,4 +1,5 @@
 //! SPEC §8.13 IA #188 Overfitting (R4577000, R4592000, R4985000).
+//! A Unit cast on draw or on discard is no play and leaves it set (R2179002).
 
 use jackioh_engine::effects::{
     ForEachCardArgs, SummonCopyArgs, buff, for_each_card, set_radiant, summon_copy,
@@ -50,6 +51,7 @@ fn overfitting(radiant: bool) -> Script {
             return false;
         };
         *player != ctx.controller
+            && !cast_on_draw_event(event)
             && played_type_of(&*ctx.state, event) == Some(CardType::Unit)
             && *permanent
             && !left_field_since_resolved(&*ctx.state, event)

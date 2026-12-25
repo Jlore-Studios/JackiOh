@@ -28,8 +28,8 @@ use crate::api::http::{
 };
 use crate::app::{App, now_ms};
 use crate::config::{
-    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_SERVE_TRIES, RUSH_DURATION_MS, RUSH_GRACE_MS,
-    RUSH_RAMP_STEP, RUSH_STRIKES, RUSH_SWEEP_AFTER_MS, RUSH_SWEEP_MS,
+    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_SERVE_TRIES, RUSH_GRACE_MS, RUSH_RAMP_STEP,
+    RUSH_STRIKES, RUSH_SWEEP_AFTER_MS, RUSH_SWEEP_MS,
 };
 use crate::db::store::{StoreResult, Tx};
 use crate::loops::FailingStreak;
@@ -110,6 +110,11 @@ impl RushRun {
     /// R8358001: whether `at` is past the deadline and its grace.
     pub fn lapsed(&self, at: i64) -> bool {
         at > self.deadline + RUSH_GRACE_MS
+    }
+
+    /// Whether a puzzle may be added at `at`: not once the run is over or past its deadline (R8359001).
+    fn takes_a_puzzle(&self, at: i64) -> bool {
+        self.finished_at.is_none() && self.waiting().is_none() && at >= self.started_at && at <= self.deadline
     }
 }
 
@@ -261,9 +266,17 @@ async fn read_puzzle(app: &App, id: &str) -> StoreResult<Option<PuzzleRow>> {
     Ok(row)
 }
 
+/// R8358000, R8359001: the battle's next puzzle or a pick, serve-checked.
+async fn next_of(app: &Arc<App>, run: &RushRun) -> Result<Option<PuzzleRow>, ApiError> {
+    match &run.battle {
+        Some(battle) => battles::next_puzzle(app, battle, run.puzzles.last()).await,
+        None => pick(app, &run.profile_id, run.rush, &run.seed, &run.puzzles).await,
+    }
+}
+
 /// R8358000: the puzzle `run` waits on, dealt and recorded first when there is none. Safe to ask twice: a
-/// puzzle joins the list only while the list is as `run` had it. Nothing is dealt past the deadline, or before a
-/// battle starts (R8359001).
+/// puzzle joins the list only while the list is as `run` had it. `record` deals an answer's next puzzle
+/// itself when one is ready.
 async fn deal(app: &Arc<App>, mut run: RushRun) -> Result<(RushRun, Option<PuzzleRow>), ApiError> {
     if run.finished_at.is_some() {
         return Ok((run, None));
@@ -275,15 +288,10 @@ async fn deal(app: &Arc<App>, mut run: RushRun) -> Result<(RushRun, Option<Puzzl
         }
         run = drop_held(app, &run, &id).await?;
     }
-    let now = now_ms();
-    if run.finished_at.is_some() || run.waiting().is_some() || now < run.started_at || now > run.deadline {
+    if !run.takes_a_puzzle(now_ms()) {
         return Ok((run, None));
     }
-    let next = match &run.battle {
-        Some(battle) => battles::next_puzzle(app, battle, run.puzzles.last()).await?,
-        None => pick(app, &run.profile_id, run.rush, &run.seed, &run.puzzles).await?,
-    };
-    let Some(row) = next else {
+    let Some(row) = next_of(app, &run).await? else {
         return Ok((run, None));
     };
     let mut tx = app.db.begin(None).await?;
@@ -406,7 +414,7 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
         battle: None,
         seed,
         started_at: now,
-        deadline: now + RUSH_DURATION_MS,
+        deadline: now + app.puzzles.rush_ms(),
         puzzles: vec![first.puzzle.id.clone()],
         served_at: now,
         score: 0,
@@ -419,20 +427,32 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&RushAnswer::of(&run, Some(&first)))
 }
 
-/// The caller's run named by the path; another's is no run.
-async fn own_run(app: &App, req: &Req, profile: &str) -> Result<RushRun, ApiError> {
+/// The caller's run named by the path (another's is no run) and, `with_puzzle`, the puzzle it waits on.
+async fn own_run(
+    app: &App,
+    req: &Req,
+    profile: &str,
+    with_puzzle: bool,
+) -> Result<(RushRun, Option<PuzzleRow>), ApiError> {
     let id = uuid_param(req).ok_or_else(no_run)?;
-    let mut tx = app.db.begin(Some(profile)).await?;
-    let run = tx.rush_get(&id, false).await?;
+    let mut tx = app.db.begin(None).await?;
+    let run = tx
+        .rush_get(&id, false)
+        .await?
+        .filter(|run| run.profile_id == profile);
+    let puzzle = match run.as_ref().and_then(RushRun::waiting) {
+        Some(waiting) if with_puzzle => tx.puzzles_get(waiting).await?,
+        _ => None,
+    };
     tx.commit().await?;
-    run.filter(|run| run.profile_id == profile).ok_or_else(no_run)
+    Ok((run.ok_or_else(no_run)?, puzzle))
 }
 
 /// `GET /api/puzzles/rush/:id` (`active`), R8358001: the run as it stands, for a reload.
 pub async fn get_run(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_of(&req)?.profile.id.clone();
-    let mut run = own_run(app, &req, &profile).await?;
+    let (mut run, _) = own_run(app, &req, &profile, false).await?;
     // R8359001: a battle waits for an answer that is with the judge, so its run does too.
     let judged = run.battle.is_some() && app.puzzles.is_judging(&run.id);
     if run.finished_at.is_none() && run.lapsed(now_ms()) && !judged {
@@ -465,7 +485,7 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     let request: SubmitRequest = serde_json::from_value(req.body.clone())
         .map_err(|error| bad_request(format!("that is not a Puzzle Rush answer: {error}")))?;
     ensure_log_fits(&request.log)?;
-    let run = own_run(app, &req, &profile).await?;
+    let (run, held) = own_run(app, &req, &profile, true).await?;
     if run.finished_at.is_some() {
         return Err(over());
     }
@@ -476,8 +496,23 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     let Some(puzzle_id) = run.waiting().filter(|_| request.k == run.answered()) else {
         return Err(not_waiting());
     };
-    let row = read_puzzle(app, puzzle_id).await?.ok_or_else(not_waiting)?;
-    let Some(verdict) = verify(app, &row, request.log.clone()).await? else {
+    let row = held.ok_or_else(not_waiting)?;
+    // Picked beside the judge: the clock runs and the verdict does not change the pick.
+    let ahead = async {
+        if now_ms() > run.deadline {
+            return None;
+        }
+        // A failed pick fails no answer: `deal` picks again.
+        next_of(app, &run).await.unwrap_or_else(|error| {
+            log_warn(
+                "puzzles.rush_pick_failed",
+                serde_json::json!({ "run": run.id, "message": error.to_string() }),
+            );
+            None
+        })
+    };
+    let (verdict, next) = tokio::join!(verify(app, &row, request.log.clone()), ahead);
+    let Some(verdict) = verdict? else {
         let mut tx = app.db.begin(None).await?;
         tx.puzzles_retire(puzzle_id, now_ms(), "earlier_patch").await?;
         tx.commit().await?;
@@ -501,12 +536,15 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
         at: arrived,
         rush_run: Some(run.id.clone()),
     };
-    let run = record(app, &run, attempt, too_fast).await?;
+    let (run, dealt) = record(app, &run, attempt, too_fast, next).await?;
     drop(judging);
     if let Some(battle) = run.battle.as_deref().filter(|_| run.finished_at.is_some()) {
         battles::settle_after_run(app, battle).await;
     }
-    let (run, puzzle) = deal(app, run).await?;
+    let (run, puzzle) = match dealt {
+        Some(row) => (run, Some(row)),
+        None => deal(app, run).await?,
+    };
     ok_of(&RushAnswer {
         verdict: Some(verdict),
         too_fast: Some(too_fast),
@@ -516,14 +554,15 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// R8358001, R8358002: stores one answer and scores it: a solve adds one, anything else (a solve too fast
 /// among them) is a strike, and the last strike ends the run. `seen` is the run as it was judged against: one
-/// that moved on since takes no answer.
+/// that moved on since takes no answer. `next` comes back when it was dealt in the same write.
 async fn record(
     app: &App,
     seen: &RushRun,
     mut attempt: AttemptRow,
     too_fast: bool,
-) -> Result<RushRun, ApiError> {
-    let mut tx = app.db.begin(Some(&attempt.profile_id)).await?;
+    next: Option<PuzzleRow>,
+) -> Result<(RushRun, Option<PuzzleRow>), ApiError> {
+    let mut tx = app.db.begin(None).await?;
     let mut player = tx
         .puzzle_profiles_lock(&PuzzleProfile::start(&attempt.profile_id, attempt.at))
         .await?;
@@ -560,13 +599,21 @@ async fn record(
     } else {
         run.strikes += 1;
     }
+    let mut dealt = None;
     if run.strikes >= RUSH_STRIKES {
         end(&mut tx, &mut player, &mut run, attempt.at).await?;
     } else {
+        // Timed now: the next answer's floor runs from here (R8358001).
+        let now = now_ms();
+        dealt = next.filter(|_| run.takes_a_puzzle(now));
+        if let Some(row) = &dealt {
+            run.puzzles.push(row.puzzle.id.clone());
+            run.served_at = now;
+        }
         tx.rush_put(&run).await?;
     }
     tx.commit().await?;
-    Ok(run)
+    Ok((run, dealt))
 }
 
 /// The supervised loop (`puzzles.rush`), R8358002.

@@ -27,7 +27,7 @@
 // Reference cards, as readable text, no face (PlainText.tsx). R4673000, R4673001: their Face control (All, Normal
 // or Radiant, kept in the address) reads every figure they and the Sets tab show on one face, against that face's
 // own field and band, and the drill-down on the page's face and patch, with each face's rate and the Radiant gap.
-// R4676000, R4676001: the drill-down's Extended stats toggle swaps its details for one panel, kept in the address as
+// R4676000, R4676001: the drill-down's Extended statistics toggle swaps its details for one panel, kept in the address as
 // `extended`: a Segmented of the sections the card has, Choices (each choice's share, tier and Adjusted) and Radiant
 // vs normal (each face's figures and the gap). R4679000, R4679001: and between them Outputs, each card the card made
 // or offered with its share, tier and Adjusted against its siblings and a pick's offers and pick rate, a row opening
@@ -96,6 +96,7 @@ import {
 import { competenceText, competenceTitle } from "../stats/CardStatsBlock.tsx";
 import { competenceOf, competencePercent } from "../stats/competence.ts";
 import { type CreatedSort } from "../stats/CreatedPanel.tsx";
+import { FromBefore, isFromBefore } from "../stats/FromBefore.tsx";
 import { GamesPanel } from "../stats/GamesPanel.tsx";
 import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
@@ -322,6 +323,7 @@ const CardTableRow = memo(function CardTableRow({
       )}
       <td className="stats-td stats-td--name">
         {plainCard ?? <span className="stats-card-name-link">{shownName(card.id, card.name)}</span>}
+        {isFromBefore(card.window) && <FromBefore />}
       </td>
       {columns.games && <td className="stats-td">{formatNumber(card.games)}</td>}
       <td className="stats-td">
@@ -628,10 +630,10 @@ function gapPercent(share: number): string {
   });
 }
 
-/** R4676001, R4679001, R5692000: the Extended stats panel's sections, in its Segmented's order. */
+/** R4676001, R4679001, R5692000: the Extended statistics panel's sections, in its Segmented's order. */
 type ExtendedSection = "choices" | "outputs" | "outcomes" | "faces";
 const EXTENDED_SECTIONS: readonly ExtendedSection[] = ["choices", "outputs", "outcomes", "faces"];
-/** R5697000: the rows an Extended stats table shows, Relevant only or All; one choice for its tabs, kept as `show=all`. */
+/** R5697000: the rows an Extended statistics table shows, Relevant only or All; one choice for its tabs, kept as `show=all`. */
 type ExtendedRows = "relevant" | "all";
 
 /** R4676001, R4679001: a section's segment, its name and its test id. */
@@ -783,7 +785,7 @@ function ChoicesTables({
   );
 }
 
-/** R5697000: Relevant only or All, above an Extended stats tab's table. */
+/** R5697000: Relevant only or All, above an Extended statistics tab's table. */
 function ExtendedRowsSwitch({ value, onChange }: { value: ExtendedRows; onChange: (rows: ExtendedRows) => void }): ReactElement {
   return (
     <Segmented
@@ -1214,12 +1216,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     () => EXPERIMENTAL_VIEWS.find((known) => known === initialParams.get("experimental")) ?? "running",
   );
   const [pastOnly, setPastOnly] = useState(initialParams.get("past") === "1");
-  // R4676001: the drill-down's Extended stats panel and its section, kept in the address beside `card`.
+  // R4676001: the drill-down's Extended statistics panel and its section, kept in the address beside `card`.
   const [extended, setExtended] = useState<ExtendedSection | null>(() => (initialParams.get("card") ? extendedOf(initialParams) : null));
   // R2895000: the 95% ranges under Win rate and Adjusted, off by default.
   const [rangesAsked, setShowRanges] = useState(initialParams.get("ranges") === "1");
   const showRanges = dev && rangesAsked;
-  // R5697000: the Extended stats tables' Relevant only or All, kept as `show=all` the way the ranges are.
+  // R5697000: the Extended statistics tables' Relevant only or All, kept as `show=all` the way the ranges are.
   const [extendedRows, setExtendedRows] = useState<ExtendedRows>(initialParams.get("show") === "all" ? "all" : "relevant");
   const [modeAsked, setMode] = useState<StatsMode>(() => modeOf(initialParams));
   const mode = dev ? modeAsked : DEFAULT_MODE;
@@ -1761,7 +1763,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     setExtended(null);
   }, []);
   // R4679001: an output row opens its card in the same dialog, its details shown. The row is gone with the panel, so
-  // the focus moves to the Extended stats toggle, which the new card keeps, and still comes back to whatever opened
+  // the focus moves to the Extended statistics toggle, which the new card keeps, and still comes back to whatever opened
   // the dialog once it closes.
   const extendedToggle = useRef<HTMLButtonElement | null>(null);
   const openOutput = (id: string): void => {
@@ -2615,6 +2617,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         aria-label={shownName(card.id, card.name)}
                       >
                         {plainCard ?? <StatsGridFace defId={card.id} />}
+                        {isFromBefore(card.window) && <FromBefore />}
                       </button>
                       <dl className="stats-grid-figures">
                         <dt>{t("Tier")}</dt>
@@ -2982,7 +2985,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               <Skeleton variant="table" label={t("Loading players…")} />
             ) : playersError ? (
               <LoadFailed
-                what={t("The player stats didn't load.")}
+                what={t("The player statistics didn't load.")}
                 failure={failures.players}
                 testId={statsTestid.playersFailed}
                 onRetry={() => setPlayersAttempt((n) => n + 1)}
@@ -3298,7 +3301,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       >
                         {t("Show Radiant")}
                       </button>
-                      {/* R4676001: the details column gives way to the Extended stats panel while pressed */}
+                      {/* R4676001: the details column gives way to the Extended statistics panel while pressed */}
                       <button
                         type="button"
                         className="stats-drilldown-action"
@@ -3307,7 +3310,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         aria-pressed={extended !== null}
                         onClick={() => setExtended((open) => (open === null ? (extendedSections[0] ?? "choices") : null))}
                       >
-                        {t("Extended stats")}
+                        {t("Extended statistics")}
                       </button>
                       <a
                         className="stats-drilldown-action button-secondary"
@@ -3315,9 +3318,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         href={paths.almanacCard(drillDownDef.id)}
                         onClick={followInApp(paths.almanacCard(drillDownDef.id))}
                       >
-                        {t("View in Almanac")}
+                        {t("View in the Almanac")}
                       </a>
-                      {/* R3939000: the dialog covers the header's Show card text, so it holds one of its own below View in Almanac, the same choice */}
+                      {/* R3939000: the dialog covers the header's Show card text, so it holds one of its own below View in the Almanac, the same choice */}
                       <CardTextButton
                         shown={cardText.shown}
                         onToggle={cardText.toggle}
@@ -3325,7 +3328,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         className="stats-drilldown-action"
                       />
                     </div>
-                    {/* R4679001: it gives way while the Extended stats panel is open, as the details do */}
+                    {/* R4679001: it gives way while the Extended statistics panel is open, as the details do */}
                     {!plain.shown && extended === null && drillDownTokens.length > 0 && (
                       <section className="stats-drilldown-section stats-drilldown-tokens" data-testid={statsTestid.drillDownTokens}>
                         <h3>{t("Tokens this card makes")}</h3>
@@ -3382,7 +3385,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                   onClick={followInApp(paths.almanacCard(named.id))}
                                   aria-label={t("View {name} in the Almanac", { name: readerName(named) })}
                                 >
-                                  {t("View in Almanac")}
+                                  {t("View in the Almanac")}
                                 </a>
                               </li>
                             ))}
@@ -3403,10 +3406,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     />
                   ) : drillDownData && extended !== null ? (
                     <div className="stats-extended" data-testid={statsTestid.extendedPanel}>
-                      <h3 className="stats-extended-title">{t("Extended stats")}</h3>
+                      <h3 className="stats-extended-title">{t("Extended statistics")}</h3>
                       {extendedSections.length > 1 && extendedShown !== undefined && (
                         <Segmented
-                          label={t("Extended stats")}
+                          label={t("Extended statistics")}
                           value={extendedShown}
                           onChange={setExtended}
                           options={extendedSections.map((section) => ({

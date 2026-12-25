@@ -94,7 +94,7 @@ const SORT_LABELS: Readonly<Record<SortKey, string>> = {
   type: "Type",
   // Not "Win rate": the select is as wide as its widest label, and at 390 px a wider one pushes the
   // pool's first row below the first screen (B39).
-  winRate: "Win %",
+  winRate: "Win rate",
   set: "Set",
   newest: "Newest",
 };
@@ -192,7 +192,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
   // carries the reason as its title (a disabled checkbox fires hover unreliably) and the note
   // beside it is the touch path, as the capped deck actions' `ws-cap-note` does it.
   const ownedReasonId = useId();
-  const ownedReason = t("Your collection couldn't be loaded, so the Owned only filter is off.");
+  const ownedReason = t("Your collection didn't load, so the Owned only filter is off.");
   // The toggle counts what it hides: the cost chips are never folded away.
   const withToolbar = part !== "chips";
   const withChips = part !== "toolbar";

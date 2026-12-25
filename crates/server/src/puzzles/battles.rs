@@ -36,8 +36,8 @@ use crate::app::{App, now_ms};
 use crate::bots::pool::bot_name_filter;
 use crate::config::{
     CHALLENGE_TTL_MS, PUZZLE_PLAYER_START_RATING, RUSH_BATTLE_COUNTDOWN_MS, RUSH_BATTLE_MAX_GAP,
-    RUSH_BATTLE_PUZZLES, RUSH_BATTLE_STALE_MS, RUSH_BATTLE_START_GAP, RUSH_BATTLE_WAIT_MS, RUSH_DURATION_MS,
-    RUSH_GRACE_MS, RUSH_STRIKES, RUSH_SWEEP_AFTER_MS, USERNAME_DEFAULT_BASE,
+    RUSH_BATTLE_PUZZLES, RUSH_BATTLE_STALE_MS, RUSH_BATTLE_START_GAP, RUSH_BATTLE_WAIT_MS, RUSH_GRACE_MS,
+    RUSH_STRIKES, RUSH_SWEEP_AFTER_MS, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{Profile, StoreResult, Tx};
 use crate::social::friends::are_friends;
@@ -420,7 +420,7 @@ async fn open_battle(app: &App, pairing: Pairing) -> Result<Opened, ApiError> {
             &seed,
             ghost.rating,
             &rated,
-            RUSH_DURATION_MS,
+            app.puzzles.rush_ms(),
             usize::try_from(RUSH_STRIKES).unwrap_or(usize::MAX),
         );
     }
@@ -431,7 +431,7 @@ async fn open_battle(app: &App, pairing: Pairing) -> Result<Opened, ApiError> {
         seed: seed.clone(),
         puzzles,
         starts_at,
-        deadline: starts_at + RUSH_DURATION_MS,
+        deadline: starts_at + app.puzzles.rush_ms(),
         a,
         b,
         settled_at: None,
@@ -846,7 +846,7 @@ pub async fn post_challenge(app: &Arc<App>, req: Req) -> ApiResult {
     } else {
         None
     };
-    let friend = friend.ok_or_else(|| not_found("that player is not your friend"))?;
+    let friend = friend.ok_or_else(|| not_found("that player isn't your friend"))?;
     if let Some(refusal) = not_free(app, &mut tx, &me, &friend).await? {
         return refusal;
     }

@@ -137,10 +137,10 @@ describe("R3185000 CardStatsBlock", () => {
 
     // Right after render the read has not answered: the block keeps its frame and its title.
     const block = screen.getByTestId(INSPECT_STATS);
-    expectSkeleton(within(block).getByText("Loading stats…"), "panel");
+    expectSkeleton(within(block).getByText("Loading statistics…"), "panel");
 
     expect(await screen.findByText("Adjusted win rate", undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText("Loading stats…")).toBeNull();
+    expect(screen.queryByText("Loading statistics…")).toBeNull();
     expect(screen.queryByTestId("skeleton")).toBeNull();
   });
 
@@ -310,6 +310,22 @@ describe("R3447000 the panel names the patch its figures were collected on", () 
     expect(await screen.findByTestId(statsTestid.cardStatsPatch, undefined, SLOW)).toHaveTextContent("Collected on patch 0.6.0b");
   });
 
+  it("R9151000 a card short of games since its last update says its figures are from before it", async () => {
+    serveWindow({ from: "0.7.0c", liveGames: 0, source: "previousProvisional", counted: ["0.7.0", "0.7.0b"] }, PATCHES);
+    render(<CardStatsBlock cardId="core-001" />);
+
+    expect(await screen.findByTestId(statsTestid.fromBefore, undefined, SLOW)).toHaveTextContent("From before its last update");
+    expect(screen.getByTestId(statsTestid.cardStatsPatch)).toHaveTextContent("Collected on patch 0.7.0");
+  });
+
+  it("R9151000 a card shown over its own window wears no such mark", async () => {
+    serveWindow({ from: "0.7.0", liveGames: 300, source: "provisional", counted: ["0.7.0"] }, PATCHES);
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await screen.findByTestId(statsTestid.cardStatsPatch, undefined, SLOW);
+    expect(screen.queryByTestId(statsTestid.fromBefore)).toBeNull();
+  });
+
   it("R3447000 a card with no window, as from an older server, names no patch", async () => {
     serveWindow(undefined, PATCHES);
     render(<CardStatsBlock cardId="core-001" />);
@@ -345,7 +361,7 @@ describe("CardStatsBlock after a load that failed", () => {
 
     await waitFor(() => expect(cardReads).toBe(2), SLOW);
     const block = screen.getByTestId(INSPECT_STATS);
-    expectSkeleton(within(block).getByText("Loading stats…"), "panel");
+    expectSkeleton(within(block).getByText("Loading statistics…"), "panel");
     expect(within(block).queryByText("Statistics unavailable")).toBeNull();
     expect(within(block).queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -434,7 +450,7 @@ describe("R6823000 AI competence", () => {
     expect(competence.percent).toBe(100 - competence.levelPenalty - competence.sweepPenalty);
     expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent(`${competence.percent}%`);
     const title = screen.getByText("AI competence").getAttribute("title") ?? "";
-    expect(title).toContain("100% for a plain unit");
+    expect(title).toContain("100% for a plain Unit");
     expect(title).toContain(`Script: ${complexityWords(competence.level)}, −${competence.levelPenalty}.`);
     expect(title).toContain(`, −${competence.sweepPenalty}.`);
   });
@@ -454,7 +470,7 @@ describe("R6823000 AI competence", () => {
     render(<CardStatsBlock cardId="core-008" />);
 
     // Loading: no server figure yet, the AI crate's already.
-    expect(screen.getByText("Loading stats…")).toBeInTheDocument();
+    expect(screen.getByText("Loading statistics…")).toBeInTheDocument();
     expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent("100%");
 
     // The server has no row for the card: Statistics unavailable, AI competence still.
@@ -511,10 +527,10 @@ describe("#7841 a tap on either label opens its hover title", () => {
     render(<CardStatsBlock cardId="core-008" />);
 
     // Loading: no server figure yet, the AI crate's label already.
-    expect(screen.getByText("Loading stats…")).toBeInTheDocument();
+    expect(screen.getByText("Loading statistics…")).toBeInTheDocument();
     const loadingLabel = screen.getByText("AI competence");
     const loadingTitle = loadingLabel.getAttribute("title") ?? "";
-    expect(loadingTitle).toContain("100% for a plain unit");
+    expect(loadingTitle).toContain("100% for a plain Unit");
     fireEvent.click(loadingLabel);
     expect(screen.getByTestId(BADGE_BUBBLE_TESTID).textContent).toBe(loadingTitle);
 

@@ -99,6 +99,12 @@ function CardIcon({ id }: { id: PlayCardId }): ReactElement {
           <path d="M12 28V16a4 4 0 0 1 8 0v12" />
         </svg>
       );
+    case "puzzles":
+      return (
+        <svg {...ICON_PROPS}>
+          <path d="M5 9h7a3.5 3.5 0 1 1 7 0h8v7a3.5 3.5 0 1 0 0 7v5H5v-6a3.5 3.5 0 1 0 0-6z" />
+        </svg>
+      );
     case "assault":
       return (
         <svg {...ICON_PROPS}>

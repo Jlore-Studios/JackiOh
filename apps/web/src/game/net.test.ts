@@ -23,6 +23,7 @@ import {
   VOIDED_CLOSE_CODE,
   awaitsYou,
   createMatchClient,
+  pageWake,
   parseServerFrame,
   pollWhileVisible,
   remainingMs,
@@ -908,9 +909,9 @@ describe("reconnect", () => {
   it("does not retry a refusal: 4401/4403/4404 are settled answers", () => {
     for (const code of [4401, 4403, 4404]) {
       const h = connected();
-      h.socket().drop(code, "you are not in that match");
+      h.socket().drop(code, "you're not in that match");
       expect(h.client.snapshot().connection).toBe("refused");
-      expect(h.client.snapshot().error).toBe("you are not in that match");
+      expect(h.client.snapshot().error).toBe("you're not in that match");
       expect(h.pending()).toBe(0);
     }
   });
@@ -2010,5 +2011,19 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     h.socket().deliver({ type: "view", view: baseView() });
     expect(h.client.snapshot().error).toBeNull();
     expect(h.client.snapshot().errorCode).toBeNull();
+  });
+});
+
+describe("pageWake", () => {
+  it("#1969 letting go once the page is gone reaches for nothing, as when a test file's jsdom goes first", () => {
+    const release = pageWake(() => undefined);
+    try {
+      vi.stubGlobal("window", undefined);
+      vi.stubGlobal("document", undefined);
+      expect(release).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    release();
   });
 });

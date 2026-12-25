@@ -123,6 +123,8 @@ export const statsTestid = {
   cardStatsAdjusted: "inspect-stats-adjusted",
   /** R3447000: the card detail's Statistics panel's patch its figures were collected on. */
   cardStatsPatch: "inspect-stats-patch",
+  /** R9151000 */
+  fromBefore: "stats-from-before",
   /** R6823000: the card detail's Statistics panel's AI competence. */
   cardStatsAiCompetence: "inspect-stats-ai-competence",
   /** R7324001: a row's AI competence, the table's header, and the drill-down's. */
@@ -153,7 +155,7 @@ export const statsTestid = {
   drillDownFaceRadiant: "stats-drill-down-face-radiant",
   drillDownFaceGap: "stats-drill-down-face-gap",
   drillDownFaceShown: "stats-drill-down-face-shown",
-  // R4676001: the drill-down's Extended stats toggle and panel.
+  // R4676001: the drill-down's Extended statistics toggle and panel.
   extendedToggle: "stats-extended-toggle",
   extendedPanel: "stats-extended-panel",
   extendedChoicesTab: "stats-extended-choices-tab",

@@ -89,7 +89,7 @@ describe("R1242000 downloading a co-op replay", () => {
     const unsupported = "This replay file uses an unsupported format.";
     expect(refusal(fileJson({ format: REPLAY_JSON_FORMAT }))).toBe(unsupported);
     expect(refusal(fileJson({ version: 999 }))).toBe(unsupported);
-    const otherPatch = "This replay file is from another patch and cannot be opened here.";
+    const otherPatch = "This replay file is from another patch and can't be opened here.";
     expect(refusal(fileJson({ catalogVersion: "v0.0.0" }))).toBe(otherPatch);
     expect(refusal(fileJson({ catalogVersion: undefined }))).toBe(otherPatch);
     // The co-op file is no 1v1 replay.
@@ -102,7 +102,7 @@ describe("R1242000 downloading a co-op replay", () => {
   });
 
   it("R1242000 refuses a seat that is no Duos seat, and steps missing, out of order, out of round or of another seat", () => {
-    const not = "This file is not a JackiOh replay file.";
+    const not = "This file isn't a JackiOh replay file.";
     const base = duosReplayJson(STEPS);
     expect(refusal(fileJson({ seat: "p1" }))).toBe(not);
     expect(refusal(fileJson({ seat: undefined }))).toBe(not);

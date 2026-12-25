@@ -7,13 +7,13 @@
 
 .tavern.app-shell .privacy-policy__updated {
   color: var(--tavern-text-dim);
-  font-size: 14px;
+  font-size: var(--type-md);
   text-align: center;
 }
 
 .tavern.app-shell .privacy-policy__governing {
   color: var(--tavern-text-dim);
-  font-size: 14px;
+  font-size: var(--type-md);
   font-style: italic;
   text-align: center;
   margin: 0;
@@ -34,7 +34,7 @@
 .tavern.app-shell .privacy-policy li {
   max-width: none;
   color: var(--tavern-parchment);
-  font-size: 16px;
+  font-size: var(--type-lg);
   line-height: 1.55;
 }
 

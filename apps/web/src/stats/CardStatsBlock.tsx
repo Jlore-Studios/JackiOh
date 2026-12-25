@@ -23,6 +23,7 @@ import { competenceOf } from "./competence.ts";
 import { CARD_STATS_MIN_SAMPLE } from "./config.ts";
 import { askAgain } from "./LoadProgress.tsx";
 import { winPercent } from "./model.ts";
+import { FromBefore, isFromBefore } from "./FromBefore.tsx";
 import { collectedOn } from "./patches.ts";
 import { usePlayerStats } from "./store.ts";
 import { statsTestid } from "./testids.ts";
@@ -66,9 +67,9 @@ function sweepWords(sweep: SweepStanding): string {
 /** R6823000: what lowered a card's AI competence, for a title. */
 export function competenceTitle(competence: AiCompetence | null): string {
   return competence === null
-    ? t("AI competence: how well the AI can be expected to use this card, 100% for a plain unit.")
+    ? t("AI competence: how well the AI can be expected to use this card, 100% for a plain Unit.")
     : t(
-        "AI competence: how well the AI can be expected to use this card, 100% for a plain unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.",
+        "AI competence: how well the AI can be expected to use this card, 100% for a plain Unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.",
         {
           level: complexityWords(competence.level),
           levelPoints: formatNumber(competence.levelPenalty),
@@ -164,7 +165,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
     return (
       <div className="inspect-stats inspect-stats--loading" data-testid={INSPECT_STATS}>
         <span className="inspect-stats-title">{t("Statistics")}</span>
-        <Skeleton variant="panel" label={t("Loading stats…")} />
+        <Skeleton variant="panel" label={t("Loading statistics…")} />
         <div className="inspect-stats-grid">
           <AiCompetenceMetric cardId={cardId} />
         </div>
@@ -210,6 +211,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
             {t("Collected on patch {patch}", { patch: collected })}
           </span>
         )}
+        {isFromBefore(stat.window) && <FromBefore />}
       </div>
 
       <div className="inspect-stats-grid">
@@ -281,7 +283,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
           className="inspect-stats-link"
           onClick={followInApp(paths.statsCard(cardId))}
         >
-          {t("View full stats")}
+          {t("View full statistics")}
           <ArrowIcon direction="forward" />
         </a>
       </div>

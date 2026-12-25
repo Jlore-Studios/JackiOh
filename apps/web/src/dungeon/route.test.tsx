@@ -61,7 +61,7 @@ describe("B13 the Dungeon run's route", () => {
     expect(load).toHaveBeenCalledTimes(1);
 
     expect(documentTitleFor(paths.dungeon)).toBe("Dungeon run · JackiOh");
-    expect(documentTitleFor(paths.dungeonStats)).toBe("Dungeon run stats · JackiOh");
+    expect(documentTitleFor(paths.dungeonStats)).toBe("Dungeon run statistics · JackiOh");
     expect(canonicalUrlFor(paths.dungeon, "https://jackioh.example")).toBe("https://jackioh.example/dungeon");
     expect(canonicalUrlFor(paths.dungeonStats, "https://jackioh.example")).toBe("https://jackioh.example/dungeon/stats");
     expect(documentTitleFor("/dungeon/extra")).toContain("Page not found");
@@ -84,6 +84,6 @@ describe("B13 the Dungeon run's route", () => {
     expect(await screen.findByTestId("stand-in-stats")).toBeInTheDocument();
     expect(screen.queryByTestId(dungeonTestid.start)).toBeNull();
     expect(window.location.pathname).toBe("/dungeon/stats");
-    expect(document.title).toBe("Dungeon run stats · JackiOh");
+    expect(document.title).toBe("Dungeon run statistics · JackiOh");
   });
 });

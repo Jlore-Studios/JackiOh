@@ -1711,7 +1711,7 @@ export type PublicCardStat = {
   hasEnoughGames: boolean;
   window?: PublicCardWindow;
   /**
-   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended statistics' (the
    * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
    */
   traits?: CardTrait[];
@@ -1751,7 +1751,7 @@ export type PublicCreatedStat = {
   hasEnoughGames: boolean;
   window: PublicCardWindow;
   /**
-   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended stats' (the
+   * R5694001: the traits the card's row matches on the Traits filter, its text's and its Extended statistics' (the
    * server reads both); absent from a server deployed before them. R5694000: `xCost` makes the badge read X.
    */
   traits?: CardTrait[];
@@ -1789,8 +1789,11 @@ export type PublicStatsTiers = {
   decisiveness?: number;
 };
 
-/** R654, R1367000: which records a window's figures count. */
-export type PublicStatsSource = "provisional" | "live" | "previous" | "dev";
+/**
+ * R654, R1367000: which records a window's figures count. R9151000: `previousProvisional` is a card's alone: it is
+ * short of games in its own window, so its figures are an earlier window's.
+ */
+export type PublicStatsSource = "provisional" | "live" | "previous" | "previousProvisional" | "dev";
 
 export type PublicStatsCardsResponse = {
   patch: string;

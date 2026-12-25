@@ -395,7 +395,7 @@ pub fn answer_frame<M>(
         ActionAnswer::Panicked => error(SocketErrorCode::Internal, ACTION_PANICKED_MESSAGE, Some(nonce)),
         ActionAnswer::NotRecorded => error(
             SocketErrorCode::Internal,
-            "the action could not be recorded; try again",
+            "your move couldn't be recorded; try again",
             Some(nonce),
         ),
         // R4013000: a 1v1 nonce is its own seat's duplicate check, as a co-op host's is.
@@ -1408,7 +1408,7 @@ mod tests {
                 ActionAnswer::NotRecorded,
                 error_message(
                     SocketErrorCode::Internal,
-                    "the action could not be recorded; try again",
+                    "your move couldn't be recorded; try again",
                     Some("n"),
                 ),
             ),
