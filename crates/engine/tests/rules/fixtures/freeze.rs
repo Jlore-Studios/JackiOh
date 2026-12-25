@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 
 use jackioh_engine::effects;
 // As a card script names them (CLAUDE.md rule 5).
-use jackioh_engine::prelude::{freeze, freeze_all};
+use jackioh_engine::prelude::{freeze, freeze_all, freeze_all_for};
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
@@ -67,11 +67,13 @@ pub static rally: LazyLock<CardDef> = LazyLock::new(|| def(11750, "rally", "Spel
 /// 2/4 Unit with Immune to Spells (§6.1).
 pub static warded: LazyLock<CardDef> =
     LazyLock::new(|| def(11751, "warded", "Unit", json!([{ "kind": "Immune to Spells" }])));
+/// Spell: "Freeze every enemy Unit for two turns" (R8341003).
+pub static long_winter: LazyLock<CardDef> = LazyLock::new(|| def(11752, "long-winter", "Spell", json!([])));
 
 /// Spell: "Freeze every backrow card", either side's, as VG #115 Scout Mine does (R9131001).
-pub static rime: LazyLock<CardDef> = LazyLock::new(|| def(11752, "rime", "Spell", json!([])));
-pub static breeze: LazyLock<CardDef> = LazyLock::new(|| def(11753, "breeze", "Spell", json!([])));
-pub static lamp: LazyLock<CardDef> = LazyLock::new(|| def(11754, "lamp", "Field Spell", json!([])));
+pub static rime: LazyLock<CardDef> = LazyLock::new(|| def(11753, "rime", "Spell", json!([])));
+pub static breeze: LazyLock<CardDef> = LazyLock::new(|| def(11754, "breeze", "Spell", json!([])));
+pub static lamp: LazyLock<CardDef> = LazyLock::new(|| def(11755, "lamp", "Field Spell", json!([])));
 
 fn freeze_backrows(backrow: Option<bool>) -> Script {
     Script {
@@ -116,6 +118,15 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
             blizzard.id.clone(),
             both(Script {
                 cry: Some(hook(|_ctx| vec![freeze_all(json_as(json!({ "side": "enemy" })))])),
+                ..Script::default()
+            }),
+        ),
+        (
+            long_winter.id.clone(),
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![freeze_all_for(json_as(json!({ "side": "enemy", "turns": 2 })))]
+                })),
                 ..Script::default()
             }),
         ),
@@ -247,6 +258,7 @@ pub static FREEZE_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         rime.clone(),
         breeze.clone(),
         lamp.clone(),
+        long_winter.clone(),
     ]
 });
 
