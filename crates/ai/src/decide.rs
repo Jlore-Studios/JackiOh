@@ -748,7 +748,6 @@ fn plan(
     // The beam's slice. R3498000: the wrap-up stops it alone, the reply and other worlds running to the
     // hard stop. R4801000, R4604014: neither binds before every root move is tried (`end_root`), so it
     // always leaves a line.
-    let before_beam = counter.used();
     let (found, beam_stopped_by) = {
         let beam_counter = create_beam_counter(counter, beam_nodes, wrap_up);
         let found = beam_search(det0, seat, &beam_counter, budget, &prices);
@@ -762,9 +761,9 @@ fn plan(
         } else {
             beam_stopped_by
         };
-        // R4595001: the beam spent nodes but no candidate's step fit them: one ply (`best_single_step`)
-        // rather than a fallback, unless the beam got no node at all (B15).
-        if counter.used() > before_beam
+        // R4595001, R9157002: nodes were spent, by the beam or before it, and no line fit them: one ply
+        // (`best_single_step`) rather than a fallback, unless the decision got no node at all (B15).
+        if wide.used() > 0
             && let Some((action, score)) = best_single_step(det0, seat, &scratch.candidates, &prices, counter)
         {
             return Plan {
@@ -1803,6 +1802,36 @@ mod tests {
         );
         // A refusal is no panic: nothing is counted.
         assert_eq!((counter.sim_panics(), counter.sim_errors()), (0, 0));
+    }
+
+    /// The pricing before the beam spends the whole budget; b15 holds that no node at all still falls back.
+    #[test]
+    fn r9157002_a_decision_whose_nodes_ran_out_before_its_beam_takes_the_one_step_pick() {
+        let s = board(true);
+        let state = s.state();
+        let ample = create_node_counter(AI_BUDGET.nodes, None);
+        decision_prices(state, AI, &ample);
+        let priced = ample.used();
+        assert!(priced > 0, "PREMISE: the board has something to price");
+        let budget = SearchBudget {
+            nodes: priced,
+            lethal_nodes: 0,
+            ..AI_BUDGET
+        };
+        let mut options = AiOptions::with_budget(Rng::new("decide-9157", 0), budget);
+        let decision = decide(state, AI, &mut options).expect("a decision");
+        assert_eq!(
+            decision.stats.nodes, priced,
+            "PREMISE: the pricing left the beam nothing"
+        );
+        assert_eq!(decision.stats.lines, 0);
+        assert_eq!(decision.reason, DecisionReason::Search);
+        assert_eq!(decision.stats.stopped_by, StoppedBy::Budget);
+        assert_ne!(
+            decision.action,
+            ActionBody::EndTurn,
+            "a 9/9 is worth more than passing"
+        );
     }
 
     /// The 9/9's plays panic: each is skipped as before, the pick unchanged, and counted on the root.
