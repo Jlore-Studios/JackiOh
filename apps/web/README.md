@@ -1175,7 +1175,7 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
                          device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types
