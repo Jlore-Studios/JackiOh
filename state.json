@@ -35491,9 +35491,11 @@
         "by": "`claude` (strong)",
         "sha": "6f1890ce6bb4dfde753ae28bcfbd51a150428867"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T04:27:22Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-25T05:25:41Z",
         "family": "claude",
@@ -35503,6 +35505,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- said: The plan holds up, so I'm starting on the code.\n- Bash: {\"command\": \"cat > /tmp/ed.py <<'E'\\nimport re\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a)\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crate\u2026\n- Bash: {\"command\": \"sed -n 30,75p crates/ai/src/evaluate.rs; python3 - <<'E'\\np='crates/ai/src/evaluate.rs'\\ns=open(p).read()\\ni=s.index(\\\"use jackioh_engine::\\\")\\ns=s[:i]+\\\"use jackioh_engine::effects::NO_\u2026\n- said: The only error is a missing test import. I'll fix it, then build once and run the independent checks at the same time.\n- Bash: {\"command\": \"sed -i 's/^ use super::\\\\*;$/&\\\\n use crate::config::GREEDY_EVAL;/' crates/ai/src/evaluate.rs; grep -n \\\"use crate::config::GREEDY_EVAL\\\" crates/ai/src/evaluate.rs\\nnproc; free -g | sed \u2026\n- Bash: {\"command\": \"echo \\\"- targeted tests green; running full ai suite + clippy + repo checks (target dir is /home/runner/work/JackiOh/JackiOh/target)\\\" >> .bot-notes.md\\nJ=/home/runner/work/JackiOh/Jacki\u2026\n- said: Everything is green. One check is left: that the new tests really fail without the fix. I'll break it two ways, building only the lib tests, then restore the file and run the repo's acceptance scans.\n- Bash: {\"command\": \"echo \\\"- full suite/clippy/spec green; mutation check (evaluate.rs backup /tmp/ev.rs), then acceptance scans\\\" >> .bot-notes.md\\nF=crates/ai/src/evaluate.rs; cp $F /tmp/ev.rs\\nm(){ cargo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI stops seeing lethal that isn't there with Devastation Flail and Iron Mandate\"} --> The AI's static damage reads now count what the engine allows for Yates's two options. A Devastation Flail unit lands at most one hit on a hero (R8389002). A unit \u2026"
       },
+      "interruptions": 0,
       "issue": 9240,
       "kind": "review",
       "live": "reviewing",
