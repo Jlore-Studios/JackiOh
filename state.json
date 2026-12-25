@@ -36086,6 +36086,19 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          9220,
+          9207,
+          9187
+        ],
+        "ends": "2026-12-25T10:30:45Z",
+        "from_run": "51750785392",
+        "head": "49c830bd708f632dd7d4d3edd204f2231fa39ca6",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-25T08:30:45Z"
       }
     }
   },
