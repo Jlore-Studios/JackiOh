@@ -137,7 +137,7 @@ export function PreviewButton({ onPreview }: { onPreview: () => void }): ReactEl
 
 export function RadiantToggle({ radiant, onToggle }: { radiant: boolean; onToggle: () => void }): ReactElement {
   return (
-    <button type="button" className="collection-look__radiant" data-testid={T.lookRadiant} aria-pressed={radiant} onClick={onToggle}>
+    <button type="button" className="collection-look__radiant button-toggle" data-testid={T.lookRadiant} aria-pressed={radiant} onClick={onToggle}>
       {t("Show Radiant")}
     </button>
   );

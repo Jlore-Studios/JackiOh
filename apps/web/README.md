@@ -158,7 +158,10 @@ motion and drawn the same on every screen, in the tavern or not, on a menu or th
 `button-secondary` (on a `<button>` or an `<a>`), `button-danger` (`--danger`'s red, for the act that
 cannot be taken back: Concede, Delete account, Leave game, Leave fight) and `link-button` (a quiet text
 action). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
-(size, margin, place), and the tavern only sizes its buttons. `src/buttons.test.ts` checks this: it draws
+(size, margin, place), and the tavern only sizes its buttons. A button that stays on and keeps its words
+(the shop's 1, 5 and 10, the Daily puzzle's past day, Both boards, the Collection's Show Radiant) also
+names `button-toggle`, which draws `aria-pressed="true"` as the `Segmented`'s chosen item (R9217000).
+`src/buttons.test.ts` checks this: it draws
 each role inside and outside `.tavern`, finds no other sheet restating a role's skin or that of a one-off
 it replaced, and holds the button skins that remain no role's (the top bar's, card-like tiles, pressed
 toggles) to each sheet's count in `UNROLED`.
@@ -884,7 +887,8 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         `inboxPanelChunk.ts`, #9059): under "Waiting on you", live challenges, lobby invites
                         (`invites.ts`, kept in the tab), daily games on the player's move, daily challenges,
                         friend requests and shared replays, in `order.ts`'s order, each answered inline;
-                        `store.ts` reads the daily list, friends and shared replays beside the social read.
+                        `store.ts` reads the daily list, friends and shared replays beside the social read,
+                        and the daily list alone when `dailyWaiting` changes inside their gap (R9213000).
                         R4039001: under "Recent" (`RecentSection.tsx`, `feed.ts`), the notification feed the
                         server keeps (R4039000, `net/notifications.ts`), newest first, each row in words, its
                         time ago and Open, "Show older" a page at a time; opening the panel marks it read up

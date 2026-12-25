@@ -540,6 +540,24 @@ describe("the Daily puzzle", () => {
     expect(await screen.findByTestId(puzzlesTestid.resultNote)).toHaveTextContent("This puzzle moves no rating");
   });
 
+  it("R9217000 the past day that is open is the one day button on", async () => {
+    serve();
+    open("/puzzles/daily");
+    await screen.findByTestId(puzzlesTestid.dailyTier("easy"));
+    const days = daysBefore(DAY, PUZZLE_ARCHIVE_DAYS);
+    const lit = (): string[] =>
+      days.filter((day) => {
+        const button = screen.getByTestId(puzzlesTestid.dailyPast(day));
+        expect(button).toHaveClass("button-secondary", "button-toggle");
+        return button.getAttribute("aria-pressed") === "true";
+      });
+    expect(lit()).toEqual([]);
+    for (const day of ["2026-12-22", "2026-12-20"]) {
+      fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast(day)));
+      await waitFor(() => expect(lit()).toEqual([day]));
+    }
+  });
+
   it("R8360002 a puzzle still being made is asked for again until it is, and only so many times", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let made = false;

@@ -13,7 +13,8 @@
 //! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000). R5720001: a deck card counts as its
 //! owner knows it (`known_as`, R311, R312), so the cost shows nothing of the deck its owner cannot see;
 //! `script_kept_5720` read every deck card as it is (R767000). R6510008: it fills with FvH #82.1, and the
-//! last-one watch counts it and M #94 alike. The loss's win names it on `gameOver` (R7053001).
+//! last-one watch counts it and M #94 alike, by the definition the death names, as a dead token is nowhere;
+//! `script_before_9117` looked the dead card up (R767000). The loss's win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -32,18 +33,23 @@ const ONE_DIED: &str = "oneDied";
 /// R169: the watch's badge.
 const WATCH_LABEL: &str = "When the last Shrinking Felinor dies, you lose the game";
 
-/// R5260000: after a Felinor's death, whether it was the holder's last Shrinking Felinor.
+/// R5260000: after a Felinor's death, whether it was the holder's last Shrinking Felinor. The death names it,
+/// as a dead token is gone (R6510008); a kept script's watch asks for no name and looks it up (R767000).
 fn the_last_one_died(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let holder = ctx.data.get(DEATH_WATCH_HOLDER_KEY).and_then(Value::as_str);
     if holder != Some(ctx.controller.as_str()) {
         return vec![];
     }
-    let dead = ctx
-        .data
-        .get("instanceId")
-        .and_then(Value::as_str)
-        .and_then(|id| find_instance(ctx.state, id));
-    if !dead.is_some_and(shrinking) {
+    let dead = match ctx.data.get(DEATH_WATCH_DEF_KEY) {
+        Some(named) => named == SHRINKING_FELINOR || named == WEAKENED,
+        None => ctx
+            .data
+            .get("instanceId")
+            .and_then(Value::as_str)
+            .and_then(|id| find_instance(ctx.state, id))
+            .is_some_and(shrinking),
+    };
+    if !dead {
         return vec![];
     }
     if units_on_field_of(ctx.state, ctx.controller)
@@ -101,17 +107,18 @@ fn meow_cost(hand: bool, known: bool) -> CostHook {
     })
 }
 
-fn last_meow(radiant: bool, known: bool, weakened: bool, token: bool) -> Script {
+fn last_meow(radiant: bool, known: bool, weakened: bool, token: bool, named: bool) -> Script {
     Script {
         // R5482000: the base face counts the hand and the deck, the Radiant face the deck alone.
         cost: Some(meow_cost(!radiant, known)),
-        ..meow_cry(radiant, weakened, token)
+        ..meow_cry(radiant, weakened, token, named)
     }
 }
 
 /// The Meow's Cry; `weakened` (R5888002) fills the board with Shrinking Felinors of the declared `felinor`
-/// base stats, and without it (before #5888) with printed ones; `token`: FvH #82.1 (R6510008).
-fn meow_cry(radiant: bool, weakened: bool, token: bool) -> Script {
+/// base stats, and without it (before #5888) with printed ones; `token`: FvH #82.1, and `named`: its watch
+/// asks for the dead card's definition (R6510008).
+fn meow_cry(radiant: bool, weakened: bool, token: bool, named: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let def_id = if token { WEAKENED } else { SHRINKING_FELINOR };
@@ -129,7 +136,7 @@ fn meow_cry(radiant: bool, weakened: bool, token: bool) -> Script {
                     step: ONE_DIED.to_string(),
                     label: WATCH_LABEL.to_string(),
                     hook: None,
-                    data: None,
+                    data: named.then(|| IndexMap::from([(DEATH_WATCH_DEF_KEY.to_string(), Value::Null)])),
                 }),
             ]
         })),
@@ -140,40 +147,48 @@ fn meow_cry(radiant: bool, weakened: bool, token: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: last_meow(false, true, true, true),
-        radiant: last_meow(true, true, true, true),
+        base: last_meow(false, true, true, true, true),
+        radiant: last_meow(true, true, true, true, true),
+    }
+}
+
+/// R767000, R6510008: before #9117 a dead token, which is nowhere, never counted as the last one.
+pub fn script_before_9117() -> CardScripts {
+    CardScripts {
+        base: last_meow(false, true, true, true, false),
+        radiant: last_meow(true, true, true, true, false),
     }
 }
 
 /// R767000, R6510008: as before #6510.
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
-        base: last_meow(false, true, true, false),
-        radiant: last_meow(true, true, true, false),
+        base: last_meow(false, true, true, false, false),
+        radiant: last_meow(true, true, true, false, false),
     }
 }
 
 /// R767000, R5720001: before #5720 every deck card counted as it is, seen by its owner or not.
 pub fn script_kept_5720() -> CardScripts {
     CardScripts {
-        base: last_meow(false, false, true, false),
-        radiant: last_meow(true, false, true, false),
+        base: last_meow(false, false, true, false, false),
+        radiant: last_meow(true, false, true, false, false),
     }
 }
 
 /// R767000: before #5888 the fill's Shrinking Felinors had their printed stats (R5888002).
 pub fn script_before_5888() -> CardScripts {
     CardScripts {
-        base: last_meow(false, false, false, false),
-        radiant: last_meow(true, false, false, false),
+        base: last_meow(false, false, false, false, false),
+        radiant: last_meow(true, false, false, false, false),
     }
 }
 
 /// R767000: the Meow cost its printed (4) anywhere before #5482; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
-        base: meow_cry(false, false, false),
-        radiant: meow_cry(true, false, false),
+        base: meow_cry(false, false, false, false),
+        radiant: meow_cry(true, false, false, false),
     }
 }
 
@@ -183,6 +198,10 @@ mod tests {
     use crate::testing::*;
 
     const PLAGUE_NUKE: &str = "classic-043";
+    const HARMONY_SPIRIT: &str = "meditativeplus-021";
+    const SILENCE: &str = "classicplus-009";
+    const HIT_JOB: &str = "core-016";
+    const MIND_CONTROL: &str = "core-049";
     const UNIT: &str = "stand-in (1) 1/1";
     const FIELD: &str = "stand-in (1) Field Spell";
     const SPARE: &str = "stand-in (9) Spell";
@@ -269,6 +288,92 @@ mod tests {
             let result = must(s.state().result, "the game is over");
             assert_eq!(result.winner, Winner::P2);
         });
+    }
+
+    /// p2's turn, with the mana for its whole hand.
+    fn turn_to_p2(s: &mut Scenario) {
+        s.end_turn();
+        s.state_mut().players[P2].mana.current = 10;
+    }
+
+    /// R6510008: p2's Harmony Spirit makes the fill 3/3s, too small to leave a body, then its nuke kills all.
+    fn harmonized_then_nuked(radiant: bool) -> Scenario {
+        let mut s = meowed(radiant, json!([HARMONY_SPIRIT, PLAGUE_NUKE]));
+        turn_to_p2(&mut s);
+        s.play(HARMONY_SPIRIT, json!({}));
+        assert_eq!(board(&s), filled(radiant));
+        expect_fill_stats(&mut s, 3);
+        assert!(s.state().result.is_none());
+        s.play(PLAGUE_NUKE, json!({}));
+        assert_eq!(board(&s), vec![None; 5]);
+        s
+    }
+
+    /// Takes p1's Units in `lanes` off the board with no death.
+    fn clear(s: &mut Scenario, lanes: std::ops::RangeInclusive<usize>) {
+        for lane in lanes {
+            s.state_mut().players[P1].units[lane - 1] = None;
+        }
+    }
+
+    #[test]
+    fn r5260000_r6510008_you_lose_when_harmony_spirit_s_3_3_tokens_all_die() {
+        for radiant in [false, true] {
+            let s = harmonized_then_nuked(radiant);
+            let result = must(s.state().result, "the game is over");
+            assert_eq!(result.winner, Winner::P2, "radiant {radiant}");
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+        }
+    }
+
+    #[test]
+    fn r767000_r6510008_the_script_kept_before_9117_plays_on_when_the_last_to_die_is_a_token() {
+        for radiant in [false, true] {
+            let s = crate::under_kept(ID, super::script_before_9117(), || harmonized_then_nuked(radiant));
+            assert!(s.state().result.is_none(), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5260000_r6510008_you_lose_when_the_last_token_dies_silenced() {
+        let mut s = meowed(false, json!([SILENCE, PLAGUE_NUKE]));
+        clear(&mut s, 2..=5);
+        s.end_turn();
+        let last = s.unit_at(P1, 1);
+        s.play(SILENCE, json!({ "targets": pick::id(&last.id) }));
+        assert!(s.card(&last).vanilla);
+        assert!(s.state().result.is_none());
+        s.play(PLAGUE_NUKE, json!({}));
+        assert_eq!(board(&s), vec![None; 5]);
+        assert_eq!(must(s.state().result, "the game is over").winner, Winner::P2);
+    }
+
+    #[test]
+    fn r5260000_r6510008_a_token_that_dies_while_another_shrinking_felinor_stands_loses_nothing() {
+        let mut s = meowed(false, json!([SILENCE, HIT_JOB]));
+        clear(&mut s, 3..=5);
+        s.end_turn();
+        let silenced = s.unit_at(P1, 1);
+        s.play(SILENCE, json!({ "targets": pick::id(&silenced.id) }));
+        s.play(HIT_JOB, json!({ "targets": pick::id(&silenced.id) }));
+        assert!(s.unit(P1, 1).is_none(), "the silenced token left no body");
+        assert_eq!(s.unit_at(P1, 2).def_id, WEAKENED);
+        assert!(s.state().result.is_none());
+    }
+
+    #[test]
+    fn r5260000_r6510008_a_stolen_token_that_dies_on_the_other_side_loses_its_caster_nothing() {
+        let mut s = meowed(false, json!([MIND_CONTROL, SILENCE, HIT_JOB]));
+        clear(&mut s, 2..=5);
+        turn_to_p2(&mut s);
+        let token = s.unit_at(P1, 1);
+        s.play(MIND_CONTROL, json!({ "targets": pick::id(&token.id) }));
+        assert_eq!(board(&s), vec![None; 5], "the caster has no Shrinking Felinor left");
+        assert_eq!(s.unit_at(P2, 1).id, token.id);
+        s.play(SILENCE, json!({ "targets": pick::id(&token.id) }));
+        s.play(HIT_JOB, json!({ "targets": pick::id(&token.id) }));
+        assert!(s.unit(P2, 1).is_none());
+        assert!(s.state().result.is_none());
     }
 
     mod base {

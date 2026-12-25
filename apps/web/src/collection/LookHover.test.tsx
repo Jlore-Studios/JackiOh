@@ -118,6 +118,18 @@ describe("R3016000 the Collection's hover preview", () => {
     expect(screen.queryByTestId(T.lookHover)).toBeNull();
   });
 
+  it("R9217000 Show Radiant wears the shared pressed look", () => {
+    grid([UNIT]);
+    mouseOver(tile(UNIT));
+    wait(HOVER_DELAY_MS);
+    const toggle = within(screen.getByTestId(T.lookHover)).getByRole("button", { name: "Show Radiant" });
+    expect(toggle).toHaveClass("button-toggle");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle).toHaveClass("button-toggle");
+  });
+
   it("R3016000 the keyboard's focus opens it the same way, and the focus leaving closes it", () => {
     grid([UNIT, SPELL]);
     tabTo(tile(UNIT));
