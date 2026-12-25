@@ -196,6 +196,14 @@
   white-space: nowrap;
 }
 
+/* R9238000: a phone on its side has no line for the playback's note: with it the rail climbs over the
+   opponent's card backs, and the turn plate already says whose turn plays. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .daily-board .turn-plate-note {
+    display: none;
+  }
+}
+
 .daily-board-notice {
   margin: 0;
   color: var(--text-dim);

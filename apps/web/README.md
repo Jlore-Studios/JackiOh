@@ -1340,7 +1340,9 @@ routes (net/navigate.ts paths, public/_redirects, behind the gate as /together i
                          shows (R3840000); a finished game whose moves the retention purge took (its
                          read says `expired`) shows its result, both heroes' life, when it ended, a line
                          that its moves are no longer kept and Back to daily games, with no replay or
-                         rematch (R3934000)
+                         rematch (R3934000); daily/opponentTurn.ts: a game opened on the opponent's new
+                         moves plays them a step at a time first, with Skip, and Replay last turn shows
+                         their last turn again, from GET /api/daily/games/:id/opponent-turn (R9238000)
 net/daily.ts             fetch wrappers for every daily route, typed
 daily/NewDailyDialog.tsx challenge any friend (online or not) or find an opponent, with daily/DailyFields.tsx:
                          the mode, its deck or lean, and the time per move on the segmented toggle; as a
