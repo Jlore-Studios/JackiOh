@@ -144,7 +144,7 @@ const SCREEN = {
 } as const;
 /** When the faked match history's games ended, a fixed moment so each row's date is the same width on every run. */
 const HISTORY_GAME_ENDED_AT = Date.UTC(2026, 10, 1, 18);
-/** What `GET /api/replays` answers for `/account`'s Match history (R3957000): three games, so "All replays" sits under a last row with a "Watch replay". */
+/** What `GET /api/replays` answers for `/account`'s Match history (R3957000): three games, so "All replays" sits under a last row with a "Watch the replay". */
 const HISTORY_REPLAYS = {
   replays: (
     [
@@ -395,8 +395,8 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
           expectMenuHitAreas(size);
         });
 
-        // R3957000: "All replays" is a 44 px button under the last row's "Watch replay", so no band covers it. The history is
-        // faked (`HISTORY_REPLAYS`), so a last row with its "Watch replay" is drawn whatever the account has played.
+        // R3957000: "All replays" is a 44 px button under the last row's "Watch the replay", so no band covers it. The history is
+        // faked (`HISTORY_REPLAYS`), so a last row with its "Watch the replay" is drawn whatever the account has played.
         it("R2122000 R3957000 /account, Match history", () => {
           cy.intercept({ method: "GET", pathname: "/api/replays" }, { statusCode: 200, body: HISTORY_REPLAYS });
           cy.visitAs(SHOPPER(), "/account?section=history");

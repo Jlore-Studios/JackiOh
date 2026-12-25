@@ -141,7 +141,7 @@ describe("R432 a cost is \"(N) Cost\" as a noun and \"costs (N)\" as a verb", ()
   });
 
   it("R432 the guard flags the old ways and passes the new ones", () => {
-    expect(oldCostWords("Face-down trap, Cost (2)")).toBe(true);
+    expect(oldCostWords("Face-down Trap, Cost (2)")).toBe(true);
     expect(oldCostWords("Discover 2 Cost (2) or less Units")).toBe(true);
     expect(oldCostWords("Jlockeed Shredder-10 costs 3.")).toBe(true);
     expect(oldCostWords("a 2-cost unit")).toBe(true);
@@ -149,14 +149,14 @@ describe("R432 a cost is \"(N) Cost\" as a noun and \"costs (N)\" as a verb", ()
     expect(oldCostWords("Add 3 random cards costing (0)")).toBe(true);
     // The template text ends before its interpolated number.
     expect(oldCostWords(", costs ")).toBe(true);
-    expect(oldCostWords("Face-down trap, (2) Cost")).toBe(false);
+    expect(oldCostWords("Face-down Trap, (2) Cost")).toBe(false);
     expect(oldCostWords("Discover 2 (2) Cost or less Units")).toBe(false);
     expect(oldCostWords("cards cost (1) less")).toBe(false);
     expect(oldCostWords("It costs (0).")).toBe(false);
   });
 
-  it("R432 the face-down trap's label reads \"Face-down trap, (2) Cost\"", () => {
-    expect(faceDownLabel(2)).toBe("Face-down trap, (2) Cost");
+  it("R432 the face-down trap's label reads \"Face-down Trap, (2) Cost\"", () => {
+    expect(faceDownLabel(2)).toBe("Face-down Trap, (2) Cost");
     expect(costPhrase(0)).toBe("(0) Cost");
   });
 });
@@ -198,7 +198,7 @@ describe("patch v0.2.0b vocabulary table (SPEC §11 R366)", () => {
     expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("Start of Game: Draw 1."))).toBe(true);
     expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("Once per Turn: Draw 1."))).toBe(true);
     expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("a Spell that costs (1)"))).toBe(true);
-    expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("Face-down trap, Cost (2)"))).toBe(true);
+    expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("Face-down Trap, Cost (2)"))).toBe(true);
     expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("a card costing (1) or less"))).toBe(true);
     expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("Trigger the Cry of a Unit"))).toBe(true);
     expect(RETIRED_VOCABULARY.some(({ pattern }) => pattern.test("Set a hero's health to 13."))).toBe(true);

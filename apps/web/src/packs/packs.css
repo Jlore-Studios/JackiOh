@@ -116,7 +116,7 @@
 }
 
 .pack__hint {
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   opacity: 0.8;
   text-align: center;
 }
@@ -254,7 +254,7 @@
 
 .pack-slot__cosmetic-rarity {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   text-align: center;
   opacity: 0.85;
 }
@@ -294,7 +294,7 @@
 
 .pack-slot__outcome {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--type-md);
   text-align: center;
 }
 
@@ -520,7 +520,7 @@
 
   .pack-scene .pack-slot__outcome,
   .pack-scene .pack-slot__cosmetic-rarity {
-    font-size: 0.7rem;
+    font-size: var(--type-xs);
     line-height: 1.25;
     overflow-wrap: anywhere;
   }

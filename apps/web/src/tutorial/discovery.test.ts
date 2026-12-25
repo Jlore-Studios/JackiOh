@@ -53,7 +53,7 @@ const shieldPopped: GameEvent = { type: "divineShieldLost", instanceId: "u9" };
 
 const GUIDE: readonly Discovery[] = [
   { id: "x", name: "Mana", rule: "each card costs mana, and you get one more crystal every turn.", lesson: "basics", found: (c) => c.fresh.some((event) => event.type === "cardPlayed" && event.player === c.view.viewer) },
-  { id: "y", name: "Divine Shield", rule: "the first hit on a shielded unit does nothing but pop the shield.", lesson: "keywords", found: (c) => c.fresh.some((event) => event.type === "divineShieldLost") },
+  { id: "y", name: "Divine Shield", rule: "the first hit on a shielded Unit does nothing but pop the shield.", lesson: "keywords", found: (c) => c.fresh.some((event) => event.type === "divineShieldLost") },
 ];
 
 function scriptOf(over: Partial<LessonScript> = {}): LessonScript {

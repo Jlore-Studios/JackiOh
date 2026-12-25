@@ -57,6 +57,13 @@ function out(data) {
 }
 if (call === "api rate_limit") {
   out({ resources: st.limits });
+} else if (call === "api graphql" && flag["-f"].includes("isInMergeQueue")) {
+  const nodes = st.prs.filter((pr) => pr.state === "OPEN").map((pr) => ({
+    number: pr.number, headRefName: pr.headRefName, body: pr.body,
+    mergeable: "MERGEABLE", isInMergeQueue: false, autoMergeRequest: { enabledAt: "2026-12-09T11:00:00Z" },
+    commits: { nodes: [{ commit: { statusCheckRollup: { state: pr.checks ?? "PENDING" } } }] }, ...pr.landing,
+  }));
+  out({ data: { repository: { pullRequests: { nodes } } } });
 } else if (call === "api graphql") {
   out({ data: { viewer: { login: "bot", databaseId: 5 } } });
 } else if (call === "pr list") {
@@ -81,7 +88,7 @@ if (call === "api rate_limit") {
 // Records each wait instead of sleeping.
 const FAKE_SLEEP = `#!/bin/sh\necho "$1" >> "$FAKE_GH_DIR/slept"\n`;
 
-interface Pr { number: number; url: string; headRefName: string; title?: string; body: string; state: string; closeComment?: string }
+interface Pr { number: number; url: string; headRefName: string; title?: string; body: string; state: string; closeComment?: string; checks?: string | undefined; landing?: Record<string, unknown> | undefined }
 interface Limit { remaining: number; reset: number }
 interface Gh { log: string[]; prs: Pr[]; refuse: Record<string, number>; down: Record<string, number>; limits: { core: Limit; graphql: Limit } }
 interface World { root: string; origin: string; bin: string; main: string }
@@ -154,7 +161,7 @@ function pushed(w: World, branch: string, content: string, open = true): void {
 interface Run { status: number | null; text: string }
 let runs = 0;
 /** The ship job's last step, in a fresh clone of main whose `patches ship` wrote `content`. */
-function ship(w: World, content = '["v0.9.1"]\n', mode = "open"): Run {
+function ship(w: World, content = '["v0.9.1"]\n', mode = "open", event = "push"): Run {
   const runner = join(w.root, `runner-${++runs}`);
   const temp = join(w.root, `temp-${runs}`);
   mkdirSync(temp);
@@ -171,6 +178,8 @@ function ship(w: World, content = '["v0.9.1"]\n', mode = "open"): Run {
       GH_TOKEN: "x",
       RUNNER_TEMP: temp,
       CUT_MODE: "",
+      EVENT: event,
+      GITHUB_REPOSITORY: "acme/game",
       GITHUB_RUN_ID: String(4000 + runs),
       GITHUB_STEP_SUMMARY: "/dev/null",
       NOW: String(NOW),
@@ -216,6 +225,62 @@ describe("the promotion", () => {
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout).toContain("no promotion to open");
     expect(gh(w).log).toEqual([]);
+  });
+});
+
+describe("#9193 a promotion that is landing", () => {
+  /** What `leave` prints with one promotion open, its checks still running and set to merge itself unless `pr` says not. */
+  const leaves = (pr: Partial<Pr>, event = "push"): string => {
+    const w = world();
+    edit(w, (s) => {
+      s.prs.push({ number: 9, url: "u", headRefName: "patches/ship-0123456789", body: "", state: "OPEN", ...pr });
+    });
+    return ok(ship(w, undefined, "leave", event)).text.trim();
+  };
+
+  it("is left to land by a push while it can still merge itself, or from the merge queue", () => {
+    expect(leaves({})).toBe("true");
+    expect(leaves({ checks: "SUCCESS" })).toBe("true");
+    expect(leaves({ landing: { isInMergeQueue: true, autoMergeRequest: null } })).toBe("true");
+    expect(leaves({ landing: { mergeable: "UNKNOWN" } })).toBe("true");
+  });
+
+  it("is superseded with a check red, in conflict, or not set to merge", () => {
+    expect(leaves({ checks: "FAILURE" })).toBe("");
+    expect(leaves({ checks: "ERROR" })).toBe("");
+    expect(leaves({ landing: { mergeable: "CONFLICTING" } })).toBe("");
+    expect(leaves({ landing: { autoMergeRequest: null } })).toBe("");
+  });
+
+  it("is superseded by a run by hand, and by the day's cut unless it carries one", () => {
+    const cut = { body: "x <!-- patches-cut: production -->" };
+    expect(leaves({}, "workflow_dispatch")).toBe("");
+    expect(leaves(cut, "workflow_dispatch")).toBe("");
+    expect(leaves({}, "schedule")).toBe("");
+    expect(leaves(cut, "schedule")).toBe("true");
+  });
+
+  it("is only a promotion: another open pull request, or none, leaves nothing", () => {
+    expect(leaves({ headRefName: "claude/issue-1" })).toBe("");
+    expect(leaves({ state: "CLOSED" })).toBe("");
+  });
+
+  it("is superseded when GitHub does not say what is open, so a failed read never stops a ship", () => {
+    const w = world();
+    pushed(w, "patches/ship-0123456789", '["v0.9.0"]\n');
+    edit(w, (s) => {
+      s.down["api graphql"] = 2;
+    });
+    const r = ok(ship(w, undefined, "leave"));
+    expect(r.text).toContain("could not read the open promotions");
+    expect(r.text.split("\n")).not.toContain("true");
+  });
+
+  it("skips every later step of the ship job but the report of a failure", () => {
+    const job = WORKFLOW.slice(WORKFLOW.indexOf("id: landing"), WORKFLOW.indexOf("- name: report a refused promotion"));
+    const later = job.split(/\n {6}- /).slice(1);
+    expect(later).toHaveLength(4);
+    for (const step of later) expect(step).toContain("if: steps.landing.outputs.leave != 'true'");
   });
 });
 

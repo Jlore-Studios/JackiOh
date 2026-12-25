@@ -584,7 +584,7 @@ describe("the lobby screen", () => {
     vi.useFakeTimers();
     const made = fakeWorkers();
     try {
-      serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+      serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby isn't open" } } }]);
       show();
       await settle({ advance: 0 });
       expect(screen.getByTestId(lobbyTestid.closed)).toBeInTheDocument();
@@ -608,7 +608,7 @@ describe("the lobby screen", () => {
   });
 
   it("R3730004 a closed lobby says so, and a member who reads it as a visitor was removed", async () => {
-    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby isn't open" } } }]);
     show();
     expect(await screen.findByTestId(lobbyTestid.closed, undefined, SLOW)).toHaveTextContent("This lobby is closed.");
     cleanup();
@@ -621,7 +621,7 @@ describe("the lobby screen", () => {
   });
 
   it("R9058000 a closed lobby offers Back to Play", async () => {
-    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby isn't open" } } }]);
     show();
     const closed = await screen.findByTestId(lobbyTestid.closed, undefined, SLOW);
     expect(within(closed).getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
@@ -1183,7 +1183,7 @@ describe("R5801000 the invite panel's friends read", () => {
     show();
     const failed = expectLoadFailed(await screen.findByTestId(lobbyTestid.friendsRetry, undefined, SLOW), "Your friends didn't load.");
     expect(failed).toHaveTextContent("The friends are out of reach.");
-    expect(screen.queryByText(/Add friends on Play together/)).toBeNull();
+    expect(screen.queryByText(/Add friends on the Friends page/)).toBeNull();
     fireEvent.click(screen.getByTestId(lobbyTestid.friendsRetry));
     await waitFor(() => {
       expect(screen.getByText("Cy#3")).toBeInTheDocument();
@@ -1224,7 +1224,7 @@ describe("R5801000 the invite panel's friends read", () => {
   it("R5801000 a successful read with no friends still shows the Add friends note", async () => {
     serve(OPEN);
     show();
-    expect(await screen.findByText(/Add friends on Play together/, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText(/Add friends on the Friends page/, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId(lobbyTestid.friendsRetry)).toBeNull();
   });
 });

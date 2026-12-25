@@ -83,7 +83,7 @@ describe("what the result dialog says of a claim", () => {
     expect(earningText({ kind: "refused", reason: "a_reason_from_a_newer_server" })).toBe(
       "This game earned nothing (a_reason_from_a_newer_server).",
     );
-    expect(earningText({ kind: "unreachable" })).toBe("The server could not check this game.");
+    expect(earningText({ kind: "unreachable" })).toBe("The server couldn't check this game.");
   });
 
   it("R1303000 a retried already_claimed reads as already counted, with no amounts", () => {

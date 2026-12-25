@@ -1,5 +1,6 @@
 // #2107: the board's text takes its sizes from one type scale, typescale.css, and its faces from
-// fonts.css's four families; no stylesheet gains its own unless this file says so.
+// fonts.css's four families. R8857001: so does every other sheet's, and its weights and tracking too; no
+// stylesheet states its own.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -11,7 +12,7 @@ import { files } from "./test/sourceFiles.ts";
 const SRC = dirname(fileURLToPath(import.meta.url));
 
 /** A new step raises this in the same change. */
-const TYPE_MAX = 9;
+const TYPE_MAX = 12;
 /** The step the page's `body` is set in (#5013), at least BODY_MIN_PX. */
 const BODY_STEP = "lg";
 /** The step `.app-shell--wide` sets the board in; every other step's em form is a fraction of it. */
@@ -20,8 +21,11 @@ const BOARD_STEP = "md";
 const BODY_MIN_PX = 15;
 /** The smallest step a sheet outside cards/ may name (#5013); card faces keep the steps under it. */
 const OFF_FACE_MIN_PX = 11;
-/** Half of the 432 own sizes and faces the other sheets held before #5013. It only falls. */
-const UNSCALED_MAX = 216;
+/** R8857001: the most weights and letter spacings the client has; one more raises its number in the same change. */
+const WEIGHTS_MAX = 6;
+const TRACKINGS_MAX = 6;
+/** R8857001: the largest floor a card face's text stops shrinking at; past it, name a step. */
+const CARD_FLOOR_MAX_PX = 9;
 /** The faces a stylesheet may name: fonts.css's four families (R2715002), or its parent's. */
 const FAMILIES = [
   "inherit",
@@ -79,7 +83,8 @@ function offScale(css: string): string[] {
   const found: string[] = [];
   for (const match of code.matchAll(/(?<![\w-])font-size\s*:\s*([^;}]+)/g)) {
     const value = (match[1] ?? "").trim();
-    const rest = stripFluid(value.replace(/var\(--[a-z0-9-]+\)/g, ""));
+    // A property an effect sets (`--fx-w`) may carry the box it falls back to.
+    const rest = stripFluid(value.replace(/var\(--[a-z0-9-]+(?:, \d+px)?\)/g, "")).replace(/\* 0?\.?\d+\b(?![\w%])/g, "");
     if (value !== "inherit" && (!STEP.test(value) || /\d/.test(rest) || KEYWORD.test(rest))) found.push(`font-size: ${value}`);
   }
   for (const match of code.matchAll(/(?<![\w-])font-family\s*:\s*([^;}]+)/g)) {
@@ -93,56 +98,38 @@ function offScale(css: string): string[] {
   return found;
 }
 
+/**
+ * R8857001: a card face's sizes. The face is one picture at every size, so a sheet in cards/ may also size text as
+ * a share of the card (container units, `em`, a plain factor), down to a `--card-floor-*`; never in px or rem.
+ */
+function offFace(css: string): string[] {
+  return offScale(css).filter((declaration) => !declaration.startsWith("font-size: ") || /\d(?:px|rem|pt)\b/.test(declaration) || KEYWORD.test(declaration));
+}
+
+/** R8857001: the weights and letter spacings `css` states itself. A `var()`'s fallback is a token too. */
+function ownWeights(css: string): string[] {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, " ");
+  const found: string[] = [];
+  for (const match of code.matchAll(/(?<![\w-])font-weight\s*:\s*([^;}]+)/g)) {
+    const value = (match[1] ?? "").trim();
+    if (!/^(?:inherit|var\(--weight-[a-z]+\)|var\(--[a-z-]+, var\(--weight-[a-z]+\)\))$/.test(value)) found.push(`font-weight: ${value}`);
+  }
+  for (const match of code.matchAll(/(?<![\w-])letter-spacing\s*:\s*([^;}]+)/g)) {
+    const value = (match[1] ?? "").trim();
+    if (!/^(?:inherit|normal|var\(--tracking-[a-z]+\)|var\(--[a-z-]+, 0\))$/.test(value)) found.push(`letter-spacing: ${value}`);
+  }
+  for (const match of code.matchAll(/(?<![\w-])text-transform\s*:\s*([^;}]+)/g)) {
+    const value = (match[1] ?? "").trim();
+    if (!["none", "inherit", "uppercase"].includes(value)) found.push(`text-transform: ${value}`);
+  }
+  return found;
+}
+
 const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
 
-const BOARD_SHEETS = SHEETS.filter(
-  (sheet) =>
-    sheet === "index.css" ||
-    sheet === "buttons.css" ||
-    (sheet.startsWith("game/") && !sheet.startsWith("game/deckbuilder/") && sheet !== "game/table.css"),
-);
-
-/** Every other sheet's own sizes and faces: one that loses some lowers its number, and none gains one. */
-const UNSCALED: Record<string, number> = {
-  "audio/audio.css": 2,
-  "auth/auth.css": 4,
-  "auth/code-field.css": 11,
-  "auth/consent.css": 3,
-  "auth/tavern.css": 4,
-  "auth/two-step.css": 1,
-  "cards/cards.css": 31,
-  "cards/cardstate.css": 8,
-  "cards/inspect/list-play.css": 1,
-  "cards/keywords.css": 3,
-  "cards/marks.css": 1,
-  "cards/wheel/wheel.css": 3,
-  "collection/collection.css": 8,
-  "duos/duos.css": 14,
-  "economy/economy.css": 6,
-  "economy/xp.css": 1,
-  "emotes/emotes.css": 7,
-  "emotes/portrait.css": 3,
-  "fx/fx.css": 8,
-  "i18n/language.css": 1,
-  "packs/pack-object.css": 1,
-  "packs/packs.css": 4,
-  "patches/patches.css": 4,
-  "practice/practice.css": 3,
-  "practice/sandbox.css": 3,
-  "routes/account.css": 3,
-  "routes/game-banner.css": 5,
-  "routes/landing.css": 20,
-  "routes/privacy.css": 3,
-  "routes/purchases.css": 2,
-  "routes/site-footer.css": 1,
-  "settings/changeEmail.css": 1,
-  "settings/settings.css": 10,
-  "shop/shop.css": 1,
-  "together/together.css": 6,
-  "tutorial/path-visibility.css": 3,
-  "tutorial/tutorial.css": 1,
-};
+/** The two sheets that declare the tokens. */
+const STYLED = SHEETS.filter((sheet) => sheet !== "fonts.css" && sheet !== "typescale.css");
 
 /** Each line's captures, `pattern` being the line without its `m` flag (#4009). */
 function tokenCaptures(text: string, pattern: RegExp): string[][] {
@@ -162,6 +149,13 @@ const EM_FORMS = tokenCaptures(read("typescale.css"), /^\s*--type-([a-z0-9]+)-em
   ([name = "", px = "", over = ""]) => ({ name, px: Number(px), over: Number(over) }),
 );
 
+const OTHER_TOKEN = /^\s*--(?:card-floor-[a-z]+:\s*[\d.]+px|weight-[a-z]+:\s*\d+|tracking-[a-z]+:\s*-?[\d.]+em);$/;
+const tokensOf = (pattern: RegExp): { name: string; value: number }[] =>
+  tokenCaptures(read("typescale.css"), pattern).map(([name = "", value = ""]) => ({ name, value: Number(value) }));
+const WEIGHTS = tokensOf(/^\s*(--weight-[a-z]+):\s*(\d+);$/);
+const TRACKINGS = tokensOf(/^\s*(--tracking-[a-z]+):\s*(-?[\d.]+)em;$/);
+const FLOORS = tokensOf(/^\s*(--card-floor-[a-z]+):\s*([\d.]+)px;$/);
+
 describe("#2107 the type scale", () => {
   it("#2107 typescale.css names at most TYPE_MAX sizes in px, smallest first, each but the board's with its em form, and nothing else", () => {
     const sizes = STEPS.map((step) => step.px);
@@ -177,7 +171,9 @@ describe("#2107 the type scale", () => {
     const rest = text
       .split("\n")
       .map((line) =>
-        /^\s*--type-[a-z0-9]+:\s*\d+px;$/.test(line) || /^\s*--type-[a-z0-9]+-em:\s*calc\(\d+em \/ \d+\);$/.test(line) ? "" : line,
+        /^\s*--type-[a-z0-9]+:\s*\d+px;$/.test(line) || /^\s*--type-[a-z0-9]+-em:\s*calc\(\d+em \/ \d+\);$/.test(line) || OTHER_TOKEN.test(line)
+          ? ""
+          : line,
       )
       .join("\n");
     expect(rest.replace(/\s+/g, "")).toBe(":root{}");
@@ -247,24 +243,47 @@ describe("#2107 the type scale", () => {
 });
 
 describe("#2107 no one-off sizes or faces", () => {
-  it("#2107 the board's stylesheets state no size but the scale's and no face but the four families", () => {
-    expect(BOARD_SHEETS.length).toBeGreaterThan(20);
-    const found = BOARD_SHEETS.flatMap((sheet) => offScale(read(sheet)).map((declaration) => `${sheet}: ${declaration}`));
+  it("R8857001 no stylesheet states a size but the scale's, a face but the four families, or a card size in px", () => {
+    expect(STYLED.length).toBeGreaterThan(100);
+    const found = STYLED.flatMap((sheet) =>
+      (sheet.startsWith("cards/") ? offFace(read(sheet)) : offScale(read(sheet))).map((declaration) => `${sheet}: ${declaration}`),
+    );
     expect(found, "name a step (typescale.css) or a family (fonts.css) instead").toEqual([]);
   });
 
-  it("#2107 no other stylesheet gains a size or a face of its own", () => {
-    const counts: Record<string, number> = {};
-    for (const sheet of SHEETS) {
-      if (sheet === "fonts.css" || sheet === "typescale.css" || BOARD_SHEETS.includes(sheet)) continue;
-      const own = offScale(read(sheet)).length;
-      if (own > 0) counts[sheet] = own;
-    }
-    expect(counts, "take the size from typescale.css and the face from fonts.css; a sheet that loses some lowers its number in UNSCALED").toEqual(UNSCALED);
+  it("R8857001 no stylesheet states a weight, a letter spacing or a letter case of its own", () => {
+    const found = STYLED.flatMap((sheet) => ownWeights(read(sheet)).map((declaration) => `${sheet}: ${declaration}`));
+    expect(found, "name a --weight-* or a --tracking-* (typescale.css) instead").toEqual([]);
   });
 
-  it("#5013 the other sheets' own sizes and faces number at most UNSCALED_MAX", () => {
-    expect(Object.values(UNSCALED).reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(UNSCALED_MAX);
+  it("R8857001 the weights, spacings and card floors are few, in order, and every one named exists", () => {
+    for (const [tokens, max] of [
+      [WEIGHTS, WEIGHTS_MAX],
+      [TRACKINGS, TRACKINGS_MAX],
+    ] as const) {
+      const values = tokens.map((token) => token.value);
+      expect(values.length).toBeGreaterThan(0);
+      expect(values.length).toBeLessThanOrEqual(max);
+      expect(values).toEqual([...new Set(values)].sort((a, b) => a - b));
+    }
+    for (const floor of FLOORS) expect(floor.value, floor.name).toBeLessThanOrEqual(CARD_FLOOR_MAX_PX);
+    const names = new Set([...WEIGHTS, ...TRACKINGS, ...FLOORS].map((token) => token.name));
+    for (const sheet of STYLED) {
+      const css = read(sheet);
+      for (const match of css.matchAll(/var\((--(?:weight|tracking|card-floor)-[a-z]+)/g)) expect(names.has(match[1] ?? ""), `${sheet}: ${match[0]}`).toBe(true);
+      expect(css, sheet).not.toMatch(/--(?:weight|tracking|card-floor)-[a-z]+\s*:/);
+      if (!sheet.startsWith("cards/")) expect(css, sheet).not.toContain("--card-floor-");
+    }
+  });
+
+  it("R8857001 the guards flag what a sheet states itself and pass a token", () => {
+    expect(offScale(".a { font-size: 13px; }")).toHaveLength(1);
+    expect(offScale(".a { font-size: 0.9em; }")).toHaveLength(1);
+    expect(offScale(".a { font-size: clamp(var(--type-lg), 4vw, var(--type-2xl)); }")).toEqual([]);
+    expect(offFace(".a { font-size: max(7px, 8cqmin); }")).toHaveLength(1);
+    expect(offFace(".a { font-size: max(var(--card-floor-mark), 8cqmin); }")).toEqual([]);
+    expect(ownWeights(".a { font-weight: 650; letter-spacing: 0.03em; text-transform: capitalize; }")).toHaveLength(3);
+    expect(ownWeights(".a { font-weight: var(--weight-bold); letter-spacing: normal; }")).toEqual([]);
   });
 
   it("#2107 the board's components set no size or face inline", () => {
