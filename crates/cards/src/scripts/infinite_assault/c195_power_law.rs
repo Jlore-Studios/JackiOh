@@ -1,6 +1,7 @@
 //! IA #195 Power Law (SPEC §8.13 row 195, R4577000).
 //! A Cry (R1): a permanent `buff` on itself times the plays `played_this_game_from_set` counts for
 //! the Infinite Assault set (R4593000).
+//! R9023000: in hand, the plays it would count: those so far and its own.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
@@ -18,8 +19,19 @@ fn power_law() -> Script {
                 "health": gain,
             })))]
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let count = played_this_game_from_set(ctx.state, ctx.controller, SetName::InfiniteAssault) + 1;
+        vec![count_preview("for each Infinite Assault card you've played this game", count)]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -91,6 +103,23 @@ mod tests {
             s.play(SEEDLING, json!({ "zone": 2 }));
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(stats(&s), (8, 8));
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_its_own_play_with_the_ones_before_as_its_cry_then_does() {
+        let shown = |n: i32| format!("for each Infinite Assault card you've played this game {{{n}}}");
+        for radiant in [false, true] {
+            let mut s = holding("power-law-brace", radiant);
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(1));
+            s.play(SEEDLING, json!({ "zone": 2 }));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(2));
+            s.play(ID, json!({ "zone": 1 }));
+            let def = card_def(ID);
+            let printed = if radiant { &def.radiant } else { &def.base };
+            let gain = 2 * if radiant { 2 } else { 1 };
+            assert_eq!(stats(&s).0, printed.attack.unwrap_or(0) + gain);
+            assert_eq!(braced(&s, P1, ID), "", "its Cry has run");
         }
     }
 }

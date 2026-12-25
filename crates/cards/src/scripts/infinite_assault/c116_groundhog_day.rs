@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #116 Groundhog Day (R4577000).
 //! One summon per record of `deaths_since_last_turn` (R4589000, R4589001), oldest first, every Unit
 //! not one pick, each a fresh copy on the face it died with (R4577002, R8817000), no Cry (R1); Rush as IA #7's.
+//! R9023000: how many it would summon shows in hand.
 
 use jackioh_engine::prelude::*;
 
@@ -19,8 +20,19 @@ fn groundhog(rush: bool) -> Script {
                 })
                 .collect()
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let deaths = deaths_since_last_turn(ctx.state, ctx.controller);
+        vec![count_preview("the friendly Units that died since your last turn", count_of(deaths.len()))]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -109,6 +121,29 @@ mod tests {
             s.play(HIT_JOB, pick::targets(pick::instance(&dying)));
             s.play(ID, json!({}));
             assert_eq!(standing(&s, P1, BREAD), vec![(6, 6)], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_units_it_then_summons() {
+        let shown = |n: usize| format!("the friendly Units that died since your last turn {{{n}}}");
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB, HIT_JOB, card_spec(ID, radiant), FILLER],
+                    "field": [FODDER, OTHER],
+                    "mana": 10,
+                },
+                "p2": idle(),
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(0));
+            for lane in [1, 2] {
+                let unit = s.unit_at(P1, lane);
+                s.play(HIT_JOB, pick::targets(pick::instance(&unit)));
+                assert_eq!(braced_in_hand(&s, P1, ID), shown(lane as usize));
+            }
+            s.play(ID, json!({}));
+            assert_eq!(summoned(&s).len(), 2);
         }
     }
 }

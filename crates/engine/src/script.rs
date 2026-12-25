@@ -1291,7 +1291,7 @@ pub struct Script {
     pub condition_met: Option<ConditionHook>,
     /// R280: the card's formula's numbers now, which `view_for` shows as `preview` (§10.8).
     pub preview: Option<PreviewHook>,
-    /// R8855000: `preview` tells what is hidden, so its controller alone reads it.
+    /// R8855000, R9023000: `preview` may tell what is hidden, so its controller alone reads it.
     pub preview_private: bool,
     /// R7203050: the board each set of choices declared with the play would leave, which `view_for` shows on
     /// the viewer's own hand card as `modePreview` (§10.8).
@@ -1489,6 +1489,7 @@ impl Script {
             chaos_table,
             condition_met,
             preview: _,
+            preview_private: _,
             mode_preview: _,
             tallies,
             mode_cards,
@@ -1536,7 +1537,6 @@ impl Script {
             reborn_extra,
             hand_buff_extra,
             live_face_down,
-            preview_private,
             exile_auras,
             radiant_at_keywords,
             trades_per_turn,
@@ -1613,7 +1613,6 @@ impl Script {
             && reborn_extra.is_none()
             && hand_buff_extra.is_none()
             && !live_face_down
-            && !preview_private
             && exile_auras.is_empty()
             && radiant_at_keywords.is_none()
             && trades_per_turn.is_none()

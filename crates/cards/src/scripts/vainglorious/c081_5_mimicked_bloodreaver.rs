@@ -4,6 +4,7 @@
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
 //! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
 //! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
+//! R9023000: how many deaths its Cry takes from shows in hand.
 
 use jackioh_engine::effects::{SummonFromDeathsArgs, summon_from_deaths};
 use jackioh_engine::prelude::*;
@@ -37,6 +38,21 @@ fn drain() -> ActivationDecl {
     }
 }
 
+fn preview(strongest: bool) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let label = if strongest {
+            "the strongest friendly Units that died this game"
+        } else {
+            "random friendly Units that died this game"
+        };
+        let pool = dead_unit_pool(ctx.state, ctx.controller);
+        vec![count_preview(label, count_of(pool.len()))]
+    })
+}
+
 fn reaver(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -55,6 +71,7 @@ fn reaver(radiant: bool) -> Script {
             vec![summon_from_deaths(args)]
         })),
         activations: vec![drain()],
+        preview: Some(preview(radiant)),
         ..Script::default()
     }
 }
@@ -258,6 +275,20 @@ mod tests {
             if radiant {
                 assert_eq!(mine(&s)[0].def_id, BREAD, "a 6/6 is stronger than a 5/5");
             }
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_deaths_its_cry_then_takes_from() {
+        for (radiant, which) in [(false, "random"), (true, "the strongest")] {
+            let shown = |n: usize| format!("{which} friendly Units that died this game {{{n}}}");
+            let none = scenario(json!({ "p1": { "hand": [card_spec(ID, radiant)] }, "p2": idle() }));
+            assert_eq!(braced_in_hand(&none, P1, ID), shown(0));
+            let mut s = board(radiant, "vg-081-5-brace");
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(2));
+            s.play(ID, json!({}));
+            assert_eq!(mine(&s).len(), 2);
+            assert_eq!(braced(&s, P1, ID), "", "its Cry has run");
         }
     }
 }

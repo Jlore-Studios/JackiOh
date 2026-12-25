@@ -2,6 +2,7 @@
 //! S T-AI-8's end-of-turn summon of IA #4.1, behind `played_ids_this_turn`: a play the game still holds that
 //! is Created (R943) counts, this one among them; a token gone (R11) is not read (R4577005).
 //! R64: the Drone is summoned into the leftmost open unit zone.
+//! R9023000: a check once the condition is met, for its controller alone (a face-down card's back hides that it is Created).
 
 use jackioh_engine::prelude::*;
 
@@ -13,23 +14,33 @@ const DRONE: &str = "infiniteassault-004-1";
 const DRONES: usize = 1;
 const RADIANT_DRONES: usize = 2;
 
-fn played_a_created_card(ctx: &EffectContext<'_>) -> bool {
-    played_ids_this_turn(ctx.state, ctx.controller)
+fn played_a_created_card(state: &GameState, player: PlayerId) -> bool {
+    played_ids_this_turn(state, player)
         .iter()
-        .filter_map(|id| find_instance(ctx.state, id))
+        .filter_map(|id| find_instance(state, id))
         .any(is_created)
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let own_play = ctx.zone == ConditionZone::Hand && is_created(ctx.self_);
+        let met = ctx.your_turn && (own_play || played_a_created_card(ctx.state, ctx.controller));
+        vec![met_preview("played a Created card this turn", met)]
+    })
 }
 
 fn spawner(drones: usize) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
-            if !played_a_created_card(ctx) {
+            if !played_a_created_card(ctx.state, ctx.controller) {
                 return vec![];
             }
             (0..drones)
                 .map(|_| summon(json_as(json!({ "defId": DRONE, "player": "self" }))))
                 .collect()
         })),
+        preview: Some(preview()),
+        preview_private: true,
         ..Script::default()
     }
 }
@@ -135,5 +146,71 @@ mod tests {
             s.end_turn();
             assert!(drones(&s).is_empty());
         }
+    }
+
+    const CHECK: &str = "played a Created card this turn {✓}";
+    const DASH: &str = "played a Created card this turn {—}";
+
+    fn spawner(s: &Scenario) -> String {
+        braced(s, P1, ID)
+    }
+
+    #[test]
+    fn r9023000_a_check_marks_the_condition_its_end_then_reads() {
+        for radiant in [false, true] {
+            let mut s = board(radiant);
+            assert_eq!(spawner(&s), DASH);
+            play_the_dealt_one(&mut s);
+            assert_eq!(spawner(&s), DASH, "a dealt card is no Created one");
+            s.end_turn();
+            assert!(drones(&s).is_empty());
+            let mut s = board(radiant);
+            play_the_created_one(&mut s);
+            assert_eq!(spawner(&s), CHECK);
+            s.end_turn();
+            assert!(!drones(&s).is_empty());
+        }
+    }
+
+    #[test]
+    fn r9023000_off_its_turn_it_counts_none() {
+        let mut s = board(false);
+        play_the_created_one(&mut s);
+        s.end_turn();
+        assert_eq!(spawner(&s), DASH, "its next end reads its own turn");
+    }
+
+    #[test]
+    fn r9023000_a_created_one_in_hand_is_met_by_its_own_play() {
+        for (created, shown) in [(true, CHECK), (false, DASH)] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "created": created }, FILLER], "library": crate::filler(2), "mana": 10 },
+                "p2": idle(),
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown);
+            s.play(ID, json!({}));
+            assert_eq!(spawner(&s), shown);
+            s.end_turn();
+            assert_eq!(drones(&s).len(), usize::from(created));
+            assert_eq!(braced(&s, P1, ID), DASH);
+        }
+    }
+
+    #[test]
+    fn r9023000_a_face_down_play_never_reaches_the_opponents_view() {
+        const TRAP: &str = "stand-in (1) Trap";
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": TRAP, "created": true }, FILLER],
+                "field": [ID],
+                "library": crate::filler(2),
+                "mana": 10,
+            },
+            "p2": idle(),
+        }));
+        assert_eq!(braced(&s, P2, ID), "");
+        s.play(TRAP, json!({ "zone": 1 }));
+        assert_eq!(spawner(&s), CHECK, "its controller knows the card they set");
+        assert_eq!(braced(&s, P2, ID), "", "the opponent does not learn it is Created");
     }
 }

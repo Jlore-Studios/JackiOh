@@ -4,6 +4,7 @@
 //! turn: `cast_last_played`, a copy of the last Spell or Unit its controller played, at its printed cost less 2
 //! (Radiant: free), on that play's face; offered only while there is one and its price can be paid.
 //! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
+//! R9023000: the play it would copy, on the face it was played with.
 
 use jackioh_engine::credit::can_pay;
 use jackioh_engine::effects::{CastLastPlayedArgs, cast_last_played, last_played_copy_price};
@@ -70,8 +71,17 @@ fn hollow(free: bool) -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![make_hero_immune(MakeHeroImmuneArgs::default())])),
         activations: vec![echo(free)],
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let last = last_spell_or_unit_played(ctx.state, ctx.controller);
+        let named = last.as_ref().map(|last| (last.def_id.as_str(), last.radiant));
+        vec![card_preview(ctx.state, "the last Spell or Unit you played", named)]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -219,5 +229,23 @@ mod tests {
         assert_eq!(armor_from_cry(super::ID, false, None), 3);
         assert_eq!(armor_from_cry(super::ID, true, None), 6);
         assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
+    }
+
+    #[test]
+    fn r9023000_it_names_the_play_its_activate_then_copies() {
+        let label = "the last Spell or Unit you played";
+        for radiant in [false, true] {
+            let mut s = board(radiant, "vg-081-4-brace", 10);
+            assert_eq!(braced_in_hand(&s, P1, ID), format!("{label} {{—}}"));
+            s.play(THREE, json!({}));
+            let named = format!("{label} {{{}}}", def_of(Some(s.state()), THREE).name);
+            assert_eq!(braced_in_hand(&s, P1, ID), named);
+            s.play(ID, json!({}));
+            for viewer in [P1, P2] {
+                assert_eq!(braced(&s, viewer, ID), named, "a Field Spell is neither");
+            }
+            s.activate(ID, json!({}));
+            assert_eq!(threes(&s), 2, "radiant {radiant}");
+        }
     }
 }

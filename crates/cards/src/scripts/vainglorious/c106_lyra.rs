@@ -6,6 +6,7 @@
 //! Sigil asks a cell of her controller's unit row and throws a sigil at its lane (`throw_lane_sigil`,
 //! R7770010); Bright Bulwark raises a bulwark over the Units in the 8 zones around her (`raise_bulwark`,
 //! R7770011, R8846000).
+//! R9023000: the Books cast so far show in hand.
 
 use std::sync::Arc;
 
@@ -13,6 +14,7 @@ use jackioh_engine::effects::{
     AskMoveZoneArgs, MoveToAnyZoneArgs, RaiseBulwarkArgs, ThrowLaneSigilArgs, ask_move_zone, choose_cell,
     move_to_any_zone, raise_bulwark, throw_lane_sigil,
 };
+use jackioh_engine::heroic::books_played;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-106";
@@ -73,6 +75,16 @@ fn option_keywords() -> ConditionalKeywordsHook {
     })
 }
 
+fn preview(books: i32) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let label = if books == RADIANT_BOOKS { "cast a Book this game" } else { "cast 3 Books this game" };
+        vec![count_preview(label, books_played(ctx.state, ctx.controller))]
+    })
+}
+
 /// `square`: her bulwark's reach (R8846000).
 fn face(books: i32, square: bool) -> Script {
     Script {
@@ -98,6 +110,7 @@ fn face(books: i32, square: bool) -> Script {
                 }),
             ),
         ]),
+        preview: Some(preview(books)),
         ..Script::default()
     }
 }
@@ -124,7 +137,7 @@ pub fn script_before_8513() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::heroic::MIGHTY;
+    use jackioh_engine::heroic::{MIGHTY, mighty_open};
 
     use crate::testing::*;
 
@@ -328,5 +341,23 @@ mod tests {
         let book = s.hand(P1).into_iter().find(|card| card.def_id == BOOK).expect("a Book");
         s.play(book.id.as_str(), json!({}));
         assert!(heroic_mighty(s.state(), P1, ID));
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_books_mighty_then_reads() {
+        for (radiant, label, needed) in [(false, "cast 3 Books this game", 3), (true, "cast a Book this game", 1)] {
+            let mut s = board(radiant, vec![json!(BOOK), json!(BOOK), json!(BOOK), json!(FILLER)]);
+            for cast in 0..=3 {
+                assert_eq!(braced_in_hand(&s, P1, ID), format!("{label} {{{cast}}}"));
+                assert_eq!(mighty_open(s.state(), &lyra(&s)), cast >= needed);
+                if cast < 3 {
+                    s.state_mut().players[P1].mana.current = 10;
+                    s.play(BOOK, json!({}));
+                }
+            }
+            let mut s = board(radiant, vec![]);
+            s.play(ID, json!({ "modes": [ARCANUM], "zone": 1 }));
+            assert_eq!(braced(&s, P1, ID), "", "on the field the count is spent");
+        }
     }
 }

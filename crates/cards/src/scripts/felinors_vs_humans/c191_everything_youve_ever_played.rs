@@ -7,6 +7,7 @@
 //! nothing (R129). R6510001: since issue #6510 each played Unit comes once at most (`unique`), so a short pool
 //! leaves zones open, and each copy's base stats are the declared `stats` (3/3, Radiant 6/6);
 //! `script_before_6510` drew with replacement at printed stats (R767000).
+//! R9023000: how many Units it picks among shows in hand.
 
 use jackioh_engine::prelude::*;
 
@@ -21,8 +22,19 @@ fn everything(radiant: bool, unique: bool) -> Script {
             let args = json!({ "fill": true, "radiant": radiant, "unique": unique, "stats": stats });
             vec![summon_played_copies(json_as(args))]
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let pool = played_unit_pool(ctx.state, opponent_of(ctx.controller));
+        vec![count_preview("different random Units your opponent played this game", count_of(pool.len()))]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -155,6 +167,27 @@ mod tests {
             assert_eq!(copies.len(), 2);
             assert!(copies.iter().all(|(_, radiant)| *radiant));
             assert_eq!(copy_stats(&s), vec![(6, 6), (6, 6)]);
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_units_it_then_picks_among() {
+        let shown = |n: i32| format!("different random Units your opponent played this game {{{n}}}");
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "hand": [card_spec(ID, radiant), STOCKPILE], "library": crate::filler(4) },
+                "p2": { "hand": [FIRST, SECOND, FIRST, STOCKPILE], "library": crate::filler(4), "mana": 10 },
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(0));
+            for play in [FIRST, SECOND, FIRST] {
+                s.play(play, json!({}));
+            }
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(2), "each Unit once");
+            s.end_turn();
+            s.state_mut().players[P1].mana.current = 10;
+            s.play(ID, json!({}));
+            assert_eq!(played_copies(&s).len(), 2);
         }
     }
 }

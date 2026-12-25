@@ -2829,6 +2829,8 @@ pub const CHAOS_VAIN_TRACE_COST: i32 = 0;
 pub const CHAOS_VAIN_DISENCHANT_CAST_PERCENT: i32 = 25;
 /// R7784005: entry 9's watchers a player may hold, as R1882004's and R3570004's.
 pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
+/// R9023000: a longer list of names shows its count alone, to fit a small card face.
+pub const PREVIEW_NAMES_LIMIT: usize = 90;
 
 #[cfg(test)]
 mod tests {

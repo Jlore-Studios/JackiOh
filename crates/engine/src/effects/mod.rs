@@ -220,6 +220,6 @@ pub use crate::subsystems::board_history::{
     RestoreSideArgs, SIDE_SNAPSHOT_KEY, restore_side_snapshot, snapshot_side,
 };
 // R4589006: did the side shrink, and the reset keeping it standing.
-pub use crate::subsystems::board_history::{reset_side_keeping_self, side_shrank};
+pub use crate::subsystems::board_history::{noted_count, reset_side_keeping_self, side_shrank};
 // Glitch's Easter egg (R676): one draw, four outcomes.
 pub use crate::subsystems::glitch::glitch;

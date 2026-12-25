@@ -2,6 +2,7 @@
 //! IA #110 Infinite Loop's shape, adding to hand: one match-rng pick (R60) over `deaths_this_game`
 //! (R4589000), a fresh copy on the face it died with (R4577002, R8817000), two copies from the one pick on
 //! the Radiant face (R4589001); no deaths, nothing (R129).
+//! R9023000: how many deaths it picks among shows in hand.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -22,8 +23,19 @@ fn recall(copies: i32) -> Script {
                 .map(|_| add_to_hand(picked.hand_args()))
                 .collect()
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let deaths = deaths_this_game(ctx.state, ctx.controller);
+        vec![count_preview("a random friendly Unit that died this game", count_of(deaths.len()))]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -137,6 +149,23 @@ mod tests {
                 s.play(copy.as_str(), json!({}));
             }
             assert_eq!(standing(&s, P1, BREAD), vec![(6, 6); copies.len()], "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_deaths_it_then_picks_among() {
+        let shown = |n: i32| format!("a random friendly Unit that died this game {{{n}}}");
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [HIT_JOB, card_spec(ID, radiant), FILLER], "field": [FODDER], "mana": 10 },
+                "p2": idle(),
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(0));
+            let fodder = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&fodder)));
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(1));
+            s.play(ID, json!({}));
+            assert_eq!(recalled_count(&s), if radiant { 2 } else { 1 });
         }
     }
 }

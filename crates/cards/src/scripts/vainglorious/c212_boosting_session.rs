@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #212 Boosting Session (R7771000, R7771001, R7771005).
 //! A ranked Field Spell (#209's helpers) holding the played rank's memory: a card its controller plays
 //! ranked lower than their last played card (Radiant: lower or equal) is made Radiant (`ranks.rs`).
+//! R9023000: the rank it compares with, for its controller alone, since the last play may be a face-down card's.
 
 use jackioh_engine::prelude::*;
 
@@ -15,10 +16,25 @@ pub fn remembers(text: RankText, radiant: bool) -> RankText {
     }
 }
 
+/// `script` showing after `label` the rank its memory holds.
+pub fn showing_the_last_rank(label: &'static str, script: Script) -> Script {
+    Script {
+        preview: Some(condition_hook(move |ctx: ConditionContext<'_>| {
+            vec![number_preview(label, last_played_rank(ctx.state, ctx.controller))]
+        })),
+        preview_private: true,
+        ..script
+    }
+}
+
+fn face(radiant: bool) -> Script {
+    showing_the_last_rank("the last card you played", ranked(remembers(boosted(radiant), radiant)))
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: ranked(remembers(boosted(false), false)),
-        radiant: ranked(remembers(boosted(true), true)),
+        base: face(false),
+        radiant: face(true),
     }
 }
 
@@ -76,5 +92,38 @@ pub(crate) mod tests {
             assert_eq!(rank(&s, &mine), Some(4 + boost), "radiant {radiant}");
             assert_eq!(rank(&s, &theirs), Some(4), "the enemy's are not BOOSTED");
         }
+    }
+
+    /// R9023000: `id` in hand and standing shows the last play's rank after `label`, never to the opponent.
+    pub(crate) fn check_the_last_rank_shown(id: &str, label: &str) {
+        const TRAP: &str = "stand-in (1) Trap";
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [FIRST, TRAP, card_spec(id, radiant)],
+                    "backrow": [{ "def": id, "faceUp": true, "radiant": radiant }],
+                    "mana": 10,
+                    "library": filler(4),
+                },
+                "p2": idle(),
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            s.card_mut(FIRST).rank = Some(5);
+            s.card_mut(TRAP).rank = Some(3);
+            let stands = s.state().players[P1].backrow.iter().flatten().next().cloned().expect("it stands");
+            for (play, shown) in [(None, "—"), (Some(FIRST), "5"), (Some(TRAP), "3")] {
+                if let Some(play) = play {
+                    s.play(play, json!({ "zone": 2 }));
+                }
+                assert_eq!(braced(&s, P1, &stands), format!("{label} {{{shown}}}"), "radiant {radiant}");
+                assert_eq!(braced_in_hand(&s, P1, id), format!("{label} {{{shown}}}"));
+                assert_eq!(braced(&s, P2, &stands), "", "a face-down card's rank stays its owner's");
+            }
+        }
+    }
+
+    #[test]
+    fn r9023000_a_face_down_play_never_reaches_the_opponents_view() {
+        check_the_last_rank_shown(ID, "the last card you played");
     }
 }
