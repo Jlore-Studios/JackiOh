@@ -544,7 +544,6 @@ fn r8353001_empty_board_lanes_merge() {
     assert!(goal.more, "six winning ends, four kept");
 }
 
-/// R9269002: the board submits itself where Submit solves it, so no line goes on from there.
 #[test]
 fn r9269002_a_line_ends_where_submit_solves() {
     let board = json!({
@@ -567,7 +566,6 @@ fn r9269002_a_line_ends_where_submit_solves() {
     assert!(report.tree.max_depth <= 3, "{report:?}");
 }
 
-/// R9269001: an end one step from the goal is a near miss, the goal met by a hero that died of it among them.
 #[test]
 fn r9269001_a_near_miss_is_one_step_short() {
     let near = |seed: &str, p1: serde_json::Value, health: i32| {
@@ -589,7 +587,6 @@ fn r9269001_a_near_miss_is_one_step_short() {
     assert!(near("r9269001-both-die", blast, 1));
 }
 
-/// R9269000: either of two copies in a hand is one card to play, so a line that plays one is one answer.
 #[test]
 fn r9269000_either_of_two_copies_is_one_answer() {
     let twins = puzzle(

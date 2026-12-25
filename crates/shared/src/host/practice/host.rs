@@ -670,7 +670,7 @@ impl PracticeHost {
         }
     }
 
-    /// R9269002: whether Submit would solve the open puzzle now. Its opening never says so.
+    /// R9269002.
     fn submits(&self) -> bool {
         let Some(asked) = &self.config.puzzle else {
             return false;
@@ -775,9 +775,9 @@ impl PracticeHost {
         end_turn.into_iter().chain(rest).collect()
     }
 
-    /// R8355001: undo folds the position again without the last accepted action, reset with none; R9269002:
-    /// an undone Submit that solved the puzzle takes the action before it along, or the page would submit
-    /// again. Either reopens a finished puzzle. The clock starts afresh but `fx` counts on, so a stale timer never matches.
+    /// R8355001: undo folds the position again without the last accepted action, reset with none; either
+    /// reopens a finished puzzle. R9269002: a solving Submit takes the action before it along. The clock starts afresh
+    /// but `fx` counts on, so a stale timer never matches.
     fn on_rewind(&mut self, undo: bool, now: i64) {
         let Some(asked) = &self.config.puzzle else {
             return self.emit(PracticeOutput::Failed {

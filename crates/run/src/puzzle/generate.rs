@@ -66,7 +66,7 @@ impl GoalFamily {
         GoalFamily::Win,
     ];
 
-    /// R9269000: the goals a chain deal is set for, Hard's: none names an end state to copy or a number to reach.
+    /// R9269000: a chain deal's goals.
     pub const CHAIN: [GoalFamily; 2] = [GoalFamily::Lethal, GoalFamily::ClearBoard];
 
     pub fn name(self) -> &'static str {
@@ -121,7 +121,6 @@ pub(super) struct Profile {
     pub(super) order_share_max: Option<u32>,
     pub(super) rng_free: bool,
     pub(super) actions_min: usize,
-    /// R9269000: set for a tier dealt as chains.
     pub(super) chain: Option<ChainChecks>,
     pub(super) hand_max: usize,
     pub(super) field_percent: i32,
@@ -132,13 +131,11 @@ pub(super) struct Profile {
     pub(super) max_nodes: u64,
 }
 
-/// R9269000: what a chain deal holds and what a kept one must have.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ChainChecks {
     pub(super) size: ChainSize,
-    /// The links the line sets off at least: a volatile Unit destroyed, or a Short Fuse cast.
+    /// The fewest volatile Units destroyed and Short Fuses cast.
     pub(super) links: u32,
-    /// R9269001: the near misses at least.
     pub(super) near_misses: u32,
 }
 
@@ -485,8 +482,7 @@ fn candidate(
     Ok((goal, position, report, checked.line, features))
 }
 
-/// R9269000: a dealt chain board's puzzle: one of its whole turn's lines, with everything it could do without
-/// taken away until it is the only answer.
+/// R9269000: a dealt chain board's puzzle: one line, tightened until it is the only answer.
 fn chain_candidate(
     dealt: &Dealt,
     chained: ChainChecks,
@@ -639,14 +635,12 @@ pub(super) fn check(
     Ok(Checked { line, features })
 }
 
-/// A line's actions but Submit.
 fn moves_of(line: &[Action]) -> usize {
     line.iter()
         .filter(|action| !matches!(action.body, ActionBody::EndTurn))
         .count()
 }
 
-/// Whether at most `max` in a hundred of the orders tried won.
 fn within(order: OrderShare, max: u32) -> bool {
     order.won * PERCENT.unsigned_abs() <= max * order.tried
 }

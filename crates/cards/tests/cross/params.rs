@@ -479,7 +479,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         // nineteen (R4154207), less M #1's draw (both faces), with M #37's and M #38's `setCost` (R1748003).
         let meditative = radiant_only.iter().filter(|entry| entry.starts_with("meditative-")).count();
         // The held sets (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000;
-        // Infinite Assault, R4577000) join the count batch by batch; the pinned counts are the shipped.
+        // Infinite Assault, R4577000; Puzzle Box, R9269004) join the count batch by batch; the pinned counts
+        // are the shipped.
         let held = radiant_only
             .iter()
             .filter(|entry| {
@@ -491,6 +492,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("felinorsvshumans-")
                     || entry.starts_with("stinkyscapeplusplus-")
                     || entry.starts_with("vainglorious-")
+                    || entry.starts_with("puzzlebox-")
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's

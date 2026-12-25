@@ -502,8 +502,7 @@ pub const EASY_GOAL_SLACK: i32 = 2;
 /// R8354000, a strawman: the most solution cards a Medium deal puts in the hand; the rest stand ready on the
 /// field, whose attacks in any order reach one state.
 pub const MEDIUM_HAND_CARDS: usize = 3;
-/// R9269000: the Puzzle Box Units a chain deal builds its board from, each one a blast or a trigger: Lever, Domino,
-/// Fuse Box, Powder Keg, Pressure Vessel and Blood Idol.
+/// R9269000: Lever, Domino, Fuse Box, Powder Keg, Pressure Vessel and Blood Idol.
 pub const PUZZLE_CHAIN_UNITS: [&str; 6] = [
     "puzzlebox-005",
     "puzzlebox-006",
@@ -512,32 +511,31 @@ pub const PUZZLE_CHAIN_UNITS: [&str; 6] = [
     "puzzlebox-018",
     "puzzlebox-019",
 ];
-/// R9269000: the Spell that runs a Death where it stands, Short Fuse.
+/// R9269000: Short Fuse.
 pub const PUZZLE_CHAIN_FUSE: &str = "puzzlebox-020";
-/// R9269000, a strawman: how many of a hundred Units of a chain deal are one of those, past each row's first.
+/// R9269000, a strawman: the percent of a chain deal's Units that are one of those, past each row's first.
 pub const PUZZLE_CHAIN_UNIT_PERCENT: i32 = 45;
-/// R9269000, a strawman: how many of a hundred cards in its hand are Short Fuse.
+/// R9269000, a strawman: the percent of its hand that is Short Fuse.
 pub const PUZZLE_CHAIN_FUSE_PERCENT: i32 = 30;
-/// R9269000, a strawman: the most Attack a chain deal's plain Units print, so no one swing outdoes the blasts.
+/// R9269000, a strawman: its plain Units' most Attack.
 pub const PUZZLE_CHAIN_ATTACK_MAX: i32 = 4;
-/// R9269000, a strawman: the most health one of its Units is dealt with.
+/// R9269000, a strawman: its Units' most health.
 pub const PUZZLE_CHAIN_HEALTH_MAX: i32 = 6;
-/// R9269000, a strawman: the lines a dealt board's walk keeps for each value its end states reach.
+/// R9269000, a strawman: the lines a walk keeps for each value.
 pub const PUZZLE_CHAIN_PATHS: usize = 6;
-/// R9269000, a strawman: the lines of a board looked at for one worth a puzzle, and the ones made into one.
+/// R9269000, a strawman: the lines of a board looked at, and the ones made into a puzzle.
 pub const PUZZLE_CHAIN_LOOKS: usize = 800;
 pub const PUZZLE_CHAIN_TRIES: usize = 20;
-/// R9269000, a strawman: the health past its printed one it gives an enemy Unit at most.
+/// R9269000, a strawman: the most health an enemy Unit gains past its printed.
 pub const PUZZLE_CHAIN_GROWTH: i32 = 6;
-/// R9269000: how many cards a chain deal puts where, each the fewest and the most.
+/// R9269000: a chain deal's cards, each the fewest and the most.
 #[derive(Clone, Copy, Debug)]
 pub struct ChainSize {
     pub own: (usize, usize),
     pub enemy: (usize, usize),
-    /// The solver's Units and hand together.
     pub moves: (usize, usize),
 }
-/// R9269000, a strawman: a Hard chain deal's cards.
+/// R9269000, a strawman: Hard's.
 pub const HARD_CHAIN_SIZE: ChainSize = ChainSize {
     own: (4, 4),
     enemy: (3, 3),
@@ -545,13 +543,13 @@ pub const HARD_CHAIN_SIZE: ChainSize = ChainSize {
 };
 /// R9269000: a Hard line's fewest actions before Submit.
 pub const HARD_SOLUTION_ACTIONS: usize = 5;
-/// R9269000: the links a Hard line sets off at least.
+/// R9269000: its fewest links.
 pub const HARD_CHAIN_LINKS: u32 = 2;
-/// R9269001, a strawman: a Hard puzzle's fewest near misses.
+/// R9269001, a strawman: its fewest near misses.
 pub const HARD_NEAR_MISSES: u32 = 5;
-/// R9269000: the nodes one Hard search walks before its candidate is dropped.
+/// R9269000: one Hard search's nodes.
 pub const HARD_SEARCH_NODES: u64 = 15_000;
-/// R9269000: the nodes one Hard seed walks before it gives up. One puzzle takes about 50,000.
+/// R9269000: one Hard seed's nodes; a puzzle takes about 50,000.
 pub const HARD_MAX_NODES: u64 = 300_000;
 /// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: its cards.
 pub const EXTREME_CHAIN_SIZE: ChainSize = ChainSize {
@@ -561,9 +559,9 @@ pub const EXTREME_CHAIN_SIZE: ChainSize = ChainSize {
 };
 /// R8365000: Extreme's fewest actions.
 pub const EXTREME_SOLUTION_ACTIONS: usize = 6;
-/// R8365000: the links an Extreme line sets off at least.
+/// R8365000: its fewest links.
 pub const EXTREME_CHAIN_LINKS: u32 = 3;
-/// R8365000: an Extreme candidate's fewest near misses.
+/// R8365000: its fewest near misses.
 pub const EXTREME_NEAR_MISSES: u32 = 10;
 /// R8365000: the nodes one Extreme search walks before its candidate is dropped.
 pub const EXTREME_SEARCH_NODES: u64 = 80_000;

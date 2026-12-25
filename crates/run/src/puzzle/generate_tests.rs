@@ -82,7 +82,6 @@ fn families(tier: Tier) -> impl Iterator<Item = GoalFamily> {
     all.iter().copied()
 }
 
-/// The nodes one of `tier`'s searches walks at most.
 fn search_nodes(tier: Tier) -> u64 {
     match tier {
         Tier::Easy | Tier::Medium => GENERATOR_SEARCH_NODES,
@@ -337,7 +336,6 @@ fn r8367002_a_goal_submit_alone_reaches_is_dropped() {
     );
 }
 
-/// R9269000, R9269001: Hard's own checks: its fewest actions, its links and its near misses.
 #[test]
 fn r9269000_the_hard_checks_on_hand_built_candidates() {
     let plain = lethal("hard-plain", json!({ "field": [VANILLA, VANILLA] }), 8);

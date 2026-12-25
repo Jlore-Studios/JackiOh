@@ -24,7 +24,7 @@ const CLIMBING_RATINGS: (i32, i32) = (1700, 3000);
 const EACH_GOAL: usize = 1;
 const LEAN_ON_THE_BOX: usize = 5;
 const SET_OFF_A_DEATH: usize = 10;
-/// R9269001: from this generator version on, two orders of one answer are one, as the chain search counts.
+/// R9269001: from this version on, two orders of one answer are one.
 const FIRST_CHAIN_VERSION: u32 = 5;
 
 fn puzzle(id: &str) -> Puzzle {

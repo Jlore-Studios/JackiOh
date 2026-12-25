@@ -27,6 +27,6 @@ lethal?: true,
  */
 forecast?: CombatForecast, 
 /**
- * R9269002: Submit would solve this puzzle as it stands, so the page submits it.
+ * R9269002: Submit would solve this puzzle now.
  */
 submits?: true, };

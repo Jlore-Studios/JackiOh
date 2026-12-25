@@ -1,7 +1,5 @@
-//! §17.5, R9269000: the chain deals of a Hard puzzle and of the Hall of Fame's candidates. A small board where
-//! Deaths go off is dealt at random, its whole turn is walked, and the goal's numbers are set where only the best
-//! lines end: the enemy's health at the most any line deals, and the solver's one above what the best of those
-//! costs, so a line that sets off one blast too many loses the hero and one too few falls short.
+//! §17.5, R9269000: the chain deals of a Hard puzzle and of the Hall of Fame's candidates. A small board is
+//! dealt at random, its whole turn is walked, and the heroes' health is set where only the best lines end.
 
 use std::collections::BTreeMap;
 
@@ -66,8 +64,7 @@ fn kit<'p, 'c>(state: &GameState, pool: &'p [Card<'c>], pieces: &'p [Card<'c>]) 
     }
 }
 
-/// A row of `count` Units, one of them volatile at least and the next one of `second` when that holds any, each
-/// with some of its health gone if it is `hurt`.
+/// A row of `count` Units, one volatile at least and the next of `second` when that holds any.
 fn row<'p, 'c>(
     kit: &Kit<'p, 'c>,
     (plain, second): (&[&'p Card<'c>], &[&'p Card<'c>]),
@@ -87,7 +84,7 @@ fn row<'p, 'c>(
         };
         let card = *rng.pick(from).ok_or("the pool holds no unit")?;
         let mut unit = Placed::printed(card);
-        // A Unit is dealt wounded rather than resized, so its face still says what it is.
+        // Wounded, not resized: its face still says what it is.
         if hurt || unit.health > PUZZLE_CHAIN_HEALTH_MAX {
             let left = 1 + rng.int(unit.health.min(PUZZLE_CHAIN_HEALTH_MAX));
             unit.damage = unit.health - left;
@@ -97,7 +94,6 @@ fn row<'p, 'c>(
     Ok(row)
 }
 
-/// The volatile Units standing, of both sides.
 pub(super) fn volatile(state: &GameState) -> u32 {
     [PlayerId::P1, PlayerId::P2]
         .into_iter()
@@ -107,7 +103,7 @@ pub(super) fn volatile(state: &GameState) -> u32 {
         .count() as u32
 }
 
-/// A board with both heroes at `PUZZLE_HEALTH_MAX`, for its turn to be walked before `numbers` sets them.
+/// A board with both heroes at `PUZZLE_HEALTH_MAX`.
 pub(super) fn deal(
     (pool, pieces): (&[Card], &[Card]),
     size: ChainSize,
@@ -119,7 +115,6 @@ pub(super) fn deal(
     let kit = kit(&blank, pool, pieces);
     let count = between(rng, size.own);
     let own = row(&kit, (&kit.stock.fighters, &[]), count, true, rng)?;
-    // A wall in the way, or every line at the enemy hero is every attack at it.
     let walls: &[&Card] = if family == GoalFamily::Lethal {
         &kit.stock.walls
     } else {
@@ -138,7 +133,6 @@ pub(super) fn deal(
     }
     let total: i32 = hand.iter().map(|card| card.cost).sum();
     let dearest = hand.iter().map(|card| card.cost).max().unwrap_or(0);
-    // One card too many, and nothing says which.
     let mana = if hand.len() == 1 {
         total
     } else {
@@ -181,8 +175,7 @@ pub(super) fn deal(
     })
 }
 
-/// R9269000: each line of the whole turn that reaches `goal`, and `position` with both heroes' health where that line
-/// leaves none to spare: the lines that do the most, or cost the least, first.
+/// R9269000: each line that reaches `goal`, with both heroes' health where it leaves none to spare, best first.
 pub(super) fn targets(
     position: &GamePosition,
     goal: Goal,
@@ -216,7 +209,6 @@ pub(super) fn targets(
         .collect()
 }
 
-/// Where a tightening takes a point from the solver.
 #[derive(Clone, Copy)]
 enum Turn {
     OwnHero,
@@ -224,7 +216,7 @@ enum Turn {
     Enemy(usize),
 }
 
-/// `position` with one point less to spare at `turn`; `None` where there is none to take.
+/// `position` with one point less to spare at `turn`.
 fn turned(position: &GamePosition, turn: Turn) -> Option<GamePosition> {
     let mut position = position.clone();
     match turn {
@@ -259,7 +251,6 @@ fn turned(position: &GamePosition, turn: Turn) -> Option<GamePosition> {
     Some(position)
 }
 
-/// A dealt Unit and the health it has unhurt.
 fn standing(field: &mut FieldSetup) -> Option<(&mut FieldEntry, i32)> {
     let FieldSetup::Entry(unit) = field else {
         return None;
@@ -271,8 +262,7 @@ fn standing(field: &mut FieldSetup) -> Option<(&mut FieldEntry, i32)> {
     Some((unit, health))
 }
 
-/// R9269000: takes the slack out of `position` a point at a time, keeping each point `line` still wins without, so
-/// as few other lines as can be still do.
+/// R9269000: takes every point out of `position` that `line` still wins without.
 pub(super) fn tighten(position: &GamePosition, goal: Goal, line: &[Action], rng: &mut Rng) -> GamePosition {
     let units = |side: &SideSetup| side.field.as_ref().map_or(0, Vec::len);
     let mut position = position.clone();

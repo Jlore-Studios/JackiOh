@@ -91,13 +91,11 @@ pub(super) fn refold(puzzle: &Puzzle, log: &[Action]) -> Result<GameState, Strin
     Ok(state)
 }
 
-/// R9269002: whether Submit after `log` solves the puzzle, by the judge. An empty log is the opening, which
-/// never says so.
+/// R9269002: whether Submit after `log` solves the puzzle; never the opening.
 pub(super) fn submit_solves(puzzle: &Puzzle, log: &[Action]) -> bool {
     let Some(last) = log.last() else {
         return false;
     };
-    // Only asked, never played, so its nonce need only be one the log does not hold.
     let mut submit = last.clone();
     submit.body = ActionBody::EndTurn;
     submit.nonce.push_str("-submit");

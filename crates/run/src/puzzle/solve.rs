@@ -182,9 +182,8 @@ pub fn solve_bounded(
 }
 
 /// R9269001: `solve` over a chain deal (`chain.rs`), whose goal is Lethal or Clear board and where no card reads the
-/// order things were played in, so states that differ in that order alone are walked once. On the way to a
-/// clear board no move at the enemy hero is walked, as nothing on such a board answers one. It stops at the goal's
-/// second answer, or as a `survey` walks the whole turn past the goal.
+/// order things were played in, so states that differ in that order alone are walked once. It
+/// stops at the goal's second answer, or as a `survey` walks the whole turn.
 pub(super) fn solve_chain(
     position: &GamePosition,
     goal: Goal,
@@ -208,7 +207,7 @@ pub(super) struct ChainReport {
     pub(super) outcomes: BTreeMap<FamilyValues, Vec<Vec<Action>>>,
 }
 
-/// R9269000: `path` up to where it solves `position` for `goal`, without the moves it does so without.
+/// R9269000: `path` up to where it solves `position`, without its needless moves.
 pub(super) fn trimmed(position: &GamePosition, goal: Goal, path: &[Action]) -> Option<Vec<Action>> {
     let stop = goal.stop(PuzzlePolicy::V1);
     let root = build_puzzle_game(position, stop).ok()?;
@@ -226,7 +225,6 @@ pub(super) fn try_line(position: &GamePosition, goal: Goal, line: &[Action]) -> 
         .then(|| walk.order_share(goal, line, &position.seed))
 }
 
-/// `try_line` without the other orders.
 pub(super) fn line_wins(position: &GamePosition, goal: Goal, line: &[Action]) -> bool {
     let stop = goal.stop(PuzzlePolicy::V1);
     build_puzzle_game(position, stop)
@@ -425,9 +423,7 @@ impl Walk {
         }
     }
 
-    /// R9269002: Submit, tried before `frame`'s other moves: whether it solves the puzzle, which ends the line
-    /// there. One that ends the game unsolved is done with, and one that opens a prompt stays a move to walk.
-    /// `None` when the budget is out.
+    /// R9269002: whether Submit solves the puzzle at `frame`, which ends the line there. `None` when the budget is out.
     fn submits_itself(&mut self, frame: &mut Frame) -> Option<bool> {
         let Some(goal) = self.goal else {
             return Some(false);
@@ -704,8 +700,8 @@ impl Walk {
         }
     }
 
-    /// R9269000: the winning path without the moves it wins without, and the key of the moves left, in any order:
-    /// a win with a needless attack thrown in is the same answer, and so is one that plays the other of two copies.
+    /// R9269000: the winning path without its needless moves, and their key in any order; a hand's two copies are
+    /// one card.
     fn answer(&self, goal: Goal) -> (Vec<Action>, u128) {
         let line = self.trim(goal, self.path.clone());
         let hand = &self.root.players[self.solver].hand;
@@ -726,7 +722,6 @@ impl Walk {
         (line, key)
     }
 
-    /// R9269000: a winning line without the moves it wins without.
     fn trim(&self, goal: Goal, mut line: Vec<Action>) -> Vec<Action> {
         let mut at = 0;
         while at < line.len() {
@@ -741,8 +736,7 @@ impl Walk {
         line
     }
 
-    /// R9269001: whether a failed end state is one step from `goal`: the goal met by a hero that died of it, or
-    /// short by at most `SOLVER_NEAR_MISS` health, one Unit or one lane with the hero alive.
+    /// R9269001: whether a failed end state is one step from `goal`.
     fn nearly(&self, goal: Goal, end: &GameState, values: FamilyValues) -> bool {
         let short = end.players[opponent_of(self.solver)].hero.health;
         match goal {
@@ -912,9 +906,7 @@ pub fn transposition_key(state: &GameState) -> u128 {
     }
 }
 
-/// R9269000: a chain board's state by all its cards read: each side's Units, hand, hero and mana. Who hurt a Unit
-/// last and what the turn has seen so far are play order, which none of them reads, and two copies in a hand are
-/// one card twice.
+/// R9269000: a chain board's state by all its cards read: Units, hands, heroes and mana.
 fn chain_key(state: &GameState) -> u128 {
     if state.pending.is_some() {
         return order_free_key(state);
