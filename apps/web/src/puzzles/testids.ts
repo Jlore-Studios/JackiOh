@@ -47,6 +47,10 @@ export const puzzlesTestid = {
   rushEnd: "puzzle-rush-end",
   rushBest: "puzzle-rush-best",
   rushAgain: "puzzle-rush-again",
+  /** R9110000: the question every way off a live Rush or Rush battle opens. */
+  leaveDialog: "rush-leave-dialog",
+  leaveStay: "rush-leave-stay",
+  leaveConfirm: "rush-leave-leave",
   signIn: "puzzle-sign-in",
   battleOpen: "rush-battle-open",
   battle: "puzzles-battle",

@@ -10,6 +10,8 @@ export const playTestid = {
   practice: "play-practice",
   /** #2705: the Dungeon run beside the other ways to play. */
   dungeon: "play-dungeon",
+  /** #8367: the Puzzles beside the other solo modes. */
+  puzzles: "play-puzzles",
   screen: "play-screen",
   online: "play-online",
   /** #3729, R3729000: the hub, the four groups of cards inside it. */

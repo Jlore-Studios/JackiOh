@@ -7,7 +7,8 @@
 //! units floors out of reach together is drawn again from the same roll (R4784000). Everything comes from
 //! the rng passed in. The soft gate (R1390) never deals a card of a set in `gated_sets`; the Quickdraw cap
 //! (R817000) and a ladder bot's `strength` (#750, R1454) add no rng draw. A `format` (R6368000) deals only
-//! its sets' cards, as gating every set outside it would, so it adds no rng draw either.
+//! its sets' cards, as gating every set outside it would, so it adds no rng draw either. An `even` deal
+//! (R9133000) drops the curve, the units and the castable weights, so it samples the pool instead.
 
 use std::cmp::Ordering;
 use std::ops::{Index, IndexMut};
@@ -130,6 +131,11 @@ pub struct AiDeckOptions {
     /// a gated `lean_set` leans on `ungated_lean_in`'s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<Format>,
+    /// R9133000: deals every card of the pool about as often: the curve, the units (their floor included)
+    /// and an uncastable cost weigh nothing, a theme keeps its floor and no boost, and a tag is rolled as
+    /// a theme by how many cards carry it. The gather lane's; `false` deals the deck it always did.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub even: bool,
 }
 
 /// R1390: the set a deck leans on under the gate `gated`: `lean` when the gate leaves it, else the newest
@@ -679,7 +685,14 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
             let mut both: Vec<&CardDef> = include_defs.clone();
             both.extend(pool.iter().copied());
             let candidates = theme_candidates(&both);
-            if rolled && !candidates.is_empty() {
+            if rolled && options.even {
+                // R9133000: by size, so a small tag's cards are dealt no more often than a large one's.
+                let sizes: Vec<f64> = candidates
+                    .iter()
+                    .map(|tag| both.iter().filter(|def| has_tag(def, tag)).count() as f64)
+                    .collect();
+                weighted_index(&sizes, rng.next()).and_then(|at| candidates.get(at).cloned())
+            } else if rolled && !candidates.is_empty() {
                 rng.pick(&candidates).cloned()
             } else {
                 None
@@ -689,7 +702,11 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
     };
 
     let targets = curve_targets(size, mana_cap);
-    let units_needed = (f64::from(size) * AI_DECK.min_unit_share).ceil() as i32;
+    let units_needed = if options.even {
+        0
+    } else {
+        (f64::from(size) * AI_DECK.min_unit_share).ceil() as i32
+    };
     let theme_needed = if theme.is_none() {
         0
     } else {
@@ -753,16 +770,21 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
 
         let weight_of = |def: &CardDef| -> f64 {
             let mut weight = 1.0;
+            // R9133000: an even deal weighs no card by its cost, its type or the theme.
+            let shaped = !options.even;
             let bucket = cost_bucket(def);
-            weight *= if tally.counts[bucket] < targets[bucket] {
-                AI_DECK.curve_boost
-            } else {
-                AI_DECK.curve_overflow
-            };
-            if is_unit(def) && tally.units < units_needed {
+            if shaped {
+                weight *= if tally.counts[bucket] < targets[bucket] {
+                    AI_DECK.curve_boost
+                } else {
+                    AI_DECK.curve_overflow
+                };
+            }
+            if shaped && is_unit(def) && tally.units < units_needed {
                 weight *= AI_DECK.unit_boost;
             }
-            if let Some(theme) = theme.as_deref()
+            if shaped
+                && let Some(theme) = theme.as_deref()
                 && has_tag(def, theme)
             {
                 weight *= AI_DECK.theme_boost;
@@ -770,7 +792,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
             if is_leaned(def, lean) && tally.leaned < lean_needed {
                 weight *= AI_DECK.lean_boost;
             }
-            if query_cost(def) > castable_ceiling {
+            if shaped && query_cost(def) > castable_ceiling {
                 weight *= AI_DECK.uncastable;
             }
             if boosted.contains(&def.id) {
