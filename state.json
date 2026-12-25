@@ -34836,9 +34836,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-25T07:04:14Z",
-      "owner_why": "its approval shipped `ee9508fb2050`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-6",
+      "owner_since": "2026-12-25T09:08:24Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-25T04:32:24Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -35429,7 +35429,7 @@
       "verdict_rounds": 1
     },
     "9244": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 1,
@@ -35453,24 +35453,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T03:51:37Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-25T09:13:42Z",
-        "lifted": "2026-12-25T07:32:39Z",
-        "owner": "claude-1",
-        "since": "2026-12-25T07:13:42Z",
-        "until": "2026-12-25T07:30:00Z",
-        "why": "5-hour usage is 101%, too close to its 100% cap to start a long run (it starts under 90%)"
-      },
       "interruptions": 0,
       "issue": 9226,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-1",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-25T07:04:12Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51725590235",
+      "run_id": "pending:bacf554a-1798189623",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -35490,7 +35482,7 @@
         "run": "51720040996"
       },
       "source": "ci",
-      "started_at": "2026-12-25T04:36:19Z",
+      "started_at": "2026-12-25T09:08:24Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36336,9 +36328,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T08:55:04Z",
+    "at": "2026-12-25T09:08:24Z",
     "url": "",
-    "what": "review #9279 on claude-7"
+    "what": "revise #9244 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-25T08:37:39Z",
