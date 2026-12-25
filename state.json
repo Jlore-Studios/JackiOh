@@ -37365,9 +37365,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-25T22:51:29Z",
-      "owner_why": "its approval shipped `746412d5648e`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-3",
+      "owner_since": "2026-12-25T23:02:19Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-25T23:40:59Z",
       "pending_request": false,
       "planned_at": "2026-12-25T14:35:56Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -39502,7 +39502,7 @@
       }
     },
     "9360": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 1,
@@ -39529,13 +39529,13 @@
       "interruptions": 0,
       "issue": 9310,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-8",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-3",
       "queued_at": "2026-12-25T22:51:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "51851123150",
+      "run_id": "pending:85d48cf2-1798239678",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -39555,7 +39555,7 @@
         "run": "51847493505"
       },
       "source": "ci",
-      "started_at": "2026-12-25T21:32:48Z",
+      "started_at": "2026-12-25T23:02:19Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39948,9 +39948,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T22:52:31Z",
+    "at": "2026-12-25T23:02:19Z",
     "url": "",
-    "what": "revise #9065 on claude-7"
+    "what": "revise #9360 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-25T22:51:46Z",
