@@ -666,7 +666,21 @@ impl PracticeHost {
             lethal: None,
             // R3100000, R3477000: every snapshot; a lesson's coach names its attacks by it.
             forecast: Some(jackioh_engine::combat_forecast(&self.game, human)),
+            submits: self.submits().then_some(true),
         }
+    }
+
+    /// R9269002: whether Submit would solve the open puzzle now. Its opening never says so.
+    fn submits(&self) -> bool {
+        let Some(asked) = &self.config.puzzle else {
+            return false;
+        };
+        if self.is_over() || self.log.is_empty() {
+            return false;
+        }
+        let nonce = format!("{HUMAN_NONCE}{}", self.human_count);
+        let submit = Action::new(ActionBody::EndTurn, self.human_seat(), nonce);
+        puzzle::submit_solves(asked, &self.log, submit)
     }
 
     // The sequence clock (R1563006)
@@ -766,8 +780,9 @@ impl PracticeHost {
         end_turn.into_iter().chain(rest).collect()
     }
 
-    /// R8355001: undo folds the position again without the last accepted action, reset with none; either
-    /// reopens a finished puzzle. The clock starts afresh but `fx` counts on, so a stale timer never matches.
+    /// R8355001: undo folds the position again without the last accepted action, reset with none; R9269002:
+    /// an undone Submit that solved the puzzle takes the action before it along, or the page would submit
+    /// again. Either reopens a finished puzzle. The clock starts afresh but `fx` counts on, so a stale timer never matches.
     fn on_rewind(&mut self, undo: bool, now: i64) {
         let Some(asked) = &self.config.puzzle else {
             return self.emit(PracticeOutput::Failed {
@@ -780,7 +795,12 @@ impl PracticeHost {
                     message: "there is no action to undo".to_string(),
                 });
             };
-            kept
+            let submitted = matches!(self.log[kept].body, ActionBody::EndTurn);
+            if submitted && puzzle::verdict(asked, &self.log).solved {
+                kept.saturating_sub(1)
+            } else {
+                kept
+            }
         } else {
             0
         };

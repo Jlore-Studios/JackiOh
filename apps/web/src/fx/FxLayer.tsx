@@ -26,7 +26,7 @@ import { CatalogContext, type CardLookup } from "../game/catalog.ts";
 import { rootVars, type RootVars } from "../game/rootVars.ts";
 import { boardShakeSink, resolveAnchor } from "./anchors.ts";
 import { FX_DEFAULT_SEED, FX_INTENSITY_SCALE, FX_MOBILE_WIDTH, FX_NEXT_REFRESH_MODIFIER_ID } from "./constants.ts";
-import { delayCues, planFx, planHandover, planLethal, planResult } from "./cues.ts";
+import { delayCues, planExecution, planFx, planHandover, planLethal, planResult } from "./cues.ts";
 import { planStillCallouts } from "./motifs/beats.ts";
 import { planAnomalyStill } from "./anomaly.ts";
 import { planStarshipStill } from "./starship.ts";
@@ -81,6 +81,8 @@ export type FxLayerProps = {
   latest?: PlayerView;
   /** Game-owned visual hit-stop. It never pauses the runner, game clock, input, or audio. */
   paused?: boolean;
+  /** R9269003: plays a solved puzzle's execution as it turns true. */
+  execute?: boolean;
   /** Test seams; production passes none. */
   seams?: Partial<FxSeams>;
 };
@@ -139,7 +141,7 @@ function riderSides(entry: AnimationEntry): Side[] {
 }
 
 
-export function FxLayer({ queue, view, latest, paused = false, seams }: FxLayerProps): ReactElement {
+export function FxLayer({ queue, view, latest, paused = false, execute = false, seams }: FxLayerProps): ReactElement {
   const [settings] = useFxSettings();
   // The panel's "Reduce motion" is read through its hook so a change re-renders the layer.
   const panelReduces = useSetting("reduceMotion");
@@ -474,6 +476,14 @@ export function FxLayer({ queue, view, latest, paused = false, seams }: FxLayerP
     }
     if (previousViewer !== undefined && previousViewer !== view.viewer) target.play(planHandover(view, env));
   }, [view]);
+
+  // R9269003: a solved puzzle's execution, once each time the page asks for it.
+  useEffect(() => {
+    const target = director.current;
+    if (!execute || !live.current.enabled || target === null) return;
+    target.play(planExecution(planEnv()));
+    // `planEnv` reads refs only, so the effect depends on the ask alone.
+  }, [execute]);
 
   return (
     <div ref={rootRef} className="fx-layer" data-testid="fx-layer" data-fx={enabled ? "on" : "off"} data-paused={paused ? "true" : undefined} aria-hidden="true">

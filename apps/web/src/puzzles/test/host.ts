@@ -1,5 +1,5 @@
 // A scripted practice host for a puzzle (#8360): `endTurn` ends the game as submitted, `verdicts` answers each report in
-// turn (solved once they run out), and a rewind reopens it. `hold` keeps one request type unanswered until released, and
+// turn (solved once they run out), and a rewind reopens it; `solvedBoard` deals a board that Submit solves (R9269002). `hold` keeps one request type unanswered until released, and
 // `failNext` answers its next request with a failure. It plays no rules (rule 7).
 
 import { vi, type Mock } from "vitest";
@@ -25,7 +25,7 @@ export function puzzleFixture(id: string, overrides: Partial<Puzzle> = {}): Puzz
   };
 }
 
-function snapshot(over: boolean): PracticeSnapshot {
+function snapshot(over: boolean, solvedBoard = false): PracticeSnapshot {
   return {
     view: baseView({
       viewer: "p1",
@@ -39,6 +39,7 @@ function snapshot(over: boolean): PracticeSnapshot {
     legal: over ? [] : [{ type: "endTurn" }, { type: "concede" }],
     aiToAct: false,
     error: null,
+    ...(solvedBoard ? { submits: true as const } : {}),
   };
 }
 
@@ -56,7 +57,7 @@ export type PuzzleHost = {
 
 export const SUBMITTED_LOG: Action[] = [{ type: "endTurn", playerId: "p1", nonce: "h0" }];
 
-export function puzzleHost(verdicts: boolean[] = [], startFails = 0): PuzzleHost {
+export function puzzleHost(verdicts: boolean[] = [], startFails = 0, solvedBoard = false): PuzzleHost {
   const requests: PracticeRequestBody[] = [];
   let failures = startFails;
   let over = false;
@@ -77,7 +78,7 @@ export function puzzleHost(verdicts: boolean[] = [], startFails = 0): PuzzleHost
           return { id, type: "failed", message: "the puzzle could not be built" };
         }
         over = false;
-        return { id, type: "started", snapshot: snapshot(false), defs: {}, aiSeat: "p2" };
+        return { id, type: "started", snapshot: snapshot(false, solvedBoard), defs: {}, aiSeat: "p2" };
       case "act":
         over = body.action.type === "endTurn" || body.action.type === "concede";
         return { id, type: "snapshot", snapshot: snapshot(over) };

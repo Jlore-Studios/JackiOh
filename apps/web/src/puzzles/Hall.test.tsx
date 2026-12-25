@@ -16,6 +16,7 @@ import type { AttemptAnswer, PuzzleHall } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
+import { setReducedMotion } from "../test/setup.ts";
 import { at, meBody, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
@@ -137,6 +138,8 @@ async function submit(): Promise<HTMLElement> {
 }
 
 beforeEach(() => {
+  // No execution (R9269003) holds a solved try's dialog back.
+  setReducedMotion(true);
   window.localStorage.clear();
   clearReadCache();
   resetOwnedFullArtForTests();
@@ -146,6 +149,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setReducedMotion(false);
   cleanup();
   vi.unstubAllGlobals();
   at("/");

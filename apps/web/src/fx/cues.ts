@@ -72,6 +72,7 @@ import {
   FX_PROJECTILE_FLIGHT_FRACTION,
   FX_RADIANT_BURST_AT,
   FX_REDIRECT_FLIGHT_FRACTION,
+  FX_EXECUTION_LEAD_MS,
   FX_RESULT_MS,
   FX_RESULT_TRAUMA,
   FX_REWIND_TRAUMA,
@@ -185,6 +186,21 @@ const RESULT_TUNING = {
   crackMs: 900,
   impactDelayMs: 200,
   smokeDelayMs: 300,
+} as const;
+
+/**
+ * R9269003: a solved puzzle's execution. Each hit leaves the viewer's hero at its `atMs`, flies `flightMs` and lands harder than
+ * the one before; the last lands as the enemy hero shatters, `FX_EXECUTION_LEAD_MS` in.
+ */
+const EXECUTION_TUNING = {
+  flightMs: 260,
+  ringMs: 420,
+  hits: [
+    { atMs: 0, preset: "spark", trauma: 0.2 },
+    { atMs: 180, preset: "ember", trauma: 0.3 },
+    { atMs: 340, preset: "fire", trauma: 0.4 },
+    { atMs: FX_EXECUTION_LEAD_MS - 260, preset: "prismatic", trauma: 0 },
+  ],
 } as const;
 
 /** The bottom center of a box: where a landing unit kicks up dust. */
@@ -1348,6 +1364,38 @@ export function planResult(view: PlayerView, env: Pick<FxPlanEnv, "intensity">):
   }
   pushShake(cues, i, FX_RESULT_TRAUMA, RESULT_TUNING.impactDelayMs);
   return cues;
+}
+
+/**
+ * R9269003: what a solved puzzle plays on its Submit, which names no winner (`planResult`): a volley from the viewer's hero at
+ * the enemy's, then that hero shattering under the word. It is the page's to ask for, once the judge says solved.
+ */
+export function planExecution(env: Pick<FxPlanEnv, "intensity">): FxCue[] {
+  const i = env.intensity;
+  if (!(i > 0)) return [];
+  const you = anchor(testid.hero("you"));
+  const opponent = anchor(testid.hero("opponent"));
+  const cues: FxCue[] = [];
+  for (const hit of EXECUTION_TUNING.hits) {
+    const lands = hit.atMs + EXECUTION_TUNING.flightMs;
+    cues.push(
+      { ...projectile(i, hit.preset, you, opponent, EXECUTION_TUNING.flightMs), delayMs: hit.atMs },
+      { kind: "ring", preset: hit.preset, at: opponent, delayMs: lands, durationMs: EXECUTION_TUNING.ringMs },
+    );
+    pushShake(cues, i, hit.trauma, lands);
+  }
+  const finish: FxCue[] = [
+    resultCue("victory", FX_TEXT.solved),
+    { kind: "rays", tone: "victory", at: opponent, delayMs: 0, durationMs: FX_RESULT_MS },
+    { kind: "crack", at: opponent, delayMs: 0, durationMs: RESULT_TUNING.crackMs },
+    burst(i, "shard", opponent, "ring", 0, "resultShard"),
+    burst(i, "fire", opponent, "area", 0, "resultEmber"),
+    burst(i, "shard", opponent, "ring", RESULT_TUNING.impactDelayMs, "resultShard"),
+    burst(i, "smoke", opponent, "area", RESULT_TUNING.smokeDelayMs, "resultSmoke"),
+    burst(i, "confetti", viewportCenter(), "area", RESULT_TUNING.smokeDelayMs, "resultConfetti"),
+  ];
+  pushShake(finish, i, FX_RESULT_TRAUMA, 0);
+  return [...cues, ...delayCues(finish, FX_EXECUTION_LEAD_MS)];
 }
 
 /**

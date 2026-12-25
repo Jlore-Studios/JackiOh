@@ -63,7 +63,13 @@ export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, n
       className="puzzle-result"
       data={{ "data-solved": solved ? "true" : "false", "data-sent": tried.sent.kind }}
       title={solved ? t("Solved!") : t("Not solved")}
-      description={solved ? t("You met the goal.") : t("The goal wasn't met. Try another line of play.")}
+      description={
+        solved
+          ? t("You met the goal.")
+          : tried.played.heroFell === true
+            ? t("Your hero died, so the try ended there. Try another line of play.")
+            : t("The goal wasn't met. Try another line of play.")
+      }
       onClose={onView}
       actions={solved ? [onward, again] : [again, onward]}
       footer={

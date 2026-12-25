@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::Tier;
 use crate::config::{
     PUZZLE_BAND_EASY, PUZZLE_BAND_EXTREME, PUZZLE_BAND_HARD, PUZZLE_BAND_MEDIUM, PUZZLE_RATING_PER_ACTION,
-    PUZZLE_RATING_PER_DISTRACTOR, PUZZLE_RATING_PER_EXTRA_SOLUTION, PUZZLE_RATING_PER_NICHE,
+    PUZZLE_RATING_PER_DISTRACTOR, PUZZLE_RATING_PER_EXTRA_SOLUTION, PUZZLE_RATING_PER_LINK,
     PUZZLE_RATING_PER_ORDER_PERCENT, PUZZLE_RATING_PER_TREE_DOUBLING,
 };
 
@@ -16,7 +16,7 @@ pub struct RatingFeatures {
     pub solution_actions: u32,
     pub tree_states: u64,
     pub distractors: u32,
-    pub niche_cards: u32,
+    pub chain_links: u32,
     pub order_share_percent: u32,
     pub solutions: u32,
 }
@@ -39,7 +39,7 @@ pub fn rate(features: &RatingFeatures, tier: Tier) -> i32 {
         + i64::from(PUZZLE_RATING_PER_ACTION) * i64::from(features.solution_actions)
         + i64::from(PUZZLE_RATING_PER_TREE_DOUBLING) * i64::from(doublings)
         + i64::from(PUZZLE_RATING_PER_DISTRACTOR) * i64::from(features.distractors)
-        + i64::from(PUZZLE_RATING_PER_NICHE) * i64::from(features.niche_cards)
+        + i64::from(PUZZLE_RATING_PER_LINK) * i64::from(features.chain_links)
         - i64::from(PUZZLE_RATING_PER_ORDER_PERCENT) * i64::from(features.order_share_percent)
         - i64::from(PUZZLE_RATING_PER_EXTRA_SOLUTION) * i64::from(features.solutions.saturating_sub(1));
     raw.clamp(i64::from(low), i64::from(high)) as i32

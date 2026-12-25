@@ -52,12 +52,12 @@ pub struct PassReport {
     pub refused: usize,
 }
 
-/// The goal families a tier generates: Hard makes no Win puzzle (§17.5, R8364006).
+/// The goal families a tier generates (§17.5): Hard's are a chain deal's alone (R9269000).
 pub(super) fn families(tier: Tier) -> Vec<GoalFamily> {
-    GoalFamily::ALL
-        .into_iter()
-        .filter(|family| tier != Tier::Hard || *family != GoalFamily::Win)
-        .collect()
+    match tier {
+        Tier::Easy | Tier::Medium => GoalFamily::ALL.to_vec(),
+        Tier::Hard | Tier::HallOfFame => GoalFamily::CHAIN.to_vec(),
+    }
 }
 
 /// One pass over the tiers.

@@ -23,6 +23,10 @@ export const PUZZLE_DAILY_REREAD_MS = 5_000;
 export const PUZZLE_DAILY_REREADS = 12;
 /** The dialog waits this long after the board settles on a won or lost game, for Victory or Defeat to play. */
 export const PUZZLE_RESULT_DELAY_MS = 2_600;
+/** R9269002: how long a board that Submit solves rests after its last effect, before it submits itself. */
+export const PUZZLE_SUBMIT_BEAT_MS = 350;
+/** R9269003: the dialog waits this long on a solved Submit, for the execution to play. */
+export const PUZZLE_EXECUTION_MS = 2_800;
 
 /** The tiers of a Puzzle Rush, in its picker's order; Mixed is a battle's too. */
 export const RUSH_KINDS: readonly RushKind[] = ["easy", "medium", "hard", "mixed"];

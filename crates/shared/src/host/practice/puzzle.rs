@@ -89,6 +89,13 @@ pub(super) fn refold(puzzle: &Puzzle, log: &[Action]) -> Result<GameState, Strin
     Ok(state)
 }
 
+/// R9269002: whether `submit` after `log` solves the puzzle, by the judge.
+pub(super) fn submit_solves(puzzle: &Puzzle, log: &[Action], submit: Action) -> bool {
+    let mut log = log.to_vec();
+    log.push(submit);
+    verdict(puzzle, &log).solved
+}
+
 /// R8355002: the judge's verdict on `log`. The judge picks the puzzle's catalog itself, against the
 /// build's, so it runs outside any pin.
 pub(super) fn verdict(puzzle: &Puzzle, log: &[Action]) -> Verdict {

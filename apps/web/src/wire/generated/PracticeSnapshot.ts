@@ -25,4 +25,8 @@ lethal?: true,
 /**
  * R3100000, R3477000: what each legal attack would do, in every snapshot.
  */
-forecast?: CombatForecast, };
+forecast?: CombatForecast, 
+/**
+ * R9269002: Submit would solve this puzzle as it stands, so the page submits it.
+ */
+submits?: true, };

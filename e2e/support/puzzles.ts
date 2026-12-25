@@ -75,9 +75,21 @@ export function solvePuzzle(lines: PuzzleLines): void {
     const line = lines[id];
     expect(line, `the winning line of ${id}`).to.not.eq(undefined);
     if (line === undefined) return;
-    line.slice(0, -1).forEach(perform);
+    // The board submits itself once Submit would solve it (R9269002), so a last Submit is not ours to press.
+    const moves = line.at(-1)?.type === "endTurn" ? line.slice(0, -1) : line;
+    moves.slice(0, -1).forEach(perform);
     realTimePasses(line.length * PUZZLE_MIN_MS_PER_ACTION);
-    line.slice(-1).forEach(perform);
+    moves.slice(-1).forEach(perform);
+    if (moves.length < line.length) submitsItself(id);
+  });
+}
+
+/** Waits for the board to submit puzzle `id`: its game over, or in a Rush the next one dealt. */
+function submitsItself(id: string): void {
+  cy.window({ log: false, timeout: SNAPSHOT_TIMEOUT }).should((win) => {
+    const board = win.document.querySelector(ts(puzzlesTestid.board));
+    const open = board?.getAttribute("data-puzzle") === id && currentView(win)?.result === null;
+    expect(open, "the board submitted itself").to.eq(false);
   });
 }
 

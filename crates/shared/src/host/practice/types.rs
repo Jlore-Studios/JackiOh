@@ -269,6 +269,10 @@ pub struct PracticeSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub forecast: Option<CombatForecast>,
+    /// R9269002: Submit would solve this puzzle as it stands, so the page submits it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub submits: Option<bool>,
 }
 
 /// R668: the worker-only state a game in progress resumes from.

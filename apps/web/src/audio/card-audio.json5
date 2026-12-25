@@ -9286,6 +9286,24 @@
       attack: { voice: "robot" },
       death: { voice: "robot" },
     },
+    "puzzlebox-017": { // Powder Keg
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-018": { // Pressure Vessel
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-019": { // Blood Idol
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-020": { // Short Fuse
+      cast: { voice: "robot" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

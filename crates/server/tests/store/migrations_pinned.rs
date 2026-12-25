@@ -141,6 +141,7 @@ const PINNED: &[(&str, &str)] = &[
     ("0128_token_seats_ai.sql", "f1595167"),
     ("0129_puzzle_boards.sql", "ce243356"),
     ("0130_puzzle_log_retention.sql", "f7d83de2"),
+    ("0131_retire_old_hard_puzzles.sql", "5b58c618"),
 ];
 
 /// `PINNED[name]`.
@@ -276,5 +277,24 @@ mod fully_applied_ {
         let mut held = ledger();
         held.push(("9999_a_newer_binarys_file.sql".to_string(), "00000000".to_string()));
         assert!(fully_applied(&held));
+    }
+}
+
+/// `tests/sql/77_retire_old_hard_puzzles.sql` applies it over rows of each kind on a real Postgres.
+#[test]
+fn r9269005_migration_0131_retires_only_the_generated_hard_puzzles_before_version_5() {
+    let name = "0131_retire_old_hard_puzzles.sql";
+    let (_, sql) = MIGRATIONS.iter().find(|(held, _)| *held == name).expect("the runner carries it");
+    let statements: String =
+        sql.lines().filter(|line| !line.starts_with("--")).collect::<Vec<_>>().join("\n");
+    assert_eq!(statements.matches("update public.puzzles").count(), 1);
+    for clause in [
+        "retired_reason = 'rules_changed'",
+        "kind = 'generated'",
+        "tier = 'hard'",
+        "generator_version < 5",
+        "retired_at is null",
+    ] {
+        assert!(statements.contains(clause), "{clause}");
     }
 }

@@ -19,6 +19,10 @@
     "puzzlebox-013": {"name": "Healing Fountain", "status": "todo", "brief": "A small stone fountain runs in an empty hall, its water giving the only light, a single coin at the bottom."},
     "puzzlebox-014": {"name": "Bulwark Totem", "status": "todo", "brief": "A squat totem of stacked stone shields stands between two pawns, and both pawns have raised shields of their own."},
     "puzzlebox-015": {"name": "Copycat Construct", "status": "todo", "brief": "A faceless clay automaton mirrors a knight's pose exactly, one arm already turning to painted steel."},
-    "puzzlebox-016": {"name": "The Puzzle Box", "status": "todo", "brief": "A perfect dark cube the size of a chest floats over a plinth, seams of violet light opening along every edge."}
+    "puzzlebox-016": {"name": "The Puzzle Box", "status": "todo", "brief": "A perfect dark cube the size of a chest floats over a plinth, seams of violet light opening along every edge."},
+    "puzzlebox-017": {"name": "Powder Keg", "status": "todo", "brief": "A squat oak powder keg stands in the middle of a row of chess pieces, black powder spilling from a split stave toward their feet, one spark in the air."},
+    "puzzlebox-018": {"name": "Pressure Vessel", "status": "todo", "brief": "A riveted copper boiler bulges on a checkered floor, its needle hard against the red, steam already whistling from every seam."},
+    "puzzlebox-019": {"name": "Blood Idol", "status": "todo", "brief": "A small stone idol with an open palm sits on a plinth, a single red drop hanging above the hand it holds out to the viewer."},
+    "puzzlebox-020": {"name": "Short Fuse", "status": "todo", "brief": "A lit fuse no longer than a finger burns toward the edge of the picture, throwing sparks over a checkered floor."}
   }
 }
