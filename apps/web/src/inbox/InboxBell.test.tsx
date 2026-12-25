@@ -1104,3 +1104,191 @@ describe("R5857000 the inbox says when it is still checking, or could not check,
     TEST_MS,
   );
 });
+
+describe("R9213000 a changed dailyWaiting inside the gap", () => {
+  const listed = (games: DailyGameSummary[]): DailyList => ({ games, challenges: { incoming: [], outgoing: [] }, seeks: [], waiting: games.length });
+
+  /** The bell over a world whose lists are read, on fake timers. */
+  async function read(state: World, special?: (call: Call) => Reply | undefined): Promise<StubServer> {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    signIn("tok-inbox");
+    const server = serve(state, special);
+    shell();
+    await settle({ advance: 1 });
+    await waitFor(() => {
+      expect(reads(server, "/api/daily")).toBe(1);
+    }, SOON);
+    await settle({ macrotasks: 3 });
+    return server;
+  }
+
+  /** The daily game moves on, and the next social read says so. */
+  async function move(state: World, games: DailyGameSummary[]): Promise<void> {
+    state.daily = listed(games);
+    state.dailyWaiting = games.length;
+    await settle({ advance: SOCIAL_POLL_MS, macrotasks: 3 });
+  }
+
+  it(
+    "R9213000 a dailyWaiting that falls from 1 to 0 inside the gap reads the daily list again, alone, and the badge drops the game",
+    async () => {
+      const state = world({ daily: listed([game("g-1")]), dailyWaiting: 1 });
+      const server = await read(state);
+      expect(screen.getByTestId(inboxTestid.badge)).toHaveTextContent("1");
+      const start = Date.now();
+
+      await move(state, []);
+      await waitFor(() => {
+        expect(screen.queryByTestId(inboxTestid.badge)).toBeNull();
+      }, SOON);
+      expect(Date.now() - start).toBeLessThan(INBOX_MIN_GAP_MS);
+      expect(reads(server, "/api/daily")).toBe(2);
+      expect(reads(server, "/api/friends")).toBe(1);
+      expect(reads(server, "/api/replays/shared")).toBe(1);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9213000 a dailyWaiting that rises from 0 to 1 inside the gap shows the badge before the poll",
+    async () => {
+      const state = world();
+      const server = await read(state);
+      expect(screen.queryByTestId(inboxTestid.badge)).toBeNull();
+      const start = Date.now();
+
+      await move(state, [game("g-1")]);
+      await waitFor(() => {
+        expect(screen.getByTestId(inboxTestid.badge)).toHaveTextContent("1");
+      }, SOON);
+      expect(Date.now() - start).toBeLessThan(INBOX_MIN_GAP_MS);
+      expect(reads(server, "/api/daily")).toBe(2);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9213000 a count that changed while no bell was mounted is caught when the bell mounts again",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      signIn("tok-inbox");
+      const state = world();
+      const server = serve(state);
+      const view = render(
+        <>
+          <ChallengeToast />
+          <InboxBell />
+        </>,
+      );
+      await settle({ advance: 1 });
+      await waitFor(() => {
+        expect(reads(server, "/api/daily")).toBe(1);
+      }, SOON);
+      const start = Date.now();
+      view.rerender(
+        <>
+          <ChallengeToast />
+        </>,
+      );
+
+      await move(state, [game("g-1")]);
+      expect(reads(server, "/api/daily")).toBe(1);
+      view.rerender(
+        <>
+          <ChallengeToast />
+          <InboxBell />
+        </>,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId(inboxTestid.badge)).toHaveTextContent("1");
+      }, SOON);
+      expect(Date.now() - start).toBeLessThan(INBOX_MIN_GAP_MS);
+      expect(reads(server, "/api/daily")).toBe(2);
+      expect(reads(server, "/api/friends")).toBe(1);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9213000 a daily list that fails to read is asked for once per change of the count",
+    async () => {
+      const state = world({ daily: listed([game("g-1")]), dailyWaiting: 1 });
+      const server = await read(state);
+      const start = Date.now();
+
+      state.daily = null;
+      state.dailyWaiting = 0;
+      await settle({ advance: SOCIAL_POLL_MS, macrotasks: 3 });
+      expect(reads(server, "/api/daily")).toBe(2);
+      const social = reads(server, "/api/social");
+      await settle({ advance: SOCIAL_POLL_MS, macrotasks: 3 });
+      expect(reads(server, "/api/social")).toBeGreaterThan(social);
+      expect(Date.now() - start).toBeLessThan(INBOX_MIN_GAP_MS);
+      expect(reads(server, "/api/daily")).toBe(2);
+      expect(screen.getByTestId(inboxTestid.badge)).toHaveTextContent("1");
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9213000 a change of the count while the first reads are out keeps their friends and shared answers, and the older daily answer does not replace the newer",
+    async () => {
+      const state = world({ daily: listed([game("g-1")]), dailyWaiting: 1 });
+      const release: (() => void)[] = [];
+      const held = (body: unknown): Promise<Reply> =>
+        new Promise<Reply>((resolve) => {
+          release.push(() => {
+            resolve({ status: 200, body });
+          });
+        });
+      let dailyAsked = 0;
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      signIn("tok-inbox");
+      const server = serve(state, (call) => {
+        if (call.method !== "GET") return undefined;
+        if (call.path === "/api/daily") {
+          dailyAsked += 1;
+          return dailyAsked === 1 ? held(state.daily) : undefined;
+        }
+        if (call.path === "/api/friends") return held({ friends: [], incoming: [REQUEST], outgoing: [], blocked: [] });
+        return call.path === "/api/replays/shared" ? held({ shared: [SHARED] }) : undefined;
+      });
+      shell();
+      await settle({ advance: 1 });
+      await waitFor(() => {
+        expect(release).toHaveLength(3);
+      }, SOON);
+
+      await move(state, []);
+      expect(reads(server, "/api/daily")).toBe(2);
+      await act(async () => {
+        for (const answer of release) answer();
+        await settle({ macrotasks: 3, act: false });
+      });
+      const panel = await openPanel();
+      await waitFor(() => {
+        expect(kinds(panel)).toEqual(["request", "replay"]);
+      }, SOON);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9213000 a full read records the count too, so the next social read with that count sends nothing",
+    async () => {
+      const state = world();
+      const server = await read(state);
+      vi.setSystemTime(Date.now() + INBOX_MIN_GAP_MS);
+
+      await move(state, [game("g-1")]);
+      expect(reads(server, "/api/daily")).toBe(2);
+      expect(reads(server, "/api/friends")).toBe(2);
+      expect(reads(server, "/api/replays/shared")).toBe(2);
+      const social = reads(server, "/api/social");
+      await settle({ advance: SOCIAL_POLL_MS, macrotasks: 3 });
+      expect(reads(server, "/api/social")).toBeGreaterThan(social);
+      expect(reads(server, "/api/daily")).toBe(2);
+    },
+    TEST_MS,
+  );
+});
