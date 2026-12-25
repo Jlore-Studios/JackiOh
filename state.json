@@ -28568,6 +28568,9 @@
       "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-24T18:05:53Z",
+      "requeued": {
+        "2014a2f6da44bea04a0b009b88eb888c5b7c5d23": "f536a3ebb638fa9fed5fb07395f104bfed8ba1af"
+      },
       "round_tier": "strong",
       "run_id": "51642373702",
       "runs_on": "ubuntu-latest",
