@@ -37740,6 +37740,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9316": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64180,13 +64183,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:59Z",
-        "number": 4685,
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -65576,6 +65572,13 @@
         "at": "2026-12-25T14:18:16Z",
         "number": 9315,
         "title": "Patch: the server replays a puzzle's stored solution once after it starts, not every time it serves the puzzle",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T14:18:25Z",
+        "number": 9316,
+        "title": "Patch: the dashboard's Pipeline tab asks again for a part GitHub failed to answer, instead of showing it as unavailable for ten minutes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
