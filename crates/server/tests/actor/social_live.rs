@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use jackioh_server::actor::ws_server::{SOCIAL_PATH, WATCH_PATH, WS_CLOSE, WS_SUBPROTOCOL, bearer_protocol};
 use jackioh_server::api::http::account_key;
 use jackioh_server::app::{App, now_ms};
+use jackioh_server::bot_api::people_store::BotChallengeRow;
 use jackioh_server::config::{
     API_REQUESTS_PER_MINUTE, AUTH_SESSION_LIVE_CACHE_SECONDS, CHALLENGE_TTL_MS, MALFORMED_FRAMES_PER_WINDOW,
     SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT, WS_MAX_CONNECTIONS_PER_ADDRESS,
@@ -22,7 +23,7 @@ use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::common::{api, api_expect, app_with_accounts};
+use crate::support::common::{api, api_expect, app_with_accounts, mint_bot};
 use crate::support::deps::{add_user, empty_test_app, fake_auth};
 use crate::support::store::{Account, account, befriend, fake, q, store, uuid};
 
@@ -215,6 +216,31 @@ mod r3214000_what_is_pushed {
             assert_eq!((len(&read["incoming"]), len(&read["outgoing"])), (0, 0), "{who}: {read}");
         }
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9208000_a_refused_join_reaches_both_accounts() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+        let from_bob = bob_ws.received();
+        let (challenge_id, code) = challenge(&app, &ana, &bob).await;
+        assert_eq!(len(&next_social(&bob_ws, from_bob).await["incoming"]), 1);
+        // A token of Ana's, on probation as every new one is, is recorded as the challenge's maker.
+        mint_bot(&app, &ana, &["play:casual"]).await;
+        let token_id = q!(app, bot_tokens_list(&ana.id))[0].id.clone();
+        q!(app, bot_challenges_insert(&BotChallengeRow { challenge_id, token_id, created_at: now_ms() }));
+        settle().await;
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+
+        let path = format!("/api/rooms/{code}/join");
+        let (status, body) = api(&app, "POST", &path, &bob.token, json!({ "mode": "random" })).await;
+        assert_eq!(status, 404, "{body}");
+        for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&bob_ws, from_bob, "Bob")] {
+            let read = next_social(client, from).await;
+            assert_eq!((len(&read["incoming"]), len(&read["outgoing"])), (0, 0), "{who}: {read}");
+        }
     }
 
     #[tokio::test(start_paused = true)]
