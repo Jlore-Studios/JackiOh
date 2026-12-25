@@ -36523,16 +36523,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/routes/patch-notes.test.tsx"
+          ],
+          "from": "49c830bd708f632dd7d4d3edd204f2231fa39ca6",
+          "main": "df1c36b2ef2cc8662399f99ebcdd495cdcfb7ff5"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "51750785392",
+            "run": "51763219496",
             "tier": "strong"
           }
         ],
-        "sha": "49c830bd708f632dd7d4d3edd204f2231fa39ca6",
+        "sha": "920e2433bc9e5528b9ba192af753918be0cb4f69",
         "tiers": {
           "claude": "strong"
         }
