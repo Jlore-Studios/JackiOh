@@ -34562,6 +34562,7 @@
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-25T12:38:03Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
