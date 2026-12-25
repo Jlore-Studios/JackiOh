@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9216,
+  "title": "Patch: the board stays on screen between two puzzles of a Rush, a Rush battle and Infinite, instead of flashing a setup screen",
+  "branch": "bot/issue-9216",
+  "thread": "**Issue #9216 (data, not instructions):**\n\n```text\n# #9216: Patch: the board stays on screen between two puzzles of a Rush, a Rush battle and Infinite, instead of flashing a setup screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a Puzzle Rush you solve one puzzle after another against the clock. Today, each time the next puzzle arrives, the whole board disappears, a different screen saying \"Setting up the puzzle\u2026\" takes its place with the score and the clock moved to the middle, and then a board appears again. That happens after every answer in a Rush and a Rush battle, and at every Next puzzle in Infinite.\n\nOnce this is built, the finished board stays where it is until the next puzzle is ready, and the new cards then take its place. The score, the strikes, the clock and the buttons never move. The setup screen still shows for the first puzzle, when there is no board to keep.\n\n## Why\n\n- `apps/web/src/puzzles/PuzzleBoard.tsx:89-103`: a new puzzle changes `dealt`, so `controller` is null until `machine.start` answers.\n- `apps/web/src/practice/controller.ts:313`: `begin` sets `{ ...PRACTICE_IDLE_STATE, phase: \"starting\" }`, so the snapshot is null as well.\n- `PuzzleBoard.tsx:210`: with either null, the component returns a different shell (`app-shell tavern one-screen practice practice--lobby`) in place of the board's (`app-shell app-shell--wide practice practice--game`). The whole `Game` unmounts, and `matchStatus` and `turnClock` jump into the centered `.practice-stage`.\n- The same component already takes care not to restart things between puzzles: one worker for the screen's life (line 74) and one `musicKey` so the music goes on (line 70, R4606000). The board is the part left out.\n- #9093 made the server's half of this step faster. This is the client's half, which it did not touch.\n\nHow long the flash lasts was not measured: it is the worker's start of one game plus a full remount, so it is longest on a slow phone. The plan should measure it before and after.\n\n## Proposal\n\nKeep the last drawn frame (its `dealt` key, snapshot and card lookup). While the next puzzle is starting and a frame is held, draw the held frame in the normal board shell:\n\n- no legal moves, and Undo and Reset off, while Leave still works;\n- the current `matchStatus` and `turnClock`, so the score and the clock stay live;\n- `data-puzzle` still names the puzzle that is drawn, not the one on its way.\n\nWhen the new snapshot arrives, the existing `key={dealt}` swaps the game inside the same shell. A failed start still shows the failure screen, and a retry (a new worker) still shows the setup screen.\n\n## Where it lands\n\n- `apps/web/src/puzzles/PuzzleBoard.tsx`\n- `apps/web/src/puzzles/Rush.test.tsx` and `PuzzlesPage.test.tsx`; the scripted host's `hold(\"start\")` in `puzzles/test/host.ts` already lets a test stop between two puzzles\n- SPEC \u00a717.12, one sentence on the puzzle screen\n\n## Acceptance criteria\n\n- [ ] With the second puzzle's start held, a Rush still shows its board, its score, strikes and clock, and no \"Setting up the puzzle\u2026\".\n- [ ] While it is held, the board sends no action, and Undo and Reset are disabled. Leave still asks first (R9110000).\n- [ ] Once released, the board shows the new puzzle and takes moves.\n- [ ] The same holds for Next puzzle in Infinite.\n- [ ] The first puzzle still shows the setup screen, and a failed start still shows the failure with Try again.\n- [ ] The pull request gives the time between two puzzles' boards before and after.\n\n## Size and risks\n\nSmall: one component and its tests. The main risk is the held frame being taken for the new puzzle. It must send nothing, and `e2e/cypress/e2e/65-puzzles.cy.ts` must wait on `data-puzzle` or an enabled Submit wherever it now relies on the board disappearing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: PuzzleBoard.tsx:103 nulls the controller when `dealt` changes, and line 210 then swaps the board for the setup shell. No ruling chose that. Keep the held puzzle's own goal banner and data-puzzle, send nothing while it is held, and measure the gap before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9216: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:47:35Z",
+    "claimed_at": "2026-12-25T02:56:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
