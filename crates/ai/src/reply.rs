@@ -40,6 +40,7 @@ use crate::simulate::{
 };
 use crate::types::NodeCounter;
 use jackioh_engine::crit::crit_amount;
+use jackioh_engine::damage_rules::near_attack_armor;
 use jackioh_engine::ranks::{FightCall, fight_call};
 
 /// `trade_value`'s answer: the attack's static worth and what it kills.
@@ -81,11 +82,25 @@ pub(crate) fn fight(state: &GameState, attacker: &CardInstance, target: &CardIns
     fight_as(state, attacker, target, false)
 }
 
+/// `side_of` a Unit `attacker`'s own strike or Cleave hits: its Armor with the engine's near-attack Armor
+/// (R7772002, R9320000), which a strike back never meets, so only an attack's target and splash read it.
+fn attacked_side(state: &GameState, attacker: &CardInstance, struck: &CardInstance) -> Side {
+    let mut side = side_of(state, struck);
+    side.view.armor += near_attack_armor(state, struck, Some(attacker), true);
+    side
+}
+
+/// R5237010, R4591004: a tag-immune or Immune Unit takes no hit.
+fn unreached(state: &GameState, from: &CardInstance, to: &CardInstance) -> bool {
+    jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
+        || jackioh_engine::effects::firewall::units_immune_now(state, to)
+}
+
 /// `fight`, with `critted` the attacker's strike doubled with Pierce as a crit lands (R5865609), and a
-/// pending crit rider's always (R5865608).
+/// pending crit rider's always (R5865608). R9320000: the target's Armor counts its near-attack Armor.
 fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, critted: bool) -> Fight {
     let mut a = side_of(state, attacker);
-    let mut t = side_of(state, target);
+    let mut t = attacked_side(state, attacker, target);
     // R5865217: an unspent rider's keywords.
     for keyword in pending_rider_keywords(state, attacker) {
         match keyword.kind() {
@@ -125,17 +140,12 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
             };
         }
     }
-    // R5237010, R4591004: a tag-immune or Immune Unit takes no hit.
-    let unreached = |from: &CardInstance, to: &CardInstance| {
-        jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
-            || jackioh_engine::effects::firewall::units_immune_now(state, to)
-    };
-    let mut out = if unreached(attacker, target) {
+    let mut out = if unreached(state, attacker, target) {
         Blow::default()
     } else {
         blow(&a, combat.hit, combat.poisonous, &t)
     };
-    let mut back = if takes_strike_back(state, attacker, target) && !unreached(target, attacker) {
+    let mut back = if takes_strike_back(state, attacker, target) && !unreached(state, target, attacker) {
         blow(&t, combat.strike_back, t.poisonous, &a)
     } else {
         Blow::default()
@@ -159,6 +169,43 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         back,
         lands,
     }
+}
+
+/// One Unit a Cleave hits beside the target (`splashes`).
+pub(crate) struct Splash {
+    pub(crate) unit: CardInstance,
+    pub(crate) side: Side,
+    pub(crate) blow: Blow,
+}
+
+/// §4.4 step 10: what `attacker`'s Cleave does beside `target` in the attack `fought`, read as the strike is
+/// (R9320000). R63: it lands whenever the strike does (`lands`). R4064000: each splash spends what the blow
+/// left of the pools.
+pub(crate) fn splashes(
+    state: &GameState,
+    attacker: &CardInstance,
+    target: &CardInstance,
+    fought: &Fight,
+) -> Vec<Splash> {
+    let Fight { a, t, combat, .. } = fought;
+    if !has_keyword(&a.view.keywords, KeywordKind::Cleave) || !fought.lands {
+        return Vec::new();
+    }
+    let mut pool = t.pool - fought.out.soaked;
+    cleaved_neighbours(state, attacker, target)
+        .into_iter()
+        .map(|unit| {
+            let mut side = attacked_side(state, attacker, &unit);
+            side.pool = pool;
+            let blow = if unreached(state, attacker, &unit) {
+                Blow::default()
+            } else {
+                blow(a, combat.splash, combat.poisonous, &side)
+            };
+            pool -= blow.soaked;
+            Splash { unit, side, blow }
+        })
+        .collect()
 }
 
 /// R4064001, R5229000: the worth `unit` loses to `burn` more Burn and `toxic` more Toxic (R3822000).
@@ -248,16 +295,18 @@ fn trade_value_as(
             splash_kills: false,
         };
     };
+    let fought = fight_as(state, attacker, target, critted);
+    let cleaved = splashes(state, attacker, target, &fought);
     let Fight {
         a,
         t,
-        combat,
         out,
         back,
         kills,
         dies,
         lands,
-    } = fight_as(state, attacker, target, critted);
+        ..
+    } = fought;
     // §4.4 step 5: a Trample hit counts on a unit only up to its health; the rest is step 9's on the hero.
     let trample = has_keyword(&a.view.keywords, KeywordKind::Trample);
     let on_unit = |dealt: i32, to: &Side| {
@@ -268,39 +317,35 @@ fn trade_value_as(
         }
     };
 
-    // R63: the splash lands whenever the strike does (`lands`).
     let mut cleave_value = 0.0;
     let mut splashed = 0;
     let mut splash_kills = false;
-    if has_keyword(&a.view.keywords, KeywordKind::Cleave) && lands {
-        // R4064000: each splash spends what the blow left of the pools.
-        let mut pool = t.pool - out.soaked;
-        for neighbour in cleaved_neighbours(state, attacker, target) {
-            let mut n = side_of(state, &neighbour);
-            n.pool = pool;
-            let splash = blow(&a, combat.splash, combat.poisonous, &n);
-            pool -= splash.soaked;
-            splashed += on_unit(splash.dealt, &n);
-            if splash.kills {
-                splash_kills = true;
-                cleave_value += AI_REPLY.cleave_share * unit_worth(state, &neighbour, &AI_EVAL, prices);
-            } else if splash.pops_shield {
-                cleave_value += AI_REPLY.cleave_share * AI_EVAL.keyword.divine_shield;
-            } else if let Some(kind) = a.converts {
-                cleave_value +=
-                    AI_REPLY.cleave_share * counter_price(state, &neighbour, kind, splash.converted, prices);
-            } else {
-                // R5229000: riders on a neighbour left standing.
-                cleave_value += AI_REPLY.cleave_share
-                    * riders_price(
-                        state,
-                        &neighbour,
-                        splash.dealt,
-                        splash.rider_burn,
-                        splash.rider_toxic,
-                        prices,
-                    );
-            }
+    for Splash {
+        unit: neighbour,
+        side: n,
+        blow: splash,
+    } in &cleaved
+    {
+        splashed += on_unit(splash.dealt, n);
+        if splash.kills {
+            splash_kills = true;
+            cleave_value += AI_REPLY.cleave_share * unit_worth(state, neighbour, &AI_EVAL, prices);
+        } else if splash.pops_shield {
+            cleave_value += AI_REPLY.cleave_share * AI_EVAL.keyword.divine_shield;
+        } else if let Some(kind) = a.converts {
+            cleave_value +=
+                AI_REPLY.cleave_share * counter_price(state, neighbour, kind, splash.converted, prices);
+        } else {
+            // R5229000: riders on a neighbour left standing.
+            cleave_value += AI_REPLY.cleave_share
+                * riders_price(
+                    state,
+                    neighbour,
+                    splash.dealt,
+                    splash.rider_burn,
+                    splash.rider_toxic,
+                    prices,
+                );
         }
     }
 

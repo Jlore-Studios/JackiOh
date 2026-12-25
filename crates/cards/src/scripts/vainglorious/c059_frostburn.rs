@@ -24,15 +24,16 @@ fn face() -> Script {
         has: None,
         run: hook(|ctx| {
             let rival = opponent_of(ctx.controller);
+            let cap = param_or(&*ctx, "costLimit", FROSTBURN_CAP);
             let taxable: Vec<CardInstance> = zone_cards(ctx.state, rival, OffFieldZone::Hand)
                 .into_iter()
-                .filter(|card| !is_x_cost(ctx.state, card) && cost_now(ctx.state, card) < FROSTBURN_CAP)
+                .filter(|card| !is_x_cost(ctx.state, card) && cost_now(ctx.state, card) < cap)
                 .collect();
             let Some(card) = ctx.rng.pick(&taxable).cloned() else {
                 return vec![];
             };
-            let step = improved_by_spell_damage(ctx.state, ctx.controller, STEP);
-            let amount = step.min(FROSTBURN_CAP - cost_now(ctx.state, &card));
+            let step = improved_by_spell_damage(ctx.state, ctx.controller, param_or(&*ctx, "surcharge", STEP));
+            let amount = step.min(cap - cost_now(ctx.state, &card));
             vec![set_cost_mod(json_as(json!({
                 "target": { "of": "instance", "instanceId": card.id },
                 "amount": amount,

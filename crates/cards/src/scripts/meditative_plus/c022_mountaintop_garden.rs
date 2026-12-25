@@ -35,11 +35,11 @@ fn garden(radiant: bool, cry: bool) -> Script {
             ..StaticFlags::default()
         }),
         cry: cry.then(|| {
-            hook(move |_ctx| {
+            hook(move |ctx| {
                 vec![add_random_from_catalog(AddRandomFromCatalogArgs {
                     query: Some(excluding_def_id(None, &crate::query::embiggen_cards(), Some(ID))),
                     count: Some(CARDS),
-                    cost_override: radiant.then_some(RADIANT_CARD_COST),
+                    cost_override: radiant.then(|| param_or(&*ctx, "setCost", RADIANT_CARD_COST)),
                     ..AddRandomFromCatalogArgs::default()
                 })]
             })
