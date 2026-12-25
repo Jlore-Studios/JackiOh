@@ -167,7 +167,15 @@ pub(crate) fn open_backrow_zones(state: &GameState, player: PlayerId) -> Vec<Zon
 /// Reads the printed type, never `card_type_of` (no recursion).
 pub fn set_type_of(state: &GameState, card: &CardInstance) -> Option<CardType> {
     card.set_as.as_ref()?;
-    let printed = crate::faces::card_type_of_face(state, &card.def_id, card.radiant);
+    set_type_from(
+        card,
+        crate::faces::card_type_of_face(state, &card.def_id, card.radiant),
+    )
+}
+
+/// `set_type_of`, for a card whose face prints `printed`.
+pub(crate) fn set_type_from(card: &CardInstance, printed: CardType) -> Option<CardType> {
+    card.set_as.as_ref()?;
     if printed == CardType::Unit || printed == CardType::FieldSpell {
         Some(CardType::FieldTrap)
     } else {

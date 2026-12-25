@@ -30,7 +30,6 @@ const FILLER: &str = "core-005";
 const VANILLA: &str = "core-008";
 /// Core #25 4-mana 7/7, a live Unit the AI cannot yet afford with two mana.
 const SEVEN_SEVEN: &str = "core-025";
-/// A strong (2) Unit, worth more this turn than either (3) one.
 const TWO_DROP: &str = "stand-in (2) 6/6";
 const THREE_DROP: &str = "stand-in (3) 2/2";
 
@@ -169,8 +168,7 @@ fn r7996001_r9124000_the_ai_holds_the_first_winter_when_it_is_its_only_play() {
     assert_eq!(played(&state, &decision), None, "decided {:?}", decision.action);
 }
 
-/// R9124000: with a (2) Unit to play and two (3) cards to keep, the AI plays the Unit and leaves its last two
-/// mana unspent rather than cast The First Winter.
+/// R9124000: the AI leaves its last two mana unspent.
 #[test]
 fn r9124000_the_ai_casts_its_unit_and_not_the_first_winter() {
     register_cards();

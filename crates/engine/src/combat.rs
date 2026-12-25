@@ -346,8 +346,8 @@ pub fn is_active_on_field(state: &GameState, unit: &CardInstance) -> bool {
 }
 
 /// R446: a carried Unit (Classic+ #33) is out of all combat, even forced (R53); its Taunt binds no one (§4.2
-/// step 3).
-fn carried_out_of_combat(state: &GameState, unit: &CardInstance) -> bool {
+/// step 3). The AI's Taunt walk reads it too.
+pub fn carried_out_of_combat(state: &GameState, unit: &CardInstance) -> bool {
     crate::zones::is_carried(state, unit)
 }
 
@@ -453,6 +453,13 @@ pub const FROZEN_REFUSAL: &str = "that Unit is Frozen";
 
 /// R5865963 (VG #80.3): a Unit given Ignores Taunt, by `rememberOnto`; R78 clears it.
 pub const IGNORES_TAUNT_KEY: &str = "ignoresTaunt";
+
+/// §4.2 step 3: whether `attacker` Ignores Taunt, printed (R3560007) or given (R5865963). The AI's Taunt walk
+/// reads it too.
+pub fn ignores_taunt(state: &GameState, attacker: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true)
+        || attacker.memory.get(IGNORES_TAUNT_KEY) == Some(&Value::Bool(true))
+}
 
 /// §4.2 step 1 in order, after §3.2's "on the field": the order picks which reason a unit failing several
 /// reports (R6).
@@ -608,9 +615,7 @@ pub fn why_cannot_attack_in(
     }
 
     // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007; given, R5865963).
-    let ignores = crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true)
-        || attacker.memory.get(IGNORES_TAUNT_KEY) == Some(&Value::Bool(true));
-    let wall = if ignores {
+    let wall = if ignores_taunt(state, attacker) {
         Vec::new()
     } else {
         taunt_wall(auras, attacker, enemy)

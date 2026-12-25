@@ -92,8 +92,7 @@ mod a_set_cost_is_priced_in_hand_r7320001 {
         let void = board("r7320001-void", &[VOID], library());
         let printed = printed_cost(&void, &void.players[AI].hand[0]);
         assert!(f64::from(printed) > AI_EVAL.hand_cost_cap, "{printed}");
-        // At its printed cost it is far past the seat's reach, so its cost counts nothing (R9124000); set to (0)
-        // it counts whole.
+        // Printed, it is past the seat's reach and its cost counts nothing (R9124000).
         close(
             gain(&void, 0, &AI_EVAL),
             (AI_EVAL.hand_cost_delta + AI_EVAL.hand_per_cost) * AI_EVAL.hand_cost_cap,
@@ -257,7 +256,6 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
     const PLAYABLE: [&str; 6] = [
         "core-008", "core-011", "core-008", "core-011", "core-008", "core-011",
     ];
-    /// `AI_EVAL` with the reach unread.
     const BLIND: EvalWeights = EvalWeights {
         hand_cost_reach: false,
         ..AI_EVAL
@@ -276,7 +274,6 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
         score(state, &BLIND) - score(state, &AI_EVAL)
     }
 
-    /// What the AI's whole hand counts.
     fn hand_worth(state: &GameState, w: &EvalWeights) -> f64 {
         let mut empty = state.clone();
         empty.players[AI].hand.clear();
@@ -314,7 +311,6 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
             );
             last = worth;
         }
-        // A hike is charged as before, once.
         close(
             hand_worth(&permafrost_at(11), &AI_EVAL),
             1.0 - AI_EVAL.hand_cost_delta,
@@ -482,8 +478,7 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
         register_scripts(scripts);
     }
 
-    /// Its last crystal spent on the discard, the AI plays neither card this turn: it keeps the (2) Unit its
-    /// next turn pays for.
+    /// The discard takes its last crystal, so it plays neither card this turn.
     #[test]
     fn r9124000_the_ai_discards_the_card_it_cannot_afford() {
         for seed in ["r9124000-discard-1", "r9124000-discard-2", "r9124000-discard-3"] {

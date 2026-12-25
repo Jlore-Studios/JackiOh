@@ -260,6 +260,12 @@ function openMatchAtTurnOne(seed: string): void {
 }
 
 describe("20 — both seats mulligan at once, Concede asks first, and a draw offer is answered", () => {
+  // The E2E server outlives a spec, so a game the specs before this one left would refuse the lobby (409, #9246).
+  beforeEach(() => {
+    cy.freeAccount(accounts.p1());
+    cy.freeAccount(accounts.p2());
+  });
+
   it("R265 seat 2 answers first: the browser's picker stays open and says so, and its Ready starts the game", () => {
     openMatch(SEEDS.seatTwoFirst);
 

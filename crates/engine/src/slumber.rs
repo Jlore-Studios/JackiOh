@@ -31,7 +31,7 @@ pub fn start_slumber_on_field(state: &GameState, card: &mut CardInstance, from_o
     if !from_off_field || card.set_as.is_some() || card.slumber.is_some() || card.awakened == Some(true) {
         return;
     }
-    let Some(text) = crate::scripts::flags_of(state, card).slumber else {
+    let Some(text) = crate::scripts::flags_of(state, card).slumber.clone() else {
         return;
     };
     let turns = text
@@ -47,7 +47,8 @@ pub fn start_slumber_on_field(state: &GameState, card: &mut CardInstance, from_o
 pub fn wakes_by_of(state: &GameState, card: &CardInstance) -> Option<String> {
     crate::scripts::flags_of(state, card)
         .slumber
-        .and_then(|text| text.wakes_by)
+        .as_ref()
+        .and_then(|text| text.wakes_by.clone())
 }
 
 /// R1839002: a Dormant card acting only to awaken; `subsystems::activate` allows only that ability.

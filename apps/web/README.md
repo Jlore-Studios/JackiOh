@@ -1178,7 +1178,7 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
                          device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types
@@ -1236,7 +1236,9 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          2v2: its code with Copy and Copy link, its seats (player, presence, the host's
                          crown, the deck state; an empty seat invites a friend; co-op's other two the
                          AI's; a 2v2's four in two team rows, Switch team for a guest, the host's Move
-                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready, the
+                         and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready
+                         (a 1v1's picker, and a classic 1v1 room's join card, start on the deck or trio used last,
+                         kept once the server takes it, R9176000; co-op and 2v2 keep their own), the
                          friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
@@ -1338,11 +1340,14 @@ routes (net/navigate.ts paths, public/_redirects, behind the gate as /together i
                          shows (R3840000); a finished game whose moves the retention purge took (its
                          read says `expired`) shows its result, both heroes' life, when it ended, a line
                          that its moves are no longer kept and Back to daily games, with no replay or
-                         rematch (R3934000)
+                         rematch (R3934000); daily/opponentTurn.ts: a game opened on the opponent's new
+                         moves plays them a step at a time first, with Skip, and Replay last turn shows
+                         their last turn again, from GET /api/daily/games/:id/opponent-turn (R9238000)
 net/daily.ts             fetch wrappers for every daily route, typed
 daily/NewDailyDialog.tsx challenge any friend (online or not) or find an opponent, with daily/DailyFields.tsx:
                          the mode, its deck or lean, and the time per move on the segmented toggle; as a
-                         rematch, only the deck or lean, to the finished game's opponent
+                         rematch, only the deck or lean, to the finished game's opponent; a send the server
+                         takes is remembered, as is an Accept's deck (R9176000, `together/challengeChoice.ts`)
 daily/NotificationSettings.tsx  email and push on or off, and (R4039001) desktop notifications while JackiOh is
                          open, this browser's own (`inbox/desktop.ts`; a refused permission leaves them off
                          and says so); a server with no mailer (`emailAvailable` false) shows no email toggle,
@@ -1433,6 +1438,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   testid>`, R4290000); the Show attack outcomes setting (`attackOutcomes`,
   on by default) hides it. A seat's 1v1 and Duos `view` frames carry the same field (`net.ts`,
   `duos/socket.ts`), and a watcher's never does.
+- A puzzle's snapshot adds `canRewind: true` while its log holds an accepted action (R8355001). The puzzle
+  board's Undo and Reset are off without it, so at the opening both are off.
 - A claim's answer (`net/practice.ts`) carries `jlore` as the server paid it and `jloreCapped` (R1483000): when the daily Jlore cap held some back, the result dialog's line keeps the paid amounts and adds "Daily Jlore reached" (`practice/earning.ts`). It also carries the `tracks` the game moved and the `quests` it completed, which the result dialog plays (`economy/XpReveal.tsx`). A seed the server refuses (the account holds `PRACTICE_SEEDS_OPEN_MAX` open ones) leaves the game played as before, earning nothing.
 - A question sequence's 60 seconds (Meditative+ #20 KY's Competition, R1563006) are the machine's: an answer carries `timers`
   (`PracticeTimer`, a delay in ms from the answer), the controller keeps each as a timeout and sends `timerFired` when it is
