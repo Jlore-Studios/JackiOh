@@ -249,7 +249,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET` | `/api/bot/v1/match` | bot account:read | `{ matchId, seriesId }`: the game its account's seat is in while this token drives it, nulls for none (R7862009) |
 | `GET` | `/api/bot/v1/ranked` | bot account:read | `?ladder=` `constructed` (the default) or `random`: `BotApiRank`, the token's own season row, never its rating (R7862004) |
 | `GET`, `POST` | `/api/bot/v1/series/:id`, `/api/bot/v1/series/:id/pick` | bot play:ranked | the Conquest series the token plays, and its pick, as `/api/series/:id` and its pick answer its account; 404 to a token not bound to it (R7862009) |
-| `POST` | `/api/bot/v1/challenges` | bot play:casual | `{ friendId, mode }` as `POST /api/challenges`, from the owner's account, counted in its `CHALLENGES_PER_HOUR`: Best of 1 or All Random only (400 for Conquest), 403 `bot_forbidden` below the entry bar; the friend sees `fromBot` (R7862008) |
+| `POST` | `/api/bot/v1/challenges` | bot play:casual | `{ friendId, mode }` as `POST /api/challenges`, from the owner's account, counted in its `CHALLENGES_PER_HOUR`: Best of 1 or All Random only (400 for Conquest), 403 `bot_forbidden` below the entry bar; the friend sees `fromBot` (R7862008). Once the token can no longer play a person, the friend's join is 404 and closes it (R9208000) |
 | `POST` | `/api/account/consent` | user | `{ termsVersion, birthYear?, birthMonth? }`: the age screen's answer (an account under `MIN_ACCOUNT_AGE_YEARS` is deleted, 403 `under_age`) and agreement to `TERMS_VERSION` (409 `update_required` for any other); stores only that the age check passed, never the birth date (R757000, R757001) |
 | `GET` | `/api/catalog` | none | `{ version, defs }`, the bytes the client ships (R163); `x-deployed-commit` |
 | `GET` | `/api/catalog/:version` | none | the snapshot shipped patch `version` left, in `/api/catalog`'s shape; 404 for a version never shipped (SPEC §9.4, R388) |
@@ -348,7 +348,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET` | `/api/social` | active | the social poll's one read (R3210000): `{incoming, outgoing, unread}`, the caller's open challenges in and out and its unread counts by friend, read in one transaction for the caller alone, with `dailyWaiting` (#3727) and `notificationsUnread`, the caller's unread feed rows (R4039000), and `rush`, its Rush battles' `{ incoming, outgoing, battle }`: open challenges in and out and the id of the battle it is playing, else null (R8359002) |
 | `GET` | `/api/notifications?before=<id>&limit=<n>` | active | the caller's notification feed (`notifications/`, R4039000), newest first: `{notifications: [{id, kind, actor, subject, payload, createdAt, read}], nextBefore, unread}`, `limit` from 1 to `NOTIFICATIONS_PAGE_MAX` (`NOTIFICATIONS_PAGE` without it) and `nextBefore` the next page's `before` or null; any other `before` or `limit` is 400. A `lobbyInvite` whose lobby is gone, started or expired is deleted as it is read |
 | `POST` | `/api/notifications/read` | active | `{upTo?}`: marks the caller's unread rows up to that id, inclusive, or all of them, read: `{unread}`; nobody else's; an `upTo` that is no positive whole number is 400 |
-| `POST`, `DELETE` | `/api/challenges`, `/:id/decline`, `/api/challenges/:id` | active | challenge an online, idle friend with `POST /api/rooms`'s body plus `friendId`, making the room and the challenge (409 `busy`, `offline`, `already_challenged`); a challenge's room joined by its friend alone, while the two are still friends, anyone else getting an unknown code's 404 (R1689000); decline, cancel; `CHALLENGE_TTL_MS` frees an unanswered one's room, and the sweeper then deletes every challenge row that old; past `CHALLENGES_PER_HOUR` an hour a challenger gets 429 |
+| `POST`, `DELETE` | `/api/challenges`, `/:id/decline`, `/api/challenges/:id` | active | challenge an online, idle friend with `POST /api/rooms`'s body plus `friendId`, making the room and the challenge (409 `busy`, `offline`, `already_challenged`); a challenge's room joined by its friend alone, while the two are still friends, anyone else getting an unknown code's 404 (R1689000); a bot token's challenge whose token can no longer play a person is left out of its friend's list, and the friend's join gets that 404 and closes it (R9208000); decline, cancel; `CHALLENGE_TTL_MS` frees an unanswered one's room, and the sweeper then deletes every challenge row that old; past `CHALLENGES_PER_HOUR` an hour a challenger gets 429 |
 | `POST` | `/api/matches/:matchId/report-bot` | active | Report bot: 204 once the match has ended, only to the person on the other seat of a token's seat, once per match (409 again), `BOT_REPORTS_PER_HOUR` attempts an hour per account (429 past it); marks the token's game objected as a block does (R7862007); 404 while `BOT_API_LIVE` is off |
 | `GET`, `POST` | `/api/chat/:friendId`, `/api/chat/messages/:id/report` | active | a page of a conversation (`CHAT_PAGE`, newest last, marked read, `nextCursor` the opaque cursor of the page before it, R1384000), a message to a friend (1 to `CHAT_MAX_CHARS` once trimmed, 422 `empty` or `too_long`, masked, `CHAT_MESSAGES_PER_MINUTE` a sender), a report |
 | `GET`, `POST`, `DELETE` | `/api/replays/shared`, `/api/replays/:matchId/shares`, `/api/replays/:matchId/shares/:friendId` | active | the newest `SHARED_REPLAYS_LIST_MAX` replays shared with the caller; the friends the caller shared a finished match it held a seat in with (`GET`, R1435000), share it with a friend, and unshare it; a share counts against `REPLAY_SHARES_PER_HOUR` (R4391000), the next is 429, and a share already held answers 204 and tells the friend nothing |
@@ -536,7 +536,9 @@ its `TicketTerms` as its account's one ticket (R7862002); `try_pair` reads `peop
 what `may_meet` admits (R7862001, R7862003). A token's ticket its token can no longer play (not live, or a
 standing that refuses a person) has no entry in that read, and `try_pair` cancels it, fenced, before it pairs
 (`queue.token_refused`, R8774000). It binds each token's seat in the start's transaction
-(`people::bind_seats`, R7862009), as `actor::rooms` binds a token's challenge (R7862008). The registry's seat check
+(`people::bind_seats`, R7862009), as `actor::rooms` binds a token's challenge (R7862008). A challenge's token is held
+to the queue's test (`people::plays_people`) at the friend's join, and one that fails it ends the challenge there
+(`challenges::admit_join`, R9208000). The registry's seat check
 reads the binding (`seat_binding`). The results writer and the series rate a bound ranked seat as its token on its
 own rows (`RankedGameInput.tokens`, R7862004); the leaderboard merges `people::token_standings` and marks them
 (R7862005). Every read that gives a Jlorious position adds the tokens' rows from `ladder::jlorious_floor()` up to
@@ -726,7 +728,8 @@ account may read:
   written (R4039000), with a `social` frame after it.
 
 The pushes, each after its handler's commit and only on success: a challenge made (both, and both again when it
-lapses, `CHALLENGE_TTL_MS` later), declined or canceled (both), and accepted (both, once the room's game or
+lapses, `CHALLENGE_TTL_MS` later), declined or canceled (both; a bot token's challenge its friend's refused join
+closes among them, R9208000), and accepted (both, once the room's game or
 series has started, so the challenger's follow finds it); a message sent (`chat` to both, `social` to its
 recipient) and a read that marked one (`social` to the reader alone); a friend request made, accepted, declined
 or canceled (`friends` to both); a friendship ended (`friends` and `social` to both); a block (`friends` to the
