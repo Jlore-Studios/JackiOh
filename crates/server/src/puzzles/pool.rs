@@ -1,8 +1,8 @@
 //! R8356003: the pool loop, which first makes the day's puzzles (R9092000). Each pass, a tier of `POOL_TIERS`
 //! with a rating bucket under `PUZZLE_POOL_LOW_WATER`, and fewer than `PUZZLE_POOL_TIER_MAX` puzzles in all,
 //! generates `PUZZLE_GENERATE_PER_PASS` seeds off the runtime, `PUZZLE_GENERATE_CONCURRENCY` at once, under
-//! the server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, it
-//! generates nothing.
+//! the server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, or in
+//! end-to-end mode, where the specs share its cores and stock their own (`e2e`), it generates nothing.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -36,7 +36,7 @@ pub async fn run_pool(app: Arc<App>) {
 pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
     let mut passes = FailingStreak::new("puzzles.pool");
     loop {
-        if app.puzzles.is_open() {
+        if app.puzzles.is_open() && !app.env.e2e {
             // R9092000: waited for, never run alongside the pass.
             daily::make_today(&app).await;
             let _ = passes.track(pass(&app, generator).await);

@@ -472,7 +472,7 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
-**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS.
+**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/RushPlay.tsx`) draws `rush-leave-dialog`.
 
 **A draw offer is a question with two answers** (SPEC §2.5, R36, R269). Only the active player
 offers, and `view.drawOffer = { by }` stands on both seats until the offer is answered or lapses at
@@ -935,7 +935,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         (#1650), for this screen, the account, Play, the board and a ranked match's
                         result panel, where rank/RankMoves.tsx draws each seat's crest before and after
                         under the reason, keeping its room until the record lands (R2388000, #8996);
-                        rank/LadderRow.tsx is a ladder's row, this screen's and `/arena`'s (#8997);
+                        rank/LadderRow.tsx is a ladder's row, this screen's, `/arena`'s (#8997) and the
+                        puzzle leaderboards' (#9174);
                         rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,

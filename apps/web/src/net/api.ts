@@ -1789,8 +1789,11 @@ export type PublicStatsTiers = {
   decisiveness?: number;
 };
 
-/** R654, R1367000: which records a window's figures count. */
-export type PublicStatsSource = "provisional" | "live" | "previous" | "dev";
+/**
+ * R654, R1367000: which records a window's figures count. R9151000: `previousProvisional` is a card's alone: it is
+ * short of games in its own window, so its figures are an earlier window's.
+ */
+export type PublicStatsSource = "provisional" | "live" | "previous" | "previousProvisional" | "dev";
 
 export type PublicStatsCardsResponse = {
   patch: string;

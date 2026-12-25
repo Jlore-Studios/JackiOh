@@ -95,8 +95,8 @@ fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
         .collect()
 }
 
-/// E15: the field's aura rules, bans among them, reaching what `player` would play, whatever the card, in R68's
-/// walk; Vanilla lays none (§6.3, R115). The AI prices a hidden hand by it (R9125000).
+/// E15: the field's aura rules and bans reaching `player`, whatever the card, in R68's walk; Vanilla lays none
+/// (§6.3, R115).
 pub fn cost_auras_over(state: &GameState, player: PlayerId) -> impl Iterator<Item = CostAura> {
     acting_permanents(state).into_iter().flat_map(move |source| {
         let script = crate::scripts::script_of(state, source);
