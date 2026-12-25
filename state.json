@@ -28725,24 +28725,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "51642373702",
-            "tier": "strong"
-          }
-        ],
-        "sha": "2014a2f6da44bea04a0b009b88eb888c5b7c5d23",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "e00cc1ab0150d79dd7cf05328c0c64af739ab5af",
+        "tiers": {}
       }
     },
     "9066": {
