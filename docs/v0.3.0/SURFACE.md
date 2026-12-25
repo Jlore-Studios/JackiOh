@@ -830,7 +830,8 @@ pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<S
     // `leanSet`, R1370: at least ceil(size × AI_DECK.lean_min_share) of the deck from that set; absent, the
     // pre-R1370 draw, a pick that would cost the theme's and the units' floors drawn again from the same
     // roll, R4784000; `format: Option<Format>`, R6368000: only that format's sets dealt, as gating every set
-    // outside it would; absent, every set; `even: bool`, R9133000: every card about as likely, the gather lane's)
+    // outside it would; absent, every set; `even: bool`, R9133000: every card about as likely, the gather lane's;
+    // `primed: bool`, R9288000: a player's random deck, `AiDeckOptions::player()`, primed by its first cards)
 pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> TracedAiDeck;  // { deck, lean_forced }
 pub fn redact(state: &GameState, seat: PlayerId) -> GameState;
 pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool;
@@ -1521,3 +1522,4 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§9.9 / §10.1, one quest priced by the AI (issue #9126, R9126000):** `subsystems::shown_progress_of(&GameState, &CardInstance, &QuestDef) -> (i32, i32)`, the progress and goal a card shows (R9022000), is public, and `subsystems::complete_quest(&mut EngineSink, card_id, quest_id)` marks one open quest of a card met. The AI's root probe alone calls it. No state, view or wire shape changes, and every game plays and hashes as before.
 
 **§9.11, the gather lane's even deal (issue #9133, R9133000):** `AiDeckOptions` gains `even` (absent, `false`). The AI crate gains `EvenDeal { new_cards }`, `DEV_NEW_CARD_WEIGHT` and `even_dev_game_config`, and `DevRunOptions` gains `even: Option<EvenDeal>`, which `cargo jackioh stats --even` fills. No state, view or wire shape changes, and every other deal is what it was.
+- **§9.9, a player's random deck is primed (issue #9288, R9288000):** `AiDeckOptions` gains `primed` (absent, `false`) and the constructor `player()`, which every player's deal uses; `AI_DECK` gains `primers`, `primersLeaning`, `primedCards` and `primedBoost`, which the client reads from the module. No state, view or wire shape changes, and every unprimed deal is what it was.
