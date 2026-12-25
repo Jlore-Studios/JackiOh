@@ -33933,11 +33933,6 @@
         "tier": "strong",
         "why": "no hard line holds: one client component, its test file and two spec notes change (4 files), with no engine, AI, migration or cross-crate design; the planner's git fetch was stopped at its time limit, so #9201's state is checked against the local base only, as the plan notes"
       },
-      "escalated": {
-        "at": "2026-12-25T14:29:07Z",
-        "consult": true,
-        "why": "CI still failed after 1 fix(es); CI still failed after 2 fix(es)"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
