@@ -34812,13 +34812,16 @@
         ],
         "building": [],
         "ends": "2026-12-25T06:20:50Z",
+        "lifted": true,
+        "lifted_at": "2026-12-25T06:22:13Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
           "spec/10-engine-guide/10.10-client-rendering.md",
           "apps/web/src/cards/CardFace.tsx",
           "apps/web/src/game/Card.tsx"
         ],
-        "since": "2026-12-25T04:20:50Z"
+        "since": "2026-12-25T04:20:50Z",
+        "why": "it waited 120 minutes behind #9207, #9211, #9247 and #9266, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-25T04:16:28Z",
