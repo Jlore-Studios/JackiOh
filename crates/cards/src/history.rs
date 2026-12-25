@@ -3618,6 +3618,57 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler",
         paper_weights_before_9180,
     ),
+    // R767000: issue #8853, the Radiant pass (R8853000).
+    (
+        crate::scripts::core::t_sheep::ID,
+        "fragment:the-radiant-pass",
+        sheep_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape::c134_felinor_containment_chamber::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape::c134_felinor_containment_chamber::script_before_8853,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c035_scatter::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::stinkyscape_plus::c035_scatter::script_before_8853,
+    ),
+    (
+        crate::scripts::infinite_assault::c098_echo_chamber::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::infinite_assault::c098_echo_chamber::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c009_slumbering_husk::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c009_slumbering_husk::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c038_miho::ID,
+        "fragment:the-radiant-pass",
+        miho_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c072_ringo::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c072_ringo::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c150_munion_seed::ID,
+        "fragment:the-radiant-pass",
+        munion_seed_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::ID,
+        "fragment:the-radiant-pass",
+        crate::scripts::vainglorious::c170_gachaholics_anonymous::script_before_8853,
+    ),
+    (
+        crate::scripts::vainglorious::c194_diamond_hands::ID,
+        "fragment:the-radiant-pass",
+        diamond_hands_before_8853,
+    ),
 ];
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -3881,10 +3932,10 @@ pub(crate) fn high_rolling_initiate_before_8905() -> CardScripts {
 /// R767000, R8905000.
 pub(crate) fn gachaholics_anonymous_before_8905() -> CardScripts {
     use crate::query::benefit_from_luck_before_8905 as pool;
-    use crate::scripts::vainglorious::c170_gachaholics_anonymous::face;
+    use crate::scripts::vainglorious::c170_gachaholics_anonymous::{RADIANT_LUCKY_MOST_BEFORE_8853, face};
     CardScripts {
-        base: face(false, pool),
-        radiant: face(true, pool),
+        base: face(None, pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853), pool),
     }
 }
 
@@ -3952,10 +4003,10 @@ pub(crate) fn high_rolling_initiate_before_9180() -> CardScripts {
 /// R767000, R9180000.
 pub(crate) fn gachaholics_anonymous_before_9180() -> CardScripts {
     use crate::query::benefit_from_luck_before_9180 as pool;
-    use crate::scripts::vainglorious::c170_gachaholics_anonymous::face;
+    use crate::scripts::vainglorious::c170_gachaholics_anonymous::{RADIANT_LUCKY_MOST_BEFORE_8853, face};
     CardScripts {
-        base: face(false, pool),
-        radiant: face(true, pool),
+        base: face(None, pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853), pool),
     }
 }
 
@@ -4231,7 +4282,47 @@ pub(crate) fn miho_before_8513() -> CardScripts {
 /// here as `miho_before_8513` is. It covers the cards that roll too: their scripts note a failure, and the game
 /// counts it only under a Miho without this mark.
 pub(crate) fn miho_before_8907() -> CardScripts {
-    jackioh_engine::heroic::rolled_only_mighty(crate::scripts::vainglorious::c038_miho::script())
+    jackioh_engine::heroic::rolled_only_mighty(miho_before_8853())
+}
+
+/// R767000, R8853000: the Sheep Token whose Radiant face was worth 3 Tributes. Built here, as are the three
+/// below, so no card's code lines cross a level (R5558000).
+pub(crate) fn sheep_before_8853() -> CardScripts {
+    use crate::scripts::core::t_sheep::sheep;
+    const RADIANT_WORTH: i32 = 3;
+    CardScripts {
+        base: sheep(jackioh_engine::config::SHEEP_TRIBUTE_VALUE),
+        radiant: sheep(RADIANT_WORTH),
+    }
+}
+
+/// R767000, R8853000: VG #38 Miho, whose Radiant face was Mighty after one Unlucky.
+pub(crate) fn miho_before_8853() -> CardScripts {
+    use crate::scripts::vainglorious::c038_miho::{UNLUCKY, face};
+    const RADIANT_UNLUCKY: i32 = 1;
+    CardScripts {
+        base: face(UNLUCKY),
+        radiant: face(RADIANT_UNLUCKY),
+    }
+}
+
+/// R767000, R8853000: VG #150 Munion Seed, whose faces both grew by the base face's number.
+pub(crate) fn munion_seed_before_8853() -> CardScripts {
+    use crate::scripts::vainglorious::c150_munion_seed::{GROWTH, seed};
+    CardScripts {
+        base: seed(GROWTH),
+        radiant: seed(GROWTH),
+    }
+}
+
+/// R767000, R8853000: VG #194 Diamond Hands, whose Radiant face gained 10 Credits.
+pub(crate) fn diamond_hands_before_8853() -> CardScripts {
+    use crate::scripts::vainglorious::c194_diamond_hands::{CREDITS, hands};
+    const RADIANT_CREDITS: i32 = 10;
+    CardScripts {
+        base: hands(CREDITS[0], false),
+        radiant: hands(RADIANT_CREDITS, true),
+    }
 }
 
 /// R767000, R5865659: VG #56 Healing Flask before its Activate declared the Book's target (#8684), built
@@ -7180,6 +7271,37 @@ mod tests {
                     "{id}: {at_5966} ran #5888's script"
                 );
             }
+        }
+    }
+
+    /// R767000, R8853000: #9180 and #8853 both keep Gachaholics Anonymous. As above, #9180's row comes first:
+    /// it holds the script before either, #8853's the one with #9180's pool.
+    #[test]
+    fn r8853000_r767000_gachaholics_anonymous_folds_9180_s_row_first() {
+        crate::register_all();
+        let id = crate::scripts::vainglorious::c170_gachaholics_anonymous::ID;
+        let row = |stem: &str| {
+            KEPT_SCRIPTS
+                .iter()
+                .position(|(kept_id, key, _)| *kept_id == id && *key == format!("{FRAGMENT_KEY}{stem}"))
+                .unwrap_or_else(|| panic!("a row kept under {stem}"))
+        };
+        let before_9180 =
+            row("lucky-works-on-deadmans-hand-book-of-knowledge-stratos-swarm-and-circadian-halfcycler");
+        let before_8853 = row("the-radiant-pass");
+        let at_9180 = kept_version(before_9180).expect("#9180's key stands for a version");
+        assert_eq!(
+            kept_row(at_9180, id),
+            Some(before_9180),
+            "{at_9180} ran the script before both"
+        );
+        let at_8853 = kept_version(before_8853).expect("#8853's key stands for a version");
+        if at_8853 != at_9180 {
+            assert_eq!(
+                kept_row(at_8853, id),
+                Some(before_8853),
+                "{at_8853} ran #9180's script"
+            );
         }
     }
 

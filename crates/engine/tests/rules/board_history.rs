@@ -518,6 +518,28 @@ mod e29_the_restore_r419 {
             vec![json!(away.id)]
         );
     }
+
+    #[test]
+    fn r9243000_rollback_keeps_a_two_turn_freezes_count_on_its_own_side() {
+        let mut state = board("bh-frozen-turns");
+        let frozen_since = put_at(&mut state, PLAIN_UNIT, slot(P1, Row::Units, 1));
+        let thawed_since = put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
+        let freeze = |state: &mut GameState, id: &str, thaw: Option<i32>, turns: Option<i32>| {
+            let card = live_mut(state, id);
+            card.frozen = thaw;
+            card.frozen_turns = turns;
+        };
+        freeze(&mut state, &thawed_since.id, Some(4), Some(2));
+        record_board_snapshot(&mut state);
+        freeze(&mut state, &thawed_since.id, None, None);
+        freeze(&mut state, &frozen_since.id, Some(4), Some(2));
+        let mut events: Vec<GameEvent> = Vec::new();
+        restore(&mut state, &mut events, P1, 1, &[P1]);
+        let kept = live(&state, &frozen_since.id);
+        assert_eq!((kept.frozen, kept.frozen_turns), (Some(4), Some(2)));
+        let thawed = live(&state, &thawed_since.id);
+        assert_eq!((thawed.frozen, thawed.frozen_turns), (None, None));
+    }
 }
 
 mod r563_e29_held_zones {

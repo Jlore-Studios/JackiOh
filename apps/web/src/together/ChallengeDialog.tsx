@@ -5,8 +5,8 @@
 //
 // Rule 7: whether a deck may be played is the server's, at the room.
 //
-// It opens on the last mode and deck (or trio) a challenge was sent with from this browser
-// (`challengeChoice.ts`, #1831). R2031000: All random offers "More cards from" (R924000) on the device's
+// It opens on the last mode and deck (or trio) a challenge was sent with from this browser, live or daily
+// (`challengeChoice.ts`, #1831, R9176000). R2031000: All random offers "More cards from" (R924000) on the device's
 // online pick, once the engine is in (#778).
 //
 // R3221000: an alertdialog on the one Dialog, as the board's confirms are (R3220000): Cancel first, holding
@@ -139,7 +139,9 @@ export function ChallengeDialog({
     const sent =
       kind === "daily" && dailyChoice !== null
         ? // A daily challenge waits on the Daily screen: no room to follow.
-          attempt(() => createDailyChallenge(friend.profileId, dailyChoice)).then(() => undefined)
+          attempt(() => createDailyChallenge(friend.profileId, dailyChoice)).then(() => {
+            rememberChallengeChoice(dailyChoice, true);
+          })
         : kind === "rush"
           ? // The shell takes the challenger to the battle once the friend accepts (`RushChallenges.tsx`).
             attempt(() => createRushChallenge(friend.profileId)).then(() => {

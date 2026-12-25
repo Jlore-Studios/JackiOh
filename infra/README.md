@@ -87,7 +87,9 @@ target has room: it fills GitHub's 60 hosted runners to 57 (95%), counting every
 them and a share of what CI's runs going have yet to ask for, the merge queue's builds and the deploys
 first, which never wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
 `CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `gate` job and super.yml's first
-jobs name the environment through it, so with the variable unset nothing waits. Both are in
+jobs name the environment through it, as does the `gate` job of each scan (`cigate.Scans`: CodeQL, the
+mutants, the dependency audit and the shadow-ban sweep, which go behind all CI), so with the variable
+unset nothing waits. Both are in
 `github.json`. While it is on, a pull request's run shows "Waiting" on `what the change touches` and
 starts within 30 seconds while runners are free; the loop's log says `runner gate: started …`. To
 undo it, delete the variable (Settings -> Secrets and variables -> Actions) and its entry in
@@ -167,7 +169,7 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `ci-duration.yml` | `RELEASE_LINE_OWNER` | CI's budget alert |
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
-| `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's scans; off here too until `CODEQL_WORKFLOW` is `true` |
+| `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's daily scan of `main` |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
 **Set `false` in every copy.** `github.json` has both `true` here (Settings -> Secrets and variables
