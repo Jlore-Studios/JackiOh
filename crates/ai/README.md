@@ -193,9 +193,11 @@ holds past its first, since those soak nothing, and none on an Indestructible un
 `keyword.unlucky` (−0.2), Lucky's worth negated, once for each entry as Lucky does, so Lucky 1 and Unlucky 1
 count as no luck (R5236020). `GREEDY_EVAL` gives both nothing. A unit that can only
 attack the Unit directly across from it (S+ #37 Scorch) threatens no face either, and an attacker that Ignores Taunt
-(S+ #121 Toxopid) is bound by no Taunt, Defense Position's included: `face_threat` asks
+(printed, S+ #121 Toxopid, or given, VG #23 Bonesaw and #80.3 Mechanic Break, R5865963) is bound by no
+Taunt, Defense Position's included, nor does a carried Taunt (C+ #33 Ivory Tower, R446) bind any: `face_threat` asks
 `attack_restriction` of the first, as of a Unit in The Gauntlet's lanes, and `damage_past_taunts_with`
-leaves the second unbound (`static_attack_flags_read`, R3550001, R3560007, #3909; off in `GREEDY_EVAL`).
+leaves the second unbound and the carried Taunt out, by the engine's own `ignores_taunt` and
+`carried_out_of_combat` (`static_attack_flags_read`, R3550001, R3560007, #3909, #9241; off in `GREEDY_EVAL`).
 `damage_past_taunts`, which the lethal solver's `ready_gap` reads, takes `AI_EVAL`'s flag. Each Taunt is
 walked as the opponent would attack it: the larger of two orders counts, smallest first and the smallest
 attacker that destroys it alone first, and an attacker its Armor or First Strike would stop whole waits
