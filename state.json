@@ -34146,9 +34146,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-25T16:32:00Z",
-      "owner_why": "its turn came (it waited 120 minutes for #9191, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "claude-1",
+      "owner_since": "2026-12-25T16:34:47Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-25T03:11:07Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -36260,7 +36260,7 @@
       }
     },
     "9290": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -36290,10 +36290,10 @@
       "issue": 9217,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-25T16:32:00Z",
       "requested_by": "jgoetzmann-bot",
@@ -36301,7 +36301,7 @@
         "6f7b50d5698a296d29dcce4cc01cf4a493418c36": "4052c9dc586c3851c87ef4abc49e6bf585f05e6a"
       },
       "round_tier": "medium",
-      "run_id": "51797201421",
+      "run_id": "pending:7b0b05aa-1798216415",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -36321,16 +36321,9 @@
         "run": "51791722227"
       },
       "source": "conflict",
-      "started_at": "2026-12-25T14:07:50Z",
+      "started_at": "2026-12-25T16:34:47Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-25T16:32:00Z",
-        "until": "2026-12-25T17:02:00Z",
-        "why": "it waited 120 minutes for #9191, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -38542,9 +38535,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T16:33:20Z",
+    "at": "2026-12-25T16:34:47Z",
     "url": "",
-    "what": "revise #9170 on claude-1"
+    "what": "revise #9290 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T16:23:22Z",
