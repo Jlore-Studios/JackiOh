@@ -36749,6 +36749,8 @@
       }
     },
     "9291": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T10:12:47Z",
@@ -36762,8 +36764,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | tail -40; grep -n \\\"carried_out_of_combat\\\\|IGNORES_TAUNT_KEY\\\\|ignores_taunt\\\" -r crates --include=*.rs --include=README.md; sed -n 440,680p crates/engine/src/combat\u2026\n- Bash: {\"command\": \"sed -n 3080,3420p crates/ai/src/evaluate.rs; grep -n \\\"static_attack_flags_read\\\" -B25 crates/ai/src/config.rs | head -80; grep -n \\\"static_attack_flags_read\\\" -B6 -A14 crates/ai/README.\u2026\n- Bash: {\"command\": \"cat crates/ai/tests/ai/static_attack_flags.rs; cat crates/cards/src/scripts/*/c033_ivory_tower.rs; grep -rn \\\"classicplus-t-ai-01\\\" crates --include=*.rs -l\"}\n- Bash: {\"command\": \"sed -n 45,330p crates/ai/tests/ai/static_attack_flags.rs; grep -n \\\"is_carried\\\" -r crates/engine/src crates/ai | head; sed -n 335,365p crates/engine/src/combat.rs; grep -n \\\"^use\\\" -A25\u2026\n- Bash: {\"command\": \"F=$(ls crates/cards/src/scripts/*/c033_ivory_tower.rs); echo $F; cat $F | head -330; grep -rln \\\"t-ai-01\\\\|t_ai_01\\\" crates | head; grep -n '\\\"classicplus-t-ai-01\\\"' -A40 -r crates/cards\u2026\n- Bash: {\"command\": \"F=crates/cards/src/scripts/classic_plus/c033_ivory_tower.rs; grep -n \\\"tower_with\\\" $F | head; sed -n 75,300p $F | head -200; grep -rl \\\"classicplus-t-ai-01\\\" crates data 2>/dev/null| he\u2026\n- Bash: {\"command\": \"F=$(git ls-files | grep 'catalog.json$' | head -3); echo $F; python3 - <<'E'\\nimport json,subprocess\\np=[f for f in subprocess.check_output(['git','ls-files'],text=True).split('\\\\n') if \u2026\n- Bash: {\"command\": \"sed -n 1,200p crates/cards/src/scripts/classic_plus/t_ai_01_helpful_assistant.rs; grep -n \\\"statsOverride\\\" -r crates/ai/tests/ai | head -5; grep -n \\\"fn ready_gap\\\" -B12 -A45 crates/ai/\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\ndef sub(f,prs):\\n s=open(f).read()\\n for a,b in prs:\\n assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,b)\\n open(f,'w').write(s)\\nsub('crates/engine/src/\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nf='crates/ai/tests/ai/static_attack_flags.rs'\\ns=open(f).read()\\na='''//! (R4783021), so Toxopid's tests run under the script kept for those replays (R767000). Stand-ins\u2026\n- Bash: {\"command\": \"grep -n \\\"Flying\\\" -B3 -A14 crates/engine/src/restrictions.rs | head -120; sed -n 58,82p crates/cards/src/scripts/classic_plus/c033_ivory_tower.rs\"}\n- Bash: {\"command\": \"grep -n \\\"Flying\\\" spec/06*.md spec/04*.md | cut -c1-500 | head; python3 - <<'E'\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\nL=d if isinstance(d,list) else [x for v in \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nf='crates/ai/tests/ai/static_attack_flags.rs'\\ns=open(f).read()\\na='''(json!([{ \\\"def\\\": MENACE, \\\"lane\\\": 1 }]), 0)] {'''\\nassert a in s\\ns=s.replace(a,'''(json!([{ \\\"d\u2026\n- Bash: {\"command\": \"git diff -- crates/engine crates/ai/src crates/ai/README.md spec; grep -n \\\"patches\\\\|fragment\\\" docs/issues-and-patches.md | head -12; ls patches 2>/dev/null | head\"}\n- said: The diff reads as intended. I'm only rewording one awkward test comment while the checks run.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9241/crates/ai/tests/ai/static_attack_flags.rs\", \"old_string\": \"/// and one in a unit zone still does (in Defense Position, wher\u2026\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9241/c011e64d-00a0-4ff8-88ed-0096fb01486e/tasks/b75mvqvi4.output\\nfor i in $(seq 58); do grep -q '^== .*spec.log' $O && break; sleep \u2026\n- said: Formatting and the `r3560007` engine tests have passed. The other checks are still building and running.\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9241/c011e64d-00a0-4ff8-88ed-0096fb01486e/tasks/b75mvqvi4.output\\nfor i in $(seq 58); do grep -q '^== .*spec.log' $O && break; sleep \u2026\n- said: The full AI suite, the engine and card tests, and `spec check` all pass. Clippy is the last one running.\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9241/c011e64d-00a0-4ff8-88ed-0096fb01486e/tasks/b75mvqvi4.output\\nfor i in $(seq 58); do grep -q '^== .*spec.log' $O && break; sleep \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI knows a Unit given \\\"ignores Taunt\\\" (Bonesaw, Mechanic Break) gets past its Taunts\"} --> ## What changed The AI's Taunt walk (`soak_past_taunts`, read by `ready_gap`, `face_threat` and the reply's blows) now matches the engine in two places: - *\u2026"
       },
       "issue": 9241,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T11:31:09Z",
         "from_run": "51768607945",
         "gates": [
           {
@@ -36892,7 +36897,11 @@
         "source": "build",
         "until": "2026-12-25T11:46:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-25T11:16:18Z",
+      "run_id": "pending:c7720bec-1798198214",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17844705947,
@@ -36910,6 +36919,9 @@
         "provider": "claude-7",
         "run": "51768607945"
       },
+      "started_at": "2026-12-25T11:31:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37105,9 +37117,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T11:29:58Z",
+    "at": "2026-12-25T11:31:09Z",
     "url": "",
-    "what": "review #9170 on claude-4"
+    "what": "review #9291 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-25T10:51:02Z",
