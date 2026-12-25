@@ -48,24 +48,26 @@ export function InfiniteScreen({ who, tier, hostFactory }: { who: Puzzler; tier:
     );
   }
   return (
-    <div className="app-shell tavern puzzles-screen">
+    <div className="app-shell tavern puzzles-screen one-screen">
       <BackLink to={paths.puzzles} title={t("Infinite puzzles")} />
-      <section className="panel puzzles-panel">
-        <TierPicker tier={tier} onPick={(picked) => navigate(`${paths.puzzlesInfinite}?tier=${picked}`, { replace: true })} />
-        {read.kind === "loading" ? (
-          <p role="status" data-testid={puzzlesTestid.loading}>
-            {t("Finding a puzzle…")}
-          </p>
-        ) : read.failure.status === NONE_READY ? (
-          <div className="puzzles-none" data-testid={puzzlesTestid.noPuzzle} role="status">
-            <p>{t("No puzzle of this difficulty is ready right now. Pick another one, or try again in a moment.")}</p>
-            <button type="button" className="button-primary" data-testid={puzzlesTestid.retry} onClick={read.retry}>
-              {t("Try again")}
-            </button>
-          </div>
-        ) : (
-          <LoadFailed what={t("The puzzle didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />
-        )}
+      <section className="panel puzzles-panel one-screen__frame">
+        <div className="one-screen__body one-screen__stack">
+          <TierPicker tier={tier} onPick={(picked) => navigate(`${paths.puzzlesInfinite}?tier=${picked}`, { replace: true })} />
+          {read.kind === "loading" ? (
+            <p role="status" data-testid={puzzlesTestid.loading}>
+              {t("Finding a puzzle…")}
+            </p>
+          ) : read.failure.status === NONE_READY ? (
+            <div className="puzzles-none" data-testid={puzzlesTestid.noPuzzle} role="status">
+              <p>{t("No puzzle of this difficulty is ready right now. Pick another one, or try again in a moment.")}</p>
+              <button type="button" className="button-primary" data-testid={puzzlesTestid.retry} onClick={read.retry}>
+                {t("Try again")}
+              </button>
+            </div>
+          ) : (
+            <LoadFailed what={t("The puzzle didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />
+          )}
+        </div>
       </section>
     </div>
   );
