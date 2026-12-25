@@ -797,6 +797,22 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/virtualClock.ts"
+    ],
+    "65-puzzles.cy.ts": [
+      "apps/web/src/daily/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/puzzles/",
+      "apps/web/src/tutorial/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/daily.ts",
+      "e2e/support/noFixedWait.ts",
+      "e2e/support/puzzles.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/tutorial.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ]
   },
   "component": {
