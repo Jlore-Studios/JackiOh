@@ -34964,6 +34964,23 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9279,
+          9276,
+          9220,
+          9191
+        ],
+        "building": [],
+        "ends": "2026-12-25T11:07:53Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/README.md",
+          "e2e/cypress/e2e/46-menus-fit-one-screen.cy.ts",
+          "spec/rulings/R1581000.md"
+        ],
+        "since": "2026-12-25T09:07:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T08:37:06Z",
