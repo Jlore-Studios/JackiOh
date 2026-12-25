@@ -64056,6 +64056,10 @@
       "9308": {
         "at": "2026-12-25T14:16:11Z",
         "why": "Confirmed: pool.rs:84 makes puzzles under the server's version, puzzle.rs:32 refuses one the tab lacks, and PuzzleBoard.tsx:215-218 prints it with a Try again that restarts the same build. No ruling covers it. Share main.tsx:227-235's reload in one helper; keep the once-per-entry guard."
+      },
+      "9309": {
+        "at": "2026-12-25T14:16:14Z",
+        "why": "Confirmed: DragLayer.tsx:714-726 idles any selection on a contextmenu, whatever the pointer, and useInspectTrigger.tsx:308 only prevents the touch one, so it reaches the window. The idle return at :722 also skips press = null. No ruling chose this. Keep it to that one handler and its tests."
       }
     },
     "auto_approved": [
