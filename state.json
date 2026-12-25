@@ -38103,7 +38103,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T14:20:18Z",
       "issue": 9308,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8ce0b503fd6cdbd905162a4c9cf5e46476e8cd7c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
