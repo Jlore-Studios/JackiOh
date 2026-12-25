@@ -33840,12 +33840,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-25T00:33:31Z",
-      "run_id": "51694914034",
+      "run_id": "pending:6d9299f4-1798168009",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1525,
-      "started_at": "2026-12-25T00:34:39Z",
+      "started_at": "2026-12-25T03:07:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -34483,9 +34484,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T03:00:51Z",
+    "at": "2026-12-25T03:07:46Z",
     "url": "",
-    "what": "plan #9217 on claude-3"
+    "what": "spot-check #9203 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T02:53:43Z",
@@ -60877,7 +60878,15 @@
         "n": 1525,
         "pr": 9203,
         "queued_at": "2026-12-25T03:02:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:6d9299f4-1798168009",
         "sha": "371efba4e7727684a998e1f0916f636c756412c8",
+        "started_at": "2026-12-25T03:07:46Z",
         "status": "queued",
         "title": "Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets",
         "tries": 0
