@@ -873,6 +873,46 @@ async fn r3727000_a_move_after_its_deadline_is_refused_and_lost_on_time() {
     }
 }
 
+/// A one-day game past the mulligan, its deadline gone by and nothing having read it since: answers
+/// the match id, the player whose move ran out and the one waiting on it.
+async fn overdue_game(app: &Arc<App>, ada: Account, bo: Account) -> (String, Account, Account) {
+    let match_id = daily_game(app, &ada, &bo, 1).await;
+    past_the_mulligan(app, [&ada, &bo], &match_id).await;
+    let ada_holds = holder(app, [&ada, &bo], &match_id).await.0.id == ada.id;
+    app.daily.set_offset(MS_PER_DAY);
+    if ada_holds { (match_id, ada, bo) } else { (match_id, bo, ada) }
+}
+
+#[tokio::test]
+async fn r3727000_the_list_settles_an_overdue_game_before_it_answers() {
+    let (app, ada, bo) = two_friends().await;
+    let (match_id, late, waiting) = overdue_game(&app, ada, bo).await;
+
+    let list = daily_list(&app, &waiting).await;
+    assert_eq!(list["games"][0]["matchId"], json!(match_id), "{list}");
+    assert_eq!(list["games"][0]["over"], true, "{list}");
+    assert_eq!(list["games"][0]["result"], json!({ "outcome": "win", "reason": "disconnect" }), "{list}");
+    assert_eq!(list["waiting"], 0, "{list}");
+    let list = daily_list(&app, &late).await;
+    assert_eq!(list["games"][0]["result"]["outcome"], "loss", "{list}");
+}
+
+#[tokio::test]
+async fn r3727000_a_game_that_fails_to_settle_is_still_listed_as_running() {
+    let (app, ada, bo) = two_friends().await;
+    let (match_id, late, _) = overdue_game(&app, ada, bo).await;
+
+    fail_on(&app, "matches.appendActions", "the store cannot answer").await;
+    let list = daily_list(&app, &late).await;
+    stop_failing(&app).await;
+    assert_eq!(list["games"][0]["matchId"], json!(match_id), "{list}");
+    assert_eq!(list["games"][0]["over"], false, "{list}");
+    assert_eq!(list["games"][0]["result"], Value::Null, "{list}");
+
+    let list = daily_list(&app, &late).await;
+    assert_eq!(list["games"][0]["over"], true, "{list}");
+}
+
 // R4390000: a lapsed invite is deleted whatever became of it; the game it started plays on
 
 #[tokio::test]
@@ -3734,6 +3774,19 @@ mod r8852000_a_move_is_one_write {
         one_move(&app, [&ada, &bo], &match_id, 2).await;
         assert_eq!(stored_checkpoint(&app, &match_id).await.expect("the third move's").seq, 3);
     }
+}
+
+/// #9314: with no game overdue, the list reads the daily games once.
+#[tokio::test]
+async fn list_reads_the_daily_games_once_when_none_is_overdue() {
+    let (app, ada, bo) = two_friends().await;
+    daily_game(&app, &ada, &bo, 1).await;
+
+    let calls = record_calls(&app).await;
+    daily_list(&app, &ada).await;
+    let seen = calls.lock().expect("call log").clone();
+    stop_failing(&app).await;
+    assert_eq!(seen.iter().filter(|call| call.as_str() == "dailyGames.of").count(), 1, "{seen:?}");
 }
 
 /// #4510: the list reads all portraits in one match read.
