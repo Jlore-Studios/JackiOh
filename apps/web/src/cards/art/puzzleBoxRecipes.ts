@@ -57,7 +57,7 @@ export const PUZZLE_BOX_SCENE_CARDS: readonly (readonly [string, readonly SceneP
       { part: "chess-piece", x: 84, y: 88, scale: 0.7, flip: -1 },
     ],
   ], // The Puzzle Box
-  ["puzzlebox-017", [{ part: "barrel", x: 50, y: 82, scale: 1.7 }, { part: "sparks", x: 50, y: 44, scale: 1.2, paint: "gold-400" }]], // Powder Keg
+  ["puzzlebox-017", [{ part: "barrel", x: 50, y: 82, scale: 1.7 }, { part: "sparks", x: 50, y: 44, scale: 1.2, paint: "orange-400" }]], // Powder Keg
   [
     "puzzlebox-018",
     [
@@ -71,7 +71,7 @@ export const PUZZLE_BOX_SCENE_CARDS: readonly (readonly [string, readonly SceneP
     "puzzlebox-020",
     [
       { part: "candle", x: 50, y: 82, scale: 1.4 },
-      { part: "sparks", x: 50, y: 42, scale: 1.4, paint: "gold-400" },
+      { part: "sparks", x: 50, y: 42, scale: 1.4, paint: "orange-400" },
       { part: "embers", x: 50, y: 58, scale: 1.1 },
     ],
   ], // Short Fuse
