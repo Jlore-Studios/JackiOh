@@ -34640,6 +34640,11 @@
         "tier": "strong",
         "why": "no hard line holds: the change stays in crates/tools (three sources, their tests, a README) plus one ruling, with no engine rules, AI, cross-crate contract or migration, and about nine files"
       },
+      "escalated": {
+        "at": "2026-12-25T19:31:32Z",
+        "consult": true,
+        "why": "CI still failed after 1 fix(es); CI still failed after 2 fix(es); CI still failed after 3 fix(es)"
+      },
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -34674,11 +34679,6 @@
       "owner_since": "2026-12-25T18:12:24Z",
       "owner_why": "its approval shipped `135e6cc6e525`, and the last approver owns the merge, so it fixes what CI found",
       "pending_request": false,
-      "planned_at": "2026-12-25T04:12:18Z",
-      "planned_by": "`claude-3` (claude, `opus`, strong)",
-      "planned_by_id": "claude-3",
-      "planned_model": "opus",
-      "planned_tier": "strong",
       "pr": 9301,
       "provider": "claude-4",
       "question": "",
@@ -34689,12 +34689,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-25T10:56:16Z",
       "stop_requested": false,
-      "strike_log": [
-        "CI still failed after 1 fix(es)",
-        "CI still failed after 2 fix(es)",
-        "CI still failed after 3 fix(es)"
-      ],
-      "strikes": 3,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
