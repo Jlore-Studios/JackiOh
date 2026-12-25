@@ -6,7 +6,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
-| `BG_ATTACK_CAP` | The attacks after which a combat is a tie, for boards that cannot hurt each other (Indestructible, high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84: 100 | [[§18.8]] |
+| `BG_ATTACK_CAP` | The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible, high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84: 100 | [[§18.8]] |
 | `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none; no rule of the mode reads it: HERO_HEALTH | [[§18.6]] |
 | `BG_SEATS_MIN` | Fewest seats of a lobby: 2 | [[§18.1]] |
 | `BG_SEATS_MAX` | Most seats of a lobby: 8 | [[§18.1]] |
@@ -45,6 +45,8 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_REMATCH_ROUNDS` | The rounds a past opponent is avoided for, by players alive at least: [(5, 3), (4, 2), (3, 1)] | [[§18.9]] |
 | `BG_ROUNDS_MAX` | The round after whose combat a game ends, ranking the living by Health: 30 | [[§18.1]] |
 | `BG_HEALTH_FLOOR` | Health a card or augment may take a hero down to: only a combat puts a player out (BG10): 1 | [[§18.9]] |
+| `BG_ACTIONS_MAX` | Actions a seat may take in one shop, Ready and conceding apart: far more than its clock has time for, so what it stops is a script: 300 | [[§18.1]] |
+| `BG_RIVAL_RESULTS` | Another seat's latest results a view shows (BG10): 3 | [[§18.1]] |
 | `BG_NESTED_MAX` | How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end: 3 | [[§18.3]] |
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
 | `BG_BOT_NOISE` | The strengths a bot plays at, from the noisiest: a card's score moves by up to this much: [12, 8, 5, 3, 1] | [[§18.11]] |
