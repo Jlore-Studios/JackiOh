@@ -38116,6 +38116,8 @@
       }
     },
     "9329": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T14:20:18Z",
@@ -38129,8 +38131,11 @@
         "trail": "e/runner/work/_temp/work/item-9308/apps/web/src/puzzles/PuzzleBoard.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/net/update.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/main.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/puzzles/game.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/puzzles/testids.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/puzzles/test/host.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/puzzles/PuzzlesPage.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/puzzles/Rush.test.tsx\", \"limit\": 220}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9308/apps/web/src/net/update.test.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/routes/shell-load-failed.test.tsx; grep -n \\\"catalogVersion\\\\b\\\\|carriedVersions\\\\b\\\" -A8 apps/web/src/wasm/index.ts | head -80\"}\n- Bash: {\"command\": \"ls spec/rulings/R93* spec/pending 2>/dev/null; cat spec/rulings/R4605000.md spec/rulings/R8355000.md; ls spec/rulings | tail -5; cat spec/17-puzzles.md | sed -n '/17\\\\.12/,$p'; ls spec/p\u2026\n- Bash: {\"command\": \"f=/home/runner/work/_temp/work/.logins/claude-7/claude/projects/-home-runner-work--temp-work-item-9308/bdd10a7b-11ba-40a2-a742-b30d639a1228/tool-results/bd8mh2ucu.txt; sed -n '/target (`\u2026\n- Bash: {\"command\": \"cat spec/rulings/R8355000.md; grep -n \\\"17\\\\.12\\\" -A30 spec/17-puzzles.md | head -60; grep -n \\\"4605000\\\\|/puzzles\\\" -B2 -A8 apps/web/README.md | head -60; cat spec/pending/9235.md\"}\n- Bash: {\"command\": \"grep -n \\\"Adding a ruling\\\" -A30 spec/README.md; grep -n \\\"just updated\\\\|The puzzle stopped\\\\|\\\\\\\"Reload\\\\\\\"\\\" -B2 -A2 apps/web/src/i18n/zh-CN.json; grep -n \\\"carriedVersions\\\\|catalogV\u2026\n- Bash: {\"command\": \"sed -n 50,75p spec/README.md; cd apps/web/src/puzzles; cat PuzzleScreen.tsx RushPlay.tsx; cat InfiniteScreen.tsx; grep -n \\\"PuzzleBoard\\\\|PuzzleScreen\\\\|round=\\\" *.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"engineConfig\\\\|catalogVersion\\\\|carriedVersions\\\" wasm/loadGate.ts wasm/index.ts | head -20; grep -rn \\\"carriedVersions()\\\" --include=*.ts* . | head; cat ../vi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9308/apps/web; grep -rn \\\"carriedVersions()\\\\|catalogVersion()\\\" --include=*.ts --include=*.tsx src | grep -v generated | head -20; cat vite.config.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9308; sed -n 220,420p apps/web/src/puzzles/Rush.test.tsx; cat apps/web/src/puzzles/useRushRun.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9308; cat spec/rulings/R8354003.md spec/rulings/R8356000.md; grep -rn \\\"catalogVersion\\\" e2e/cypress --include=*.ts | head; grep -rn \\\"puzzleFixture\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9308; grep -rn \\\"serve_check\\\\|revalidate\\\\|served_puzzle\\\\|fn serve\\\" crates/server/src/puzzles/*.rs | head -30; grep -o '.\\\\{0,200\\\\}serve check.\\\\\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n\\\\nBuilder pass 1 (sonnet). Following the plan. Next: source edits, tests, ruling, docs, checks.\\\\n\\\\n## Log\\\\n\\\\n- Read the code the plan names; the plan matches i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9308; cat apps/web/src/test/stubServer.ts | sed -n 1,140p\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\", encoding=\\\"\u2026\n- said: The change is written, and the 161 tests in the six web test files pass. Next: the ruling, the spec and README text, then typecheck, lint and the spec check.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\", encoding=\\\"\u2026\n- Bash: {\"command\": \"ls spec/rulings | wc -l; echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; cargo jackioh spec next 9308 2>/dev/null; grep -rn \\\"CARGO_MANIFEST_DIR\\\\|fn repo_root\\\\|current_dir\\\" crates/tools/\u2026\n- said: Spec check, comments check, typecheck and eslint are clean. Now the full web gate the harness will run.\n- Bash: {\"command\": \"timeout 590 node bot/web-gate.mjs origin/main 2>&1 | grep -v \\\"^\\\\s*\\u2713\\\" | tail -40; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/web-gate-9308.log 2>&1; echo \\\"exit $?\\\"\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"git diff apps/web/README.md apps/web/src/puzzles/PuzzleBoard.tsx\"}\n- said: While the web gate runs, I've read the diff once more and found nothing to change.\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\\|Test Files\\\\|Duration\\\" /tmp/web-gate-9308.log 2>/dev/null; do sleep 15; done 2>/dev/null; tail -5 /tmp/web-gate-9308.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"wc -l /tmp/web-gate-9308.log /tmp/claude-1001/-home-runner-work--temp-work-item-9308/bdd10a7b-11ba-40a2-a742-b30d639a1228/tasks/bzy7qmyj3.output; tail -20 /tmp/web-gate-9308.log; cat bot\u2026\n- said: The web gate is still running: `main.tsx` changed, so it selects many test files. I'll wait for it to finish.\n- Bash: {\"command\": \"sleep 570; tail -c 600 /tmp/web-gate-9308.log; grep -c \\\"\\\" /tmp/web-gate-9308.log; grep -E \\\"\\u2717|FAIL|Test Files|Tests |web-gate\\\" /tmp/web-gate-9308.log | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep \\\"^exit\\\" /tmp/web-gate-9308.log; cargo fmt --check && echo fmt-ok; cargo jackioh patches check 2>&1 | tail -2; git status --porcelain; python3 - <<'EOF'\\np=\\\".bot-notes.md\\\"\\ns=ope\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a puzzle newer than your open tab loads the updated game, instead of stopping with a Try again that never works\"} --> A puzzle made with newer cards than your open tab has is now never started. If a newer build is deployed, the page says the game was ju\u2026"
       },
       "issue": 9308,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T15:25:41Z",
         "from_run": "51798757647",
         "gates": [
           {
@@ -38252,7 +38257,11 @@
         "source": "build",
         "until": "2026-12-25T15:53:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-25T15:23:48Z",
+      "run_id": "pending:d6a901d0-1798212275",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17857195011,
@@ -38270,6 +38279,9 @@
         "provider": "claude-7",
         "run": "51798757647"
       },
+      "started_at": "2026-12-25T15:25:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38283,9 +38295,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T15:21:39Z",
+    "at": "2026-12-25T15:25:41Z",
     "url": "",
-    "what": "review #9328 on claude-4"
+    "what": "review #9329 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-25T15:15:16Z",
