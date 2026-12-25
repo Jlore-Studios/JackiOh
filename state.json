@@ -27430,7 +27430,7 @@
       "verdict_rounds": 1
     },
     "9026": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -27475,10 +27475,10 @@
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-24T23:42:47Z",
-      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-25T04:57:38Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-24T23:57:04Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -27488,14 +27488,14 @@
       "previous_branch": "bot/old/issue-9026-20261224-2341",
       "previous_pr": 9075,
       "previous_why": "it failed 3 times (CI still failed after 1 fix(es); CI still failed after 2 fix(es); CI still failed after 3 fix(es)), so it is planned anew",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-24T23:41:27Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "51688251012",
+      "run_id": "pending:a2ae2785-1798174590",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-24T23:42:47Z",
+      "started_at": "2026-12-25T04:57:38Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -35382,9 +35382,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T04:56:16Z",
+    "at": "2026-12-25T04:57:38Z",
     "url": "",
-    "what": "review #9247 on claude-6"
+    "what": "build #9026 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-25T04:23:39Z",
