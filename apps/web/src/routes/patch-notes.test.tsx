@@ -39,6 +39,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
@@ -105,6 +106,8 @@ describe("R388 the /patch-notes route", () => {
     expect(within(screen.getByTestId(siteFooterTestid.root)).getByTestId(siteFooterTestid.patchNotes)).toBeInTheDocument();
     cleanup();
 
+    // One patch of the history: all of it is thousands of nodes, grows with every patch, and the tests above read it.
+    vi.spyOn(realPatchSource, "patches").mockResolvedValue((await realPatchSource.patches()).slice(-1));
     at(paths.landing);
     render(<App />);
     await userEvent.click(screen.getByTestId(siteFooterTestid.patchNotes));
