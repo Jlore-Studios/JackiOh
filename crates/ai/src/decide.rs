@@ -31,8 +31,8 @@ use jackioh_engine::{
 use crate::candidates::{candidate_actions, lethal_candidate_actions};
 use crate::config::{
     AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
-    AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH,
-    AI_STYLE_EXACT, AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
+    AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_PRICING_SHARE_DIVISOR,
+    AI_REPLY, AI_SEARCH, AI_STYLE_EXACT, AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
 };
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
@@ -257,27 +257,39 @@ fn lane_free(action: &ActionBody) -> ActionBody {
     action
 }
 
-/// R7318001: how many of `candidates` a decision's width counts: a card's Tribute sets once per placement,
-/// since which Units a play sacrifices makes no step dearer.
-fn tribute_free_width(candidates: &[ActionBody]) -> usize {
+/// How many of `candidates` a decision's width counts. R7318001: a card's Tribute sets once per placement,
+/// since which Units a play sacrifices makes no step dearer. R9185000: a play that carries an X once per
+/// placement too, whatever its X, modes and targets; a play without one counts each of its modes and targets.
+fn counted_width(candidates: &[ActionBody]) -> usize {
     let mut seen: IndexSet<ActionBody> = IndexSet::new();
     for action in candidates {
         let mut action = action.clone();
         if let ActionBody::Play {
-            tributes: Some(tributes),
+            x,
+            modes,
+            targets,
+            tributes,
             ..
         } = &mut action
         {
-            tributes.clear();
+            if let Some(tributes) = tributes {
+                tributes.clear();
+            }
+            if x.is_some() {
+                // Any X, so the play still reads as one that carries an X.
+                *x = Some(0);
+                *modes = None;
+                *targets = None;
+            }
         }
         seen.insert(action);
     }
     seen.len()
 }
 
-/// A decision's width (AI_SEARCH.fat_*), which makes each `reduce` dearer: its candidates (R7318001: a
-/// card's Tribute sets counted once, `tribute_free_width`) or, if more, the cards held and in play (a
-/// prompt's few answers hide the state).
+/// A decision's width (AI_SEARCH.fat_*), which makes each `reduce` dearer: its candidates (as
+/// `counted_width` counts them) or, if more, the cards held and in play (a prompt's few answers hide the
+/// state).
 fn fat_width(probe: &GameState, candidates: usize) -> usize {
     let mut size = 0usize;
     for player in PLAYER_IDS {
@@ -672,7 +684,7 @@ fn plan(
 
     // Fat states get fewer nodes (R186); the searched section (solver, beam, replies) shares one
     // sub-counter, so the replies cannot spend what the beam was denied.
-    let scaled = scaled_budget(budget, fat_width(&probe, tribute_free_width(&scratch.candidates)));
+    let scaled = scaled_budget(budget, fat_width(&probe, counted_width(&scratch.candidates)));
     // R4788000: `wide` has room for the solver's reach; the rest draws on `narrow` or `stage`.
     let (reach, section) = lethal_reach(budget, scaled);
     let wide = create_sub_counter(counter, section);
@@ -680,10 +692,12 @@ fn plan(
     let budget = scaled;
     let counter: &dyn NodeCounter = &narrow;
 
-    // From the searched section's nodes; R4188000: with the pool's coming loss.
+    // From the searched section's nodes, on a slice of them (R9185000), so the solver and the beam keep the
+    // rest, with what the probes leave of the slice; R4188000: with the pool's coming loss.
+    let pricing = create_sub_counter(counter, scaled.nodes / AI_PRICING_SHARE_DIVISOR);
     let prices = Prices {
         pool_loss: pool_loss.map(|loss| (seat, loss)),
-        ..decision_prices(&probe, seat, counter)
+        ..decision_prices(&probe, seat, &pricing)
     };
 
     // These draws, R7066000's extra worlds and a style's two (passing over lethal, picking a finalist) are
@@ -1356,6 +1370,169 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The candidates a decision of the AI's on `setup`'s state lists.
+    fn listed(setup: serde_json::Value) -> Vec<ActionBody> {
+        jackioh_cards::register_all();
+        let public = redact(scenario(setup).state(), AI);
+        let probe = probe_world(&public, AI, &det_ground(&public, AI));
+        candidate_actions(&probe, AI, Prices::NONE)
+    }
+
+    /// The AI at 7 mana with `hand`, `own` against five Units.
+    fn busy(hand: &[&str], own: &[&str]) -> serde_json::Value {
+        let enemy = ["stand-in (4) 4/7"; 5];
+        json!({
+            "seed": "r9185000",
+            "turn": 9,
+            "p1": { "hand": hand, "field": own, "mana": 7 },
+            "p2": { "field": enemy },
+        })
+    }
+
+    #[test]
+    fn r9185000_an_x_cost_card_counts_once_in_each_placement() {
+        const DIVIDEND: &str = "core-024"; // (X) Spell: damage X, heal X, or X mana next turn.
+        const PROTOTYPE: &str = "stinkyscape-086"; // Tribute X Unit.
+        const PUNCHER: &str = "core-044"; // (1) Spell: damage any target.
+        let own = ["stand-in (2) 2/3", "stand-in (2) 3/2", "stand-in (1) 1/2"];
+        let without = listed(busy(&[PUNCHER], &own));
+        let targets = without
+            .iter()
+            .filter(|action| matches!(action, ActionBody::Play { targets: Some(_), .. }))
+            .count();
+        assert!(targets > 1, "PREMISE: a card without X lists {targets} targets");
+        assert_eq!(
+            counted_width(&without),
+            without.len(),
+            "a list with no X play and no Tribute counts whole, each target of a play included"
+        );
+
+        // A Spell with no placement: one, whatever its X, mode and target.
+        let dividend = listed(busy(&[PUNCHER, DIVIDEND], &own));
+        assert!(
+            dividend.len() > without.len() + 50,
+            "PREMISE: {} candidates against {}",
+            dividend.len(),
+            without.len()
+        );
+        assert_eq!(counted_width(&dividend), counted_width(&without) + 1);
+        // The same plays carrying no X count each of their modes and targets.
+        let mut plain: Vec<ActionBody> = dividend
+            .iter()
+            .filter(|action| matches!(action, ActionBody::Play { x: Some(1), .. }))
+            .cloned()
+            .collect();
+        for action in &mut plain {
+            if let ActionBody::Play { x, .. } = action {
+                *x = None;
+            }
+        }
+        assert!(
+            plain.len() > 10,
+            "PREMISE: {} modes and targets at X = 1",
+            plain.len()
+        );
+        assert_eq!(counted_width(&plain), plain.len());
+
+        // A Unit with an X: one in each zone it can enter.
+        let bare = listed(busy(&[], &own));
+        let prototype = listed(busy(&[PROTOTYPE], &own));
+        let plays: Vec<&ActionBody> = prototype
+            .iter()
+            .filter(|action| matches!(action, ActionBody::Play { x: Some(_), .. }))
+            .collect();
+        let zones: IndexSet<Option<ZoneChoice>> = plays
+            .iter()
+            .filter_map(|action| match action {
+                ActionBody::Play { zone, .. } => Some(*zone),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            zones.len() > 1 && plays.len() > zones.len(),
+            "PREMISE: {} plays in {} zones",
+            plays.len(),
+            zones.len()
+        );
+        assert_eq!(counted_width(&prototype), counted_width(&bare) + zones.len());
+    }
+
+    #[test]
+    fn r9185000_pricing_leaves_the_search_its_share_at_the_floor() {
+        jackioh_cards::register_all();
+        // Seven Spells with a target each, no X among them, beside Units and Field Spells on both sides, and in
+        // hand, whose turn hooks, attack hooks, triggers, Deaths and Activates the root prices.
+        let state = scenario(json!({
+            "seed": "r9185000-floor",
+            "turn": 9,
+            "p1": {
+                "hand": ["core-044", "core-044", "core-044", "core-044", "core-044", "core-044", "core-044",
+                         "stinkyscapeplus-019", "stinkyscape-116", "traininggrounds-030"],
+                "field": ["core-037", "core-032", "traininggrounds-018", "classic-021", "meditative-069"],
+                "backrow": ["meditative-075", "meditative-060", "core-033", "classic-020", "stinkyscape-039"],
+                "mana": 7,
+            },
+            "p2": {
+                "field": ["core-037", "core-032", "traininggrounds-018", "meditative-002", "meditative-003"],
+                "backrow": ["meditative-075", "meditative-060", "core-033", "classic-020", "stinkyscape-039"],
+                "health": 60,
+            },
+        }))
+        .state()
+        .clone();
+        let public = redact(&state, AI);
+        let probe = probe_world(&public, AI, &det_ground(&public, AI));
+        let candidates = candidate_actions(&probe, AI, Prices::NONE);
+        assert!(
+            !candidates
+                .iter()
+                .any(|action| matches!(action, ActionBody::Play { x: Some(_), .. })),
+            "PREMISE: no X play"
+        );
+        let floor = AI_SEARCH.fat_min_nodes as usize;
+        let width = fat_width(&probe, counted_width(&candidates));
+        assert_eq!(
+            scaled_budget(AI_BUDGET, width).nodes,
+            floor,
+            "PREMISE: a width of {width} scales to the floor"
+        );
+        let share = floor / AI_PRICING_SHARE_DIVISOR;
+        let uncapped = create_node_counter(AI_BUDGET.nodes, None);
+        decision_prices(&probe, AI, &uncapped);
+        assert!(
+            uncapped.used() > share,
+            "PREMISE: the probes would spend {} of {floor} nodes",
+            uncapped.used()
+        );
+
+        let decided = |budget: SearchBudget| {
+            decide(
+                &state,
+                AI,
+                &mut AiOptions::with_budget(Rng::new("r9185000", 0), budget),
+            )
+            .expect("a decision")
+        };
+        // With no solver and no beam, a decision's nodes are its prices'.
+        let priced = decided(SearchBudget {
+            lethal_nodes: 0,
+            max_depth: 0,
+            ..AI_BUDGET
+        });
+        assert!(
+            priced.stats.nodes <= share,
+            "pricing spent {} of its {share} nodes",
+            priced.stats.nodes
+        );
+        let decision = decided(AI_BUDGET);
+        assert!(
+            decision.stats.lines > 0,
+            "the beam got nodes: {:?}",
+            decision.stats
+        );
+        assert_ne!(decision.reason, DecisionReason::Fallback);
     }
 
     /// The AI (p1) at 3 mana with a (3) and a (1) Unit; with `lobbyist`, C #68 on the other side taxes the

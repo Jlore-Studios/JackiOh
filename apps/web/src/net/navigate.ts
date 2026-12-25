@@ -13,7 +13,7 @@ import { fullLoadPage, updateWaiting } from "./update.ts";
 
 const NAVIGATED = "jackioh:navigated";
 
-// The loop lives in `../wire/trailingSlashes.ts` (import-free, shared with the dev dashboard);
+// The loop lives in `../wire/trailingSlashes.ts` (import-free, shared with the edge Worker);
 // re-exported here so the site's client keeps its import path.
 export { stripTrailingSlashes };
 
@@ -57,7 +57,7 @@ export function useLeaveGuard(
   atStake: boolean,
 ): [{ leave: () => void } | null, Dispatch<SetStateAction<{ leave: () => void } | null>>] {
   const [leaving, setLeaving] = useState<{ leave: () => void } | null>(null);
-  // Not `useEffect`: a click could land between the page being drawn and the guard.
+  // Before the frame is drawn: a passive effect left a gap where a press moved unasked.
   useLayoutEffect(() => {
     if (!atStake) return;
     const release = guardLeaving((leave) => {

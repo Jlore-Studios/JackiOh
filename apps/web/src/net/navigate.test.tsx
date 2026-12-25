@@ -170,6 +170,25 @@ describe("R1754000 a page that holds work a move would lose is asked before it i
     expect(screen.getByTestId("asked")).toHaveTextContent("yes");
   });
 
+  it("R1754000 useLeaveGuard holds from the frame that draws the stake, and lets go in the one that ends it", () => {
+    const moved: boolean[] = [];
+    function Page({ atStake }: { atStake: boolean }) {
+      useLeaveGuard(atStake);
+      return null;
+    }
+    // A press can land once the frame is drawn, before React runs passive effects: a parent's layout effect is there.
+    function Press({ atStake }: { atStake: boolean }) {
+      useLayoutEffect(() => {
+        moved.push(leaveFirst(() => undefined));
+      }, [atStake]);
+      return <Page atStake={atStake} />;
+    }
+    const { rerender } = render(<Press atStake />);
+    expect(moved).toEqual([false]);
+    rerender(<Press atStake={false} />);
+    expect(moved).toEqual([false, true]);
+  });
+
   it("R1754000 the browser's Back off a guarded page puts its address back, and the held move goes back unheld", async () => {
     at("/decks");
     window.history.pushState(null, "", paths.collection);

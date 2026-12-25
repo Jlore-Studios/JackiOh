@@ -522,6 +522,112 @@ async fn r3855000_a_daily_read_carries_the_forecast_of_its_seats_legal_attacks()
     assert_eq!(forecast_ids(&body), forecast_of_attacks(legal_attack_ids(&body)), "{body}");
 }
 
+// R9238000: the opponent's last turn, shown again
+
+async fn opponent_turn(app: &Arc<App>, who: &Account, match_id: &str, query: &str) -> (u16, Value) {
+    let path = format!("/api/daily/games/{match_id}/opponent-turn{query}");
+    api(app, "GET", &path, &who.token, Value::Null).await
+}
+
+fn step_numbers(turn: &Value) -> Vec<i64> {
+    let steps = turn["steps"].as_array().expect("steps");
+    steps.iter().map(|step| step["step"].as_i64().expect("a step's number")).collect()
+}
+
+/// The turn of whoever holds the move, ended at once.
+async fn end_turn(app: &Arc<App>, players: [&Account; 2], match_id: &str) {
+    let (seq, _) = log_head(app, match_id).await;
+    one_move(app, players, match_id, 500 + usize::try_from(seq).expect("a seq")).await;
+}
+
+#[tokio::test]
+async fn r9238000_the_opponents_moves_since_the_players_last_are_shown_from_the_players_own_seat() {
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+    let (first, second) = holder(&app, [&ada, &bo], &match_id).await;
+    // Nobody has taken a turn yet.
+    for who in [first, second] {
+        assert_eq!(read(&app, who, &match_id).await["opponentTurn"], "none");
+        let (status, body) = opponent_turn(&app, who, &match_id, "").await;
+        assert_eq!((status, &body["turn"], &body["unseen"]), (200, &Value::Null, &Value::Null), "{body}");
+        assert_eq!(step_numbers(&body), Vec::<i64>::new(), "{body}");
+    }
+
+    let before = read(&app, second, &match_id).await;
+    let start = before["seq"].as_i64().expect("a seq");
+    end_turn(&app, [&ada, &bo], &match_id).await;
+    let after = read(&app, second, &match_id).await;
+    let end = after["seq"].as_i64().expect("a seq");
+    assert_eq!(after["opponentTurn"], "new", "{after}");
+    let (status, body) = opponent_turn(&app, second, &match_id, "").await;
+    assert_eq!(status, 200, "{body}");
+    let span = json!({ "from": start, "to": end });
+    assert_eq!((&body["unseen"], &body["turn"], &body["seq"]), (&span, &span, &json!(end)), "{body}");
+    assert_eq!(step_numbers(&body), (start..=end).collect::<Vec<i64>>(), "{body}");
+    // CLAUDE.md rule 7: each step is the view this seat's own read answered then, nothing more.
+    let steps = body["steps"].as_array().expect("steps");
+    assert_eq!(steps[0]["view"], before["view"]);
+    assert_eq!(steps[steps.len() - 1]["view"], after["view"]);
+
+    // The one who moved is owed nothing.
+    assert_eq!(read(&app, first, &match_id).await["opponentTurn"], "none");
+    let (_, body) = opponent_turn(&app, first, &match_id, "").await;
+    assert_eq!((&body["turn"], &body["unseen"]), (&Value::Null, &Value::Null), "{body}");
+
+    // Once the player has answered, the turn is only there to be shown again.
+    end_turn(&app, [&ada, &bo], &match_id).await;
+    assert_eq!(read(&app, second, &match_id).await["opponentTurn"], "seen");
+    let (_, body) = opponent_turn(&app, second, &match_id, "").await;
+    assert_eq!((&body["unseen"], &body["turn"]), (&Value::Null, &span), "{body}");
+    assert_eq!(step_numbers(&body), (start..=end).collect::<Vec<i64>>(), "{body}");
+}
+
+#[tokio::test]
+async fn r9238000_only_the_games_players_read_it_and_only_the_steps_of_that_turn() {
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+    let (_, second) = holder(&app, [&ada, &bo], &match_id).await;
+    end_turn(&app, [&ada, &bo], &match_id).await;
+    let (_, body) = opponent_turn(&app, second, &match_id, "").await;
+    let (from, to) = (body["turn"]["from"].as_i64().expect("from"), body["turn"]["to"].as_i64().expect("to"));
+
+    let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={to}")).await;
+    assert_eq!((status, step_numbers(&body)), (200, vec![to]), "{body}");
+    let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={from}&count=1")).await;
+    assert_eq!((status, step_numbers(&body)), (200, vec![from]), "{body}");
+    for outside in [from - 1, to + 1] {
+        let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={outside}")).await;
+        assert_eq!((status, code_of(&body)), (400, "bad_request"), "{body}");
+    }
+
+    let stranger = person(&app, 3, "Cy").await;
+    let (status, body) = opponent_turn(&app, &stranger, &match_id, "").await;
+    assert_eq!((status, code_of(&body)), (404, "not_found"), "{body}");
+}
+
+#[tokio::test]
+async fn r9238000_a_log_the_rules_now_refuse_shows_no_steps_and_a_purged_one_is_gone() {
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+    let (_, second) = holder(&app, [&ada, &bo], &match_id).await;
+    end_turn(&app, [&ada, &bo], &match_id).await;
+    plant_refused_row(&app, &match_id, 1).await;
+    let (status, body) = opponent_turn(&app, second, &match_id, "").await;
+    assert_eq!((status, &body["turn"], &body["unseen"]), (200, &Value::Null, &Value::Null), "{body}");
+    assert_eq!(step_numbers(&body), Vec::<i64>::new(), "{body}");
+
+    let seq = read(&app, second, &match_id).await["seq"].as_i64().expect("a seq");
+    let nonce = seq.to_string();
+    let (status, body) = send(&app, second, &match_id, seq, &nonce, json!({ "type": "concede" })).await;
+    assert_eq!(status, 200, "{body}");
+    purge_its_log(&app, &match_id).await;
+    let (status, body) = opponent_turn(&app, second, &match_id, "").await;
+    assert_eq!((status, code_of(&body)), (410, "gone"), "{body}");
+}
+
 /// Two actions under one nonce at one seq: the store takes the second as a retry, so its clock must not
 /// overwrite the first's logged move. The first commits between the second's read and write.
 #[tokio::test]

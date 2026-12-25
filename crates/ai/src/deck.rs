@@ -8,7 +8,9 @@
 //! the rng passed in. The soft gate (R1390) never deals a card of a set in `gated_sets`; the Quickdraw cap
 //! (R817000) and a ladder bot's `strength` (#750, R1454) add no rng draw. A `format` (R6368000) deals only
 //! its sets' cards, as gating every set outside it would, so it adds no rng draw either. An `even` deal
-//! (R9133000) drops the curve, the units and the castable weights, so it samples the pool instead.
+//! (R9133000) drops the curve, the units and the castable weights, so it samples the pool instead. A
+//! `primed` deal (R9288000), every player's random deck, weighs the sets alike and leans on the set
+//! families of its first cards; it adds no rng draw.
 
 use std::cmp::Ordering;
 use std::ops::{Index, IndexMut};
@@ -136,6 +138,24 @@ pub struct AiDeckOptions {
     /// a theme by how many cards carry it. The gather lane's; `false` deals the deck it always did.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub even: bool,
+    /// R9288000: a player's random deck, primed by its first cards: `AI_DECK.primers` of them
+    /// (`primersLeaning` beside a `lean_set`), each of another set family, make their family likely until the
+    /// deck holds `primedCards` of it; every other card's set is as likely as the next one's, and a leaned
+    /// set stops at its floor. `false` deals the deck it always did, as the AI's own decks are.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub primed: bool,
+}
+
+impl AiDeckOptions {
+    /// R258, R9288000: a player's random deck: nothing banned, no gated set (R1390), primed.
+    pub fn player() -> Self {
+        AiDeckOptions {
+            banned: Some(Vec::new()),
+            gated_sets: Some(Vec::new()),
+            primed: true,
+            ..AiDeckOptions::default()
+        }
+    }
 }
 
 /// R1390: the set a deck leans on under the gate `gated`: `lean` when the gate leaves it, else the newest
@@ -189,6 +209,14 @@ pub struct AiDeck {
     pub lean_boost: f64,
     /// R817000: a random deck holds at most this many Quickdraw cards; Quickdraw is never a theme.
     pub max_quickdraw: i32,
+    /// R9288000: how many of a primed deck's first cards are primers, each of a set family of its own.
+    pub primers: i32,
+    /// R9288000: the same for a primed deck that leans on a set.
+    pub primers_leaning: i32,
+    /// R9288000: a primed family is likelier until the deck holds this many of its cards, the primer counted.
+    pub primed_cards: i32,
+    /// R9288000: how many sets' worth of weight a primed family has while it is.
+    pub primed_boost: f64,
 }
 
 pub const AI_DECK: AiDeck = AiDeck {
@@ -218,6 +246,11 @@ pub const AI_DECK: AiDeck = AiDeck {
     lean_boost: 72.0,
     // R817000 (#817): "less Quickdraw bloat".
     max_quickdraw: 2,
+    // R9288000 (#9288): the owner's "first 3 cards", "1 if you pick a set bias" and "up to 5".
+    primers: 3,
+    primers_leaning: 1,
+    primed_cards: 5,
+    primed_boost: 24.0,
 };
 
 /// The buckets in curve order; the last, "4+", takes every higher cost.
@@ -344,6 +377,95 @@ fn is_quickdraw(def: &CardDef) -> bool {
 
 fn is_leaned(def: &CardDef, lean: Option<SetName>) -> bool {
     lean.is_some_and(|set| def.set == set)
+}
+
+/// R9288000: a set and its + sets are one family, named by the set they follow (Classic+ is Classic's).
+fn family_of(set: SetName) -> &'static str {
+    set.as_str().trim_end_matches('+')
+}
+
+/// R9288000: a primed deck's primers so far and what its weights read off the pool.
+struct Priming {
+    /// How many primers the deck opens with.
+    wanted: usize,
+    /// The primed families, in the order they were dealt, and the deck's cards of each.
+    families: IndexMap<&'static str, i32>,
+}
+
+impl Priming {
+    fn of(pool: &[&CardDef], lean: Option<SetName>) -> Priming {
+        let primers = if lean.is_some() {
+            AI_DECK.primers_leaning
+        } else {
+            AI_DECK.primers
+        };
+        // A pool of fewer families (a format's, R6368000) primes each it has.
+        let free: IndexSet<&str> = pool
+            .iter()
+            .map(|def| family_of(def.set))
+            .filter(|family| lean.is_none_or(|set| family_of(set) != *family))
+            .collect();
+        Priming {
+            wanted: free.len().min(primers as usize),
+            families: IndexMap::new(),
+        }
+    }
+
+    fn is_priming(&self) -> bool {
+        self.families.len() < self.wanted
+    }
+
+    fn may_prime(&self, def: &CardDef, lean: Option<SetName>) -> bool {
+        let family = family_of(def.set);
+        !self.families.contains_key(family) && lean.is_none_or(|set| family_of(set) != family)
+    }
+
+    /// The cards `def` is drawn among, by name, and their weight together: a primer's whole family (each as
+    /// likely as the next), a primed family short of `primedCards` (`primedBoost` sets), a leaned set short of
+    /// its floor (`leanBoost` sets), else its set.
+    fn group(&self, def: &CardDef, leaning: bool) -> (&'static str, f64) {
+        let family = family_of(def.set);
+        if self.is_priming() {
+            return (family, 1.0);
+        }
+        if leaning {
+            return (def.set.as_str(), AI_DECK.lean_boost);
+        }
+        match self.families.get(family) {
+            Some(held) if *held < AI_DECK.primed_cards => (family, AI_DECK.primed_boost),
+            _ => (def.set.as_str(), 1.0),
+        }
+    }
+
+    /// The cards' own `weights`, shared out so that each group of `eligible` weighs what `group` says, whatever
+    /// its size, its curve or its Units.
+    fn share_out(&self, eligible: &[&CardDef], weights: &mut [f64], leaning: impl Fn(&CardDef) -> bool) {
+        let mut totals: IndexMap<&'static str, f64> = IndexMap::new();
+        for (def, weight) in eligible.iter().zip(weights.iter()) {
+            *totals.entry(self.group(def, leaning(def)).0).or_insert(0.0) += weight;
+        }
+        for (def, weight) in eligible.iter().zip(weights.iter_mut()) {
+            let (group, by) = self.group(def, leaning(def));
+            if let Some(total) = totals.get(group).filter(|total| **total > 0.0) {
+                *weight *= by / total;
+            }
+        }
+    }
+
+    fn count(&mut self, def: &CardDef) {
+        let family = family_of(def.set);
+        if self.is_priming() {
+            self.families.insert(family, 1);
+        } else if let Some(held) = self.families.get_mut(family) {
+            *held += 1;
+        }
+    }
+}
+
+/// The cards of `eligible` that `wanted` takes, or all of them when it takes none.
+fn preferring(eligible: Vec<&CardDef>, wanted: impl Fn(&CardDef) -> bool) -> Vec<&CardDef> {
+    let preferred: Vec<&CardDef> = eligible.iter().copied().filter(|def| wanted(def)).collect();
+    if preferred.is_empty() { eligible } else { preferred }
 }
 
 struct Tally<'a> {
@@ -745,6 +867,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
         tally.count(def);
     }
 
+    let mut priming = options.primed.then(|| Priming::of(&pool, lean));
     let mut remaining: Vec<&CardDef> = pool;
     let mut lean_forced = 0;
     while (deck.len() as i32) < size {
@@ -767,6 +890,15 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
         if eligible.len() < remaining.len() && eligible.iter().all(|def| is_leaned(def, lean)) {
             lean_forced += 1;
         }
+        // R9288000: the primers come first, then the leaned set gives no more than its floor unless another
+        // floor needs its cards.
+        let eligible = match &priming {
+            Some(priming) if priming.is_priming() => preferring(eligible, |def| priming.may_prime(def, lean)),
+            Some(_) if lean.is_some() && tally.leaned >= lean_needed => {
+                preferring(eligible, |def| !is_leaned(def, lean))
+            }
+            _ => eligible,
+        };
 
         let weight_of = |def: &CardDef| -> f64 {
             let mut weight = 1.0;
@@ -789,7 +921,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
             {
                 weight *= AI_DECK.theme_boost;
             }
-            if is_leaned(def, lean) && tally.leaned < lean_needed {
+            if priming.is_none() && is_leaned(def, lean) && tally.leaned < lean_needed {
                 weight *= AI_DECK.lean_boost;
             }
             if shaped && query_cost(def) > castable_ceiling {
@@ -801,7 +933,16 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
             weight *= win_rate_weight(options.win_rates.as_ref(), &def.id, strength);
             weight
         };
-        let weights: Vec<f64> = eligible.iter().map(|def| weight_of(def)).collect();
+        let weights_of = |defs: &[&CardDef]| -> Vec<f64> {
+            let mut weights: Vec<f64> = defs.iter().map(|def| weight_of(def)).collect();
+            if let Some(priming) = &priming {
+                priming.share_out(defs, &mut weights, |def| {
+                    is_leaned(def, lean) && tally.leaned < lean_needed
+                });
+            }
+            weights
+        };
+        let weights = weights_of(&eligible);
         let roll = rng.next();
         let mut chosen = weighted_index(&weights, roll).and_then(|at| eligible.get(at).copied());
         // With no theme the units' narrowing already keeps the one floor.
@@ -817,7 +958,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
                 theme.as_deref(),
             )
         {
-            let weights: Vec<f64> = again.iter().map(|def| weight_of(def)).collect();
+            let weights = weights_of(&again);
             chosen = weighted_index(&weights, roll).and_then(|at| again.get(at).copied());
         }
         let Some(chosen) = chosen else {
@@ -825,6 +966,9 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
         };
         deck.push(chosen);
         tally.count(chosen);
+        if let Some(priming) = &mut priming {
+            priming.count(chosen);
+        }
         remaining.retain(|def| def.id != chosen.id);
     }
 
