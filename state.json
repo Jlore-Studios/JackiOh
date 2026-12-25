@@ -37269,6 +37269,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-25T15:10:23Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nDone. Code from pass 1 is unchanged. Pass 2: the gate's only reds were three 5000 ms timeouts in\nsrc/i18n/i18n.test.ts (load on the runner, not this change); the file alone passes 44/44 and the full\nweb gate reran green (175 files, 5156 passed). No timeout raised. Nothing left.\n\n## Log\n- pass 1: implemented the plan; 6 new tests fail on the old handler, pass on the new one.\n- pass 2: i18n.test.ts alone 44/44 (slow ones 1.5-1.7s).\n- pass 2: full web gate exit 0; eslint on the two changed files ok.\n",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status --short; git diff 4052c9dc586c3851c87ef4abc49e6bf585f05e6a...HEAD; ls bot/web-gate.mjs; cat bot/web-gate.mjs; nproc; uptime\", \"description\": \"Re\u2026\n- said: The only failures are three 5000 ms timeouts in `src/i18n/i18n.test.ts`, which this change doesn't touch. I'll time that file alone, then run the whole gate to see whether load causes them.\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg | head; ps aux --sort=-%cpu | head -8 | cut -c1-200; time pnpm exec vitest run --project web src/i18n/i18n.test.ts --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2\u2026\n- said: Alone, the three timed-out tests take 1.5 to 1.7 s against the 5 s limit, and the whole file passes (44/44). Next I'll rerun the exact gate the harness ran.\n- Bash: {\"command\": \"printf -- '- pass 2: i18n.test.ts alone 44/44 (slow ones 1.5-1.7s); rerunning full web gate (~9 min)\\\\n' >> .bot-notes.md && git rev-parse --short origin/main && node bot/web-gate.mjs or\u2026\n- Bash: {\"command\": \"grep -E \\\"drag-layer\\\\.test|i18n\\\\.test\\\" /tmp/web-gate-9309.log | head; pnpm exec eslint apps/web/src/game/drag/DragLayer.tsx apps/web/src/test/ux/drag-layer.test.tsx && echo eslint ok;\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nDone. Code from pass 1 is unchanged. Pass 2: the gate's only reds were three 5000 ms timeouts in\\nsrc/i18n/i18n.test.ts (load on the runner, not th\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: on a phone, holding a card to read it no longer cancels the card you were about to play\"} --> ## What changed and why On a phone, you could pick a Spell or a Unit and then hold an enemy card to read it, and the hold would drop your selection. Chrome on \u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -37851,6 +37860,15 @@
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T14:21:28Z",
+      "handoff": {
+        "at": "2026-12-25T15:10:23Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nDone. Code from pass 1 is unchanged. Pass 2: the gate's only reds were three 5000 ms timeouts in\nsrc/i18n/i18n.test.ts (load on the runner, not this change); the file alone passes 44/44 and the full\nweb gate reran green (175 files, 5156 passed). No timeout raised. Nothing left.\n\n## Log\n- pass 1: implemented the plan; 6 new tests fail on the old handler, pass on the new one.\n- pass 2: i18n.test.ts alone 44/44 (slow ones 1.5-1.7s).\n- pass 2: full web gate exit 0; eslint on the two changed files ok.\n",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status --short; git diff 4052c9dc586c3851c87ef4abc49e6bf585f05e6a...HEAD; ls bot/web-gate.mjs; cat bot/web-gate.mjs; nproc; uptime\", \"description\": \"Re\u2026\n- said: The only failures are three 5000 ms timeouts in `src/i18n/i18n.test.ts`, which this change doesn't touch. I'll time that file alone, then run the whole gate to see whether load causes them.\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg | head; ps aux --sort=-%cpu | head -8 | cut -c1-200; time pnpm exec vitest run --project web src/i18n/i18n.test.ts --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2\u2026\n- said: Alone, the three timed-out tests take 1.5 to 1.7 s against the 5 s limit, and the whole file passes (44/44). Next I'll rerun the exact gate the harness ran.\n- Bash: {\"command\": \"printf -- '- pass 2: i18n.test.ts alone 44/44 (slow ones 1.5-1.7s); rerunning full web gate (~9 min)\\\\n' >> .bot-notes.md && git rev-parse --short origin/main && node bot/web-gate.mjs or\u2026\n- Bash: {\"command\": \"grep -E \\\"drag-layer\\\\.test|i18n\\\\.test\\\" /tmp/web-gate-9309.log | head; pnpm exec eslint apps/web/src/game/drag/DragLayer.tsx apps/web/src/test/ux/drag-layer.test.tsx && echo eslint ok;\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nDone. Code from pass 1 is unchanged. Pass 2: the gate's only reds were three 5000 ms timeouts in\\nsrc/i18n/i18n.test.ts (load on the runner, not th\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: on a phone, holding a card to read it no longer cancels the card you were about to play\"} --> ## What changed and why On a phone, you could pick a Spell or a Unit and then hold an enemy card to read it, and the hold would drop your selection. Chrome on \u2026"
+      },
       "issue": 9309,
       "kind": "revise",
       "own_review": {
