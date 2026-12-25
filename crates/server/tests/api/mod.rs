@@ -53,6 +53,7 @@ pub mod puzzles;
 pub mod puzzles_battles;
 pub mod puzzles_boards;
 pub mod puzzles_daily;
+pub mod puzzles_e2e;
 pub mod puzzles_hall;
 pub mod puzzles_rush;
 pub mod quests;

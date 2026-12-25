@@ -3,7 +3,8 @@
 //!
 //! A window starts at the later of its X (the newest major or patch) and the last micro playing its
 //! family (#1360). Short of R654's gate (`PUBLIC_STATS_MIN_LIVE_GAMES`), it shows the previous window if
-//! that clears, else AI games pad it. `collapse_gameless` holds R1973001 and R3526000. Purity (CLAUDE.md
+//! that clears, else AI games pad it; a card still short of games shows an earlier window (R9151000,
+//! `EarlierWindows`). `collapse_gameless` holds R1973001 and R3526000. Purity (CLAUDE.md
 //! rule 4) makes the history an argument; versions are never ordered (R105).
 
 use std::borrow::Cow;
@@ -16,7 +17,7 @@ use super::{
     PILOTS, Pilot, PilotFilter, RecordsKey, SourceFilter, StatsTotals, SwingRows, add_created, add_stats,
     add_swing_rows, card_stats_of, game_figures,
 };
-use crate::config::PUBLIC_STATS_MIN_LIVE_GAMES;
+use crate::config::{CN_TECH_MIN_GAMES, PUBLIC_STATS_MIN_LIVE_GAMES};
 
 /// R1365000: how far a shipped version moved the cards.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -63,6 +64,9 @@ pub enum WindowSource {
     Previous,
     /// Its own live and development games: both windows short.
     Provisional,
+    /// R9151000: an earlier window's live and development games, the card's own holding too few of it.
+    #[serde(rename = "previousProvisional")]
+    PreviousProvisional,
     /// Its own development games, as asked (below the gate only).
     Dev,
 }
@@ -103,7 +107,9 @@ impl CardWindow {
     pub fn sources(&self) -> &'static [GameSource] {
         match self.source {
             WindowSource::Live | WindowSource::Previous => &[GameSource::Live],
-            WindowSource::Provisional => &[GameSource::Live, GameSource::Dev],
+            WindowSource::Provisional | WindowSource::PreviousProvisional => {
+                &[GameSource::Live, GameSource::Dev]
+            }
             WindowSource::Dev => &[GameSource::Dev],
         }
     }
@@ -175,6 +181,67 @@ fn window_in(
         source,
         counted,
         counted_live_games,
+    }
+}
+
+/// R9151000: the games a card needs in its own window before an earlier one stops standing in for it: the
+/// floor below which `/stats` shows no rate (R654) and no tier pool reads one.
+const OWN_WINDOW_MIN_GAMES: i64 = CN_TECH_MIN_GAMES as i64;
+
+/// R9151000: the earlier windows a card short of games may show, at one version of a history.
+struct EarlierWindows<'a, L: Fn(&str) -> i64> {
+    history: &'a [PatchStep],
+    at: usize,
+    /// Where the window every card shared before the current one starts; no card shows an older game.
+    oldest: usize,
+    request: WindowRequest,
+    live_games: &'a L,
+}
+
+impl<'a, L: Fn(&str) -> i64> EarlierWindows<'a, L> {
+    fn new(history: &'a [PatchStep], at: usize, request: WindowRequest, live_games: &'a L) -> Self {
+        let oldest = window_start(history, at, None)
+            .checked_sub(1)
+            .map_or(0, |end| window_start(history, end, None));
+        EarlierWindows {
+            history,
+            at,
+            oldest,
+            request,
+            live_games,
+        }
+    }
+
+    /// `own`, unless it is provisional and `games` counts too few of the card in it: then the newest
+    /// earlier window of `family` holding enough, if one does.
+    fn shown(&self, family: &str, own: &CardWindow, games: impl Fn(&CardWindow) -> i64) -> CardWindow {
+        if self.request != WindowRequest::Gated
+            || own.source != WindowSource::Provisional
+            || games(own) >= OWN_WINDOW_MIN_GAMES
+        {
+            return own.clone();
+        }
+        let mut start = window_start(self.history, self.at, Some(family));
+        while start > self.oldest {
+            let end = start - 1;
+            start = window_start(self.history, end, Some(family));
+            let counted = versions_of(self.history, start, end);
+            let counted_live_games = counted.iter().map(|version| (self.live_games)(version)).sum();
+            let earlier = CardWindow {
+                source: if counted_live_games >= PUBLIC_STATS_MIN_LIVE_GAMES {
+                    WindowSource::Previous
+                } else {
+                    WindowSource::PreviousProvisional
+                },
+                counted,
+                counted_live_games,
+                ..own.clone()
+            };
+            if games(&earlier) >= OWN_WINDOW_MIN_GAMES {
+                return earlier;
+            }
+        }
+        own.clone()
     }
 }
 
@@ -387,7 +454,7 @@ pub(super) fn part_of(
 }
 
 /// R1367000 (amends R654): every card's figures (R377's breakdowns) over its own window at `query.at`;
-/// R3049000's snapshot reads it.
+/// R3049000's snapshot reads it. R9151000: a card short of games in it reads an earlier window's.
 pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> WindowedReport {
     let collapsed = collapse_gameless(query.history, |version| totals.games(version));
     let (history, at) = resolve(&collapsed, query.at);
@@ -427,14 +494,22 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
         .collect();
     ids.sort_unstable();
     ids.dedup();
+    let earlier = EarlierWindows::new(&history, at, query.request, &live_games);
     let mut windows: IndexMap<&str, CardWindow> = IndexMap::new();
+    let mut shown: IndexMap<&str, CardWindow> = IndexMap::new();
     let mut cards: Vec<WindowedCard> = Vec::new();
     for id in ids {
         let family = card_family(id);
-        let window = windows
+        let own = windows
             .entry(family)
-            .or_insert_with(|| window_in(&history, at, Some(family), query.request, &live_games))
-            .clone();
+            .or_insert_with(|| window_in(&history, at, Some(family), query.request, &live_games));
+        let window = earlier.shown(family, own, |window| {
+            counted_parts(window)
+                .iter()
+                .filter_map(|part| part.cards.get(id))
+                .map(|card| i64::from(card.in_deck.games))
+                .sum()
+        });
         let mut stats: Option<CardStats> = None;
         let (mut games, mut decks) = (0, 0);
         for part in counted_parts(&window) {
@@ -448,6 +523,7 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
             }
         }
         if let Some(stats) = stats {
+            shown.insert(id, window.clone());
             cards.push(WindowedCard {
                 window,
                 stats,
@@ -466,10 +542,16 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
     let mut created: Vec<WindowedCreated> = Vec::new();
     for id in ids {
         let family = card_family(id);
-        let window = windows
+        let own = windows
             .entry(family)
-            .or_insert_with(|| window_in(&history, at, Some(family), query.request, &live_games))
-            .clone();
+            .or_insert_with(|| window_in(&history, at, Some(family), query.request, &live_games));
+        let window = earlier.shown(family, own, |window| {
+            counted_parts(window)
+                .iter()
+                .filter_map(|part| part.created.get(id))
+                .map(|card| i64::from(card.created_played.games + card.created_not_played.games))
+                .sum()
+        });
         let mut stats: Option<CreatedStats> = None;
         for part in counted_parts(&window) {
             if let Some(card) = part.created.get(id) {
@@ -480,6 +562,7 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
             }
         }
         if let Some(stats) = stats {
+            shown.entry(id).or_insert_with(|| window.clone());
             created.push(WindowedCreated { window, stats });
         }
     }
@@ -493,10 +576,11 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
     let mut choices: IndexMap<String, CardChoices> = IndexMap::new();
     for id in ids {
         let family = card_family(id);
-        let window = windows
+        let own = windows
             .entry(family)
-            .or_insert_with(|| window_in(&history, at, Some(family), query.request, &live_games))
-            .clone();
+            .or_insert_with(|| window_in(&history, at, Some(family), query.request, &live_games));
+        // R9151000: the window the card's own figures were read over.
+        let window = shown.get(id).unwrap_or(own).clone();
         let mut held = CardChoices::default();
         for part in counted_parts(&window) {
             if let Some(card) = part.choices.get(id) {
@@ -854,6 +938,92 @@ mod tests {
         assert_eq!(a.stats.in_deck.games, 2);
         // The window every card shares holds v1's 999 and v2's one, and clears.
         assert_eq!(report.patch.source, WindowSource::Live);
+    }
+
+    /// `games` development games of A and B on `patch`.
+    fn add_dev(totals: &mut StatsTotals, patch: &str, games: i64) {
+        for n in 0..games {
+            let id = format!("dev:{patch}:s:{n}");
+            totals.fold(&game(&id, GameSource::Dev, patch, &[A, B]), false);
+        }
+    }
+
+    #[test]
+    fn r9151000_a_card_short_of_games_shows_its_newest_earlier_window_with_enough() {
+        let history = [
+            step("v1", PatchTier::Major, &[]),
+            step("v2", PatchTier::Patch, &[]),
+            step("v3", PatchTier::Micro, &[A]),
+            step("v4", PatchTier::Micro, &[A]),
+        ];
+        let mut totals = StatsTotals::default();
+        add_dev(&mut totals, "v1", 50);
+        add_dev(&mut totals, "v2", 30);
+        add_dev(&mut totals, "v3", OWN_WINDOW_MIN_GAMES - 1);
+        let read = |totals: &StatsTotals, request| {
+            let report = windowed_card_stats(
+                totals,
+                &WindowQuery {
+                    request,
+                    ..query(&history, "v4")
+                },
+            );
+            let card = report.card(A).cloned();
+            (report, card)
+        };
+
+        // v4 holds no game of A and v3 one short of the floor, so A shows v2's. Its own window stays v4.
+        let (report, a) = read(&totals, WindowRequest::Gated);
+        let a = a.expect("A is held");
+        assert_eq!(versions(&a.window), ["v4"]);
+        assert_eq!(
+            (a.window.source, counted(&a.window)),
+            (WindowSource::PreviousProvisional, vec!["v2"])
+        );
+        assert_eq!((a.stats.in_deck.games, a.games, a.decks), (30, 30, 60));
+        // B, which no micro touched, keeps the window every card shares.
+        let b = report.card(B).expect("B is held");
+        assert_eq!(b.window.source, WindowSource::Provisional);
+        assert_eq!(counted(&b.window), ["v2", "v3", "v4"]);
+
+        // A named source reads the card's own window alone, as before.
+        for request in [WindowRequest::Live, WindowRequest::Dev] {
+            assert!(read(&totals, request).1.is_none(), "{request:?}");
+        }
+
+        // One game more on v3 and it is the newest with enough; at the floor in its own, A shows its own.
+        totals.fold(&game("dev:v3:s:x", GameSource::Dev, "v3", &[A]), false);
+        let (_, a) = read(&totals, WindowRequest::Gated);
+        assert_eq!(counted(&a.expect("A is held").window), ["v3"]);
+        add_dev(&mut totals, "v4", OWN_WINDOW_MIN_GAMES);
+        let (_, a) = read(&totals, WindowRequest::Gated);
+        let a = a.expect("A is held");
+        assert_eq!(
+            (a.window.source, counted(&a.window)),
+            (WindowSource::Provisional, vec!["v4"])
+        );
+    }
+
+    #[test]
+    fn r9151000_no_card_shows_a_game_older_than_the_patch_before() {
+        let history = [
+            step("v1", PatchTier::Major, &[]),
+            step("v2", PatchTier::Patch, &[]),
+            step("v3", PatchTier::Patch, &[]),
+        ];
+        let mut totals = StatsTotals::default();
+        add_dev(&mut totals, "v1", 50);
+        add_dev(&mut totals, "v2", 5);
+        // `collapse_gameless` keeps the newest patch's tier, so v3 is a window of its own with no game.
+        let report = windowed_card_stats(&totals, &query(&history, "v3"));
+        assert!(report.card(A).is_none(), "v1 is two patches back");
+        add_dev(&mut totals, "v2", 50);
+        let report = windowed_card_stats(&totals, &query(&history, "v3"));
+        let a = report.card(A).expect("A is held");
+        assert_eq!(
+            (a.window.source, counted(&a.window)),
+            (WindowSource::PreviousProvisional, vec!["v2"])
+        );
     }
 
     #[test]
