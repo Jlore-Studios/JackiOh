@@ -17,7 +17,13 @@ fn giga() -> Script {
             let count_of = |per_card: bool| if per_card { held } else { empty };
             let per_card = ctx.rng.lucky(lucky, |rng| rng.coin(), |a, b| if count_of(b) > count_of(a) { b } else { a });
             let gain = count_of(per_card) * param(&*ctx, "gain");
-            vec![buff(json_as(json!({ "target": { "of": "self" }, "attack": gain, "health": gain })))]
+            let mut sides = [(true, "Per card in your hand"), (false, "Per empty space in it")];
+            sides.sort_by_key(|(per_card, _)| count_of(*per_card));
+            let sides = sides.map(|(per_card, words)| (per_card.to_string(), words.to_string(), 1.0));
+            vec![
+                report_chance(ChanceRoll::new(per_card, lucky, sides.to_vec())),
+                buff(json_as(json!({ "target": { "of": "self" }, "attack": gain, "health": gain }))),
+            ]
         })),
         preview: Some(crate::live_counts::cards_or_spaces()),
         ..Script::default()

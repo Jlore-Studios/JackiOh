@@ -88,7 +88,9 @@ fn face(radiant: bool, chooses: bool) -> Script {
             let rungs = ladder(mode);
             let kind = if radiant { FaceKind::Radiant } else { FaceKind::Base };
             let text = fill_params(def_of(Some(&*ctx.state), ID), kind, None);
-            vec![
+            let modes = [ALPHA_MODE, BETA_MODE].map(|mode| (mode.to_string(), mode.to_string(), 1.0));
+            let told = (!chooses).then(|| report_chance(ChanceRoll::new(mode, 0, modes.to_vec())));
+            let effects = [
                 add_to_hand(json_as(json!({ "defId": rungs[0], "radiant": radiant }))),
                 watch_first_plays(WatchFirstPlaysArgs {
                     // The last rung adds none, so the watch names the rungs before it.
@@ -98,7 +100,8 @@ fn face(radiant: bool, chooses: bool) -> Script {
                     hook: None,
                     data: None,
                 }),
-            ]
+            ];
+            told.into_iter().chain(effects).collect()
         })),
         resume: IndexMap::from([(NEXT_RUNG, hook(move |ctx| next_rung(ctx, radiant)))]),
         ..Script::default()

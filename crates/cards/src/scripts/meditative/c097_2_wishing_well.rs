@@ -44,11 +44,15 @@ fn wish(read_lucky: LuckyOf) -> ActivationDecl {
         run: hook(move |ctx| {
             let chance = f64::from(param(&*ctx, "chance")) / f64::from(PERCENT);
             let lucky = read_lucky(ctx);
-            if ctx.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b) {
-                vec![add_random_from_catalog(json_as(json!({ "radiant": true })))]
-            } else {
-                vec![note_failed_roll()]
-            }
+            let granted = ctx.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b);
+            vec![
+                report_chance(ChanceRoll::of(granted, chance, lucky, "Wish granted", "Nothing")),
+                if granted {
+                    add_random_from_catalog(json_as(json!({ "radiant": true })))
+                } else {
+                    note_failed_roll()
+                },
+            ]
         }),
     }
 }

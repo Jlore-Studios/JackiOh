@@ -32,7 +32,7 @@
 // vs normal (each face's figures and the gap). R4679000, R4679001: and between them Outputs, each card the card made
 // or offered with its share, tier and Adjusted against its siblings and a pick's offers and pick rate, a row opening
 // that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do. R5692000: and
-// after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice, Crits), each outcome against its siblings.
+// after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice, Crits, Chances), each outcome against its siblings.
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, type KeywordKind } from "@jackioh/shared";
@@ -927,6 +927,8 @@ function rolledHeading(kind: PublicRolledGroup["kind"]): string {
       return t("Dice");
     case "crit":
       return t("Crits");
+    case "chance":
+      return t("Chances");
   }
 }
 

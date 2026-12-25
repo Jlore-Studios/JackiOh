@@ -24,7 +24,12 @@ fn pull(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Hook {
             }
             None => param_or(&*ctx, "lucky", LUCKY),
         });
-        vec![
+        let ranged = given.zip(radiant_most).map(|(given, most)| {
+            let most = param_or(&*ctx, "mostLucky", most);
+            report_chance(ChanceRoll::range(given, 0, LUCKY, LUCKY + most - 1, |lucky| format!("Lucky +{lucky}")))
+        });
+        let mut effects: Vec<Effect> = ranged.into_iter().collect();
+        effects.extend([
             report_rolls(RollKind::Coin, ROLL_COIN_SIDES, vec![coin]),
             add_random_from_catalog(AddRandomFromCatalogArgs {
                 query: Some(pool()),
@@ -32,7 +37,8 @@ fn pull(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Hook {
                 lucky: given,
                 ..AddRandomFromCatalogArgs::default()
             }),
-        ]
+        ]);
+        effects
     })
 }
 

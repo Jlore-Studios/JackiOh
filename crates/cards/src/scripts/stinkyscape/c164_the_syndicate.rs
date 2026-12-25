@@ -12,6 +12,10 @@ pub const ID: &str = "stinkyscape-164";
 const ROLL: &str = "syndicateRoll";
 
 /// R1864003: one roll on the card the Trade put into the deck, none if it left (R129).
+const EXILED: &str = "Exiled";
+const KEPT: &str = "Unchanged";
+const MADE_RADIANT: &str = "Made Radiant";
+
 fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(traded) = traded_card_of(ctx) else {
         return vec![];
@@ -25,13 +29,20 @@ fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let exile_chance = param(&*ctx, "exileChance");
     let radiant_chance = param(&*ctx, "radiantChance");
     let roll = ctx.rng.int(PERCENT);
-    if roll < exile_chance {
-        vec![exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))]
+    let (landed, change) = if roll < exile_chance {
+        (EXILED, Some(exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))))
     } else if roll < exile_chance + radiant_chance {
-        vec![set_radiant(json_as(json!({ "instanceId": traded })))]
+        (MADE_RADIANT, Some(set_radiant(json_as(json!({ "instanceId": traded })))))
     } else {
-        vec![]
-    }
+        (KEPT, None)
+    };
+    let odds = [
+        (EXILED, exile_chance),
+        (KEPT, PERCENT - exile_chance - radiant_chance),
+        (MADE_RADIANT, radiant_chance),
+    ];
+    let odds = odds.map(|(name, percent)| (name.to_string(), name.to_string(), f64::from(percent.max(0))));
+    [report_chance(ChanceRoll::new(landed, 0, odds.to_vec()))].into_iter().chain(change).collect()
 }
 
 fn syndicate() -> Script {
