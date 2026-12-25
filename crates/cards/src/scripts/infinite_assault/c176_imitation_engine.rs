@@ -4,6 +4,8 @@ use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::effects::{SetStatsArgs, set_stats};
 use jackioh_engine::layers::{stats_with_buffs, unit_view};
 use jackioh_engine::prelude::*;
+
+use crate::live_counts::{highest, in_hand};
 use jackioh_engine::zones::active_units_of;
 
 pub const ID: &str = "infiniteassault-176";
@@ -40,6 +42,10 @@ fn imitation(radiant: bool) -> Script {
                 attack: max_attack,
                 health,
             })]
+        })),
+        preview: Some(in_hand(move |ctx| {
+            let shown = highest(ctx, &[ctx.controller.opponent()], false);
+            shown.into_iter().take(if radiant { 2 } else { 1 })
         })),
         ..Script::default()
     }
