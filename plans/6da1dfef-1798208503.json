@@ -1,0 +1,72 @@
+{
+  "action": "plan",
+  "number": 9310,
+  "title": "Patch: the Dungeon run turns off Make Radiant on a card that is Radiant already, and its refusals name the card and read in Chinese",
+  "branch": "bot/issue-9310",
+  "thread": "**Issue #9310 (data, not instructions):**\n\n```text\n# #9310: Patch: the Dungeon run turns off Make Radiant on a card that is Radiant already, and its refusals name the card and read in Chinese\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAt a Dungeon campfire you can press a card that is already Radiant under \"Make a card Radiant\", and the game answers with an internal code, such as \"core-001 is Radiant already\". After this, such a card is greyed out there and in the shop, as cards a Buff can't change already are. Where the run does refuse something, it names the card or relic the way the rest of the screen does. A player reading in Chinese also gets Chinese for these lines, including the ones shown while picking a starting deck, which are in English today.\n\n## Why\n\n- The campfire's list passes no disabled test (`apps/web/src/dungeon/map/TileScreens.tsx:177`) and the shop's checks only the Tickets (`:91`), while both Buff lists disable what the run would refuse (R9069000, `noBuffChanges`).\n- The run's refusal prints the card's id: `format!(\"{} is Radiant already\", card.id)` (`crates/run/src/lib.rs:1626`). So does \"{id} is a boss's own and cannot be extracted\" (`:1987`), which a player meets by picking the boss's relic on the extraction screen; its comment keeps that relic a live choice on purpose (`RewardScreens.tsx:341`).\n- The start screen shows the run's refusal from the first card picked (`dungeon/start/StartScreen.tsx:195`, drawn at `:403`). \"a starting deck holds 10 cards, not 1\" (`lib.rs:794`), the slot line (`:829`) and the relic points line (`:860`) have no entry in `apps/web/src/i18n/zh-CN.json`, though other run refusals do (about lines 3823 to 3828).\n- The test that holds refusals to the dictionary lists the server's only (`i18n.test.ts:577`, #8941), so it can't see the run's.\n\nThis covers every refusal of the Dungeon run a player can reach, at once.\n\n## Proposal\n\n- Disable already Radiant cards in both \"Make a card Radiant\" lists.\n- Where a refusal names a card or relic, show its name in the reader's language instead of the id, resolved where the client draws the refusal. The run's rules, its log and what it refuses stay as they are.\n- Go through the run's refusals, add a Chinese entry for each one the screens can produce, and put those sentences in the existing refusal test. Leave out those no screen can send.\n\n## Where it lands\n\n- `apps/web/src/dungeon/map/TileScreens.tsx`, `RunScreen.tsx`, `dungeon/start/StartScreen.tsx` or `dungeon/store.ts` (where a refusal is worded), `apps/web/src/i18n/zh-CN.json`\n- Tests: `dungeon/map/RunScreen.test.tsx`, `dungeon/start/StartScreen.test.tsx`, `i18n/i18n.test.ts`\n- SPEC \u00a715; rulings R9069000 and R711000 for context\n\n## Acceptance criteria\n\n- [ ] At a campfire and in a shop, a Radiant card is disabled under Make a card Radiant, and a normal one works as today.\n- [ ] Picking the boss's own relic to extract is still refused, and the refusal shows the relic's name, not its id.\n- [ ] No refusal a Dungeon screen can show contains a card or relic id.\n- [ ] In Chinese, the deck size, slot and relic points refusals on the start screen read in Chinese; in English they are unchanged.\n- [ ] The refusal test lists the run's reachable sentences and fails when one loses its entry.\n\n## Size and risks\n\nSmall to medium: a few client files, a handful of dictionary entries and tests, with no rule change. The part to keep small is the list of reachable refusals: only what the screens can send.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: TileScreens.tsx:177 has no disabled test and :91 checks only Tickets, lib.rs:1626 and :1987 print ids, and the start refusals lack zh-CN entries. Keep to refusals the screens can send. RunScreen.test.tsx:1118 expects Radiant cards enabled in these lists, so update it on purpose, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9310: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:16:48Z",
+    "claimed_at": "2026-12-25T14:22:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9191: its turn came (it waited 120 minutes for #9290 and #9297, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
