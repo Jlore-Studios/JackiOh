@@ -1255,6 +1255,7 @@ const RUST_GROUPS: &[(&str, &[&str])] = &[
     ("rust_ai", &["jackioh-ai"]),
     ("rust_ai_slow", &["jackioh-ai"]),
     ("rust_tools_wasm", &[]),
+    ("rust_sims", &[]),
 ];
 
 static SCRATCH: AtomicUsize = AtomicUsize::new(0);
@@ -1510,6 +1511,7 @@ fn ci_scope_narrows_a_patches_ship_to_the_groups_that_read_what_it_writes() {
             "rust_cards",
             "rust_server",
             "rust_tools_wasm",
+            "rust_sims",
             // On for every diff past the skip list (#6039).
             "jackioh_build",
             "jackioh_checks"
