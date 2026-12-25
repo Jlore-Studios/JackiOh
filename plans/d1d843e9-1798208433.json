@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 9309,
+  "title": "Patch: on a phone, holding a card to read it no longer cancels the card you were about to play",
+  "branch": "bot/issue-9309",
+  "thread": "**Issue #9309 (data, not instructions):**\n\n```text\n# #9309: Patch: on a phone, holding a card to read it no longer cancels the card you were about to play\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn an Android phone you tap a Spell or one of your Units, and the board shows what it can hit. You hold a finger on an enemy card to read it before you choose, and the hold drops your selection, so you have to start again. After this, a hold only shows the card and your selection stays. A mouse's right-click still cancels, as it does now.\n\n## Why\n\n- A touch hold is how a phone reads a card, on either turn, and R2617000 says it \"neither plays the card nor stops a drag\".\n- Browsers that send a `contextmenu` event for a long press (Chrome on Android) send it here too. The card's own handler expects that and calls only `preventDefault()` for a touch one (`apps/web/src/cards/inspect/useInspectTrigger.tsx:304`; `inspect.test.tsx:912` tests it), so the event goes on to the window.\n- There `DragLayer`'s `onContextMenu` (`apps/web/src/game/drag/DragLayer.tsx:714-726`) sets the interaction back to idle whenever something is selected, whatever pointer sent the event. It is meant for a mouse's right-click; the test at `apps/web/src/test/ux/drag-layer.test.tsx:559` sends an event with no pointer type.\n- The same handler has a smaller slip. With nothing selected it returns (`:722`) before it clears the recorded press (`:724`). On a Mac, Ctrl+click is a main-button press that opens the browser's menu; if the menu swallows the release, the next mouse movement can lift the card with no button held.\n\nBoth were found by reading the code, not on a device.\n\n## Proposal\n\n- In `DragLayer`'s `onContextMenu`, when no drag is on and the event's pointer type is `touch`, keep the browser's menu away and leave the interaction alone.\n- Clear the recorded press on any other `contextmenu` on the board before the idle check.\n- Leave the rest: a mouse's right-click cancels a selection, and a `contextmenu` during a drag cancels the drag.\n\n## Where it lands\n\n- `apps/web/src/game/drag/DragLayer.tsx`\n- `apps/web/src/test/ux/drag-layer.test.tsx`\n- R2617000 (one line under what a hold leaves alone), or a short ruling that amends it\n\n## Acceptance criteria\n\n- [ ] With a card or an attacker selected, a touch `contextmenu` on a board card keeps the selection and its legal targets, and the browser's menu stays away.\n- [ ] After it, tapping a legal target sends the action.\n- [ ] A mouse `contextmenu` still cancels a click-selected play or attack.\n- [ ] A `contextmenu` during a drag still cancels the drag.\n- [ ] After a main-button press followed by a mouse `contextmenu` with nothing selected, moving the mouse lifts no card.\n\n## Size and risks\n\nVery small: a few lines in one handler and its tests. An event with no pointer type (an older browser) keeps today's behavior.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DragLayer.tsx:714-726 idles any selection on a contextmenu, whatever the pointer, and useInspectTrigger.tsx:308 only prevents the touch one, so it reaches the window. The idle return at :722 also skips press = null. No ruling chose this. Keep it to that one handler and its tests, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9309: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:16:38Z",
+    "claimed_at": "2026-12-25T14:21:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
