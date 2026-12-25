@@ -37412,6 +37412,19 @@
         "why": "No line of the rule holds: three card-script fixes with kept scripts, rulings and tests, using engine reads that are already public, so nothing under crates/engine/src or crates/ai/src changes, no migration, about 10 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9293,
+          9187,
+          9141
+        ],
+        "building": [],
+        "ends": "2026-12-25T16:20:10Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-25T14:20:10Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T14:03:26Z",
