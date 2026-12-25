@@ -35869,17 +35869,20 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-25T04:49:34Z",
+      "feedback_since": "2026-12-25T07:49:34Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9246,
       "kind": "revise",
+      "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-25T07:42:31Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "strong",
       "run_id": "51750282510",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -35899,10 +35902,11 @@
         "provider": "claude-1",
         "run": "51727215065"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-25T07:49:34Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
