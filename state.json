@@ -38884,9 +38884,11 @@
         "by": "`claude` (strong)",
         "sha": "98cca0b8b6da3f9a8d15088d3a722acd3561f385"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T15:52:01Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-25T17:44:10Z",
         "family": "claude",
@@ -38896,6 +38898,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/tools/src/duos_fuzz.rs'; t=open(p).read()\\na=\\\" tampered.state.duels[0].players[PlayerId::P1].hero.health += 1;\\\\n\\\"\\nassert t.count(a)==1\\nt=t.repl\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/tests/pool_probe.rs'; t=open(p).read()\\ndef sub(a,b):\\n global t\\n assert t.count(a)==1,(t.count(a),a); t=t.replace(a,b)\\nsub(\\\"\\\"\\\"hold the\\n//! daily l\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --features jackioh-engine/pool-probe --target-dir /home/runner/work/_temp/probe-target --no-fail-fast > /tmp/p.log 2>&1; echo \\\"exit $?\\\" >> /tmp/p.log\", \"des\u2026\n- Bash: {\"command\": \"git diff; for i in $(seq 1 110); do grep -q \\\"test result\\\\|^error\\\" /tmp/a.log && break; sleep 5; done; tail -30 /tmp/a.log; free -m | sed -n 2p\", \"description\": \"Review the diff and wa\u2026\n- Bash: {\"command\": \"pgrep -af \\\"bin/cargo test\\\" | cut -c1-150; for i in $(seq 1 115); do grep -q \\\"^test result\\\" /tmp/b.log 2>/dev/null && break; grep -q \\\"^error\\\" /tmp/a.log /tmp/b.log 2>/dev/null && br\u2026\n- Bash: {\"command\": \"cat > /tmp/daily.sh <<'E'\\ncd /home/runner/work/_temp/work/item-9332\\nuntil grep -q \\\"^done\\\" /tmp/c0.log; do sleep 1; done\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps\\nR=$(gr\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- plain tests and the guard pass; rotated suite running in /tmp/p.log (own target dir ~/work/_temp/probe-target, delete at the end), four daily tests in /tmp/\u2026\n- said: The rotated main suite is green: 990 passed and none failed, including all three changed tests. The rest is finishing.\n- Bash: {\"command\": \"cat /tmp/claude-1001/*/2d1f3e70*/tasks/b7g0fcatf.output | tail -8; for i in $(seq 1 100); do grep -q \\\"^exit\\\" /tmp/p.log && [ -f /tmp/d-done ] && break; sleep 5; done; date +%T; grep -a\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance > /tmp/acc.log 2>&1; grep \\\"FAILED\\\\|test result\\\" /tmp/acc.log; ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh 2>&1 | tail\u2026\n- Bash: {\"command\": \"head -4 /tmp/claude-1001/*/2d1f3e70*/tasks/b7g0fcatf.output; tail -2 /tmp/clippy.log; J=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; for c in \\\"comments check\\\" \\\"spec check\\\"\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok\", \"description\": \"Confirm formatting\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: super run's report-only jobs failed\"} --> This fixes the two tests that fail in the `pool probe, tools` job. It also prepares the fix for the `every crate but the AI and the tools` job, which still needs one line from a person in `.github/workflows/super.y\u2026"
       },
+      "interruptions": 0,
       "issue": 9332,
       "kind": "review",
       "live": "reviewing",
