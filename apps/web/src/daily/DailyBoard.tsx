@@ -442,7 +442,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
           replay={step !== null}
           replayPrompt
           musicKey={musicKey}
-          turnNote={step === null ? undefined : t("Showing {opponent}'s moves", { opponent })}
+          turnNote={step === null ? undefined : t("Their last turn")}
           // R7363001
           heading={t("Daily game")}
           forecast={game.forecast}
