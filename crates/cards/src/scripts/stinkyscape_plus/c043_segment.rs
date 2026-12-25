@@ -5,6 +5,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{of_goal, on_field};
+
 pub const ID: &str = "stinkyscapeplus-043";
 
 const COUNTERED_PER_TURN: i32 = 1;
@@ -21,6 +23,12 @@ fn segment(radiant: bool) -> Script {
                 counters_ranged: Some(COUNTERED_PER_TURN),
                 ..StaticFlags::default()
             }
+        }),
+        preview: (!radiant).then(|| {
+            on_field(|ctx| {
+                let spent = countered_this_turn(ctx.state, ctx.self_);
+                [of_goal("per turn", spent as i32, param_or(ctx, "perTurn", COUNTERED_PER_TURN))]
+            })
         }),
         ..Script::default()
     }

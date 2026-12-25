@@ -5,6 +5,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::in_hand;
+
 pub const ID: &str = "felinorsvshumans-076";
 
 fn desecrator() -> Script {
@@ -22,6 +24,10 @@ fn desecrator() -> Script {
                 }))));
             }
             effects
+        })),
+        preview: Some(in_hand(|ctx| {
+            let buried = zone_count(ctx.state, ctx.controller, OffFieldZone::Graveyard);
+            [count_preview("for each card exiled", buried)]
         })),
         ..Script::default()
     }
