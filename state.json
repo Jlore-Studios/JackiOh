@@ -34183,6 +34183,21 @@
         "why": "no hard line holds: a client-only change in apps/web/src/inbox and a getter in together/socialPoll.ts, plus tests and a ruling, about nine files, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9220,
+          9201,
+          9191
+        ],
+        "building": [],
+        "ends": "2026-12-25T05:23:39Z",
+        "paths": [
+          "apps/web/README.md",
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
+          "apps/web/src/together/socialPoll.ts"
+        ],
+        "since": "2026-12-25T03:23:39Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T02:55:07Z",
