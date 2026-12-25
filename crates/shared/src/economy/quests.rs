@@ -426,7 +426,7 @@ impl QuestRefusal {
     pub fn message(self) -> &'static str {
         match self {
             QuestRefusal::Spent => "You've already replaced a quest today. You can replace another tomorrow.",
-            QuestRefusal::NotHeld => "That quest is not held.",
+            QuestRefusal::NotHeld => "You don't hold that quest.",
             QuestRefusal::NoneLeft => "There's no other quest to swap in.",
             QuestRefusal::Full => "This account already holds the most quests it may.",
         }
@@ -1043,7 +1043,7 @@ mod tests {
             QuestRefusal::Spent.message(),
             "You've already replaced a quest today. You can replace another tomorrow."
         );
-        assert_eq!(QuestRefusal::NotHeld.message(), "That quest is not held.");
+        assert_eq!(QuestRefusal::NotHeld.message(), "You don't hold that quest.");
         assert_eq!(
             QuestRefusal::NoneLeft.message(),
             "There's no other quest to swap in."

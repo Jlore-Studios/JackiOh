@@ -481,7 +481,7 @@ function InviteScreen({ account }: { account: Account }) {
             >
               {pausedLeftMs !== null && pausedLeftMs > 0
                 ? t("Invite code redemption is paused. Try again in {wait}.", { wait: waitInWords(pausedLeftMs) })
-                : t("Invite code redemption is paused. Please try again later.")}
+                : t("Invite code redemption is paused. Try again later.")}
             </p>
           ) : null}
 
@@ -648,7 +648,7 @@ function InviteScreen({ account }: { account: Account }) {
             <p className="invite-screen__where" data-testid={inviteTestid.whereFrom}>
               {noCodeBefore}
               <a href={paths.practice} data-testid={inviteTestid.playAi} onClick={followInApp(paths.practice)}>
-                {t("play vs AI")}
+                {t("play against the AI")}
               </a>
               {noCodeAfter}
             </p>

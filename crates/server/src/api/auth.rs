@@ -32,14 +32,14 @@ use crate::username::sign_in_name;
 // R160: sign-up and sign-in answer alike for every outcome that depends on whether an account exists
 // ("no such account", "wrong password", "already registered"), so neither is an account-enumeration
 // oracle; one error per endpoint, since the route already tells them apart.
-const SIGN_IN_FAILED_MESSAGE: &str = "That email and password do not match an account.";
+const SIGN_IN_FAILED_MESSAGE: &str = "That email and password don't match an account.";
 
 // R1443: the one refusal of a sign-in by username, whatever was wrong (R160), and its two answers that
 // say nothing about an account: a rate limit (R192) and a provider nobody could reach. The client shows
 // its own copy of the first (`USERNAME_SIGN_IN_FAILED_MESSAGE` in `net/auth.ts`).
-const USERNAME_SIGN_IN_FAILED_MESSAGE: &str = "That username and password do not match an account.";
+const USERNAME_SIGN_IN_FAILED_MESSAGE: &str = "That username and password don't match an account.";
 const USERNAME_SIGN_IN_RATE_LIMITED_MESSAGE: &str = "too many sign-in attempts; wait, then try again";
-const USERNAME_SIGN_IN_UNAVAILABLE_MESSAGE: &str = "the sign-in service could not be reached";
+const USERNAME_SIGN_IN_UNAVAILABLE_MESSAGE: &str = "the sign-in service couldn't be reached";
 
 const ACCOUNT_DELETION_IN_MATCH_MESSAGE: &str =
     "Finish or concede your match before you delete your account.";

@@ -11,7 +11,7 @@ export const FACE_DOWN_TAG = "Face down";
 /** R371: what your own face-down trap's tag, tooltip and inspect note say. */
 export const UNREVEALED_NOTE = "Face down — your opponent can't see this card";
 
-export const FACE_DOWN_TITLE = "Face-down trap";
+export const FACE_DOWN_TITLE = "Face-down Trap";
 
 /**
  * R1046: when your own face-down play reveals, in the D3 words the picker offered it in. Keyed by

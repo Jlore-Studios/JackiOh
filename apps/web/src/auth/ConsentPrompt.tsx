@@ -130,7 +130,7 @@ export default function ConsentPrompt({ token, me, onAnswered }: ConsentPromptPr
           <form className="form-card" onSubmit={onSubmit} noValidate aria-busy={outcome === "posting"}>
             {!ageOwed ? (
               <p className="auth-hint" data-testid={consentTestid.changed}>
-                {t("The Terms or the Privacy Policy changed since you last agreed to them.")}
+                {t("The Terms of service or the Privacy policy changed since you last agreed to them.")}
               </p>
             ) : null}
             {ageOwed ? (

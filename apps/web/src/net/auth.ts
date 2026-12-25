@@ -77,10 +77,10 @@ export type AuthFailure =
   | "lastIdentity";
 
 /** R160: account-dependent sign-in and sign-up outcomes use one refusal per endpoint. */
-export const SIGN_IN_FAILED_MESSAGE = "That email and password do not match an account.";
+export const SIGN_IN_FAILED_MESSAGE = "That email and password don't match an account.";
 /** R1443: the one refusal of a sign-in by username, as the server words it. */
-export const USERNAME_SIGN_IN_FAILED_MESSAGE = "That username and password do not match an account.";
-export const SIGN_UP_FAILED_MESSAGE = "Could not create that account.";
+export const USERNAME_SIGN_IN_FAILED_MESSAGE = "That username and password don't match an account.";
+export const SIGN_UP_FAILED_MESSAGE = "We couldn't create that account.";
 
 export const AUTH_UNCONFIGURED_MESSAGE = "Sign-in isn't available on this site right now.";
 

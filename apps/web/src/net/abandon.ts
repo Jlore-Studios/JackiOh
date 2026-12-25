@@ -10,8 +10,8 @@ import type { LiveGame } from "./liveGame.ts";
 export const ABANDON_TIMEOUT_MS = 10_000;
 
 /** R5381000: the two reasons this module composes itself; the banner names them, in the player's language. */
-export const ABANDON_REFUSED_REASON = "The server did not let this tab into the match.";
-export const ABANDON_TIMEOUT_REASON = "The server did not end the match in time.";
+export const ABANDON_REFUSED_REASON = "The server didn't let this tab into the match.";
+export const ABANDON_TIMEOUT_REASON = "The server didn't end the match in time.";
 
 export type AbandonableGame = LiveGame & { kind: "match" | "series" };
 

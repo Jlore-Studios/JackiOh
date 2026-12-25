@@ -639,7 +639,7 @@ describe("the deck list marks each card that keeps the deck from being queued", 
     expect(screen.getByTestId(deckCardId(TOKEN_ID))).toHaveAttribute("data-issue", "L3");
     const verdict = screen.getByTestId(DECK_VERDICT);
     expect(within(verdict).queryAllByTestId(loadoutErrorId("L5"))).toHaveLength(0);
-    expect(verdict).toHaveTextContent("Your collection couldn");
+    expect(verdict).toHaveTextContent("Your collection didn");
   });
 });
 
@@ -1373,7 +1373,7 @@ describe("R7340000 a stale catalog (#7340)", () => {
     expect(server.calls).toHaveLength(0);
     const banner = screen.getByTestId(STALE_CATALOG_BANNER);
     expect(banner).toHaveTextContent("Decks changed in a new patch. Reload to keep editing.");
-    expect(banner).toHaveTextContent("Your edits are kept on this device and will re-validate after reload.");
+    expect(banner).toHaveTextContent("Your edits are kept on this device, and we check them again after you reload.");
     expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "stale", message: STALE_CATALOG_MESSAGE }));
     expect(screen.queryByTestId(DECK_SAVE_ERROR)).toBeNull();
     fireEvent.click(screen.getByTestId(STALE_CATALOG_RELOAD));
@@ -1405,13 +1405,13 @@ describe("the deck's playmat, backdrop and card back (R1297000)", () => {
     fireEvent.click(screen.getByTestId(DECK_COSMETICS_BUTTON));
     const select = (kind: string): HTMLSelectElement => screen.getByTestId<HTMLSelectElement>(`deck-cosmetic-${kind}`);
 
-    // The deck's own pick, "As equipped in Collection" where it has none, and a pick no registry lists reads as the default.
+    // The deck's own pick, "As equipped in the Collection" where it has none, and a pick no registry lists reads as the default.
     expect(select("table").value).toBe("table-felt");
     expect(select("field").value).toBe("");
     expect(select("cardBack").value).toBe("card-back-standard");
     // With nothing deciding ownership above it, every backdrop is offered (R1833000).
     expect([...select("field").options].map((option) => option.value)).toEqual(["", ...cosmeticsOf("field").map((cosmetic) => cosmetic.id)]);
-    expect(select("field").options[0]?.textContent).toBe("As equipped in Collection");
+    expect(select("field").options[0]?.textContent).toBe("As equipped in the Collection");
 
     fireEvent.change(select("field"), { target: { value: "field-rain" } });
     expect(select("field").value).toBe("field-rain");
@@ -1695,7 +1695,7 @@ describe("issue #6601 deck-switch polish", () => {
     return Array.from(pool.querySelectorAll<HTMLElement>(".db-item")).map((item) => item.getAttribute("data-card") ?? "");
   }
 
-  it("issue #6601 the Win % sort keeps its rates across deck switches with one card-statistics read", async () => {
+  it("issue #6601 the Win rate sort keeps its rates across deck switches with one card-statistics read", async () => {
     const RATES: Readonly<Record<string, number>> = {
       [fixtureCardId(3)]: 0.9,
       [fixtureCardId(1)]: 0.7,
