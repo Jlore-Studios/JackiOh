@@ -9,12 +9,16 @@
 // first and then newest.
 // R3400000: a face-up Unit whose table entry (a hooks or a bespoke one) has a `tile` aura wears it over its
 // own unit zone; a face-down or hidden Unit wears none, and a modifier its play added wears no tile aura.
+// R9199000: an `arena` aura marks the unit zones of `GAUNTLET_LANES` on both sides (The Gauntlet's rule,
+// R1849005). However many cards wear one there is one, keyed `arena`, until the last leaves; it is kept
+// whatever else fills a zone, and takes no room from any other aura.
 //
 // R3337003: while an Anomaly's board stands, its caster's side wears its backdrop (`ANOMALY_FX`), a side
 // aura keyed `anomaly-<player>` (testid `aura-anomaly-p1`) after that seat's Field cards and modifiers.
 // Which board stands is the layer's memory of the public `boardReplaced` events (`noteAnomalies`): until
 // that side is replaced again or the game ends.
 
+import { GAUNTLET_LANES } from "@jackioh/engine/config";
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { isAnomalyCode, type AnomalyCode } from "../../cards/anomalies.ts";
@@ -32,10 +36,12 @@ import { AURA_SCOPES, isAuraFieldType, type AuraLook, type AuraScope } from "./l
 
 const HIDDEN_ID = "hidden";
 const SIDES: readonly Side[] = ["you", "opponent"];
+/** R9199000: the one key every `arena` aura shares. */
+const ARENA_KEY = "arena";
 
 /** One aura as planned: what it covers and how it looks. `defId` is the planner's; it never reaches the page (R202). */
 export type AuraSpec = {
-  /** `field-<instanceId>` for a Field card, `unit-<instanceId>` for a Unit's tile (R3400000), `mod-<player>-<modifierId>` for a modifier, `anomaly-<player>` for an Anomaly's backdrop. */
+  /** `field-<instanceId>` for a Field card (`arena` for an arena aura, R9199000), `unit-<instanceId>` for a Unit's tile (R3400000), `mod-<player>-<modifierId>` for a modifier, `anomaly-<player>` for an Anomaly's backdrop. */
   key: string;
   defId: string;
   instanceId: string;
@@ -99,7 +105,11 @@ export function planAuras(
       if (slot === null || slot === undefined || slot.faceDown || slot.unrevealed === true || slot.unit !== undefined) return;
       if (slot.defId === HIDDEN_ID || !isAuraFieldType(slot.type)) return;
       const aura = auraOf(table, slot.defId);
-      if (aura !== undefined) out.push(specOf(`field-${slot.instanceId}`, slot.defId, slot.instanceId, side, index + 1, aura, view));
+      if (aura === undefined) return;
+      // R9199000: one boundary for every card that wears one, so a second draws nothing and the first leaving ends nothing.
+      if (aura.scope === "arena" && out.some((planned) => planned.key === ARENA_KEY)) return;
+      const key = aura.scope === "arena" ? ARENA_KEY : `field-${slot.instanceId}`;
+      out.push(specOf(key, slot.defId, slot.instanceId, side, index + 1, aura, view));
     });
     seat.units.forEach((unit, index) => {
       if (unit === null || unit.defId === HIDDEN_ID) return;
@@ -168,6 +178,7 @@ function sideZones(side: Side): string[] {
 /** The zones an aura covers, by testid. */
 export function auraZones(spec: Pick<AuraSpec, "scope" | "side" | "lane">): string[] {
   if (spec.scope === "board") return [...sideZones("you"), ...sideZones("opponent")];
+  if (spec.scope === "arena") return SIDES.flatMap((side) => GAUNTLET_LANES.map((lane) => testid.zone(side, "units", lane)));
   if (spec.scope === "side" || spec.lane === null) return sideZones(spec.side);
   if (spec.scope === "tile") return [testid.zone(spec.side, "units", spec.lane)];
   if (spec.scope === "lane") return laneZoneTestids(spec.lane);
@@ -234,8 +245,9 @@ export function settleAuras(track: AuraTrack, now: number): AuraTrack {
 
 /**
  * R2787000: the auras that show, most important first: those still holding before those fading out,
- * then the nearest scope (tile, zone, lane, side, board), then the newest. Each is kept only while every
- * zone it covers holds fewer than `max` kept already.
+ * then the nearest scope (tile, zone, lane, arena, side, board), then the newest. Each is kept only while every
+ * zone it covers holds fewer than `max` kept already, except an `arena` aura (R9199000), which marks a
+ * rule: it is always kept and counts toward no zone.
  */
 export function stackAuras(auras: readonly TrackedAura[], max: number = AURA_MAX_PER_ZONE): TrackedAura[] {
   const ranked = auras
@@ -250,6 +262,10 @@ export function stackAuras(auras: readonly TrackedAura[], max: number = AURA_MAX
   const counts = new Map<string, number>();
   const shown: TrackedAura[] = [];
   for (const { aura } of ranked) {
+    if (aura.spec.scope === "arena") {
+      shown.push(aura);
+      continue;
+    }
     const zones = auraZones(aura.spec);
     if (zones.some((zone) => (counts.get(zone) ?? 0) >= max)) continue;
     for (const zone of zones) counts.set(zone, (counts.get(zone) ?? 0) + 1);

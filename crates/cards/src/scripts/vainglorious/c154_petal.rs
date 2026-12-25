@@ -67,7 +67,7 @@ mod tests {
     }
 
     // Eight held: two Seeds fit and two burn, so the two kept grow twice, now.
-    /// Two Seeds fit and two burn: the two kept (1/1, or 2/2 Radiant) grow +2/+2 twice, now.
+    /// Two Seeds fit and two burn: the two kept (1/1, or 2/2 Radiant) grow +2/+2, or +4/+4, twice, now.
     fn each_seed_burned_grows_the_seeds_kept_once_more(radiant: bool, grown: i32) {
         let mut s = played(radiant, usize::try_from(HAND_CAP - 2).expect("a cap"));
         let kept = seeds(&s);
@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn r7767010_radiant_each_seed_burned_grows_its_radiant_seeds_kept_once_more() {
-        each_seed_burned_grows_the_seeds_kept_once_more(true, 6);
+        each_seed_burned_grows_the_seeds_kept_once_more(true, 10);
     }
 
     /// One Seed fits and three burn.
