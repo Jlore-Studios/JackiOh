@@ -716,7 +716,7 @@ pub(crate) async fn save_trio(
         TrioUpsertOutcome::UnknownDeck => {
             return Err(ApiError::with_details(
                 ApiErrorCode::Conflict,
-                "This trio names a deck that is not saved yet; save the deck first.",
+                "This trio names a deck that isn't saved yet; save the deck first.",
                 json!({ "unknownDeck": true }),
             ));
         }
@@ -1332,7 +1332,7 @@ pub fn already_in_match() -> ApiError {
 pub fn host_busy() -> ApiError {
     ApiError::new(
         ApiErrorCode::Conflict,
-        "The host of that room is playing another game right now.",
+        "The host of that lobby is playing another game right now.",
     )
 }
 

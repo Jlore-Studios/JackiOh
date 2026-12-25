@@ -15,14 +15,18 @@ const HALF_HOLD_CREDITS_PARAM: &str = "credits";
 
 const NEAR_ARMOR_PARAM: &str = "nearArmor";
 
-/// R7772000: each acting hold and its Credits.
-fn half_holders(state: &GameState, player: PlayerId) -> Vec<(CardInstance, i32)> {
+/// R7772000: each acting hold's Credits.
+fn half_holders(state: &GameState, player: PlayerId) -> Vec<i32> {
     acting_texts_of(state, player)
         .into_iter()
         .filter_map(|card| {
-            let credits = crate::scripts::flags_of(state, &card).holds_at_half?;
-            let credits = crate::params::declared_or(state, &card, HALF_HOLD_CREDITS_PARAM, credits);
-            Some((card, credits))
+            let credits = crate::scripts::flags_of(state, card).holds_at_half?;
+            Some(crate::params::declared_or(
+                state,
+                card,
+                HALF_HOLD_CREDITS_PARAM,
+                credits,
+            ))
         })
         .collect()
 }
@@ -52,7 +56,7 @@ pub(crate) fn spend_half_hold(sink: &mut EngineSink<'_>, unit_id: &str) {
     };
     card.memory.insert(HALF_HELD_KEY.to_string(), Value::Bool(true));
     let controller = card.controller;
-    for (_, credits) in half_holders(sink.state, controller) {
+    for credits in half_holders(sink.state, controller) {
         if credits > 0 {
             crate::resources::add_market_credits(sink, controller, credits);
         }

@@ -1,6 +1,6 @@
 // #2878: the practice table draws no HUD above the board. The enemy hero's seat names the
 // AI and the difficulty, New game and Menu ride the control bar (or the ⋯ menu on phones), the
-// modifier chip and "AI is thinking…" ride the board's status row, the outcome merges into the
+// modifier chip and "The AI is thinking…" ride the board's status row, the outcome merges into the
 // board's result chip, and the turn banner stays in the DOM with no visible box.
 
 import { useState } from "react";
@@ -85,7 +85,7 @@ function mountMidgame(view: PlayerView, thinking: boolean): void {
           enemyLabel="AI · Easy"
           controlExtras={menuButtons()}
           matchStatus={<ModifierList view={view} opponentLabel="AI" />}
-          // R7329000: as routes/practice.tsx passes it, "AI is thinking…" is the turn plate's note.
+          // R7329000: as routes/practice.tsx passes it, "The AI is thinking…" is the turn plate's note.
           turnNote={thinking ? <ThinkIndicator thinking /> : undefined}
           onOpenResult={() => undefined}
           openResultTestId={practiceTestid.outcome}

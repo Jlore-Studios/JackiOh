@@ -495,7 +495,7 @@ async fn upgrade_socket(
     let Some(match_id) = asked.or_else(|| profile.in_match_id.clone()) else {
         return Err(UpgradeFailure::refused(
             WS_CLOSE.not_found,
-            "you are not in a match",
+            "you're not in a match",
         ));
     };
     // §9.1, §9.5, R1285000: match membership or rematch eligibility.
@@ -507,7 +507,7 @@ async fn upgrade_socket(
     {
         return Err(UpgradeFailure::refused(
             WS_CLOSE.forbidden,
-            "you are not in that match",
+            "you're not in that match",
         ));
     }
 

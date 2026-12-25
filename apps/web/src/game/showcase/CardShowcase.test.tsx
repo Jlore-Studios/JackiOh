@@ -291,7 +291,7 @@ describe("issue #1493 trap reveals are held up", () => {
     expect(showcase).toHaveAttribute("data-showcase-def", SHEEPISH);
     expect(screen.getByTestId(T.face)).toHaveTextContent(SHEEPISH_NAME);
     expect(screen.getByTestId(T.caption)).toHaveTextContent(TRAP_REVEAL_TEXT.caption);
-    expect(screen.getByTestId(T.live)).toHaveTextContent(`the opponent's trap ${SHEEPISH_NAME} fired (1)`);
+    expect(screen.getByTestId(T.live)).toHaveTextContent(`the opponent's Trap ${SHEEPISH_NAME} fired (1)`);
     expect(screen.getByTestId(T.ordinal)).toHaveTextContent("#1");
     advance(SHOWCASE_MULTICAST_HOLD_MS);
     expect(screen.getByTestId(T.root)).toHaveAttribute("data-showcase-def", TESLA);
@@ -308,7 +308,7 @@ describe("issue #1493 trap reveals are held up", () => {
     expect(screen.getByTestId(T.face)).toHaveTextContent(SHEEPISH_NAME);
     expect(screen.queryByTestId(T.back)).toBeNull();
     expect(screen.getByTestId(T.caption)).toHaveTextContent(TRAP_REVEAL_TEXT.caption);
-    expect(screen.getByTestId(T.live)).toHaveTextContent(`the opponent's trap ${SHEEPISH_NAME} fired`);
+    expect(screen.getByTestId(T.live)).toHaveTextContent(`the opponent's Trap ${SHEEPISH_NAME} fired`);
   });
 
   it("issue #1493 a trap behind the sentinel (R763) reveals as a back without leaking it", () => {
@@ -320,7 +320,7 @@ describe("issue #1493 trap reveals are held up", () => {
     expect(screen.queryByTestId(T.face)).toBeNull();
     expect(screen.queryByTestId(T.ordinal), "a lone reveal gets no badge").toBeNull();
     expect(screen.getByTestId(T.caption)).toHaveTextContent(TRAP_REVEAL_TEXT.caption);
-    expect(screen.getByTestId(T.live)).toHaveTextContent("the opponent's face-down trap fired");
+    expect(screen.getByTestId(T.live)).toHaveTextContent("the opponent's face-down Trap fired");
     expect(document.body.innerHTML).not.toMatch(/core-\d+/);
     expect(document.body.textContent).not.toContain(SHEEPISH_NAME);
     advance(SHOWCASE_MULTICAST_HOLD_MS);
