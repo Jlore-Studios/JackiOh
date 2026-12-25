@@ -239,7 +239,7 @@ fn setup_of(warband: &Warband) -> SideSetup {
             stats_override: unit.stats,
             granted_keywords: unit.keywords.clone(),
             counters: unit.counters,
-            memory: (!unit.memory.is_empty()).then(|| unit.memory.clone().into_iter().collect()),
+            memory: (!unit.memory.is_empty()).then(|| Box::new(unit.memory.clone().into_iter().collect())),
             ..FieldEntry::default()
         })
     });
