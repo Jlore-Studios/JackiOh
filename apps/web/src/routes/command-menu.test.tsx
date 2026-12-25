@@ -153,6 +153,8 @@ describe("R2118000 the command menu", () => {
         "action-dungeon",
         // IA7: and the Infinite Assault, since its release.
         "action-assault",
+        // #8367: and the Puzzles.
+        "action-puzzles",
         "page-home",
         "page-decks",
         "page-collection",

@@ -150,6 +150,8 @@ export function pageWake(handler: () => void): () => void {
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("online", handler);
   return () => {
+    // A page gone by then has no listener left to remove: a test file's jsdom can go before a late timer (#1969).
+    if (typeof window === "undefined" || typeof document === "undefined") return;
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("online", handler);
   };
