@@ -37911,6 +37911,8 @@
       }
     },
     "9328": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-25T14:50:24Z",
@@ -37924,8 +37926,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; tail -40 .bot-journal.md; echo ----; git status --short\", \"description\": \"Read bot notes, journal and git status\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9316/apps/admin/worker/pipeline.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9316/apps/admin/worker/pipeline.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9316/apps/admin/src/Pipeline.tsx\", \"offset\": 60, \"limit\": 260}\n- Grep: {\"pattern\": \"Pipeline|held ten minutes|ten minutes\", \"path\": \"/home/runner/work/_temp/work/item-9316/apps/admin\", \"glob\": \"!node_modules\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat apps/admin/worker/headers.ts; ls apps/admin apps/admin/src apps/admin/worker\", \"description\": \"Show headers module and list admin app files\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9316/apps/admin/README.md\", \"offset\": 235, \"limit\": 40}\n- Grep: {\"pattern\": \"pipeline\", \"path\": \"/home/runner/work/_temp/work/item-9316/apps/admin\", \"glob\": \"{README.md,upstream-timeout.test.ts,pipeline-sources.test.ts,build.test.ts,src/devBodies.test.ts}\", \"outp\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9316/apps/admin/src/Dashboard.test.tsx\", \"offset\": 215, \"limit\": 70}\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/admin/worker/pipeline.ts\\\")\\ns = p.read_text()\\n\\ndef sub(old, new, count=1):\\n global s\\n assert s.count(old) == coun\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/admin/README.md\\\")\\ns = p.read_text()\\nold = \\\"`main` and `_staging` runs apart, the ten-minute cache, a part that cannot be\u2026\n- said: The change is in and the 163 tests in the two admin test files pass. Next are the typecheck, lint and repo checks, plus a run of the new tests against the old Worker code to confirm they can fail.\n- Bash: {\"command\": \"pnpm --dir apps/admin typecheck 2>&1 | tail -15; echo \\\"typecheck exit ${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/admin 2>&1 | tail -15; echo \\\"eslint exit ${PIPESTATUS[0]}\\\"\", \"descripti\u2026\n- Bash: {\"command\": \"cp apps/admin/worker/pipeline.ts /tmp/pipeline.new && git show HEAD:apps/admin/worker/pipeline.ts | sed 's/^export const PIPELINE_CACHE_TTL_SECONDS = 600;$/&\\\\nexport const PIPELINE_RETR\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -15; echo \\\"comments exit ${PIPESTATUS[0]}\\\"; cargo jackioh spec check 2>&1 | tail -5; echo \\\"spec exit ${PIPESTATUS[0]}\\\"; cargo fmt --check; ec\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | tail -12; cat > /tmp/state.md <<'EOF'\\n## State\\n\\nPlan: the Plan section of issue #9316 (hold per part). Built as planned.\\n\\nDone: pipeline.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dashboard's Pipeline tab asks again for a part GitHub failed to answer, instead of showing it as unavailable for ten minutes\"} --> The pipeline route (`apps/admin/worker/pipeline.ts`) now holds each of its eleven parts separately instead of holding \u2026"
       },
       "issue": 9316,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-25T15:21:39Z",
         "from_run": "51802437582",
         "gates": [
           {
@@ -38047,7 +38052,11 @@
         "source": "build",
         "until": "2026-12-25T15:49:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-25T15:19:37Z",
+      "run_id": "pending:5e049ae1-1798212037",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17855519285,
@@ -38065,6 +38074,9 @@
         "provider": "claude-4",
         "run": "51802437582"
       },
+      "started_at": "2026-12-25T15:21:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38078,9 +38090,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T15:12:21Z",
+    "at": "2026-12-25T15:21:39Z",
     "url": "",
-    "what": "review #9325 on claude-8"
+    "what": "review #9328 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T15:05:45Z",
