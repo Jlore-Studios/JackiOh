@@ -1980,11 +1980,10 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
     }
 
     /// R5235002: Plagiarized marks the Felinors vs Humans set's frozen copies of Infinite Assault cards, a
-    /// provenance tag like Legacy; the held set is previewed.
+    /// provenance tag like Legacy. No set is previewed: a deck never holds Battlegrounds' Plagiarized cards (R9249052).
     #[test]
     fn r5235002_plagiarized_is_never_a_theme_so_a_pool_whose_one_theme_sized_tag_it_is_rolls_none() {
         register_cards();
-        let _preview = jackioh_engine::testkit::preview_every_set();
         let plagiarized: Vec<String> = query(&CatalogQueryArgs::default())
             .into_iter()
             .filter(|def| def.tags.contains(&Tag::Plagiarized))
