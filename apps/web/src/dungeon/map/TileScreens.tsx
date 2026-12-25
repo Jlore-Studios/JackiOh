@@ -2,11 +2,12 @@
 // cannot pay is disabled while the run still decides. Players read "relic"; the code keeps the run's word, artifact.
 // Presentation only (rule 7): the run answers every rule, and every word goes through `t()` at render.
 
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 
 import type { RunContent, RunPhase, RunState } from "@jackioh/run";
 
 import { formatNumber, t } from "../../i18n/i18n.ts";
+import { Segmented } from "../../tabs/Segmented.tsx";
 import { runConstants, runShopPrices } from "../../wasm/index.ts";
 import { dungeonMapTestid } from "./testids.ts";
 import {
@@ -30,8 +31,112 @@ type TileProps = {
   send: SendRunAction;
 };
 
+/** #9338: what a tap on a deck card does, in the control's order; the first is picked on entry. */
+const DECK_ACTIONS = ["remove", "radiant", "buff"] as const;
+type DeckAction = (typeof DECK_ACTIONS)[number];
+
+type DeckActionSpec = {
+  /** The control's word for it, and in the shop its price. */
+  name: string;
+  price?: string;
+  /** The section's heading while it is picked. */
+  title: string;
+  /** What the deck's cards do while it is picked. */
+  cards: Omit<ComponentProps<typeof IndexedCardChoices>, "run" | "content" | "label">;
+};
+
+/** #9338: the deck once, under a control that picks what a tap on it does. */
+function DeckSection({
+  run,
+  content,
+  actions,
+  action,
+  onAction,
+  testid,
+  actionTestid,
+  children,
+}: {
+  run: RunState;
+  content: RunContent;
+  actions: Record<DeckAction, DeckActionSpec>;
+  action: DeckAction;
+  onAction: (action: DeckAction) => void;
+  testid: string;
+  actionTestid: (action: DeckAction) => string;
+  children?: ReactNode;
+}): ReactElement {
+  const picked = actions[action];
+  return (
+    <TileSection title={picked.title}>
+      <Segmented
+        className="dungeon-run-deck-actions"
+        testId={testid}
+        label={t("Action")}
+        value={action}
+        onChange={onAction}
+        options={DECK_ACTIONS.map((value) => {
+          const { name, price } = actions[value];
+          return {
+            value,
+            testId: actionTestid(value),
+            label:
+              price === undefined ? (
+                name
+              ) : (
+                <>
+                  <span>{name}</span> <span className="dungeon-run-deck-actions__price">{price}</span>
+                </>
+              ),
+          };
+        })}
+      />
+      <IndexedCardChoices run={run} content={content} label={(card) => cardName(content, card.id)} {...picked.cards} />
+      {children}
+    </TileSection>
+  );
+}
+
 export function ShopScreen({ run, content, phase, send }: TileProps & { phase: ShopPhase }): ReactElement {
   const prices = useMemo(() => runShopPrices(run, content), [run, content]);
+  const [action, setAction] = useState<DeckAction>("remove");
+  const actions: Record<DeckAction, DeckActionSpec> = {
+    remove: {
+      name: t("Remove"),
+      price: t("{price} Coins", { price: formatNumber(prices.removeCoins) }),
+      title: t("Remove a card for {price} Coins", { price: formatNumber(prices.removeCoins) }),
+      cards: {
+        testid: dungeonMapTestid.shopRemove,
+        disabledIndex: () => run.coins < prices.removeCoins,
+        onPick: (index) => {
+          send({ type: "removeCard", index });
+        },
+      },
+    },
+    radiant: {
+      name: t("Radiant"),
+      price: t("{price} Tickets", { price: formatNumber(prices.radiantTickets) }),
+      title: t("Make a card Radiant for {price} Tickets", { price: formatNumber(prices.radiantTickets) }),
+      cards: {
+        testid: dungeonMapTestid.shopRadiant,
+        disabledIndex: () => run.tickets < prices.radiantTickets,
+        onPick: (index) => {
+          send({ type: "makeRadiant", index });
+        },
+      },
+    },
+    buff: {
+      name: t("Buff"),
+      price: t("{price} Tickets", { price: formatNumber(prices.buffTickets) }),
+      title: t("Buff a card for {price} Tickets", { price: formatNumber(prices.buffTickets) }),
+      cards: {
+        testid: dungeonMapTestid.shopBuff,
+        disabledIndex: (card) => run.tickets < prices.buffTickets || noBuffChanges(content, card),
+        onPick: (index) => {
+          send({ type: "buff", index });
+        },
+      },
+    },
+  };
   return (
     <section className="dungeon-run-shop" data-testid={dungeonMapTestid.shop}>
       <h2 className="dungeon-run-title">{t("Shop")}</h2>
@@ -70,70 +175,45 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
           ))}
         </ul>
       </TileSection>
-      <TileSection title={t("Remove a card for {price} Coins", { price: formatNumber(prices.removeCoins) })}>
-        <IndexedCardChoices
-          run={run}
-          content={content}
-          testid={(index) => dungeonMapTestid.shopRemove(index)}
-          label={(card) => cardName(content, card.id)}
-          disabledIndex={() => run.coins < prices.removeCoins}
-          onPick={(index) => {
-            send({ type: "removeCard", index });
-          }}
-        />
-      </TileSection>
-      <TileSection title={t("Make a card Radiant for {price} Tickets", { price: formatNumber(prices.radiantTickets) })}>
-        <IndexedCardChoices
-          run={run}
-          content={content}
-          testid={(index) => dungeonMapTestid.shopRadiant(index)}
-          label={(card) => cardName(content, card.id)}
-          disabledIndex={() => run.tickets < prices.radiantTickets}
-          onPick={(index) => {
-            send({ type: "makeRadiant", index });
-          }}
-        />
-      </TileSection>
-      <TileSection title={t("Buff a card for {price} Tickets", { price: formatNumber(prices.buffTickets) })}>
-        <IndexedCardChoices
-          run={run}
-          content={content}
-          testid={(index) => dungeonMapTestid.shopBuff(index)}
-          label={(card) => cardName(content, card.id)}
-          disabledIndex={(card) => run.tickets < prices.buffTickets || noBuffChanges(content, card)}
-          onPick={(index) => {
-            send({ type: "buff", index });
-          }}
-        />
-      </TileSection>
-      <TileSection title={t("Level a relic for Tickets")}>
-        <ul className="dungeon-run-choices">
-          {run.artifacts.map((artifact, index) => {
-            const price = prices.levelTickets[index] ?? null;
-            return (
-              <li key={`${String(index)}-${artifact.id}`}>
-                <PassiveChoice id={artifact.id} level={artifact.level} content={content} />
-                {price === null ? (
-                  <span className="dungeon-run-note" data-testid={dungeonMapTestid.shopLevelMax(index)}>
-                    {t("Highest level")}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    data-testid={dungeonMapTestid.shopLevel(index)}
-                    disabled={run.tickets < price}
-                    onClick={() => {
-                      send({ type: "levelArtifact", index });
-                    }}
-                  >
-                    {t("Level up for {price} Tickets", { price: formatNumber(price) })}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </TileSection>
+      <DeckSection
+        run={run}
+        content={content}
+        actions={actions}
+        action={action}
+        onAction={setAction}
+        testid={dungeonMapTestid.shopActions}
+        actionTestid={dungeonMapTestid.shopAction}
+      />
+      {run.artifacts.length === 0 ? null : (
+        <TileSection title={t("Level a relic for Tickets")}>
+          <ul className="dungeon-run-choices">
+            {run.artifacts.map((artifact, index) => {
+              const price = prices.levelTickets[index] ?? null;
+              return (
+                <li key={`${String(index)}-${artifact.id}`}>
+                  <PassiveChoice id={artifact.id} level={artifact.level} content={content} />
+                  {price === null ? (
+                    <span className="dungeon-run-note" data-testid={dungeonMapTestid.shopLevelMax(index)}>
+                      {t("Highest level")}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid={dungeonMapTestid.shopLevel(index)}
+                      disabled={run.tickets < price}
+                      onClick={() => {
+                        send({ type: "levelArtifact", index });
+                      }}
+                    >
+                      {t("Level up for {price} Tickets", { price: formatNumber(price) })}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </TileSection>
+      )}
       <div className="dungeon-run-actions">
         <button
           type="button"
@@ -159,6 +239,45 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
       return was.length < campfireRemove ? [...was, index] : was;
     });
   };
+  const [action, setAction] = useState<DeckAction>("remove");
+  // Another action drops a half-made removal; a tap on the one already picked keeps it.
+  const pickAction = (next: DeckAction): void => {
+    if (next !== action) setRemoving([]);
+    setAction(next);
+  };
+  const actions: Record<DeckAction, DeckActionSpec> = {
+    remove: {
+      name: t("Remove"),
+      title: t("Remove {count} cards", { count: formatNumber(campfireRemove) }),
+      cards: {
+        testid: dungeonMapTestid.campfireRemoveCard,
+        selectedIndex: (_card, index) => removing.includes(index),
+        disabledIndex: (_card, index) => removing.length >= campfireRemove && !removing.includes(index),
+        onPick: toggleRemove,
+      },
+    },
+    radiant: {
+      name: t("Radiant"),
+      title: t("Make a card Radiant"),
+      cards: {
+        testid: dungeonMapTestid.campfireRadiant,
+        onPick: (index) => {
+          send({ type: "makeRadiant", index });
+        },
+      },
+    },
+    buff: {
+      name: t("Buff"),
+      title: t("Buff a card"),
+      cards: {
+        testid: dungeonMapTestid.campfireBuff,
+        disabledIndex: (card) => noBuffChanges(content, card),
+        onPick: (index) => {
+          send({ type: "buff", index });
+        },
+      },
+    },
+  };
   return (
     <section className="dungeon-run-campfire" data-testid={dungeonMapTestid.campfire}>
       <h2 className="dungeon-run-title">{t("Campfire")}</h2>
@@ -174,52 +293,30 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
           {t("Gain {n} max Health", { n: formatNumber(campfireMaxHp) })}
         </button>
       </div>
-      <TileSection title={t("Make a card Radiant")}>
-        <IndexedCardChoices
-          run={run}
-          content={content}
-          testid={(index) => dungeonMapTestid.campfireRadiant(index)}
-          label={(card) => cardName(content, card.id)}
-          onPick={(index) => {
-            send({ type: "makeRadiant", index });
-          }}
-        />
-      </TileSection>
-      <TileSection title={t("Buff a card")}>
-        <IndexedCardChoices
-          run={run}
-          content={content}
-          testid={(index) => dungeonMapTestid.campfireBuff(index)}
-          label={(card) => cardName(content, card.id)}
-          disabledIndex={(card) => noBuffChanges(content, card)}
-          onPick={(index) => {
-            send({ type: "buff", index });
-          }}
-        />
-      </TileSection>
-      <TileSection title={t("Remove {count} cards", { count: formatNumber(campfireRemove) })}>
-        <IndexedCardChoices
-          run={run}
-          content={content}
-          testid={(index) => dungeonMapTestid.campfireRemoveCard(index)}
-          label={(card) => cardName(content, card.id)}
-          selectedIndex={(_card, index) => removing.includes(index)}
-          disabledIndex={(_card, index) => removing.length >= campfireRemove && !removing.includes(index)}
-          onPick={toggleRemove}
-        />
-        <div className="dungeon-run-actions">
-          <button
-            type="button"
-            data-testid={dungeonMapTestid.campfireRemove}
-            disabled={removing.length !== campfireRemove}
-            onClick={() => {
-              send({ type: "removeCards", indices: [...removing] });
-            }}
-          >
-            {t("Remove these cards")}
-          </button>
-        </div>
-      </TileSection>
+      <DeckSection
+        run={run}
+        content={content}
+        actions={actions}
+        action={action}
+        onAction={pickAction}
+        testid={dungeonMapTestid.campfireActions}
+        actionTestid={dungeonMapTestid.campfireAction}
+      >
+        {action !== "remove" ? null : (
+          <div className="dungeon-run-actions">
+            <button
+              type="button"
+              data-testid={dungeonMapTestid.campfireRemove}
+              disabled={removing.length !== campfireRemove}
+              onClick={() => {
+                send({ type: "removeCards", indices: [...removing] });
+              }}
+            >
+              {t("Remove these cards")}
+            </button>
+          </div>
+        )}
+      </DeckSection>
     </section>
   );
 }
