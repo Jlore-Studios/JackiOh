@@ -12,7 +12,7 @@ export type Tried = {
   sent: { kind: "sending" } | { kind: "answered"; answer: AttemptAnswer } | { kind: "failed"; failure: ReadFailure };
 };
 
-export type Attempts = { tried: Tried | null; send: (puzzleId: string, played: PuzzlePlayed) => void; resend: () => void; clear: () => void };
+export type Attempts = { tried: Tried | null; send: (puzzleId: string, played: PuzzlePlayed) => void; resend: () => void };
 
 export function useAttempt(who: Puzzler, mode: AttemptMode, onAnswered?: (answer: AttemptAnswer) => void): Attempts {
   const [tried, setTried] = useState<Tried | null>(null);
@@ -37,8 +37,5 @@ export function useAttempt(who: Puzzler, mode: AttemptMode, onAnswered?: (answer
   const resend = useCallback((): void => {
     if (tried !== null) send(tried.puzzleId, tried.played);
   }, [send, tried]);
-  const clear = useCallback((): void => {
-    setTried(null);
-  }, []);
-  return { tried, send, resend, clear };
+  return { tried, send, resend };
 }

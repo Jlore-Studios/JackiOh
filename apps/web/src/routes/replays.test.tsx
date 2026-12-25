@@ -14,7 +14,7 @@ import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import type { AssaultFightSetup } from "@jackioh/run";
 import type { PlayerId } from "@jackioh/shared";
 import { TERMS_VERSION } from "@jackioh/server-config";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { consentTestid } from "../auth/testids.ts";
@@ -28,7 +28,7 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { API_UNREACHABLE_MESSAGE, ApiRequestError, ApiUnreachableError, getMe, getReplaySteps, getReplays, postConsent } from "../net/api.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { documentTitleFor, screenNameFor } from "../net/head.ts";
-import { paths } from "../net/navigate.ts";
+import { navigate, paths, replayPath } from "../net/navigate.ts";
 import { automatedTestid } from "../bots/testids.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import type { PracticeDriverEnv } from "../practice/driver.ts";
@@ -166,6 +166,30 @@ function heroPortraits(): (string | null)[] {
   return (["you", "opponent"] as const).map(
     (side) => screen.getByTestId(testid.hero(side)).querySelector(".hero-portrait")?.getAttribute("data-portrait") ?? null,
   );
+}
+
+/** A promise and its resolve, so a test chooses when a page of the list lands. */
+function held<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+type ReplayList = Awaited<ReturnType<typeof getReplays>>;
+
+/** The gate hears this tab's session change through `storage` (R194): `token`, now `profileId`'s. */
+function switchSession(token: string, profileId: string): void {
+  vi.mocked(getMe).mockResolvedValue({
+    profile: { id: profileId, status: "active" },
+    needsInviteCode: false,
+    emailVerified: true,
+    currentMatchId: null,
+    email: "player@example.test",
+  } as Awaited<ReturnType<typeof getMe>>);
+  window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: token }));
+  window.dispatchEvent(new StorageEvent("storage", { key: E2E_SESSION_STORAGE_KEY }));
 }
 
 /** R4619000: `/replays` with `/play` the page before it, where a Back off the list lands. */
@@ -1140,30 +1164,6 @@ describe("recent games states 6533", () => {
   const OTHER_TOKEN = "e2e-token-p9";
   const RENEWED_TOKEN = "e2e-token-p1-renewed";
 
-  /** A promise and its resolve, so a test chooses when a page of the list lands. */
-  function held<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-    let resolve: (value: T) => void = () => undefined;
-    const promise = new Promise<T>((done) => {
-      resolve = done;
-    });
-    return { promise, resolve };
-  }
-
-  type ReplayList = Awaited<ReturnType<typeof getReplays>>;
-
-  /** The gate hears this tab's session change through `storage` (R194): `token`, now `profileId`'s. */
-  function switchSession(token: string, profileId: string): void {
-    vi.mocked(getMe).mockResolvedValue({
-      profile: { id: profileId, status: "active" },
-      needsInviteCode: false,
-      emailVerified: true,
-      currentMatchId: null,
-      email: "player@example.test",
-    } as Awaited<ReturnType<typeof getMe>>);
-    window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: token }));
-    window.dispatchEvent(new StorageEvent("storage", { key: E2E_SESSION_STORAGE_KEY }));
-  }
-
   it("R768000 the first page waits behind a skeleton and offers no older games", async () => {
     signIn();
     const first = held<ReplayList>();
@@ -1302,6 +1302,181 @@ describe("recent games states 6533", () => {
     expect(screen.getByTestId(replaysTestid.more)).toBeEnabled();
     fireEvent.click(screen.getByTestId(replaysTestid.more));
     expect(getReplays).toHaveBeenLastCalledWith(RENEWED_TOKEN, "0_m-first");
+  });
+});
+
+describe("R9056000 ?match= opens one online replay", () => {
+  function follow(matchId: string): void {
+    window.history.replaceState(null, "", replayPath(matchId));
+  }
+
+  function address(): string {
+    return window.location.pathname + window.location.search;
+  }
+
+  async function opened(): Promise<HTMLElement> {
+    const player = await screen.findByTestId(replayTestid.player);
+    await waitFor(() => expect(player).toHaveAttribute("data-step", "0"));
+    return player;
+  }
+
+  /** The account's list: `m-1`, then whatever `more` adds. */
+  function serveList(...more: OnlineReplayListing[]): void {
+    signIn();
+    serveSteps();
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing(), ...more], nextBefore: null });
+  }
+
+  it("R9056000 ?match= opens the game it names once the list is read, with the opponent's name on it", async () => {
+    signIn();
+    serveSteps();
+    const first = held<ReplayList>();
+    vi.mocked(getReplays).mockReturnValueOnce(first.promise);
+    follow("m-2");
+    renderRoute(memorySaveStore());
+
+    await screen.findByText("Reading your online games…");
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+
+    first.resolve({ replays: [listing(), listing({ matchId: "m-2", opponent: { profileId: "profile-p3", username: "other" } })], nextBefore: null });
+    await opened();
+    expect(getReplaySteps).toHaveBeenCalledWith(TOKEN, "m-2", 0, REPLAY_PAGE_STEPS);
+    expect(screen.getByTestId("hero-opponent").querySelector(".hero-seat")).toHaveTextContent("other");
+  });
+
+  it("R9056000 a renewed token reads the list again and does not open a closed replay, nor restart an open one", async () => {
+    serveList();
+    follow("m-1");
+    renderRoute(memorySaveStore());
+    const player = await opened();
+    fireEvent.click(screen.getByTestId(replayTestid.forwardStep));
+    await waitFor(() => expect(player).toHaveAttribute("data-step", "1"));
+
+    switchSession("e2e-token-p1-renewed", "profile-p1");
+    await waitFor(() => expect(getReplays).toHaveBeenCalledTimes(2));
+    await act(() => new Promise<void>((settle) => setTimeout(settle, 0)));
+    expect(screen.getByTestId(replayTestid.player)).toBe(player);
+    expect(player).toHaveAttribute("data-step", "1");
+
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    await screen.findByTestId(replaysTestid.online("m-1"));
+    switchSession("e2e-token-p1-renewed-again", "profile-p1");
+    await waitFor(() => expect(getReplays).toHaveBeenCalledTimes(3));
+    await act(() => new Promise<void>((settle) => setTimeout(settle, 0)));
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+  });
+
+  it("R9056000 closing it leaves the address at /replays, and the same link opens it again", async () => {
+    serveList();
+    follow("m-1");
+    renderRoute(memorySaveStore());
+    await opened();
+    expect(address()).toBe(replayPath("m-1"));
+
+    fireEvent.click(screen.getByTestId(replayTestid.back));
+    expect(await screen.findByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
+    expect(address()).toBe(paths.replays);
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+
+    act(() => {
+      navigate(replayPath("m-1"));
+    });
+    await opened();
+  });
+
+  it("R9056000 R4619000 one Back closes a replay a link opened, and the next goes to the page before the link", async () => {
+    serveList();
+    window.history.replaceState(null, "", paths.account);
+    window.history.pushState(null, "", replayPath("m-1"));
+    renderRoute(memorySaveStore());
+    await opened();
+
+    await pressBack();
+    expect(await screen.findByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+    expect(address()).toBe(paths.replays);
+
+    await pressBack();
+    expect(address()).toBe(paths.account);
+  });
+
+  it.each([
+    ["an unknown", "m-gone"],
+    ["an unavailable", "m-old"],
+  ])("R9056000 %s match shows the list and no error", async (_what, matchId) => {
+    serveList(listing({ matchId: "m-old", unavailable: "earlier_patch" }));
+    follow(matchId);
+    renderRoute(memorySaveStore());
+
+    expect(await screen.findByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
+    await act(() => new Promise<void>((settle) => setTimeout(settle, 0)));
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(getReplaySteps).not.toHaveBeenCalled();
+  });
+
+  it("R9056000 a match first listed by Show older games does not open by itself", async () => {
+    signIn();
+    serveSteps();
+    vi.mocked(getReplays)
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: "0_m-1" })
+      .mockResolvedValueOnce({ replays: [listing({ matchId: "m-older" })], nextBefore: null });
+    follow("m-older");
+    renderRoute(memorySaveStore());
+    await screen.findByTestId(replaysTestid.online("m-1"));
+
+    fireEvent.click(screen.getByTestId(replaysTestid.more));
+    expect(await screen.findByTestId(replaysTestid.online("m-older"))).toBeInTheDocument();
+    await act(() => new Promise<void>((settle) => setTimeout(settle, 0)));
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+    expect(getReplaySteps).not.toHaveBeenCalled();
+  });
+
+  it("R9056000 a game the player opened before the list landed is not replaced by the link's", async () => {
+    signIn();
+    serveSteps();
+    const first = held<ReplayList>();
+    vi.mocked(getReplays).mockReturnValueOnce(first.promise);
+    follow("m-1");
+    renderRoute(await storeWithGame());
+    fireEvent.click(within(await screen.findByTestId(replaysTestid.practice(1))).getByRole("button", { name: "Watch" }));
+    await opened();
+
+    first.resolve({ replays: [listing()], nextBefore: null });
+    await act(() => new Promise<void>((settle) => setTimeout(settle, 0)));
+    expect(screen.getByTestId("hero-opponent").querySelector(".hero-seat")).toHaveTextContent("AI");
+    expect(getReplaySteps).not.toHaveBeenCalled();
+  });
+
+  it("R9056000 signed out, the link shows the sign-in state and opens nothing", async () => {
+    follow("m-1");
+    renderRoute(memorySaveStore());
+    expect(await screen.findByTestId(replaysTestid.signIn)).toBeInTheDocument();
+    await screen.findByTestId(replaysTestid.noPractice);
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+    expect(getReplays).not.toHaveBeenCalled();
+    expect(address()).toBe(replayPath("m-1"));
+  });
+
+  it("R9056000 an account that owes the terms sees the consent line, and the replay opens once it agrees", async () => {
+    signIn({ termsOwed: true });
+    serveSteps();
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
+    vi.mocked(postConsent).mockImplementation(() => {
+      signIn();
+      return Promise.resolve({ ageCheckOwed: false, termsOwed: false });
+    });
+    follow("m-1");
+    renderRoute(memorySaveStore());
+
+    const owed = await screen.findByTestId(replaysTestid.consent);
+    expect(screen.queryByTestId(replayTestid.player)).toBeNull();
+    expect(getReplays).not.toHaveBeenCalled();
+
+    fireEvent.click(within(owed).getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByTestId(consentTestid.agree));
+    fireEvent.click(screen.getByTestId(consentTestid.submit));
+    await opened();
   });
 });
 

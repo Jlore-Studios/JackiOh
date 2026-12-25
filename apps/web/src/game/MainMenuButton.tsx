@@ -4,16 +4,17 @@
 // A bare `<button>` wears the secondary look by itself (buttons.css), and the panels that hold one style it
 // as a direct child (`.result-overlay__actions > button`, `.dungeon-run-actions button`), so it takes no class
 // and no wrapper. A Dialog result takes `mainMenuAction` for its row of answers instead.
+// `route` names where `onClick` goes, as `data-route`, so that screen's chunk is prefetched (R2116000).
 
 import type { ReactElement } from "react";
 
 import { t, useLocale } from "../i18n/i18n.ts";
 import type { DialogAction } from "./Dialog.tsx";
 
-export function MainMenuButton({ testid, onClick }: { testid: string; onClick(): void }): ReactElement {
+export function MainMenuButton({ testid, route, onClick }: { testid: string; route?: string; onClick(): void }): ReactElement {
   useLocale();
   return (
-    <button type="button" data-testid={testid} onClick={onClick}>
+    <button type="button" data-testid={testid} data-route={route} onClick={onClick}>
       {t("Main menu")}
     </button>
   );

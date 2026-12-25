@@ -2579,7 +2579,7 @@ pub struct PlayRecord {
 }
 
 /// B5 E4: a face-up play's record, with the type it was played as (B2.7). (TS `PlayRecord & { type }`.)
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -2595,6 +2595,10 @@ pub struct FaceUpRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub chinese: Option<bool>,
+    /// R8973000: the numbers printed on the played card (`CardInstance.stamped`), which a copy of it keeps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stamped: Option<IndexMap<String, i32>>,
 }
 
 /// B5 E4, R451: a player's per-game play record (`PlayerState.gameLog`).

@@ -6,6 +6,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::stamp::{StampedNumbers, copied_x};
 use super::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
 use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query_whole};
 use crate::query::HandSide;
@@ -35,6 +36,8 @@ struct HandRiders {
     temporary_count: Option<i32>,
     /// ME-CN, R1300: a Chinese card's copy is Chinese.
     chinese: Option<bool>,
+    /// R8973000: a copy's numbers.
+    copied_stamp: Option<StampedNumbers>,
     /// R57: a remade copy's layer-1 face, no `copyOf` (Classic #14; not Chinese, R1300).
     stats_override: Option<AttackHealth>,
     /// R175: the Bread Token's Armor X with its X/X face.
@@ -77,6 +80,10 @@ fn apply_radiant_rider(card: &mut CardInstance, riders: &HandRiders) {
     // ME-CN, R1300: like its face, kept even if burned.
     if riders.chinese == Some(true) {
         card.chinese = Some(true);
+    }
+    // R8973000: before the card moves, so its `entersHand` finds its effect fixed (R5865304).
+    if let Some(numbers) = &riders.copied_stamp {
+        card.stamped = Some(numbers.clone());
     }
     if let Some(stats) = riders.stats_override {
         card.stats_override = Some(stats);
@@ -308,6 +315,10 @@ pub struct AddToHandArgs {
     /// R5865303 (VG #62.1): numbers printed on the made card (`CardInstance.stamped`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamped: Option<IndexMap<String, i32>>,
+    /// R8973000: the numbers printed on the card this one is a copy of (`copied_numbers`), kept even if burned;
+    /// their `cost` sets an X-cost copy's X unless `costOverride` prices it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copied_stamp: Option<StampedNumbers>,
     /// R5865304 (VG #75, #80.3–#80.5): one of `count` effects fixed on the made card at random, as it is made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamp_random: Option<crate::effects::stamp::StampRandom>,
@@ -330,6 +341,7 @@ impl AddToHandArgs {
             temporary: self.temporary,
             temporary_count: self.temporary_count,
             chinese: self.chinese,
+            copied_stamp: self.copied_stamp.clone(),
             stats_override: self.stats_override,
             armor_override: self.armor_override,
             tuning: self.tuning.clone(),
@@ -352,7 +364,8 @@ impl AddToHandArgs {
 /// owner's hand (§3.2). Not `bounce` (R78).
 pub fn add_to_hand(args: AddToHandArgs) -> Effect {
     Effect::new("addToHand", move |ctx| {
-        let riders = args.riders();
+        let mut riders = args.riders();
+        let sets_x = riders.fixed_x.is_none() && riders.cost_override.is_none();
         if let Some(source_id) = &args.copy_of {
             let Some(source) = find_instance(ctx.state, source_id).cloned() else {
                 return;
@@ -362,6 +375,8 @@ pub fn add_to_hand(args: AddToHandArgs) -> Effect {
             copy_riders(&mut copy, &source);
             if args.exact == Some(true) {
                 exact_riders(&mut copy, &source, args.cost_override.is_some());
+            } else if sets_x {
+                riders.fixed_x = copied_x(ctx.state, &copy.def_id, copy.stamped.as_ref());
             }
             crate::generators::record_generator(ctx, &copy);
             let id = copy.id.clone();
@@ -382,6 +397,9 @@ pub fn add_to_hand(args: AddToHandArgs) -> Effect {
         let Some(def_id) = &args.def_id else {
             return;
         };
+        if sets_x {
+            riders.fixed_x = copied_x(ctx.state, def_id, riders.copied_stamp.as_ref());
+        }
         if let Some(id) = create_in_hand(ctx, def_id, &riders) {
             crate::effects::stamp::stamp_card(ctx, &id, args.stamped.as_ref(), args.stamp_random.as_ref());
         }
@@ -477,6 +495,7 @@ impl AddRandomFromCatalogArgs {
             temporary: self.temporary,
             temporary_count: self.temporary_count,
             chinese: self.chinese,
+            copied_stamp: None,
             stats_override: None,
             armor_override: None,
             tuning: None,

@@ -4,6 +4,7 @@
 //! once, with no `friendsOnly` fence, drawn in the thief's favor (R5710000). A full hand burns the
 //! countered card; the cast still resolves from the graveyard. Radiant reads a copy off the countered card before the counter
 //! moves it, keeping its face (R57).
+//! R8973000: the Radiant copy keeps the Spell's printed numbers.
 
 use jackioh_engine::prelude::*;
 
@@ -44,6 +45,7 @@ fn unpatched(radiant: bool) -> Script {
                     effects.push(add_to_hand(json_as(json!({
                         "defId": announced.def_id,
                         "radiant": announced.radiant,
+                        "copiedStamp": copied_numbers(ctx.state, &announced.instance_id, &announced.def_id),
                     }))));
                 }
                 effects.push(cast(json_as(json!({ "target": card }))));
@@ -147,5 +149,19 @@ mod tests {
                 s.hand(P1).into_iter().filter(|card| card.def_id == STOCKPILE && card.radiant).collect();
             assert_eq!(radiant.len(), 1, "the copy keeps the face");
         }
+    }
+
+    #[test]
+    fn r8973000_the_radiant_copy_keeps_the_numbers() {
+        let mut s = trapped(true, "unpatched-numbers", json!([]), json!([crate::JOLT, STOCKPILE]));
+        s.state_mut().players[P2].mana.current = 10;
+        let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
+        s.play(&jolt, pick::targets(pick::hero(P1)));
+        let copy = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.def_id == crate::JOLT && card.id != jolt)
+            .expect("the copy");
+        crate::expect_numbers(&copy, Some(4));
     }
 }

@@ -5,9 +5,9 @@ import { resolve } from "node:path";
 
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "cypress";
+import { jackiohAliases } from "../apps/web/aliases.ts";
 import { hoverGate } from "../apps/web/hover-gate.ts";
 import { patchMeta } from "../apps/web/patch-meta.ts";
-import { jackiohAliases } from "../apps/web/vite.config.ts";
 import { pinChrome } from "./support/chrome-pin.ts";
 import { registerTasks } from "./support/tasks/index.ts";
 

@@ -32,7 +32,7 @@ import { FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
 import { ECONOMY_LIVE } from "@jackioh/server-config";
 import { FORMAT_ALL, LEAN_NEWEST, formatField, isFormatPick, isLeanPick } from "@jackioh/shared";
-import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
+import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, SandboxOp } from "@jackioh/shared";
 
 import { deckCosmeticsOf } from "../cards/cosmetics.ts";
 import { FullArtAllowed } from "../cards/fullArt.ts";
@@ -65,12 +65,13 @@ import {
 } from "../practice/config.ts";
 import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
+import { usePracticeDevHandle } from "../practice/devHandle.ts";
 import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue } from "../practice/decks.ts";
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import { registeredCatalog } from "../wasm/index.ts";
 import { practicePortraits, usePracticeEmotes } from "../practice/emotes.ts";
-import { randomDeckLean, type PracticeDebug, type PracticeDeckChoice, type PracticeStartConfig } from "../practice/protocol.ts";
+import { randomDeckLean, type PracticeDeckChoice, type PracticeStartConfig } from "../practice/protocol.ts";
 import { clearPracticeResume, readPracticeResumeState, writePracticeResume } from "../practice/resume.ts";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { SANDBOX_HOLD, sandboxAction } from "../practice/sandbox.ts";
@@ -105,22 +106,6 @@ import { readStoredJson, setStored } from "../net/storage.ts";
 
 /** The dev handle exists only outside a production build, like `window.__jackioh`. */
 const DEV_ONLY = import.meta.env.MODE !== "production";
-
-// the dev handle (spec 13's replay check)
-
-type PracticeDevHandle = {
-  snapshot(): Promise<PracticeDebug>;
-  readonly aiSeat: PlayerId | null;
-  readonly thinking: boolean;
-  readonly view: PlayerView | null;
-};
-
-declare global {
-  interface Window {
-    /** Set only when MODE !== "production". */
-    __jackiohPractice?: PracticeDevHandle;
-  }
-}
 
 // URL params
 
@@ -636,26 +621,7 @@ function PracticeScreen({
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
   usePacedTable(boardRoot, controller, held);
 
-  // The dev handle for spec 13's replay check; never in a production build.
-  useEffect(() => {
-    if (!DEV_ONLY || controller === null) return;
-    const handle: PracticeDevHandle = {
-      snapshot: () => controller.debug(),
-      get aiSeat() {
-        return controller.getState().aiSeat;
-      },
-      get thinking() {
-        return controller.getState().thinking;
-      },
-      get view() {
-        return controller.getState().snapshot?.view ?? null;
-      },
-    };
-    window.__jackiohPractice = handle;
-    return () => {
-      if (window.__jackiohPractice === handle) delete window.__jackiohPractice;
-    };
-  }, [controller]);
+  usePracticeDevHandle(controller);
   // The tutorial's handle for the e2e lesson spec, under the same rule.
   useTutorialDevHandle(tracker, game?.lesson ?? null);
 

@@ -17381,6 +17381,52 @@ mod r8356000_puzzles {
         assert_eq!((counted.attempts, counted.solves, counted.glicko), (2, 1, glicko), "{}", harness.name);
     }
 
+    async fn r9094000_the_purge_empties_an_old_attempts_log_and_nothing_else(harness: &StoreHarness) {
+        const CUTOFF: i64 = 1_000;
+        let name = harness.name;
+        let [p1] = active_profiles::<1>(harness).await;
+        for (id, rating) in
+            [("l-old", 990.0), ("l-at", 950.0), ("l-new", 940.0), ("l-bare", 930.0), ("l-left", 900.0)]
+        {
+            assert!(q!(harness, puzzles_insert(&puzzle(id, Tier::Easy, rating))), "{name}");
+        }
+        q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&p1.id, 10)));
+        let made = |puzzle_id: &str, at: i64, log: Vec<Action>| AttemptRow {
+            solution_seen: true,
+            log,
+            at,
+            ..attempt(&p1.id, puzzle_id, true, true)
+        };
+        let mut rows = [
+            made("l-bare", CUTOFF - 2, Vec::new()),
+            made("l-old", CUTOFF - 1, vec![action("p1", "n-old")]),
+            made("l-at", CUTOFF, vec![action("p1", "n-at")]),
+            made("l-new", CUTOFF + 1, vec![action("p1", "n-new")]),
+        ];
+        for row in &rows {
+            q!(harness, puzzle_attempts_insert(row));
+        }
+        assert_eq!(q!(harness, puzzle_attempts_of(&p1.id)), rows, "{name}: the logs are stored");
+
+        assert_eq!(q!(harness, puzzle_attempts_purge_logs(CUTOFF)), 1, "{name}");
+        rows[1].log.clear();
+        assert_eq!(q!(harness, puzzle_attempts_of(&p1.id)), rows, "{name}: only the old log went");
+        assert_eq!(q!(harness, puzzle_attempts_purge_logs(CUTOFF)), 0, "{name}: a second pass");
+        assert_eq!(q!(harness, puzzle_attempts_of(&p1.id)), rows, "{name}: a second pass");
+
+        // The emptied attempt still settles what its account may do with the puzzle.
+        assert_eq!(
+            q!(harness, puzzle_attempts_prior(&p1.id, "l-old")),
+            Prior { attempted: true, counted: true, solution_seen: true },
+            "{name}"
+        );
+        assert_eq!(picked(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), Some("l-left".to_string()));
+        assert!(
+            call!(harness, puzzle_attempts_insert(&attempt(&p1.id, "l-old", false, true))).is_err(),
+            "{name}: counted once"
+        );
+    }
+
     async fn r8356001_account_deletion_drops_puzzle_rows(harness: &StoreHarness) {
         let [gone, stays] = active_profiles::<2>(harness).await;
         assert!(q!(harness, puzzles_insert(&puzzle("d-1", Tier::Easy, 900.0))));
@@ -17707,6 +17753,7 @@ mod r8356000_puzzles {
         r8356003_bucket_counts,
         r8356001_one_rated_attempt_per_account_and_puzzle,
         r8356001_account_deletion_drops_puzzle_rows,
+        r9094000_the_purge_empties_an_old_attempts_log_and_nothing_else,
         r8357000_a_slot_holds_one_unretired_daily,
         r8357000_the_accounts_day_by_tier,
         r8366000_hall_puzzles_are_put_again_and_solves_listed,

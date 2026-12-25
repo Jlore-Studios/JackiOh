@@ -293,6 +293,22 @@ describe("#2932 a phone held upright draws field cards in a card shape that grow
     expect(arena).not.toMatch(/\.lane\s*\{[^}]*grid-template-rows/);
   });
 
+  it("#8852 so does every layout whose lanes fill the field: the desktop's, the tablet's and the phone's", () => {
+    // Each `@media` block whole: to its closing brace, the first one in the file's first column.
+    const blocks = [...board.matchAll(/^@media [^{]*\{\n([\s\S]*?)\n\}/gm)].map((match) => match[1] ?? "");
+    const filling = blocks.filter((block) => /^ {2}\.lane\s*\{[^}]*height:\s*100%;/m.test(block));
+    expect(filling, "the wide layouts' block and the upright phone's").toHaveLength(2);
+    for (const block of filling) {
+      const field = /^ {2}\.field\s*\{([^}]*)\}/m.exec(block)?.[1];
+      expect(field).toContain("--lane-row-min: var(--card-h);");
+      expect(field).toContain("--lanes-min: calc(4 * var(--lane-row-min) + 3 * var(--gap));");
+      expect(field).toContain("box-sizing: content-box;");
+      expect(field).toContain("min-height: var(--lanes-min);");
+      expect(field).toContain("grid-template-rows: minmax(var(--lanes-min), 1fr);");
+      expect(block).toMatch(/^ {2}\.lane\s*\{[^}]*grid-template-rows:\s*repeat\(4, minmax\(var\(--lane-row-min\), 1fr\)\);/m);
+    }
+  });
+
   it("#3257 an empty zone's placeholder is sized to the box a field card takes there, less an inset", () => {
     const placeholder = /\.zone::before\s*\{([\s\S]*?)\}/.exec(phoneBlock())?.[1];
     expect(placeholder, "the phone block sizes `.zone::before`").toBeDefined();

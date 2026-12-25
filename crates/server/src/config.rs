@@ -339,7 +339,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-20/2026-12-20";
+pub const TERMS_VERSION: &str = "2026-12-24/2026-12-20";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -371,6 +371,8 @@ pub const CODE_TRY_WINDOW_MS: i64 = CODE_TRY_WINDOW_SECONDS * 1000;
 pub const CODE_ATTEMPT_RETENTION_DAYS: i64 = 30;
 /// Days a finished match's action log is kept. Only a live match is replayed from it; the result row stays.
 pub const MATCH_ACTION_RETENTION_DAYS: i64 = 90;
+/// R9094000: days a puzzle attempt's log is kept, as a match's is. Then it is emptied and the row stays.
+pub const PUZZLE_LOG_RETENTION_DAYS: i64 = MATCH_ACTION_RETENTION_DAYS;
 /// R1442: days a finished match's play telemetry (`action_timings`, `emote_events`, `match_signals`) is
 /// kept: a year for the think-time fits (`jackioh-server timing-fit`).
 pub const PLAY_TELEMETRY_RETENTION_DAYS: i64 = 365;
@@ -1503,6 +1505,8 @@ pub const DAILY_PLAYER_EMAILS_PER_DAY: i32 = 50;
 /// §9.13: how many profiles wait for the notifier's task (`daily::notify::NotifyQueue`) before a new one
 /// is dropped; the next sweep decides for it, since nothing unsent is ever marked sent.
 pub const DAILY_NOTIFY_QUEUE: usize = 256;
+/// R8852000: how many tellings wait (`daily::told::ToldQueue`) before a request does its own.
+pub const DAILY_TOLD_QUEUE: usize = 256;
 /// RFC 8030's `TTL`: how long, in seconds, a push service keeps a "your move" push for an offline device.
 pub const PUSH_TTL_SECONDS: u64 = 86_400;
 /// How long a send to a push service may take, in milliseconds.
@@ -1596,8 +1600,8 @@ pub const BOT_API_DEPRECATION_DAYS: i64 = 90;
 // ---- Puzzles: the pool, verified attempts and the puzzle rating (SPEC §17.8, §17.9, #8356) ----
 
 /// R8356004: whether the puzzle routes answer and the pool fills; while false every puzzle route is 404 and
-/// the pool loop runs nothing, except under `E2E=1`. Part 16 of #8351 turns it on.
-pub const PUZZLES_OPEN: bool = false;
+/// the pool loop runs nothing, except under `E2E=1`.
+pub const PUZZLES_OPEN: bool = true;
 /// R8356003: the width of a rating bucket the pool keeps stocked, inside each tier's band.
 pub const PUZZLE_POOL_BUCKET_WIDTH: i32 = 100;
 /// R8356003: the fewest unretired generated puzzles each bucket of a pooled tier holds before the loop makes
@@ -1615,7 +1619,7 @@ pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
 pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
 /// R8356003: the loop's sleep between passes.
 pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
-/// R8356000: how far from the caller's clamped rating `/api/puzzles/next` looks. PUBLIC.
+/// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest. PUBLIC.
 pub const PUZZLE_PICK_SPREAD: i32 = 150;
 /// R8356000: the candidates one `/api/puzzles/next` puts through the serve check before it answers 503.
 pub const PUZZLE_SERVE_TRIES: usize = 5;
@@ -1642,7 +1646,7 @@ pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;
 /// R8357001: how long after its UTC day ends an attempt on a Daily puzzle still counts for that day. PUBLIC.
 pub const DAILY_PUZZLE_GRACE_MS: i64 = 60_000;
 /// R8357000: the candidates of a day's stream one walk generates for a slot before it gives up; the next
-/// request goes on from there.
+/// request or loop turn goes on.
 pub const PUZZLE_DAILY_TRIES: u32 = 6;
 /// R8357000: how long `/api/puzzles/daily` waits for a puzzle still being generated before it answers
 /// without it.

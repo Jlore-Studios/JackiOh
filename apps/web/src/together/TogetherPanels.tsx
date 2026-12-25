@@ -30,7 +30,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { SHARED_ANCHOR } from "./anchors.ts";
 import { RequestRow } from "./FriendRows.tsx";
 import { usePolled } from "./session.ts";
-import { notificationAnswered, reloadSocial } from "./socialPoll.ts";
+import { notificationAnswered, onNotificationPush, reloadSocial } from "./socialPoll.ts";
 import { togetherTestid } from "./testids.ts";
 import type { FriendActions } from "./useFriendActions.ts";
 import { MODE_WORDS, Named } from "./words.tsx";
@@ -264,13 +264,16 @@ export function BlockedTab({ list, actions }: { list: FriendsList | null; action
 
 /**
  * "Shared with me": the replays friends have shared; `onOpen` takes the player to one. R3729002: `wanted`, the
- * match a link asked to watch, is opened once the list has been read, as Watch on its row would; the replay is
- * the list's, not the link's, so a match the list does not hold opens nothing.
+ * match a link asked to watch, is opened from the list, as Watch on its row would, so a match the list does not
+ * hold opens nothing. R9099000: an open tab reads the list again, once, for such a match, and on a
+ * `replayShared` push.
  */
 export function SharedTab({ onOpen, wanted = null }: { onOpen: (replay: SharedReplay) => void; wanted?: string | null }): ReactElement {
   useLocale();
   const [shared, reloadShared] = usePolled(getSharedReplays, null, cachedSharedReplays);
   const opened = useRef<string | null>(null);
+  /** The mount's own read covers the match named then. */
+  const reread = useRef(wanted);
   const open = useRef(onOpen);
   useLayoutEffect(() => {
     open.current = onOpen;
@@ -278,14 +281,28 @@ export function SharedTab({ onOpen, wanted = null }: { onOpen: (replay: SharedRe
   useEffect(() => {
     if (wanted === null) {
       opened.current = null;
+      reread.current = null;
       return;
     }
     if (shared.kind !== "ready" || opened.current === wanted) return;
     const replay = shared.value.shared.find((entry) => entry.matchId === wanted);
-    if (replay === undefined) return;
+    if (replay === undefined) {
+      if (reread.current !== wanted) {
+        reread.current = wanted;
+        reloadShared();
+      }
+      return;
+    }
     opened.current = wanted;
     open.current(replay);
-  }, [wanted, shared]);
+  }, [wanted, shared, reloadShared]);
+  useEffect(
+    () =>
+      onNotificationPush((notification) => {
+        if (notification.kind === "replayShared") reloadShared();
+      }),
+    [reloadShared],
+  );
   return (
     <section className="lobby-card together-panel" id={SHARED_ANCHOR} aria-label={t("Shared with me")}>
       {shared.kind === "loading" ? <Skeleton variant="rows" label={t("Loading…")} /> : null}

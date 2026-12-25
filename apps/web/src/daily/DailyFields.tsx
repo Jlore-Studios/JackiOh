@@ -176,6 +176,7 @@ export function DailyFields({
   fixedFormat = false,
   withTime = true,
   disabled = false,
+  onLeave,
 }: {
   pick: DailyPick;
   fixedMode?: boolean;
@@ -183,6 +184,8 @@ export function DailyFields({
   fixedFormat?: boolean;
   withTime?: boolean;
   disabled?: boolean;
+  /** R9097000: closes a dialog that outlives the move to the deck screen. */
+  onLeave?: () => void;
 }): ReactElement {
   const ready = useDailyReady();
   const options = perMoveOptions(ready);
@@ -217,7 +220,7 @@ export function DailyFields({
           />
         </>
       ) : (
-        <DeckField pick={pick} disabled={disabled} />
+        <DeckField pick={pick} disabled={disabled} {...(onLeave === undefined ? {} : { onLeave })} />
       )}
       {withTime ? (
         <div className="daily-field">
@@ -242,7 +245,7 @@ export function DailyFields({
   );
 }
 
-function DeckField({ pick, disabled }: { pick: DailyPick; disabled: boolean }): ReactElement {
+function DeckField({ pick, disabled, onLeave }: { pick: DailyPick; disabled: boolean; onLeave?: () => void }): ReactElement {
   if (pick.decksFailure !== null) {
     return (
       <LoadFailed
@@ -259,7 +262,7 @@ function DeckField({ pick, disabled }: { pick: DailyPick; disabled: boolean }): 
   if (pick.decks.length === 0) {
     return (
       <p className="lobby-note">
-        <a href={paths.decks} onClick={followInApp(paths.decks)}>
+        <a href={paths.decks} onClick={followInApp(paths.decks, onLeave)}>
           {t("Build a deck first")}
         </a>
       </p>

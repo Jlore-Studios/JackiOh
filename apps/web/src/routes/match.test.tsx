@@ -176,6 +176,46 @@ describe("the networked board", () => {
     expect(typeof sent.action.nonce).toBe("string");
   });
 
+  it("R9058000 a finished online match's last way out is Main menu, which goes to /play and is not the primary", async () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } }) });
+
+    const menu = await screen.findByTestId("result-back");
+    expect(menu).toHaveAccessibleName("Main menu");
+    expect(menu).toHaveAttribute("data-route", paths.play);
+    // The panel's first action wears the primary (buttons.css).
+    expect(menu.matches(".result-overlay__actions > :first-child")).toBe(false);
+    const buttons = [...(menu.parentElement?.querySelectorAll(":scope > button") ?? [])];
+    expect(buttons.slice(buttons.indexOf(menu) + 1).map((button) => button.textContent)).toEqual(["View the board"]);
+
+    vi.mocked(navigate).mockClear();
+    fireEvent.click(menu);
+    expect(vi.mocked(navigate)).toHaveBeenCalledWith("/play");
+  });
+
+  it("R9058000 a refused match offers Back to Play, and a refusal mid-game says Head back to Play", () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    onTestFinished(() => {
+      logged.mockRestore();
+    });
+    const refuse = (): void => {
+      act(() => {
+        live().onclose?.({ code: FORBIDDEN_CLOSE, reason: "", wasClean: true });
+      });
+    };
+
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    refuse();
+    expect(within(screen.getByTestId("match-connecting")).getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
+    cleanup();
+
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    refuse();
+    expect(document.body.textContent).toContain("Head back to Play.");
+    expect(document.body.textContent).not.toContain("lobby");
+  });
+
   /** #1378: a failed network never leaves the board naming def ids. */
   it("#1378 names the board's cards from the shipped catalog on the first view, asking for no catalog, while every request fails", () => {
     const requests = vi.fn((input: unknown) => Promise.reject(new TypeError(`Failed to fetch ${String(input)}`)));
@@ -716,7 +756,7 @@ describe("the match screen in a player's words", () => {
     }
   });
 
-  it("#1599 a match voided before the first view says it is gone and offers the lobby, not Joining", () => {
+  it("#1599 a match voided before the first view says it is gone and offers Back to Play, not Joining", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     expect(screen.getByTestId("match-connecting")).toHaveTextContent("Joining the match…");
 
@@ -728,7 +768,7 @@ describe("the match screen in a player's words", () => {
     expect(screen.queryByTestId("gate-loading")).toBeNull();
     expect(screen.queryByTestId("match-refused")).toBeNull();
     expect(screen.queryByTestId("match-reconnect")).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to the lobby" })).toHaveAttribute("href", "/play");
+    expect(screen.getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
     // A voided match has no socket to reopen (R679).
     expect(sockets).toHaveLength(1);
   });
@@ -1084,6 +1124,28 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     },
   };
 
+  /** One move as it reads: the name, the crest before and the crest after by name, and the caption. */
+  function moveRead(move: HTMLElement): (string | null)[] {
+    const crests = within(move)
+      .getAllByRole("img")
+      .map((crest) => crest.getAttribute("aria-label"));
+    return [
+      move.querySelector(".rank-move__name")?.textContent ?? null,
+      ...crests,
+      move.querySelector(".rank-move__caption")?.textContent ?? null,
+    ];
+  }
+
+  /** `before` to `moved`: each seat's move as `moveRead` reads it. */
+  const readP1 = ["Max#3 (you)", "Normal Grape I · 2/3 pips", "Large Grape III · 0/3 pips", "Large Grape III"];
+  const readP2 = ["Rowan", "Raisin · 2/5 placements", "Raisin · 3/5 placements", "Raisin"];
+
+  function buttonsRow(): Element {
+    const row = screen.getByTestId("result-overlay").querySelector(".result-overlay__actions");
+    if (row === null) throw new Error("the result panel has no row of buttons");
+    return row;
+  }
+
   it("R2388000 the result panel shows each seat's move once the record lands, and the bar the rank after", async () => {
     vi.useFakeTimers();
     onTestFinished(() => {
@@ -1102,8 +1164,7 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     await advance(MATCH_RANKS_RETRY_MS);
     const moves = screen.getAllByTestId("match-rank-move");
     expect(moves.map((move) => move.getAttribute("data-seat"))).toEqual(["p1", "p2"]);
-    expect(moves[0]).toHaveTextContent("Max#3 (you): Normal Grape I · 2/3 pips → Large Grape III · 0/3 pips");
-    expect(moves[1]).toHaveTextContent("Rowan: Raisin · 2/5 placements → Raisin · 3/5 placements");
+    expect(moves.map(moveRead)).toEqual([readP1, readP2]);
     const full = screen.getByTestId("match-ranks").querySelector(".match-ranks__full");
     expect(full).toHaveTextContent("Max#3 (you) Large Grape III");
     expect(full?.textContent).not.toContain("Normal Grape");
@@ -1136,8 +1197,10 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
 
     const moves = screen.getAllByTestId("match-rank-move");
     expect(moves.map((move) => move.getAttribute("data-seat"))).toEqual(["p1", "p2"]);
-    expect(moves[0]).toHaveTextContent("Max#3 (you): Jlorious #12 → Jlorious #9");
-    expect(moves[1]).toHaveTextContent("Rowan: Mythic Grape I · 4/5 pips → Mythic Grape I · 3/5 pips");
+    expect(moves.map(moveRead)).toEqual([
+      ["Max#3 (you)", "Jlorious #12", "Jlorious #9", "Jlorious"],
+      ["Rowan", "Mythic Grape I · 4/5 pips", "Mythic Grape I · 3/5 pips", "Mythic Grape I"],
+    ]);
     const full = screen.getByTestId("match-ranks").querySelector(".match-ranks__full");
     expect(full).toHaveTextContent("Max#3 (you) #9 Jlorious");
     expect(full).toHaveTextContent("Rowan Mythic Grape I");
@@ -1199,8 +1262,7 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     await advance(MATCH_RANKS_RETRY_MS);
     const moves = screen.getAllByTestId("match-rank-move");
     expect(moves.map((move) => move.getAttribute("data-seat"))).toEqual(["p1", "p2"]);
-    expect(moves[0]).toHaveTextContent("Max#3 (you): Normal Grape I · 2/3 pips → Large Grape III · 0/3 pips");
-    expect(moves[1]).toHaveTextContent("Rowan: Raisin · 2/5 placements → Raisin · 3/5 placements");
+    expect(moves.map(moveRead)).toEqual([readP1, readP2]);
     expect(reads()).toBe(4);
     expect(reads()).toBeLessThanOrEqual(1 + MATCH_RANKS_READ_ATTEMPTS);
     await advance(MATCH_RANKS_RETRY_MS * MATCH_RANKS_READ_ATTEMPTS);
@@ -1226,11 +1288,146 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
     await advance(MATCH_RANKS_RETRY_MS);
     const moves = screen.getAllByTestId("match-rank-move");
     expect(moves.map((move) => move.getAttribute("data-seat"))).toEqual(["p1", "p2"]);
-    expect(moves[0]).toHaveTextContent("Max#3 (you): Normal Grape I · 2/3 pips → Large Grape III · 0/3 pips");
-    expect(moves[1]).toHaveTextContent("Rowan: Raisin · 2/5 placements → Raisin · 3/5 placements");
+    expect(moves.map(moveRead)).toEqual([readP1, readP2]);
     expect(reads()).toBe(3);
     await advance(MATCH_RANKS_RETRY_MS * MATCH_RANKS_READ_ATTEMPTS);
     expect(reads()).toBe(3);
+  });
+
+  /** Fake timers, the ranks reads stubbed, and a live ranked match that then ends. */
+  async function finishLive(bodies: unknown[]): Promise<ReturnType<typeof render> & { reads: () => number }> {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const reads = stubReads(bodies);
+    const rendered = render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    await advance(0);
+    pushView(finished);
+    await advance(0);
+    return { ...rendered, reads };
+  }
+
+  const waitingRoom = (): HTMLElement | null => screen.queryByTestId("match-rank-moves-waiting");
+
+  it("R2388000 the moves sit under the reason, outside the buttons' row, and the first way on stays the primary", async () => {
+    await finishLive([before, moved]);
+    await advance(MATCH_RANKS_RETRY_MS);
+
+    const overlay = screen.getByTestId("result-overlay");
+    const block = screen.getAllByTestId("match-rank-move")[0]?.parentElement;
+    expect(block?.parentElement).toBe(overlay);
+    expect(block?.previousElementSibling).toBe(overlay.querySelector(".result-overlay__reason"));
+    expect(buttonsRow().querySelector('[data-testid="match-rank-move"]')).toBeNull();
+    // The panel takes focus on its first way on once it has come in.
+    await advance(resultRevealMs());
+    expect(buttonsRow().querySelector("button, a")).toBe(document.activeElement);
+    // The row begins as it did: the rematch block, whose place paints the primary (buttons.css).
+    expect(buttonsRow().firstElementChild).toHaveClass("rematch");
+  });
+
+  it("R2388000 a ranked result keeps the moves' room until the record lands", async () => {
+    await finishLive([before, before, moved]);
+
+    const room = waitingRoom();
+    expect(room).toHaveAttribute("aria-hidden", "true");
+    expect(room?.querySelectorAll(".rank-move")).toHaveLength(2);
+    expect(screen.queryByTestId("match-rank-move")).toBeNull();
+
+    await advance(MATCH_RANKS_RETRY_MS);
+    expect(waitingRoom()).toBeNull();
+    expect(screen.getAllByTestId("match-rank-move")).toHaveLength(2);
+  });
+
+  for (const row of [
+    { name: "a body with no record", answer: before as unknown },
+    { name: "rejected reads", answer: new Error("offline at game over") as unknown },
+    { name: "malformed bodies", answer: { version: "v1", defs: {} } as unknown },
+  ]) {
+    it(`R2388000 the kept room is released when the reads end with no record: ${row.name}`, async () => {
+      const { reads } = await finishLive([before, row.answer]);
+      // The last read is still to come: the room is kept up to it.
+      await advance(MATCH_RANKS_RETRY_MS * (MATCH_RANKS_READ_ATTEMPTS - 2));
+      expect(reads()).toBe(MATCH_RANKS_READ_ATTEMPTS);
+      expect(waitingRoom()).not.toBeNull();
+
+      await advance(MATCH_RANKS_RETRY_MS);
+      expect(reads()).toBe(1 + MATCH_RANKS_READ_ATTEMPTS);
+      expect(waitingRoom()).toBeNull();
+      expect(screen.queryByTestId("match-rank-move")).toBeNull();
+    });
+  }
+
+  it("R2388000 a rematch in the same mounted route keeps its room again after a match whose reads ran out", async () => {
+    const { rerender } = await finishLive([before]);
+    await advance(MATCH_RANKS_RETRY_MS * MATCH_RANKS_READ_ATTEMPTS);
+    expect(waitingRoom()).toBeNull();
+
+    rerender(<MatchRoute matchId="m-2" token="tok" socketFactory={socketFactory} />);
+    attach();
+    await advance(0);
+    pushView(finished);
+    await advance(0);
+    expect(waitingRoom()).not.toBeNull();
+  });
+
+  it("R2388000 no room is kept for an unranked match", async () => {
+    await finishLive([{ ...before, ranked: false }]);
+    expect(screen.getByTestId("result-overlay")).toBeInTheDocument();
+    expect(waitingRoom()).toBeNull();
+    expect(screen.queryByTestId("match-rank-move")).toBeNull();
+  });
+
+  it("R2388000 no room is kept for a voided match", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    stubReads([before]);
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    await advance(0);
+    pushView(baseView({ viewer: "p1", active: "p1", result: { winner: "draw", reason: "voided" } }));
+    await advance(0);
+
+    expect(screen.getByTestId("result-overlay")).toBeInTheDocument();
+    expect(waitingRoom()).toBeNull();
+  });
+
+  it("R2388000 no room is kept for a series between games", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    stubReads([before]);
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    const player = { username: "", wins: 0, decks: [], mustPick: true, locked: false, pick: null };
+    const series = {
+      id: "series-1",
+      status: "picking",
+      gameNo: 2,
+      winsNeeded: SERIES_WINS_NEEDED,
+      maxGames: SERIES_MAX_GAMES,
+      pickDeadline: null,
+      now: 0,
+      currentMatchId: null,
+      ranked: true,
+      you: player,
+      opponent: { ...player, mustPick: false },
+      games: [],
+      result: null,
+    };
+    act(() => {
+      live().onmessage?.({ data: JSON.stringify({ type: "series", v: POST_GAME_FRAME_VERSION, series }) });
+    });
+    await advance(0);
+    pushView(finished);
+    await advance(0);
+
+    expect(screen.getByTestId("result-series-continue")).toBeInTheDocument();
+    expect(waitingRoom()).toBeNull();
   });
 
   it("R2388000 unmounting while a post-game ranks retry waits sends nothing further", async () => {
@@ -1974,7 +2171,7 @@ describe("a socket refused mid-game", () => {
 });
 
 describe("a match voided mid-game (#1899)", () => {
-  it("#1899 a match voided on a live board says it is gone and offers the lobby, not a reconnect", () => {
+  it("#1899 a match voided on a live board says it is gone and offers Back to Play, not a reconnect", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     attach({ legal: [{ type: "endTurn" }] });
     expect(screen.queryByTestId("match-gone")).toBeNull();
@@ -1988,7 +2185,7 @@ describe("a match voided mid-game (#1899)", () => {
     expect(screen.queryByTestId("match-reconnect")).toBeNull();
     expect(sockets).toHaveLength(1);
 
-    const link = within(screen.getByTestId("match-gone")).getByRole("link", { name: "Back to the lobby" });
+    const link = within(screen.getByTestId("match-gone")).getByRole("link", { name: "Back to Play" });
     expect(link).toHaveAttribute("href", "/play");
     vi.mocked(navigate).mockClear();
     fireEvent.click(link);

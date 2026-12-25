@@ -162,6 +162,74 @@ describe("before the module is loaded", () => {
   });
 });
 
+// #9033: the hook `test/setup.ts` registers, so a test file that never calls the engine never loads it.
+describe("a loader registered for tests", () => {
+  /** A wrapper with a loader that loads it from bytes, as `test/setup.ts`'s does. */
+  async function onDemand(bindings: Record<string, unknown> = {}) {
+    const initSync = vi.fn();
+    const wasm = await fresh({ initSync, ...bindings });
+    const load = vi.fn(() => {
+      wasm.loadWasmSync(new Uint8Array(0));
+    });
+    wasm.loadWasmOnDemandForTests(load);
+    return { wasm, load, initSync };
+  }
+
+  it("#9033 a registered loader runs on the first call, once, and not on import", async () => {
+    const { wasm, load, initSync } = await onDemand({ catalog_version: () => "v1" });
+    expect(load).not.toHaveBeenCalled();
+    expect(initSync).not.toHaveBeenCalled();
+
+    expect(wasm.catalogVersion()).toBe("v1");
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(wasm.catalogVersion()).toBe("v1");
+    expect(wasm.wasmLoaded()).toBe(true);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(initSync).toHaveBeenCalledTimes(1);
+  });
+
+  it("#9033 wasmLoaded, whenWasmLoaded, loadWasm and loadWasmFrom each run the registered loader, and fetch nothing", async () => {
+    const run = vi.fn();
+    const entries: readonly (readonly [string, (wasm: Wasm) => unknown])[] = [
+      ["wasmLoaded", (w) => expect(w.wasmLoaded()).toBe(true)],
+      ["whenWasmLoaded", (w) => w.whenWasmLoaded(run)],
+      ["loadWasm", (w) => w.loadWasm()],
+      ["loadWasmFrom", (w) => w.loadWasmFrom({} as WebAssembly.Module)],
+    ];
+    const fetch = stubFetch(() => new Response("never asked", { status: 500 }));
+    for (const [name, enter] of entries) {
+      const initWasm = initFrom();
+      const { wasm, load } = await onDemand({ default: initWasm });
+      await enter(wasm);
+      expect(load, name).toHaveBeenCalledTimes(1);
+      expect(initWasm, name).not.toHaveBeenCalled();
+    }
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("#9033 a loader that throws is asked again by the next call, which reports its cause", async () => {
+    const wasm = await fresh();
+    const load = vi.fn(() => {
+      throw new Error("ENOENT: jackioh_wasm_bg.wasm");
+    });
+    wasm.loadWasmOnDemandForTests(load);
+    expect(thrown(() => wasm.catalogVersion()).message).toContain("ENOENT");
+    expect(thrown(() => wasm.catalogVersion()).message).toContain("ENOENT");
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("#9033 a wrapper imported afresh has no loader and still names the call it refuses", async () => {
+    const { load } = await onDemand();
+    const wasm = await fresh();
+    expect(wasm.wasmLoaded()).toBe(false);
+    expect(thrown(() => wasm.catalogVersion()).message).toBe(
+      "the engine is not loaded: await loadWasm() before calling catalogVersion",
+    );
+    expect(load).not.toHaveBeenCalled();
+  });
+});
+
 describe("loading", () => {
   it("runs what waits for the module once it loads from bytes, anything later at once, and loads once", async () => {
     const initSync = vi.fn();

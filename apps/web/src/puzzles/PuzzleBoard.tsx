@@ -16,6 +16,7 @@ import { messageOf } from "../net/errors.ts";
 import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED } from "../practice/config.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
+import { usePracticeDevHandle } from "../practice/devHandle.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import type { PracticeSnapshot } from "../practice/protocol.ts";
 import "../practice/practice.css";
@@ -33,10 +34,11 @@ export type PuzzleBoardProps = {
   round?: number;
   /** Names the screen for a screen reader. */
   heading: string;
-  /** Once per finished try, before the board has settled; never for the solution's own moves. */
+  /** Once per finished try, when its report arrives; never for the solution's own moves. */
   onPlayed: (played: PuzzlePlayed) => void;
   onLeave: () => void;
-  /** Drawn over the finished board once it has settled; `reset` puts the opening back and `view` folds it away. */
+  /** Drawn over the finished board once it has settled and its report has arrived; `reset` puts the opening back and `view`
+   * folds it away. */
   result?: (ways: { reset: () => void; view: () => void }) => ReactNode;
   /** R8360003: a known line, played from the opening a move at a time; null for the player's own try. */
   solution?: readonly Action[] | null;
@@ -102,6 +104,7 @@ export function PuzzleBoard({
   const state = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
   usePacedTable(boardRoot, controller);
+  usePracticeDevHandle(controller);
   const lookup = useMemo(() => (state.defs === null ? null : lookupFromDefs(state.defs)), [state.defs]);
 
   // R8360003: the solution starts from the opening; `played` counts its moves sent.
@@ -123,13 +126,18 @@ export function PuzzleBoard({
   const over = state.phase === "over" ? state.snapshot : null;
   const [problem, setProblem] = useState<{ over: PracticeSnapshot; message: string } | null>(null);
   const mine = over !== null && solution === null ? over : null;
+  // The finished board whose report has arrived: until then the screen still holds the try before (R8360001).
+  const [reported, setReported] = useState<PracticeSnapshot | null>(null);
   useEffect(() => {
     if (controller === null || mine === null) return undefined;
     let live = true;
     const clientMs = Math.max(0, Date.now() - startedAt.current);
     controller.puzzleReport().then(
       (report) => {
-        if (live) latest.current.onPlayed({ ...report, clientMs });
+        if (!live) return;
+        // Both updates in one callback, so no frame has this board's report and the last try's verdict.
+        setReported(mine);
+        latest.current.onPlayed({ ...report, clientMs });
       },
       (cause: unknown) => {
         if (live) setProblem({ over: mine, message: messageOf(cause) });
@@ -250,7 +258,7 @@ export function PuzzleBoard({
       </button>
     </>
   );
-  const drawn = result !== undefined && mine !== null && settled === mine;
+  const drawn = result !== undefined && mine !== null && settled === mine && reported === mine;
   return (
     <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={puzzle.id}>
       <h1 className="puzzle-heading">{heading}</h1>

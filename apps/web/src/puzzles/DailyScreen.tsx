@@ -131,7 +131,7 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
           </p>
         ) : read.kind === "failed" && read.failure.status === NOT_FOUND ? (
           <p role="status" data-testid={puzzlesTestid.dailyNone}>
-            {t("Nobody opened the Daily puzzle that day, so there is none to play.")}
+            {t("No Daily puzzle was made that day, so there is none to play.")}
           </p>
         ) : read.kind === "failed" ? (
           <LoadFailed what={t("The day's puzzles didn't load.")} failure={read.failure} onRetry={read.retry} retryTestId={puzzlesTestid.retry} />

@@ -609,12 +609,7 @@ describe("window.__jackioh in a production build", () => {
     // from them: install the fresh `scene.ts` as setup.ts did, as `CardFace.test.tsx` does.
     const scene = await import("../../cards/art/scene.ts");
     const sceneData = await import("../../cards/art/sceneData.ts");
-    scene.installSceneData({
-      SCENE_KIT: sceneData.SCENE_KIT,
-      drawFigure: sceneData.drawFigure,
-      SCENE_RECIPES: sceneData.SCENE_RECIPES,
-      ALT_SCENE_RECIPES: sceneData.ALT_SCENE_RECIPES,
-    });
+    scene.installSceneData(sceneData.SCENE_TABLES);
     // #4714: and the cosmetic offers the faces' looks read, as setup.ts installs them.
     await (await import("../../cards/versions.ts")).loadCosmeticOffers();
 

@@ -4,9 +4,9 @@
 // (R970000): the practice half needs no account, so it renders outside `<Gated>`; an account owing the age
 // check or the terms (R757000, R757001) meets the consent screen before its online half. A file the page wrote opens again, held to its caps and this
 // build's catalog version, and is never uploaded or kept (#1160). FULL ART (R1313000): a replay's viewer
-// owns no copy, so only a practice replay prints full art.
+// owns no copy, so only a practice replay prints full art. `?match=<id>` opens that online game (R9056000).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
 import ConsentPrompt from "../auth/ConsentPrompt.tsx";
@@ -25,7 +25,7 @@ import { getReplays } from "../net/api.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { readFailureOf, useAccount, type ReadFailure } from "../net/gate.ts";
-import { paths } from "../net/navigate.ts";
+import { navigate, paths, useSearch, wantedReplay } from "../net/navigate.ts";
 import { createPracticeHost } from "../practice/host.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import type { PracticeReplayListing } from "../practice/protocol.ts";
@@ -248,6 +248,9 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const onlineRead = useRef(0);
   /** R768000: the list's place, taken as a replay opens. */
   const { box, remember } = useKeptScroll(open !== null);
+  /** R9056000: the online game the address names, and the one already answered. */
+  const wanted = wantedReplay(useSearch());
+  const answeredLink = useRef<string | null>(null);
 
   useEffect(() => {
     const made = hostFactory();
@@ -305,6 +308,8 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   };
 
   const show = (opened: Open): void => {
+    // R9056000: a replay the player opened first is not replaced when the link's list lands.
+    answeredLink.current = wanted;
     remember();
     setOpen(opened);
   };
@@ -316,6 +321,27 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const openOnline = (row: OnlineReplayListing): void => {
     if (token !== null) show({ key: `online-${row.matchId}`, source: onlineReplaySource(token, row), matchId: row.matchId, opponentLabel: opponentName(row) });
   };
+  const leave = (): void => {
+    setOpen(null);
+    // R9056000: the link is done with, so following it again opens the game again.
+    if (wanted !== null) navigate(paths.replays, { replace: true, force: true });
+  };
+
+  // R9056000: the first list read answers the link, found or not, so Show older games starts nothing.
+  const watch = useRef(openOnline);
+  useLayoutEffect(() => {
+    watch.current = openOnline;
+  });
+  useEffect(() => {
+    if (wanted === null) {
+      answeredLink.current = null;
+      return;
+    }
+    if (token === null || online.kind !== "ready" || answeredLink.current === wanted) return;
+    answeredLink.current = wanted;
+    const row = online.rows.find((entry) => entry.matchId === wanted);
+    if (row !== undefined && unavailableText(row.unavailable) === null) watch.current(row);
+  }, [wanted, token, online]);
 
   if (agreeing && consentOwed) {
     return (
@@ -336,17 +362,17 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
       <CatalogContext.Provider value={lookup}>
         <FullArtOwned owned={FULL_ART_GATED && !practice ? NO_FULL_ART : "every"}>
           {/* R4619000: Back means the replay's corner arrow; first, so what the replay opens is a layer above it. */}
-          <BackLayer onClose={() => setOpen(null)} />
+          <BackLayer onClose={leave} />
           {/* This screen does not wait for the module (#778), and the board's cards are faces it works out. */}
           <WhenEngineReady fallback={<Skeleton variant="panel" label={t("Loading the replay…")} />}>
             {() =>
               "duos" in open ? (
-                <DuosReplayPlayer key={open.key} steps={open.duos} back={<DuosReplayBack onLeave={() => setOpen(null)} />} />
+                <DuosReplayPlayer key={open.key} steps={open.duos} back={<DuosReplayBack onLeave={leave} />} />
               ) : (
                 <ReplayPlayer
                   key={open.key}
                   source={open.source}
-                  onLeave={() => setOpen(null)}
+                  onLeave={leave}
                   {...(open.opponentLabel === undefined ? {} : { opponentLabel: open.opponentLabel })}
                   {...(open.matchId === undefined ? {} : { actions: <ShareWithFriend matchId={open.matchId} /> })}
                 />

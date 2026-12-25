@@ -6,13 +6,18 @@
 // both seats (R1852005). R3335000 (#3335): a launched Starship wears its seat's Starship cosmetics
 // (starshipLooks.ts), a hull design of their own among them, the Stinkyscape flagship's the most elaborate of all.
 
-import type { StarshipPieceRef } from "../../wire/generated/StarshipPieceRef.ts";
 import type { EmblemGlyph } from "./emblems.ts";
-import { fmt, hashId } from "./hash.ts";
-import { HULL_DESIGNS, LIVERIES, lookPick, PIECE_SKINS, TRAILS, type ModuleSkin, type StarshipLook, type StarshipTrail } from "./starshipLooks.ts";
+import { fmt } from "./hash.ts";
 import { MODULE_BOX, type Hardpoint } from "./starshipModules.ts";
+import { SHIPYARD_LAMP } from "./starshipParts.ts";
 import { circle, ellipse, glyph, inked, line, OUTLINE, path, poly, rect, twinkle, type Paint } from "./stinkyDraw.ts";
 import { mixHex } from "./themes.ts";
+
+// #9112: what the first load reads without drawing lives in starshipParts.ts.
+export {
+  STARSHIP_DESIGN_NAMES, LAUNCHED_DESIGNS, starshipDesignOf, SHIPYARD_LAMP, starshipArtOf, starshipArtKey,
+} from "./starshipParts.ts";
+export type { StarshipArt } from "./starshipParts.ts";
 
 export type StarshipDesignId =
   | "ninth-life" | "frontiers-promise" | "celestial-archive" | "lantern-ferry" | "jlockeed-skylark" | "ember-of-departure" | "silent-choir"
@@ -166,26 +171,6 @@ export const STARSHIP_DESIGNS: Readonly<Record<StarshipDesignId, HullDesign>> = 
     emblem: "star",
   },
 };
-
-/** R1852004's seven names, each its design; starship.test.tsx holds the names to the engine's `STARSHIP_NAMES`. */
-export const STARSHIP_DESIGN_NAMES: Readonly<Record<string, StarshipDesignId>> = {
-  "The Ninth Life": "ninth-life",
-  "Frontier's Promise": "frontiers-promise",
-  "The Celestial Archive": "celestial-archive",
-  "The Lantern Ferry": "lantern-ferry",
-  "The Jlockeed Skylark": "jlockeed-skylark",
-  "Ember of Departure": "ember-of-departure",
-  "The Silent Choir": "silent-choir",
-};
-
-export const LAUNCHED_DESIGNS: readonly StarshipDesignId[] = Object.values(STARSHIP_DESIGN_NAMES);
-
-/** The design a Starship wears: the shipyard's while Dormant, else its name's, a name no design has one by its hash. */
-export function starshipDesignOf(launched: boolean, name: string | undefined): StarshipDesignId {
-  if (!launched) return "shipyard";
-  const named = name === undefined ? undefined : STARSHIP_DESIGN_NAMES[name];
-  return named ?? LAUNCHED_DESIGNS[hashId(name ?? "") % LAUNCHED_DESIGNS.length] ?? "ember-of-departure";
-}
 
 // The classes
 
@@ -576,8 +561,6 @@ export const SHIPYARD_LIGHT_MIN = 0.25;
 export const SHIPYARD_LIGHT_MAX = 0.9;
 /** The count of pieces at which the dock light is at its brightest. */
 export const SHIPYARD_LIGHT_FULL = 8;
-/** The dock lamp's light; R3334000: the shipyard's idle sweeps it too (ShipyardIdle.tsx). */
-export const SHIPYARD_LAMP = "#e8f4ff";
 const SPARK = "#ffffff";
 const GANTRY_REACH = 7;
 const GANTRY_TOP = 15;
@@ -638,53 +621,4 @@ export function shipyardMarkup(cls: StarshipClass, newest: { x: number; y: numbe
   out.push(poly(cone, SHIPYARD_LAMP, "none", { opacity: light * 0.25 }));
   out.push(circle(lamp.x, lamp.y, 1.4, SHIPYARD_LAMP, { ...inked(p), opacity: light }));
   return out.join("");
-}
-
-// What the painter draws
-
-/**
- * A Starship's picture's inputs: its pieces oldest first, its launch, its design and its livery (`null`: the design's
- * own), and R3335000's engine trail and piece skin (`null` or none: the livery's glow, the modules' gunmetal).
- */
-export type StarshipArt = {
-  pieces: readonly StarshipPieceRef[];
-  launched: boolean;
-  design: StarshipDesignId;
-  livery: Livery | null;
-  radiant: boolean;
-  trail?: StarshipTrail | null;
-  skin?: ModuleSkin | null;
-};
-
-/**
- * R3335000: a Starship's picture's inputs, a launched one's in its seat's `look`: its hull pick's design in place of
- * its name's, its livery, trail and piece skin, each kind's standard (or an id no cosmetic has) keeping what it draws
- * without one. A Dormant one keeps its shipyard whatever the look.
- */
-export function starshipArtOf(
-  pieces: readonly StarshipPieceRef[],
-  launched: boolean,
-  name: string | undefined,
-  radiant: boolean,
-  look: StarshipLook | null = null,
-): StarshipArt {
-  const art: StarshipArt = { pieces, launched, design: starshipDesignOf(launched, name), livery: null, radiant };
-  if (look === null || !launched) return art;
-  return {
-    ...art,
-    design: lookPick(HULL_DESIGNS, look.starshipHull) ?? art.design,
-    livery: lookPick(LIVERIES, look.starshipLivery),
-    trail: lookPick(TRAILS, look.starshipTrail),
-    skin: lookPick(PIECE_SKINS, look.starshipPieceSkin),
-  };
-}
-
-function keyOf(value: object | null | undefined): string {
-  return value === null || value === undefined ? "" : JSON.stringify(value);
-}
-
-/** A Starship's picture's memo key: everything it draws from, its pieces by id and face, oldest first. */
-export function starshipArtKey(ship: StarshipArt): string {
-  const pieces = ship.pieces.map((piece) => `${piece.defId}${piece.radiant ? "*" : ""}`).join(",");
-  return `starship|${ship.design}|${keyOf(ship.livery)}|${keyOf(ship.trail)}|${keyOf(ship.skin)}|${ship.launched}|${ship.radiant}|${pieces}`;
 }

@@ -620,6 +620,13 @@ describe("the lobby screen", () => {
     expect(screen.getByTestId(lobbyTestid.enter)).toBeInTheDocument();
   });
 
+  it("R9058000 a closed lobby offers Back to Play", async () => {
+    serve([{ status: 404, body: { error: { code: "not_found", message: "that lobby is not open" } } }]);
+    show();
+    const closed = await screen.findByTestId(lobbyTestid.closed, undefined, SLOW);
+    expect(within(closed).getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
+  });
+
   it("R3730006 a read that cannot reach the server says so, and the poll's next answered read brings the lobby back", async () => {
     serve([lobby()]);
     const answered = globalThis.fetch;

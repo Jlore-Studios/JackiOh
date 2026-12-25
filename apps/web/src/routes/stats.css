@@ -884,6 +884,12 @@
   overflow-wrap: normal;
 }
 
+/* R9123002: the Activated table scrolls too, so on a phone its options wrap between their words. */
+.stats-extended-table[data-kind="activate"] tbody th {
+  min-width: 8rem;
+  overflow-wrap: normal;
+}
+
 /* Pressed, it wears the Radiant gold. As long as the tavern's bare-button size rule, and later, so it wins. */
 .tavern.app-shell.stats-page .stats-drilldown-actions button.stats-drilldown-action[aria-pressed="true"] {
   border-color: var(--radiant, var(--pal-gold-300));

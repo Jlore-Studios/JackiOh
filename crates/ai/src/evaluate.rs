@@ -7,10 +7,12 @@
 //! Tradable cards (R4154400), Spice's Credits (R4440002) and Living Bomb (R4154402). It reads only what the
 //! seat may know or a determinization sampled, never a handicap or difficulty (R180).
 
+use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
+use jackioh_engine::casts_on_draw;
 use jackioh_engine::config::{
     BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, DURABILITY_SPENT_OUT, FIRST_GRADE,
     HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
@@ -24,7 +26,7 @@ use jackioh_engine::float::float_cuts_in_hand;
 use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::revealed_hand::hand_card_revealed_to;
-use jackioh_engine::state::GrantOn;
+use jackioh_engine::state::{GrantOn, KnownAs};
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, AuraTable, CardDef, CardInstance, CardType,
     CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
@@ -38,17 +40,17 @@ use jackioh_engine::{
     converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or,
     effective_cost, effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut,
     first_entry_zone, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
-    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, in_hole, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
+    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, immutable_by, in_hole,
+    is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
     is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
     lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
     modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
     param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
     printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, script_of, scripts_for, settle,
     slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back_in, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    stolen_mana_crystals_of, subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move,
+    takes_strike_back_in, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
+    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -59,17 +61,17 @@ use crate::config::{
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
     AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
-    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HELD_EFFECT_FLAT_FIRINGS,
-    AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
-    AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
+    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_FLAT_FIRINGS,
+    AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS,
+    AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
     AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES,
-    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_TAXED_PLAYS, AI_TRAP_PROBE_ANSWERS,
-    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
-    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS,
+    AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE,
+    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
-use crate::observe::HIDDEN_DEF_ID;
+use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
     AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, probe_fires_start,
@@ -543,6 +545,61 @@ pub struct Prices {
     pub infinite_freed: Vec<(PlayerId, f64)>,
     /// R7319000: `expected_turns_left` on the probe world; `None` outside a decision (one firing).
     pub stay_turns: Option<i32>,
+    /// R9090000: what tells a card the searched line shuffled into the deciding seat's library from one
+    /// already there; `None` outside a decision.
+    pub created_since: Option<CreatedSince>,
+}
+
+/// R9090000: a decision's root as `library_created_worth` reads it. It names the seat, as `pool_loss` does:
+/// the opponent is scored with the same prices.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CreatedSince {
+    pub seat: PlayerId,
+    /// The root's `next_id`: `redact` sets it past every id the state names (R4824000).
+    pub next_id: u32,
+    /// The draws expected: the root's `expected_turns_left`, each at `stay_turn_share` of the one before.
+    pub draws: f64,
+    /// What a draw gives already: the mean `hand_card_value` of the library cards the seat was shown.
+    pub draw_worth: f64,
+}
+
+impl CreatedSince {
+    /// `world` as the root of a decision of `seat`'s.
+    pub fn root(world: &GameState, seat: PlayerId) -> Self {
+        Self {
+            seat,
+            next_id: world.next_id,
+            draws: discounted_turns(expected_turns_left(world), AI_EVAL.stay_turn_share),
+            draw_worth: draw_worth(world, seat, &AI_EVAL),
+        }
+    }
+
+    /// Whether library card `card` was made after the root and shown to its owner: Created (R943, so no
+    /// Glitch reset's redealt deck), numbered from the root on, with a `knownAs` record (R312).
+    fn holds(&self, card: &CardInstance) -> bool {
+        card.created == Some(true)
+            && card.known_as.is_some()
+            && number_after(&card.id, INSTANCE_ID_PREFIX).is_some_and(|number| number >= self.next_id)
+    }
+
+    /// The new cards in the seat's library.
+    fn cards<'a>(&'a self, state: &'a GameState) -> impl Iterator<Item = &'a CardInstance> {
+        state.players[self.seat]
+            .library
+            .iter()
+            .filter(|card| self.holds(card))
+    }
+
+    /// The new cards by definition and recorded face, sorted and counted, for the beam's signatures; `None`
+    /// with none.
+    pub(crate) fn signature(&self, state: &GameState) -> Option<String> {
+        let mut counts: BTreeMap<(&str, bool), usize> = BTreeMap::new();
+        for card in self.cards(state) {
+            let radiant = card.known_as.as_ref().is_some_and(|known| known.radiant);
+            *counts.entry((card.def_id.as_str(), radiant)).or_insert(0) += 1;
+        }
+        (!counts.is_empty()).then(|| format!("{counts:?}"))
+    }
 }
 
 impl Prices {
@@ -560,7 +617,17 @@ impl Prices {
         pool_loss: None,
         infinite_freed: Vec::new(),
         stay_turns: None,
+        created_since: None,
     };
+
+    /// R9090000: `created_since` alone, for a probe that prices what a Death or a turn hook shuffles in: with
+    /// `stay_turns` it would repeat firings too (R7319000).
+    fn created_only(world: &GameState, seat: PlayerId) -> Self {
+        Self {
+            created_since: Some(CreatedSince::root(world, seat)),
+            ..Self::default()
+        }
+    }
 
     /// R4188000: the pool's coming loss if `seat` is the seat it was read for, else 0 (the opponent is scored
     /// with the same prices: reply.rs `judged`, simulate.rs's answerer).
@@ -1933,8 +2000,10 @@ fn chain_worth(
     worth
 }
 
-/// R7998002 to R7998004, R9021000: `side`'s `never` player modifiers: Spell Damage and Lucky a point each,
-/// an own Disenchant watch (R1853002) its mean Credits, an own play watch its `chain_worth`.
+/// R7998002 to R7998004, R9021000, R9091000: `side`'s `never` player modifiers: Spell Damage and Lucky a
+/// point each, infinite luck its fixed points, an own Disenchant watch (R1853002) its mean Credits, an own
+/// play watch its `chain_worth`; each other kind 0 for the reason its arm gives.
+#[deny(clippy::wildcard_enum_match_arm)]
 fn lasting_mods_worth(
     state: &GameState,
     side: &PlayerState,
@@ -1948,6 +2017,7 @@ fn lasting_mods_worth(
         .map(|held| match &held.kind {
             ModifierKind::SpellDamage { amount } => w.spell_damage * f64::from((*amount).max(0)),
             ModifierKind::PlayerLucky { amount } => w.keyword.lucky * f64::from(*amount),
+            ModifierKind::InfiniteLuck => w.keyword.lucky * AI_INFINITE_LUCK_POINTS,
             ModifierKind::DisenchantWatch { resume, .. } if own => {
                 let credits: Vec<f64> = AI_DISENCHANT_WATCH_CREDIT_KEYS
                     .iter()
@@ -1960,9 +2030,147 @@ fn lasting_mods_worth(
                 w.market_credit * mean * AI_DISENCHANT_WATCH_DISENCHANTS
             }
             ModifierKind::PlayWatch { def_ids, .. } if own => chain_worth(state, side, def_ids, w, &turns),
-            _ => 0.0,
+            // The enemy's: what they pay depends on its hidden hand (R185).
+            ModifierKind::DisenchantWatch { .. } | ModifierKind::PlayWatch { .. } => 0.0,
+            // Read in `lent_hand_worth`.
+            ModifierKind::SummonWatch { .. }
+            | ModifierKind::UnitsStats { .. }
+            | ModifierKind::UnitsHaveKeyword { .. }
+            | ModifierKind::CardsHaveKeyword { .. } => 0.0,
+            // Read in `held_effects_worth`, `alt_win_worth`, `upkeep_crystals` and `hero_armor_of`.
+            ModifierKind::StartOfTurnEffect { .. }
+            | ModifierKind::AltWin { .. }
+            | ModifierKind::MaxManaUpkeep { .. }
+            | ModifierKind::HeroArmor { .. } => 0.0,
+            // Lasting and unpriced: they pay on events or draws no static count foresees.
+            ModifierKind::DeathWatch { .. }
+            | ModifierKind::LaunchWatch { .. }
+            | ModifierKind::CritWatch { .. }
+            | ModifierKind::FatigueImmune => 0.0,
+            // Lasting and unpriced: the keyword they give has no weight.
+            ModifierKind::HandHasKeyword { .. } | ModifierKind::GigaUnitsAndFieldSpells => 0.0,
+            // No card makes these `never`: they end with a turn or once used.
+            ModifierKind::CostDiscount { .. }
+            | ModifierKind::EchoNextSpell { .. }
+            | ModifierKind::RadiantFirstCheapCard { .. }
+            | ModifierKind::ComboDraw { .. }
+            | ModifierKind::QuickstrikerDamage
+            | ModifierKind::RadiantNextPlay
+            | ModifierKind::CostRule { .. }
+            | ModifierKind::EnchantNextSpell { .. }
+            | ModifierKind::ReplacePlays { .. }
+            | ModifierKind::TurnEnds { .. }
+            | ModifierKind::HealToDamage { .. }
+            | ModifierKind::HeroFrozen { .. }
+            | ModifierKind::LaneWatch { .. }
+            | ModifierKind::HeroImmune
+            | ModifierKind::UnitsImmune
+            | ModifierKind::HealthPrice { .. }
+            | ModifierKind::KeywordNextSpell { .. }
+            | ModifierKind::RandomTargetsNextSpell
+            | ModifierKind::StarshipLaunchCost { .. }
+            | ModifierKind::UnitsAttack { .. }
+            | ModifierKind::LuckyNextCard { .. } => 0.0,
         })
         .sum()
+}
+
+/// R9091000: the stats a summon watch sets each Unit to: FvH #4's, tuning included. `None` for a watch that
+/// sets none (VG #190's Midas's Touch).
+fn watch_sets(resume: &Resume) -> Option<i32> {
+    let stats = resume.data.get(AI_SUMMON_WATCH_STATS_KEY)?.as_i64()?;
+    i32::try_from(stats).ok()
+}
+
+/// R9091000: what `side`'s `never` modifiers that change every Unit it fields later add to the Units in its
+/// own hand, at `face_uplift`'s share. A card `find_def` does not know (a placeholder) counts nothing.
+fn lent_hand_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -> f64 {
+    let lends: Vec<&ModifierKind> = side
+        .mods
+        .iter()
+        .filter(|held| matches!(held.expiry, ModifierExpiry::Never))
+        .map(|held| &held.kind)
+        .filter(|kind| match kind {
+            ModifierKind::SummonWatch { resume, .. } => watch_sets(resume).is_some(),
+            ModifierKind::UnitsStats { .. }
+            | ModifierKind::UnitsHaveKeyword { .. }
+            | ModifierKind::CardsHaveKeyword { .. } => true,
+            _ => false,
+        })
+        .collect();
+    if lends.is_empty() || w.radiant_face_share == 0.0 {
+        return 0.0;
+    }
+    let gains: f64 = side
+        .hand
+        .iter()
+        .filter(|card| {
+            find_def(Some(state), &card.def_id).is_some()
+                && card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit
+        })
+        .map(|card| landing_gain(state, card, &lends, w))
+        .sum();
+    w.radiant_face_share * gains
+}
+
+/// R9091000: `face_worth` of the hand Unit `card` as it lands under all of `lends` less that of the face it
+/// enters with, at its `landing_share`. As the engine applies them: none on an Immutable Unit (R5113000,
+/// R4353000), nor a Spell's on one Immune to Spells; a set (R5237000, the last made has the last word)
+/// replaces the stats, but not of a Unit landing Dormant; the lends go on top, but not on a Vanilla Unit.
+fn landing_gain(state: &GameState, card: &CardInstance, lends: &[&ModifierKind], w: &EvalWeights) -> f64 {
+    let own = card_keywords(state, card);
+    if immutable_by(state, card, &own) {
+        return 0.0;
+    }
+    let immune = has_keyword(&own, KeywordKind::ImmuneToSpells);
+    let lent = |from_spell: &Option<bool>| !card.vanilla && !(immune && *from_spell == Some(true));
+    let mut landed = card.clone();
+    start_slumber_on_field(state, &mut landed, true);
+    let mut set = None;
+    let (mut attack, mut health) = (0, 0);
+    let mut keywords = own.clone();
+    for lend in lends {
+        match lend {
+            ModifierKind::SummonWatch { resume, .. } => {
+                let spell = card_type_of_face(state, &resume.def_id, resume.radiant) == CardType::Spell;
+                if landed.slumber.is_none() && !(immune && spell) {
+                    set = watch_sets(resume).or(set);
+                }
+            }
+            ModifierKind::UnitsHaveKeyword { keyword, from_spell }
+            | ModifierKind::CardsHaveKeyword { keyword, from_spell }
+                if lent(from_spell) =>
+            {
+                // §6.1: held once, unless its kind sums.
+                let kind = keyword.kind();
+                if sums_across_sources(kind)
+                    || kind == KeywordKind::SpellDamage
+                    || !has_keyword(&keywords, kind)
+                {
+                    keywords.push(keyword.clone());
+                }
+            }
+            ModifierKind::UnitsStats {
+                attack: more_attack,
+                health: more_health,
+                tags,
+                from_spell,
+            } if lent(from_spell)
+                && tags.as_ref().is_none_or(|wanted| {
+                    let held = tags_of(state, card);
+                    wanted.iter().any(|tag| held.contains(tag))
+                }) =>
+            {
+                attack += more_attack;
+                health += more_health;
+            }
+            _ => {}
+        }
+    }
+    let stats = stats_with_buffs(state, card);
+    let (base_attack, base_health) = set.map_or((stats.attack, stats.max_health), |set| (set, set));
+    let landing = face_worth(base_attack + attack, base_health + health, &keywords, w);
+    (landing - face_worth(stats.attack, stats.max_health, &own, w)) * landing_share(state, card, w)
 }
 
 /// R7999000, R7767006, R7319000: while `side` holds a `maxManaUpkeep` modifier, the crystals its next
@@ -2322,21 +2530,82 @@ fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -
         if card.radiant == known.radiant && card.cost_mod == 0 && override_of(card).is_none() {
             continue;
         }
-        let mut recorded = card.clone();
-        recorded.radiant = known.radiant;
-        recorded.cost_mod = 0;
-        recorded.cost_override = None;
-        recorded.embiggen_cost_override = None;
-        worth += hand_card_value(state, card, w) - hand_card_value(state, &recorded, w);
+        worth += hand_card_value(state, card, w) - hand_card_value(state, &as_recorded(card, known), w);
     }
     worth
+}
+
+/// R5455000: library card `card` on its record's face with no cost mark.
+fn as_recorded(card: &CardInstance, known: &KnownAs) -> CardInstance {
+    let mut recorded = card.clone();
+    recorded.radiant = known.radiant;
+    recorded.cost_mod = 0;
+    recorded.cost_override = None;
+    recorded.embiggen_cost_override = None;
+    recorded
+}
+
+/// R9090000: the mean `hand_card_value` of `seat`'s library cards as recorded; 0 with none shown.
+fn draw_worth(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
+    let worths: Vec<f64> = state.players[seat]
+        .library
+        .iter()
+        .filter_map(|card| {
+            Some(hand_card_value(
+                state,
+                &as_recorded(card, card.known_as.as_ref()?),
+                w,
+            ))
+        })
+        .collect();
+    worths.iter().sum::<f64>() / worths.len().max(1) as f64
+}
+
+/// R9090000: what the cards made since the root in its seat's library are worth, at the chance each is drawn
+/// (the root's draws over the library's size). A card is worth its record's `hand_card_value` (its marks are
+/// `library_marks_worth`'s) past `draw_worth`, never below 0, as it adds no draw but takes another card's; a
+/// Cast on draw card, which draws again (§6.2), the whole of it, and an `AI_HARMFUL_DRAWS` card 0. Equal
+/// copies are priced once; `None` with no new card, so such a position scores to the bit as before.
+fn library_created_worth(state: &GameState, root: &CreatedSince, w: &EvalWeights) -> Option<f64> {
+    let mut kinds: Vec<(CardInstance, usize)> = Vec::new();
+    for card in root.cards(state) {
+        if AI_HARMFUL_DRAWS.contains(&card.def_id.as_str()) {
+            continue;
+        }
+        let Some(known) = &card.known_as else {
+            continue;
+        };
+        let mut recorded = as_recorded(card, known);
+        recorded.id.clear();
+        match kinds.iter_mut().find(|(kind, _)| *kind == recorded) {
+            Some((_, copies)) => *copies += 1,
+            None => kinds.push((recorded, 1)),
+        }
+    }
+    if kinds.is_empty() {
+        return None;
+    }
+    let worth: f64 = kinds
+        .iter()
+        .map(|(card, copies)| {
+            let displaced = if casts_on_draw(state, card) {
+                0.0
+            } else {
+                root.draw_worth
+            };
+            *copies as f64 * (hand_card_value(state, card, w) - displaced).max(0.0)
+        })
+        .sum();
+    let size = state.players[root.seat].library.len() as f64;
+    Some(worth * (root.draws / size).min(1.0))
 }
 
 /// Everything on one side but the hero: board and dormant piles, bank, coming refreshes, misfires on its next
 /// Spells (R5246000), backrow (an enemy face-down card by shown cost, a standing Unit never, R2490000), the
 /// infinite mana its field will give (R5413000), hand (an enemy's by size at `opponent_hand_cost`, less its
 /// Nerfs, R5246000; with `seen_hand_read` its seen cards by face, R7599000),
-/// graveyard plays, library (size, plus the seat's own marks, R5455000) and fatigue draws taken.
+/// graveyard plays and library (size, plus the seat's own marks, R5455000, and the cards the line shuffled in,
+/// R9090000).
 fn material(
     auras: &AuraTable<'_>,
     player: PlayerId,
@@ -2386,6 +2655,10 @@ fn material(
     let turns = || prices.stay_turns.unwrap_or_else(|| expected_turns_left_in(auras));
     if w.lasting_player_mods_read {
         value += lasting_mods_worth(state, side, player == seat, w, turns);
+        // R9091000, R185: never the enemy's, whose hand is hidden.
+        if player == seat {
+            value += lent_hand_worth(state, side, w);
+        }
     }
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
@@ -2525,6 +2798,14 @@ fn material(
     // R5455000: a line's marks on the seat's own library, never the hidden enemy one's.
     if player == seat && w.library_marks != 0.0 {
         value += w.library_marks * library_marks_worth(state, side, w);
+    }
+    // R9090000: the good cards a line shuffled into the deciding seat's own library.
+    if player == seat
+        && w.library_created != 0.0
+        && let Some(root) = prices.created_since.as_ref().filter(|root| root.seat == seat)
+        && let Some(worth) = library_created_worth(state, root, w)
+    {
+        value += w.library_created * worth;
     }
 
     value + w.library_card * (side.library.len() as f64).min(w.library_comfort)
@@ -3497,12 +3778,13 @@ fn sandbox_step(
 /// R2424000, R2687000: what `unit`'s Death (a unit's or backrow card's) leaves its controller on sandbox
 /// `before` (R923000): its evaluation after the destroy, which runs the Death, less after a remove, which
 /// does not (R923003), less any Reborn body; R5678001: plus `launch_text_price`'s share for a piece that
-/// answers its launch. `None`: counter spent; `Some(None)`: the destroy spared it, or a step prompts or ends
-/// the game.
+/// answers its launch. `since` prices what the Death shuffles in (R9090000). `None`: counter spent;
+/// `Some(None)`: the destroy spared it, or a step prompts or ends the game.
 fn death_probe(
     before: &GameState,
     seat: PlayerId,
     unit: &CardInstance,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
     let destroy = SandboxOp::Destroy {
@@ -3547,8 +3829,8 @@ fn death_probe(
         0.0
     };
     Some(Some(
-        evaluate(&destroyed, owner, NextSwing::Enemy, &AI_EVAL)
-            - evaluate(&removed, owner, NextSwing::Enemy, &AI_EVAL)
+        evaluate_priced(&destroyed, owner, NextSwing::Enemy, &AI_EVAL, since)
+            - evaluate_priced(&removed, owner, NextSwing::Enemy, &AI_EVAL, since)
             - reborn
             + launch,
     ))
@@ -3750,12 +4032,13 @@ fn spawned_death_probe(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
     let Some((placed, spawned)) = spawn_hand_card(world, seat, card, counter)? else {
         return Some(None);
     };
-    death_probe(&placed, seat, &spawned, counter)
+    death_probe(&placed, seat, &spawned, since, counter)
 }
 
 /// R5460000: sandbox `before` (R923000) after `seat`'s `play` (one node plus its step's cost, R4595003).
@@ -3779,6 +4062,7 @@ fn spawned_piece_probe(
     seat: PlayerId,
     card: &CardInstance,
     play: &ActionBody,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
     let Some((placed, spawned)) = spawn_hand_card(world, seat, card, counter)? else {
@@ -3788,7 +4072,7 @@ fn spawned_piece_probe(
         return Some(None);
     };
     match find_instance(&cast, &spawned.id) {
-        Some(now) if is_starship_piece(&cast, now) => death_probe(&cast, seat, now, counter),
+        Some(now) if is_starship_piece(&cast, now) => death_probe(&cast, seat, now, since, counter),
         _ => Some(None),
     }
 }
@@ -3861,6 +4145,7 @@ fn piece_grant_prices(
         return Vec::new();
     }
     let sandbox = sandbox_copy(world);
+    let since = Prices::created_only(world, seat);
     let probes = create_sub_counter(counter, AI_PIECE_GRANT_PROBE_NODES);
     let mut priced: Vec<DeathPrice> = Vec::new();
     for (_, play) in castable {
@@ -3878,9 +4163,9 @@ fn piece_grant_prices(
                 continue;
             };
             let probed = if *in_hand {
-                spawned_piece_probe(&sandbox, seat, card, play, &probes)
+                spawned_piece_probe(&sandbox, seat, card, play, &since, &probes)
             } else {
-                death_probe(&cast, seat, now, &probes)
+                death_probe(&cast, seat, now, &since, &probes)
             };
             match probed {
                 None => return priced,
@@ -3897,7 +4182,7 @@ fn piece_grant_prices(
 /// with a live Death on either field; (R2687000) every readable backrow card with one (never a face-down
 /// enemy card); each hand Unit and Field Spell with one (R923001), sharing the price of the seat's board
 /// copy; R2566000: last, each Starship Piece without one. On a sandbox copy (R923000), automatic turn end off
-/// (R345, R82), no price passed (R923003), within `AI_DEATH_PROBE_NODES`; R5460000: then
+/// (R345, R82), only the root passed (R923003, R9090000), within `AI_DEATH_PROBE_NODES`; R5460000: then
 /// `piece_grant_prices`.
 pub fn death_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<DeathPrice> {
     if AI_EVAL.death == 0.0 || world.pending.is_some() || world.result.is_some() {
@@ -3937,12 +4222,13 @@ pub fn death_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter
     let mut priced = Vec::new();
     if !candidates.is_empty() {
         let sandbox = sandbox_copy(world);
+        let since = Prices::created_only(world, seat);
         let probes = create_sub_counter(counter, AI_DEATH_PROBE_NODES);
         for (key, card, in_hand) in candidates {
             let probed = if in_hand {
-                spawned_death_probe(&sandbox, seat, card, &probes)
+                spawned_death_probe(&sandbox, seat, card, &since, &probes)
             } else {
-                death_probe(&sandbox, seat, card, &probes)
+                death_probe(&sandbox, seat, card, &since, &probes)
             };
             match probed {
                 None => break,
@@ -4065,17 +4351,24 @@ fn settled_raw(
 /// `after`'s gain for `owner` over `before`: its evaluation's rise plus `AI_EVAL.next_turn_mana` per crystal
 /// gained, which the evaluation does not count.
 fn gain_over(after: &GameState, before: &GameState, owner: PlayerId) -> f64 {
+    gain_since(after, before, owner, Prices::NONE)
+}
+
+/// `gain_over`, with what a turn hook shuffled in since the decision's root (`Prices::created_only`, R9090000).
+fn gain_since(after: &GameState, before: &GameState, owner: PlayerId, since: &Prices) -> f64 {
     let gained = after.players[owner].mana.current - before.players[owner].mana.current;
-    evaluate(after, owner, NextSwing::Enemy, &AI_EVAL) - evaluate(before, owner, NextSwing::Enemy, &AI_EVAL)
+    evaluate_priced(after, owner, NextSwing::Enemy, &AI_EVAL, since)
+        - evaluate_priced(before, owner, NextSwing::Enemy, &AI_EVAL, since)
         + AI_EVAL.next_turn_mana * f64::from(gained)
 }
 
-/// R2477000: one firing of `holder`'s `hook` on `before` (`gain_over`), queued as its controller's turn
+/// R2477000: one firing of `holder`'s `hook` on `before` (`gain_since`), queued as its controller's turn
 /// queues it (`queue_hook`, R68); one node, as in `settled_once`. R7388000: a chance card's at its odds.
 fn hook_firing_price(
     before: &GameState,
     holder: &TriggerHolder,
     hook: HookName,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
     // R8417002: a turn-scorer's Start of turn is fired once a decision.
@@ -4083,10 +4376,10 @@ fn hook_firing_price(
         return Some(None);
     }
     if let Some(odds) = rolled_odds(before, &holder.card) {
-        let Some(miss) = odds_firing_price(before, holder, hook, counter, 0)? else {
+        let Some(miss) = odds_firing_price(before, holder, hook, since, counter, 0)? else {
             return Some(None);
         };
-        let Some(hit) = odds_firing_price(before, holder, hook, counter, PERCENT)? else {
+        let Some(hit) = odds_firing_price(before, holder, hook, since, counter, PERCENT)? else {
             return Some(None);
         };
         return Some(Some((1.0 - odds) * miss + odds * hit));
@@ -4097,7 +4390,7 @@ fn hook_firing_price(
     else {
         return Some(None);
     };
-    Some(Some(gain_over(&after, before, holder.controller)))
+    Some(Some(gain_since(&after, before, holder.controller, since)))
 }
 
 /// R7388000: `card`'s `chance` as it reads now, in [0, 1]; `None` when it prints none.
@@ -4117,6 +4410,7 @@ fn odds_firing_price(
     before: &GameState,
     holder: &TriggerHolder,
     hook: HookName,
+    since: &Prices,
     counter: &dyn NodeCounter,
     percent: i32,
 ) -> Option<Option<f64>> {
@@ -4142,7 +4436,7 @@ fn odds_firing_price(
             (outcome_for(result, holder.controller) == SeatOutcome::Loss).then_some(-AI_EVAL.lethal_threat),
         );
     }
-    Some(Some(gain_over(&after, before, holder.controller)))
+    Some(Some(gain_since(&after, before, holder.controller, since)))
 }
 
 /// R2477000, R2565000, R2689000: one firing of each turn hook of `owner`'s field or backrow card
@@ -4152,6 +4446,7 @@ fn turn_hook_probe(
     before: &GameState,
     owner: PlayerId,
     instance_id: &str,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(f64, f64)>> {
     let mut total: Option<(f64, f64)> = None;
@@ -4165,7 +4460,7 @@ fn turn_hook_probe(
         else {
             continue;
         };
-        if let Some(price) = hook_firing_price(before, &holder, hook, counter)? {
+        if let Some(price) = hook_firing_price(before, &holder, hook, since, counter)? {
             let (own, opponent) = total.unwrap_or((0.0, 0.0));
             total = Some(if hook == HookName::StartOfOpponentTurn {
                 (own, opponent + price)
@@ -4186,6 +4481,7 @@ fn spawned_turn_hook_probe(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
+    since: &Prices,
     counter: &dyn NodeCounter,
     chains: &dyn NodeCounter,
 ) -> Option<Option<(HookPrices, Vec<f64>)>> {
@@ -4193,10 +4489,13 @@ fn spawned_turn_hook_probe(
         return Some(None);
     };
     // A Field Spell is no yard: `yard_probe` takes no node for it and adds nothing to its price.
-    let Some(price) = turn_and_yard_probe(&placed, seat, &spawned.id, counter)? else {
+    let Some(price) = turn_and_yard_probe(&placed, seat, &spawned.id, since, counter)? else {
         return Some(None);
     };
-    Some(Some((price, chained_firings(&placed, seat, &spawned.id, chains))))
+    Some(Some((
+        price,
+        chained_firings(&placed, seat, &spawned.id, since, chains),
+    )))
 }
 
 /// R7981005: whether hand card `card` is priced zone by zone (`lane_hook_probes`): a Field Spell of
@@ -4218,6 +4517,7 @@ fn lane_hook_probes(
     seat: PlayerId,
     card: &CardInstance,
     key: &TurnHookPrice,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> (Vec<TurnHookPrice>, bool) {
     let backrow = slots_of(seat, Row::Backrow);
@@ -4237,7 +4537,7 @@ fn lane_hook_probes(
         let Some((placed, spawned)) = placed else {
             continue;
         };
-        let Some(price) = turn_and_yard_probe(&placed, seat, &spawned.id, counter) else {
+        let Some(price) = turn_and_yard_probe(&placed, seat, &spawned.id, since, counter) else {
             return (priced, true);
         };
         if let Some((price, opponent_turn)) = price {
@@ -4312,9 +4612,10 @@ fn turn_and_yard_probe(
     before: &GameState,
     owner: PlayerId,
     instance_id: &str,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(f64, f64)>> {
-    let hooks = turn_hook_probe(before, owner, instance_id, counter)?;
+    let hooks = turn_hook_probe(before, owner, instance_id, since, counter)?;
     let yard = yard_probe(before, owner, instance_id, counter)?;
     Some(match (hooks, yard) {
         (None, None) => None,
@@ -4398,10 +4699,11 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
             + lane_hooks * AI_LANE_HOOK_PROBE_NODES,
     );
     let chains = create_sub_counter(counter, AI_STAY_FIRING_PROBE_NODES);
+    let since = Prices::created_only(world, seat);
     let mut priced = Vec::new();
     for (key, owner, card, in_hand) in candidates {
         if in_hand && probes_by_lane(world, card) {
-            let (lanes, refused) = lane_hook_probes(&sandbox, seat, card, &key, &probes);
+            let (lanes, refused) = lane_hook_probes(&sandbox, seat, card, &key, &since, &probes);
             priced.extend(lanes.into_iter().map(|entry| TurnHookPrice {
                 priced_on: (world.turn, world.active),
                 ..entry
@@ -4412,10 +4714,11 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
             continue;
         }
         let probed = if in_hand {
-            spawned_turn_hook_probe(&sandbox, seat, card, &probes, &chains)
+            spawned_turn_hook_probe(&sandbox, seat, card, &since, &probes, &chains)
         } else {
-            turn_and_yard_probe(&sandbox, owner, &card.id, &probes)
-                .map(|price| price.map(|price| (price, chained_firings(&sandbox, owner, &card.id, &chains))))
+            turn_and_yard_probe(&sandbox, owner, &card.id, &since, &probes).map(|price| {
+                price.map(|price| (price, chained_firings(&sandbox, owner, &card.id, &since, &chains)))
+            })
         };
         match probed {
             None => break,
@@ -4443,14 +4746,14 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
         let Some((placed, spawned)) = placed else {
             continue;
         };
-        let Some(price) = turn_and_yard_probe(&placed, seat, &spawned.id, &probes) else {
+        let Some(price) = turn_and_yard_probe(&placed, seat, &spawned.id, &since, &probes) else {
             break;
         };
         if let Some((price, opponent_turn)) = price {
             priced.push(TurnHookPrice {
                 price,
                 opponent_turn,
-                later: chained_firings(&placed, seat, &spawned.id, &chains),
+                later: chained_firings(&placed, seat, &spawned.id, &since, &chains),
                 priced_on: (world.turn, world.active),
                 ..TurnHookPrice::key(&spawned)
             });
@@ -4513,6 +4816,7 @@ fn chained_firings(
     before: &GameState,
     owner: PlayerId,
     instance_id: &str,
+    since: &Prices,
     counter: &dyn NodeCounter,
 ) -> Vec<f64> {
     let Some(card) = find_instance(before, instance_id) else {
@@ -4527,7 +4831,7 @@ fn chained_firings(
         let Some(after) = fire_turn_hooks(&state, owner, instance_id, counter) else {
             break;
         };
-        gains.push(gain_over(&after, &state, owner));
+        gains.push(gain_since(&after, &state, owner, since));
         let stays = find_instance(&after, instance_id).is_some_and(|card| card.zone.z() == ZoneName::Field);
         state = after;
         if !stays {
@@ -4620,7 +4924,7 @@ fn fused_text_price(
     else {
         return Some(None);
     };
-    let hooks = turn_hook_probe(after, card.controller, &card.id, counter)?
+    let hooks = turn_hook_probe(after, card.controller, &card.id, Prices::NONE, counter)?
         .map_or(0.0, |(own, opponent)| own + opponent);
     let uses: Vec<ActionBody> = legal_actions(after, card.controller)
         .into_iter()

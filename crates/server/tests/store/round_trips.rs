@@ -555,3 +555,92 @@ async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_
     );
     pool.close().await;
 }
+
+async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body: Value) -> (u16, Value) {
+    let request = axum::http::Request::builder()
+        .method("POST")
+        .uri(format!("https://server.test{path}"))
+        .header("x-forwarded-for", "203.0.113.7")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .expect("a test request");
+    let response = jackioh_server::app::router(app.clone())
+        .oneshot(request)
+        .await
+        .unwrap_or_else(|error: std::convert::Infallible| match error {});
+    let status = response.status().as_u16();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("a response body");
+    let body =
+        if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
+    (status, body)
+}
+
+/// A daily board's read in all, the mark behind its answer included.
+const DAILY_READ_ROUND_TRIPS: usize = 20;
+
+/// Those before the answer: 14, and the ping a returned connection takes, on either side.
+const DAILY_READ_ANSWERED_BY: usize = 15;
+
+/// The first player's mulligan in all, what it tells and the notifier's decisions included.
+const DAILY_MOVE_ROUND_TRIPS: usize = 42;
+
+/// Those before the answer: 20, and the ping likewise.
+const DAILY_MOVE_ANSWERED_BY: usize = 21;
+
+#[tokio::test]
+async fn r8852000_pins_a_daily_read_and_a_daily_move() {
+    let Some(url) = database_url() else { return };
+    jackioh_cards::register_all();
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = pg::pool_options(1, ping_after_idle()).connect_lazy_with(proxy.options(&url));
+    let app = app_over(&pool).await;
+    // The first game prepares every statement, uncounted.
+    let mut counted = ((0, 0), (0, 0));
+    for _ in 0..2 {
+        let (_, one) = active_user(&admin, &app).await;
+        let (_, two) = active_user(&admin, &app).await;
+        let seek = serde_json::json!({ "mode": "random", "perMoveDays": 3 });
+        assert_eq!(post(&app, "/api/daily/seeks", &one, seek.clone()).await.0, 201);
+        let (status, body) = post(&app, "/api/daily/seeks", &two, seek).await;
+        assert_eq!(status, 201, "{body}");
+        let game = format!("/api/daily/games/{}", body["matchId"].as_str().expect("paired at once"));
+        get(&app, &game, &one).await;
+        idle(&app, &pool).await;
+
+        let at = proxy.ready();
+        let (status, read) = get(&app, &game, &one).await;
+        let answered = proxy.ready() - at;
+        assert_eq!(status, 200, "{read}");
+        idle(&app, &pool).await;
+        counted.0 = (answered, proxy.ready() - at);
+
+        let keep: Vec<Value> = read["view"]["you"]["hand"]
+            .as_array()
+            .expect("a hand")
+            .iter()
+            .map(|card| card["instanceId"].clone())
+            .collect();
+        let action = serde_json::json!({
+            "after": read["seq"], "nonce": "keep", "action": { "type": "mulligan", "keep": keep },
+        });
+        let at = proxy.ready();
+        let (status, body) = post(&app, &format!("{game}/actions"), &one, action).await;
+        let answered = proxy.ready() - at;
+        assert_eq!(status, 200, "{body}");
+        idle(&app, &pool).await;
+        counted.1 = (answered, proxy.ready() - at);
+    }
+    let ((read_by, read), (move_by, whole_move)) = counted;
+    assert_eq!((read, whole_move), (DAILY_READ_ROUND_TRIPS, DAILY_MOVE_ROUND_TRIPS), "a read, a move");
+    assert!(read_by <= DAILY_READ_ANSWERED_BY, "a read answered after {read_by}");
+    assert!(move_by <= DAILY_MOVE_ANSWERED_BY, "a move answered after {move_by}");
+}
+
+/// Nothing is left behind an answer, and its connections are back.
+async fn idle(app: &Arc<jackioh_server::app::App>, pool: &PgPool) {
+    app.daily.told.idle().await;
+    app.daily.notifier.idle().await;
+    settle(pool).await;
+}

@@ -11,7 +11,8 @@
 // a Set showcase restyle, in its set's treatment. R2943001: given a `part` other than "whole" (Out of frame's), the
 // procedural, Stinkyscape and Training Grounds painters draw the picture's backdrop with no subject, or its subject on
 // nothing, cached apart; "whole" is the picture, byte for byte. R3331000: a card with a scene recipe draws its scene,
-// whichever painter its set has, its inked shapes outlined.
+// whichever painter its set has, its inked shapes outlined. #9112: every painter but the procedural one is read from
+// the scene tables' slot (scene.ts `scenePainters`), so a picture asked for before `loadSceneData()` throws and none is cached.
 
 import type { CardType, Tag } from "@jackioh/shared";
 
@@ -22,11 +23,9 @@ import { CENTER_ORIGIN, FIGURE_SUBJECT_ORIGIN, motionStyle, moving, particleMark
 import { motifFor, type MotifId } from "./motifs.ts";
 import { partDraws, partHolds, restyledSvg, type ArtPart, type ArtRestyle } from "./pictures.ts";
 import { artSpec, ART_BOX, type ArtSpec } from "./procedural.ts";
-import { sceneRecipeOf } from "./scene.ts";
-import { starshipArtKey, type StarshipArt } from "./starshipHulls.ts";
-import { ANOMALY_SEED_PREFIX, anomalySvg, starshipModuleIconSvg, starshipModuleSvg, starshipSvg, stinkyscapeSvg, type ShipArt } from "./stinkyscape.ts";
-import { stinkyscapePlusSvg } from "./stinkyscapeplus.ts";
-import { legacySvg, trainingGroundsSvg } from "./traininggrounds.ts";
+import { scenePainters, sceneRecipeOf } from "./scene.ts";
+import { starshipArtKey, type StarshipArt } from "./starshipParts.ts";
+import { ANOMALY_SEED_PREFIX, type ShipArt } from "./stinkySubject.ts";
 import { compositionFor, RADIANT_PALETTE, themeFor, type ArtThemeId, type Composition } from "./themes.ts";
 
 const DATA_PREFIX = "data:image/svg+xml,";
@@ -262,7 +261,7 @@ export function starshipArtUri(ship: StarshipArt, restyle: ArtRestyle | null = n
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const uri = `${DATA_PREFIX}${encodeSvg(restyled(starshipSvg(ship), restyle, ship.radiant, STARSHIP_SKETCH_SEED))}`;
+  const uri = `${DATA_PREFIX}${encodeSvg(restyled(scenePainters("starshipArtUri").starshipSvg(ship), restyle, ship.radiant, STARSHIP_SKETCH_SEED))}`;
   proceduralCache.set(key, uri);
   return uri;
 }
@@ -273,7 +272,7 @@ export function starshipModuleIconUri(defId: string, radiant: boolean): string {
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const uri = `${DATA_PREFIX}${encodeSvg(starshipModuleIconSvg(defId, radiant))}`;
+  const uri = `${DATA_PREFIX}${encodeSvg(scenePainters("starshipModuleIconUri").starshipModuleIconSvg(defId, radiant))}`;
   proceduralCache.set(key, uri);
   return uri;
 }
@@ -284,7 +283,7 @@ export function starshipModuleUri(defId: string, radiant: boolean): string {
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const uri = `${DATA_PREFIX}${encodeSvg(starshipModuleSvg(defId, radiant))}`;
+  const uri = `${DATA_PREFIX}${encodeSvg(scenePainters("starshipModuleUri").starshipModuleSvg(defId, radiant))}`;
   proceduralCache.set(key, uri);
   return uri;
 }
@@ -298,7 +297,7 @@ export function anomalyArtUri(code: AnomalyCode, radiant: boolean, restyle: ArtR
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const uri = `${DATA_PREFIX}${encodeSvg(restyled(anomalySvg(code, radiant), restyle, radiant, `${ANOMALY_SEED_PREFIX}${code}`))}`;
+  const uri = `${DATA_PREFIX}${encodeSvg(restyled(scenePainters("anomalyArtUri").anomalySvg(code, radiant), restyle, radiant, `${ANOMALY_SEED_PREFIX}${code}`))}`;
   proceduralCache.set(key, uri);
   return uri;
 }
@@ -316,7 +315,7 @@ export function anomalyMarkup(code: AnomalyCode, radiant: boolean): string {
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
   const scope = `${ANOMALY_SEED_PREFIX}${code}-${radiant ? "radiant" : "base"}-`;
-  const markup = anomalySvg(code, radiant).replace(INLINE_ID, (head) => `${head}${scope}`);
+  const markup = scenePainters("anomalyMarkup").anomalySvg(code, radiant).replace(INLINE_ID, (head) => `${head}${scope}`);
   proceduralCache.set(key, markup);
   return markup;
 }
@@ -355,7 +354,7 @@ export function stinkyscapeArtUri(
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const svg = sceneArtSvg(seedId, tags, type, radiant, motion, part) ?? stinkyscapeSvg(defId, name, tags, type, radiant, motion, seedId, part, ship);
+  const svg = sceneArtSvg(seedId, tags, type, radiant, motion, part) ?? scenePainters("stinkyscapeArtUri").stinkyscapeSvg(defId, name, tags, type, radiant, motion, seedId, part, ship);
   const uri = `${DATA_PREFIX}${encodeSvg(restyled(svg, restyle, radiant, seedId))}`;
   proceduralCache.set(key, uri);
   return uri;
@@ -380,7 +379,7 @@ export function stinkyscapePlusArtUri(
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const svg = sceneArtSvg(seedId, tags, type, radiant, motion, part) ?? stinkyscapePlusSvg(defId, name, tags, type, radiant, motion, seedId, part);
+  const svg = sceneArtSvg(seedId, tags, type, radiant, motion, part) ?? scenePainters("stinkyscapePlusArtUri").stinkyscapePlusSvg(defId, name, tags, type, radiant, motion, seedId, part);
   const uri = `${DATA_PREFIX}${encodeSvg(restyled(svg, restyle, radiant, seedId))}`;
   proceduralCache.set(key, uri);
   return uri;
@@ -405,7 +404,7 @@ export function trainingGroundsArtUri(
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const svg = sceneArtSvg(seedId, tags, type, radiant, motion, part) ?? trainingGroundsSvg(defId, name, tags, type, radiant, motion, seedId, part);
+  const svg = sceneArtSvg(seedId, tags, type, radiant, motion, part) ?? scenePainters("trainingGroundsArtUri").trainingGroundsSvg(defId, name, tags, type, radiant, motion, seedId, part);
   const uri = `${DATA_PREFIX}${encodeSvg(restyled(svg, restyle, radiant, seedId))}`;
   proceduralCache.set(key, uri);
   return uri;
@@ -432,7 +431,7 @@ export function legacyArtUri(defId: string, coreId: string, name: string | undef
   const hit = proceduralCache.get(key);
   if (hit !== undefined) return hit;
   if (proceduralCache.size >= ART_CACHE_MAX) proceduralCache.clear();
-  const uri = `${DATA_PREFIX}${encodeSvg(restyled(legacySceneSvg(defId, coreId, name, tags, type, radiant) ?? legacySvg(defId, coreId, name, tags, type, radiant), restyle, radiant, defId))}`;
+  const uri = `${DATA_PREFIX}${encodeSvg(restyled(legacySceneSvg(defId, coreId, name, tags, type, radiant) ?? scenePainters("legacyArtUri").legacySvg(defId, coreId, name, tags, type, radiant), restyle, radiant, defId))}`;
   proceduralCache.set(key, uri);
   return uri;
 }

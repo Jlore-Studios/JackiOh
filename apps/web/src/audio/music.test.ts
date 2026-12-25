@@ -1,12 +1,14 @@
 // R631 (SPEC §10.11 "Music"): the music player on the real engine and fake context: bar lines, stings,
 // the turn mix, resume, a stopped context, ducks. R1350, R1351: a card's intro, its duck, what cuts it.
 // R3332002: a card's sting, its intro's opening on the effects bus.
+// R9098000: a failed track's retries, on an event and on a timer.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   AUDIO_FETCH_TIMEOUT_MS,
   MUSIC_BAR_WAIT_MAX_S,
+  MUSIC_BYTES_MAX,
   MUSIC_DUCK_GAIN,
   MUSIC_FADE_S,
   MUSIC_FOCUS_TC_S,
@@ -19,12 +21,14 @@ import {
   MUSIC_OPEN_LOWPASS_HZ,
   MUSIC_OPPONENT_GAIN,
   MUSIC_OPPONENT_LOWPASS_HZ,
+  MUSIC_RETRY_FIRST_MS,
+  MUSIC_RETRY_MAX,
   MUSIC_STING_FADE_S,
   MUSIC_STING_GAIN,
   MUSIC_STING_S,
 } from "./constants.ts";
 import { createAudioEngine } from "./engine.ts";
-import { createMusicPlayer, type FocusPort, type MusicPlayer } from "./music.ts";
+import { createMusicPlayer, type FocusPort, type MusicPlayer, type OnlinePort } from "./music.ts";
 import { musicUrl } from "./musicData.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
 import { deferSoundTablesForTests } from "./soundTablesLoader.ts";
@@ -54,11 +58,11 @@ const MANIFEST: MusicManifest = {
   },
 };
 
-type Rig = { engine: AudioEngine; audio: FakeAudio; player: MusicPlayer; fetch: FakeFetch; focus: { focused: boolean; fire(): void }; page: { visibility: DocumentVisibilityState } };
+type Rig = { engine: AudioEngine; audio: FakeAudio; player: MusicPlayer; fetch: FakeFetch; focus: { focused: boolean; fire(): void }; online: { fire(): void }; page: { visibility: DocumentVisibilityState } };
 
 const live: { engine: AudioEngine; player: MusicPlayer }[] = [];
 
-async function rig(options: { unlock?: boolean; saveData?: () => boolean; manifest?: MusicManifest; defaultFetch?: boolean } = {}): Promise<Rig> {
+async function rig(options: { unlock?: boolean; saveData?: () => boolean; manifest?: MusicManifest; defaultFetch?: boolean; defaultOnline?: boolean } = {}): Promise<Rig> {
   const factory = fakeContextFactory({ decodedSeconds: 30 });
   const page = { visibility: "visible" as DocumentVisibilityState };
   const engine = createAudioEngine({ createContext: factory.create, speech: null, visibility: () => page.visibility });
@@ -77,6 +81,18 @@ async function rig(options: { unlock?: boolean; saveData?: () => boolean; manife
       return () => listeners.delete(l);
     },
   };
+  const networkListeners = new Set<() => void>();
+  const online = {
+    fire() {
+      for (const l of [...networkListeners]) l();
+    },
+  };
+  const onlinePort: OnlinePort = {
+    subscribe: (l) => {
+      networkListeners.add(l);
+      return () => networkListeners.delete(l);
+    },
+  };
   const player = createMusicPlayer({
     engine: () => engine,
     manifest: options.manifest ?? MANIFEST,
@@ -84,6 +100,7 @@ async function rig(options: { unlock?: boolean; saveData?: () => boolean; manife
     // fake bypasses it, so the stall test asks for the default.
     ...(options.defaultFetch === true ? {} : { fetchBytes: fetch.fetchBytes }),
     focus: port,
+    ...(options.defaultOnline === true ? {} : { online: onlinePort }),
     saveData: options.saveData,
   });
   live.push({ engine, player });
@@ -99,6 +116,7 @@ async function rig(options: { unlock?: boolean; saveData?: () => boolean; manife
     player,
     fetch,
     focus,
+    online,
     page,
   };
 }
@@ -1135,5 +1153,239 @@ describe("R4363000 the music prefetch waits while the browser asks to save data"
     await settle();
     expect(r.fetch.urls()).toContain(url("tavern-danger"));
     expect(r.fetch.urls()).toContain(url("intro-a"));
+  });
+});
+
+describe("R9098000 a failed track is tried again", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A rig whose wanted track's first download has just failed. */
+  async function failedOn(track: string, options: Parameters<typeof rig>[0] = {}): Promise<Rig> {
+    const r = await rig(options);
+    r.fetch.mode = "reject";
+    r.player.request({ track });
+    await settle();
+    expect(r.fetch.urls()).toEqual([url(track)]);
+    return r;
+  }
+
+  async function wait(ms: number): Promise<void> {
+    await vi.advanceTimersByTimeAsync(ms);
+    await settle();
+  }
+
+  /** Long past every timed try there is. */
+  const longAfter = MUSIC_RETRY_FIRST_MS * 2 ** (MUSIC_RETRY_MAX + 2);
+
+  it("R9098000 the network coming back starts a failed menu track with no new request", async () => {
+    const r = await failedOn("menu");
+    r.fetch.mode = "resolve";
+    r.online.fire();
+    await settle();
+    expect(started(r)).toEqual(["menu"]);
+    expect(r.fetch.urls()).toEqual([url("menu"), url("menu")]);
+    // Playing, so another return of the network fetches nothing.
+    r.online.fire();
+    await wait(longAfter);
+    expect(r.fetch.urls()).toHaveLength(2);
+  });
+
+  it("R9098000 regaining focus starts a failed track, and losing it fetches nothing", async () => {
+    const r = await failedOn("menu");
+    r.fetch.mode = "resolve";
+    r.focus.focused = false;
+    r.focus.fire();
+    await settle();
+    expect(r.fetch.urls()).toHaveLength(1);
+    r.focus.focused = true;
+    r.focus.fire();
+    await settle();
+    expect(started(r)).toEqual(["menu"]);
+    expect(r.fetch.urls()).toHaveLength(2);
+  });
+
+  it("R9098000 a sound setting changed starts a failed track", async () => {
+    const r = await failedOn("menu");
+    r.fetch.mode = "resolve";
+    writeAudioSettings({ sfx: 0.3 });
+    await settle();
+    expect(started(r)).toEqual(["menu"]);
+    expect(r.fetch.urls()).toHaveLength(2);
+  });
+
+  it("R9098000 with no event a failed download is tried again after each doubling wait, MUSIC_RETRY_MAX times and no more", async () => {
+    const r = await failedOn("menu");
+    for (let tries = 0; tries < MUSIC_RETRY_MAX; tries += 1) {
+      await wait(MUSIC_RETRY_FIRST_MS * 2 ** tries - 1);
+      expect(r.fetch.urls()).toHaveLength(1 + tries);
+      // A second sync on a pending load makes no second timer and no second count.
+      if (tries === 0) {
+        r.fetch.mode = "hang";
+        await wait(1);
+        r.player.request({ track: "menu" });
+        r.player.setBusy(false);
+        writeAudioSettings({ sfx: 0.4 });
+        await settle();
+        r.fetch.fail();
+        r.fetch.mode = "reject";
+        await settle();
+      } else {
+        await wait(1);
+      }
+      expect(r.fetch.urls()).toHaveLength(2 + tries);
+    }
+    await wait(longAfter);
+    expect(r.fetch.urls()).toHaveLength(1 + MUSIC_RETRY_MAX);
+    expect(started(r)).toEqual([]);
+    expect(r.audio.violations).toEqual([]);
+  });
+
+  it("R9098000 a timed try that reaches the file starts the track", async () => {
+    const r = await failedOn("menu");
+    r.fetch.mode = "resolve";
+    await wait(MUSIC_RETRY_FIRST_MS);
+    expect(started(r)).toEqual(["menu"]);
+  });
+
+  it("R9098000 event retries do not restore the timed tries; another track wanted does", async () => {
+    const r = await failedOn("menu");
+    await wait(longAfter);
+    expect(r.fetch.urls()).toHaveLength(1 + MUSIC_RETRY_MAX);
+    r.online.fire();
+    await settle();
+    r.focus.fire();
+    await settle();
+    writeAudioSettings({ music: 0.6 });
+    await settle();
+    await wait(longAfter);
+    // One fetch for each event, and no timer after any of them.
+    expect(r.fetch.urls()).toHaveLength(4 + MUSIC_RETRY_MAX);
+    r.player.request({ track: "tavern-1" });
+    await settle();
+    await wait(longAfter);
+    expect(r.fetch.urls().filter((u) => u === url("tavern-1"))).toHaveLength(1 + MUSIC_RETRY_MAX);
+  });
+
+  it("R9098000 a track that loads gets its timed tries back", async () => {
+    const extras = Array.from({ length: MUSIC_BYTES_MAX }, (_, i) => `extra-${i}`);
+    const manifest = { ...MANIFEST, files: { ...MANIFEST.files, ...Object.fromEntries(extras.map((id) => [id, loop()])) } };
+    const r = await failedOn("menu", { manifest });
+    r.fetch.mode = "resolve";
+    await wait(MUSIC_RETRY_FIRST_MS);
+    expect(started(r)).toEqual(["menu"]);
+    // Later its bytes are evicted and the OS closes the context, so the same want is fetched again.
+    r.player.preload(extras);
+    await settle();
+    const before = r.fetch.urls().filter((u) => u === url("menu")).length;
+    r.fetch.mode = "reject";
+    r.audio.state = "closed";
+    r.engine.unlock();
+    await settle();
+    await wait(longAfter);
+    expect(r.fetch.urls().filter((u) => u === url("menu"))).toHaveLength(before + 1 + MUSIC_RETRY_MAX);
+  });
+
+  it("R9098000 an event or a turn change calls off the pending timed try, and its own failure starts the wait over", async () => {
+    const r = await failedOn("menu");
+    const half = MUSIC_RETRY_FIRST_MS / 2;
+    await wait(half);
+    r.online.fire();
+    await settle();
+    await wait(half);
+    r.player.request({ track: "menu", opponentTurn: true });
+    await settle();
+    expect(r.fetch.urls()).toHaveLength(3);
+    await wait(MUSIC_RETRY_FIRST_MS - 1);
+    expect(r.fetch.urls()).toHaveLength(3);
+    await wait(1);
+    expect(r.fetch.urls()).toHaveLength(4);
+  });
+
+  it("R9098000 no timed try runs while the browser asks to save data, yet the network coming back still starts the track", async () => {
+    let saving = true;
+    const r = await failedOn("menu", { saveData: () => saving });
+    await wait(longAfter);
+    expect(r.fetch.urls()).toHaveLength(1);
+    // Armed while it was off, and turned on before it fires.
+    saving = false;
+    r.online.fire();
+    await settle();
+    expect(r.fetch.urls()).toHaveLength(2);
+    saving = true;
+    await wait(longAfter);
+    expect(r.fetch.urls()).toHaveLength(2);
+    r.fetch.mode = "resolve";
+    r.online.fire();
+    await settle();
+    expect(started(r)).toEqual(["menu"]);
+  });
+
+  it("R9098000 no timed try runs while muted, once another track is wanted, or after dispose", async () => {
+    const muted = await failedOn("menu");
+    writeAudioSettings({ muted: true });
+    await wait(longAfter);
+    expect(muted.fetch.urls()).toHaveLength(1);
+    muted.player.dispose();
+    writeAudioSettings({ muted: false });
+
+    const moved = await failedOn("menu");
+    moved.fetch.mode = "resolve";
+    moved.player.request({ track: "tavern-1" });
+    await settle();
+    await wait(longAfter);
+    expect(moved.fetch.urls()).toEqual([url("menu"), url("tavern-1")]);
+    moved.player.request({ track: null });
+    moved.player.dispose();
+
+    const gone = await failedOn("menu");
+    gone.player.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+    gone.online.fire();
+    await wait(longAfter);
+    expect(gone.fetch.urls()).toHaveLength(1);
+  });
+
+  it("R9098000 a track that cannot be decoded gets no timed try", async () => {
+    const r = await rig();
+    r.audio.decodeMode = "reject";
+    r.player.request({ track: "menu" });
+    await settle();
+    await wait(longAfter);
+    expect(r.audio.decodeCalls).toHaveLength(1);
+    expect(r.fetch.urls()).toHaveLength(1);
+    // An event may still try the bytes again, as a turn change does.
+    r.online.fire();
+    await settle();
+    expect(r.audio.decodeCalls).toHaveLength(2);
+    expect(r.fetch.urls()).toHaveLength(1);
+  });
+
+  it("R9098000 a timed try due during an animation burst waits for its end, and setBusy(false) alone still fetches nothing", async () => {
+    const r = await failedOn("menu");
+    r.player.setBusy(true);
+    r.player.setBusy(false);
+    await settle();
+    expect(r.fetch.urls()).toHaveLength(1);
+    r.player.setBusy(true);
+    r.fetch.mode = "resolve";
+    await wait(MUSIC_RETRY_FIRST_MS);
+    expect(r.fetch.urls()).toHaveLength(1);
+    r.player.setBusy(false);
+    await settle();
+    expect(started(r)).toEqual(["menu"]);
+  });
+
+  it("R9098000 the browser's own online event reaches the default port", async () => {
+    const r = await failedOn("menu", { defaultOnline: true });
+    r.fetch.mode = "resolve";
+    window.dispatchEvent(new Event("online"));
+    await settle();
+    expect(started(r)).toEqual(["menu"]);
   });
 });

@@ -1,11 +1,16 @@
-// Result-panel rematch offers are responsive at 1280x800 and 390x844 (R672). jsdom cannot measure
-// layout, so this mounts the match route in a browser with status fetches stubbed and motion reduced.
+// Result-panel rematch offers are responsive at 1280x800 and 390x844 (R672), and a ranked result's rank moves
+// fit and move no button when they arrive (R2388000). jsdom cannot measure layout, so this mounts the result
+// panel in a browser with status fetches stubbed and motion reduced.
+
+import type { ReactElement } from "react";
 
 import Game from "../../../apps/web/src/game/Game.tsx";
 import RematchButtons from "../../../apps/web/src/routes/Rematch.tsx";
-import type { RematchStatusResponse } from "../../../apps/web/src/net/api.ts";
+import RankMoves from "../../../apps/web/src/rank/RankMoves.tsx";
+import type { MatchRanksResponse, RematchStatusResponse, VisibleRank } from "../../../apps/web/src/net/api.ts";
 import { writeSettings, __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView } from "../../../apps/web/src/test/fixtures.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { ts } from "../../support/testids.ts";
 
 /** S11 touch-target floor. */
@@ -46,25 +51,30 @@ function stubRematchStatus(status: RematchStatusResponse): void {
   });
 }
 
-function mountPanel(ranked: boolean): void {
-  writeSettings({ reduceMotion: true });
-  cy.mount(
+function panel(ranked: boolean, moves?: ReactElement): ReactElement {
+  return (
     <div className="app-shell app-shell--wide">
       <Game
         view={baseView({ result: { winner: "p1", reason: "hero-death" } })}
         legal={[]}
         onAction={() => undefined}
+        resultUnderReason={moves}
         resultActions={
           <>
             <RematchButtons token="token-1" matchId="match-1" connection="open" ranked={ranked} />
             <button type="button" data-testid="result-back">
-              Back to lobby
+              Main menu
             </button>
           </>
         }
       />
-    </div>,
+    </div>
   );
+}
+
+function mountPanel(ranked: boolean): void {
+  writeSettings({ reduceMotion: true });
+  cy.mount(panel(ranked));
 }
 
 function rectOf(doc: Document, selector: string): DOMRect {
@@ -116,16 +126,16 @@ describe("#477 the rematch offers in the result panel", () => {
           for (const [name, box] of [
             ["Rematch", offer],
             ["Double or nothing", double],
-            ["Back to the lobby", back],
+            ["Main menu", back],
             ["View the board", view],
           ] as const) {
             expect(box.height, `${name} is a touch target`).to.be.at.least(TOUCH_PX - EPSILON);
-            expect(box.height, `${name} is as tall as Back to lobby`).to.be.closeTo(back.height, EPSILON);
+            expect(box.height, `${name} is as tall as Main menu`).to.be.closeTo(back.height, EPSILON);
             inside(box, panel, `${name} inside the panel`);
           }
 
           expect(double.top, "the two offers share a row").to.be.closeTo(offer.top, EPSILON);
-          expect(view.top, "Back to lobby and View the board share a row").to.be.closeTo(back.top, EPSILON);
+          expect(view.top, "Main menu and View the board share a row").to.be.closeTo(back.top, EPSILON);
           if (viewport.oneRow) {
             expect(back.top, "the four ways on share one row").to.be.closeTo(offer.top, EPSILON);
             const gap = Number.parseFloat(styleOf(doc, ".result-overlay__actions").columnGap) || 0;
@@ -142,7 +152,7 @@ describe("#477 the rematch offers in the result panel", () => {
           expect(rematchStyle.color, "Rematch's ink").to.eq(PRIMARY_INK);
           const doubleStyle = styleOf(doc, ts("rematch-double"));
           const backStyle = styleOf(doc, ts("result-back"));
-          expect(doubleStyle.color, "Double or nothing reads like Back to lobby").to.eq(backStyle.color);
+          expect(doubleStyle.color, "Double or nothing reads like Main menu").to.eq(backStyle.color);
           expect(doubleStyle.backgroundImage, "Double or nothing has no primary face").to.eq(backStyle.backgroundImage);
           expect(doubleStyle.backgroundColor, "Double or nothing's face").to.eq(backStyle.backgroundColor);
 
@@ -165,5 +175,92 @@ describe("#477 the rematch offers in the result panel", () => {
         });
       });
     }
+  }
+});
+
+/** The narrowest phone, a phone on its side and a desktop. */
+const MOVE_VIEWPORTS = [
+  { label: "narrow phone", width: 320, height: 568 },
+  { label: "phone on its side", width: 844, height: 390 },
+  { label: "desktop", width: 1280, height: 800 },
+] as const;
+
+const PRESENT: Readonly<Record<"p1" | "p2", VisibleRank>> = {
+  p1: { tier: "raisin", placementsPlayed: 4, placementGames: 5 },
+  p2: { tier: "jlorious", position: 100 },
+};
+/** Each move's rank after, with a longer caption than the rank the kept room was drawn with, or a shorter one. */
+const AFTER: Readonly<Record<"p1" | "p2", VisibleRank>> = {
+  p1: { tier: "golden", division: 3, pips: 0, pipsPerDivision: 5, floor: "golden" },
+  p2: { tier: "mythic", division: 3, pips: 4, pipsPerDivision: 5, floor: "mythic" },
+};
+
+/** The ranks read before the record lands, and after. */
+function seats(landed: boolean): MatchRanksResponse["seats"] {
+  const seat = (side: "p1" | "p2", username: string) => ({
+    profileId: side,
+    username,
+    streak: 0,
+    you: side === "p1",
+    rank: PRESENT[side],
+    ...(landed ? { rankBefore: PRESENT[side], rankAfter: AFTER[side] } : {}),
+  });
+  return {
+    p1: seat("p1", "Bartholomew_Featherstonehaugh_the_Magnificent#1234"),
+    p2: seat("p2", "Wilhelmina_Grapevine_of_the_Long_Vineyard#5678"),
+  };
+}
+
+function buttonBoxes(doc: Document): string[] {
+  return [...doc.querySelectorAll(`${ts("result-overlay")} button`)].map((button) => {
+    const box = button.getBoundingClientRect();
+    return [button.textContent, box.left, box.top, box.width, box.height].join(" ");
+  });
+}
+
+function fits(doc: Document, width: number): void {
+  const overlay = doc.querySelector(ts("result-overlay")) as HTMLElement;
+  const outer = overlay.getBoundingClientRect();
+  expect(overlay.scrollWidth, "the panel does not overflow sideways").to.be.at.most(overlay.clientWidth);
+  expect(outer.left, "the panel's left edge").to.be.at.least(-EPSILON);
+  expect(outer.right, "the panel's right edge").to.be.at.most(width + EPSILON);
+  for (const part of doc.querySelectorAll(".rank-move .rank-crest, .rank-move__caption, .rank-move .username")) {
+    const box = part.getBoundingClientRect();
+    expect(box.left, "a move's left edge").to.be.at.least(outer.left - EPSILON);
+    expect(box.right, "a move's right edge").to.be.at.most(outer.right + EPSILON);
+  }
+}
+
+describe("R2388000 the rank moves in the result panel", () => {
+  afterEach(() => {
+    __resetSettingsForTests();
+  });
+
+  for (const viewport of MOVE_VIEWPORTS) {
+    it(`R2388000 the rank moves fit and move no button: ${viewport.label} ${viewport.width}x${viewport.height}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      stubRematchStatus(IDLE);
+      writeSettings({ reduceMotion: true });
+      let waiting: string[] = [];
+
+      cy.mount(panel(true, <RankMoves seats={seats(false)} waiting />)).then(({ rerender }) => {
+        cy.get(ts("result-overlay")).should("have.attr", "data-revealed", "true");
+        cy.get(ts("rematch-offer")).should("be.visible");
+        cy.get(ts("match-rank-moves-waiting")).should("not.be.visible");
+        cy.document({ log: false }).then((doc) => {
+          waiting = buttonBoxes(doc);
+          expect(waiting.length, "the panel's buttons").to.be.at.least(4);
+          fits(doc, viewport.width);
+        });
+        cy.then(() => rerender(panel(true, <RankMoves seats={seats(true)} />)));
+      });
+
+      cy.get(ts("match-rank-move")).should("have.length", 2).first().should("contain.text", "Golden Grape III");
+      cy.document({ log: false }).should((doc) => {
+        expect(buttonBoxes(doc), "no button moved").to.deep.eq(waiting);
+        fits(doc, viewport.width);
+      });
+      evidenceShot(`rank-moves-${viewport.width}x${viewport.height}`, { capture: "viewport" });
+    });
   }
 });

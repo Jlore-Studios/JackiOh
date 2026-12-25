@@ -966,11 +966,12 @@ fn named_transient_defs(state: &GameState, skip_prompt_resume: bool) -> IndexSet
 
 /// R4824000: prefixes of the ids `GameState.next_id` numbers that a state may name: instances (`c`), prompts
 /// (`q`), secret choices (`secret-`); an Echo's waiting repeat too, as `e<n>`, on its queue alone.
-const MINTED_ID_PREFIXES: [&str; 3] = ["c", "q", "secret-"];
+pub(crate) const INSTANCE_ID_PREFIX: &str = "c";
+const MINTED_ID_PREFIXES: [&str; 3] = [INSTANCE_ID_PREFIX, "q", "secret-"];
 const ECHO_ID_PREFIX: &str = "e";
 
 /// R4824000: the number after `prefix` in `text` when all digits follow it (`q17` → 17).
-fn number_after(text: &str, prefix: &str) -> Option<u32> {
+pub(crate) fn number_after(text: &str, prefix: &str) -> Option<u32> {
     let digits = text.strip_prefix(prefix)?;
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;

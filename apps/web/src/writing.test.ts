@@ -225,6 +225,8 @@ describe("WRITING.md the client's words for players", () => {
     expect(strayCapitals("Most Toppled")).toEqual(["Toppled"]);
     expect(strayCapitals("Dungeon run")).toEqual([]);
     expect(strayCapitals("Back to Play together")).toEqual([]);
+    expect(strayCapitals("Back to Play")).toEqual([]);
+    expect(strayCapitals("Quick Play")).toEqual(["Play"]);
     expect(strayCapitals("Gain Armor")).toEqual([]);
     expect(strayCapitals("Choose Tributes")).toEqual([]);
     expect(strayCapitals("Field Spells and Traps")).toEqual([]);
@@ -278,6 +280,14 @@ describe("WRITING.md the client's words for players", () => {
       expect(Object.hasOwn(zhCN, word), `retired word still present: ${word}`).toBe(false);
     }
     expect(Object.hasOwn(zhCN, "Back")).toBe(true);
+  });
+
+  it("R9058000 no dictionary key calls the Play menu the lobby", () => {
+    for (const key of ["Back to the lobby", "{reason}. Head back to the lobby."]) {
+      expect(Object.hasOwn(zhCN, key), `retired words still present: ${key}`).toBe(false);
+    }
+    expect(Object.hasOwn(zhCN, "Back to Play")).toBe(true);
+    expect(Object.hasOwn(zhCN, "{reason}. Head back to Play.")).toBe(true);
   });
 });
 
@@ -359,7 +369,8 @@ const ASSAULT_NAMES = ((content) => [
 /** The Hall of Fame puzzles' titles (R8365002), names like a card's. */
 const PUZZLE_TITLES = (hallOfFame as { title: string }[]).map(({ title }) => title);
 
-const PHRASES_TO_REMOVE = [...cardNames, "Play together", ...PROPER_NAMES, ...ASSAULT_NAMES, ...PUZZLE_TITLES].sort((a, b) => b.length - a.length);
+// "Back to Play" is removed whole (R9058000): it names the page Play, and any other "Play" stays flagged.
+const PHRASES_TO_REMOVE = [...cardNames, "Back to Play", "Play together", ...PROPER_NAMES, ...ASSAULT_NAMES, ...PUZZLE_TITLES].sort((a, b) => b.length - a.length);
 
 const cardTypes = Object.values(CATALOG).flatMap((c) => (c.type ? c.type.split(/\s+/) : []));
 const cardTags = Object.values(CATALOG).flatMap((c) => (c.tags ?? []).flatMap((t) => t.split(/\s+/)));

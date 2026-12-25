@@ -2,7 +2,7 @@
 // again; Next game, Lost or Won on time, an older card version, Rematch. R3855000: the opponent's name, the
 // modifiers, the forecast and Watch the replay. R3840000: an end with the waiting count unchanged shows on the
 // slow read. R3934000: a purged game opens as its result. R5231000: a paid game tells the page once (R4977000).
-// #6480: the tab reads "Your move · JackiOh" while the move is the player's.
+// #6480: the tab reads "Your move · JackiOh" while the move is the player's. R9144000: an opened game takes its toasts.
 
 import type { ActionBody, AttackForecast, CombatForecast, PlayerView } from "@jackioh/shared";
 import type { ReactElement } from "react";
@@ -16,8 +16,11 @@ import type { AudioEngine } from "../audio/types.ts";
 import { resetProficiencySyncForTests, useProficiencyAccountSync, type ProficiencyAccountApi } from "../cards/proficiencySync.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
 import { formatDateTime, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { NotificationToast } from "../inbox/NotificationToast.tsx";
+import { inboxTestid } from "../inbox/testids.ts";
 import type { Account } from "../net/gate.ts";
 import type { DailyExpiredGame, DailyGame } from "../net/daily.ts";
+import type { FeedNotification } from "../net/notifications.ts";
 import { App } from "../main.tsx";
 import { navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
@@ -26,15 +29,18 @@ import { resetSettings, writeSettings } from "../settings/store.ts";
 import { dropPlayerStatsCache, readPlayerStats } from "../stats/store.ts";
 import { baseView, card, emptySide, opponentModifiers, pendingFor, unit, yourModifiers } from "../test/fixtures.ts";
 import { expectLoadFailed } from "../test/failed.ts";
+import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
-import { at, meBody, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
+import { at, meBody, must, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
 import { reloadSocial, useSocialPoll } from "../together/socialPoll.ts";
+import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import { catalogVersion, dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyBoard from "./DailyBoard.tsx";
+import { startFirstRead } from "./firstRead.ts";
 import { dailyTestid } from "./testids.ts";
 import { flush } from "../test/flush.ts";
 
@@ -168,6 +174,77 @@ describe("#3727 a daily game's board", () => {
     expect(first?.after).toBe(7);
     expect(second?.after).toBe(8);
     expect(first?.nonce).not.toBe(second?.nonce);
+  });
+
+  describe("R8852001 an action taken while one is out", () => {
+    const [FIRST, SECOND] = ["u1", "u2"] as const;
+    const attack = (attacker: string): ActionBody => ({ type: "attack", attackerId: attacker, targetId: "e1" });
+    const field = (seq: number, legal: ActionBody[]): DailyGame =>
+      dailyGame({
+        seq,
+        legal: [...legal, END_TURN, CONCEDE],
+        view: baseView({
+          you: emptySide("p1", { units: [unit("p1", { instanceId: FIRST, defId: "core-066" }), unit("p1", { instanceId: SECOND, defId: "core-066" }), null, null, null] }),
+          opponent: emptySide("p2", { hand: { count: 3 }, units: [unit("p2", { instanceId: "e1", defId: "core-055" }), null, null, null, null] }),
+        }),
+      });
+    const sent = (server: ReturnType<typeof serve>): { after: number; action: ActionBody }[] =>
+      server.to("POST", "/api/daily/games/g-1/actions").map((call) => call.body as { after: number; action: ActionBody });
+    const strike = (attacker: string): void => {
+      fireEvent.click(screen.getByTestId(`card-${attacker}`));
+      fireEvent.click(screen.getByTestId("card-e1"));
+    };
+
+    async function board(answers: DailyGame[]): Promise<{ server: ReturnType<typeof serve>; answer: () => void }> {
+      const held: ((reply: Reply) => void)[] = [];
+      const server = serve(
+        () => field(7, [attack(FIRST), attack(SECOND)]),
+        (call) => (call.method === "POST" ? new Promise<Reply>((resolve) => held.push(resolve)) : undefined),
+      );
+      render(<DailyBoard matchId="g-1" />);
+      await screen.findByTestId("end-turn", undefined, SLOW);
+      return {
+        server,
+        answer: () => {
+          held.shift()?.({ status: 200, body: answers.shift() });
+        },
+      };
+    }
+
+    it("R8852001 goes after the answer, on the answer's seq, in the order taken", async () => {
+      const { server, answer } = await board([field(8, [attack(SECOND)]), field(9, [])]);
+      strike(FIRST);
+      await waitFor(() => { expect(sent(server)).toHaveLength(1); }, SLOW);
+      strike(SECOND);
+      fireEvent.click(screen.getByTestId("end-turn"));
+      expect(sent(server)).toHaveLength(1);
+      answer();
+      await waitFor(() => { expect(sent(server)).toHaveLength(2); }, SLOW);
+      answer();
+      await waitFor(() => { expect(sent(server)).toHaveLength(3); }, SLOW);
+      expect(sent(server).map(({ after, action }) => ({ after, action }))).toEqual([
+        { after: 7, action: attack(FIRST) },
+        { after: 8, action: attack(SECOND) },
+        { after: 9, action: END_TURN },
+      ]);
+    });
+
+    it("R8852001 is dropped, with all behind it, when the answer no longer lists it, and a second press of the same counts once", async () => {
+      const { server, answer } = await board([field(8, [])]);
+      strike(FIRST);
+      await waitFor(() => { expect(sent(server)).toHaveLength(1); }, SLOW);
+      strike(FIRST);
+      strike(SECOND);
+      fireEvent.click(screen.getByTestId("end-turn"));
+      await act(async () => {
+        answer();
+        await flush();
+      });
+      await settle();
+      expect(sent(server)).toHaveLength(1);
+      strike(FIRST);
+      expect(sent(server)).toHaveLength(1);
+    });
   });
 
   it("#3727 End turn automatically waits for the player's move: none is sent while the opponent holds it", async () => {
@@ -1337,5 +1414,252 @@ describe("R8940000 a daily game's record", () => {
     await waitFor(() => {
       expect(readPlayerStats()).toMatchObject({ games: 1, losses: 1 });
     }, SLOW);
+  });
+});
+
+describe("R9144000 an opened daily game takes its toasts", () => {
+  const GAME = "/api/daily/games/g-1";
+  const theirs = (): DailyGame => dailyGame({ seq: 8, hasMove: false, legal: [CONCEDE], view: baseView({ active: "p2" }), holds: [] });
+
+  let sockets = fakeSockets();
+  beforeEach(() => {
+    sockets = fakeSockets();
+    setSocialSocketFactory(sockets.factory);
+  });
+  afterEach(() => {
+    cleanup();
+    setSocialSocketFactory(null);
+  });
+
+  function Page({ board }: { board: boolean }): ReactElement {
+    useSocialPoll();
+    return (
+      <>
+        {board ? <DailyBoard matchId="g-1" /> : null}
+        <NotificationToast />
+      </>
+    );
+  }
+
+  /** `read` and `post` answer the game's requests, as a promise to hold one. */
+  function server(read: () => Reply | Promise<Reply> = () => ({ status: 200, body: dailyGame() }), post?: () => Promise<Reply>) {
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/social") return { status: 200, body: { incoming: [], outgoing: [], unread: {} } };
+      if (call.method === "GET" && call.path === GAME) return read();
+      if (call.method === "POST" && call.path === `${GAME}/actions`) return post?.();
+      return undefined;
+    });
+  }
+
+  /** Replies the test sends when it chooses, in the order asked. */
+  function holding(): { ask: () => Promise<Reply>; asked: () => number; send: (reply: Reply) => Promise<void> } {
+    const held: ((reply: Reply) => void)[] = [];
+    let asked = 0;
+    return {
+      ask: () =>
+        new Promise<Reply>((resolve) => {
+          asked += 1;
+          held.push(resolve);
+        }),
+      asked: () => asked,
+      send: async (reply) => {
+        await act(async () => {
+          held.shift()?.(reply);
+          await flush();
+        });
+      },
+    };
+  }
+
+  async function liveSocket(): Promise<FakeSocket> {
+    await waitFor(() => {
+      expect(sockets.sockets.length).toBeGreaterThan(0);
+    }, SLOW);
+    const socket = must(sockets.sockets.at(-1), "the tab's social socket");
+    act(() => {
+      socket.open();
+    });
+    return socket;
+  }
+
+  let rows = 0;
+  function notify(socket: FakeSocket, kind: FeedNotification["kind"], subject: string, payload: Record<string, unknown> = {}): void {
+    const notification: FeedNotification = {
+      id: (rows += 1),
+      kind,
+      actor: { profileId: "o-1", username: "Opp#7" },
+      subject,
+      payload,
+      createdAt: Date.now(),
+      read: false,
+    };
+    act(() => {
+      socket.deliver({ type: "notification", notification });
+    });
+  }
+
+  const toast = (): HTMLElement | null => screen.queryByTestId(inboxTestid.toast);
+
+  async function boardUp(): Promise<{ socket: FakeSocket; leave: () => void }> {
+    const { rerender } = render(<Page board />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    const socket = await liveSocket();
+    return {
+      socket,
+      leave: () => {
+        rerender(<Page board={false} />);
+      },
+    };
+  }
+
+  it("R9144000 a dailyMove pushed before the board's read leaves no toast after the board closes", async () => {
+    const reads = holding();
+    server(reads.ask);
+    const { rerender } = render(<Page board />);
+    const socket = await liveSocket();
+    await waitFor(() => {
+      expect(reads.asked()).toBe(1);
+    }, SLOW);
+    notify(socket, "dailyMove", "g-1");
+    await waitFor(() => {
+      expect(reads.asked()).toBe(2);
+    }, SLOW);
+    // The first read may predate the move, so it takes nothing.
+    await reads.send({ status: 200, body: dailyGame() });
+    expect(toast()).not.toBeNull();
+    await reads.send({ status: 200, body: dailyGame({ seq: 8 }) });
+    rerender(<Page board={false} />);
+    expect(toast()).toBeNull();
+  });
+
+  it("R9144000 a dailyMove pushed after the read that showed its move asks one more read and leaves no toast", async () => {
+    const stub = server();
+    const { socket, leave } = await boardUp();
+    const before = stub.to("GET", GAME).length;
+    notify(socket, "dailyMove", "g-1");
+    await waitFor(() => {
+      expect(toast()).toBeNull();
+    }, SLOW);
+    expect(stub.to("GET", GAME)).toHaveLength(before + 1);
+    leave();
+    expect(toast()).toBeNull();
+  });
+
+  it("R9144000 a dailyEnded, and the accepted dailyAnswered that names the game, go the same way", async () => {
+    const stub = server();
+    const { socket, leave } = await boardUp();
+    const before = stub.to("GET", GAME).length;
+    notify(socket, "dailyEnded", "g-1", { outcome: "win", reason: "concede" });
+    await waitFor(() => {
+      expect(toast()).toBeNull();
+    }, SLOW);
+    notify(socket, "dailyAnswered", "ch-1", { answer: "accepted", matchId: "g-1" });
+    await waitFor(() => {
+      expect(toast()).toBeNull();
+    }, SLOW);
+    expect(stub.to("GET", GAME)).toHaveLength(before + 2);
+    leave();
+    expect(toast()).toBeNull();
+  });
+
+  it("R9144000 another game's dailyMove held before this game's still shows after the board closes", async () => {
+    const stub = server();
+    const { socket, leave } = await boardUp();
+    const before = stub.to("GET", GAME).length;
+    notify(socket, "dailyMove", "g-2");
+    await flush();
+    expect(stub.to("GET", GAME)).toHaveLength(before);
+    notify(socket, "dailyMove", "g-1");
+    await waitFor(() => {
+      expect(stub.to("GET", GAME)).toHaveLength(before + 1);
+    }, SLOW);
+    await flush();
+    leave();
+    expect(toast()).toBeVisible();
+    fireEvent.click(screen.getByTestId(inboxTestid.toastOpen));
+    expect(window.location.pathname).toBe("/daily/g-2");
+  });
+
+  it("R9144000 a toast already up goes for good when its game is opened", async () => {
+    server();
+    const { rerender } = render(<Page board={false} />);
+    const socket = await liveSocket();
+    notify(socket, "dailyMove", "g-1");
+    expect(toast()).toBeVisible();
+    rerender(<Page board />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    await waitFor(() => {
+      expect(toast()).toBeNull();
+    }, SLOW);
+    rerender(<Page board={false} />);
+    expect(toast()).toBeNull();
+  });
+
+  it("R9144000 a push before the board takes its gate's early read makes it read for itself", async () => {
+    const stub = server();
+    const { rerender } = render(<Page board={false} />);
+    const socket = await liveSocket();
+    startFirstRead("/daily/g-1");
+    notify(socket, "dailyMove", "g-1");
+    rerender(<Page board />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    await waitFor(() => {
+      expect(toast()).toBeNull();
+    }, SLOW);
+    expect(stub.to("GET", GAME)).toHaveLength(2);
+  });
+
+  it("R9144000 a failed board read takes nothing away", async () => {
+    server(() => refusal(500, "internal", "The game is out of reach."));
+    const { rerender } = render(<Page board={false} />);
+    const socket = await liveSocket();
+    notify(socket, "dailyMove", "g-1");
+    rerender(<Page board />);
+    await screen.findByTestId(dailyTestid.boardError, undefined, SLOW);
+    notify(socket, "dailyMove", "g-1");
+    await flush();
+    rerender(<Page board={false} />);
+    expect(toast()).toBeVisible();
+  });
+
+  it("R9144000 a push during an action in flight waits for the read after it, not that action's answer", async () => {
+    const reads = holding();
+    const posts = holding();
+    server(reads.ask, posts.ask);
+    const { rerender } = render(<Page board />);
+    await waitFor(() => {
+      expect(reads.asked()).toBe(1);
+    }, SLOW);
+    await reads.send({ status: 200, body: dailyGame() });
+    const socket = await liveSocket();
+    fireEvent.click(await screen.findByTestId("end-turn", undefined, SLOW));
+    await waitFor(() => {
+      expect(posts.asked()).toBe(1);
+    }, SLOW);
+    notify(socket, "dailyMove", "g-1");
+    await flush();
+    expect(reads.asked()).toBe(1);
+    await posts.send({ status: 200, body: theirs() });
+    await waitFor(() => {
+      expect(reads.asked()).toBe(2);
+    }, SLOW);
+    expect(toast()).not.toBeNull();
+    await reads.send({ status: 200, body: theirs() });
+    rerender(<Page board={false} />);
+    expect(toast()).toBeNull();
+  });
+
+  it("R9144000 a move pushed after the player left still shows, though an action's answer lands later", async () => {
+    const posts = holding();
+    server(undefined, posts.ask);
+    const { socket, leave } = await boardUp();
+    fireEvent.click(screen.getByTestId("end-turn"));
+    await waitFor(() => {
+      expect(posts.asked()).toBe(1);
+    }, SLOW);
+    leave();
+    notify(socket, "dailyMove", "g-1");
+    await posts.send({ status: 200, body: theirs() });
+    expect(toast()).toBeVisible();
   });
 });

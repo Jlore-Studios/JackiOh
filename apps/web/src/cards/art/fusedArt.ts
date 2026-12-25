@@ -11,7 +11,7 @@ import type { CardDef, Tag } from "@jackioh/shared";
 import { currentCatalog } from "../../game/currentCatalog.ts";
 import { wasmLoaded } from "../../wasm/index.ts";
 import { DORMANT_STARSHIP_ID, fusedParts, type DefOf } from "../fused.ts";
-import { STINKYSCAPE_PREFIX } from "./stinkyscape.ts";
+import { STINKYSCAPE_PREFIX } from "./stinkySubject.ts";
 
 /** What an art window is drawn from: a card's id, its (English) name and its tags. */
 export type ArtSubject = { defId: string; name: string | undefined; tags: readonly Tag[] };

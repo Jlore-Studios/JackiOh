@@ -2,6 +2,7 @@
 // station tracks resume where they left off. The opponent's turn is a mix, not a track.
 // Card intros (R1350, R1351) duck the bed and take precedence. No fetch or decode during animation (B58).
 // R3332002: a card's sting is its intro's opening cut to MUSIC_STING_S, on the effects bus, never ducking.
+// R9098000: a wanted track that failed is tried again on an event, or a few timed times.
 
 import {
   MUSIC_BAR_WAIT_MAX_S,
@@ -22,6 +23,8 @@ import {
   MUSIC_OPEN_LOWPASS_HZ,
   MUSIC_OPPONENT_GAIN,
   MUSIC_OPPONENT_LOWPASS_HZ,
+  MUSIC_RETRY_FIRST_MS,
+  MUSIC_RETRY_MAX,
   MUSIC_STING_FADE_S,
   MUSIC_STING_GAIN,
   MUSIC_STING_S,
@@ -70,12 +73,15 @@ export type MusicPlayer = {
 };
 
 export type FocusPort = { focused(): boolean; subscribe(listener: () => void): () => void };
+/** Calls its listeners when the network comes back (the browser's `online`). */
+export type OnlinePort = { subscribe(listener: () => void): () => void };
 
 export type MusicPlayerOptions = {
   engine?: () => AudioEngine;
   manifest?: MusicManifest;
   fetchBytes?: (url: string) => Promise<ArrayBuffer>;
   focus?: FocusPort | null;
+  online?: OnlinePort | null;
   settings?: () => AudioSettings;
   subscribeSettings?: (listener: (s: AudioSettings) => void) => () => void;
   saveData?: () => boolean; // default shared savingData() (R4363000); tests pass an explicit port
@@ -98,6 +104,16 @@ export function browserFocus(): FocusPort | null {
         window.removeEventListener("blur", listener);
         window.removeEventListener("focus", listener);
       };
+    },
+  };
+}
+
+export function browserOnline(): OnlinePort | null {
+  if (typeof window === "undefined") return null;
+  return {
+    subscribe(listener) {
+      window.addEventListener("online", listener);
+      return () => window.removeEventListener("online", listener);
     },
   };
 }
@@ -171,6 +187,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
   }
   const fetchBytes = options.fetchBytes ?? ((url: string) => fetchAudioBytes(url, "music"));
   const focusPort = options.focus === undefined ? browserFocus() : options.focus;
+  const onlinePort = options.online === undefined ? browserOnline() : options.online;
   const settings = options.settings ?? readAudioSettings;
   const subscribeSettings = options.subscribeSettings ?? subscribeAudioSettings;
   const saveData = options.saveData ?? savingData;
@@ -191,6 +208,11 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
   const decoding = new Map<string, Promise<AudioBuffer | null>>();
   /** Tracks whose file could not be fetched or decoded (retried below). */
   const failed = new Set<string>();
+  /** Those whose bytes arrived and would not decode: no timed try, the same bytes would fail again. */
+  const undecodable = new Set<string>();
+  /** R9098000: the pending timed try, and how many the wanted track has had. */
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let retries = 0;
   let heldPreload: string[] = [];
   /** R1350: the intro playing, the one being loaded (with the context time it was asked for), and their caches. */
   let clip: Clip | null = null;
@@ -204,10 +226,20 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
   let watched: AudioEngine | null = null;
   let unwatch: (() => void) | null = null;
   const unsubscribeSettings = subscribeSettings(() => {
+    forgetFailure();
     applyFocus();
     sync();
   });
-  const unsubscribeFocus = focusPort?.subscribe(() => applyFocus()) ?? null;
+  const unsubscribeFocus =
+    focusPort?.subscribe(() => {
+      // Blur and hiding call this too: only a return tries a failed track again.
+      if (focusPort.focused() && forgetFailure()) sync();
+      applyFocus();
+    }) ?? null;
+  const unsubscribeOnline =
+    onlinePort?.subscribe(() => {
+      if (forgetFailure()) sync();
+    }) ?? null;
 
   function quietly(run: () => void): void {
     try {
@@ -307,6 +339,33 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     graph.turn.gain.setTargetAtTime(opponent ? MUSIC_OPPONENT_GAIN : 1, t, MUSIC_TURN_TC_S);
   }
 
+  /* retries (R9098000) */
+
+  function clearRetry(): void {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+
+  /** Forgets the wanted track's failure alone (a match's stings stay skipped); true if it had failed. */
+  function forgetFailure(): boolean {
+    if (want.track === null || !failed.delete(want.track)) return false;
+    clearRetry();
+    return true;
+  }
+
+  /** Schedules the next timed try of a failed download, if one is left. Safe to call again. */
+  function armRetry(id: string): void {
+    if (disposed || retryTimer !== null || id !== want.track || !failed.has(id) || undecodable.has(id)) return;
+    if (retries >= MUSIC_RETRY_MAX || !audible() || saveData()) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      // R4363000: asked to save data since it was armed, so only an event or a new want tries again.
+      if (saveData() || !forgetFailure()) return;
+      retries += 1;
+      sync();
+    }, MUSIC_RETRY_FIRST_MS * 2 ** retries);
+  }
+
   /* loading */
 
   function fetchCached(id: string): Promise<ArrayBuffer | null> {
@@ -351,6 +410,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     const job = (async (): Promise<AudioBuffer | null> => {
       try {
         const raw = await fetchCached(id);
+        if (raw === null) undecodable.delete(id);
         if (raw === null || c === null) return null;
         const buffer = await c.decodeAudioData(raw.slice(0));
         decoded.delete(id);
@@ -362,6 +422,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
         }
         return buffer;
       } catch {
+        undecodable.add(id);
         return null;
       } finally {
         decoding.delete(id);
@@ -475,7 +536,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       const intro = want.intro !== null && loadedManifest.files[want.intro] !== undefined && sting === null && (lead === null || !isStationTrack(lead.id, loadedManifest)) ? want.intro : null;
 
       const missing = (intro === null ? [target] : [intro, target]).filter((id) => !decoded.has(id));
-      // A track that failed waits for the next request that names it, not every idle (setBusy).
+      // A track that failed waits for a new want, a turn change or a retry (R9098000), not every idle (setBusy).
       if (missing.includes(target) && failed.has(target)) return;
       if (missing.length > 0) {
         // B58: nothing loads during an animation burst; setBusy(false) comes back here.
@@ -486,6 +547,8 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
             if (buffer === null) failed.add(id);
             if (buffer === null && id === want.intro) want = { ...want, intro: null };
             if (buffer !== null || id === intro) sync();
+            if (buffer === null) armRetry(id);
+            else if (id === want.track) retries = 0;
           });
         }
         return;
@@ -693,6 +756,8 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       const intro = request.intro ?? null;
       const changed = request.track !== want.track;
       if (changed) {
+        clearRetry();
+        retries = 0;
         want = { track: request.track, intro };
         if (request.track !== null) failed.delete(request.track);
         if (intro !== null) failed.delete(intro);
@@ -705,6 +770,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
         // Retry failed tracks at turn boundaries: often enough to recover, rarely enough to cost nothing.
         retry = failed.size > 0;
         failed.clear();
+        clearRetry();
       }
       if (changed || retry) sync();
     },
@@ -832,6 +898,8 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       pendingTableSting = null;
       unsubscribeSettings();
       unsubscribeFocus?.();
+      unsubscribeOnline?.();
+      clearRetry();
       unwatch?.();
       for (const v of voices) {
         quietly(() => v.source.stop());

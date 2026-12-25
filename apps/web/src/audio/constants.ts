@@ -327,6 +327,12 @@ export const MUSIC_DECODED_MAX = 3;
 /** Fetched files kept, compressed, least recently used evicted. */
 export const MUSIC_BYTES_MAX = 8;
 /**
+ * R9098000: the timed tries a failed download of the wanted track gets, each wait double the last from
+ * the first, which is longer than AUDIO_FETCH_TIMEOUT_MS so a slow line gets a rest.
+ */
+export const MUSIC_RETRY_MAX = 3;
+export const MUSIC_RETRY_FIRST_MS = 15_000;
+/**
  * §10.11's cap on the rendered music, counted in whole disk blocks (gen-music.mjs BUDGET_BYTES).
  * R1352 raised it from 24 MiB for the card intros: the shipped sets' 58 take about 3.1 MB, and the
  * Meditative set's 22 come with its release, at the same encoding. Raised again from 28 MiB when the

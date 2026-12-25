@@ -1,6 +1,6 @@
 //! A daily game's play (SPEC §9.13, #3727): nothing of it stays in memory between moves. Every request
 //! loads the `matches` row, the `daily_games` row, the log and the checkpoint, and folds the game; an
-//! action is reduced, appended and the clock stored in one transaction. No match actor (§9.2):
+//! action is reduced, then written in one transaction (R8852000). No match actor (§9.2):
 //! `Registry::rebuild` refuses a daily id.
 //!
 //! - `GET /api/daily`: the caller's games, challenges and seeks, and how many games wait on them.
@@ -38,13 +38,13 @@ use crate::api::results::{record_result, seats_of, void_match};
 use crate::app::App;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{DAILY_RECENT_FINISHED, DAILY_SETTLE_ATTEMPTS};
+use crate::daily::told::{Told, tell};
 use crate::db::store::{
     DailyGameRow, DailyInviteKind, DailyInviteRow, MatchActionRow, MatchCheckpointRow, MatchRow, MatchStatus,
-    QueueMode, StartMatchInput, StoreError, Tx,
+    Profile, QueueMode, StartMatchInput, StoreError, Tx,
 };
 use crate::notifications::Notice;
 use crate::notifications::store::NotificationKind;
-use crate::social::live::push_social;
 use crate::social::{PlayerRef, not_found, param, profiles_by_id};
 
 /// A daily step's future, boxed: opt-level 0 (the e2e server) gives each inline await a stack slot (#8506).
@@ -114,6 +114,13 @@ struct Stored {
     saved: Option<MatchCheckpointRow>,
 }
 
+/// What a player's answer reads beside the game.
+#[derive(Default)]
+struct Around {
+    opponent: Option<Profile>,
+    running: Vec<DailyGameRow>,
+}
+
 impl Stored {
     fn moves_gone(&self) -> bool {
         self.daily.ended_at.is_some() && self.log.is_empty()
@@ -125,13 +132,18 @@ pub(crate) fn load<'a>(app: &'a Arc<App>, match_id: &'a str) -> Boxed<'a, Result
 }
 
 async fn load_unboxed(app: &Arc<App>, match_id: &str) -> Result<Option<Loaded>, ApiError> {
-    match read_stored(app, match_id).await? {
-        Some(stored) => Ok(Some(Box::pin(fold_stored(app, stored)).await?)),
+    match read_stored(app, match_id, None).await? {
+        Some((stored, _)) => Ok(Some(Box::pin(fold_stored(app, stored)).await?)),
         None => Ok(None),
     }
 }
 
-async fn read_stored(app: &Arc<App>, match_id: &str) -> Result<Option<Stored>, ApiError> {
+/// The game's rows and, for `reader` when they play it, what their answer reads beside them.
+async fn read_stored(
+    app: &Arc<App>,
+    match_id: &str,
+    reader: Option<&str>,
+) -> Result<Option<(Stored, Around)>, ApiError> {
     let mut tx = app.db.begin(None).await?;
     let daily = tx.daily_games_get(match_id).await?;
     let match_row = match &daily {
@@ -144,13 +156,24 @@ async fn read_stored(app: &Arc<App>, match_id: &str) -> Result<Option<Stored>, A
     };
     let log = tx.matches_actions(match_id).await?;
     let saved = tx.matches_checkpoint(match_id).await?;
+    let mut around = Around::default();
+    if let Some(me) = reader
+        && let Some(home) = home_of(&daily, me)
+    {
+        let opponent_id = account_at(&daily, opponent_of(home), false);
+        if !opponent_id.is_empty() {
+            around.opponent = tx.profiles_get_by_id(opponent_id).await?;
+        }
+        around.running = tx.daily_games_of(me, 0).await?;
+    }
     tx.commit().await?;
-    Ok(Some(Stored {
+    let stored = Stored {
         match_row,
         daily,
         log,
         saved,
-    }))
+    };
+    Ok(Some((stored, around)))
 }
 
 fn fold_stored<'a>(app: &'a Arc<App>, stored: Stored) -> Boxed<'a, Result<Loaded, ApiError>> {
@@ -206,7 +229,11 @@ async fn fold_stored_unboxed(app: &Arc<App>, stored: Stored) -> Result<Loaded, A
             reason = checkpoint::Refusal::Rules.as_str(),
         );
     }
-    if !folded.errors.is_empty() {
+    if !folded.errors.is_empty() && daily.ended_at.is_some() {
+        // R8481000: a finished game keeps its result, and a later build's rules may refuse its rows
+        // (R767000), so opening it is logged and files nothing.
+        tracing::warn!(event = "daily.fold.finished", matchId = %match_id, errors = ?folded.errors);
+    } else if !folded.errors.is_empty() {
         // §9.3: the engine refused an action it once accepted. The game goes on from what folds (R8433000:
         // from its checkpoint as played, when one of another rules build passes every other check); the
         // night bot hears of it under its own signature (R8433002).
@@ -239,13 +266,13 @@ async fn fold_stored_unboxed(app: &Arc<App>, stored: Stored) -> Result<Loaded, A
 }
 
 pub(crate) enum Applied {
-    Done,
+    /// Stored; the caller queues what the feed tells of it.
+    Done(Vec<Notice>),
     Clash,
     Refused(String),
 }
 
-/// Reduces `action` at `now`, then appends it and stores the clock it leaves in one transaction, so a
-/// game's log and its clock never disagree; records the result when the game ended.
+/// Reduces `action` at `now`, stores it (`write`) and records the result when the game ended.
 pub(crate) fn apply<'a>(
     app: &'a Arc<App>,
     loaded: &'a mut Loaded,
@@ -288,29 +315,28 @@ async fn apply_unboxed(
     // leaves the log one row ahead of its clock, and a write after the log's seq would store a clock
     // older than the log. After the clock's, it clashes and reads again.
     let after = loaded.daily.seq;
-    let mut tx = app.db.begin(None).await?;
-    match tx.matches_append_actions(std::slice::from_ref(&row)).await {
-        Ok(()) => {}
-        Err(StoreError::SeqClash(_)) => return Ok(Applied::Clash),
-        Err(error) => return Err(error.into()),
+    let step = Step {
+        row: &row,
+        after,
+        clock: &clock,
+        board: &board,
+        ended_at,
+    };
+    // R8433001: a finished game stores no checkpoint; its result drops the one it held.
+    let saved = match ended_at {
+        None => checkpoint_of(loaded, &state, &row, now),
+        Some(_) => None,
+    };
+    let mut wrote = Box::pin(write(app, &step, saved.as_ref())).await;
+    if let Err(WriteError::Checkpoint(error)) = &wrote {
+        checkpoint_failed(&row.match_id, row.seq, &error.to_string());
+        wrote = Box::pin(write(app, &step, None)).await;
     }
-    if !tx
-        .daily_games_put(
-            &row.match_id,
-            after,
-            &clock,
-            &board,
-            clock.next_deadline(),
-            ended_at,
-        )
-        .await?
-    {
-        // Another request wrote after the seq we read, or ended the game. Its row stands even when it
-        // carried our nonce (the append takes a repeated nonce at the same seq as a retry), so ours,
-        // never logged, writes no clock.
-        return Ok(Applied::Clash);
+    match wrote {
+        Ok(true) => {}
+        Ok(false) => return Ok(Applied::Clash),
+        Err(WriteError::Checkpoint(error) | WriteError::Move(error)) => return Err(error.into()),
     }
-    tx.commit().await?;
 
     loaded.log.push(row);
     *loaded.state = state;
@@ -319,12 +345,68 @@ async fn apply_unboxed(
     let before = std::mem::replace(&mut loaded.daily.clock, clock);
     loaded.daily.board = board;
     loaded.daily.ended_at = ended_at;
-    Box::pin(checkpoint_if_due(app, loaded, now)).await;
     if loaded.over() {
         Box::pin(record(app, loaded, now)).await;
     }
-    crate::notifications::notify(app, feed_notices(loaded, &before, &sender, own)).await;
-    Ok(Applied::Done)
+    Ok(Applied::Done(feed_notices(loaded, &before, &sender, own)))
+}
+
+/// One action's log row, and the clock and board it leaves over seq `after`.
+struct Step<'a> {
+    row: &'a MatchActionRow,
+    after: i64,
+    clock: &'a DailyClock,
+    board: &'a DailyBoard,
+    ended_at: Option<i64>,
+}
+
+enum WriteError {
+    /// The checkpoint's own statement failed, the transaction with it.
+    Checkpoint(StoreError),
+    Move(StoreError),
+}
+
+impl From<StoreError> for WriteError {
+    fn from(error: StoreError) -> WriteError {
+        WriteError::Move(error)
+    }
+}
+
+/// Log and clock never disagree; false when another request's action took its place.
+async fn write(
+    app: &Arc<App>,
+    step: &Step<'_>,
+    saved: Option<&MatchCheckpointRow>,
+) -> Result<bool, WriteError> {
+    let mut tx = app.db.begin(None).await?;
+    match tx.matches_append_actions(std::slice::from_ref(step.row)).await {
+        Ok(()) => {}
+        Err(StoreError::SeqClash(_)) => return Ok(false),
+        Err(error) => return Err(error.into()),
+    }
+    if !tx
+        .daily_games_put(
+            &step.row.match_id,
+            step.after,
+            step.clock,
+            step.board,
+            step.clock.next_deadline(),
+            step.ended_at,
+        )
+        .await?
+    {
+        // Another request wrote after the seq we read, or ended the game. Its row stands even when it
+        // carried our nonce (the append takes a repeated nonce at the same seq as a retry), so ours,
+        // never logged, writes no clock.
+        return Ok(false);
+    }
+    if let Some(saved) = saved {
+        tx.matches_put_checkpoint(saved)
+            .await
+            .map_err(WriteError::Checkpoint)?;
+    }
+    tx.commit().await?;
+    Ok(true)
 }
 
 /// R4039000: what the feed tells of an action that left `loaded` (clock `before` it, sent by `sender`),
@@ -382,50 +464,56 @@ fn outcome_of(winner: Winner, seat: PlayerId) -> &'static str {
     }
 }
 
-/// #1169, R8433001: after every action a running game logs, the state after it, so its next request folds
-/// only the rows after it, and a deploy that changes the rules finds the game's whole as-played state in
-/// its checkpoint (R8433000): a daily game has no actor for the restart drain to checkpoint. A finished
-/// game stores none; its result drops the one it held.
-async fn checkpoint_if_due(app: &Arc<App>, loaded: &Loaded, now: i64) {
-    if loaded.over() {
-        return;
-    }
-    Box::pin(store_checkpoint(app, loaded, now)).await;
-}
-
-/// The state after the log's newest row, stored under this build's rules. No play telemetry (§9.13): the
-/// recorder is empty. A failure is only logged: the next read folds from the last one stored.
-fn store_checkpoint<'a>(app: &'a Arc<App>, loaded: &'a Loaded, now: i64) -> Boxed<'a, ()> {
-    Box::pin(store_checkpoint_unboxed(app, loaded, now))
-}
-
-async fn store_checkpoint_unboxed(app: &Arc<App>, loaded: &Loaded, now: i64) {
-    let seq = loaded.last_seq();
-    let Some(last) = loaded.log.last() else {
-        return;
-    };
+/// #1169, R8433001: the state after `last`, the log's newest row, under this build's rules: the next
+/// request folds on from it, and a deploy finds the game as played (R8433000). No play
+/// telemetry (§9.13): the recorder is empty.
+fn checkpoint_of(
+    loaded: &Loaded,
+    state: &EngineState,
+    last: &MatchActionRow,
+    now: i64,
+) -> Option<MatchCheckpointRow> {
     let body = CheckpointBody {
-        state: (*loaded.state).clone(),
+        state: state.clone(),
         telemetry: Recorder::new(
             loaded.pinned,
             &loaded.match_row.id,
             loaded.match_row.created_at,
-            &engine::snapshot(&loaded.state),
+            &engine::snapshot(state),
         ),
         bot_moved_turn: jackioh_engine::PerPlayer::new(None, None),
     };
-    let written = match checkpoint::checkpoint_row(&loaded.match_row, seq, &last.action.nonce, &body, now) {
-        Ok(row) => async {
-            let mut tx = app.db.begin(None).await?;
-            tx.matches_put_checkpoint(&row).await?;
-            tx.commit().await
+    match checkpoint::checkpoint_row(&loaded.match_row, last.seq, &last.action.nonce, &body, now) {
+        Ok(row) => Some(row),
+        Err(error) => {
+            checkpoint_failed(&loaded.match_row.id, last.seq, &error.to_string());
+            None
         }
-        .await
-        .map_err(|error| error.to_string()),
-        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// R8433001: a checkpoint that cannot be stored is only logged; the next read folds from the last one.
+fn checkpoint_failed(match_id: &str, seq: i64, message: &str) {
+    tracing::warn!(event = "daily.checkpoint.failed", matchId = %match_id, seq = seq, message = %message);
+}
+
+/// The loaded state's checkpoint on its own, for a game resumed under other rules.
+async fn store_checkpoint(app: &Arc<App>, loaded: &Loaded, now: i64) {
+    let Some(row) = loaded
+        .log
+        .last()
+        .and_then(|last| checkpoint_of(loaded, &loaded.state, last, now))
+    else {
+        return;
     };
-    if let Err(message) = written {
-        tracing::warn!(event = "daily.checkpoint.failed", matchId = %loaded.match_row.id, seq = seq, message = %message);
+    let written: Result<(), StoreError> = async {
+        let mut tx = app.db.begin(None).await?;
+        tx.matches_put_checkpoint(&row).await?;
+        tx.commit().await
+    }
+    .await;
+    if let Err(error) = written {
+        checkpoint_failed(&row.match_id, row.seq, &error.to_string());
     }
 }
 
@@ -499,10 +587,9 @@ async fn settle_unboxed(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Result<
         let nonce = format!("{SERVER_NONCE_PREFIX}daily-{}", loaded.last_seq() + 1);
         let action = Action::new(ActionBody::DisconnectExpired { player }, player, nonce);
         match Box::pin(apply(app, &mut loaded, action, now)).await? {
-            Applied::Done => {
+            Applied::Done(notices) => {
                 tracing::info!(event = "daily.time_up", matchId = %loaded.match_row.id, player = %player);
-                let (a, b) = (loaded.daily.players.0.clone(), loaded.daily.players.1.clone());
-                push_social(app, &[&a, &b]).await;
+                tell_both(app, &loaded, notices).await;
                 return Ok(loaded);
             }
             Applied::Clash => {
@@ -519,6 +606,17 @@ async fn settle_unboxed(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Result<
         }
     }
     Ok(loaded)
+}
+
+/// R3214000, R4039000: an action's notices and both players' social frames.
+async fn tell_both(app: &Arc<App>, loaded: &Loaded, notices: Vec<Notice>) {
+    let (a, b) = &loaded.daily.players;
+    let told = Told {
+        notices,
+        social: vec![a.clone(), b.clone()],
+        ..Told::default()
+    };
+    tell(app, told).await;
 }
 
 /// A daily game ready to start: its `matches` and `daily_games` rows, not yet written.
@@ -678,49 +776,14 @@ fn forecast_of(pinned: Pinned, state: &EngineState, seat: PlayerId, legal: &[Act
     forecast
 }
 
-fn game_json<'a>(
-    app: &'a Arc<App>,
-    loaded: &'a Loaded,
-    me: &'a str,
-    seat: PlayerId,
-) -> Boxed<'a, Result<Value, ApiError>> {
-    Box::pin(game_json_unboxed(app, loaded, me, seat))
-}
-
-async fn game_json_unboxed(
-    app: &Arc<App>,
+fn game_json(
+    app: &App,
     loaded: &Loaded,
     me: &str,
     seat: PlayerId,
+    around: &Around,
 ) -> Result<Value, ApiError> {
-    let other = opponent_of(seat);
-    let opponent_id = loaded.account_at(other);
-    let mut tx = app.db.begin(Some(me)).await?;
-    let opponent = if opponent_id.is_empty() {
-        None
-    } else {
-        tx.profiles_get_by_id(opponent_id).await?
-    };
-    let rows = tx.daily_games_of(me, 0).await?;
-    // R4233000: reading the board marks this game's move and ended rows read, in the read's own
-    // transaction and only while unread, so a slow timer's re-read (R3840000) writes nothing. R5638000:
-    // it also takes the accepted `dailyAnswered` row that started the game (by its payload's `matchId`);
-    // a declined answer carries none. A failure marks nothing, never fails the read and is logged. A
-    // mark that changed any row pushes the reader's social frame, so every tab drops the dot.
-    let marked = match tx
-        .notifications_mark_game(me, &loaded.match_row.id, now_ms())
-        .await
-    {
-        Ok(marked) => marked,
-        Err(error) => {
-            tracing::warn!(event = "notifications.mark_failed", matchId = %loaded.match_row.id, message = %error);
-            0
-        }
-    };
-    tx.commit().await?;
-    if marked > 0 {
-        push_social(app, &[me]).await;
-    }
+    let opponent_id = loaded.account_at(opponent_of(seat));
     // CLAUDE.md rule 7: the caller's view, legal actions and forecast only, under the game's catalog.
     let pinned = loaded.pinned;
     let view = engine::view_for(pinned, &loaded.state, seat);
@@ -737,7 +800,7 @@ async fn game_json_unboxed(
     // R3727000: a move past its deadline is lost, settled or not, so it waits on nobody (as
     // `waiting_count` and `notify`'s `waiting_at`).
     let now = app.daily.now();
-    let next_game = waiting_of(&rows, me)
+    let next_game = waiting_of(&around.running, me)
         .into_iter()
         .filter(|(_, _, deadline)| *deadline > now)
         .map(|(id, _, _)| id)
@@ -757,7 +820,7 @@ async fn game_json_unboxed(
         "format": loaded.match_row.format.map_or(jackioh_engine::FormatPick::All, jackioh_engine::FormatPick::Format),
         "catalogVersion": loaded.match_row.catalog_version,
         "olderCatalog": loaded.match_row.catalog_version != app.catalog.version,
-        "opponent": opponent_ref(opponent_id, opponent.as_ref()),
+        "opponent": opponent_ref(opponent_id, around.opponent.as_ref()),
         "over": loaded.over(),
         "lostOnTime": lost_on_time(&loaded.daily.board),
         "nextGame": next_game,
@@ -772,15 +835,15 @@ fn refused_with(status: u16, code: &str, message: &str, game: Value) -> ApiResul
 }
 
 enum Found {
-    Played(Box<Loaded>, PlayerId),
-    MovesGone(Box<Stored>),
+    Played(Box<Loaded>, PlayerId, Around),
+    MovesGone(Box<Stored>, Around),
 }
 
 impl Found {
-    async fn json(&self, app: &Arc<App>, me: &str) -> Result<Value, ApiError> {
+    fn json(&self, app: &App, me: &str) -> Result<Value, ApiError> {
         match self {
-            Found::Played(loaded, seat) => game_json(app, loaded, me, *seat).await,
-            Found::MovesGone(stored) => expired_json(app, stored, me).await,
+            Found::Played(loaded, seat, around) => game_json(app, loaded, me, *seat, around),
+            Found::MovesGone(stored, around) => expired_json(stored, me, around),
         }
     }
 }
@@ -788,47 +851,14 @@ impl Found {
 /// R3934000: the read of a finished game whose log the purge took: its list row from the stored board
 /// and `expired: true`, no view, legal actions or forecast (CLAUDE.md rule 7); an empty log would fold
 /// to a new game at the mulligan.
-fn expired_json<'a>(
-    app: &'a Arc<App>,
-    stored: &'a Stored,
-    me: &'a str,
-) -> Boxed<'a, Result<Value, ApiError>> {
-    Box::pin(expired_json_unboxed(app, stored, me))
-}
-
-async fn expired_json_unboxed(app: &Arc<App>, stored: &Stored, me: &str) -> Result<Value, ApiError> {
+fn expired_json(stored: &Stored, me: &str, around: &Around) -> Result<Value, ApiError> {
     let home = home_of(&stored.daily, me).ok_or_else(|| not_found("no such daily game"))?;
-    let opponent_id = if home == PlayerId::P1 {
-        &stored.daily.players.1
-    } else {
-        &stored.daily.players.0
-    };
-    let mut tx = app.db.begin(Some(me)).await?;
-    let opponent = if opponent_id.is_empty() {
-        None
-    } else {
-        tx.profiles_get_by_id(opponent_id).await?
-    };
-    // R4233000, R5638000: marks as `game_json`'s read does.
-    let marked = match tx
-        .notifications_mark_game(me, &stored.match_row.id, now_ms())
-        .await
-    {
-        Ok(marked) => marked,
-        Err(error) => {
-            tracing::warn!(event = "notifications.mark_failed", matchId = %stored.match_row.id, message = %error);
-            0
-        }
-    };
-    tx.commit().await?;
-    if marked > 0 {
-        push_social(app, &[me]).await;
-    }
+    let opponent_id = account_at(&stored.daily, opponent_of(home), false);
     let mut game = summary_json(
         &stored.daily,
         stored.match_row.portraits,
         me,
-        opponent_ref(opponent_id, opponent.as_ref()),
+        opponent_ref(opponent_id, around.opponent.as_ref()),
     )
     .ok_or_else(|| not_found("no such daily game"))?;
     game["expired"] = json!(true);
@@ -844,30 +874,37 @@ fn over_refusal(board: &DailyBoard, game: Value) -> ApiResult {
 }
 
 /// Loads the game `:matchId` for the caller, settled at now; a game the caller does not play is not
-/// found (nothing of anyone else's games). R3934000: a purged game is not folded.
+/// found (nothing of anyone else's games). R3934000: a purged game is not folded. R4233000: its
+/// board is marked seen, behind what a settling just told.
 async fn caller_game(app: &Arc<App>, req: &Req) -> Result<(String, Found), ApiError> {
     let me = caller_profile(req)?.id;
     let match_id = param(req, "matchId");
-    let stored = read_stored(app, &match_id)
+    let (stored, around) = read_stored(app, &match_id, Some(&me))
         .await?
         .ok_or_else(|| not_found("no such daily game"))?;
     if home_of(&stored.daily, &me).is_none() {
         return Err(not_found("no such daily game"));
     }
+    let seen = Told {
+        seen: Some((me.clone(), match_id)),
+        ..Told::default()
+    };
     if stored.moves_gone() {
-        return Ok((me, Found::MovesGone(Box::new(stored))));
+        tell(app, seen).await;
+        return Ok((me, Found::MovesGone(Box::new(stored), around)));
     }
     let loaded = Box::pin(fold_stored(app, stored)).await?;
     let loaded = Box::pin(settle(app, loaded, app.daily.now())).await?;
+    tell(app, seen).await;
     let seat = loaded
         .seat_of(&me)
         .ok_or_else(|| not_found("no such daily game"))?;
-    Ok((me, Found::Played(Box::new(loaded), seat)))
+    Ok((me, Found::Played(Box::new(loaded), seat, around)))
 }
 
 pub async fn read(app: &Arc<App>, req: Req) -> ApiResult {
     let (me, found) = caller_game(app, &req).await?;
-    Ok(ok(found.json(app, &me).await?))
+    Ok(ok(found.json(app, &me)?))
 }
 
 pub async fn act(app: &Arc<App>, req: Req) -> ApiResult {
@@ -886,31 +923,31 @@ pub async fn act(app: &Arc<App>, req: Req) -> ApiResult {
         .ok_or_else(|| bad_request("\"action\" must be an action"))
         .and_then(|raw| parse_action_body(raw).map_err(|error| bad_request(error.reason)))?;
     let (me, found) = caller_game(app, &req).await?;
-    let (mut loaded, seat) = match found {
-        Found::Played(loaded, seat) => (*loaded, seat),
+    let (mut loaded, seat, around) = match found {
+        Found::Played(loaded, seat, around) => (loaded, seat, around),
         // R3934000: never tried, never logged.
-        Found::MovesGone(stored) => {
-            let game = expired_json(app, &stored, &me).await?;
+        Found::MovesGone(stored, around) => {
+            let game = expired_json(&stored, &me, &around)?;
             return over_refusal(&stored.daily.board, game);
         }
     };
 
     // §9.3: a nonce already logged was applied; its retry answers the game as it stands.
     if loaded.log.iter().any(|row| row.action.nonce == nonce) {
-        return Ok(ok(game_json(app, &loaded, &me, seat).await?));
+        return Ok(ok(game_json(app, &loaded, &me, seat, &around)?));
     }
     if loaded.over() {
-        let game = game_json(app, &loaded, &me, seat).await?;
+        let game = game_json(app, &loaded, &me, seat, &around)?;
         return over_refusal(&loaded.daily.board, game);
     }
     if after != loaded.last_seq() {
-        let game = game_json(app, &loaded, &me, seat).await?;
+        let game = game_json(app, &loaded, &me, seat, &around)?;
         return refused_with(409, "stale", "The game moved on. Here it is now.", game);
     }
     // §9.13: a seat holding no move may only concede (R3727006's offerer among them), so only the holder
     // appends to the log and makes its next move stale.
     if !daily_allows(&loaded.state, seat, &body) {
-        let game = game_json(app, &loaded, &me, seat).await?;
+        let game = game_json(app, &loaded, &me, seat, &around)?;
         return refused_with(422, "not_your_move", "Your opponent has the move.", game);
     }
     let now = app.daily.now();
@@ -922,30 +959,29 @@ pub async fn act(app: &Arc<App>, req: Req) -> ApiResult {
     ))
     .await?
     {
-        Applied::Done => {}
+        Applied::Done(notices) => tell_both(app, &loaded, notices).await,
         Applied::Clash => {
             let (me, found) = caller_game(app, &req).await?;
-            let game = found.json(app, &me).await?;
+            let game = found.json(app, &me)?;
             // §9.3: a retry sent alongside its first try finds that one logged, as a later retry does.
-            if matches!(&found, Found::Played(loaded, _) if loaded.log.iter().any(|row| row.action.nonce == nonce))
+            if matches!(&found, Found::Played(loaded, ..) if loaded.log.iter().any(|row| row.action.nonce == nonce))
             {
                 return Ok(ok(game));
             }
             return refused_with(409, "stale", "The game moved on. Here it is now.", game);
         }
         Applied::Refused(error) => {
-            let game = game_json(app, &loaded, &me, seat).await?;
+            let game = game_json(app, &loaded, &me, seat, &around)?;
             return refused_with(422, "illegal", &error, game);
         }
     }
-    let (a, b) = (loaded.daily.players.0.clone(), loaded.daily.players.1.clone());
-    // R3214000: both badges move; §9.13: the move's next holder is told.
-    push_social(app, &[&a, &b]).await;
-    crate::daily::notify::after_move(app, &[&a, &b]);
+    // §9.13: the move's next holder is told.
+    let (a, b) = &loaded.daily.players;
+    crate::daily::notify::after_move(app, &[a, b]);
     // R677, CLAUDE.md rule 7: the seat the caller plays after the action (a Glitch's swap changes it),
     // never the seat the opponent now plays.
     let seat = loaded.seat_of(&me).unwrap_or(seat);
-    Ok(ok(game_json(app, &loaded, &me, seat).await?))
+    Ok(ok(game_json(app, &loaded, &me, seat, &around)?))
 }
 
 fn summary_json(

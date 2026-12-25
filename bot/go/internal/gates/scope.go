@@ -16,6 +16,10 @@ package gates
 // finished every group of the crates the diff touches and ran out of time only in the others is left
 // to CI that way and not counted as running out of time (#6310): CI runs those groups whatever the
 // gate does, and a broad change's downstream groups can never fit one runner's 15 minutes.
+//
+// One runner compiles what CI spreads over many, so the order and the builds save compiles here (#8277):
+// of the groups of crates the diff does not touch, those a touched group's build already compiled come
+// first in `rest_minutes`, and the groups of a crate in OneBuild compile once, not once per opt-level.
 
 import (
 	"encoding/json"
@@ -50,6 +54,13 @@ const Everything = Workspace + " --features jackioh-engine/testkit,jackioh-engin
 // EverythingName names that one command in the run's summary.
 const EverythingName = "every crate"
 
+// OneBuild are the crates whose groups all build here at Cargo.toml's opt-levels. CI compiles the
+// server's groups in two builds on two runners (rust-test.toml's `server` and `server practice`), which
+// differ only in how the engine and the cards are optimized; one runner would compile the engine, the
+// cards, the AI and the server's tests twice. At the opt-level kept, a compile takes 14 s longer than at
+// the other and the tests run no faster (rust-test.toml), so one build costs less than the two.
+var OneBuild = []string{"jackioh-server"}
+
 // ScopeSeconds bounds each command the scope reads (ci-scope.sh, matrix.py, `cargo metadata`).
 const ScopeSeconds = 120
 
@@ -72,12 +83,15 @@ type Member struct {
 
 // Group is one part of a group of rust-test.toml as CI runs it: its name (`engine rules 2`), its
 // line in ci-scope.sh's output (`rust_engine_rules`) and what its `cargo test` takes. Touched is set
-// by `Order`: the group tests a crate that holds one of the diff's files.
+// by `Order`: the group tests a crate that holds one of the diff's files. Build is the build of
+// rust-test.toml that compiles it, and Warm, set by `Order` too, whether a touched group's build does.
 type Group struct {
 	Name    string
 	Line    string
 	Test    string
+	Build   string
 	Touched bool
+	Warm    bool
 }
 
 // Change is what a diff turns on.
@@ -154,6 +168,7 @@ func ParseMatrix(out string) ([]Group, error) {
 			continue
 		}
 		var builds []struct {
+			Build string `json:"build"`
 			Parts []struct {
 				Name  string `json:"name"`
 				Scope string `json:"scope"`
@@ -169,7 +184,8 @@ func ParseMatrix(out string) ([]Group, error) {
 				if part.Name == "" || part.Scope == "" || part.Test == "" {
 					return nil, fmt.Errorf("a group with no name, scope or test: %+v", part)
 				}
-				groups = append(groups, Group{Name: part.Name, Line: RustLine + part.Scope, Test: part.Test})
+				groups = append(groups, oneBuild(Group{Name: part.Name, Line: RustLine + part.Scope, Test: part.Test,
+					Build: build.Build}))
 			}
 		}
 		if len(groups) == 0 {
@@ -178,6 +194,20 @@ func ParseMatrix(out string) ([]Group, error) {
 		return groups, nil
 	}
 	return nil, fmt.Errorf("no %s line", MatrixOutput)
+}
+
+// optLevel is a `--config` word that sets how a crate is optimized for the tests.
+var optLevel = regexp.MustCompile(`\s--config\s+profile\.test\.package\.\S+\.opt-level=\S+`)
+
+// oneBuild is the group as this gate compiles it: one that tests a crate of OneBuild alone loses its
+// opt-levels and shares that crate's one build. The tests it runs stay the same.
+func oneBuild(g Group) Group {
+	for _, crate := range OneBuild {
+		if strings.HasPrefix(g.Test, "-p "+crate+" ") {
+			g.Test, g.Build = optLevel.ReplaceAllString(g.Test, ""), crate
+		}
+	}
+	return g
 }
 
 var packageArg = regexp.MustCompile(`(?:^|\s)(-p|--exclude)\s+(\S+)`)
@@ -215,7 +245,8 @@ func owner(path string, members []Member) *Member {
 // Order is the groups a diff runs: those whose line is on (`lines`; nil turns every line on), the
 // groups that test a crate holding one of `files` first, each half in the order given. So a card
 // script's own tests run before the engine's, and an engine change's before the server's: when the
-// time runs out, what ran is what the change is most likely to have broken.
+// time runs out, what ran is what the change is most likely to have broken. Of the rest, those a touched
+// group's build compiled (`Group.Warm`) come first.
 func Order(groups []Group, lines map[string]bool, files []string, members []Member) []Group {
 	touched := []string{}
 	for _, f := range files {
@@ -235,6 +266,18 @@ func Order(groups []Group, lines map[string]bool, files []string, members []Memb
 			rest = append(rest, g)
 		}
 	}
+	for i := range rest {
+		rest[i].Warm = slices.ContainsFunc(first, func(g Group) bool { return g.Build == rest[i].Build })
+	}
+	slices.SortStableFunc(rest, func(a, b Group) int {
+		switch {
+		case a.Warm == b.Warm:
+			return 0
+		case a.Warm:
+			return -1
+		}
+		return 1
+	})
 	return append(first, rest...)
 }
 

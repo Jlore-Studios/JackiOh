@@ -20,6 +20,17 @@ describe("R4742000 the Main menu button", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("R9058000 MainMenuButton names its route for the prefetch only when given one", () => {
+    render(
+      <>
+        <MainMenuButton testid="routed-menu" route="/play" onClick={vi.fn()} />
+        <MainMenuButton testid="plain-menu" onClick={vi.fn()} />
+      </>,
+    );
+    expect(screen.getByTestId("routed-menu")).toHaveAttribute("data-route", "/play");
+    expect(screen.getByTestId("plain-menu")).not.toHaveAttribute("data-route");
+  });
+
   it("R4742000 mainMenuAction is the same words as a secondary answer for a Dialog's row", () => {
     const onClick = vi.fn();
     const action = mainMenuAction(onClick, "row-menu");

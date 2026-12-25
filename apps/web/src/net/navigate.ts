@@ -304,7 +304,7 @@ export const paths = {
   tower: "/tower",
   /** #8350: the Infinite Assault version of The Tower, the day screen and its levels. */
   towerInfiniteAssault: "/tower/infinite-assault",
-  /** #8351, #8360: the Puzzles hub; a 404 in production until the mode opens (`PUZZLES_OPEN`). */
+  /** #8351, #8360: the Puzzles hub; a 404 in production while `PUZZLES_OPEN` is off. */
   puzzles: "/puzzles",
   /** #8360: one puzzle after another, by `?tier=`. */
   puzzlesInfinite: "/puzzles/infinite",
@@ -426,6 +426,16 @@ export function deckPath(id: string): string {
 
 export function wantedDeck(search: string): string | null {
   const id = queryValue(search, "deck");
+  return id === null || id.length === 0 ? null : id;
+}
+
+/** R9056000: `/replays` opening one online game once its list is read. */
+export function replayPath(matchId: string): string {
+  return `${paths.replays}?match=${encodeURIComponent(matchId)}`;
+}
+
+export function wantedReplay(search: string): string | null {
+  const id = queryValue(search, "match");
   return id === null || id.length === 0 ? null : id;
 }
 

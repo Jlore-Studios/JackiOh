@@ -41,8 +41,19 @@ import {
 } from "./scene.ts";
 import { SCENE_KIT } from "./sceneKit.ts";
 import { ALT_SCENE_RECIPES, SCENE_RECIPES, STINKYSCAPE_91_RECIPES } from "./sceneRecipes.ts";
+import { starshipArtOf } from "./starshipParts.ts";
 import { STINKYSCAPE_RECIPES } from "./stinkyscapeRecipes.ts";
-import { legacyArtUri, proceduralArtUri, stinkyscapeArtUri, trainingGroundsArtUri } from "./svg.ts";
+import {
+  anomalyArtUri,
+  anomalyMarkup,
+  legacyArtUri,
+  proceduralArtUri,
+  starshipArtUri,
+  starshipModuleIconUri,
+  starshipModuleUri,
+  stinkyscapeArtUri,
+  trainingGroundsArtUri,
+} from "./svg.ts";
 import { compositionFor, compositionOf, themeFor } from "./themes.ts";
 import { legacySvg } from "./traininggrounds.ts";
 import { inRadiantGold } from "../../test/color.ts";
@@ -430,13 +441,33 @@ describe("#4222 the scene tables load beside the engine module", () => {
     expect(sceneRecipeOf("core-002")).not.toBeNull();
   });
 
+  it("#9112 a Starship, module icon or anomaly picture asked for before the scene tables throws, and draws once they are in", async () => {
+    // These ask for no scene first, so the painters' slot is what stops them. No other test here draws them:
+    // `svg.ts` would answer from its cache.
+    const ship = starshipArtOf([{ defId: "stinkyscape-058", radiant: false }], true, "The Ninth Life", false);
+    const pictures: readonly (readonly [string, () => string])[] = [
+      ["starshipArtUri", () => starshipArtUri(ship)],
+      ["starshipModuleIconUri", () => starshipModuleIconUri("stinkyscape-058", false)],
+      ["starshipModuleUri", () => starshipModuleUri("stinkyscape-058", false)],
+      ["anomalyArtUri", () => anomalyArtUri("WH", false)],
+      ["anomalyMarkup", () => anomalyMarkup("WH", false)],
+    ];
+    resetSceneDataForTests();
+    for (const [name, draw] of pictures) expect(draw, name).toThrow(`the scene tables are not loaded: await loadSceneData() before calling ${name}`);
+    await loadSceneData();
+    for (const [name, draw] of pictures) expect(decodeURIComponent(draw()), name).toContain("<svg ");
+  });
+
   it("#4265 #5437 the component specs' support file installs the scene tables beside the module, before a spec loads", () => {
     // The component specs run only in the daily super run, so their setup is held here per pull request.
     const here = dirname(fileURLToPath(import.meta.url));
     const support = readFileSync(join(here, "../../../../../e2e/support/component.tsx"), "utf8");
     const tables = readFileSync(join(here, "../../test/lazyTables.ts"), "utf8");
+    const installer = readFileSync(join(here, "../../test/tables/scene.ts"), "utf8");
     expect(support).toContain("installLazyTablesForTests()");
     expect(support).toContain("loadWasm()");
-    expect(tables).toContain("installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES })");
+    // #9033: the tables are handed to `installSceneData` by the scene installer, which `lazyTables.ts` calls.
+    expect(tables).toContain("installScene(installSceneData);");
+    expect(installer).toContain("installScene(SCENE_TABLES);");
   });
 });

@@ -6,7 +6,7 @@ import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useMarkBoardShown } from "../game/boardShown.ts";
-import { guardLeaving, loginPath, navigate, paths, playSoloPath, usePathname } from "./navigate.ts";
+import { guardLeaving, loginPath, navigate, paths, playSoloPath, replayPath, usePathname, wantedReplay } from "./navigate.ts";
 import { UPDATE_CHECK_MIN_MS, checkForUpdate, fullLoadPage, resetUpdateForTests } from "./update.ts";
 import { traverse } from "../test/flush.ts";
 
@@ -197,5 +197,18 @@ describe("R4605000 an update waiting", () => {
     } finally {
       release();
     }
+  });
+});
+
+describe("R9056000 the link to one replay", () => {
+  it("R9056000 replayPath names one match on /replays, encoded, and wantedReplay reads it back; none or empty is null", () => {
+    expect(replayPath("m-1")).toBe("/replays?match=m-1");
+    const odd = "a b&c=d#e";
+    const path = replayPath(odd);
+    expect(path).toBe(`${paths.replays}?match=${encodeURIComponent(odd)}`);
+    expect(wantedReplay(path.slice(path.indexOf("?")))).toBe(odd);
+    expect(wantedReplay("")).toBeNull();
+    expect(wantedReplay("?match=")).toBeNull();
+    expect(wantedReplay("?other=m-1")).toBeNull();
   });
 });

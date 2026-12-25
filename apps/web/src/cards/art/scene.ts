@@ -20,7 +20,11 @@ import type { ShowcaseFamily } from "./pictures.ts";
 import type { ArtSpec, RidgeRole } from "./procedural.ts";
 import type { SCENE_KIT, SceneryPartId } from "./sceneKit.ts";
 import type { ALT_SCENE_RECIPES, SCENE_RECIPES } from "./sceneRecipes.ts";
+import type { STARSHIP_DESIGNS } from "./starshipHulls.ts";
+import type { anomalySvg, shipyardIdleOf, starshipModuleIconSvg, starshipModuleSvg, starshipSvg, stinkyParts, stinkyscapeSvg } from "./stinkyscape.ts";
+import type { mindustrialOverlay, paintsUnderOverlay, stinkyscapePlusSvg } from "./stinkyscapeplus.ts";
 import { mixHex, RADIANT_MIX, RADIANT_PALETTE } from "./themes.ts";
+import type { legacySvg, trainingGroundsSvg } from "./traininggrounds.ts";
 
 export type Rng = () => number;
 
@@ -244,12 +248,33 @@ function faded<T extends KitShape>(shape: T, fade: number | undefined): T {
 }
 
 /**
- * The four tables a scene is drawn from. They reach the client in a chunk `loadSceneData()`
- * (`sceneLoader.ts`) fetches beside the engine module, so the first load carries none of the kits
- * or recipes (#4222). `scene.ts` keeps the API, the types and the small constants; the data arrives
+ * #9112: the painters of the Stinkyscape, Stinkyscape+ and Training Grounds pictures and of the Starships, which
+ * load with the scene tables, since no face is drawn before those are in. What the first load reads of them without
+ * drawing is in stinkySubject.ts, yardSubject.ts and starshipParts.ts.
+ */
+export type ScenePainters = {
+  readonly stinkyscapeSvg: typeof stinkyscapeSvg;
+  readonly stinkyParts: typeof stinkyParts;
+  readonly starshipSvg: typeof starshipSvg;
+  readonly starshipModuleIconSvg: typeof starshipModuleIconSvg;
+  readonly starshipModuleSvg: typeof starshipModuleSvg;
+  readonly anomalySvg: typeof anomalySvg;
+  readonly shipyardIdleOf: typeof shipyardIdleOf;
+  readonly stinkyscapePlusSvg: typeof stinkyscapePlusSvg;
+  readonly mindustrialOverlay: typeof mindustrialOverlay;
+  readonly paintsUnderOverlay: typeof paintsUnderOverlay;
+  readonly trainingGroundsSvg: typeof trainingGroundsSvg;
+  readonly legacySvg: typeof legacySvg;
+  readonly STARSHIP_DESIGNS: typeof STARSHIP_DESIGNS;
+};
+
+/**
+ * The four tables a scene is drawn from, and the painters (#9112). They reach the client in a chunk `loadSceneData()`
+ * (`sceneLoader.ts`) fetches beside the engine module, so the first load carries none of the kits,
+ * recipes or painters (#4222). `scene.ts` keeps the API, the types and the small constants; the data arrives
  * here through `installSceneData`.
  */
-export type SceneTables = {
+export type SceneTables = ScenePainters & {
   readonly SCENE_KIT: typeof SCENE_KIT;
   readonly SCENE_RECIPES: typeof SCENE_RECIPES;
   readonly ALT_SCENE_RECIPES: typeof ALT_SCENE_RECIPES;
@@ -279,6 +304,11 @@ function tables(name: string): SceneTables {
     throw new Error(`the scene tables are not loaded: await loadSceneData() before calling ${name}`);
   }
   return installed;
+}
+
+/** #9112: the painters, for `caller` to draw with; throws before `loadSceneData()`, as `sceneRecipeOf` does. */
+export function scenePainters(caller: string): ScenePainters {
+  return tables(caller);
 }
 
 /**

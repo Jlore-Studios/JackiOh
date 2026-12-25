@@ -47,6 +47,7 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 
+import { startFirstRead } from "./daily/firstRead.ts";
 import { LoadFailed } from "./failed/LoadFailed.tsx";
 import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
@@ -371,7 +372,10 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   // `useAccount` has already queued), not once it answers; no session, nothing starts. Keyed by path, a gate mounts
   // once per screen.
   useEffect(() => {
-    if (readSession() !== null) startScreen(currentPath(), engine);
+    if (readSession() !== null) {
+      startScreen(currentPath(), engine);
+      startFirstRead(currentPath());
+    }
   }, [engine]);
   // R757001: this gate has shown its screen to an active account that owed nothing: a later read finding the terms owed
   // leaves it up, and the next screen asks. Per gate, since each screen mounts its own (ONE GATE PER SCREEN).

@@ -766,7 +766,7 @@ export function cardAnimatingKeys(props: Pick<CardProps, "testId" | "card" | "un
 }
 
 /** Equal plain data: what a parent builds inline for a card on each render (its target, pops, back and counters). */
-function sameData(a: unknown, b: unknown): boolean {
+export function sameData(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
   const left = a as Record<string, unknown>;
