@@ -59202,41 +59202,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-16T02:53:46Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0bd69d5357f1c82382d647481919bf061d218097",
-        "issue": 7585,
-        "merged_at": "2026-12-16T02:40:31Z",
-        "n": 1030,
-        "pr": 7622,
-        "queued_at": "2026-12-16T02:40:31Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49703957026",
-        "sha": "8291337c1dfc31cbe380d2fa5a16ce901d548771",
-        "started_at": "2026-12-16T02:43:16Z",
-        "status": "done",
-        "title": "Patch: the AI's fallback candidate rankers count the panics they skip",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-4",
@@ -62719,7 +62684,9 @@
           "provider": "claude-1"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-25T08:13:08Z",
         "every": 5,
+        "findings": 0,
         "head": "c3567d23f410d2d6a112fa5dcc0dbc0eafff3d94",
         "issue": 8974,
         "merged_at": "2026-12-25T08:06:41Z",
@@ -62732,12 +62699,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:f88004ba-1798185985",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51752572613",
         "sha": "b00154d80b71fe2e436c21dde12fc920d7f23909",
         "started_at": "2026-12-25T08:07:09Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1531
