@@ -223,11 +223,11 @@ describe("B32 the device leaderboards and each run's stats", () => {
 
   it("R3223000 the screen has one visible h1, the PageTitle, named as its tab is, with and without runs", () => {
     render(<DungeonStats />);
-    expectOnePageTitle("Dungeon run stats");
+    expectOnePageTitle("Dungeon run statistics");
     cleanup();
     historyPlan.records = [runA()];
     render(<DungeonStats />);
-    expectOnePageTitle("Dungeon run stats");
+    expectOnePageTitle("Dungeon run statistics");
   });
 
   it("B32 ranks the four device leaderboards and every entry opens the run's complete stats", () => {

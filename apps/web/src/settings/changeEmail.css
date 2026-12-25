@@ -11,13 +11,13 @@
 .settings-account__status {
   margin: 0;
   max-width: 34ch;
-  font-size: 14px;
+  font-size: var(--type-md);
   line-height: 1.45;
   color: var(--text);
 }
 
 .settings-email__label {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text);
 }
 
@@ -55,7 +55,7 @@
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-decoration: none;
   cursor: var(--cursor-glove-point, pointer);
 }

@@ -15,9 +15,9 @@
 .consent-birth legend {
   padding: 0;
   color: color-mix(in srgb, var(--tavern-parchment, var(--pal-parchment)) 80%, transparent);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  font-size: var(--type-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-open);
 }
 
 .consent-birth__fields {
@@ -35,7 +35,7 @@
 
 .tavern.app-shell .consent-birth__field label {
   margin-top: 0;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 /* Like the tavern's text fields, at 16px so a phone does not zoom into it (auth.css). */
@@ -47,7 +47,7 @@
   background: linear-gradient(180deg, var(--pal-wood-950), var(--tavern-well, var(--pal-wood-950)));
   color: var(--tavern-parchment, var(--pal-parchment));
   font: inherit;
-  font-size: max(16px, 1em);
+  font-size: var(--type-lg);
 }
 
 .consent-birth select:hover:not(:disabled) {
@@ -92,8 +92,8 @@
 .tavern.app-shell .consent-agree label {
   margin-top: 0;
   color: var(--tavern-parchment, var(--pal-parchment));
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--type-md);
+  font-weight: var(--weight-regular);
   letter-spacing: normal;
   line-height: 1.45;
 }

@@ -71,7 +71,7 @@ describe("R8807000 a worker whose engine does not load", () => {
     expect(posted[0]).toStrictEqual({
       id: 1,
       type: "failed",
-      message: "the practice engine could not be loaded: the module did not download",
+      message: "the practice engine didn't load: the module did not download",
     });
   });
 });

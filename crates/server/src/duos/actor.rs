@@ -1091,11 +1091,7 @@ impl DuosActor {
 
     pub async fn submit(&self, seat: DuosSeat, nonce: String, body: DuosActionBody) -> DuosServerMessage {
         let (reply, answer) = oneshot::channel();
-        let failed = error_message(
-            SocketErrorCode::Internal,
-            "the match is not running",
-            Some(&nonce),
-        );
+        let failed = error_message(SocketErrorCode::Internal, "the match isn't running", Some(&nonce));
         self.enqueue(Task::Submit {
             seat,
             nonce,

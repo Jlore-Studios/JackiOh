@@ -21,7 +21,7 @@ vi.mock("@jackioh/cards", async (importOriginal) => ({
 }));
 
 const steps = foldedReplaySteps();
-const OTHER_PATCH = "This replay file is from another patch and cannot be opened here.";
+const OTHER_PATCH = "This replay file is from another patch and can't be opened here.";
 
 function json(version: number, catalogVersion: string): Record<string, unknown> {
   return { format: REPLAY_JSON_FORMAT, version, catalogVersion, savedAt: 0, game: {}, steps };

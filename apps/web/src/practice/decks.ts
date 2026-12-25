@@ -51,7 +51,7 @@ export const PRACTICE_PRESETS: readonly PracticePreset[] = [
   {
     id: "blitz",
     name: "Blitz",
-    identity: "Rush, Charge and burn: hit hard early and finish the job with spells.",
+    identity: "Rush, Charge and burn: hit hard early and finish the job with Spells.",
     cards: [
       "core-010", // Rapid Replenish
       "core-004", // Gary the Gambler
