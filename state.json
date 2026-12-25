@@ -37220,7 +37220,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T10:11:32Z",
       "issue": 9239,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cd9497a0f408068a43d9704706781117875d1e22",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
