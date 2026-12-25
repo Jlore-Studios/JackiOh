@@ -38619,7 +38619,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-25T17:38:02Z",
+      "feedback_since": "2026-12-25T21:45:07Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9319,
@@ -38651,11 +38651,11 @@
         "provider": "claude-1",
         "run": "51833763250"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-25T21:45:07Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 4,
       "votes": {
         "approvals": [
           "claude"
