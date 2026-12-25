@@ -7,6 +7,7 @@ import {
   UPDATE_FETCH_TIMEOUT_MS,
   UPDATE_RELOAD_KEY,
   checkForUpdate,
+  claimUpdateReload,
   noteReloadedEntry,
   readDeployedEntry,
   resetUpdateForTests,
@@ -281,5 +282,27 @@ describe("R4605000 a reloaded entry is remembered for the tab", () => {
       if (saved !== undefined) Object.defineProperty(window, "sessionStorage", saved);
       else delete (window as unknown as Record<string, unknown>).sessionStorage;
     }
+  });
+});
+
+describe("R9308000 a reload into a newer build is claimed", () => {
+  it("R9308000 a reload is claimed once per newer entry, and never for the same build or an unreadable one", async () => {
+    deployed({ entry: RUNNING });
+    expect(await claimUpdateReload()).toBe(false);
+    deployed({ entry: NEWER }, false);
+    expect(await claimUpdateReload()).toBe(false);
+    expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
+    deployed({ entry: NEWER });
+    expect(await claimUpdateReload()).toBe(true);
+    expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBe(NEWER);
+    expect(await claimUpdateReload()).toBe(false);
+  });
+
+  it("R9308000 a claim no longer wanted once the read answers leaves the entry unnoted", async () => {
+    deployed({ entry: NEWER });
+    expect(await claimUpdateReload(() => false)).toBe(false);
+    expect(fetchCalls()).toBe(1);
+    expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
+    expect(await claimUpdateReload()).toBe(true);
   });
 });

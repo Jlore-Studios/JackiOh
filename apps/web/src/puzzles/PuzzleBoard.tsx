@@ -1,7 +1,8 @@
 // A puzzle on the board (#8360, §17.7), for every puzzle mode: the goal's banner, End turn as Submit, Undo and Reset,
 // the judge's verdict handed up once a Submit, and a known solution played move by move (R8360003). The worker holds
 // the game and judges it (rule 7); the screen around it says what a try is worth. Between two puzzles the last board
-// drawn stays up, taking no move (§17.12).
+// drawn stays up, taking no move (§17.12). A puzzle newer than the page is never started: the page loads the newer
+// build, or says it needs one (R9308000).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
@@ -14,6 +15,7 @@ import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { getFxSettings } from "../fx/settings.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
+import { claimUpdateReload, reloadPage } from "../net/update.ts";
 import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED } from "../practice/config.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
@@ -24,7 +26,7 @@ import "../practice/practice.css";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import { PUZZLE_RESULT_DELAY_MS } from "./config.ts";
-import { bodyOf, puzzleConfig, type PuzzlePlayed } from "./game.ts";
+import { bodyOf, carriesPuzzle, puzzleConfig, type PuzzlePlayed } from "./game.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { goalLine } from "./words.ts";
 import "./puzzles.css";
@@ -97,15 +99,25 @@ export function PuzzleBoard({
     };
   }, [restart]);
   const [held, setHeld] = useState<{ controller: PracticeController; dealt: string } | null>(null);
+  // R9308000: a puzzle this build does not carry, once the deployed version has been read.
+  const [newer, setNewer] = useState<{ dealt: string; reloading: boolean } | null>(null);
   useEffect(() => {
     if (machine === null) return undefined;
     let live = true;
-    // Answered whether it started or failed, so the failure is drawn too.
-    void machine.start(puzzleConfig(latest.current.puzzle)).then(() => {
-      if (!live) return;
-      startedAt.current = Date.now();
-      setHeld({ controller: machine, dealt });
-    });
+    if (carriesPuzzle(latest.current.puzzle)) {
+      // Answered whether it started or failed, so the failure is drawn too.
+      void machine.start(puzzleConfig(latest.current.puzzle)).then(() => {
+        if (!live) return;
+        startedAt.current = Date.now();
+        setHeld({ controller: machine, dealt });
+      });
+    } else {
+      void claimUpdateReload(() => live).then((reloading) => {
+        if (!live) return;
+        setNewer({ dealt, reloading });
+        if (reloading) reloadPage();
+      });
+    }
     return () => {
       live = false;
     };
@@ -206,6 +218,33 @@ export function PuzzleBoard({
   if (live !== null && (last === null || last.snapshot !== live.snapshot || last.dealt !== live.dealt)) setLast(live);
   // A worker that was replaced (Try again) has no board to keep.
   const frame = live ?? (last !== null && last.machine === machine ? last : null);
+  // Before the held board, which would hide it.
+  if (newer !== null && newer.dealt === dealt) {
+    return (
+      <div className="app-shell tavern one-screen practice practice--lobby">
+        <div className="practice-stage">
+          {newer.reloading ? (
+            <p className="notice" role="alert" data-testid={puzzlesTestid.updating}>
+              {t("JackiOh was just updated. Loading the new version…")}
+            </p>
+          ) : (
+            <>
+              <PageTitle>{heading}</PageTitle>
+              <p className="notice" role="alert" data-testid={puzzlesTestid.outdated}>
+                {t("This puzzle needs a newer version of the game. Reload the page in a moment to get it.")}
+              </p>
+              <button type="button" className="practice-play button-primary" data-testid={puzzlesTestid.outdatedReload} onClick={() => reloadPage()}>
+                {t("Reload")}
+              </button>
+              <button type="button" className="button-secondary" data-testid={puzzlesTestid.leave} onClick={onLeave}>
+                {t("Leave")}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
   if (state.phase === "failed") {
     return (
       <div className="app-shell tavern one-screen practice practice--lobby">
