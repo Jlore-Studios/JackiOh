@@ -314,6 +314,8 @@ const PROPER_NAMES = [
   "Infinite Assault",
   // The puzzles' own set (R8363000), by the name its cards print.
   "Puzzle Box",
+  // The puzzles' timed mode (§17.11), by its name, which a server refusal writes mid-sentence.
+  "Puzzle Rush",
   // The single-player mode's name (#8350, R8350000), as the Play hub's card and the command menu write it.
   "The Tower",
   // Stinkyscape's tribe, in "Discover an Automa Unit".
