@@ -47,6 +47,7 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
             : {
                 kind: "ready",
                 decks: answer.decks.map((deck) => ({
+                  id: deck.id,
                   name: deck.name,
                   cards: [...deck.cards],
                   portrait: deck.portrait ?? null,

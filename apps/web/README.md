@@ -935,7 +935,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         (#1650), for this screen, the account, Play, the board and a ranked match's
                         result panel, where rank/RankMoves.tsx draws each seat's crest before and after
                         under the reason, keeping its room until the record lands (R2388000, #8996);
-                        rank/LadderRow.tsx is a ladder's row, this screen's and `/arena`'s (#8997);
+                        rank/LadderRow.tsx is a ladder's row, this screen's, `/arena`'s (#8997) and the
+                        puzzle leaderboards' (#9174);
                         rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
 routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
@@ -1103,7 +1104,8 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         Cosmetics and Tokens sections, `storefront.css` the frame)
 ```
 
-A practice game offers the account's complete saved decks by name, read from `GET /api/decks`.
+A practice game offers the account's complete saved decks by name, read from `GET /api/decks`. The setup
+remembers a saved deck by its id, not its place in that list (R9143000).
 
 **A deletion is undone, not asked** (R2119000, `undo/`). Delete deck, Delete trio and
 Remove on a friend's row take the item off the screen at once and show a toast, "Deck
