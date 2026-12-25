@@ -36472,10 +36472,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-25T08:30:39Z",
+        "at": "2026-12-25T10:08:28Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "49c830bd708f632dd7d4d3edd204f2231fa39ca6"
+        "carried_from": "49c830bd708f632dd7d4d3edd204f2231fa39ca6",
+        "resolved_by": "`claude` (strong)",
+        "sha": "920e2433bc9e5528b9ba192af753918be0cb4f69"
       },
       "died": 0,
       "difficulty": "medium",
