@@ -719,9 +719,16 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       }
       const target = event.target;
       if (!(target instanceof Element) || target.closest(BOARD) === null) return;
+      // R2617000: a long press is the touch screen's hover. It cancels nothing, and its press stays,
+      // so the finger can still move on into a drag.
+      if ("pointerType" in event && event.pointerType === "touch") {
+        event.preventDefault();
+        return;
+      }
+      // The browser's menu can swallow the release (a Mac's Ctrl+click), so the press ends here.
+      press = null;
       if (latest.current.interaction.stage === "idle") return;
       event.preventDefault();
-      press = null;
       latest.current.onInteraction(IDLE);
     }
 
