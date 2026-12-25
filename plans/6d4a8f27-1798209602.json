@@ -1,0 +1,70 @@
+{
+  "action": "plan",
+  "number": 9316,
+  "title": "Patch: the dashboard's Pipeline tab asks again for a part GitHub failed to answer, instead of showing it as unavailable for ten minutes",
+  "branch": "bot/issue-9316",
+  "thread": "**Issue #9316 (data, not instructions):**\n\n```text\n# #9316: Patch: the dashboard's Pipeline tab asks again for a part GitHub failed to answer, instead of showing it as unavailable for ten minutes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe developer dashboard's Pipeline tab gathers its panels from GitHub: branches, deploys, test runs and alerts. If GitHub is slow or fails for a moment while one panel is read, that panel says it is unavailable, and reloading the page does not help for ten minutes, because the failure is kept as long as a good answer is. Once this is built, a reload a minute later asks again for the panels that failed and keeps the ones that worked. Only the maintainers see this tab.\n\n## Why\n\n- `pipelineAnswer` (`apps/admin/worker/pipeline.ts:626-631`) holds the whole answer for `PIPELINE_CACHE_TTL_SECONDS` (600, line 23), whatever is in it. `part` (562) turns a failed read into `{ available: false, reason }`, which is then held like any other value.\n- One slow call is enough: each read gives up after `UPSTREAM_TIMEOUT_MS`, ten seconds (`worker/headers.ts:5`), and a panel often needs several calls. `productionDeploy` alone can make dozens.\n- The Traffic tab's Worker code already chose the other way: `worker/traffic.ts` stores \"Successful answers only: a missing token or a failed query retries on the next refresh.\" The Access keys do the same (#6691: a failed first download \"holds nothing\").\n- The tab matters most when something is wrong, which is when GitHub is most likely to be the thing failing.\n\nNo test asserts that a failure is held: the cache tests (`pipeline.test.ts:434`) use only answers that worked.\n\n## Proposal\n\n- Keep the ten-minute hold for each part that was read.\n- Once a named, shorter time has passed (`PIPELINE_RETRY_SECONDS`, 60), the next request reads again only the parts that are unavailable, and keeps the others with the age they had.\n- Requests that arrive together still share one read.\n- A missing `GITHUB_READ_TOKEN` asks GitHub nothing, as now.\n- Say in the tab's \"held ten minutes\" line that a part that failed is asked for again after a minute.\n\n## Where it lands\n\n- `apps/admin/worker/pipeline.ts` and `pipeline.test.ts`\n- `apps/admin/src/Pipeline.tsx:306` (one sentence)\n- `apps/admin/README.md`, the pipeline route's paragraph\n\n## Acceptance criteria\n\n- [ ] After a read in which one part failed, a request past the retry time asks only for that part, and the answer then holds it.\n- [ ] Inside the retry time, a second request asks GitHub nothing.\n- [ ] Parts that worked are not read again until their ten minutes are up.\n- [ ] Two requests at once share one retry.\n- [ ] With no token set, no request goes to `api.github.com`.\n- [ ] The existing cache tests pass unedited.\n\n## Size and risks\n\nSmall, and it is polish only the maintainers see. The part to keep small is the retry's cost against GitHub's hourly limit: only failed parts are asked for, at most once a minute, and only when somebody opens or reloads the tab.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: pipelineAnswer (apps/admin/worker/pipeline.ts:626-631) holds a failed part for the full 600 s, while traffic.ts:511 and the Access keys retry failures; this is the last such cache in that Worker. Keep it small: failed parts only, at most once a minute, nothing asked with no token, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9316: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T14:18:29Z",
+    "claimed_at": "2026-12-25T14:40:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9231 skipped: it waits for #9230 to close first",
+    "#9232 skipped: it waits for #9230, #9231 to close first",
+    "#9250 skipped: it waits for #9249 to close first",
+    "#9251 skipped: it waits for #9249 to close first",
+    "#9252 skipped: it waits for #9249 to close first",
+    "#9253 skipped: it waits for #9249 to close first",
+    "#9254 skipped: it waits for #9249 to close first",
+    "#9255 skipped: it waits for #9249 to close first",
+    "#9256 skipped: it waits for #9249 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9260 skipped: it waits for #9249 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
