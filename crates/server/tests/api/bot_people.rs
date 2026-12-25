@@ -2,7 +2,8 @@
 //! (R7862001, R7862003), one human-facing game per account (R7862002), a token's own ladder (R7862004), the
 //! leaderboard's mark (R7862005), the account's one Jlorious reward (R7862006), Report bot (R7862007), a
 //! token's friend challenge (R7862008), queue churn (R7862010) and a queued token that can no longer play
-//! (R8774000), whose requests keep a token's ticket queued (R9028000), who Recently played lists after these games (R8805000), whose last board they save (R8924000),
+//! (R8774000), a token's challenge its token can no longer play (R9208000), whose requests keep a token's
+//! ticket queued (R9028000), who Recently played lists after these games (R8805000), whose last board they save (R8924000),
 //! and what the owner's client is told while its bot plays (R8982000). The pure rules are
 //! `crates/shared/tests/bot_people.rs`'; the seat check's (R7862009),
 //! `bot_api::seat`'s unit tests.
@@ -23,14 +24,16 @@ use jackioh_server::api::results::record_result;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::arena_store::ArenaRatingRow;
 use jackioh_server::bot_api::people::seat_binding;
-use jackioh_server::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, PeopleSeatKind};
+use jackioh_server::bot_api::people_store::{
+    BotChallengeRow, PeopleRankRow, PeopleRatingRow, PeopleSeatKind,
+};
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
     BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, JLORIOUS_SIZE,
     MAX_SAVED_DECKS, MAX_SAVED_TRIOS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
 };
 use jackioh_server::cosmetics::JLORIOUS_CARD_BACK;
-use jackioh_server::db::store::{MatchActionRow, MatchRow, MatchSeat, TicketStatus};
+use jackioh_server::db::store::{ChallengeState, MatchActionRow, MatchRow, MatchSeat, TicketStatus};
 use jackioh_server::economy::store::{EconomyReason, JloreReason};
 use jackioh_server::ranked::ladder::{
     Ladder, RankTier, SeasonRank, VisibleRank, fresh_rank, tier_bottom, visible_rank,
@@ -805,36 +808,203 @@ async fn r7862008_a_tokens_challenge_reaches_only_a_friend_and_shows_as_from_a_b
     assert_eq!(found["matchId"].as_str(), Some(match_id.as_str()), "{found}");
 }
 
-// #8870, state 18 (Q30), unspecified: R8774000 cancels a queued ticket whose token can no longer play and names
-// no challenge, and R7862008 has the friend's join start the match. It starts, on a seat nobody can take.
-#[tokio::test]
-async fn a_challenge_whose_token_was_revoked_since_still_starts_its_game_when_joined() {
-    let (app, _) = bot_app().await;
-    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
-    let friend = person(&app, 3, "Friend").await;
-    befriend(&app, &bot.owner, &friend).await;
+// ---- R9208000: a token's challenge its token can no longer play ----
+
+/// `bot`'s open challenge to a friend of its owner, both accounts online and the token admitted.
+struct Sent {
+    bot: Bot,
+    friend: Account,
+    challenge_id: String,
+    code: String,
+}
+
+async fn token_challenge(app: &Arc<App>) -> Sent {
+    let bot = bot_of(app, account(app, 2, "Owner").await).await;
+    let friend = person(app, 3, "Friend").await;
+    befriend(app, &bot.owner, &friend).await;
     for who in [&bot.owner, &friend] {
+        let (status, body) = api(app, "POST", "/api/presence", &who.token, Value::Null).await;
+        assert_eq!(status, 204, "{body}");
+    }
+    admit(app, &bot).await;
+    let asked = json!({ "friendId": friend.id, "mode": "random" });
+    let (status, _, body) = bot_call(app, "POST", "/api/bot/v1/challenges", &bot.token, asked, None).await;
+    assert_eq!(status, 201, "{body}");
+    let challenge_id = body["challengeId"].as_str().expect("a challenge id").to_string();
+    let code = body["roomCode"].as_str().expect("a room code").to_string();
+    Sent { bot, friend, challenge_id, code }
+}
+
+async fn join_room(app: &Arc<App>, who: &Account, code: &str) -> (u16, Value) {
+    let path = format!("/api/rooms/{code}/join");
+    api(app, "POST", &path, &who.token, json!({ "mode": "random" })).await
+}
+
+async fn social(app: &Arc<App>, who: &Account) -> Value {
+    let (status, body) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+async fn challenge_state(app: &App, challenge_id: &str) -> ChallengeState {
+    q!(app, challenges_get(challenge_id)).expect("the challenge").state
+}
+
+/// The friend joins: an unknown code's answer, nobody seated, and the challenge closed with its room.
+async fn assert_join_closes(app: &Arc<App>, sent: &Sent, when: &str) {
+    let unknown = join_room(app, &sent.friend, "ZZZZZZ").await;
+    assert_eq!(unknown.0, 404, "{when}: {}", unknown.1);
+    assert_eq!(join_room(app, &sent.friend, &sent.code).await, unknown, "{when}");
+    assert!(fake_lock(app).await.tables.matches.is_empty(), "{when}: no match starts");
+    assert_eq!(in_match(app, &sent.friend.id).await, None, "{when}");
+    assert_eq!(in_match(app, &sent.bot.owner.id).await, None, "{when}");
+    assert_eq!(challenge_state(app, &sent.challenge_id).await, ChallengeState::Canceled, "{when}");
+    assert_eq!(q!(app, rooms_get(&sent.code)), None, "{when}: its room is free");
+}
+
+#[tokio::test]
+async fn r9208000_a_revoked_tokens_challenge_is_refused_and_closed_when_its_friend_joins() {
+    let (app, _) = bot_app().await;
+    let (logs, _guard) = JsonLogs::record();
+    let sent = token_challenge(&app).await;
+    lose(&app, &sent.bot, Lost::Revoked).await;
+    assert_join_closes(&app, &sent, "revoked").await;
+    assert_eq!(logs.count("challenge.closed"), 1, "{:?}", logs.entries());
+
+    // No challenge is left open between the two.
+    let again = json!({ "friendId": sent.friend.id, "mode": "random" });
+    let (status, body) = api(&app, "POST", "/api/challenges", &sent.bot.owner.token, again).await;
+    assert_eq!(status, 201, "{body}");
+}
+
+#[tokio::test]
+async fn r9208000_an_expired_or_refused_standing_closes_it_too() {
+    for lost in [
+        Lost::Expired,
+        Lost::Standing(BotStanding::Probation),
+        Lost::Standing(BotStanding::Throttled),
+        Lost::Standing(BotStanding::Suspended),
+        Lost::Standing(BotStanding::Disabled),
+    ] {
+        let (app, _) = bot_app().await;
+        let sent = token_challenge(&app).await;
+        lose(&app, &sent.bot, lost).await;
+        assert_join_closes(&app, &sent, &format!("{lost:?}")).await;
+    }
+}
+
+#[tokio::test]
+async fn r9208000_a_good_or_watch_tokens_challenge_still_starts_its_game() {
+    for standing in [BotStanding::Good, BotStanding::Watch] {
+        let (app, _) = bot_app().await;
+        let sent = token_challenge(&app).await;
+        set_standing(&app, &sent.bot.token_id, standing).await;
+        assert_eq!(social(&app, &sent.friend).await["incoming"].as_array().map(Vec::len), Some(1));
+        let (status, body) = join_room(&app, &sent.friend, &sent.code).await;
+        assert_eq!(status, 200, "{standing:?}: {body}");
+        let match_id = in_match(&app, &sent.friend.id).await.expect("the friend is seated");
+        let bound = q!(app, bot_people_seats_of_match(&match_id));
+        assert_eq!(
+            bound.iter().map(|row| row.token_id.as_str()).collect::<Vec<_>>(),
+            vec![sent.bot.token_id.as_str()],
+            "{standing:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn r9208000_only_the_challenges_own_token_decides() {
+    let (app, _) = bot_app().await;
+    let sent = token_challenge(&app).await;
+    let same = Account {
+        id: sent.bot.owner.id.clone(),
+        name: sent.bot.owner.name.clone(),
+        token: sent.bot.owner.token.clone(),
+    };
+    let idle = bot_of(&app, same).await;
+    lose(&app, &idle, Lost::Revoked).await;
+
+    assert_eq!(social(&app, &sent.friend).await["incoming"].as_array().map(Vec::len), Some(1));
+    let (status, body) = join_room(&app, &sent.friend, &sent.code).await;
+    assert_eq!(status, 200, "another token's revocation costs nothing: {body}");
+}
+
+#[tokio::test]
+async fn r9208000_the_friends_list_drops_it_and_the_owners_keeps_it() {
+    let (app, _) = bot_app().await;
+    let sent = token_challenge(&app).await;
+    lose(&app, &sent.bot, Lost::Revoked).await;
+
+    let theirs = social(&app, &sent.friend).await;
+    assert_eq!(theirs["incoming"], json!([]), "{theirs}");
+    let mine = social(&app, &sent.bot.owner).await;
+    assert_eq!(mine["outgoing"][0]["challengeId"], json!(sent.challenge_id), "{mine}");
+    assert_eq!(mine["outgoing"][0]["fromBot"]["tokenName"], json!("runner"), "{mine}");
+    // A read closes nothing, and its owner may still cancel it.
+    assert_eq!(challenge_state(&app, &sent.challenge_id).await, ChallengeState::Open);
+    let path = format!("/api/challenges/{}", sent.challenge_id);
+    let (status, body) = api(&app, "DELETE", &path, &sent.bot.owner.token, Value::Null).await;
+    assert_eq!(status, 204, "{body}");
+}
+
+#[tokio::test]
+async fn r9208000_a_strangers_join_or_a_code_lookup_closes_nothing() {
+    let (app, _) = bot_app().await;
+    let sent = token_challenge(&app).await;
+    let stranger = person(&app, 4, "Stranger").await;
+    lose(&app, &sent.bot, Lost::Revoked).await;
+
+    let (status, body) = join_room(&app, &stranger, &sent.code).await;
+    assert_eq!(status, 404, "{body}");
+    let lookup = format!("/api/lobbies/{}", sent.code);
+    let (status, body) = api(&app, "GET", &lookup, &sent.friend.token, Value::Null).await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(challenge_state(&app, &sent.challenge_id).await, ChallengeState::Open);
+    assert!(q!(app, rooms_get(&sent.code)).is_some(), "its room stays");
+}
+
+#[tokio::test]
+async fn r9208000_with_the_bot_api_off_a_tokens_challenge_starts_nothing() {
+    let (mut app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    let friend = person(&app, 3, "Friend").await;
+    let other = person(&app, 4, "Other").await;
+    befriend(&app, &bot.owner, &friend).await;
+    befriend(&app, &bot.owner, &other).await;
+    // Off before any challenge: one made leaves a timer holding the app.
+    Arc::get_mut(&mut app).expect("one handle").bot_api_live = false;
+    for who in [&bot.owner, &friend, &other] {
         let (status, body) = api(&app, "POST", "/api/presence", &who.token, Value::Null).await;
         assert_eq!(status, 204, "{body}");
     }
-    admit(&app, &bot).await;
+    // The facade answers nothing now, so the token's challenge is its row written by hand.
     let asked = json!({ "friendId": friend.id, "mode": "random" });
-    let (status, _, body) = bot_call(&app, "POST", "/api/bot/v1/challenges", &bot.token, asked, None).await;
+    let (status, body) = api(&app, "POST", "/api/challenges", &bot.owner.token, asked).await;
     assert_eq!(status, 201, "{body}");
+    let challenge_id = body["challengeId"].as_str().expect("a challenge id").to_string();
     let code = body["roomCode"].as_str().expect("a room code").to_string();
-    let path = format!("/api/account/bots/{}", bot.token_id);
-    assert_eq!(api(&app, "DELETE", &path, &bot.owner.token, Value::Null).await.0, 200);
-
-    let join = format!("/api/rooms/{code}/join");
-    let (status, body) = api(&app, "POST", &join, &friend.token, json!({ "mode": "random" })).await;
-    assert_eq!(status, 200, "{body}");
-    let match_id = in_match(&app, &friend.id).await.expect("the friend is seated");
-    assert!(automated(&match_of(&app, &match_id).await, &bot.owner.id));
-    let bound = q!(app, bot_people_seats_of_match(&match_id));
-    assert_eq!(
-        bound.iter().map(|row| row.token_id.as_str()).collect::<Vec<_>>(),
-        vec![bot.token_id.as_str()]
+    q!(
+        app,
+        bot_challenges_insert(&BotChallengeRow {
+            challenge_id: challenge_id.clone(),
+            token_id: bot.token_id.clone(),
+            created_at: now_ms(),
+        })
     );
+    let sent = Sent { bot, friend, challenge_id, code };
+
+    let theirs = social(&app, &sent.friend).await;
+    assert_eq!(theirs["incoming"], json!([]), "{theirs}");
+    assert_join_closes(&app, &sent, "the Bot API is off").await;
+
+    // A person's own challenge starts as before.
+    let asked = json!({ "friendId": other.id, "mode": "random" });
+    let (status, body) = api(&app, "POST", "/api/challenges", &sent.bot.owner.token, asked).await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = join_room(&app, &other, body["roomCode"].as_str().expect("a room code")).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(in_match(&app, &other.id).await.is_some());
 }
 
 /// The social list badges every token-made challenge with its owner's tokens read in one query.

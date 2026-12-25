@@ -63,7 +63,7 @@ var Workflows = map[string]string{
 	"ci.yml":          "CI: the five required checks on a pull request; everything on a push to main",
 	"claude-wake.yml": "starts each Claude account's 5-hour session every 4 hours from 06:00 " +
 		"Central",
-	"codeql.yml":             "CodeQL: the Rust scan on main and weekly, the other languages on pull requests too",
+	"codeql.yml":             "CodeQL: main scanned once a day, in every language, behind CI at the runner gate",
 	"comments.yml":           "the one workflow a comment starts: calls the four that answer a command in one",
 	"code-audit.yml":         "every three days: the code audit's issue for the night bot",
 	"cutover.yml":            "by hand: production's sign-in settings, email key, statistics logins and dev statistics",
