@@ -34784,6 +34784,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9227": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61236,13 +61239,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:45Z",
-        "number": 4644,
-        "title": "Patch: every condition hook is held to what its controller may see",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:53Z",
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
@@ -62633,6 +62629,13 @@
         "at": "2026-12-25T03:49:26Z",
         "number": 9226,
         "title": "Patch: a pull request's browser check plays the specs that name what it changed first",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T03:49:36Z",
+        "number": 9227,
+        "title": "Patch: the daily fuzz plays new games each week instead of the same ones every day",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
