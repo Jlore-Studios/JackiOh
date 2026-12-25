@@ -60624,6 +60624,10 @@
       "9212": {
         "at": "2026-12-25T02:39:47Z",
         "why": "Confirmed: none of the 11 sentences matches zh-CN.json, and PackOpening.tsx:1211 glues the count on before t() at :952. Cover every case left at once: also check puzzles/mod.rs:461 (guest limit), :540, :741, :968 and rush.rs:214. Add no scan."
+      },
+      "9213": {
+        "at": "2026-12-25T02:39:50Z",
+        "why": "Confirmed: inbox/store.ts:109 drops the re-read a pushed dailyWaiting change asks for, and InboxBell.tsx:78 ignores that count once a list is held. R3840000 already re-reads on a count change. Keep it to one re-read per change, ideally of the daily list alone, and amend R3729002."
       }
     },
     "auto_approved": [
