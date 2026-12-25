@@ -36256,6 +36256,13 @@
         "provider": "claude-7",
         "since": "2026-12-25T08:30:45Z"
       }
+    },
+    "9279": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T06:52:39Z",
+      "issue": 9235,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
