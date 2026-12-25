@@ -35435,6 +35435,15 @@
       "failures": 0,
       "feedback_since": "2026-12-25T09:08:24Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-25T09:18:25Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nCI revision (run 51725116664): red were `web (unit 3/6)` (patch-notes.test.tsx \"R388 site footer\", 5000ms timeout) and\n`web` (aggregator, UNIT=failure). Shard 3/6 run as ci.yml does passes locally (143 files, 2807 passed, 3 skipped);\nthe test alone takes 383ms. Branch touches no file it reads. Nothing changed; report with ci_local passed. Done.\n\n## Log\n- Ran the failing test, then shard 3/6: both pass. No edits.\n",
+        "provider": "claude-6",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9244; cat .bot-notes.md; echo ------; tail -80 .bot-journal.md; echo ------; git log --oneline -5; git status\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9244; git diff 16b80e9eee9811cebff38ed2514f5dbb9022281f...HEAD; cat apps/web/src/routes/patch-notes.test.tsx\"}\n- said: The failing test is in a file this branch doesn't touch. I'll read how CI runs that shard and run it here.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9244; grep -n -B3 -A45 '^ web-unit:\\\\|name: web (unit' .github/workflows/ci.yml | head -150; git log --oneline 16b80e9ee..origin/main 2>/dev/null | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9244; cat > .bot-notes.md <<'EOF'\\n## State\\nRevision for CI (run 51725116664): only `web (unit 3/6)` failed: patch-notes.test.tsx \\\"R388 site footer\u2026\n- said: The test passes alone. Next I'll run the whole shard exactly as CI does.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9244; CARGO_TERM_COLOR=never pnpm exec vitest run --project web --project edge --project admin --shard=3/6 --exclude '**/src/audio/**' --exclude '**/\u2026\n- said: The whole shard passes here (143 files, 2807 tests). I'll time the failing test on its own to see how close it runs to its 5 s limit, and confirm the worktree is unchanged.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9244; pnpm exec vitest run --project web src/routes/patch-notes.test.tsx --reporter=verbose 2>&1 | grep -E 'site footer|Tests '; git status --short; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9244; cat > .bot-notes.md <<'EOF'\\n## State\\nCI revision (run 51725116664): red were `web (unit 3/6)` (patch-notes.test.tsx \\\"R388 site footer\\\", 500\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pull request's browser check plays the specs that name what it changed first\", \"ci_local\": \"passed\"} --> **CI run 51725116664:** I changed nothing. The failed test step passes locally on this head (`cb4a2adf3`, with `main` merged in). **What was red**\u2026"
+      },
       "interruptions": 0,
       "issue": 9226,
       "kind": "revise",
