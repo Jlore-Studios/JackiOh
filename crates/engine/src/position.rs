@@ -2,7 +2,9 @@
 //! through `build_position`, which refuses a bad one with a reason; the testkit's scenarios through
 //! `build_with`, without the puzzle's bounds.
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::config::{DECK_SIZE, HAND_CAP, PUZZLE_HEALTH_MAX, PUZZLE_MANA_MAX, TURN_CAP_PLAYER_TURNS};
 use crate::own_library::show_to_owner;
@@ -12,8 +14,8 @@ use crate::state::{
     CardInstance, CreateGameOptions, GameState, LastBoardInput, create_game, find_instance_mut, new_instance,
 };
 use crate::wire::{
-    AttackHealth, CardDef, CardType, Counters, GameEvent, PLAYER_IDS, Phase, PlayerId, Position, Row, Zone,
-    opponent_of,
+    AttackHealth, CardDef, CardType, Counters, GameEvent, Keyword, PLAYER_IDS, Phase, PlayerId, Position,
+    Row, Zone, opponent_of,
 };
 use crate::zones::{
     BOTH_ROWS, LibraryPosition, MoveResult, MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions, ZoneSlot,
@@ -154,6 +156,18 @@ pub struct FieldEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attacked: Option<bool>,
+    /// §10.4: Attack and Health the unit was given, as `CardInstance.buffs` keeps them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub buffs: Option<AttackHealth>,
+    /// Keywords it was given, as `CardInstance.granted_keywords` keeps them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
+    pub granted_keywords: Vec<Keyword>,
+    /// What its script remembers (`CardInstance.memory`), boxed so that an entry stays small beside a name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
+    pub memory: Option<Box<IndexMap<String, Value>>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -595,6 +609,13 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
     }
     if let Some(counters) = entry.entry.counters {
         card.counters = counters;
+    }
+    if let Some(buffs) = entry.entry.buffs {
+        card.buffs = buffs;
+    }
+    card.granted_keywords.clone_from(&entry.entry.granted_keywords);
+    if let Some(memory) = &entry.entry.memory {
+        card.memory.clone_from(memory.as_ref());
     }
     apply_cost_setup(&mut card, Some(&entry.entry.cost));
     // R3546000: a GIGA card is placed at its size, as `place_with` does.

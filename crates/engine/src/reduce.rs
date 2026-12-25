@@ -411,7 +411,7 @@ fn random_answer(sink: &mut EngineSink<'_>, who: PlayerId) -> Option<ActionBody>
 }
 
 /// R5710000: draws each off-turn prompt's answer once an action settles.
-fn answer_off_turn(sink: &mut EngineSink<'_>) {
+pub(crate) fn answer_off_turn(sink: &mut EngineSink<'_>) {
     #[cfg(feature = "testkit")]
     if crate::testkit::seams::off_turn_held() {
         return;

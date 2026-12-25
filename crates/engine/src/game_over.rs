@@ -17,6 +17,10 @@ pub fn end_game_won_by(
     reason: GameOverReason,
     won_by: Option<String>,
 ) {
+    // A skirmish is not a game: its host reads who is left standing.
+    if crate::skirmish::is_skirmish(sink.state) {
+        return;
+    }
     let winner: Winner = winner.into();
     let state = &mut *sink.state;
     state.result = Some(GameResult { winner, reason });

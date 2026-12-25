@@ -2381,6 +2381,16 @@ pub const PUZZLE_HEALTH_MAX: i32 = 99;
 /// past five lanes of units with several attacks each.
 pub const PUZZLE_POLICY_MAX_ACTIONS: i32 = 40;
 
+// ---- A skirmish: Battlegrounds' automatic combat (`skirmish.rs`) ----
+
+/// The one turn a skirmish is played in.
+pub const SKIRMISH_TURN: i32 = 1;
+/// The health a hero's cannot fall below in a skirmish, where no hero dies.
+pub const SKIRMISH_HERO_FLOOR: i32 = 1;
+/// The steps whose events a skirmish keeps: the newest and the one before it, which a client's view window
+/// overlaps to tell the new events from the shown (`animations.ts`, `newEventsSince`).
+pub const SKIRMISH_HISTORY: usize = 2;
+
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 
 /// B12: each Duos player's own HP, its duel hero's health.
