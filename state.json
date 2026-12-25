@@ -32285,19 +32285,19 @@
           "conflicts": [
             "spec/09-architecture/9.9-practice-ai.md"
           ],
-          "from": "e6d6ff40320f21405bc713b4da51c1a674730879",
-          "main": "fd316c785aa66743b4980c7a60ae15cd64892080"
+          "from": "9ca3d8c3c5b5d01fc44cfe0d9db1bcd8ea2fc169",
+          "main": "c459e65364350f6be5f6f4c2e3e2e2c6004c85a4"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "51672449220",
+            "run": "51705436751",
             "tier": "strong"
           }
         ],
-        "sha": "9ca3d8c3c5b5d01fc44cfe0d9db1bcd8ea2fc169",
+        "sha": "1b1a175b077c9b459a271f729eb00454788f6ca1",
         "tiers": {
           "claude": "strong"
         }
