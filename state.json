@@ -37149,7 +37149,16 @@
       "failures": 0,
       "feedback_since": "2026-12-25T10:48:21Z",
       "issue": 9218,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "92410cc8423826e52a2abeba49a42daea8f4e2a8",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
