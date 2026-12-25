@@ -408,6 +408,7 @@ impl std::fmt::Display for DuosFailure {
     }
 }
 
+#[derive(Clone)]
 struct DuosRun {
     options: DuosCreateOptions,
     log: Vec<DuosAction>,
@@ -2589,6 +2590,8 @@ mod tests {
     }
 
     mod duos_checkpoint_stage {
+        use std::sync::OnceLock;
+
         use jackioh_engine::PlayerId;
 
         use super::*;
@@ -2619,8 +2622,14 @@ mod tests {
             Ok(restored)
         }
 
+        /// Seed 1's game, played once, as the 1v1 `seed_one` (#8958); each caller gets its own copy.
         fn seed_one() -> DuosRun {
-            play_duos_game(1).unwrap_or_else(|failure| panic!("seed 1: {failure}"))
+            static RUN: OnceLock<DuosRun> = OnceLock::new();
+            RUN.get_or_init(|| {
+                let _preview = preview_every_set();
+                play_duos_game(1).unwrap_or_else(|failure| panic!("seed 1: {failure}"))
+            })
+            .clone()
         }
 
         fn checked(run: &DuosRun) -> CheckpointStart<DuosState> {
@@ -2717,7 +2726,7 @@ mod tests {
         #[test]
         fn a_mid_game_state_survives_a_serialized_restart() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let (step, paused, ms) =
                 check_duos_serial_restart(&run.options, &run.log, &run.state, STREAM, &run.paused, None)
                     .expect("seed 1 crosses its checkpoint");
@@ -2736,7 +2745,7 @@ mod tests {
         #[test]
         fn the_checkpoint_clock_times_the_round_trip_and_not_the_continuation() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             PLANTED_SLEPT.with(|slept| slept.set(false));
             let (step, _, ms) = check_duos_serial_restart_with(
                 &run.options,
@@ -2766,7 +2775,7 @@ mod tests {
         #[test]
         fn a_planted_lossy_round_trip_fails_its_verification() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let restored =
                 verify_round_trip(&run.state, duos_hash, round_trip).expect("the honest round trip passes");
             assert_eq!(duos_hash(&restored), duos_hash(&run.state));
@@ -2778,7 +2787,7 @@ mod tests {
         #[test]
         fn a_restored_game_that_misses_the_live_hash_fails_with_a_checkpoint_error() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let mut live = run.state.clone();
             live.duels[0].players[PlayerId::P1].hero.health += 1;
             let error = check_duos_serial_restart(&run.options, &run.log, &live, STREAM, &run.paused, None)
@@ -2789,7 +2798,7 @@ mod tests {
         #[test]
         fn a_continuation_the_restored_game_refuses_fails_with_a_checkpoint_error() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let mut log = run.log.clone();
             // A fresh nonce: a repeated one is answered as before, never refused (§9.3).
             let mut after = log.last().cloned().expect("seed 1 played an action");
