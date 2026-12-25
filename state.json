@@ -34017,6 +34017,13 @@
     "9208": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T03:30:57Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: the change stays in crates/server (two functions, one shared check) with tests, docs and one ruling; no engine, AI, migration or cross-crate design, about 13 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
