@@ -2,6 +2,7 @@
 // read, so no socket and no engine in the browser. Rule 7: turn, clock, legality and refusals are the
 // server's. Every route is `AuthLevel::Active`: each reads the tab's session, renewing once on a 401 (R194).
 
+import type { ReplayStep } from "@jackioh/engine";
 import type { ActionBody, CombatForecast, FormatPick, GameOverReason, LeanPick, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 
 import type { DailyHold } from "../wire/generated/DailyHold.ts";
@@ -68,6 +69,8 @@ export type DailyGame = {
   forecast?: CombatForecast;
   /** The next action is sent `after` it. */
   seq: number;
+  /** R9238000: whether the opponent has acted since the caller did (`new`) or only before (`seen`); absent from an older server. */
+  opponentTurn?: "none" | "seen" | "new";
   holds: DailyHold[];
   hasMove: boolean;
   perMoveDays: number;
@@ -84,6 +87,22 @@ export type DailyGame = {
   lostOnTime: boolean;
   /** Least time left first. */
   nextGame: string | null;
+};
+
+/** Steps, both ends included: the board before the first action, and after the last. */
+export type StepSpan = { from: number; to: number };
+
+/** R9238000: `GET /api/daily/games/:matchId/opponent-turn`. Both spans null when their moves can't be shown. */
+export type DailyOpponentTurn = {
+  matchId: string;
+  /** The log's last action, the last step's number. */
+  seq: number;
+  /** The opponent's last whole turn. */
+  turn: StepSpan | null;
+  /** From the caller's last action to now, when the opponent has acted since. */
+  unseen: StepSpan | null;
+  /** From `from`, else from `unseen`'s start or `turn`'s; a page may stop short. */
+  steps: ReplayStep[];
 };
 
 /** R3934000: a finished game whose moves the retention purge took: no view, actions or forecast. */
@@ -138,6 +157,12 @@ export async function cancelDailySeek(id: string): Promise<void> {
 /** `expired`: a finished game whose moves are no longer kept (R3934000). */
 export function getDailyGame(matchId: string): Promise<DailyGame | DailyExpiredGame> {
   return sessionRequest<DailyGame | DailyExpiredGame>(`/api/daily/games/${part(matchId)}`);
+}
+
+/** 404 not the caller's game, 410 its moves are no longer kept, 429 too many replays opening. */
+export function getOpponentTurn(matchId: string, from?: number): Promise<DailyOpponentTurn> {
+  const query = from === undefined ? "" : `?from=${String(from)}`;
+  return sessionRequest<DailyOpponentTurn>(`/api/daily/games/${part(matchId)}/opponent-turn${query}`);
 }
 
 /** A resent nonce applies once. 409 `stale`, `time_up`, `over`; 422 `not_your_move`, `illegal`. */

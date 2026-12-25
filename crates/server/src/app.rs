@@ -1481,6 +1481,12 @@ pub static ROUTES: &[Route] = &[
         h!(crate::daily::games::read),
     ),
     (
+        "GET",
+        "/api/daily/games/:matchId/opponent-turn",
+        AuthLevel::Active,
+        h!(crate::daily::turn::read),
+    ),
+    (
         "POST",
         "/api/daily/games/:matchId/actions",
         AuthLevel::Active,

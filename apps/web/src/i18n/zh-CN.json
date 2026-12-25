@@ -2855,6 +2855,8 @@
   "vs {opponent}": "对阵 {opponent}",
   "Show older games": "显示更早的对局",
   "Watch the replay": "观看回放",
+  "Replay last turn": "重播上一回合",
+  "Showing {opponent}'s moves": "正在展示{opponent}的行动",
   "Share the last turn": "分享最后一回合",
   "Checking this game on the server…": "正在服务器上核对本局…",
   "+{jlore} Jlore, +{xp} XP": "+{jlore} Jlore，+{xp} 经验",
