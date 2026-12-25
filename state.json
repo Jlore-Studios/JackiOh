@@ -37697,6 +37697,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9310": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64133,13 +64136,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -65529,6 +65525,13 @@
         "at": "2026-12-25T14:16:35Z",
         "number": 9309,
         "title": "Patch: on a phone, holding a card to read it no longer cancels the card you were about to play",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T14:16:45Z",
+        "number": 9310,
+        "title": "Patch: the Dungeon run turns off Make Radiant on a card that is Radiant already, and its refusals name the card and read in Chinese",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
