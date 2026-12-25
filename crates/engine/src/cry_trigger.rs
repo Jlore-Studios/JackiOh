@@ -8,6 +8,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::config::CRY_TRIGGER_ACTION_CAP;
 use crate::multipliers::{Multiplied, extra_runs};
 use crate::play_choices::{
     DECLARATION_SLICES_KEY, active_target_decls, declaration_slices, declared_modes, declared_targets,
@@ -143,6 +144,12 @@ fn trigger(sink: &mut EngineSink, card: &CardInstance, controller: PlayerId, ran
     let Some(place) = cry_place_of(sink.state, card) else {
         return;
     };
+    // R9131024
+    let triggered = sink.state.cry_triggers.unwrap_or(0);
+    if triggered >= CRY_TRIGGER_ACTION_CAP {
+        return;
+    }
+    sink.state.cry_triggers = Some(triggered + 1);
     let run = CryRun {
         instance_id: card.id.clone(),
         controller,

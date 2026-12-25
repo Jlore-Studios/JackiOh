@@ -226,6 +226,9 @@ pub const CAST_ON_DRAW_ACTION_CAP: i32 = LIBRARY_CAP;
 /// R3558007: deck casts per action, bounded as above: a card returning to its deck casts once per card it
 /// could hold.
 pub const DECK_CAST_ACTION_CAP: i32 = LIBRARY_CAP;
+/// R9131024: Cries triggered from an action until nothing it began still waits, its answers included; past it
+/// a trigger does nothing. Two Units that run Radiant Classic #54's Cry otherwise asked for ever.
+pub const CRY_TRIGGER_ACTION_CAP: i32 = LIBRARY_CAP;
 /// R5865010: Cast on Discard casts per action.
 pub const CAST_ON_DISCARD_ACTION_CAP: i32 = LIBRARY_CAP;
 
