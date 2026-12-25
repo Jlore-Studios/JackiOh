@@ -1,0 +1,27 @@
+{
+  "title": "Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill",
+  "sources": "#8974",
+  "notes": "R8974000: summon_fitting places lane-bound cards, then cards one row takes, then Flexible Units, so VG #219 Sovereigns Rise and VG #187 Halcyon Fold lose no card that could have fit. R8974001: `destroyed` carries `killerController` when the killer died in the same check and no longer tells who controlled it (a token, or a stolen Unit exiled as it died), and VG #121 Cull reads it. Games before it fold the three under their kept scripts (R767000). No catalog entry changed.",
+  "player": {
+    "title": "Sovereigns Rise and Halcyon Fold summon everything that fits",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Sovereigns Rise now summons its Vain Crystal on an empty board. The Turrets and Armories are placed last, since they can stand in the backrow.",
+      "Halcyon Fold now places its Turret last, in the backrow if your unit row is full, so The Kraken still arrives with two Units already out.",
+      "Cull now counts a Unit your token destroys when both die in the trade."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "core-005",
+    "felinorsvshumans-158",
+    "vainglorious-132",
+    "vainglorious-185",
+    "vainglorious-187",
+    "vainglorious-191",
+    "vainglorious-219"
+  ]
+}

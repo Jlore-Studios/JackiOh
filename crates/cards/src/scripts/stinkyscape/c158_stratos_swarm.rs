@@ -1,11 +1,12 @@
 //! SPEC §8.10 Stinkyscape 158 Stratos Swarm (R1860008, R4440051, R386, R2248000, R1839000, R767000, R2657006,
-//! R6510006, R1852000). One summon of Stinkyscape #68 Stratos per Stratos counted (R386), each into the
-//! caster's leftmost open unit zone in turn (R64), a Dormant card's zone not one (R1839000), and once the
-//! unit row is full, as Stratos flies, into the leftmost open backrow zone (R2248000), as Drone Core III's
-//! summons go; a summon with no zone left is lost. Each is a summoned card of its own definition, no Cry
-//! (R1), no token; Radiant `radiant: true`. None is a Starship Piece. A Spell's resolution hangs off `cry`
-//! (Core #5's shape). `script_v0_6_9n` keeps the `fill_board` version (R767000). R6510006: a count from
-//! `least` to `most`; an older definition's `stratos` (R2657006).
+//! R6510006, R1852000, R9180000). One summon of Stinkyscape #68 Stratos per Stratos counted (R386), each
+//! into the caster's leftmost open unit zone in turn (R64), a Dormant card's zone not one (R1839000), and
+//! once the unit row is full, as Stratos flies, into the leftmost open backrow zone (R2248000), as Drone
+//! Core III's summons go; a summon with no zone left is lost. Each is a summoned card of its own definition,
+//! no Cry (R1), no token; Radiant `radiant: true`. None is a Starship Piece. A Spell's resolution hangs off
+//! `cry` (Core #5's shape). `script_v0_6_9n` keeps the `fill_board` version (R767000). R6510006: a count
+//! from `least` to `most`; an older definition's `stratos` (R2657006). R9180000: the count rolls at the
+//! card's net luck (`lucky_on` plus `luck_of`), the higher kept.
 
 use jackioh_engine::prelude::*;
 
@@ -15,12 +16,16 @@ pub const ID: &str = "stinkyscape-158";
 const STRATOS: &str = "stinkyscape-068";
 
 /// R6510006: `least` to `most`, each as likely; R2657006: an older definition's `stratos`, no draw.
-fn swarm(radiant: bool) -> Script {
+/// `net_luck` off is the plain roll the kept script runs.
+pub(crate) fn swarm(radiant: bool, net_luck: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let least = param_or(&*ctx, "least", param_or(&*ctx, "stratos", 0));
             let spread = (param_or(&*ctx, "most", least) - least).max(0);
-            let count = least + if spread > 0 { ctx.rng.int(spread + 1) } else { 0 };
+            let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = if net_luck { lucky } else { 0 };
+            let extra = |rng: &mut Rng| rng.int(spread + 1);
+            let count = least + if spread > 0 { ctx.rng.lucky(lucky, extra, i32::max) } else { 0 };
             (0..count)
                 .map(|_| summon(json_as(json!({ "defId": STRATOS, "radiant": radiant }))))
                 .collect()
@@ -31,8 +36,8 @@ fn swarm(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: swarm(false),
-        radiant: swarm(true),
+        base: swarm(false, true),
+        radiant: swarm(true, true),
     }
 }
 
@@ -306,6 +311,123 @@ mod tests {
             assert_eq!(summoned(&s), SUMMONS);
             let token = s.unit(PlayerId::P1, 2).expect("a Stratos");
             s.expect_stats(token.id.as_str(), json!({ "attack": 6, "health": 2 }));
+        }
+    }
+
+    mod r9180000_net_luck {
+        use super::*;
+
+        const INITIATE: &str = "vainglorious-105";
+        const MECHANIC_BREAK: &str = "vainglorious-080-5";
+        const SEED: &str = "stinkyscape-158-net-luck";
+
+        fn board(radiant: bool, extra: Value) -> Scenario {
+            let mut hand = vec![card_spec(SWARM, radiant), json!(ANCHOR)];
+            hand.extend(extra.as_array().cloned().unwrap_or_default());
+            scenario(json!({
+                "seed": SEED,
+                "p1": { "hand": hand, "mana": 20, "library": filler(4) },
+                "p2": { "hand": [ANCHOR], "library": filler(4) },
+            }))
+        }
+
+        fn stratos(s: &Scenario) -> usize {
+            s.events()
+                .iter()
+                .filter(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == STRATOS))
+                .count()
+        }
+
+        /// The Stratos summoned and the rng draws.
+        fn swarm_from(s: &mut Scenario, cursor: u32) -> (usize, u32) {
+            s.state_mut().rng_cursor = cursor;
+            s.play(SWARM, json!({}));
+            (stratos(s), s.state().rng_cursor - cursor)
+        }
+
+        /// The first cursor whose rolls, each the Stratos past `LEAST`, satisfy `rolls` in turn.
+        fn cursor_rolling(rolls: &[fn(i32) -> bool]) -> u32 {
+            cursor_where(SEED, |cursor| {
+                let mut rng = Rng::new(SEED, cursor);
+                rolls.iter().all(|wanted| wanted(rng.int(4)))
+            })
+        }
+
+        /// Three rolls, only the last the most.
+        fn check_last_kept(board: impl Fn(bool) -> Scenario) {
+            let last = cursor_rolling(&[|n| n < 3, |n| n < 3, |n| n == 3]);
+            for radiant in [false, true] {
+                assert_eq!(swarm_from(&mut board(radiant), last), (MOST, 3), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9180000_given_lucky_keeps_the_better_roll() {
+            check_last_kept(|radiant| {
+                let mut s = board(radiant, json!([]));
+                crate::give_lucky(&mut s, SWARM, 2);
+                s
+            });
+        }
+
+        #[test]
+        fn r9180000_high_rolling_initiates_lucky_2_rolls_twice_more() {
+            check_last_kept(|radiant| {
+                let mut s = board(radiant, json!([INITIATE]));
+                s.play(INITIATE, json!({}));
+                s
+            });
+        }
+
+        #[test]
+        fn r9180000_unlucky_1_keeps_the_worse_roll() {
+            let cursor = cursor_rolling(&[|n| n == 3, |n| n == 0]);
+            for radiant in [false, true] {
+                let mut s = board(radiant, json!([]));
+                s.card_mut(SWARM).granted_keywords.push(Keyword::Unlucky { n: 1 });
+                assert_eq!(swarm_from(&mut s, cursor), (LEAST, 2), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9180000_infinite_luck_rolls_120_more() {
+            for radiant in [false, true] {
+                let mut s = board(radiant, json!([card_spec(MECHANIC_BREAK, true)]));
+                s.play(MECHANIC_BREAK, json!({ "modes": ["Infinite luck"] }));
+                assert_eq!(swarm_from(&mut s, 0), (MOST, 121), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9180000_an_older_definition_draws_nothing_under_lucky() {
+            let old = |def: &mut CardDef| {
+                def.params = Some(json_as(json!([
+                    { "key": "stratos", "base": 7, "radiant": 7, "better": "up", "step": 1, "min": 1 },
+                ])));
+            };
+            crate::under_kept_as(SWARM, script(), old, || {
+                let mut s = board(false, json!([]));
+                crate::give_lucky(&mut s, SWARM, 2);
+                assert_eq!(swarm_from(&mut s, 0), (SUMMONS, 0));
+            });
+        }
+
+        #[test]
+        fn r9180000_r767000_with_no_luck_it_plays_as_the_kept_script() {
+            crate::register_all();
+            let kept = crate::history::stratos_swarm_before_9180;
+            for n in 0..24 {
+                for radiant in [false, true] {
+                    let run = |lucky: i32| {
+                        let mut s = board(radiant, json!([]));
+                        crate::give_lucky(&mut s, SWARM, lucky);
+                        (swarm_from(&mut s, n * 7), s.state().rng_cursor)
+                    };
+                    let live = run(0);
+                    assert_eq!(crate::under_kept(SWARM, kept(), || run(0)), live, "{n} {radiant}");
+                    assert_eq!(crate::under_kept(SWARM, kept(), || run(2)), live, "{n} {radiant} Lucky");
+                }
+            }
         }
     }
 }

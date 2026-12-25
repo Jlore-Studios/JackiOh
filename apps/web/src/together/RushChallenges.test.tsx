@@ -2,6 +2,7 @@
 // the challenger taken to the battle once the friend accepts.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetLocaleForTests } from "../i18n/i18n.ts";
@@ -11,7 +12,7 @@ import { setPuzzlesOpenForTests } from "../puzzles/config.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { ChallengeDialog } from "./ChallengeDialog.tsx";
 import { ChallengeToast } from "./ChallengeToast.tsx";
-import { followingChallenge, stopFollowingChallenge } from "./follow.ts";
+import { followChallenge, followingChallenge, stopFollowingChallenge } from "./follow.ts";
 import { menuItemsOf } from "./friendGroups.ts";
 import { friendsBadgeCount, reloadSocial, useSocialReads } from "./socialPoll.ts";
 import { challengeKindTestid, rushToastTestid, togetherTestid } from "./testids.ts";
@@ -37,6 +38,35 @@ function Badge(): string {
 }
 
 const here = (): string => window.location.pathname + window.location.search;
+
+/** What the tab last read: the battle it names, and how many reads were answered. */
+function Read(): ReactElement {
+  const { rush, challengeReads } = useSocialReads();
+  return <p data-testid="read">{`${rush.battle ?? "none"} ${String(challengeReads)}`}</p>;
+}
+
+/** The shell's toast over a tab at `path`, once it has applied the first read. */
+async function shellAt(path: string): Promise<void> {
+  at(path);
+  render(
+    <>
+      <ChallengeToast />
+      <Read />
+    </>,
+  );
+  await waitFor(() => {
+    expect(screen.getByTestId("read")).toHaveTextContent(/ 1$/u);
+  });
+}
+
+/** The next read, applied. */
+async function readAgain(battle: string): Promise<void> {
+  const before = Number(screen.getByTestId("read").textContent.split(" ")[1]);
+  reloadSocial();
+  await waitFor(() => {
+    expect(screen.getByTestId("read")).toHaveTextContent(`${battle} ${String(before + 1)}`);
+  });
+}
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -121,6 +151,57 @@ describe("R8361002 a challenge to a Rush battle", () => {
       reloadSocial();
       expect(here()).toBe("/puzzles/battle?id=b-2");
     });
+  });
+
+  it("R8361002 takes the challenger from an older battle's page to the new one", async () => {
+    let rush: SocialRush = { ...NOBODY, outgoing: [TO_ANN] };
+    serve(() => rush);
+    await shellAt("/puzzles/battle?id=b-old");
+    rush = { ...NOBODY, battle: "b-new" };
+    await readAgain("b-new");
+    expect(here()).toBe("/puzzles/battle?id=b-new");
+  });
+
+  it("R8361002 takes the challenger there from the battle page with no battle chosen", async () => {
+    let rush: SocialRush = { ...NOBODY, outgoing: [TO_ANN] };
+    serve(() => rush);
+    await shellAt("/puzzles/battle");
+    rush = { ...NOBODY, battle: "b-new" };
+    await readAgain("b-new");
+    expect(here()).toBe("/puzzles/battle?id=b-new");
+  });
+
+  it("R8361002 offers the way to a new battle from an older battle's page", async () => {
+    serve(() => ({ ...NOBODY, battle: "b-new" }));
+    await shellAt("/puzzles/battle?id=b-old");
+    expect(here()).toBe("/puzzles/battle?id=b-old");
+    fireEvent.click(screen.getByTestId(rushToastTestid.go));
+    expect(here()).toBe("/puzzles/battle?id=b-new");
+    expect(screen.queryByTestId(rushToastTestid.battle), "already there").toBeNull();
+  });
+
+  it("R8361002 shows nothing on the battle's own page and moves nobody twice", async () => {
+    // Another challenge stays open, so each read is still followed.
+    let rush: SocialRush = { ...NOBODY, outgoing: [TO_ANN] };
+    serve(() => rush);
+    followChallenge();
+    await shellAt("/puzzles/battle?id=b-new");
+    const entries = window.history.length;
+    rush = { ...rush, battle: "b-new" };
+    await readAgain("b-new");
+    await readAgain("b-new");
+    expect(screen.queryByTestId(rushToastTestid.battle)).toBeNull();
+    expect(window.history.length).toBe(entries);
+    expect(here()).toBe("/puzzles/battle?id=b-new");
+  });
+
+  it("R8361002 shows no notice on the battle page with no battle chosen", async () => {
+    // The rated queue is on that page, and takes a matched player in itself.
+    serve(() => ({ ...NOBODY, battle: "b-new" }));
+    await shellAt("/puzzles/battle");
+    expect(screen.getByTestId("read")).toHaveTextContent("b-new");
+    expect(screen.queryByTestId(rushToastTestid.battle)).toBeNull();
+    expect(here()).toBe("/puzzles/battle");
   });
 
   it("R8361002 offers the way back to a battle left behind, and moves nobody by itself", async () => {
