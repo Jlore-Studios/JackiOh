@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import {
   ADDRESSED_PUBLIC_FILES,
+  CARD_DESCRIPTION_CHARS,
   CONNECT_SRC_PLACEHOLDER,
   HEADERS_FILE,
   NOINDEX_FILE,
@@ -38,9 +39,9 @@ import DevelopersPage from "./bots/DevelopersPage.tsx";
 import { CardFace } from "./cards/CardFace.tsx";
 import { faceModel } from "./cards/model.ts";
 import { DEFAULT_FILTER, DEFAULT_SORT, almanacPool } from "./game/deckbuilder/filters.ts";
-import { almanacShelf } from "./game/deckbuilder/shelf.ts";
+import { ASSAULT_SET, almanacShelf, hasCardPage, referencesOf } from "./game/deckbuilder/shelf.ts";
 import { SITE_ORIGIN, originOf, paths, siteOrigin } from "./net/navigate.ts";
-import { canonicalUrlFor, documentTitleFor } from "./net/head.ts";
+import { canonicalUrlFor, cardTitle, documentTitleFor } from "./net/head.ts";
 import { newestFirst } from "./patches/history.ts";
 import { releaseArtAssets, releaseArtPath } from "./patches/releaseArt.ts";
 import { NOTE_SECTIONS, RELEASES, playerTitle, releaseGroups } from "./patches/releases.ts";
@@ -347,11 +348,16 @@ describe("the static pages", () => {
       const locs = [...readFileSync(join(outDir, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]*)<\/loc>/gu)].map(
         (match) => match[1],
       );
-      expect(locs, `${origin} sitemap`).toEqual(
-        listedPages(PUBLIC_PAGES)
+      expect(locs, `${origin} sitemap`).toEqual([
+        ...listedPages(PUBLIC_PAGES)
           .filter((page) => page.path !== paths.login)
           .map((page) => `${origin}${page.path}`),
-      );
+        // R9231000: then every card's page.
+        ...almanacShelf(CATALOG, false).map((id) => `${origin}${paths.almanacCard(id)}`),
+      ]);
+      const card = readFileSync(join(outDir, "almanac/core-001.html"), "utf8");
+      expect(card, `${origin} card page`).toContain(`<link rel="canonical" href="${origin}${paths.almanacCard("core-001")}" />`);
+      expect(card, `${origin} card page names no other host`).not.toContain(other);
       const robots = readFileSync(join(outDir, "robots.txt"), "utf8");
       expect(robots, `${origin} robots.txt`).toContain(`Sitemap: ${origin}/sitemap.xml`);
       expect(robots, `${origin} robots.txt names no other host`).not.toContain(other);
@@ -610,15 +616,159 @@ describe("R9229000 what each page tells a search engine", () => {
     expect(readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8")).not.toContain(`${SITE_ORIGIN}${paths.login}<`);
   });
 
-  it("R9229000 dates /patch-notes and /almanac by the newest patch, and no other page", () => {
+  it("R9229000 dates /patch-notes and /almanac by the newest patch, and no other screen", () => {
     const sitemap = readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8");
-    const dated = [...sitemap.matchAll(/<loc>([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/gu)].map((match) => [match[1], match[2]]);
+    // R9231000: a card's page is dated on its own, by the patches that changed it.
+    const dated = [...sitemap.matchAll(/<loc>([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/gu)]
+      .filter((match) => !(match[1] ?? "").startsWith(`${SITE_ORIGIN}${paths.almanac}/`))
+      .map((match) => [match[1], match[2]]);
     const newest = REAL_PATCHES.map((patch) => patch.date).sort().at(-1);
     expect(dated).toEqual([
       [`${SITE_ORIGIN}${paths.patchNotes}`, newest],
       [`${SITE_ORIGIN}${paths.almanac}`, newest],
     ]);
-    expect(sitemap.match(/<lastmod>/gu)).toHaveLength(2);
+  });
+});
+
+describe("R9231000 each card's own page", () => {
+  const SHELF = almanacShelf(CATALOG, false);
+  const cardOf = (id: string) => {
+    const def = CATALOG[id];
+    if (def === undefined) throw new Error(`the catalog has no ${id}`);
+    return def;
+  };
+  const cardHtml = (id: string): string => readFileSync(join(realDir ?? "", `almanac/${id}.html`), "utf8");
+  const cardDoc = (id: string): Document => new DOMParser().parseFromString(cardHtml(id), "text/html");
+
+  it("R9231000 writes one page per card of the shelf, each with its own title, canonical, heading, base and Radiant text", () => {
+    const written = readdirSync(join(realDir ?? "", "almanac")).filter((name) => name !== "index.html");
+    expect(written.sort()).toEqual(SHELF.map((id) => `${id}.html`).sort());
+    expect(SHELF.length).toBeGreaterThan(1500);
+    const titles = new Set<string>();
+    const canonicals = new Set<string>();
+    // Read as text: a DOM for each of ~1,500 pages would take the test seconds.
+    for (const id of SHELF) {
+      const html = cardHtml(id);
+      const title = /<title>([^<]*)<\/title>/u.exec(html)?.[1] ?? "";
+      const canonical = /<link rel="canonical" href="([^"]*)"/u.exec(html)?.[1] ?? "";
+      titles.add(title);
+      canonicals.add(canonical);
+      expect(canonical, id).toBe(`${SITE_ORIGIN}${paths.almanacCard(id)}`);
+      expect(html.match(/<link rel="canonical"/gu), id).toHaveLength(1);
+      expect(html.match(/<h1>/gu), id).toHaveLength(1);
+      expect(html, id).not.toContain("\uE000");
+      // No inline art: a page stays small.
+      expect(html.length, id).toBeLessThan(TEMPLATE.length + 4_000);
+    }
+    expect(titles.size).toBe(SHELF.length);
+    expect(canonicals.size).toBe(SHELF.length);
+
+    const sample = ["core-001", "core-002", "core-t-rush"].map((id) => [id, cardOf(id)] as const);
+    for (const [id, def] of sample) {
+      const doc = cardDoc(id);
+      const url = `${SITE_ORIGIN}${paths.almanacCard(id)}`;
+      expect(doc.title, id).toBe(`${def.name} · JackiOh card`);
+      expect(doc.title, id).toBe(cardTitle(def.name));
+      expect(doc.querySelector("h1")?.textContent, id).toBe(def.name);
+      expect(attr(doc, 'meta[property="og:title"]', "content"), id).toBe(doc.title);
+      expect(attr(doc, 'meta[property="og:url"]', "content"), id).toBe(url);
+      const description = attr(doc, 'meta[name="description"]', "content") ?? "";
+      expect(description, id).toContain(def.name);
+      expect(attr(doc, 'meta[property="og:description"]', "content"), id).toBe(description);
+      expect(Array.from(description).length, id).toBeLessThanOrEqual(CARD_DESCRIPTION_CHARS + 1);
+      const body = norm(doc.querySelector("#root .static-body")?.textContent);
+      expect(body, id).toContain(norm(fillParams(def, "base")));
+      expect(body, id).toContain(norm(fillParams(def, "radiant")));
+      for (const fact of [def.set, def.type, def.rarity]) expect(body, id).toContain(fact);
+      expect(doc.querySelector('meta[name="robots"]'), id).toBeNull();
+      expect(doc.querySelector('script[type="module"]')?.getAttribute("src"), id).toBe(versionEntryOf(TEMPLATE));
+      expect([...doc.querySelectorAll("#root .static-body a")].map((a) => a.getAttribute("href")), id).toContain(paths.almanac);
+      const blocks = jsonLd(doc);
+      expect(blocks.map((block) => block["@type"]), id).toEqual(["BreadcrumbList"]);
+      expect(blocks[0]?.itemListElement?.map((crumb) => [crumb.position, crumb.name, crumb.item]), id).toEqual([
+        [1, "Home", `${SITE_ORIGIN}/`],
+        [2, "Almanac", `${SITE_ORIGIN}${paths.almanac}`],
+        [3, def.name, url],
+      ]);
+    }
+    const unit = cardOf("core-001");
+    const facts = norm(cardDoc("core-001").querySelector("#root .static-body p")?.textContent);
+    expect(facts).toContain(`${String(unit.base.attack)} Attack`);
+    expect(facts).toContain(`${String(unit.base.health)} Health`);
+    for (const tag of unit.tags) expect(facts).toContain(tag);
+
+    // Each card and token its text names is a link to that card's page, and only one with a page is linked.
+    for (const id of SHELF) {
+      const def = cardOf(id);
+      const named = referencesOf(CATALOG, def);
+      const linked = [...cardHtml(id).matchAll(/<a href="\/almanac\/([^"]+)"/gu)].map((match) => match[1]);
+      expect(linked, id).toEqual(named.filter(hasCardPage).map((card) => card.id));
+    }
+    expect(SHELF.some((id) => referencesOf(CATALOG, cardOf(id)).some(hasCardPage))).toBe(true);
+  });
+
+  it("R9231000 writes no page for Glitch or an Infinite Assault card", () => {
+    const hidden = Object.keys(CATALOG).filter((id) => id === GLITCH_DEF_ID || cardOf(id).set === ASSAULT_SET);
+    expect(hidden.length).toBeGreaterThan(1);
+    for (const id of hidden) {
+      expect(existsSync(join(realDir ?? "", `almanac/${id}.html`)), id).toBe(false);
+    }
+  });
+
+  it("R9231000 escapes names outside ASCII and HTML's own characters", () => {
+    for (const name of ["Spiritually 中国", '"Miss" Mrow', "Forever&"]) {
+      const id = SHELF.find((candidate) => cardOf(candidate).name === name);
+      if (id === undefined) throw new Error(`the catalog has no card named ${name}`);
+      const html = cardHtml(id);
+      const doc = cardDoc(id);
+      expect(doc.title, name).toBe(cardTitle(name));
+      expect(doc.querySelector("h1")?.textContent, name).toBe(name);
+      expect(attr(doc, 'meta[property="og:title"]', "content"), name).toBe(cardTitle(name));
+      expect(attr(doc, 'meta[name="description"]', "content"), name).toContain(name);
+      expect(jsonLd(doc)[0]?.itemListElement?.at(-1)?.name, name).toBe(name);
+      if (name.includes('"')) expect(html).toContain("<h1>&#34;Miss&#34; Mrow</h1>");
+      if (name.includes("&")) expect(html).toContain("<h1>Forever&#38;</h1>");
+    }
+    // A name that would close the structured data's script stays inside it.
+    const cards: CardDefs = { "core-001": { ...cardOf("core-001"), name: "</script><b>" } };
+    const outDir = writeAll(cards, []);
+    const doc = new DOMParser().parseFromString(readFileSync(join(outDir, "almanac/core-001.html"), "utf8"), "text/html");
+    expect(doc.querySelector("h1")?.textContent).toBe("</script><b>");
+    expect(jsonLd(doc)[0]?.itemListElement?.at(-1)?.name).toBe("</script><b>");
+    expect(doc.querySelector("#root b")).toBeNull();
+  });
+
+  it("R9231000 lists every card's page in the sitemap, dated by the newest patch that changed it", () => {
+    const sitemap = readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8");
+    const entries = new Map(
+      [...sitemap.matchAll(/<url><loc>([^<]*)<\/loc>(?:<lastmod>([^<]*)<\/lastmod>)?<\/url>/gu)].map((match) => [match[1], match[2]]),
+    );
+    for (const id of SHELF) {
+      const newest = REAL_PATCHES.filter((patch) => patch.changes.some((change) => change.id === id)).at(-1)?.date;
+      const url = `${SITE_ORIGIN}${paths.almanacCard(id)}`;
+      expect(entries.has(url), id).toBe(true);
+      expect(entries.get(url), id).toBe(newest);
+    }
+
+    const patch = (version: string, date: string, id: string): Patch => ({
+      ...ADDED_PATCH,
+      version,
+      date,
+      changes: [{ id, name: id, kind: "changed" }],
+    });
+    const cards: CardDefs = { "core-001": cardOf("core-001"), "core-002": cardOf("core-002") };
+    const outDir = writeAll(cards, [patch("v1", "2026-01-01", "core-001"), patch("v2", "2026-02-02", "core-001")]);
+    const dated = readFileSync(join(outDir, "sitemap.xml"), "utf8");
+    expect(dated).toContain(`<loc>${SITE_ORIGIN}${paths.almanacCard("core-001")}</loc><lastmod>2026-02-02</lastmod>`);
+    expect(dated).toContain(`<loc>${SITE_ORIGIN}${paths.almanacCard("core-002")}</loc></url>`);
+  });
+
+  it("R9231000 links each card's page from /almanac", () => {
+    const { doc } = real()(paths.almanac);
+    for (const article of doc.querySelectorAll("article")) {
+      expect(article.querySelector("h2 a")?.getAttribute("href"), article.id).toBe(paths.almanacCard(article.id));
+    }
+    expect(doc.querySelectorAll("article h2 a")).toHaveLength(SHELF.length);
   });
 });
 

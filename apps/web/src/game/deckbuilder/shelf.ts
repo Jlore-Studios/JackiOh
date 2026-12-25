@@ -2,6 +2,7 @@
 // client's aliases) so the build's static `/almanac` page (`apps/web/static-pages.ts`) lists exactly
 // the cards the page does, from one rule.
 
+import { paths } from "../../net/navigate.ts";
 import { SHIPPED_SETS, type SetName } from "../../wire/catalog.ts";
 import { GLITCH_DEF_ID } from "../../wire/engineConfig.ts";
 
@@ -34,5 +35,26 @@ export function almanacShelf(cards: Readonly<Record<string, { readonly set: SetN
   return Object.keys(cards).filter((id) => {
     const def = cards[id];
     return def !== undefined && id !== GLITCH_DEF_ID && sets.includes(def.set);
+  });
+}
+
+/** R9231000: whether a card has a page of its own at `/almanac/<id>`: the cards `almanacShelf(cards, false)` lists. */
+export function hasCardPage(def: { readonly id: string; readonly set: SetName }): boolean {
+  return def.id !== GLITCH_DEF_ID && almanacSets(false).includes(def.set);
+}
+
+/** R9231000: a card's address in the Almanac: its own page's, else `?card=` (R630) on the Almanac. */
+export function almanacCardPath(def: { readonly id: string; readonly set: SetName }): string {
+  return hasCardPage(def) ? paths.almanacCard(def.id) : `${paths.almanac}?card=${encodeURIComponent(def.id)}`;
+}
+
+/** R279, R3887000: every card a card's text names, token or not, the card itself left out, in the text's order. */
+export function referencesOf<T extends { readonly id: string; readonly refs?: readonly string[] }>(
+  cards: Readonly<Record<string, T>>,
+  def: T,
+): T[] {
+  return [...new Set(def.refs ?? [])].flatMap((id) => {
+    const named = cards[id];
+    return named !== undefined && id !== def.id ? [named] : [];
   });
 }
