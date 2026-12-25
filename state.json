@@ -63582,49 +63582,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9304": {
-        "at": "2026-12-25T13:48:01Z",
-        "why": "Confirmed: played_copies.rs:69 and :165 use up a Unit before knowing it fits, and lanes.rs:322 Locks only the anchor zone, against R3546001. R5865031 covers catalog fills only, so leave fill_board_random and IA #230 as they are."
-      },
-      "9305": {
-        "at": "2026-12-25T13:48:03Z",
-        "why": "Confirmed: c115_scout_mine.rs:30 takes standing Units against R1081000, c035_grumpjaw.rs:21 reads a token as 0/0, and c190:66 skips the backrow though the owner ratified 'hand, field and deck' (docs/vainglorious-set.md:1058). Check PR #9165 first."
-      },
-      "9306": {
-        "at": "2026-12-25T13:48:09Z",
-        "why": "Confirmed: the card prints 15, but R1143 caps a hand at 14 (config.rs:50) and the owner ratified 14 for this card (docs/vainglorious-set.md:1058). Change only the printed number and label, card-text.yaml:15411 included, and keep the r1143_ test name."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-24T06:19:57Z",
-      "2026-12-24T06:19:57Z",
-      "2026-12-24T06:19:57Z",
-      "2026-12-24T06:19:57Z",
-      "2026-12-24T06:52:35Z",
-      "2026-12-24T06:52:35Z",
-      "2026-12-24T06:52:35Z",
-      "2026-12-24T07:22:35Z",
-      "2026-12-24T07:22:35Z",
-      "2026-12-24T07:22:35Z",
-      "2026-12-24T10:49:53Z",
-      "2026-12-24T10:49:53Z",
-      "2026-12-24T10:49:53Z",
-      "2026-12-24T11:05:58Z",
-      "2026-12-24T11:05:58Z",
-      "2026-12-24T11:05:58Z",
-      "2026-12-24T11:16:40Z",
-      "2026-12-24T11:16:40Z",
-      "2026-12-24T11:16:40Z",
-      "2026-12-24T11:16:40Z",
-      "2026-12-24T12:35:03Z",
-      "2026-12-24T12:35:03Z",
-      "2026-12-24T12:35:03Z",
-      "2026-12-24T12:35:03Z",
-      "2026-12-24T13:25:42Z",
-      "2026-12-24T13:25:42Z",
-      "2026-12-24T13:25:42Z",
-      "2026-12-24T13:25:42Z",
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
@@ -63654,7 +63613,10 @@
       "2026-12-25T02:47:28Z",
       "2026-12-25T02:47:28Z",
       "2026-12-25T03:49:24Z",
-      "2026-12-25T03:49:24Z"
+      "2026-12-25T03:49:24Z",
+      "2026-12-25T13:48:11Z",
+      "2026-12-25T13:48:11Z",
+      "2026-12-25T13:48:11Z"
     ],
     "decided": [
       {
