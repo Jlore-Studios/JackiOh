@@ -33276,7 +33276,18 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 8059388641
+      "waiting_comment": 8059388641,
+      "waiting_turn": {
+        "behind": [
+          9272
+        ],
+        "ends": "2026-12-25T10:24:08Z",
+        "from_run": "51748128470",
+        "head": "6cf35e8dec7c2ffb6fc901e6b29193a189aeba54",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-25T08:24:08Z"
+      }
     },
     "9199": {
       "action": "build",
