@@ -222,6 +222,10 @@ swing; a Ranged attacker takes none from a non-Ranged Taunt (R783000). A Frenzy 
 the Taunt it attacked, and that survives, has its swings back to `attacks_per_turn`, each with the hit's own
 hero permission; an exiled Taunt and one a Cleave splash destroys free none (R3543003)
 (`strike_back_survival_read`, R4402000, #4402; off in `GREEDY_EVAL`).
+An attack on a hero ends a Devastation Flail unit's attacks (R8389002), so `face_threat`, `ready_gap` and the
+walk's Frenzy swings let one of its swings at the hero (`hero_swings`) and send the rest at Units; a unit an Iron
+Mandate rotation barred from heroes this turn (R8389001) lands none there in this turn's reads
+(`barred_from_hero`). Neither has a flag: they are the engine's rules, so `GREEDY_EVAL` reads them too.
 A Cleave splash in the walk lands on every unit it strikes. A unit without Taunt, or a Taunt the walk has
 passed, is met as its earlier hits and splashes left it: gone once destroyed, or back as its Reborn body. Each
 splash spends the pools in the engine's order, and a Trample attacker's sends what it deals beyond the unit's
