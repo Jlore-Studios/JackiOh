@@ -1834,7 +1834,8 @@ mod tests {
         assert_eq!((counter.sim_panics(), counter.sim_errors()), (0, 0));
     }
 
-    /// The pricing before the beam spends the whole budget; b15 holds that no node at all still falls back.
+    /// The pricing and the lethal solver spend the whole budget before the beam; b15 holds that no node at all
+    /// still falls back.
     #[test]
     fn r9157002_a_decision_whose_nodes_ran_out_before_its_beam_takes_the_one_step_pick() {
         let s = board(true);
@@ -1845,16 +1846,13 @@ mod tests {
         assert!(priced > 0, "PREMISE: the board has something to price");
         let budget = SearchBudget {
             nodes: priced,
-            lethal_nodes: 0,
+            lethal_nodes: priced,
             ..AI_BUDGET
         };
         let mut options = AiOptions::with_budget(Rng::new("decide-9157", 0), budget);
         let decision = decide(state, AI, &mut options).expect("a decision");
-        assert_eq!(
-            decision.stats.nodes, priced,
-            "PREMISE: the pricing left the beam nothing"
-        );
-        assert_eq!(decision.stats.lines, 0);
+        assert_eq!(decision.stats.nodes, priced, "PREMISE: every node is spent");
+        assert_eq!(decision.stats.lines, 0, "PREMISE: the beam got none of them");
         assert_eq!(decision.reason, DecisionReason::Search);
         assert_eq!(decision.stats.stopped_by, StoppedBy::Budget);
         assert_ne!(
@@ -1897,12 +1895,14 @@ mod tests {
         assert!(replays(&bare), "PREMISE: the bare pick is the Coin: {bare:?}");
         let budget = SearchBudget {
             nodes: priced,
-            lethal_nodes: 0,
+            lethal_nodes: priced,
             ..AI_BUDGET
         };
         let mut options = AiOptions::with_budget(Rng::new("decide-9157", 1), budget);
         let decision = decide(state, AI, &mut options).expect("a decision");
-        assert_eq!(decision.stats.nodes, priced, "PREMISE: priced out");
+        assert_eq!(decision.stats.nodes, priced, "PREMISE: every node is spent");
+        assert_eq!(decision.stats.lines, 0, "PREMISE: the beam got none of them");
+        assert_eq!(decision.stats.stopped_by, StoppedBy::Budget);
         assert_eq!(decision.reason, DecisionReason::Search);
         assert_eq!(decision.action, ActionBody::EndTurn);
     }
