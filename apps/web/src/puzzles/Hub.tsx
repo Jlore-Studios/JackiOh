@@ -6,13 +6,15 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type Puzzler } from "../net/puzzles.ts";
 import { BackLink } from "../routes/nav.tsx";
-import type { PickedTier } from "./config.ts";
+import { PICKED_TIERS, type PickedTier } from "./config.ts";
 import { streakLine } from "./DailyScreen.tsx";
+import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { storedTier, TierPicker } from "./TierPicker.tsx";
 import { useRead } from "./useRead.ts";
 
-type HubCard = { testid: string; name: string; line: string; note?: string | null; href: string };
+/** `held`: the note's numbers are not here yet, so it keeps its room unseen (R9218000). */
+type HubCard = { testid: string; name: string; line: string; note?: string | null; held?: boolean; href: string };
 
 function Card({ card }: { card: HubCard }): ReactElement {
   const { href } = card;
@@ -27,7 +29,7 @@ function Card({ card }: { card: HubCard }): ReactElement {
       >
         <span className="puzzles-card__name">{card.name}</span>
         <span className="puzzles-card__line">{card.line}</span>
-        {card.note == null ? null : <span className="puzzles-card__note">{card.note}</span>}
+        {card.note == null ? null : <span {...heldLine(card.held === true, "puzzles-card__note")}>{card.note}</span>}
       </button>
     </li>
   );
@@ -38,7 +40,11 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
   const [tier, setTier] = useState<PickedTier>(storedTier);
   const own = useRead(who === "account" ? "own" : null, getOwnPuzzles);
   const daily = useRead(`daily ${who}`, () => getDailyPuzzles(who, null));
-  const solvedToday = daily.kind === "ready" ? daily.value.puzzles.filter((slot) => slot.state === "solved").length : null;
+  // R9218000: an account's lines are drawn before their numbers are. A guest has none, and a guest's `own` is never read.
+  const numbers = own.kind === "ready" ? own.value : OWN_STAND_IN;
+  const ownHeld = own.kind !== "ready";
+  const solvedToday = daily.kind === "ready" ? daily.value.puzzles.filter((slot) => slot.state === "solved").length : 0;
+  const dailyTotal = daily.kind === "ready" ? daily.value.puzzles.length : PICKED_TIERS.length;
   const modes: HubCard[] = [
     {
       testid: puzzlesTestid.infinite,
@@ -51,10 +57,8 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
       testid: puzzlesTestid.daily,
       name: t("Daily puzzle"),
       line: t("Three new puzzles a day, the same for everyone."),
-      note:
-        who === "guest" || solvedToday === null || daily.kind !== "ready"
-          ? null
-          : t("Solved today: {solved} of {total}", { solved: formatNumber(solvedToday), total: formatNumber(daily.value.puzzles.length) }),
+      note: who === "guest" ? null : t("Solved today: {solved} of {total}", { solved: formatNumber(solvedToday), total: formatNumber(dailyTotal) }),
+      held: daily.kind !== "ready",
       href: paths.puzzlesDaily,
     },
   ];
@@ -63,7 +67,8 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
       testid: puzzlesTestid.hall,
       name: t("Puzzle hall of fame"),
       line: t("Twenty chosen puzzles, each with one answer."),
-      note: own.kind === "ready" && own.value.hallSolved > 0 ? t("Solved: {score}", { score: formatNumber(own.value.hallSolved) }) : null,
+      note: who === "guest" ? null : t("Solved: {score}", { score: formatNumber(numbers.hallSolved) }),
+      held: ownHeld,
       href: paths.puzzlesHall,
     },
     { testid: puzzlesTestid.leaderboards, name: t("Leaderboards"), line: t("The best solvers, by rating, Rush score and more."), href: paths.puzzlesLeaderboards },
@@ -75,12 +80,12 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
         <p>{t("You get one turn. Meet the goal, then submit.")}</p>
         {who === "guest" ? (
           <p>{t("Sign in to keep a puzzle rating.")}</p>
-        ) : own.kind === "ready" ? (
-          <p className="puzzles-own">
-            <span data-testid={puzzlesTestid.rating}>{t("Your puzzle rating: {rating}", { rating: formatNumber(own.value.rating) })}</span>
-            <span data-testid={puzzlesTestid.streak}>{streakLine(own.value.streak)}</span>
+        ) : (
+          <p {...heldLine(ownHeld, "puzzles-own")}>
+            <span data-testid={ownHeld ? undefined : puzzlesTestid.rating}>{t("Your puzzle rating: {rating}", { rating: formatNumber(numbers.rating) })}</span>
+            <span data-testid={ownHeld ? undefined : puzzlesTestid.streak}>{streakLine(numbers.streak)}</span>
           </p>
-        ) : null}
+        )}
         <TierPicker tier={tier} onPick={setTier} />
         <ul className="puzzles-cards">
           {modes.map((card) => (

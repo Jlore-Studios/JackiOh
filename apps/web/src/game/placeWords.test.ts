@@ -122,6 +122,8 @@ const ALLOW: readonly Allowed[] = [
   { file: "stats/showcase.ts", text: "burned from a full hand {n}×", why: "a tally's line in the stats showcase, not a place the player picks" },
   { file: "stats/showcase.ts", text: "bounced back to hand {n}×", why: "a tally's line in the stats showcase, not a place the player picks" },
   { file: "tutorial/TutorialResult.tsx", text: "Your hero has fallen this time.", why: "the result screen's line, not a place label" },
+  { file: "routes/landingAbout.ts", text: "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.", why: "the home page's description of the game: Units is the card type, not a place the player picks (R9230000)" },
+  { file: "routes/landingAbout.ts", text: "Each player brings a {deck}-card deck and a hero with {health} Health. Mana grows each turn, up to {mana}, and pays for Units that fight in shared lanes, Spells, and Traps set face down in the backrow, hidden from the opponent until they spring. Every card also has a Radiant face.", why: "the home page's account of the rules, not a place the player picks (R9230000)" },
 ];
 
 /** Every whole word that only a place label, or an entry above, may use inside a `t()` literal. */
