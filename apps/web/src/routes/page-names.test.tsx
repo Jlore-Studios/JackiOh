@@ -12,6 +12,17 @@ afterEach(() => {
   cleanup();
 });
 
+describe("#9230 the footer's first links", () => {
+  it("the footer leads with Practice and Tutorial, links with real addresses", () => {
+    render(<SiteFooter />);
+    const links = [...screen.getByTestId(siteFooterTestid.root).querySelectorAll("a")].slice(0, 2);
+    expect(links.map((link) => [link.getAttribute("data-testid"), link.getAttribute("href"), link.textContent])).toEqual([
+      [siteFooterTestid.practice, paths.practice, "Practice"],
+      [siteFooterTestid.tutorial, paths.tutorial, "Tutorial"],
+    ]);
+  });
+});
+
 describe("R3230000 one name per page across menu, footer and document title", () => {
   it("R3230000 menu, footer and screenNameFor agree for each page", () => {
     render(<SiteFooter />);
@@ -24,6 +35,8 @@ describe("R3230000 one name per page across menu, footer and document title", ()
       expected: string;
       footerTestId?: string;
     }[] = [
+      { path: paths.practice, expected: "Practice", footerTestId: siteFooterTestid.practice },
+      { path: paths.tutorial, expected: "Tutorial", footerTestId: siteFooterTestid.tutorial },
       { path: paths.almanac, expected: "Almanac", footerTestId: siteFooterTestid.almanac },
       { path: paths.stats, expected: "Statistics", footerTestId: siteFooterTestid.stats },
       { path: paths.privacy, expected: "Privacy policy", footerTestId: siteFooterTestid.privacy },

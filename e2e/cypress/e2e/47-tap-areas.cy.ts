@@ -247,6 +247,11 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
             for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
           });
           expectMenuHitAreas(size);
+          // R9230000: the measure sees the window alone, so the About section's links and the footer's are measured scrolled to.
+          cy.get(ts(landingTestid.about), { timeout: timeouts.view }).scrollIntoView().should("be.visible");
+          expectHitAreas(size);
+          cy.scrollTo("bottom");
+          expectMenuHitAreas(size);
         });
 
         it("R2122000 /, the settings open", () => {

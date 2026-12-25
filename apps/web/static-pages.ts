@@ -30,8 +30,8 @@ import { RELEASE_ART_DIR, releaseArtAsset, releaseArtAssets } from "./src/patche
 import { NOTE_SECTIONS, RELEASES, playerTitle, releaseGroups, technicalLines } from "./src/patches/releases.ts";
 import type { Patch, Snapshot, TechnicalEntry } from "./src/patches/source.ts";
 import { PUZZLES_OPEN } from "./src/puzzles/config.ts";
-import { SHIPPED_SETS, fillParams } from "./src/wire/catalog.ts";
-import { DECK_SIZE, HERO_HEALTH, MAX_MANA } from "./src/wire/engineConfig.ts";
+import { landingAbout, landingDescription } from "./src/routes/landingAbout.ts";
+import { fillParams } from "./src/wire/catalog.ts";
 import { BOT_API_LIVE, MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
 import type { CardCost, CardDefs } from "./src/wire/index.ts";
 
@@ -52,11 +52,8 @@ export type PublicPage = {
 export const listedPages = (pages: readonly PublicPage[]): readonly PublicPage[] => pages.filter((page) => page.listed !== false);
 
 export const PUBLIC_PAGES: readonly PublicPage[] = [
-  {
-    path: paths.landing,
-    description:
-      "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.",
-  },
+  // Build-time only, so `t()` answers English here (#9230).
+  { path: paths.landing, description: landingDescription() },
   {
     path: paths.practice,
     description:
@@ -171,6 +168,8 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   },
 ];
 
+const escapeHtml = (text: string): string => text.replace(/[&<>"]/gu, (c) => `&#${String(c.charCodeAt(0))};`);
+
 const section = (heading: string, body: string): string => `<section><h2>${heading}</h2>${body}</section>`;
 
 /** A line of `/developers`' guide, each span in backticks as code, as `DevelopersPage.tsx` draws it. */
@@ -197,23 +196,23 @@ function developersText(): string {
   );
 }
 
+/** #9230, R9230000: `/`'s text, from `landingAbout.ts` as the client draws it, and its four links. */
+function landingText(): string {
+  const { sections, links } = landingAbout();
+  return (
+    sections
+      .map(({ heading, paragraphs }) =>
+        section(escapeHtml(heading), paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")),
+      )
+      .join("") +
+    `<p>${links.map(({ path, label }) => `<a href="${path}">${escapeHtml(label)}</a>`).join(" ")}</p>`
+  );
+}
+
 /** Each page's own text, after its description, for a reader that runs no script. /privacy, /terms and /copyright quote their routes word for word (static-pages.test.ts checks). */
 export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
-  [paths.landing]:
-    section(
-      "How it plays",
-      `<p>Each player brings a ${String(DECK_SIZE)}-card deck and a hero with ${String(HERO_HEALTH)} Health. ` +
-        `Mana grows each turn, up to ${String(MAX_MANA)}, and pays for Units that fight in shared lanes, ` +
-        `Spells, and Traps set face down in the backrow, hidden from the opponent until they spring. ` +
-        `Every card also has a Radiant face.</p>` +
-        `<p>The cards come in ${String(SHIPPED_SETS.length)} sets: ${SHIPPED_SETS.join(", ")}.</p>`,
-    ) +
-    section(
-      "Ways to play",
-      "<p>Play the AI in your browser with no account, at the difficulty you choose, or learn the game " +
-        "in the tutorial. Create an account and redeem an invite code to build decks and play friends online. " +
-        "Look up any card in the almanac, and read what each patch changed in the patch notes.</p>",
-    ),
+  // #9230, R9230000: the words a signed-out visitor's home page draws, from the client's own module.
+  [paths.landing]: landingText(),
   [paths.practice]:
     section(
       "A game against the AI",
@@ -435,8 +434,6 @@ export function connectSources(origin: string, supabaseUrl: string | undefined):
 const STATIC_HEAD =
   "<style>.static-body{display:none}</style><noscript><style>.static-body{display:block}</style></noscript>";
 const ROOT_OPEN = '<div id="root">';
-
-const escapeHtml = (text: string): string => text.replace(/[&<>"]/gu, (c) => `&#${String(c.charCodeAt(0))};`);
 
 function nameOf(path: string): string {
   const name = screenNameFor(path);

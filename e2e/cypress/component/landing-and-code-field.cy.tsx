@@ -203,6 +203,36 @@ describe("B39 the landing page fits 360, 390, 768 and 1280 px", () => {
   }
 });
 
+// #9230: what the game is, between the hero and the floor, for a visitor with no session.
+describe("R9230000 the About section fits below the hero", () => {
+  for (const viewport of VIEWPORTS.filter(({ label }) => label === "phone" || label === "desktop")) {
+    it(`R9230000 the About section and the footer fit one screen below the hero at ${where(viewport)}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      cy.mount(<LandingRoute />);
+
+      cy.get(byTestid(landingTestid.about)).should("be.visible");
+      cy.get(byTestid(landingTestid.about)).should(($about) => {
+        const about = $about[0];
+        expect(about, "the section is mounted").to.not.eq(undefined);
+        if (about === undefined) return;
+        const win = about.ownerDocument.defaultView;
+        const hero = about.ownerDocument.querySelector(".landing .landing-hero");
+        const footer = about.ownerDocument.querySelector(".site-footer");
+        expect(hero, "the hero is mounted").to.not.eq(null);
+        expect(footer, "the footer is mounted").to.not.eq(null);
+        if (hero === null || footer === null) return;
+        const top = about.getBoundingClientRect().top;
+        expect(Math.floor(top), "the section is below the hero").to.be.at.least(Math.floor(hero.getBoundingClientRect().bottom));
+        expect(
+          Math.ceil(footer.getBoundingClientRect().bottom - top),
+          `the section and the footer fit one screen at ${where(viewport)}`,
+        ).to.be.at.most(win?.innerHeight ?? viewport.height);
+      });
+      expectNoHorizontalOverflow(viewport);
+    });
+  }
+});
+
 describe("B39 the invite code field fits 360, 390, 768 and 1280 px", () => {
   for (const viewport of VIEWPORTS) {
     it(`B39 no horizontal overflow, empty and full, and the input on screen, at ${where(viewport)}`, () => {
