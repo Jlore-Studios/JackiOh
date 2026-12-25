@@ -4,6 +4,7 @@
 // slow read. R3934000: a purged game opens as its result. R5231000: a paid game tells the page once (R4977000).
 // #6480: the tab reads "Your move · JackiOh" while the move is the player's. R9144000: an opened game takes its toasts.
 
+import { DECK_SIZE } from "@jackioh/engine/config";
 import type { ActionBody, AttackForecast, CombatForecast, PlayerView } from "@jackioh/shared";
 import type { ReactElement } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
@@ -35,6 +36,7 @@ import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, meBody, must, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
+import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "../together/challengeChoice.ts";
 import { reloadSocial, useSocialPoll } from "../together/socialPoll.ts";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import { catalogVersion, dailyConstants } from "../wasm/index.ts";
@@ -455,6 +457,44 @@ describe("#3727 a daily game's board", () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe("/daily");
     }, SLOW);
+  });
+
+  it("R9176000 a Best of 1 rematch opens on the remembered deck, and keeps the deck it sends but not the mode", async () => {
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "random", deckId: "d-two", trioId: null }));
+    const decks = ["d-one", "d-two", "d-three"].map((id) => ({
+      id,
+      name: `Deck ${id}`,
+      cards: Array.from({ length: DECK_SIZE }, (_, index) => `card-${String(index)}`),
+      catalogVersion: "v1",
+      portrait: null,
+      createdAt: 0,
+      updatedAt: 0,
+    }));
+    const over: PlayerView = baseView({ result: { winner: "p1", reason: "concede" } });
+    const server = serve(
+      () => dailyGame({ view: over, over: true, hasMove: false, legal: [], holds: [], mode: "bo1", perMoveDays: 7 }),
+      (call) => {
+        if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: { decks } };
+        if (call.method === "POST" && call.path === "/api/daily/challenges") return { status: 201, body: { id: "ch-re" } };
+        return undefined;
+      },
+    );
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("result-overlay", undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.rematch));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    const deck = await within(dialog).findByTestId<HTMLSelectElement>(dailyTestid.deck, undefined, SLOW);
+    expect(deck.value).toBe("d-two");
+    fireEvent.change(deck, { target: { value: "d-three" } });
+    await waitFor(() => {
+      expect(within(dialog).getByTestId(dailyTestid.send)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily");
+    }, SLOW);
+    expect(server.to("POST", "/api/daily/challenges")[0]?.body).toEqual({ friendId: "o-1", mode: "bo1", deckId: "d-three", perMoveDays: 7 });
+    expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-three", trioId: null });
   });
 
   it("a refused rematch's alert goes when the lean changes, with no new challenge attempted", async () => {

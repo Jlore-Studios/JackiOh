@@ -2,6 +2,7 @@
 //! (the thaw turn) is read only here and by `combat::has_exertion_in` (§4.1); R20, R7167000, R7167001.
 //! The thaw is stamped as the freeze lands (`thaw_turn`, R49, R636) and read at its controller's cleanups only
 //! (R845, R171). Freezes and thaws are R437's `marked`; R78's reset clears it. R1848000: `FROZEN_FOREVER`.
+//! R9243000: `CardInstance.frozen_turns` is the length of a freeze of more than one turn.
 
 use crate::combat::{ExertionKind, exertion_unspent};
 use crate::config::{FROZEN_FOREVER, FROZEN_MARK, TURNS_PER_ROUND};
@@ -23,6 +24,12 @@ pub fn thaw_turn(state: &GameState, unit: &CardInstance) -> i32 {
     } else {
         state.turn + 1
     }
+}
+
+/// R8341003, R9243000: the thaw of a freeze of `turns` turns landing now, `TURNS_PER_ROUND` a turn past the
+/// first.
+fn thaw_after(state: &GameState, unit: &CardInstance, turns: i32) -> i32 {
+    thaw_turn(state, unit) + TURNS_PER_ROUND * (turns.max(1) - 1)
 }
 
 fn frozen_event(instance_id: &str, added: bool) -> GameEvent {
@@ -59,8 +66,8 @@ pub fn freeze_unit_for(sink: &mut EngineSink<'_>, instance_id: &str, turns: i32)
     if cant_be_frozen(sink.state, unit) {
         return false;
     }
-    let thaw = thaw_turn(sink.state, unit) + TURNS_PER_ROUND * (turns.max(1) - 1);
-    stamp(sink, instance_id, thaw)
+    let thaw = thaw_after(sink.state, unit, turns);
+    stamp(sink, instance_id, thaw, (turns > 1).then_some(turns))
 }
 
 /// R7759003: whether the game counts Freezes and Vanillas of enemy cards: once one is counted, or while a
@@ -111,14 +118,20 @@ fn freeze_stamped(sink: &mut EngineSink<'_>, instance_id: &str, forever: bool) -
     } else {
         thaw_turn(sink.state, unit)
     };
-    stamp(sink, instance_id, thaw)
+    stamp(sink, instance_id, thaw, None)
 }
 
-fn stamp(sink: &mut EngineSink<'_>, instance_id: &str, thaw: i32) -> bool {
+/// The later thaw is kept with its own length (`turns`, `None` for one turn or forever); of two alike, the
+/// longer (R9243000).
+fn stamp(sink: &mut EngineSink<'_>, instance_id: &str, thaw: i32, turns: Option<i32>) -> bool {
     let Some(live) = find_instance_mut(sink.state, instance_id) else {
         return false;
     };
-    live.frozen = Some(live.frozen.map_or(thaw, |was| was.max(thaw)));
+    let (kept, length) = live
+        .frozen
+        .map_or((thaw, turns), |was| (was, live.frozen_turns).max((thaw, turns)));
+    live.frozen = Some(kept);
+    live.frozen_turns = length;
     sink.events.push(frozen_event(instance_id, true));
     true
 }
@@ -128,13 +141,14 @@ pub fn unfreeze(sink: &mut EngineSink<'_>, instance_id: &str) {
     let Some(live) = find_instance_mut(sink.state, instance_id) else {
         return;
     };
+    live.frozen_turns = None;
     if live.frozen.take().is_some() {
         sink.events.push(frozen_event(instance_id, false));
     }
 }
 
 /// R1174000, R171: restamped for the new controller as if frozen now (`combat::enter_new_side`, exertion
-/// fresh).
+/// fresh), a freeze of several turns at its full length (R9243000).
 pub fn restamp(state: &mut GameState, instance_id: &str) {
     let Some(unit) = find_instance(state, instance_id) else {
         return;
@@ -143,7 +157,7 @@ pub fn restamp(state: &mut GameState, instance_id: &str) {
     if unit.frozen.is_none() || frozen_forever(unit) {
         return;
     }
-    let thaw = thaw_turn(state, unit);
+    let thaw = thaw_after(state, unit, unit.frozen_turns.unwrap_or(1));
     if let Some(live) = find_instance_mut(state, instance_id) {
         live.frozen = Some(thaw);
     }

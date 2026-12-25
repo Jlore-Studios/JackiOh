@@ -193,6 +193,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  # A push's sweep waits here, behind every CI run, holding no runner, before its shards start
+  # (bot/README.md, "The runner gate", #9282); a dispatch, a person's, does not. Its name carries how
+  # many shards a pass runs at once, which the gate reads (`cigate.Size`).
+  gate:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.due.outputs.run == 'true') }}
+    name: runner gate (${{ needs.due.outputs.shard_total }} jobs)
+    needs: due
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ github.event_name != 'workflow_dispatch' && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - run: echo "The runners have room for the shards."
+
   # Each pass's shard writes `<pass>-<id>.jsonl` only for a card whose process finished (it writes to
   # `.part` and renames), `<pass>-<id>.log` for every card it started, `cut-<pass>-<shard>` for the cards
   # it cut and `times-<pass>-<shard>` (`source`-able, epoch seconds). The names never clash across shards,
@@ -201,7 +216,7 @@ jobs:
     # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
     if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.due.outputs.run == 'true') }}
     name: pass 1 (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: due
+    needs: [due, gate]
     runs-on: ubuntu-latest
     # Each shard job has its own limit; the step's is under it, so a slow shard still uploads what it finished.
     timeout-minutes: 350
