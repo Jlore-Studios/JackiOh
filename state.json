@@ -63988,7 +63988,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9318": {
+        "at": "2026-12-25T14:27:36Z",
+        "why": "Confirmed: nothing in crates/ai/src reads a LethalHit guard, and the walk wears an Indestructible Taunt down as if it could break (evaluate.rs:3462, 3586), though R5865966 lets mk3's walls keep Taunt. Keep it to guards atop their pile (R1842001), and check the hot walk's cost."
+      }
+    },
     "auto_approved": [
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
