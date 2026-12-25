@@ -34204,14 +34204,6 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ---; git log --oneline -3; git diff --stat fc7b6341796809b35aae669876787dfab6f7f5f1...HEAD; git status --short\", \"description\": \"Read notes and branch\u2026\n- Bash: {\"command\": \"git diff fc7b6341796809b35aae669876787dfab6f7f5f1...HEAD\", \"description\": \"Show the whole change on this branch\"}\n- Bash: {\"command\": \"cat bot/web-gate.mjs; cat apps/web/vitest.config.* apps/web/vite.config.ts | head -120; cat vitest.config.* 2>/dev/null | head -60; nproc; uptime\", \"description\": \"Read the web gate scri\u2026\n- Bash: {\"command\": \"ps -eo pid,pcpu,pmem,etime,cmd --sort=-pcpu | head -15; ls apps/web/src/wasm/pkg 2>/dev/null; ls /tmp/measure9216 2>/dev/null\", \"description\": \"Check machine load and built module\"}\n- said: The runner is idle now. I'll run the two failing files by themselves first.\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/i18n/i18n.test.ts src/routes/patch-notes.test.tsx --reporter=verbose 2>&1 | grep -E \\\"R711000 every sentence|grouped name passes|no setter or useSt\u2026\n- said: All 50 pass alone, so the four failures aren't broken assertions. R388 takes 4.8 s of its 5 s limit even by itself. Next I'll run the harness's gate unchanged.\n- Bash: {\"command\": \"printf '\\\\n## State (pass 2)\\\\n- Finding: web gate red = 4 timeouts (3 i18n scans, patch-notes R388). Alone: 50/50 pass.\\\\n\\\\n## Log (pass 2)\\\\n- running full gate again to reproduce\\\\n'\u2026\n- Bash: {\"command\": \"sh scripts/worktree.sh base9216 fc7b6341796809b35aae669876787dfab6f7f5f1 2>&1 | tail -5 && cp -r apps/web/src/wasm/pkg ../jackioh-wt/base9216/apps/web/src/wasm/pkg && git -C ../jackioh-w\u2026\n- Bash: {\"command\": \"cat apps/web/src/puzzles/PuzzleBoard.tsx\", \"description\": \"Read the puzzle board component\"}\n- Bash: {\"command\": \"cat /tmp/measure9216/measure.mjs /tmp/measure9216/measure-rm.mjs; ls /tmp/measure9216/dist-before /tmp/measure9216/dist-after; cat /tmp/measure9216/preview-before.log\", \"description\": \"R\u2026\n- Bash: {\"command\": \"cat > /tmp/time9216.sh <<'EOF'\\n#!/bin/sh\\n# usage: time9216.sh <label> <tree>\\ncd \\\"$2\\\" || exit 1\\npnpm exec vitest run --project web src/i18n/i18n.test.ts src/routes/patch-notes.test.\u2026\n- Bash: {\"command\": \"grep -E '\\\"(pre)?build:e2e\\\"' apps/web/package.json; git diff --quiet HEAD && echo tree-clean\", \"description\": \"Show the e2e build script\"}\n- Bash: {\"command\": \"base=/home/runner/work/_temp/work/jackioh-wt/base9216; head=/home/runner/work/_temp/work/item-9216\\nout=$(mktemp -d /tmp/remeasure9216.XXXXXX); echo \\\"$out\\\"\\nfor t in before:$base after\u2026\n- Bash: {\"command\": \"cat /tmp/remeasure9216.tH6zy0/pa.log\", \"description\": \"Show the second preview server's log\"}\n- Bash: {\"command\": \"out=/tmp/remeasure9216.tH6zy0; head=/home/runner/work/_temp/work/item-9216; hof=$head/crates/run/src/puzzle/hall_of_fame.json\\n(cd $head/apps/web && setsid pnpm exec vite preview --port \u2026\n- said: The first preview server was still running, and Vite's lock refused a second one. I'll stop my leftover server and headless browsers, then measure the branch build.\n- Bash: {\"command\": \"pkill -f \\\"vite preview --port 519\\\" ; pkill -f \\\"user-data-dir=/tmp/chr9216-\\\"; sleep 2\\nout=/tmp/remeasure9216.tH6zy0; head=/home/runner/work/_temp/work/item-9216; hof=$head/crates/run\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 7:30am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-25T09:19:26Z",
-        "lifted": "2026-12-25T07:32:43Z",
-        "owner": "claude-1",
-        "since": "2026-12-25T07:19:26Z",
-        "until": "2026-12-25T07:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -34234,7 +34226,7 @@
       "queued_at": "2026-12-25T02:47:35Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51736218224",
+      "run_id": "pending:dbc54239-1798192010",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -34253,7 +34245,7 @@
         "provider": "claude-1",
         "run": "51736218224"
       },
-      "started_at": "2026-12-25T06:01:41Z",
+      "started_at": "2026-12-25T09:47:46Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -36601,9 +36593,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T09:46:34Z",
+    "at": "2026-12-25T09:47:46Z",
     "url": "",
-    "what": "review #9211 on claude-4"
+    "what": "build #9216 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-25T09:03:25Z",
