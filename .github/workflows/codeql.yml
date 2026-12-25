@@ -30,8 +30,8 @@ permissions: {}
 
 jobs:
   analyze:
+    if: vars.RELEASE_LINE_OWNER != 'false' && (vars.CODEQL_WORKFLOW == 'true')
     name: Analyze (${{ matrix.language }})
-    if: ${{ vars.CODEQL_WORKFLOW == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -61,8 +61,8 @@ jobs:
           category: /language:${{ matrix.language }}
 
   analyze-rust:
+    if: vars.RELEASE_LINE_OWNER != 'false' && (vars.CODEQL_WORKFLOW == 'true' && github.event_name != 'pull_request')
     name: Analyze (${{ matrix.language }})
-    if: ${{ vars.CODEQL_WORKFLOW == 'true' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
