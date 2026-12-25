@@ -18,3 +18,6 @@ begin
 end $$;
 create trigger stub_make_account before insert on app.auth_users
   for each row execute function stub.make_account();
+
+-- The plan tests load tens of thousands of rows with the triggers off, which a real `amplify_admin` may not.
+grant set on parameter session_replication_role to amplify_admin;

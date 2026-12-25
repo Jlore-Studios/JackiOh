@@ -29,6 +29,13 @@ pub mod stats_files;
 pub mod stats_plans;
 pub mod timing_fit;
 
+/// #9323: whether DATABASE_URL names the Amplify-shaped database (tests/db/run.sh runs the suite on both).
+/// Its login makes no database and no role, as on a real one, so the three cases that need a superuser to
+/// make one run on the Supabase half alone.
+pub fn on_amplify() -> bool {
+    jackioh_server::db::kind::current() == jackioh_server::db::kind::DatabaseKind::Amplify
+}
+
 /// #5717: a test-only key, made fresh for each store, never a deployment's (`ENGINE_SECRET_KEY`).
 pub fn test_only_engine_key() -> jackioh_server::seal::EngineKey {
     use ring::rand::SecureRandom;

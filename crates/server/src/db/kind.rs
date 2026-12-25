@@ -119,6 +119,19 @@ mod tests {
         }
     }
 
+    /// The SQL suite renames with sed, so it must rename exactly what `sql` does.
+    #[test]
+    fn the_sql_suite_renames_what_the_server_does() {
+        let script = include_str!("../../tests/sql/run.sh");
+        let renames = NAMES
+            .map(|(theirs, ours)| format!("s/{}/{ours}/g", theirs.replace('.', "\\.")))
+            .join("; ");
+        assert!(
+            script.contains(&format!("AMPLIFY_NAMES='{renames}'")),
+            "{renames}"
+        );
+    }
+
     #[test]
     fn the_first_file_sorts_before_every_migration() {
         assert!(MIGRATIONS.iter().all(|(name, _)| AMPLIFY_FIRST_NAME < *name));

@@ -149,10 +149,12 @@ async fn settle(pool: &PgPool) {
 
 async fn admin(url: &str) -> PgPool {
     let admin = PgPool::connect(url).await.expect("the admin connection");
-    sqlx::raw_sql("truncate public.player_settings, public.profiles, auth.users restart identity cascade")
-        .execute(&admin)
-        .await
-        .expect("truncate");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(
+        "truncate public.player_settings, public.profiles, auth.users restart identity cascade",
+    ))
+    .execute(&admin)
+    .await
+    .expect("truncate");
     super::contract::seed_cards(&admin).await;
     admin
 }
@@ -176,12 +178,13 @@ async fn app_over(pool: &PgPool) -> Arc<jackioh_server::app::App> {
 /// An active account the fixture auth signs in: its auth user, profile and bearer token.
 async fn active_user(admin: &PgPool, app: &jackioh_server::app::App) -> (String, String) {
     let email = format!("{}@example.test", uuid::Uuid::new_v4());
-    let row =
-        sqlx::query("insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id")
-            .bind(&email)
-            .fetch_one(admin)
-            .await
-            .expect("insert the auth user");
+    let row = sqlx::query(jackioh_server::db::kind::query_text(
+        "insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id",
+    ))
+    .bind(&email)
+    .fetch_one(admin)
+    .await
+    .expect("insert the auth user");
     let id = row.try_get::<uuid::Uuid, _>("id").expect("the auth user's id").to_string();
     sqlx::query("update public.profiles set status = 'active' where id = $1::uuid")
         .bind(&id)
@@ -397,7 +400,10 @@ async fn next_due_round_trips_are_constant_in_the_waiting_accounts() {
 /// `admin`, its puzzle tables empty: a leftover puzzle would change the counts.
 async fn puzzles_admin(url: &str) -> PgPool {
     let admin = PgPool::connect(url).await.expect("the admin connection");
-    sqlx::raw_sql(super::contract::TRUNCATE).execute(&admin).await.expect("truncate");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(super::contract::TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate");
     super::contract::seed_cards(&admin).await;
     admin
 }
@@ -626,7 +632,7 @@ end $$";
 /// closes it, and hands it to the next request.
 #[tokio::test]
 async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_transaction() {
-    let Some(url) = database_url() else { return };
+    let Some(url) = database_url().filter(|_| !super::on_amplify()) else { return };
     let superuser = PgPool::connect(&url).await.expect("the superuser connection");
     sqlx::raw_sql(OUTSIDER_SETUP).execute(&superuser).await.expect("the outsider role");
     superuser.close().await;

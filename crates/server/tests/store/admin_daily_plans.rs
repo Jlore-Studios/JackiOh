@@ -115,7 +115,10 @@ async fn r6026000_every_daily_figure_read_is_served_by_its_index() {
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate every table");
     sqlx::raw_sql(AssertSqlSafe(format!("begin; {SEED} commit;")))
         .execute(&admin)
         .await
@@ -130,7 +133,10 @@ async fn r6026000_every_daily_figure_read_is_served_by_its_index() {
     for (name, sql) in READS {
         failures.extend(scans(&admin, name, sql).await);
     }
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate every table");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }

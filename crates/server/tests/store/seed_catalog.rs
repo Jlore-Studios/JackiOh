@@ -391,7 +391,10 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
 
     /// Puts the fixture rows back for the next file, whose launch grant gives starter cards (R1310000).
     async fn restore_fixture_catalog(admin: &PgPool) {
-        sqlx::query(TRUNCATE).execute(admin).await.expect("the tables are emptied");
+        sqlx::query(jackioh_server::db::kind::query_text(TRUNCATE))
+            .execute(admin)
+            .await
+            .expect("the tables are emptied");
         sqlx::query("delete from public.cards").execute(admin).await.expect("the real catalog is removed");
         seed_cards(admin).await;
     }
@@ -684,7 +687,10 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             .connect(&url)
             .await
             .expect("the admin connection opens");
-        sqlx::query(TRUNCATE).execute(&admin).await.expect("the tables are emptied");
+        sqlx::query(jackioh_server::db::kind::query_text(TRUNCATE))
+            .execute(&admin)
+            .await
+            .expect("the tables are emptied");
 
         r278_seeds_every_entry_of_the_shipped_sets_with_the_jlockeed_cards_tagged_and_no_other_row(
             &url, &admin,
@@ -729,7 +735,10 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             .connect(&url)
             .await
             .expect("the admin connection opens");
-        sqlx::query(TRUNCATE).execute(&admin).await.expect("the tables are emptied");
+        sqlx::query(jackioh_server::db::kind::query_text(TRUNCATE))
+            .execute(&admin)
+            .await
+            .expect("the tables are emptied");
         let entries = read_catalog(REAL_CATALOG).await.expect("the real catalog is read");
         assert!(entries.len() > 3, "the catalog has cards to edit");
         let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
@@ -1050,12 +1059,14 @@ mod r1310001_r1300001_db_a_new_version_grants_nobody {
 
     /// An auth user and its profile (0001's trigger makes it pending), activated.
     async fn active_person(admin: &PgPool, id: &str) {
-        sqlx::query("insert into auth.users (id, email, email_confirmed_at) values ($1::uuid, $2, now())")
-            .bind(id)
-            .bind(format!("{id}@example.test"))
-            .execute(admin)
-            .await
-            .expect("the auth user");
+        sqlx::query(jackioh_server::db::kind::query_text(
+            "insert into auth.users (id, email, email_confirmed_at) values ($1::uuid, $2, now())",
+        ))
+        .bind(id)
+        .bind(format!("{id}@example.test"))
+        .execute(admin)
+        .await
+        .expect("the auth user");
         sqlx::query("update public.profiles set status = 'active', activated_at = now() where id = $1::uuid")
             .bind(id)
             .execute(admin)
@@ -1089,7 +1100,7 @@ mod r1310001_r1300001_db_a_new_version_grants_nobody {
             .connect(&url)
             .await
             .expect("the admin connection opens");
-        sqlx::raw_sql(crate::store::contract::TRUNCATE)
+        sqlx::raw_sql(jackioh_server::db::kind::query_text(crate::store::contract::TRUNCATE))
             .execute(&admin)
             .await
             .expect("the tables are emptied");
@@ -1111,7 +1122,7 @@ mod r1310001_r1300001_db_a_new_version_grants_nobody {
         let later = grants(&admin, LATER).await;
 
         // Restore state before asserting, so a failure leaves the next case clean.
-        sqlx::raw_sql(crate::store::contract::TRUNCATE)
+        sqlx::raw_sql(jackioh_server::db::kind::query_text(crate::store::contract::TRUNCATE))
             .execute(&admin)
             .await
             .expect("the tables are emptied again");

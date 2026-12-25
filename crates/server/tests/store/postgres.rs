@@ -117,7 +117,7 @@ create or replace function probe.record_session() returns trigger
 language plpgsql as $$
 begin
   insert into probe.session_log (who, role_setting, uid, ip_hash)
-  values (current_user, current_setting('role', true), auth.uid(), new.ip_hash);
+  values (current_user, current_setting('role', true), auth.uid()::text::uuid, new.ip_hash);
   return new;
 end $$;
 drop trigger if exists code_attempts_session_probe on public.code_attempts;
@@ -150,7 +150,7 @@ struct Ctx {
 async fn setup() -> Option<Ctx> {
     let url = database_url()?;
     let admin = PgPool::connect(&url).await.expect("the admin connection");
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE)).execute(&admin).await.expect("truncate");
     seed_cards(&admin).await;
     crate::store::contract::seed_starter_cards(&admin).await;
     sqlx::raw_sql(PROBE_SETUP).execute(&admin).await.expect("the session probe");
@@ -209,12 +209,13 @@ impl Ctx {
     }
 
     async fn sign_up_as(&self, email: &str) -> String {
-        let rows =
-            sqlx::query("insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id")
-                .bind(email)
-                .fetch_all(&self.admin)
-                .await
-                .expect("insert the auth user");
+        let rows = sqlx::query(jackioh_server::db::kind::query_text(
+            "insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id",
+        ))
+        .bind(email)
+        .fetch_all(&self.admin)
+        .await
+        .expect("insert the auth user");
         let id = must(rows.first(), "the new auth user id")
             .try_get::<uuid::Uuid, _>("id")
             .expect("the new auth user id");
@@ -282,6 +283,12 @@ async fn create_match(db: &Db, row: Value) {
 mod the_acting_role {
     use super::*;
 
+    /// `current_user` and the `role` setting inside a store transaction. Supabase's login becomes
+    /// `service_role`; Amplify's can become no other role and stays itself (#9323).
+    fn acting() -> (&'static str, &'static str) {
+        if crate::store::on_amplify() { ("amplify_admin", "none") } else { ("service_role", "service_role") }
+    }
+
     #[tokio::test]
     async fn runs_its_statements_as_service_role_with_auth_uid_set_to_the_profile_in_hand() {
         let Some(ctx) = setup().await else { return };
@@ -291,8 +298,9 @@ mod the_acting_role {
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 1);
         // The connection is made as the migration owner; not one statement runs as it.
-        assert_eq!(rows[0].who, "service_role");
-        assert_eq!(rows[0].role_setting.as_deref(), Some("service_role"));
+        let (who, role) = acting();
+        assert_eq!(rows[0].who, who);
+        assert_eq!(rows[0].role_setting.as_deref(), Some(role));
         // `app.current_profile_id()` is `auth.uid()`, which every RLS policy in 0002-0004 reads.
         assert_eq!(rows[0].uid.as_deref(), Some(user_id.as_str()));
         ctx.finish().await;
@@ -311,7 +319,7 @@ mod the_acting_role {
         assert_eq!(rows.len(), 2);
         let uids: Vec<Option<String>> = rows.iter().map(|row| row.uid.clone()).collect();
         assert_eq!(uids, vec![Some(user_id.clone()), None]);
-        assert!(rows.iter().all(|row| row.who == "service_role"));
+        assert!(rows.iter().all(|row| row.who == acting().0));
         ctx.finish().await;
     }
 
@@ -335,7 +343,7 @@ mod the_acting_role {
         // `auth.uid()` follows each statement's profile, not whoever opened the transaction.
         let uids: BTreeSet<Option<String>> = rows.iter().map(|row| row.uid.clone()).collect();
         assert_eq!(uids, BTreeSet::from([Some(a.clone()), Some(b.clone())]));
-        assert!(rows.iter().all(|row| row.who == "service_role"));
+        assert!(rows.iter().all(|row| row.who == acting().0));
         ctx.finish().await;
     }
 
@@ -373,7 +381,7 @@ mod the_acting_role {
         );
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 5);
-        assert!(rows.iter().all(|row| row.who == "service_role"));
+        assert!(rows.iter().all(|row| row.who == acting().0));
         ctx.finish().await;
     }
 
@@ -394,7 +402,7 @@ mod the_acting_role {
             .await
             .expect("read the session");
             assert_eq!(row.try_get::<String, _>("sub").expect("sub"), subject);
-            assert_eq!(row.try_get::<String, _>("role").expect("role"), "service_role");
+            assert_eq!(row.try_get::<String, _>("role").expect("role"), acting().1);
             // Dropped uncommitted: rolled back.
         }
         ctx.finish().await;
@@ -544,11 +552,13 @@ mod app_redeem_invite_code {
         assert_eq!(redeem(&ctx.db, &active, Some(hash_of(&code).as_str()), "ip").await, "not_pending");
 
         let unverified = ctx.sign_up().await;
-        sqlx::query("update auth.users set email_confirmed_at = null where id = $1")
-            .bind(uid(&unverified))
-            .execute(&ctx.admin)
-            .await
-            .expect("unverify the email");
+        sqlx::query(jackioh_server::db::kind::query_text(
+            "update auth.users set email_confirmed_at = null where id = $1",
+        ))
+        .bind(uid(&unverified))
+        .execute(&ctx.admin)
+        .await
+        .expect("unverify the email");
         assert_eq!(
             redeem(&ctx.db, &unverified, Some(hash_of(&code).as_str()), "ip").await,
             "email_unverified"
@@ -1512,7 +1522,7 @@ mod migrate_on_a_wake {
     #[tokio::test]
     async fn a_second_migrate_reads_the_ledger_once_and_a_pending_or_edited_file_still_takes_the_locked_way()
     {
-        let Some(url) = database_url() else {
+        let Some(url) = database_url().filter(|_| !crate::store::on_amplify()) else {
             return;
         };
         let probe_url = url_for(&url, PROBE);
@@ -1810,7 +1820,7 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
 
     #[tokio::test]
     async fn r5717002_the_migration_seals_the_rows_in_the_clear_and_drops_the_plain_columns() {
-        let Some(url) = database_url() else {
+        let Some(url) = database_url().filter(|_| !crate::store::on_amplify()) else {
             return;
         };
         let probe_url = url_for(&url, probe!());
@@ -1846,7 +1856,10 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
                 .await
                 .expect("the ledger row");
         }
-        sqlx::raw_sql(PLAIN_ROWS).execute(&mut probe).await.expect("the plain rows");
+        sqlx::raw_sql(jackioh_server::db::kind::query_text(PLAIN_ROWS))
+            .execute(&mut probe)
+            .await
+            .expect("the plain rows");
 
         let refused = migrate(&probe_url, &EngineKeys::default()).await.expect_err("no key");
         assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");

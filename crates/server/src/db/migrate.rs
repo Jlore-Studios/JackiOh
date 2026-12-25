@@ -3,6 +3,8 @@
 //! only `supabase/migrations/`. The files are compiled in (`include_str!`, SURFACE §11.3), and
 //! `tests/store/migrations_pinned.rs` proves each is in [`MIGRATIONS`] and unchanged.
 
+use std::borrow::Cow;
+
 use anyhow::{anyhow, bail};
 use sqlx::{AssertSqlSafe, Connection, PgConnection, Postgres, Transaction};
 
@@ -853,10 +855,13 @@ async fn run_migrations(
         if filename == SEAL_BEFORE {
             seal_plain_rows(&mut tx, keys).await?;
         }
-        if let Err(error) = sqlx::raw_sql(AssertSqlSafe(kind.sql(sql)))
-            .execute(&mut *tx)
-            .await
-        {
+        // Amplify's own first file means Amplify's `auth`; every other means Supabase's.
+        let text = if filename == AMPLIFY_FIRST_NAME {
+            Cow::Borrowed(sql)
+        } else {
+            kind.sql(sql)
+        };
+        if let Err(error) = sqlx::raw_sql(AssertSqlSafe(text)).execute(&mut *tx).await {
             bail!("{filename} failed: {}", error_message(&error));
         }
         sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")

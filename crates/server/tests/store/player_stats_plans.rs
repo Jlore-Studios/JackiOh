@@ -85,7 +85,10 @@ async fn player_stats_reads_through_their_indexes() {
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate every table");
     sqlx::raw_sql(AssertSqlSafe(format!("begin; {SEED} commit;")))
         .execute(&admin)
         .await
@@ -119,7 +122,10 @@ async fn player_stats_reads_through_their_indexes() {
             failures.push(format!("{name} leaves an IS NULL in a condition:\n{text}"));
         }
     }
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate every table");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }

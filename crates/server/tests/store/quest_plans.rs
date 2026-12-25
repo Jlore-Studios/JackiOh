@@ -6,6 +6,8 @@ use sqlx::{AssertSqlSafe, PgPool, Row};
 
 use jackioh_server::economy::store::QUESTS_REMOVED_COUNT_SQL;
 
+use jackioh_server::db::kind::query_text;
+
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
 
 const ACCOUNTS: i64 = 20;
@@ -80,8 +82,8 @@ async fn quests_removed_count_reads_one_day_through_its_index() {
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
-    sqlx::raw_sql(SEED).execute(&admin).await.expect("seed the accounts and their quest ledgers");
+    sqlx::raw_sql(query_text(TRUNCATE)).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(query_text(SEED)).execute(&admin).await.expect("seed the accounts and their quest ledgers");
     let counted: (i64, i64) = sqlx::query_as(
         "select (select count(*) from public.quest_grants),
                 (select count(*) from public.quest_grants where change = 'removed' and reason = 'quest')",
@@ -92,7 +94,7 @@ async fn quests_removed_count_reads_one_day_through_its_index() {
     assert_eq!(counted, (ACCOUNTS * ROWS, REMOVED), "the seed's shape is what makes the planner choose");
 
     let failures = plan_failures(&admin).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(query_text(TRUNCATE)).execute(&admin).await.expect("truncate every table");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }

@@ -7,6 +7,8 @@ use sqlx::{AssertSqlSafe, PgPool, Row};
 
 use jackioh_server::notifications::store::INVITEES_SQL;
 
+use jackioh_server::db::kind::query_text;
+
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
 
 const ACCOUNTS: i64 = 1_000;
@@ -77,8 +79,8 @@ async fn r5476000_the_invitees_lookup_reads_one_lobbys_invites_through_its_index
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
-    sqlx::raw_sql(SEED).execute(&admin).await.expect("seed the accounts and their feeds");
+    sqlx::raw_sql(query_text(TRUNCATE)).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(query_text(SEED)).execute(&admin).await.expect("seed the accounts and their feeds");
     let counted: (i64, i64, i64) = sqlx::query_as(
         "select (select count(*) from public.notifications),
                 (select count(*) from public.notifications where kind = 'lobbyInvite'),
@@ -94,7 +96,7 @@ async fn r5476000_the_invitees_lookup_reads_one_lobbys_invites_through_its_index
     );
 
     let failures = plan_failures(&admin).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(query_text(TRUNCATE)).execute(&admin).await.expect("truncate every table");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }

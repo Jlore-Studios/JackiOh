@@ -196,7 +196,10 @@ impl StoreHarness {
     pub async fn postgres() -> Option<StoreHarness> {
         let url = database_url()?;
         let admin = admin_client(&url).await;
-        sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+        sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+            .execute(&admin)
+            .await
+            .expect("truncate every table");
         seed_cards(&admin).await;
         seed_cosmetics(&admin).await;
         seed_starter_cards(&admin).await;
@@ -220,7 +223,10 @@ impl StoreHarness {
                 q!(self, t => t.redemption_set_enabled(true));
             }
             Ends::Postgres { admin } => {
-                sqlx::raw_sql(TRUNCATE).execute(admin).await.expect("truncate every table");
+                sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+                    .execute(admin)
+                    .await
+                    .expect("truncate every table");
                 // `app.settings` is not truncated, so the redemption switch is put back by hand.
                 sqlx::query(REDEMPTION_ENABLED_SQL)
                     .bind(true)
@@ -240,7 +246,7 @@ impl StoreHarness {
             }
             Ends::Postgres { admin } => {
                 let id: String = sqlx::query_scalar(
-                    "insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id::text",
+                    jackioh_server::db::kind::query_text("insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id::text"),
                 )
                 .bind(email)
                 .fetch_one(admin)
@@ -270,8 +276,8 @@ impl StoreHarness {
             }
             Ends::Postgres { admin } => {
                 sqlx::query(
-                    "update auth.users set email_confirmed_at = case when $2::boolean then now() else null end
-                      where id = $1::uuid",
+                    jackioh_server::db::kind::query_text("update auth.users set email_confirmed_at = case when $2::boolean then now() else null end
+                      where id = $1::uuid"),
                 )
                 .bind(profile_id)
                 .bind(verified)
@@ -5573,7 +5579,7 @@ mod game_records {
         let Tx::Pg(t) = &mut tx else {
             panic!("a Postgres store begins a Postgres transaction");
         };
-        sqlx::raw_sql("set local role postgres; alter table public.card_totals add column stats jsonb")
+        sqlx::raw_sql("set local role none; alter table public.card_totals add column stats jsonb")
             .execute(&mut **t)
             .await
             .expect("card_totals.stats, as before 0106");
