@@ -137,6 +137,8 @@ export type AiDeckOptions = {
    * deck the seed always dealt. A `leanSet` or an `include` outside it is refused.
    */
   format?: Format;
+  /** R9288000: a player's random deck, primed by its first cards; absent, the deal the AI's own decks keep. */
+  primed?: boolean;
 };
 
 export type { AiDeckConstants };

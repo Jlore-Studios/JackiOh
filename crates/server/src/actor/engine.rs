@@ -254,7 +254,7 @@ pub fn seat_played_by(state: &EngineState, home: PlayerId) -> PlayerId {
 
 /// SPEC §11 R258: All Random deck in library order, seeded so the same seed deals the same deck.
 /// R1372, R924000: `lean` is the set the deck leans on, at least half from that set (R1370).
-/// Dealt from every set, soft gate (R1390) included.
+/// Dealt from every set, soft gate (R1390) included, and primed by its first cards (R9288000).
 pub fn deal_random_deck(seed: &str, lean: Option<SetName>) -> Vec<String> {
     deal_random_deck_with_strength(seed, lean, 0.0)
 }
@@ -270,11 +270,9 @@ pub fn deal_random_deck_with_strength(seed: &str, lean: Option<SetName>, strengt
         &mut Rng::new(seed, 0),
         DECK_SIZE,
         &AiDeckOptions {
-            banned: Some(vec![]),
             lean_set: lean,
-            gated_sets: Some(vec![]),
             strength: Some(strength),
-            ..AiDeckOptions::default()
+            ..AiDeckOptions::player()
         },
     )
 }
@@ -291,12 +289,9 @@ pub fn deal_random_deck_in(seed: &str, lean: Option<LeanPick>, format: Option<Fo
         &mut Rng::new(seed, 0),
         DECK_SIZE,
         &AiDeckOptions {
-            banned: Some(vec![]),
             lean_set: lean.and_then(|lean| lean.resolve_in(Some(format))),
-            gated_sets: Some(vec![]),
-            strength: Some(0.0),
             format: Some(format),
-            ..AiDeckOptions::default()
+            ..AiDeckOptions::player()
         },
     )
 }

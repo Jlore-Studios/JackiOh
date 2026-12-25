@@ -823,7 +823,7 @@ slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (
 need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
 state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
 
-## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000)
+## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000, R9288000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
 weighted sampling without replacement (`AI_DECK`), leaving out `SHADOW_BAN_IDS` unless `banned` says
@@ -860,6 +860,11 @@ when no play was unlikely at the rate its other face was played at that tier, `(
 `AI_SWEEP.never_played_odds` (0.05), and is watched otherwise, its reason giving the odds; with no such
 rate (the other face never played, or on fewer than 6 turns) it is banned as before (R8416000). Pass 2's
 filler deals only base faces, so a Radiant face has only its own 24 games to speak for it.
+A player's random deck is `AiDeckOptions::player()`: nothing banned, no gate, and `primed` (R9288000). Its
+first `AI_DECK.primers` cards (`primers_leaning` beside a `lean_set`) are each of another set family, and
+each pick after them draws a set evenly, a primed family weighing `primed_boost` sets until the deck holds
+`primed_cards` of it, then a card of it by the weights above; a leaned set stops at its floor. It adds no
+rng draw, and an unprimed deal, every one of the AI's own, is what it was.
 `src/shadow_ban.rs` holds `SHADOW_BAN` (each card with the sweep flags that banned it) and
 `SHADOW_WATCH` (cards found at risk and cleared). Both are decided by the sweep, never by hand, and
 never copied in by hand either: `cargo jackioh sweep --write <report>…` rewrites the file's header block
