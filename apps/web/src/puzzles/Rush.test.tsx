@@ -17,6 +17,7 @@ import { clearReadCache } from "../net/readCache.ts";
 import type { SocialRush } from "../net/social.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { pressBack } from "../test/history.ts";
+import { settle } from "../test/settle.ts";
 import { press } from "../test/ui.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { ChallengeToast } from "../together/ChallengeToast.tsx";
@@ -25,6 +26,7 @@ import { reloadSocial, useSocialReads } from "../together/socialPoll.ts";
 import { rushToastTestid } from "../together/testids.ts";
 import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS } from "./config.ts";
 import { decidedBy } from "./BattleScreen.tsx";
+import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { nextReadIn } from "./useRushRun.ts";
@@ -275,6 +277,66 @@ describe("Puzzle Rush", () => {
     open("/puzzles/rush");
     expect(await screen.findByTestId(puzzlesTestid.signIn)).toHaveAttribute("href", "/login");
     expect(screen.queryByTestId(puzzlesTestid.rushPicker)).toBeNull();
+  });
+});
+
+describe("R9218000 the player's numbers arriving after the screen", () => {
+  it("R9218000 the Rush list, a Rush's end and the battle lobby hold the player's numbers", async () => {
+    const over = run({ k: 1, score: 1, strikes: 3, puzzle: null, finishedAt: serverNow() });
+    const screens = [
+      {
+        path: "/puzzles/rush",
+        root: puzzlesTestid.rushPicker,
+        line: () => lineIn(screen.getByTestId(puzzlesTestid.rushStart("easy")), ".puzzles-card__note"),
+        value: null,
+        words: "Your best: 7",
+      },
+      {
+        path: "/puzzles/rush?run=run-1",
+        root: puzzlesTestid.rushEnd,
+        line: () => lineIn(screen.getByTestId(puzzlesTestid.rushEnd), ":scope > p:not([class~='puzzles-own'])"),
+        value: puzzlesTestid.rushBest,
+        words: "Your best: 7",
+      },
+      {
+        path: "/puzzles/battle",
+        root: puzzlesTestid.battleLobby,
+        line: () => lineIn(screen.getByTestId(puzzlesTestid.battleLobby), "p:nth-of-type(2)"),
+        value: puzzlesTestid.battleRating,
+        words: "Your battle rating: 1,015",
+      },
+    ];
+    for (const { path, root, line, value, words } of screens) {
+      const own = heldReply();
+      serve({ "GET /api/puzzles/me": () => own.reply, "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: over }) });
+      open(path);
+      await screen.findByTestId(root);
+      const held = line();
+      const beside = held.parentElement?.children.length;
+      expectHeld(held);
+      if (value !== null) expect(screen.queryByTestId(value)).toBeNull();
+      own.release({ status: 200, body: OWN });
+      await waitFor(() => {
+        expectShown(held);
+      });
+      expect(held).toHaveTextContent(words);
+      expect(line(), "filled where it stood").toBe(held);
+      expect(held.parentElement?.children).toHaveLength(beside ?? 0);
+      if (value !== null) expect(screen.getByTestId(value)).toBe(held);
+      cleanup();
+
+      const server = serve({ "GET /api/puzzles/me": () => refusal(500, "internal", "down"), "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: over }) });
+      open(path);
+      await screen.findByTestId(root);
+      await waitFor(() => {
+        expect(server.to("GET", "/api/puzzles/me")).toHaveLength(1);
+      });
+      await settle();
+      expectHeld(line());
+      if (value !== null) expect(screen.queryByTestId(value)).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      cleanup();
+    }
   });
 });
 

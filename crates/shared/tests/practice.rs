@@ -1764,6 +1764,23 @@ fn r1373_a_leaned_random_deck_holds_its_sets_floor() {
     assert_ne!(leaned.decks.1, plain.decks.1);
 }
 
+/// R9288000: a practice game's Random deck is a player's deal, primed, and the AI's own deck is not.
+#[test]
+fn r9288000_the_humans_random_deck_is_primed_and_the_ais_is_not() {
+    jackioh_cards::register_all();
+    let seed = "practice-r9288000";
+    let (ai, human) = Session::start(&config(seed, P2)).expect("starts").host.fold_args().decks;
+    let deal = |stream: &str, options: &AiDeckOptions| {
+        build_ai_deck(&mut Rng::new(&format!("{seed}:{stream}"), 0), DECK_SIZE, options)
+    };
+    assert_eq!(human, deal("human-deck", &AiDeckOptions::player()));
+    let mut unprimed = AiDeckOptions::player();
+    unprimed.primed = false;
+    assert_ne!(human, deal("human-deck", &unprimed));
+    let mana_cap = Some(jackioh_engine::AI_DIFFICULTY[Difficulty::Easy].mana_cap);
+    assert_eq!(ai, deal("ai-deck", &AiDeckOptions { mana_cap, ..AiDeckOptions::default() }));
+}
+
 /// B38, R187, R5678004: the AI's deck is its own deal for its handicap, under its mana cap and ban list, with
 /// a ban list only from the frozen pool's sets.
 #[test]
@@ -1981,5 +1998,21 @@ mod scripted {
             check_claim(&config, &build(), PracticeResult::Draw, session.log()).err(),
             Some(ClaimRefusal::Voided)
         );
+    }
+}
+
+#[test]
+fn r8355001_no_other_practice_game_says_it_can_be_taken_back() {
+    let games = [
+        ("a free game", config("practice-r8355001", P2)),
+        ("a lesson", lesson_config("practice-r8355001-lesson")),
+        ("a dungeon fight", run_config("practice-r8355001-run")),
+        ("an Assault fight", assault_config("practice-r8355001-assault")),
+    ];
+    for (kind, setup) in games {
+        let mut session = Session::start(&setup).expect("starts");
+        session.concede();
+        assert!(!session.log().is_empty(), "{kind}: the premise");
+        assert!(session.snapshots.iter().all(|snapshot| snapshot.can_rewind.is_none()), "{kind}");
     }
 }

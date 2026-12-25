@@ -158,7 +158,10 @@ motion and drawn the same on every screen, in the tavern or not, on a menu or th
 `button-secondary` (on a `<button>` or an `<a>`), `button-danger` (`--danger`'s red, for the act that
 cannot be taken back: Concede, Delete account, Leave game, Leave fight) and `link-button` (a quiet text
 action). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
-(size, margin, place), and the tavern only sizes its buttons. `src/buttons.test.ts` checks this: it draws
+(size, margin, place), and the tavern only sizes its buttons. A button that stays on and keeps its words
+(the shop's 1, 5 and 10, the Daily puzzle's past day, Both boards, the Collection's Show Radiant) also
+names `button-toggle`, which draws `aria-pressed="true"` as the `Segmented`'s chosen item (R9217000).
+`src/buttons.test.ts` checks this: it draws
 each role inside and outside `.tavern`, finds no other sheet restating a role's skin or that of a one-off
 it replaced, and holds the button skins that remain no role's (the top bar's, card-like tiles, pressed
 toggles) to each sheet's count in `UNROLED`.
@@ -884,7 +887,8 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         `inboxPanelChunk.ts`, #9059): under "Waiting on you", live challenges, lobby invites
                         (`invites.ts`, kept in the tab), daily games on the player's move, daily challenges,
                         friend requests and shared replays, in `order.ts`'s order, each answered inline;
-                        `store.ts` reads the daily list, friends and shared replays beside the social read.
+                        `store.ts` reads the daily list, friends and shared replays beside the social read,
+                        and the daily list alone when `dailyWaiting` changes inside their gap (R9213000).
                         R4039001: under "Recent" (`RecentSection.tsx`, `feed.ts`), the notification feed the
                         server keeps (R4039000, `net/notifications.ts`), newest first, each row in words, its
                         time ago and Open, "Show older" a page at a time; opening the panel marks it read up
@@ -1176,7 +1180,8 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
                          DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
-                         device (R9113000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
+                         device (R9113000). A line waiting on the player's numbers keeps its room, unseen
+                         (held.ts, R9218000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
                          mode, holding the finished board, which takes no move, until the next puzzle is ready. RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
@@ -1261,7 +1266,7 @@ duos/download.ts        a finished co-op replay's "Download JSON" (R1242000): th
                          file, and `parseDuosReplayJson` opening one again from `/replays`
 ```
 
-The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. The replays list and the replay player offer
+The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. Below the first screen, a visitor with no account (never a signed-in one, nor while the account loads) reads what the game is (R9230000): the home page's description, How it plays, Ways to play and links to Practice, the Tutorial, the Almanac and the patch notes. `routes/landingAbout.ts` is the one source of those words and links, for this section and for the static page `static-pages.ts` writes; it imports by relative path and calls `t()` only inside its functions. The site footer leads with Practice and Tutorial. The replays list and the replay player offer
 "Share with a friend". The match board's rail says how many friends are watching while any are
 (`match-watchers`, from the match socket's `watchers {count}` frame, which `game/net.ts` keeps as the
 snapshot's `watchers`). While any modifier is live on either side, the rail carries `game/ModifierList.tsx`'s chip (`modifier-list`, its count in `data-count`), which opens every label in full under You and Opponent; on a phone the badges beside each hero are cut short, and each is a button (`game/ModifierBadge.tsx`) whose tap opens its own whole label beside it (`modifier-full-<id>`, #2321) and whose second tap, a tap elsewhere or focus leaving it closes it, with no key handler (R2126000). Practice and the lessons show the same chip in their HUD, under You and AI, a dungeon fight's rail shows it under You and the enemy's name (R3912000), the Duos board shows it for the seat's own duel, and the watch screen (the newest view) and the replay player (the step on the board) show it in their rail. A finished ladder match whose `view` frame says the daily Jlore cap held back the account's Jlore (`jloreCapped`, R1483000, kept by `game/net.ts` as the snapshot's `jloreCapped`, false when absent) shows "Daily Jlore reached" in its result panel (`result-daily-jlore`); the page works nothing out, and a seat is only ever told its own. The same frame carries what the result's write paid the seat (`economy`, kept by `game/net.ts`: each set track's XP before and after, each level it reached with its rewards, each quest it completed), which the result panel plays once it has come in (`economy/XpReveal.tsx` under `game/Result.tsx`'s `OnceRevealed`) and tells the Jlore pill of; the Duos result plays its own the same way. On the Duos board:
@@ -1340,7 +1345,9 @@ routes (net/navigate.ts paths, public/_redirects, behind the gate as /together i
                          shows (R3840000); a finished game whose moves the retention purge took (its
                          read says `expired`) shows its result, both heroes' life, when it ended, a line
                          that its moves are no longer kept and Back to daily games, with no replay or
-                         rematch (R3934000)
+                         rematch (R3934000); daily/opponentTurn.ts: a game opened on the opponent's new
+                         moves plays them a step at a time first, with Skip, and Replay last turn shows
+                         their last turn again, from GET /api/daily/games/:id/opponent-turn (R9238000)
 net/daily.ts             fetch wrappers for every daily route, typed
 daily/NewDailyDialog.tsx challenge any friend (online or not) or find an opponent, with daily/DailyFields.tsx:
                          the mode, its deck or lean, and the time per move on the segmented toggle; as a
@@ -1436,6 +1443,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   testid>`, R4290000); the Show attack outcomes setting (`attackOutcomes`,
   on by default) hides it. A seat's 1v1 and Duos `view` frames carry the same field (`net.ts`,
   `duos/socket.ts`), and a watcher's never does.
+- A puzzle's snapshot adds `canRewind: true` while its log holds an accepted action (R8355001). The puzzle
+  board's Undo and Reset are off without it, so at the opening both are off.
 - A claim's answer (`net/practice.ts`) carries `jlore` as the server paid it and `jloreCapped` (R1483000): when the daily Jlore cap held some back, the result dialog's line keeps the paid amounts and adds "Daily Jlore reached" (`practice/earning.ts`). It also carries the `tracks` the game moved and the `quests` it completed, which the result dialog plays (`economy/XpReveal.tsx`). A seed the server refuses (the account holds `PRACTICE_SEEDS_OPEN_MAX` open ones) leaves the game played as before, earning nothing.
 - A question sequence's 60 seconds (Meditative+ #20 KY's Competition, R1563006) are the machine's: an answer carries `timers`
   (`PracticeTimer`, a delay in ms from the answer), the controller keeps each as a timeout and sends `timerFired` when it is

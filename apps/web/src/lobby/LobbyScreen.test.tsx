@@ -1675,6 +1675,26 @@ describe("R9176000 a 1v1 lobby opens on the deck used last", () => {
     expect(readChallengeChoice()).toEqual({ mode: "bo3", deckId: "d-two", trioId: null });
   });
 
+  it("R9176000 Ready can be pressed from the moment the picker shows the default deck", async () => {
+    remembered("d-gone");
+    serveThree([duel("bo1")]);
+    // Told right after each commit, before React runs passive effects.
+    const readyWithDeck: boolean[] = [];
+    const watch = new MutationObserver(() => {
+      const select = screen.queryByTestId<HTMLSelectElement>(lobbyTestid.deckSelect);
+      const ready = screen.queryByTestId<HTMLButtonElement>(lobbyTestid.ready);
+      if (select !== null && ready !== null && !select.disabled && select.value === "d-one") readyWithDeck.push(!ready.disabled);
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    show();
+    await picker(lobbyTestid.deckSelect, "d-one");
+    await waitFor(() => {
+      expect(readyWithDeck).not.toHaveLength(0);
+    }, SLOW);
+    watch.disconnect();
+    expect(readyWithDeck[0]).toBe(true);
+  });
+
   it("R9176000 R5801001 a refused pick with none held is not remembered, and the picker goes back to the default", async () => {
     remembered("d-two");
     const server = serveThree([duel("bo1")], (call) =>

@@ -555,6 +555,34 @@ button.dungeon-run-card:disabled {
   background: var(--bg-raised);
 }
 
+/* #9338: the shop's and the campfire's one deck is under a control of three equal columns, each
+   action's name over its price. */
+.dungeon-run-deck-actions.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+/* tavern.css's size for any other button (0,6,1) and tabs.css's one-line segments would push three
+   of them past a phone's width, so this repeats that rule's `:not()` chain to outrank it. */
+.tavern.app-shell .dungeon-run-deck-actions button.segmented__item:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--hit-min);
+  padding: var(--space-2) var(--space-3);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dungeon-run-deck-actions__price {
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The shop's stock: what it is, its price, and its buy button. */
 .dungeon-run-stock {
   display: flex;

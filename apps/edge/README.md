@@ -83,9 +83,8 @@ custom domains and Access are `infra/cloudflare.json`'s.
   and `inFlight` are the library's own idle deadline and in-flight count (an open socket counts), read
   from its private fields, null while it sleeps (`sleepsAt` also while anything is in flight).
   `deployedCommit` is this Worker's, the one the next start runs. Only the `Admin` entrypoint answers it:
-  a named `WorkerEntrypoint` has no public address, and the dev dashboard's Worker binds it
-  (`apps/admin/wrangler.jsonc`, `entrypoint`); that Worker checks Cloudflare Access's token first, since
-  the server cannot (`apps/admin/README.md`, Three locks). The public entrypoint answers the path 404 on
+  a named `WorkerEntrypoint` has no public address, and no Worker binds it since the dev dashboard's
+  went (R9312000); one that does must check who asks first, since the server cannot. The public entrypoint answers the path 404 on
   every hostname, without asking the object. The 200 carries the Worker's static security headers
   (`SECURITY_HEADERS`, #4297) beside `Cache-Control: no-store`; any other method gets a 405 with the same
   headers and `Allow: GET`. It carries timestamps, counts and a commit, no player data.
@@ -179,8 +178,8 @@ custom domains and Access are `infra/cloudflare.json`'s.
   `AWAKE_PATH` (#6022, above) is no server route: it is answered before this gate, through the `Admin`
   entrypoint only.
 - **The dashboard's API only through the dashboard.** Every `/api/admin/*` path (`ADMIN_PREFIX`, `AWAKE_PATH`
-  among them) is answered only through the `Admin` entrypoint, which only the dev dashboard's Worker binds,
-  behind Cloudflare Access (`apps/admin/README.md`, Three locks). The public entrypoint answers it 404 on every
+  among them) is answered only through the `Admin` entrypoint, which no Worker binds since
+  the dev dashboard's went (R9312000). The public entrypoint answers it 404 on every
   hostname, the workers.dev address included, before the gate and without asking the object, so a session
   token alone reaches none of it from the site. `/api/dev/*` is not under it: the web's Dev tools call it on
   the site.

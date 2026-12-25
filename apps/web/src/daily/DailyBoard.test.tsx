@@ -2,6 +2,7 @@
 // again; Next game, Lost or Won on time, an older card version, Rematch. R3855000: the opponent's name, the
 // modifiers, the forecast and Watch the replay. R3840000: an end with the waiting count unchanged shows on the
 // slow read. R3934000: a purged game opens as its result. R5231000: a paid game tells the page once (R4977000).
+// R9238000: the opponent's new moves play as a game opens, and Replay last turn shows their last turn again.
 // #6480: the tab reads "Your move · JackiOh" while the move is the player's. R9144000: an opened game takes its toasts.
 
 import { DECK_SIZE } from "@jackioh/engine/config";
@@ -20,11 +21,12 @@ import { formatDateTime, resetLocaleForTests, setLocale } from "../i18n/i18n.ts"
 import { NotificationToast } from "../inbox/NotificationToast.tsx";
 import { inboxTestid } from "../inbox/testids.ts";
 import type { Account } from "../net/gate.ts";
-import type { DailyExpiredGame, DailyGame } from "../net/daily.ts";
+import type { DailyExpiredGame, DailyGame, DailyOpponentTurn } from "../net/daily.ts";
 import type { FeedNotification } from "../net/notifications.ts";
 import { App } from "../main.tsx";
 import { navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { REPLAY_PLAY_GAP_MS } from "../replay/config.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { resetSettings, writeSettings } from "../settings/store.ts";
 import { dropPlayerStatsCache, readPlayerStats } from "../stats/store.ts";
@@ -40,7 +42,7 @@ import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "../together/challenge
 import { reloadSocial, useSocialPoll } from "../together/socialPoll.ts";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import { catalogVersion, dailyConstants } from "../wasm/index.ts";
-import { DAILY_REREAD_MS } from "./config.ts";
+import { DAILY_PLAYBACK_WAIT_MS, DAILY_REREAD_MS } from "./config.ts";
 import DailyBoard from "./DailyBoard.tsx";
 import { startFirstRead } from "./firstRead.ts";
 import { dailyTestid } from "./testids.ts";
@@ -1701,5 +1703,165 @@ describe("R9144000 an opened daily game takes its toasts", () => {
     notify(socket, "dailyMove", "g-1");
     await posts.send({ status: 200, body: theirs() });
     expect(toast()).toBeVisible();
+  });
+});
+
+describe("R9238000 the opponent's moves on a daily board", () => {
+  const TURN = "/api/daily/games/g-1/opponent-turn";
+  /** The board after action `step`: the opponent's hero tells the steps apart. */
+  const viewAt = (step: number): PlayerView => baseView({ opponent: emptySide("p2", { hero: { health: 100 + step, armor: 0, powers: [], power: null } }) });
+  const newGame = (over: Partial<DailyGame> = {}): DailyGame => dailyGame({ seq: 7, view: viewAt(7), opponentTurn: "new", ...over });
+
+  /** The route's answer: pages of `size` steps inside the two spans. */
+  function turnPage(call: Call, spans: Pick<DailyOpponentTurn, "turn" | "unseen">, size = 16, seq = 7): Reply {
+    const from = Number(call.query.get("from") ?? String((spans.unseen ?? spans.turn)?.from ?? 0));
+    const to = Math.max(spans.unseen?.to ?? 0, spans.turn?.to ?? 0);
+    const steps = [];
+    for (let step = from; step <= to && steps.length < size; step += 1) steps.push({ step, turn: 4, view: viewAt(step) });
+    return { status: 200, body: { matchId: "g-1", seq, ...spans, steps } satisfies DailyOpponentTurn };
+  }
+
+  const isTurn = (call: Call): boolean => call.method === "GET" && call.path === TURN;
+  const shownStep = (): number => {
+    const hero = screen.getByTestId("hero-opponent").textContent;
+    const found = /10\d/u.exec(hero);
+    if (found === null) throw new Error(`no step on the opponent's hero: ${hero}`);
+    return Number(found[0]) - 100;
+  };
+  /** Each step the board showed until its playback ended, in order. */
+  async function watchPlayback(): Promise<number[]> {
+    const seen: number[] = [];
+    await waitFor(
+      () => {
+        const step = shownStep();
+        if (seen.at(-1) !== step) seen.push(step);
+        expect(screen.queryByTestId(dailyTestid.skipTurn)).toBeNull();
+      },
+      { timeout: 10_000, interval: 20 },
+    );
+    return seen;
+  }
+
+  it("R9238000 a game opened on the opponent's new moves plays them in order, then hands the board over", async () => {
+    const server = serve(newGame, (call) => (isTurn(call) ? turnPage(call, { turn: { from: 4, to: 7 }, unseen: { from: 4, to: 7 } }, 2) : undefined));
+    render(<DailyBoard matchId="g-1" />);
+
+    expect(await screen.findByTestId(dailyTestid.skipTurn, undefined, SLOW)).toHaveTextContent("Skip");
+    expect(shownStep()).toBe(4);
+    expect(screen.getByTestId("end-turn")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("end-turn"));
+    expect(await watchPlayback()).toEqual([4, 5, 6, 7]);
+
+    expect(screen.getByTestId("end-turn")).toBeEnabled();
+    expect(screen.getByTestId(dailyTestid.replayTurn)).toHaveTextContent("Replay last turn");
+    expect(server.to("GET", TURN).map((call) => call.query.get("from"))).toEqual([null, "6"]);
+    expect(server.to("POST", "/api/daily/games/g-1/actions")).toHaveLength(0);
+  }, 20_000);
+
+  it("R9238000 Skip shows the board as it stands at once", async () => {
+    serve(newGame, (call) => (isTurn(call) ? turnPage(call, { turn: { from: 4, to: 7 }, unseen: { from: 4, to: 7 } }) : undefined));
+    render(<DailyBoard matchId="g-1" />);
+    fireEvent.click(await screen.findByTestId(dailyTestid.skipTurn, undefined, SLOW));
+    expect(shownStep()).toBe(7);
+    expect(screen.getByTestId("end-turn")).toBeEnabled();
+    expect(screen.getByTestId(dailyTestid.replayTurn)).toHaveFocus();
+  });
+
+  it("R9238000 a game the player acted in last plays nothing, and Replay last turn shows the whole turn, then the board now", async () => {
+    const server = serve(
+      () => newGame({ opponentTurn: "seen" }),
+      (call) => (isTurn(call) ? turnPage(call, { turn: { from: 2, to: 4 }, unseen: null }) : undefined),
+    );
+    render(<DailyBoard matchId="g-1" />);
+    const button = await screen.findByTestId(dailyTestid.replayTurn, undefined, SLOW);
+    expect(shownStep()).toBe(7);
+    expect(server.to("GET", TURN)).toHaveLength(0);
+
+    fireEvent.click(button);
+    expect(await screen.findByTestId(dailyTestid.skipTurn, undefined, SLOW)).toBeInTheDocument();
+    expect(await watchPlayback()).toEqual([2, 3, 4, 7]);
+    expect(screen.getByTestId("end-turn")).toBeEnabled();
+  }, 20_000);
+
+  it("R9238000 no button before the opponent has taken a turn, nor from an older server", async () => {
+    let game = newGame({ opponentTurn: "none" });
+    serve(() => game);
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    expect(screen.queryByTestId(dailyTestid.replayTurn)).toBeNull();
+    cleanup();
+
+    game = dailyGame();
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("end-turn", undefined, SLOW);
+    expect(screen.queryByTestId(dailyTestid.replayTurn)).toBeNull();
+  });
+
+  it("R9238000 a playback that fails opens the board as it stands; asked for, it says why", async () => {
+    serve(newGame, (call) => (isTurn(call) ? refusal(429, "rate_limited", "other replays are opening right now; try again in a moment") : undefined));
+    render(<DailyBoard matchId="g-1" />);
+    const button = await screen.findByTestId(dailyTestid.replayTurn, undefined, SLOW);
+    expect(shownStep()).toBe(7);
+    expect(screen.queryByTestId("action-error")).toBeNull();
+    fireEvent.click(button);
+    expect(await screen.findByTestId("action-error", undefined, SLOW)).toHaveTextContent("other replays are opening right now");
+    expect(shownStep()).toBe(7);
+  });
+
+  it("R9238000 moves that can no longer be shown take the button away", async () => {
+    serve(
+      () => newGame({ opponentTurn: "seen" }),
+      (call) => (isTurn(call) ? { status: 200, body: { matchId: "g-1", seq: 7, turn: null, unseen: null, steps: [] } } : undefined),
+    );
+    render(<DailyBoard matchId="g-1" />);
+    fireEvent.click(await screen.findByTestId(dailyTestid.replayTurn, undefined, SLOW));
+    await waitFor(() => {
+      expect(screen.queryByTestId(dailyTestid.replayTurn)).toBeNull();
+    }, SLOW);
+    expect(shownStep()).toBe(7);
+  });
+
+  it("R9238000 steps slower than the wait never hold the board, and are dropped when they land", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    let asked = null as Call | null;
+    serve(newGame, (call) => {
+      if (!isTurn(call)) return undefined;
+      asked = call;
+      return new Promise<Reply>((resolve) => {
+        answer = resolve;
+      });
+    });
+    render(<DailyBoard matchId="g-1" />);
+    await waitFor(() => {
+      expect(asked).not.toBeNull();
+    }, SLOW);
+    expect(screen.queryByTestId("game")).toBeNull();
+    await screen.findByTestId("game", undefined, { timeout: DAILY_PLAYBACK_WAIT_MS + 3_000 });
+    expect(shownStep()).toBe(7);
+    answer(turnPage(must(asked, "the turn's request"), { turn: { from: 4, to: 7 }, unseen: { from: 4, to: 7 } }));
+    await flush();
+    expect(screen.queryByTestId(dailyTestid.skipTurn)).toBeNull();
+    expect(shownStep()).toBe(7);
+  }, 15_000);
+
+  it("R9238000 a hidden tab holds the playback until it shows", async () => {
+    serve(newGame, (call) => (isTurn(call) ? turnPage(call, { turn: { from: 6, to: 7 }, unseen: { from: 6, to: 7 } }) : undefined));
+    setVisibility("hidden");
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId(dailyTestid.skipTurn, undefined, SLOW);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const gap = async (): Promise<void> => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2 * REPLAY_PLAY_GAP_MS);
+      });
+    };
+    await gap();
+    expect(shownStep()).toBe(6);
+    act(() => {
+      setVisibility("visible");
+    });
+    await gap();
+    expect(shownStep()).toBe(7);
+    expect(screen.queryByTestId(dailyTestid.skipTurn)).toBeNull();
   });
 });

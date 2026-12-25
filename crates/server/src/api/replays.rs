@@ -440,7 +440,7 @@ fn known_refusal(app: &App, listed: &ReplayListRow, now: i64) -> Option<ReplayRe
 /// R677: the seat the account that began in `home` plays at step `from`, and for how many steps (up to
 /// `count`) it keeps playing it, so a page never spans a Glitch's swap. Read off the states as
 /// `replay_page` reads them, from the kept state at or before `from`.
-fn seat_run(
+pub(crate) fn seat_run(
     pinned: Pinned,
     checkpoints: &ReplayCheckpoints,
     home: PlayerId,

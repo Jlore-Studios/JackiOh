@@ -424,16 +424,9 @@ pub fn deal_bot_deck(
         DECK_SIZE,
         &jackioh_ai::AiDeckOptions {
             banned: Some(excluded.map_or_else(Vec::new, <[String]>::to_vec)),
-            include: None,
-            theme: None,
-            mana_cap: None,
-            boost: None,
-            lean_set: None,
-            gated_sets: Some(vec![]),
             strength: Some(strength),
             win_rates: win_rates.cloned(),
-            format: None,
-            even: false,
+            ..jackioh_ai::AiDeckOptions::player()
         },
     )
 }
