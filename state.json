@@ -38581,6 +38581,13 @@
     "9337": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T17:33:10Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No hard line holds: a client-only change in apps/web of about 27 files, tests and spec notes included, with no engine rule, AI, cross-crate contract or migration."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
