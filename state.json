@@ -34358,6 +34358,13 @@
     "9219": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-25T03:21:14Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line holds: no engine rules, AI or migration, about 14 files, and the only cross-crate part is one optional puzzle-only field on a generated snapshot type (line 3) that the issue already designs and a single web component reads."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
