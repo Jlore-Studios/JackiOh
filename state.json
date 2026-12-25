@@ -62798,7 +62798,8 @@
       "2026-12-25T00:22:27Z,claude-1,stream,call,51690871022,14,2026-12-25T02:30:00Z,,,allowed,40,,"
     ],
     "runs": [
-      "2026-12-25T00:57:20Z,51692966352,claude-3,sonnet+opus,review,9201,medium,approved,,15,26,11070,833869,1.326,16,23,,,1.2,,none,,2,,,"
+      "2026-12-25T00:57:20Z,51692966352,claude-3,sonnet+opus,review,9201,medium,approved,,15,26,11070,833869,1.326,16,23,,,1.2,,none,,2,,,",
+      "2026-12-25T01:11:57Z,51690871022,claude-1,opus,revise,9011,hard,built,,20.8,22,8271,767008,0.9419,12,14,,,25.8,claude-3,fresh,other,1,,,"
     ]
   },
   "version": 1
