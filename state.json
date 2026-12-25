@@ -32265,7 +32265,7 @@
       }
     },
     "9172": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -32290,21 +32290,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9127,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-24T21:24:52Z",
       "round_tier": "strong",
-      "run_id": "51671802122",
+      "run_id": "pending:bb1a8b42-1798163460",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1520,
-      "started_at": "2026-12-24T21:40:22Z",
+      "started_at": "2026-12-25T01:51:26Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -33896,9 +33897,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T01:37:25Z",
+    "at": "2026-12-25T01:51:26Z",
     "url": "",
-    "what": "review #9206 on claude-7"
+    "what": "spot-check #9172 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-25T01:49:11Z",
@@ -60286,7 +60287,15 @@
         "n": 1520,
         "pr": 9172,
         "queued_at": "2026-12-25T01:32:32Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:bb1a8b42-1798163460",
         "sha": "74bd1688d42d0091cedbcb71e64600cec139fabf",
+        "started_at": "2026-12-25T01:51:26Z",
         "status": "queued",
         "title": "Patch: the AI values a start-of-turn effect by what it gives each turn, not the same amount for every card",
         "tries": 0
