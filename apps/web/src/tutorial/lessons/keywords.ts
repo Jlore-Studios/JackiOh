@@ -49,5 +49,5 @@ export const lesson: TutorialLesson = {
     "traininggrounds-043", // Legacy: Mr. Vanilla
     "traininggrounds-001", // Spikey Steven
   ],
-  retryTip: "Read the keywords: break a Divine Shield with a small hit, and attack the Taunt units first.",
+  retryTip: "Read the keywords: break a Divine Shield with a small hit, and attack the Taunt Units first.",
 };

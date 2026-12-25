@@ -17,7 +17,7 @@ const COOP_PARAM = "coop";
 
 export const ROOM_LINK_STORAGE_KEY = "jackioh.play.roomLink";
 
-export const ROOM_LINK_SHARE_TITLE = "Join my JackiOh room";
+export const ROOM_LINK_SHARE_TITLE = "Join my JackiOh lobby";
 
 export type RoomLink = { code: string; mode: QueueMode | null };
 

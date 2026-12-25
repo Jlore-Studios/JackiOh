@@ -52,5 +52,5 @@ export const lesson: TutorialLesson = {
     "traininggrounds-014", // Explosive Runes
     "traininggrounds-024", // Goliath Situation
   ],
-  retryTip: "Play your Legendary cards when they can do the most, and keep a unit back to copy or to make bigger.",
+  retryTip: "Play your Legendary cards when they can do the most, and keep a Unit back to copy or to make bigger.",
 };

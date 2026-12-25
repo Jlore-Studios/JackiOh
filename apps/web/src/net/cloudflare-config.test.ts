@@ -60,6 +60,38 @@ describe("wrangler.jsonc", () => {
   });
 });
 
+type ZoneRecord = {
+  rulesets: { http_request_dynamic_redirect: { rules: { expression: string; action: string; action_parameters: unknown; enabled: boolean }[] } };
+  dns_records: { records: { name: string; type: string; content?: string; proxied: boolean }[] };
+  workers_custom_domains: { domains: { hostname: string }[] };
+};
+
+describe("infra/cloudflare.json", () => {
+  it("#9233 answers www.jackioh.com with a 301 to the same path and query on jackioh.com, and no Worker serves it", () => {
+    const zone = JSON.parse(readFileSync(join(ROOT, "infra/cloudflare.json"), "utf8")) as ZoneRecord;
+    const www = "www.jackioh.com";
+    expect(zone.rulesets.http_request_dynamic_redirect.rules).toEqual([
+      expect.objectContaining({
+        expression: `(http.host eq "${www}")`,
+        action: "redirect",
+        action_parameters: {
+          from_value: {
+            status_code: 301,
+            target_url: { expression: 'concat("https://jackioh.com", http.request.uri.path)' },
+            preserve_query_string: true,
+          },
+        },
+        enabled: true,
+      }),
+    ]);
+    // The rule runs only for a name whose record is proxied.
+    const records = zone.dns_records.records.filter(({ name }) => name === www);
+    expect(records).toEqual([expect.objectContaining({ type: "AAAA", content: "100::", proxied: true })]);
+    // A Worker on the name would serve a second copy of the site.
+    expect(zone.workers_custom_domains.domains.map(({ hostname }) => hostname)).not.toContain(www);
+  });
+});
+
 type Header = { key: string; value: string };
 type HeaderBlock = { path: string; headers: Header[] };
 

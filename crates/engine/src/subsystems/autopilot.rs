@@ -60,7 +60,7 @@ pub enum AuraReach {
 pub fn aura_reach(state: &GameState, player: PlayerId) -> Option<AuraReach> {
     let mut most: Option<i32> = None;
     for card in crate::damage::acting_texts_of(state, player) {
-        for text in crate::scripts::texts_of(state, &card) {
+        for text in crate::scripts::texts_of(state, card) {
             if text.flags.pilots_turn == Some(true) {
                 return Some(AuraReach::Turn);
             }
@@ -85,6 +85,16 @@ pub fn engage_aura(sink: &mut EngineSink<'_>, player: PlayerId) {
         aura_actions: Some(0),
     });
     sink.events.push(GameEvent::AutopilotEngaged { player, turn });
+}
+
+/// R1844000: the actions an aura of `limit` has taken this turn, all once it is over.
+pub fn aura_actions_taken(state: &GameState, player: PlayerId, limit: i32) -> i32 {
+    if state.active != player {
+        return 0;
+    }
+    let status = state.players[player].autopilot;
+    let taken = status.and_then(|status| status.aura_actions);
+    taken.map_or(limit, |taken| taken.min(limit))
 }
 
 /// R1844000: drops a spent or aura-less status, nothing open; Cognitive Offloading's stays.

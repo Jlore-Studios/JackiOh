@@ -271,7 +271,7 @@ export function CardListPreview({
       </span>
       {more > 0 ? (
         <span className="inspect-list-more" data-testid={INSPECT_LIST_MORE}>
-          {t("+{more} more · click to see them all", { more: formatNumber(more) })}
+          {t("{more} more · tap to see them all", { more: formatNumber(more) })}
         </span>
       ) : null}
     </div>,

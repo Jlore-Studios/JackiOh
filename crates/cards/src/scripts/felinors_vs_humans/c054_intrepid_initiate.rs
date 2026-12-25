@@ -6,6 +6,8 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::live_counts::{on_field, once as spent, remembers_true};
+
 pub const ID: &str = "felinorsvshumans-054";
 
 /// The base face's mark: it has answered its first Spell.
@@ -52,6 +54,9 @@ fn initiate(once: bool) -> Script {
             })
             .with_when(move |ctx, event| spell_by_you(ctx, event) && !(once && answered(ctx))),
         ],
+        preview: once.then(|| {
+            on_field(|ctx| [spent("The first time you play a Spell", remembers_true(ctx.self_, ANSWERED))])
+        }),
         ..Script::default()
     }
 }

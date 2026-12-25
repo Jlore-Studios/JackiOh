@@ -63,7 +63,7 @@ function itemWords(reward: Exclude<NewsReward, { kind: "jlore" }>): string {
 export function rewardWords(reward: NewsReward): string {
   if (reward.kind === "jlore") return t("{jlore} Jlore", { jlore: formatNumber(reward.amount) });
   const item = itemWords(reward);
-  return reward.amount > 1 ? t("{item} × {count}", { item, count: formatNumber(reward.amount) }) : item;
+  return reward.amount > 1 ? t("{count} × {item}", { item, count: formatNumber(reward.amount) }) : item;
 }
 
 /** The live entries, each with its reward and Claim, or Claimed once the server says so. */
