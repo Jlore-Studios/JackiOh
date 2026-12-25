@@ -19,7 +19,7 @@ export function SettingUpPuzzle(): ReactElement {
 export function PuzzleSetup({ matchStatus, turnClock, children }: { matchStatus?: ReactNode; turnClock?: ReactNode; children: ReactNode }): ReactElement {
   return (
     <div className="app-shell tavern one-screen puzzle-setup">
-      <div className="puzzle-setup__stage">
+      <div className="one-screen__body puzzle-setup__stage">
         {children}
         {matchStatus}
         {turnClock}
