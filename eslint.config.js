@@ -72,9 +72,9 @@ export default defineConfig(
     // React's own hooks rules, the React Compiler's included, all errors (#4978): agents get effects
     // wrong more than anything else in the client. `eslint-suppressions.json` holds the violations
     // already in the tree, so a new one fails CI, and so does a fixed one left unpruned
-    // (`pnpm exec eslint --prune-suppressions apps/web apps/edge apps/admin e2e`): the list only
+    // (`pnpm exec eslint --prune-suppressions apps/web apps/edge e2e`): the list only
     // shrinks. Never add to it.
-    files: ["apps/web/src/**/*.{ts,tsx}", "apps/admin/src/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: Object.fromEntries(
       Object.keys(reactHooks.configs["recommended-latest"].rules).map((rule) => [rule, "error"]),
@@ -84,7 +84,7 @@ export default defineConfig(
     // A test that proves something did not happen moves a fake clock past the moment it would
     // have (`vi.useFakeTimers`, `vi.advanceTimersByTimeAsync`); a wait in real time passes whenever
     // the bug comes a little later or the machine runs slow (#1490). A zero-delay flush stays.
-    files: ["apps/web/**/*.test.{ts,tsx}", "apps/admin/**/*.test.{ts,tsx}"],
+    files: ["apps/web/**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -107,8 +107,8 @@ export default defineConfig(
     // Item 7 of #3897 (#4009): a regex that backtracks super-linearly on crafted input freezes
     // whatever runs it, and another player's text (chat, lobby and deck names, deck codes,
     // usernames) reaches the browser and the Worker. These two rules hold every regex over the
-    // client, the Worker, the admin app and e2e to linear time.
-    files: ["apps/web/**/*.{ts,tsx,js}", "apps/edge/**/*.ts", "apps/admin/**/*.ts", "e2e/**/*.{ts,tsx}"],
+    // client, the Worker and e2e to linear time.
+    files: ["apps/web/**/*.{ts,tsx,js}", "apps/edge/**/*.ts", "e2e/**/*.{ts,tsx}"],
     plugins: { regexp },
     rules: {
       "regexp/no-super-linear-backtracking": "error",
@@ -117,11 +117,11 @@ export default defineConfig(
   },
   {
     // Item 13 of #3897 (#4013): a secret made with a predictable generator can be guessed.
-    // Nothing unguessable uses `Math.random` anywhere the client, the Worker or the admin app
+    // Nothing unguessable uses `Math.random` anywhere the client or the Worker
     // runs it; anything that needs to be unguessable uses `crypto.getRandomValues` or
     // `crypto.randomUUID`. The files that use it today are allowlisted below, each with why
     // its value is not a secret.
-    files: ["apps/web/src/**/*.{ts,tsx,js}", "apps/edge/**/*.{ts,tsx}", "apps/admin/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx,js}", "apps/edge/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-properties": ["error", MATH_RANDOM],
     },
@@ -129,11 +129,11 @@ export default defineConfig(
   {
     // Item 17 of #3897 (#4016): a player's text rendered as a template or as HTML (template
     // injection). The daily mail is plain text and the unsubscribe page prints fixed strings, so
-    // no raw-HTML sink is needed anywhere the client, the Worker or the admin app runs: neither
+    // no raw-HTML sink is needed anywhere the client or the Worker runs: neither
     // React's raw-markup escape hatch nor assignments to `innerHTML`/`outerHTML`, neither
     // `insertAdjacentHTML` nor `document.write`, nor the `Function` constructor. A future need
     // adds a commented exception.
-    files: ["apps/web/src/**/*.{ts,tsx,js}", "apps/edge/**/*.ts", "apps/admin/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx,js}", "apps/edge/**/*.ts"],
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": [

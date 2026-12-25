@@ -38,11 +38,8 @@ pnpm check:fixtures                       # every deck fixture obeys L2/L3/L6 an
 # 1. the client, in E2E mode
 E2E=1 pnpm --dir apps/web dev                  # must serve http://localhost:5173
 
-# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 49, 51, 52, 53, 54, 55, 56, 57, 58
+# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58
 E2E=1 cargo run --release -p jackioh-server    # http://localhost:8787 and ws://…/ws/match (WS_PATH)
-
-# 2b. spec 49 only: the dev dashboard's own client (apps/admin/README.md), proxying /api to the server
-pnpm --dir apps/admin build:e2e && pnpm --dir apps/admin exec vite preview   # http://localhost:5174 (E2E_ADMIN_URL)
 
 # 3. the suite
 cd e2e

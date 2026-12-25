@@ -625,14 +625,6 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("e2e/fixtures/legibility/trap-chain.json")).toContain("rust_tools_wasm");
   });
 
-  it("#4371 leaves e2e off for a dashboard-only diff but on for the dashboard's test ids", () => {
-    expect(onFor("apps/admin/src/Dashboard.tsx")).toEqual(["full", "web"]);
-    expect(onFor("apps/admin/src/testids.ts")).toEqual(["full", "web"]);
-    expect(answerFor("apps/admin/src/Dashboard.tsx", "apps/admin/headers.ts").e2e).toBe(false);
-    expect(answerFor("apps/admin/src/Dashboard.tsx", "crates/server/src/main.rs").e2e).toBe(true);
-    expect(answerFor("apps/admin/src/Dashboard.tsx", "apps/web/src/main.tsx").e2e).toBe(true);
-  });
-
   // `web (left out)`'s promotion tests have their own line.
   const PROMOTE = {
     on: [
@@ -1247,7 +1239,7 @@ function namedPaths(roots: string[], keep: (file: string) => boolean): Named {
   return { paths, listed };
 }
 
-/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache, server-image and
+/** apps/web and apps/edge sources. ci-scope, build-wasm-cache, server-image and
  * deploy-rollback tests name paths only as data for throwaway repos (their real reads run web anyway). */
 const DATA_ONLY = [
   "apps/web/src/net/ci-scope.test.ts",
@@ -1263,11 +1255,6 @@ const WEB = namedPaths(
     "apps/web/vitest.config.ts",
     "apps/web/static-pages.ts",
     "apps/edge/src",
-    "apps/admin/src",
-    "apps/admin/worker",
-    "apps/admin/headers.test.ts",
-    "apps/admin/build.test.ts",
-    "apps/admin/wrangler.test.ts",
   ],
   (file) => !DATA_ONLY.includes(file),
 );

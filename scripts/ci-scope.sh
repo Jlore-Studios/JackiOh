@@ -117,7 +117,7 @@
 #    the case sits ahead of the `.github/` one below.
 #  - Run everything but the db suites: the workspace's Cargo.toml, Cargo.lock, rust-toolchain.toml,
 #    .cargo/ but .cargo/mutants.toml, anything under .github/ that is not on the skip list or one of those seven, and this script.
-#  - infra/ (#8591): infra/cloudflare.json turns web on (apps/edge's and apps/admin's config tests and
+#  - infra/ (#8591): infra/cloudflare.json turns web on (apps/edge's config tests and
 #    env-production.test.ts read it, #4011, R8150006) and infra/supabase.json rust_server
 #    (export_config.rs reads it); ci.yml's own `bot` line takes infra/github.json and infra/README.md,
 #    which bot/go/tests reads. No e2e line turns on for any of it.
@@ -294,15 +294,12 @@
 #    merge (#3564). crates/tools/Cargo.toml is not among them. The web's unit tests, the docs, spec/,
 #    training/, reviews/, analysis/, infra/, the top-level Markdown, the seven workflows above (#5002), the deploy files (the Dockerfile,
 #    wrangler.jsonc and the Worker, apps/edge/: e2e smoke boots jackioh-server itself, behind no
-#    Worker), the dev dashboard (apps/admin/: the smoke run boots jackioh-server itself and never serves
-#    it; only the daily dashboard spec builds and previews it, spec 49, whose one dashboard read is
-#    apps/admin/src/testids.ts, #4371), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
+#    Worker), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
 #    scripts/patches-ship.sh, scripts/promote-production.sh, scripts/promote-staging.sh, scripts/staging-fix.sh,
 #    scripts/server-image.sh, scripts/deploy-rollback.sh, scripts/worktree.sh).
 #
 # apps/web/src/net/ci-scope.test.ts holds every line both ways, and holds `web` and `e2e` to every
-# repository path the web's, the Worker's and the dashboard's sources name (apps/web, apps/edge,
-# apps/admin), and to every skip-listed file under a directory a source names; crates/tools/tests/acceptance.rs holds the Rust groups to
+# repository path the web's and the Worker's sources name (apps/web, apps/edge), and to every skip-listed file under a directory a source names; crates/tools/tests/acceptance.rs holds the Rust groups to
 # `cargo metadata` and to every file a crate includes from outside itself, and `replay`'s source
 # (tools' replay.rs) to the modules the e2e case keeps on (#4219).
 #
@@ -612,7 +609,7 @@ for file in $files; do
     crates/*/tests/* | crates/*/README.md | apps/web/*.test.ts | apps/web/*.test.tsx) ;;
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
-    crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
+    crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | \
       scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | \

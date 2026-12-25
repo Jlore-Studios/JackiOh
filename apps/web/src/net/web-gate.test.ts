@@ -83,7 +83,7 @@ describe("#8277 the tests that read a changed file by its path", () => {
 
 describe("#8277 what the gate runs for the committed tree", () => {
   it("leaves out only what CI's unit shards leave out", () => {
-    const shards = /--project web --project edge --project admin --shard[^|]*/.exec(CI)?.[0] ?? "";
+    const shards = /--project web --project edge --shard[^|]*/.exec(CI)?.[0] ?? "";
     for (const glob of gate.LEFT_OUT) expect(shards).toContain(`--exclude '${glob}'`);
   });
 

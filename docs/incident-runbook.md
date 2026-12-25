@@ -103,11 +103,10 @@ General rules, from `docs/deploy-cloudflare.md` §4 and §5:
 | `SUPABASE_ACCESS_TOKEN` (repository secret) | Repository secret, for `cutover.yml` | Account -> Access Tokens; replace; revoke the old. It reaches the whole Supabase account | `cutover` only |
 | `CLOUDFLARE_BILLING_TOKEN`, `CLOUDFLARE_ANALYTICS_TOKEN` | Repository secrets | Custom tokens with the permissions `docs/repository-secrets.md` lists | `cf-spend` |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | Repository secrets; the token in Zero Trust, made 2026-11-02 for a year | A new service token in Zero Trust, the pair into both secrets, then revoke the old. Staging's policy admits any valid service token (`infra/cloudflare.json`), so Terraform needs no change | staging's deploy check and `cutover` |
-| `ACCESS_AUD`, `CF_ANALYTICS_TOKEN`, `GITHUB_READ_TOKEN` | Each admin Worker (`apps/admin/README.md`, Left to a person) | `wrangler secret put … --config ../admin/wrangler.jsonc` for each environment | One part of the dev dashboard each |
 | `BOT_GITHUB_TOKEN` | Repository secret | `docs/repository-secrets.md`, When `BOT_GITHUB_TOKEN` is refused, steps 1 to 5 | Promotions, the spec fold, releases, the bots |
 | `SQUISHY_GITHUB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN*`, `CODEX_AUTH_JSON`, `MUSE_*` | Repository secrets | `bot/README.md`, Setting it up and Setting up each subscription | The bots |
 | OAuth providers' client secrets | Each Supabase project only, never this repository (`docs/architecture.md` §10 step 2) | A new secret at the provider, pasted into the project's provider settings | Sign-in with that provider for the seconds between |
-| `DEV_PROFILE_IDS` | Each Worker | Remove the account's id and redeploy (`docs/deploy-cloudflare.md` §5, A dev account) | That account's dev dashboard and dev tools |
+| `DEV_PROFILE_IDS` | Each Worker | Remove the account's id and redeploy (`docs/deploy-cloudflare.md` §5, A dev account) | That account's dev tools |
 
 After a rotation, check the site as `docs/deploy-cloudflare.md` §4 (Checking a site) says, and record in the
 advisory what was rotated and when.
@@ -162,8 +161,8 @@ cargo run --release -p jackioh-server -- moderate chat-reports
 
 - The profile id is the account secret ID `/account` shows, or the one `chat-reports` prints for a report.
 - A ban is idempotent and lands at once; `unban` restores it (`crates/server/src/cli/moderate.rs`).
-- Every lever that changes something writes an `admin_actions` row, which the dev dashboard's Audit tab
-  shows (migration 0096, `crates/server/tests/sql/58_moderation_audit.sql`). Name the ban in the advisory
+- Every lever that changes something writes an `admin_actions` row, read in the database
+  (migration 0096, `crates/server/tests/sql/58_moderation_audit.sql`). Name the ban in the advisory
   too.
 - A ban does not end the account's Supabase sessions or stop a match it is playing; the reaper ends it.
 - Chat reports: `docs/compliance.md` §6. An account found to be under the minimum age: §2 of the same doc.
@@ -171,8 +170,7 @@ cargo run --release -p jackioh-server -- moderate chat-reports
 **Who runs it** (#2629 §4, as it stands: the owners named no one else). Only the two owners (Who decides) hold
 production's `DATABASE_URL` and `SUPABASE_SECRET_KEY`, so only they run `moderate` against production. They
 set the two in the shell for the one command, from the project's dashboard, and never write them to a file
-or a shell history (a leading space, or `read -s`). Anyone else asks an owner: the dev dashboard shows
-whether an account is banned and the Audit tab every ban, but has no ban lever.
+or a shell history (a leading space, or `read -s`). Anyone else asks an owner.
 
 ## Evidence
 
@@ -182,7 +180,7 @@ Copy what you need before it is purged or rotated, into the advisory or a privat
 | --- | --- | --- |
 | The server's and the Worker's logs | Workers & Pages -> the Worker -> Logs (`observability` in `wrangler.jsonc`) | Cloudflare's own retention, which the repo does not record: export the window on day one |
 | Alert details | The alert emails to `ALERT_EMAILS`, which carry every field the issue leaves out (`crates/server/README.md`, Alerts) | The mailbox |
-| Admin and moderation actions | `admin_actions`, the dev dashboard's Audit tab | For good: a trigger refuses every update and delete (migration 0080), and a deleted account's rows stay with the actor forgotten |
+| Admin and moderation actions | `admin_actions`, in the database | For good: a trigger refuses every update and delete (migration 0080), and a deleted account's rows stay with the actor forgotten |
 | Chat messages and reports | `moderate chat-reports` | `CHAT_RETENTION_DAYS` (30) after the message |
 | Match logs | `match_actions` | `MATCH_ACTION_RETENTION_DAYS` (90) |
 | Puzzle attempts' moves | `puzzle_attempts.log` | `PUZZLE_LOG_RETENTION_DAYS` (90), then emptied; the attempt's row stays |
@@ -190,7 +188,7 @@ Copy what you need before it is purged or rotated, into the advisory or a privat
 | Sign-in and database logs | The Supabase project's dashboard | Supabase's own retention, not recorded in the repo |
 | Sent and bounced mail | Resend's dashboard, Emails (`docs/deploy-cloudflare.md` §8) | Resend's own retention |
 | Deploys and workflow runs | Actions, each run's log; Workers & Pages -> Deployments | GitHub's and Cloudflare's |
-| Traffic by host, path, status and country | The dev dashboard's Traffic tab (`apps/admin/README.md`) | Cloudflare's analytics window |
+| Traffic by host, path, status and country | Cloudflare's dashboard, the zone's Analytics | Cloudflare's analytics window |
 | The database as a whole | Database -> Backups, seven daily backups (`docs/deploy-cloudflare.md` §5) | Seven days |
 
 Evidence about players is personal data. Keep it only as long as the incident needs it.
@@ -232,7 +230,7 @@ advisory, with when the owners became aware, what they decided about notifying, 
   of developers" and no authority or representative.
 - How to reach every player. The site sends at most `DAILY_PLAYER_EMAILS_PER_DAY` (50) player emails a UTC
   day on Resend's free plan of 100 (`docs/deploy-cloudflare.md` §3), so it cannot email all players at once.
-  A news post (`POST /api/admin/news`, the dev dashboard's News tab) is the only broadcast in the repo.
+  An entry in `crates/server/news.json`, by pull request, is the only broadcast in the repo.
 - Supabase's and Cloudflare's log retention, to know what can still be read back.
 
 ## After the incident
