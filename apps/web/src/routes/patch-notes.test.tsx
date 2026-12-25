@@ -39,6 +39,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
@@ -95,6 +96,9 @@ describe("R388 the /patch-notes route", () => {
   });
 
   it("R388 the site footer links it on the landing page and the sign-in screen, and opens it in place", async () => {
+    // The link, not the history, which the tests above read. Drawn again here, the card art of its newest release
+    // took most of this test's time, and the history grows with every release.
+    vi.spyOn(realPatchSource, "patches").mockResolvedValue([]);
     render(<LandingRoute />);
     const link = within(screen.getByTestId(siteFooterTestid.root)).getByTestId(siteFooterTestid.patchNotes);
     expect(link).toHaveAttribute("href", paths.patchNotes);
