@@ -84,7 +84,7 @@ fn bg2_a_ready_player_takes_it_back_by_acting() {
 }
 
 #[test]
-fn bg10_the_loser_takes_the_tavern_and_the_survivors_up_to_the_rounds_cap() {
+fn r9249007_the_loser_takes_the_tavern_and_the_survivors_up_to_the_rounds_cap() {
     let mut lobby = Lobby::new("damage", 6);
     let BgPair { a, b, .. } = lobby.state.pairs[0];
     lobby.seat_mut(a).tier = 2;
@@ -130,26 +130,33 @@ fn bg10_with_four_alive_damage_has_no_cap() {
 }
 
 #[test]
-fn a_unit_that_died_knows_it_next_round() {
+fn r9249005_a_warband_is_whole_after_a_combat_and_only_knows_who_died() {
     let mut lobby = Lobby::new("died", 2);
     let BgPair { a, b, .. } = lobby.state.pairs[0];
     let fallen = lobby.field(a, "bg-plagiarized-scrap-prototype", 2);
     lobby.field_strong(b);
+    let before = [a, b].map(|seat| lobby.seat(seat).board.clone());
+    lobby.end();
+    let fight = &lobby.state.fights[0];
+    assert_eq!((fight.fell[0].clone(), fight.deaths), (vec![2], [1, 0]));
     lobby.end();
     assert_eq!(
-        (
-            lobby.state.fights[0].fell[0].clone(),
-            lobby.state.fights[0].deaths
-        ),
-        (vec![2], [1, 0])
+        lobby.seat(b).board,
+        before[1],
+        "the winner's wounds and gains are the fight's alone"
     );
-    lobby.end();
-    assert_eq!(lobby.stats(a, fallen), (3, 3), "back at full Health, and grown");
+    let mut after = before[0].clone();
+    let prototype = after[1].as_mut().expect("the prototype");
+    prototype.died = true;
+    // Its own text, at the shop's start.
+    (prototype.attack, prototype.health) = (1, 1);
+    assert_eq!(lobby.seat(a).board, after);
+    assert_eq!(lobby.stats(a, fallen), (3, 3));
     assert_eq!(lobby.seat(a).foe_units.len(), 5);
 }
 
 #[test]
-fn bg10_everyone_meets_everyone_before_anyone_twice() {
+fn r9249006_everyone_meets_everyone_before_anyone_twice() {
     for seats in 2..=8 {
         let mut lobby = Lobby::new(&format!("robin-{seats}"), seats);
         let cycle = if seats % 2 == 0 { seats - 1 } else { seats };
@@ -179,7 +186,7 @@ fn bg10_everyone_meets_everyone_before_anyone_twice() {
 /// Some rematch is forced now and then (six alive whose last three rounds leave two threes), so the window is held
 /// to a share and the last round's opponent is never met again.
 #[test]
-fn bg10_a_past_opponent_and_a_ghost_are_avoided_while_they_can_be() {
+fn r9249006_a_past_opponent_and_a_ghost_are_avoided_while_they_can_be() {
     let (mut pairs, mut again) = (0, 0);
     for seed in 0..12 {
         let mut lobby = Lobby::new(&format!("rematch-{seed}"), 8);
@@ -265,7 +272,7 @@ fn bg10_a_ghost_deals_damage_and_takes_none() {
 }
 
 #[test]
-fn bg10_the_dead_of_a_round_rank_by_health_then_tiers() {
+fn r9249007_the_dead_of_a_round_rank_by_health_then_tiers() {
     let mut lobby = Lobby::new("places", 8);
     for (seat, health) in [(0, -7), (1, -2), (2, -2), (3, 9)] {
         lobby.seat_mut(seat).health = health;
@@ -337,6 +344,38 @@ fn bg11_a_seat_changes_hands_and_keeps_its_game() {
 }
 
 #[test]
+fn r9249000_what_is_left_open_takes_its_first_option_and_the_log_folds() {
+    let content = bg_content();
+    let setup = setup("left-open", 2);
+    let mut state = bg_create(&setup, &content).expect("a lobby");
+    let mut steps = Vec::new();
+    // Nobody ever acts: every phase is ended by the host, through the first augment offer and a find.
+    while state.round < 4 {
+        let open = state.seats.clone();
+        let phase = state.phase;
+        state = bg_step(&state, &content, &BgStep::EndPhase).expect("an end");
+        steps.push(BgStep::EndPhase);
+        for (own, before) in state.seats.iter().zip(&open) {
+            if phase == BgPhase::Hero {
+                assert_eq!(own.hero.as_ref(), before.hero_offer.first());
+            }
+            if let Some(offer) = &before.offer {
+                assert_eq!(own.augments.last().map(|held| &held.id), offer.options.first());
+            }
+            if phase == BgPhase::Shop {
+                assert!(own.offer.is_none() && own.finds.is_empty());
+                for find in &before.finds {
+                    assert!(own.cards().any(|card| card.uid == find.options[0].uid));
+                }
+            }
+        }
+    }
+    assert!(state.seats.iter().all(|own| own.augments.len() == 1));
+    let file = BgFile { setup, steps };
+    assert_eq!(bg_fold(&file, &content), Ok(state));
+}
+
+#[test]
 fn a_file_folds_to_its_state_and_names_a_refused_step() {
     let content = bg_content();
     let mut file = BgFile {
@@ -379,35 +418,35 @@ fn a_file_folds_to_its_state_and_names_a_refused_step() {
     );
 }
 
-/// BG5, BG10: of the others a view says only what the table shows. Each secret is planted in seat 1 and looked
+/// BG5, BG10: of the others a view says only what the table shows. Each card is planted in seat 1 and looked
 /// for in seat 0's view.
 #[test]
-fn a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
+fn r9249009_a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
     let mut lobby = Lobby::new("leak", 3);
-    let secrets = [
+    let planted = [
         "bg-siva-2",
         "bg-tyrants-monocle",
         "bg-glowy-jelly-bean",
         "bg-azoth",
         "bg-unan",
     ];
-    lobby.field(1, secrets[0], 1);
-    let set = lobby.give(1, secrets[1]);
+    lobby.field(1, planted[0], 1);
+    let set = lobby.give(1, planted[1]);
     lobby.seat_mut(1).tier = 3;
     lobby.play(1, set, 1, None);
-    lobby.give(1, secrets[2]);
-    lobby.show(1, secrets[3]);
+    lobby.give(1, planted[2]);
+    lobby.show(1, planted[3]);
     lobby.with(|table| {
-        let options = vec![table.take(secrets[4])];
+        let options = vec![table.take(planted[4])];
         table.seat_mut(1).finds = vec![super::BgFind { options }];
     });
     lobby.seat_mut(1).gold = 77;
     let seen =
         |lobby: &Lobby| serde_json::to_string(&bg_view(&lobby.state, &lobby.content, 0)).expect("json");
     let own = serde_json::to_string(&bg_view(&lobby.state, &lobby.content, 1)).expect("json");
-    for secret in secrets {
-        assert!(own.contains(secret), "{secret} is the seat's own to see");
-        assert!(!seen(&lobby).contains(secret), "{secret} leaks");
+    for card in planted {
+        assert!(own.contains(card), "{card} is the seat's own to see");
+        assert!(!seen(&lobby).contains(card), "{card} leaks");
     }
     let view = seen(&lobby);
     for hidden in ["77", "pool", "rngCursor", "seed", "augmentTiers", "bot"] {
@@ -415,7 +454,7 @@ fn a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
     }
     // The board and the backrow stay unsaid once the shop has closed too: the fight's own input shows them.
     lobby.end();
-    assert!(!seen(&lobby).contains(secrets[0]) && !seen(&lobby).contains(secrets[1]));
+    assert!(!seen(&lobby).contains(planted[0]) && !seen(&lobby).contains(planted[1]));
     assert_eq!(
         bg_view(&lobby.state, &lobby.content, 0).seats[1].tribe,
         Some(super::BgTribe::Human)

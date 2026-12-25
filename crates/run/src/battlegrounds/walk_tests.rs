@@ -77,7 +77,7 @@ fn shard(index: usize) {
 }
 
 #[test]
-fn whole_lobbies_of_bots_play_out() {
+fn r9249001_the_pool_stays_whole_while_bots_play_out() {
     shard(0);
 }
 
@@ -97,7 +97,7 @@ fn whole_lobbies_of_bots_play_out_3() {
 }
 
 #[test]
-#[ignore = "daily: a thousand whole lobbies; whole_lobbies_of_bots_play_out keeps the rule per pull request"]
+#[ignore = "daily: a thousand whole lobbies; r9249001_the_pool_stays_whole_while_bots_play_out keeps the rule per pull request"]
 fn many_lobbies_of_bots_play_out() {
     walk(BG_WALK_GAMES..BG_WALK_GAMES + BG_WALK_DAILY_GAMES);
 }
