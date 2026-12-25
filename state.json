@@ -27323,9 +27323,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-25T21:33:48Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner": "claude-7",
+      "owner_since": "2026-12-25T22:52:31Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-25T23:40:59Z",
       "pending_request": false,
       "planned_at": "2026-12-24T03:21:54Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -28594,7 +28594,7 @@
       "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-25T22:50:58Z",
       "requested_by": "jgoetzmann-bot",
@@ -28603,7 +28603,7 @@
         "40cc814f7d57482cbc559762ba614442c5f24ea0": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
       "round_tier": "strong",
-      "run_id": "51851243029",
+      "run_id": "pending:5e645eec-1798239101",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -28623,7 +28623,7 @@
         "run": "51829526706"
       },
       "source": "conflict",
-      "started_at": "2026-12-25T21:33:48Z",
+      "started_at": "2026-12-25T22:52:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 7,
@@ -40029,9 +40029,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-25T22:47:04Z",
+    "at": "2026-12-25T22:52:31Z",
     "url": "",
-    "what": "review #9369 on claude-3"
+    "what": "revise #9065 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-25T22:37:46Z",
