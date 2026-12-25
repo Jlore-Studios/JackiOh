@@ -64032,24 +64032,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9318": {
-        "at": "2026-12-25T14:27:36Z",
-        "why": "Confirmed: nothing in crates/ai/src reads a LethalHit guard, and the walk wears an Indestructible Taunt down as if it could break (evaluate.rs:3462, 3586), though R5865966 lets mk3's walls keep Taunt. Keep it to guards atop their pile (R1842001), and check the hot walk's cost."
-      },
-      "9319": {
-        "at": "2026-12-25T14:27:39Z",
-        "why": "Confirmed: face_threat_from (evaluate.rs:3088) and coming_attackers (6551) read only active_units_of, so a face-up Sorrow Blade in the backrow counts 0, though it attacks from its turn's start (R383, R1062). Keep the first version to its own stats, and check animated_share isn't paid twice."
-      },
-      "9320": {
-        "at": "2026-12-25T14:27:41Z",
-        "why": "Confirmed: the forecast adds near_attack_armor (damage.rs:1442) and strike_raise (query.rs:1348), crates/ai/src uses neither, and the agreement test skips only sure_crit (candidates.rs:3090). #9044 fixed the same class. Use the engine's functions, and keep the daily sweep small."
-      },
-      "9321": {
-        "at": "2026-12-25T14:27:44Z",
-        "why": "Confirmed: face_value (reply.rs:414-428) and the Trample excess (347) use projected_damage, which reads no crit, while trades do (R5865608, R5865609). Plan: a chance crit that would be lethal must not add a share of AI_EVAL.win, since R5865500 bars planning a kill on luck."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-24T14:36:57Z",
       "2026-12-24T14:36:57Z",
@@ -64091,7 +64074,11 @@
       "2026-12-25T14:17:56Z",
       "2026-12-25T14:17:56Z",
       "2026-12-25T14:17:56Z",
-      "2026-12-25T14:17:56Z"
+      "2026-12-25T14:17:56Z",
+      "2026-12-25T14:27:47Z",
+      "2026-12-25T14:27:47Z",
+      "2026-12-25T14:27:47Z",
+      "2026-12-25T14:27:47Z"
     ],
     "decided": [
       {
