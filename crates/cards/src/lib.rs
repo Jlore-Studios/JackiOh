@@ -66,6 +66,9 @@ pub mod census;
 /// R7619000: "The first time …, …", once a stay on the field.
 pub(crate) mod first_time;
 
+/// R8855000: the live counts of a card's text, for its `preview`.
+pub(crate) mod live_counts;
+
 mod history;
 
 /// R5268000: the shipped snapshots folded from `patches/deltas/`, for tests.
