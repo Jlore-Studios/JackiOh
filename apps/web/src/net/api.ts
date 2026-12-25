@@ -380,6 +380,11 @@ export type MeResponse = {
   queued?: boolean;
   /** R1300000: the server's `DEV_PROFILE_IDS` lists this account (it checks again on every dev route). */
   isDev?: boolean;
+  /**
+   * R9249051: whether this server has Battlegrounds open. Missing (an older server) means closed. A signed-out
+   * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
+   */
+  battlegroundsOpen?: boolean;
 };
 
 /** The caller's own username, as `/api/auth/me` and every username route answer with it (R1435). */

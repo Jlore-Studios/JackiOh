@@ -482,6 +482,8 @@ export const SERVER_VARS = [
   "SUPABASE_JWKS_URL",
   "TRUSTED_PROXY_HOPS",
   "LADDER_BOTS",
+  // R9249050: whether players can open Battlegrounds.
+  "BATTLEGROUNDS",
   "GITHUB_ISSUES_REPO",
   "DEV_STRICT",
   // R8150003 (#8150): the site's development statistics files; empty sends nothing.

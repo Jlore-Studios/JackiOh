@@ -874,6 +874,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::runs::post_finished),
     ),
+    // R9249050, R9249051: public, a 404 while the mode is closed.
+    (
+        "GET",
+        "/api/battlegrounds/constants",
+        AuthLevel::None,
+        h!(crate::battlegrounds::get_constants),
+    ),
     (
         "GET",
         "/api/puzzles/next",
@@ -2112,6 +2119,7 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
         e2e = app.env.e2e,
         "trustedProxyHops" = %app.env.trusted_proxy_hops,
         "ladderBots" = app.env.ladder_bots,
+        battlegrounds = crate::battlegrounds::is_open(&app),
         // R1300000: how many, never which: a dev account's id is its account secret ID.
         "devAccounts" = app.env.dev_profile_ids.len(),
     );
