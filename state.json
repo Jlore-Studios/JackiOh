@@ -34400,6 +34400,18 @@
         "why": "No line holds: no engine rules, AI or migration, about 14 files, and the only cross-crate part is one optional puzzle-only field on a generated snapshot type (line 3) that the issue already designs and a single web component reads."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9220,
+          9191
+        ],
+        "building": [],
+        "ends": "2026-12-25T05:23:54Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-25T03:23:54Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-25T03:18:21Z",
