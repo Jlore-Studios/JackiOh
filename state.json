@@ -64000,6 +64000,10 @@
       "9320": {
         "at": "2026-12-25T14:27:41Z",
         "why": "Confirmed: the forecast adds near_attack_armor (damage.rs:1442) and strike_raise (query.rs:1348), crates/ai/src uses neither, and the agreement test skips only sure_crit (candidates.rs:3090). #9044 fixed the same class. Use the engine's functions, and keep the daily sweep small."
+      },
+      "9321": {
+        "at": "2026-12-25T14:27:44Z",
+        "why": "Confirmed: face_value (reply.rs:414-428) and the Trample excess (347) use projected_damage, which reads no crit, while trades do (R5865608, R5865609). Plan: a chance crit that would be lethal must not add a share of AI_EVAL.win, since R5865500 bars planning a kill on luck."
       }
     },
     "auto_approved": [
