@@ -60694,7 +60694,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9216": {
+        "at": "2026-12-25T02:47:12Z",
+        "why": "Confirmed: PuzzleBoard.tsx:103 nulls the controller when `dealt` changes, and line 210 then swaps the board for the setup shell. No ruling chose that. Keep the held puzzle's own goal banner and data-puzzle, send nothing while it is held, and measure the gap before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-24T06:19:57Z",
       "2026-12-24T06:19:57Z",
