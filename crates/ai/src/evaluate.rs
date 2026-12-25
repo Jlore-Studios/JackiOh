@@ -39,21 +39,21 @@ use jackioh_engine::{
     TurnLog, UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of,
     acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction_in, attack_targets,
     attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
-    cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing,
-    damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life,
-    exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of,
-    freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of,
-    hero_burn_of, hero_toxic_of, hull_def_of, immutable_by, in_hole, is_asleep, is_dormant_starship,
-    is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit,
-    is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off,
-    left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played,
-    new_instance, outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of,
-    pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard, printed_cost, query_cost,
-    queue_hook, reborn_body_of, reset_instance, run_resume, script_of, scripts_for, settle, slots_of,
-    starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of,
-    subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat, cast_card, converts_to,
+    credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost,
+    effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone,
+    flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of,
+    hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by, in_hole, is_asleep,
+    is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering,
+    is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant,
+    lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on,
+    modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
+    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
+    printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, run_resume, script_of, scripts_for,
+    settle, slots_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick,
+    stolen_mana_crystals_of, subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move,
+    takes_strike_back_in, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
+    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -3211,7 +3211,8 @@ pub fn damage_past_taunts(
 /// guard (R2179005), a destroyed Reborn Taunt returning; lane strike (R94) and combat-only bonuses (R1120)
 /// stay out. A hit barred from the hero (R1849005) lands nothing past the Taunts. The attacks are this
 /// turn's: pools are read as they stand. Each read below needs its flag:
-/// `w.static_attack_flags_read`: an attacker that Ignores Taunt is bound by none (R3560007).
+/// `w.static_attack_flags_read`: an attacker that Ignores Taunt, printed (R3560007) or given (R5865963), is
+/// bound by none, and a carried Taunt binds none (R446).
 /// `w.best_attack_order_past_taunts` (R3937000): the larger of the walk's two orders counts; with
 /// `w.giga_cleave_read` (R4257000) the Cleave splash is the engine's and a third order counts when larger.
 /// `w.pool_and_conversion_read`: a Burn or Toxic hit deals nothing (§4.4 step 3a, R4064001) and the
@@ -3355,8 +3356,10 @@ fn soak_past_taunts(
     let mut cleave_behind = false;
     let mut free: Vec<(&CardInstance, i32, bool)> = attacks.to_vec();
     free.sort_by_key(|(_, attack, may_hit_hero)| (*may_hit_hero, *attack));
+    // R446: a carried Taunt binds no attacker, and no attack may name it.
     let mut stands: Vec<TauntStand> = active_units_of(state, defender)
         .into_iter()
+        .filter(|unit| !(w.static_attack_flags_read && carried_out_of_combat(state, unit)))
         .map(|unit| (unit, auras.read(unit)))
         .filter(|(_, view)| has_keyword(&view.keywords, KeywordKind::Taunt))
         .map(|(unit, view)| TauntStand::of(unit.clone(), view.into_owned()))
@@ -3380,9 +3383,10 @@ fn soak_past_taunts(
         let target = AttackTarget::Unit {
             instance: stands[i].unit.clone(),
         };
-        // R3560007: an attacker that Ignores Taunt is bound by no Taunt (§4.2 step 3 skips it).
+        // R3560007, R5865963: an attacker that Ignores Taunt, printed or given, is bound by no Taunt (§4.2
+        // step 3 skips it).
         let (mut bound, mut unbound): (Vec<_>, Vec<_>) = free.into_iter().partition(|(attacker, _, _)| {
-            !(w.static_attack_flags_read && flags_of(state, attacker).ignores_taunt == Some(true))
+            !(w.static_attack_flags_read && ignores_taunt(state, attacker))
                 && attack_restriction_in(auras, attacker, &target).is_ok()
         });
         // R3937000: the smallest attacker that destroys this Taunt alone, when a smaller one comes first.

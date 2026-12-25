@@ -19,6 +19,7 @@ import {
   cosmeticsOf,
   deckCosmeticsOf,
   resetCosmeticsForTests,
+  writeCardLevel,
   writeCardPick,
   writeCosmetics,
   type CardCosmetics,
@@ -43,6 +44,7 @@ import { showcaseTestid } from "./showcase/constants.ts";
 import { revealTestid } from "./reveal.ts";
 import { TheirHand } from "./TheirHand.tsx";
 import { WearerProvider } from "./wearer.ts";
+import { VERSION_NEON_ID, VERSION_WATERCOLOR_ID } from "../cards/versions.ts";
 
 function item(kind: CosmeticKind): CosmeticId {
   const found = cosmeticsOf(kind).find((cosmetic) => !cosmetic.default);
@@ -745,3 +747,105 @@ describe("R1834004 the other seat wears its frozen loadout", () => {
     for (const back of theirBacks()) expect(back.getAttribute("data-card-back")).toBe(THIRD_BACK);
   });
 });
+
+describe("R9235000 cards in play wear their looks, or their Default looks", () => {
+  /** A Training Grounds Rare Unit (the issue's Trigor) and a Field Spell, each offered Neon sign. */
+  const UNIT_ID = "traininggrounds-025";
+  const BACKROW_ID = "core-020";
+  const lookup = lookupFromDefs(CATALOG);
+  const MINE = VERSION_NEON_ID;
+  const THEIRS = VERSION_WATERCOLOR_ID;
+
+  function seatLoadout(cards: Record<string, CardPicks>): SeatLoadout {
+    return { seat: { ...DEFAULT_CARD_COSMETICS }, cards };
+  }
+
+  function looksView(): PlayerView {
+    resetIds();
+    return baseView({
+      you: emptySide("p1", {
+        hand: [card({ instanceId: "held", defId: UNIT_ID })],
+        units: [unit("p1", { defId: UNIT_ID }), null, null, null, null],
+        backrow: [faceUpBackrow("p1", { defId: BACKROW_ID }), null, null, null, null],
+      }),
+      opponent: emptySide("p2", {
+        hand: { count: 3 },
+        units: [unit("p2", { defId: UNIT_ID }), null, null, null, null],
+        backrow: [faceUpBackrow("p2", { defId: BACKROW_ID }), null, null, null, null],
+      }),
+    });
+  }
+
+  const loadouts: SeatLoadouts = {
+    p1: seatLoadout({}),
+    p2: seatLoadout({ [UNIT_ID]: { fullArt: THEIRS }, [BACKROW_ID]: { fullArt: THEIRS } }),
+  };
+
+  function board(): ReactElement {
+    return (
+      <CatalogContext.Provider value={lookup}>
+        <Board view={looksView()} wearCosmetics loadouts={loadouts} />
+      </CatalogContext.Provider>
+    );
+  }
+
+  function inPlay(owner: string, defId: string): HTMLElement {
+    const found = document.querySelector<HTMLElement>(`.card[data-owner="${owner}"][data-def-id="${defId}"]:not([data-testid="hand-you"] .card) > .cf`);
+    if (found === null) throw new Error(`no ${defId} of ${owner} in play`);
+    return found;
+  }
+
+  const versions = (): (string | null)[] =>
+    [inPlay("p1", UNIT_ID), inPlay("p1", BACKROW_ID), inPlay("p2", UNIT_ID), inPlay("p2", BACKROW_ID)].map((face) => face.getAttribute("data-version"));
+
+  beforeEach(() => {
+    writeCardLevel(UNIT_ID, MINE);
+    writeCardLevel(BACKROW_ID, MINE);
+  });
+
+  afterEach(() => {
+    closeInspect();
+    vi.useRealTimers();
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+  });
+
+  it("R9235000 each seat's card in play wears its frozen look, and the opponent's is plain with Show opponents' cosmetics off", () => {
+    render(board());
+    expect(versions()).toEqual([MINE, MINE, THEIRS, THEIRS]);
+    act(() => {
+      writeCardSettings({ opponentCosmetics: false });
+    });
+    expect(versions()).toEqual([MINE, MINE, null, null]);
+  });
+
+  it("R9235000 Default looks changes both seats of an open board at once, and the hand, hover preview and inspect keep the look", () => {
+    vi.useFakeTimers();
+    render(board());
+    expect(versions()).toEqual([MINE, MINE, THEIRS, THEIRS]);
+    act(() => {
+      writeCardSettings({ boardDefaultLooks: true });
+    });
+    expect(versions()).toEqual([null, null, null, null]);
+    for (const face of [inPlay("p1", UNIT_ID), inPlay("p2", BACKROW_ID)]) {
+      for (const attribute of ["data-cosmetic-foil", "data-finish", "data-frame", "data-full-art"]) expect(face.getAttribute(attribute), attribute).toBeNull();
+    }
+    // The hand keeps the worn look.
+    const held = screen.getByTestId("hand-you").querySelector<HTMLElement>(".cf");
+    expect(held?.getAttribute("data-version")).toBe(MINE);
+    // So do the hover preview and the inspect sheet of a card in play.
+    const unitCard = inPlay("p1", UNIT_ID).parentElement as HTMLElement;
+    fireEvent.pointerEnter(unitCard, { pointerType: "mouse" });
+    act(() => {
+      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+    });
+    expect(screen.getByTestId(INSPECT_HOVER).querySelector(".cf")?.getAttribute("data-version")).toBe(MINE);
+    fireEvent.pointerLeave(unitCard, { pointerType: "mouse" });
+    fireEvent.keyDown(unitCard, { key: "i" });
+    expect(screen.getByTestId(INSPECT_SHEET).querySelector(".cf")?.getAttribute("data-version")).toBe(MINE);
+    act(() => {
+      writeCardSettings({ boardDefaultLooks: false });
+    });
+    expect(versions()).toEqual([MINE, MINE, THEIRS, THEIRS]);
+  });
+});
+

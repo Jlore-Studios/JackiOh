@@ -95,18 +95,22 @@ describe("R8355001 undo and reset", () => {
     const d = driver();
     const opening = snapshotOf(d.send({ type: "start", config: config(lethal(catalogVersion())) }));
     expect(d.send({ type: "undo" }), "nothing to undo").toEqual(expect.objectContaining({ type: "failed" }));
+    expect(opening.canRewind, "at the opening").toBeUndefined();
 
     const turnPassed = snapshotOf(d.send({ type: "act", action: { type: "endTurn" } }));
     expect(turnPassed.view.result, "Submit ends the puzzle").not.toBeNull();
+    expect(turnPassed.canRewind, "after a Submit").toBe(true);
     const undone = snapshotOf(d.send({ type: "undo" }));
     expect(undone.view.result, "undo reopens it").toBeNull();
     expect(undone.view).toEqual(opening.view);
+    expect(undone.canRewind, "after undoing the only action").toBeUndefined();
 
     const won = snapshotOf(d.send({ type: "act", action: attackHero(undone) }));
     expect(won.view.result).not.toBeNull();
     const reset = snapshotOf(d.send({ type: "reset" }));
     expect(reset.view).toEqual(opening.view);
     expect(reset.legal).toEqual(opening.legal);
+    expect(reset.canRewind, "after a reset").toBeUndefined();
   });
 });
 
