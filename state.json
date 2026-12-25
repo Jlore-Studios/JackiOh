@@ -32248,8 +32248,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-25T07:38:10Z",
-      "owner_why": "its approval shipped `e3b998fb4045`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-25T09:59:21Z",
+      "owner_why": "its turn came (#9223, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-24T21:16:02Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -34484,14 +34484,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9176,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-25T08:31:58Z",
+      "queued_at": "2026-12-25T09:59:21Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "51757335859",
@@ -34513,10 +34513,17 @@
         "provider": "claude-8",
         "run": "51757335859"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-25T08:43:50Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-25T09:59:21Z",
+        "until": "2026-12-25T10:29:21Z",
+        "why": "#9223, which it waited behind, closed"
+      },
       "verdict_rounds": 2,
       "votes": {
         "approvals": [
@@ -34537,17 +34544,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9223
-        ],
-        "ends": "2026-12-25T11:51:33Z",
-        "from_run": "51757335859",
-        "head": "f920f5c81a235a479088953ed356580a6cf463e1",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-25T09:51:33Z"
       }
     },
     "9222": {
