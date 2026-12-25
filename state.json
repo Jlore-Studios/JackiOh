@@ -32844,13 +32844,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
-        "sha": "054dd5ad318281f796cf5bd8efada6f756f10809",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "51674090002",
+            "tier": "strong"
+          }
+        ],
+        "sha": "4133c146536ca245b4a2aa7dbc0d27e8ef586f98",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9188": {
