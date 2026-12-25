@@ -28,6 +28,7 @@ fn bow(radiant: bool) -> Script {
             first_attack_rider: Some(rider),
             ..StaticFlags::default()
         }),
+        preview: Some(crate::live_counts::first_attack()),
         ..Script::default()
     }
 }
