@@ -350,6 +350,21 @@ export const AURA_PULSE_MAX_MS = 8000;
 export const AURA_PULSE_ACTIVE_MS = 900;
 export const AURA_EDGE_REST_OPACITY = 0.08;
 export const AURA_BURST_MOTES = 4;
+// R9199000: an `arena` aura marks a rule, so its line rests at AURA_BOUNDARY_REST_OPACITY, above the
+// hairline and under its look's own flare. The line and the energy running it lie within
+// AURA_BOUNDARY_LINE_PX outside the box, the narrowest gap between two zones: AURA_BOUNDARY_ARCS arcs,
+// each AURA_BOUNDARY_ARC_SHARE of the way round, AURA_BOUNDARY_ARC_WIDTH_PX wide, travel it at
+// AURA_BOUNDARY_SPEED (px/s), each in AURA_BOUNDARY_ARC_STEPS steps that jitter anew every
+// AURA_BOUNDARY_CRACKLE_MS. It draws at most AURA_BOUNDARY_SPARKS motes.
+export const AURA_BOUNDARY_REST_OPACITY = 0.5;
+export const AURA_BOUNDARY_LINE_PX = 2;
+export const AURA_BOUNDARY_ARC_WIDTH_PX = 1;
+export const AURA_BOUNDARY_ARCS = 6;
+export const AURA_BOUNDARY_ARC_SHARE = 0.07;
+export const AURA_BOUNDARY_SPEED = 180;
+export const AURA_BOUNDARY_ARC_STEPS = 8;
+export const AURA_BOUNDARY_CRACKLE_MS = 90;
+export const AURA_BOUNDARY_SPARKS = 8;
 export const AURA_TRICKLE_MIN_MS = 700;
 export const AURA_TRICKLE_MAX_MS = 1600;
 // R7602000: the trickle's interval is the range above at AURA_MOTES_MIN_PER_AURA motes and shrinks in

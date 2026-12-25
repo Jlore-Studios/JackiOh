@@ -17,13 +17,27 @@
 // last, flaring the edge from AURA_EDGE_REST_OPACITY for AURA_PULSE_ACTIVE_MS while its ring, growing out
 // from the box's centre, brightens the motes it passes. `pulseActive` and `nextPulseIn` expose that rhythm to the layer; `spawns` counts
 // every mote landed, so a test can weigh one stretch against another.
+//
+// R9199000: a `boundary` aura (an `arena` one) also runs energy round its box, in the gap outside it, never
+// more than AURA_BOUNDARY_LINE_PX from its edge: fixed arcs that travel by the elapsed time and crackle by
+// jitter drawn in `step`, so `draw` takes no draw of its own. A begun one closes in first: two streaks run
+// from the top's middle and meet at the bottom's over AURA_FADE_IN_MS, and its motes start on the edges.
 
 import {
+  AURA_BOUNDARY_ARC_SHARE,
+  AURA_BOUNDARY_ARC_STEPS,
+  AURA_BOUNDARY_ARC_WIDTH_PX,
+  AURA_BOUNDARY_ARCS,
+  AURA_BOUNDARY_CRACKLE_MS,
+  AURA_BOUNDARY_LINE_PX,
+  AURA_BOUNDARY_REST_OPACITY,
+  AURA_BOUNDARY_SPEED,
   AURA_BURST_DECAY,
   AURA_BURST_POINT_CHANCE,
   AURA_BURST_MOTES,
   AURA_BURST_SPEED,
   AURA_EDGE_REST_OPACITY,
+  AURA_FADE_IN_MS,
   AURA_FADE_OUT_MS,
   AURA_MOTE_DENSITY_PER_KPX2,
   AURA_MOTE_MIN_SPACING_PX,
@@ -41,14 +55,14 @@ import {
 import type { FlavorColors } from "../flavors.ts";
 import type { FxRng } from "../rng.ts";
 import type { FxBox } from "../types.ts";
-import { auraLookSpec, type AuraLook } from "./looks.ts";
+import { auraLookSpec, type AuraLook, type AuraScope } from "./looks.ts";
 import type { AuraPhase } from "./plan.ts";
 
 const MS_PER_SECOND = 1000;
 const TAU = Math.PI * 2;
 
-/** One aura as the drift draws it. */
-export type AuraDriftItem = { key: string; box: FxBox; look: AuraLook; colors: FlavorColors; budget: number; phase: AuraPhase };
+/** One aura as the drift draws it; `boundary` for one whose box is a marked line (R9199000). */
+export type AuraDriftItem = { key: string; box: FxBox; look: AuraLook; colors: FlavorColors; budget: number; phase: AuraPhase; boundary?: boolean };
 
 type Mote = { x: number; y: number; vx: number; vy: number; bx: number; by: number; size: number; age: number; life: number; color: string };
 
@@ -62,6 +76,11 @@ type Drifting = {
   nextBurstMs: number;
   nextTrickleMs: number;
   spawned: number;
+  /** A boundary's jitter, one offset in [-1, 1] per point of its arcs, redrawn every AURA_BOUNDARY_CRACKLE_MS. */
+  crackle: number[];
+  nextCrackleMs: number;
+  /** When a begun boundary started closing in, in `elapsedMs`; null for one that stood at once. */
+  closingFromMs: number | null;
 };
 
 export type AuraMote = { x: number; y: number; age: number; life: number };
@@ -105,6 +124,44 @@ function spaced(a: { x: number; y: number }, b: { x: number; y: number }, box: F
   const wx = Math.min(dx, Math.max(0, box.width - dx));
   const wy = Math.min(dy, Math.max(0, box.height - dy));
   return Math.hypot(wx, wy) >= AURA_MOTE_MIN_SPACING_PX;
+}
+
+/** The point `along` px round `rim`, clockwise from its top-left corner, and the outward direction of its edge. */
+function rimPoint(rim: FxBox, along: number): { x: number; y: number; nx: number; ny: number } {
+  const { x, y, width, height } = rim;
+  const round = 2 * (width + height);
+  const at = ((along % round) + round) % round;
+  if (at < width) return { x: x + at, y, nx: 0, ny: -1 };
+  if (at < width + height) return { x: x + width, y: y + at - width, nx: 1, ny: 0 };
+  if (at < 2 * width + height) return { x: x + width - (at - width - height), y: y + height, nx: 0, ny: 1 };
+  return { x, y: y + height - (at - 2 * width - height), nx: -1, ny: 0 };
+}
+
+/**
+ * Strokes `rim` from `from` to `to` px round it in AURA_BOUNDARY_ARC_STEPS steps, each point off the rim
+ * by its `jitter`, turning at every corner it passes so no step cuts across the box.
+ */
+function strokeRim(ctx: CanvasRenderingContext2D, rim: FxBox, from: number, to: number, jitter: (step: number) => number): void {
+  const round = 2 * (rim.width + rim.height);
+  const corners = [0, rim.width, rim.width + rim.height, 2 * rim.width + rim.height];
+  const step = (to - from) / AURA_BOUNDARY_ARC_STEPS;
+  ctx.beginPath();
+  let last = from;
+  for (let i = 0; i <= AURA_BOUNDARY_ARC_STEPS; i += 1) {
+    const along = from + i * step;
+    // The corners between the last point and this one, in order, whichever turn round the rim they fall in.
+    const passed = corners.map((corner) => corner + Math.ceil((last - corner) / round) * round).filter((corner) => corner < along);
+    for (const corner of passed.sort((a, b) => a - b)) {
+      const turn = rimPoint(rim, corner);
+      ctx.lineTo(turn.x, turn.y);
+    }
+    const point = rimPoint(rim, along);
+    const off = jitter(i);
+    if (i === 0) ctx.moveTo(point.x + point.nx * off, point.y + point.ny * off);
+    else ctx.lineTo(point.x + point.nx * off, point.y + point.ny * off);
+    last = along;
+  }
+  ctx.stroke();
 }
 
 export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
@@ -230,6 +287,39 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
     return one === undefined ? [] : [one];
   };
 
+  /** A boundary's fresh jitter. */
+  const crackle = (): number[] => Array.from({ length: AURA_BOUNDARY_ARCS * (AURA_BOUNDARY_ARC_STEPS + 1) }, () => rng() * 2 - 1);
+
+  /** R9199000: the energy round a boundary's box: the closing streaks of a begun one, then its travelling arcs. */
+  const drawBoundary = (ctx: CanvasRenderingContext2D, aura: Drifting, fade: number): void => {
+    const { box, colors } = aura.item;
+    const out = AURA_BOUNDARY_LINE_PX / 2;
+    const rim = { x: box.x - out, y: box.y - out, width: box.width + 2 * out, height: box.height + 2 * out };
+    const round = 2 * (rim.width + rim.height);
+    const length = round * AURA_BOUNDARY_ARC_SHARE;
+    // The stroke's own half width keeps it inside the band either side of the rim.
+    const sway = (AURA_BOUNDARY_LINE_PX - AURA_BOUNDARY_ARC_WIDTH_PX) / 2;
+    const look = auraLookSpec(aura.item.look);
+    ctx.globalCompositeOperation = look.blend;
+    ctx.globalAlpha = Math.min(1, look.alpha * fade * (1 + AURA_PULSE_BOOST * pulseOf(aura)));
+    ctx.lineWidth = AURA_BOUNDARY_ARC_WIDTH_PX;
+    ctx.lineJoin = "bevel";
+    const arc = (n: number, from: number): void => {
+      ctx.strokeStyle = (n % 2 === 0 ? (colors[2] ?? colors[1]) : colors[0]);
+      strokeRim(ctx, rim, from, from + length, (step) => (aura.crackle[n * (AURA_BOUNDARY_ARC_STEPS + 1) + step] ?? 0) * sway);
+    };
+    const closed = aura.closingFromMs === null ? 1 : (aura.elapsedMs - aura.closingFromMs) / AURA_FADE_IN_MS;
+    if (closed < 1) {
+      const top = rim.width / 2;
+      const reach = (Math.max(0, closed) * round) / 2;
+      arc(0, top + reach - length);
+      arc(1, top - reach);
+      return;
+    }
+    const travel = (aura.elapsedMs / MS_PER_SECOND) * AURA_BOUNDARY_SPEED;
+    for (let n = 0; n < AURA_BOUNDARY_ARCS; n += 1) arc(n, travel + (n * round) / AURA_BOUNDARY_ARCS);
+  };
+
   /** Ms to the next trickle mote: the range at AURA_MOTES_MIN_PER_AURA motes, shorter as the target grows. */
   const trickleIn = (target: number): number =>
     (between([AURA_TRICKLE_MIN_MS, AURA_TRICKLE_MAX_MS]) * AURA_MOTES_MIN_PER_AURA) / Math.max(AURA_MOTES_MIN_PER_AURA, target);
@@ -248,17 +338,26 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
         const target = auraAreaTarget(item.box, Math.max(0, Math.floor(item.budget)));
         let aura = auras.get(item.key);
         if (aura === undefined) {
-          const burst = item.phase === "begin";
-          const spots = burst ? [] : gridSpots(item, target);
+          const begun = item.phase === "begin";
+          // R9199000: a boundary's first motes start on its edges, not in a burst from the centre, which lands on the Units.
+          const onEdges = begun && item.boundary === true;
+          const burst = begun && !onEdges;
+          const spots = begun ? [] : gridSpots(item, target);
           const motes: Mote[] = [];
-          for (let i = 0; i < target; i += 1) motes.push(spawn(item, motes, burst, burst ? 0 : null, spots[i] ?? null));
-          aura = { item, motes, endingMs: 0, elapsedMs: 0, nextPulseMs: 0, pulseStartMs: -AURA_PULSE_ACTIVE_MS, nextBurstMs: 0, nextTrickleMs: 0, spawned: motes.length };
+          for (let i = 0; i < target; i += 1) {
+            const at = onEdges ? rimPoint(item.box, rng() * 2 * (item.box.width + item.box.height)) : (spots[i] ?? null);
+            motes.push(spawn(item, motes, burst, begun ? 0 : null, at));
+          }
+          aura = { item, motes, endingMs: 0, elapsedMs: 0, nextPulseMs: 0, pulseStartMs: -AURA_PULSE_ACTIVE_MS, nextBurstMs: 0, nextTrickleMs: 0, spawned: motes.length, crackle: [], nextCrackleMs: 0, closingFromMs: onEdges ? 0 : null };
+          if (item.boundary === true) aura.crackle = crackle();
           startTimers(aura, target);
           auras.set(item.key, aura);
           continue;
         }
         // An aura's fade-out runs from the sync that first sees it end.
         if (item.phase !== "end" || aura.item.phase !== "end") aura.endingMs = 0;
+        // R9199000: a boundary that comes back while it fades closes in again.
+        if (item.boundary === true && item.phase === "begin" && aura.item.phase !== "begin") aura.closingFromMs = aura.elapsedMs;
         aura.item = item;
         if (aura.motes.length > target) aura.motes.length = target;
         while (aura.motes.length < target) {
@@ -275,6 +374,10 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
         const { item } = aura;
         const { box } = item;
         aura.elapsedMs += tick;
+        if (item.boundary === true && aura.elapsedMs >= aura.nextCrackleMs) {
+          aura.nextCrackleMs = aura.elapsedMs + AURA_BOUNDARY_CRACKLE_MS;
+          aura.crackle = crackle();
+        }
         if (item.phase === "end") {
           aura.endingMs += tick;
         } else {
@@ -355,6 +458,7 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
           ctx.arc(mote.x, mote.y, mote.size / 2, 0, TAU);
           ctx.fill();
         }
+        if (aura.item.boundary === true) drawBoundary(ctx, aura, fade);
       }
       ctx.globalAlpha = alpha;
       ctx.globalCompositeOperation = blend;
@@ -387,7 +491,12 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
   };
 }
 
-/** The edge glow's opacity: a hairline at rest, the look's own only while its pulse flares. */
-export function auraEdgeOpacity(look: AuraLook, pulsing: boolean): number {
-  return pulsing ? auraLookSpec(look).edge : AURA_EDGE_REST_OPACITY;
+/** The edge's opacity between pulses: a hairline, or an `arena` aura's line, which stays in sight (R9199000). */
+export function auraRestOpacity(scope: AuraScope): number {
+  return scope === "arena" ? AURA_BOUNDARY_REST_OPACITY : AURA_EDGE_REST_OPACITY;
+}
+
+/** The edge glow's opacity: at rest its scope's, the look's own only while its pulse flares. */
+export function auraEdgeOpacity(look: AuraLook, pulsing: boolean, scope: AuraScope): number {
+  return pulsing ? auraLookSpec(look).edge : auraRestOpacity(scope);
 }

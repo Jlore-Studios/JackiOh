@@ -1,12 +1,16 @@
 // R2787000: Field Spells' auras over a real board. Two stand at once over the zones they cover and light
 // the aura canvas; four on a phone keep within their share of the phone's particle cap and the frame budget.
 // R7602000: no aura paints a fill over its box: no tint layer, the edge resting at a hairline.
+// R9199000: The Gauntlet's boundary spans exactly the unit zones it traps, its line in the gap around them.
 // Run: E2E_COMPONENT_PORT=5282 pnpm --dir e2e test:component --spec cypress/component/aura-layer.cy.tsx
 
-import { AURA_EDGE_REST_OPACITY, AURA_PARTICLE_SHARE, FX_ADAPT_SLOW_FACTOR, FX_ADAPT_SLOW_MS, FX_PARTICLE_CAP_MOBILE } from "../../../apps/web/src/fx/constants.ts";
+import { AURA_BOUNDARY_LINE_PX, AURA_EDGE_REST_OPACITY, AURA_PARTICLE_SHARE, FX_ADAPT_SLOW_FACTOR, FX_ADAPT_SLOW_MS, FX_PARTICLE_CAP_MOBILE } from "../../../apps/web/src/fx/constants.ts";
 import { auraLookSpec } from "../../../apps/web/src/fx/aura/looks.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { faceUpBackrow, fullBoardView } from "../../../apps/web/src/test/fixtures.ts";
+import { GAUNTLET_LANES } from "../../../apps/web/src/wire/engineConfig.ts";
+import { evidenceShot, SHOTS } from "../../support/evidence.ts";
+import { overlaps } from "../../support/layout.ts";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type Seat = PlayerView["you"];
@@ -163,4 +167,98 @@ describe("R2787000 auras over a real board", () => {
       });
     });
   });
+});
+
+const ARENA = '[data-testid="aura-arena"]';
+/** The lanes of the board (§3.1). */
+const BOARD_LANES = [1, 2, 3, 4, 5] as const;
+const SIZES = [
+  { label: "desktop", width: 1280, height: 720, shell: "app-shell app-shell--wide" },
+  { label: "phone", width: 390, height: 844, shell: "app-shell" },
+] as const;
+
+function zoneRect(doc: Document, side: "you" | "opponent", row: "units" | "backrow", lane: number): DOMRect {
+  const zone = doc.querySelector(`[data-testid="zone-${side}-${row}-${String(lane)}"]`);
+  expect(zone, `zone-${side}-${row}-${String(lane)}`).to.not.eq(null);
+  return (zone as Element).getBoundingClientRect();
+}
+
+/** `rect` grown by `by` px a side. */
+function grown(rect: DOMRect, by: number): DOMRect {
+  return new DOMRect(rect.left - by, rect.top - by, rect.width + 2 * by, rect.height + 2 * by);
+}
+
+function mountGauntlet(size: (typeof SIZES)[number]): void {
+  cy.viewport(size.width, size.height);
+  const view = boardWith({ 1: "stinkyscape-157" }, {});
+  cy.mount(
+    <div className={size.shell}>
+      <Game view={view} legal={[]} onAction={noop} />
+    </div>,
+  );
+  cy.get(ARENA).should("have.attr", "data-aura-scope", "arena").and("have.attr", "data-aura-phase", "standing");
+}
+
+describe("R9199000 The Gauntlet's boundary over a real board", () => {
+  for (const size of SIZES) {
+    it(`R9199000 the boundary spans exactly the middle six unit zones (${size.label})`, () => {
+      mountGauntlet(size);
+      cy.document().should((doc) => {
+        const arena = doc.querySelector(ARENA) as Element;
+        const sides = ["you", "opponent"] as const;
+        const inside = sides.flatMap((side) => GAUNTLET_LANES.map((lane) => zoneRect(doc, side, "units", lane)));
+        const left = Math.min(...inside.map((rect) => rect.left));
+        const top = Math.min(...inside.map((rect) => rect.top));
+        const box = new DOMRect(left, top, Math.max(...inside.map((rect) => rect.right)) - left, Math.max(...inside.map((rect) => rect.bottom)) - top);
+        expectCovers(arena, box, "the middle six unit zones");
+
+        // Not the box nor the line outside it reaches a zone of another lane, or a backrow zone.
+        const rect = arena.getBoundingClientRect();
+        const reach = grown(rect, AURA_BOUNDARY_LINE_PX);
+        for (const side of sides) {
+          for (const lane of BOARD_LANES) {
+            if (!(GAUNTLET_LANES as readonly number[]).includes(lane)) {
+              expect(overlaps(reach, zoneRect(doc, side, "units", lane)), `${side} units ${String(lane)}`).to.eq(false);
+            }
+            expect(overlaps(reach, zoneRect(doc, side, "backrow", lane)), `${side} backrow ${String(lane)}`).to.eq(false);
+          }
+        }
+
+        // One crisp line outside the box: no glow inward or outward, no fill.
+        const line = doc.defaultView?.getComputedStyle(arena, "::after");
+        expect([line?.outlineStyle, line?.outlineWidth, line?.outlineOffset]).to.deep.eq(["solid", `${String(AURA_BOUNDARY_LINE_PX)}px`, "0px"]);
+        expect(line?.boxShadow).to.eq("none");
+
+        // Clicks and drags pass through it, on the line and inside it.
+        const off = AURA_BOUNDARY_LINE_PX / 2;
+        for (const along of [0.1, 0.5, 0.9]) {
+          const x = rect.left + rect.width * along;
+          const y = rect.top + rect.height * along;
+          for (const [px, py] of [
+            [x, rect.top - off],
+            [x, rect.bottom + off],
+            [rect.left - off, y],
+            [rect.right + off, y],
+            [x, y],
+          ] as const) {
+            expect(doc.elementFromPoint(px, py)?.closest(".aura-layer") ?? null, `at ${String(px)}, ${String(py)}`).to.eq(null);
+          }
+        }
+      });
+      cy.get(CANVAS).should(($canvas) => {
+        expect(anyLit($canvas[0] as HTMLCanvasElement), "a lit pixel on the aura canvas").to.eq(true);
+      });
+    });
+
+    if (SHOTS) {
+      it(`R9199000 picture: the board with The Gauntlet out (${size.label})`, () => {
+        mountGauntlet(size);
+        // Standing, with its energy drawn.
+        cy.get(CANVAS).should(($canvas) => {
+          expect(anyLit($canvas[0] as HTMLCanvasElement), "a lit pixel on the aura canvas").to.eq(true);
+        });
+        evidenceShot(`9199-gauntlet-${size.label}`, { capture: "viewport", overwrite: true });
+      });
+    }
+  }
 });
