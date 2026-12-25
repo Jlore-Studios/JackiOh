@@ -36177,6 +36177,7 @@
       "run_id": "51762708506",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1540,
       "started_at": "2026-12-25T09:25:38Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63753,9 +63754,33 @@
         "title": "Patch: the fuzz stops replaying and rebuilding what it has just worked out",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "87b710cc159f4548d1d85dd137ab8156b62dcc71",
+        "issue": 9243,
+        "merged_at": "2026-12-25T12:16:34Z",
+        "n": 1540,
+        "pr": 9270,
+        "queued_at": "2026-12-25T12:16:34Z",
+        "sha": "bb3192c8fd1bf0f5ee95896c9a866d851dad27dd",
+        "status": "queued",
+        "title": "Patch: a Unit Frozen for two turns stays Frozen that long after it changes sides",
+        "tries": 0
       }
     ],
-    "count": 1539
+    "count": 1540
   },
   "statistics": {
     "at": "2026-12-25T12:06:19Z"
