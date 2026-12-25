@@ -1245,7 +1245,8 @@ series still makes its picks.
   (`bot_match_gap_passed`), both claimed in one statement (`bots_claim_pair`), seated by the same coin (R1989000), and
   neither draws a rematch plan (`plan_bot_rematches`). A sweep also folds back a match two bots hold
   whose actor is not in memory, which no socket would come back to rebuild after a restart. The sweep
-  decides on `bots_states` (no decks or cosmetics) and loads `bots_list` only to choose a pair.
+  decides on `bots_states` (no decks or cosmetics) and loads `bots_list` only to choose a pair. A
+  match's start and rebuild, and an arena result, read only their own bots (`bots_get_many`).
 - `jackioh_shared::bots::pick` is a bot's Conquest pick (R641000), which the series sweeper makes (`sweep_series`,
   `bot_picked`) once `pick_due_at` has come: `BOT_PICK_DELAY_MIN_MS` to `BOT_PICK_DELAY_MAX_MS` after
   the pick phase opened, before the clock runs out. The pick (`pick_slot`) follows the rule
@@ -1991,7 +1992,7 @@ version's deck cards choices of production's weight (R8340001), and holds what t
 the Hall of Fame hold and peak at under `PLAY_VERSIONS_MEMORY_BUDGET_BYTES` (R8340002), their answers the same as with neither. `tests/stats_memory_files.rs` (R8340003) reads them instead off the statistics files of four such
 versions, under `STATS_FILES_MEMORY_BUDGET_BYTES`, answering as the store does without the tokens and choices. All three seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
 fake store shares its statistics totals with a transaction's snapshot
-(`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's four
+(`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's three
 server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
 `support/test_app.rs` builds a test `App` on `Db::Fake` and `Auth::E2e`; `support/deps.rs` re-exports it and calls the router with

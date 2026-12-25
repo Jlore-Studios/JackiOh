@@ -738,10 +738,9 @@ pub async fn rate_result(
     }
     let house = match &arena.house_bot_id {
         Some(bot_id) => tx
-            .bots_list()
+            .bots_get_many(std::slice::from_ref(bot_id))
             .await?
-            .into_iter()
-            .find(|bot| &bot.profile_id == bot_id)
+            .first()
             .map(|bot| house_glicko(bot.strength)),
         None => None,
     };
