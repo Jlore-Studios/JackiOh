@@ -28577,15 +28577,6 @@
       "failures": 0,
       "feedback_since": "2026-12-25T00:55:10Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-25T02:08:12Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head; git log --oneline -3 origin/main; git diff origin/main...HEAD -- crates/engine | grep -E '^[+-].*//' ; git show origin/main:crates/tools/tests/acceptance.rs | \u2026\n- Bash: {\"command\": \"git diff origin/main...HEAD -- crates/engine/src crates/engine/tests; ls /home/runner/work/JackiOh/JackiOh/target/release/jackioh; echo $CARGO_TARGET_DIR\"}\n- Bash: {\"command\": \"python3 -I - <<'E'\\ndef r(p,prs):\\n t=open(p).read()\\n for a,b in prs:\\n assert t.count(a)==1,(p,a,t.count(a)); t=t.replace(a,b)\\n open(p,'w').write(t)\\nE='crates/engine/src/'\\nr(E+'conf\u2026\n- Bash: {\"command\": \"grep -n -A14 'pub fn repo_root' crates/tools/src/patches.rs; grep -n -A30 'fn run_check' crates/tools/src/comments.rs | head -50; cargo fmt --check | head -20\\n(cargo build --release -p \u2026\n- said: The branch is under the ceiling now, by about 275 bytes. What CI actually builds is the merge with today's `main`, so I'll measure that too, plus `main` alone for its headroom, while the tests run.\n- Bash: {\"command\": \"J=$CARGO_TARGET_DIR/release/jackioh; cp $J /tmp/jk\\ncp \\\"$(git rev-parse --git-path index)\\\" /tmp/idx; T=$(GIT_INDEX_FILE=/tmp/idx sh -c 'git add -u && git write-tree')\\nexport GIT_AUTHO\u2026\n- Bash: {\"command\": \"C=\\\"--config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0\\\"\\ntimeout 590 cargo test -p jackioh-engine --features testkit --test\u2026\n- Bash: {\"command\": \"P=$(git -C /tmp/m1 rev-parse HEAD); echo \\\"merge base is main at: $(git merge-base HEAD origin/main | cut -c1-9) main: $(git rev-parse --short origin/main)\\\"; echo \\\"merged vs mine:\\\"; g\u2026\n- Bash: {\"command\": \"timeout 595 cargo test -p jackioh-tools --test acceptance > /tmp/acc.log 2>&1; echo $?; grep -E '^test result|^error|panicked|FAILED' /tmp/acc.log; tail -n1 /tmp/acc.log | cut -c1-200\", \u2026\n- said: `main` is already fully merged into this branch, so the measurement is exactly what CI will see. The acceptance suite passes, the failing test included. The last step is clippy and the quick gates.\n- Bash: {\"command\": \"J=$CARGO_TARGET_DIR/release/jackioh\\ntimeout 590 cargo clippy -p jackioh-engine --all-targets --features testkit,ts -- -D warnings > /tmp/cl.log 2>&1 & c=$!\\n$J catalog check >/dev/null \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every card that reads what was played, cast or died earlier shows it in braces, as Autocomplete already does\"} --> The CI failure is fixed. `rust (test tools, wasm 2/3)` failed on `comments_density_stays_under_each_ceiling`, and that test now passes. **\u2026"
-      },
       "interruptions": 0,
       "issue": 9023,
       "kind": "review",
