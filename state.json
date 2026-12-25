@@ -39474,9 +39474,10 @@
     "9363": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-25T19:40:04Z",
+      "feedback_since": "2026-12-25T22:22:03Z",
       "handoff": {
         "at": "2026-12-25T21:44:34Z",
         "family": "claude",
@@ -39488,10 +39489,13 @@
       },
       "issue": 9305,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-25T21:49:20Z",
+      "round_tier": "medium",
       "run_id": "51856808846",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -39511,10 +39515,11 @@
         "provider": "claude-6",
         "run": "51837899744"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-25T22:22:03Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
