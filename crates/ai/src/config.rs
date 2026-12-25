@@ -2258,7 +2258,7 @@ const _: () = assert!(AI_EVAL.library_created >= 0.0 && AI_EVAL.library_created 
 pub const AI_HARMFUL_DRAWS: &[&str] = &["core-090-1", "meditative-028-1", "classicplus-026"];
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
-/// the Radiant Husk's 40% gives a full Unit two, and a lower cap, or a cap of 0, counts at most one more.
+/// the Radiant Husk's 25% gives a full Unit three, and a lower cap, or a cap of 0, counts no more.
 pub const AI_HIT_CAP_HITS_MAX: i32 = 3;
 const _: () = assert!(AI_HIT_CAP_HITS_MAX > 0);
 const _: () = assert!(AI_EVAL.hit_cap_hit >= 0.0);
