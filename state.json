@@ -60698,6 +60698,10 @@
       "9216": {
         "at": "2026-12-25T02:47:12Z",
         "why": "Confirmed: PuzzleBoard.tsx:103 nulls the controller when `dealt` changes, and line 210 then swaps the board for the setup shell. No ruling chose that. Keep the held puzzle's own goal banner and data-puzzle, send nothing while it is held, and measure the gap before and after."
+      },
+      "9217": {
+        "at": "2026-12-25T02:47:15Z",
+        "why": "Confirmed: no CSS draws the pressed state of PackDetail.tsx:209, DailyScreen.tsx:179, DuosBoard.tsx:549 or LookViews.tsx:140, and I found no other such button. Use one opt-in class. It must also beat .button-secondary:hover (buttons.css:56), which does not skip pressed buttons."
       }
     },
     "auto_approved": [
