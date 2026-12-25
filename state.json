@@ -38683,6 +38683,9 @@
         "sha": "bf001b658e32aca57c141afe1e1fb74210c3f9f7",
         "tiers": {}
       }
+    },
+    "9337": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65130,13 +65133,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T00:03:06Z",
-        "number": 6139,
-        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T13:55:40Z",
         "number": 4186,
         "title": "Patch: strict servers need the two-step code for the dev tools too",
@@ -66529,6 +66525,13 @@
         "title": "Patch: the Dungeon run drops its Mode choice, which has only one answer and tells signed-in players to sign in",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-25T16:08:52Z",
+        "number": 9337,
+        "title": "Patch: the Puzzles menus open at once, instead of waiting for the game engine and the board to download",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
