@@ -39452,6 +39452,13 @@
         "provider": "claude-4",
         "since": "2026-12-25T21:17:50Z"
       }
+    },
+    "9360": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-25T21:01:58Z",
+      "issue": 9310,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
