@@ -1,7 +1,7 @@
 {
   "title": "Call to Chaos (Vain Edition) says your hand size becomes 14, which is what it does",
   "sources": "#9306",
-  "notes": "Wording only (R1143): VG #192's Drakes effect printed the designer's 15, which the largest hand size already held to 14. Both faces, the Chinese and the effect's label print 14; the hand size it gives is unchanged. KY's Archive is under plays: this is the third version to change the card's text, so the card joins the cards the Archive calls changed often (R7768003).",
+  "notes": "Wording only (R1143): VG #192's Drakes effect printed the designer's 15, which the largest hand size already held to 14. Both faces, the Chinese and the effect's label print 14; the hand size it gives is unchanged. KY's Archive is under plays: this is the third version to change the card's text, so the card joins the cards the Archive calls changed often (R7768003). The Enigmata is under plays too: the Jogg's Boxes it casts can cast the Archive.",
   "player": {
     "title": "Call to Chaos (Vain Edition) prints 14",
     "new": [],
@@ -18,6 +18,7 @@
     "vainglorious-192"
   ],
   "plays": [
-    "vainglorious-217"
+    "vainglorious-217",
+    "stinkyscapeplus-t-the-enigmata"
   ]
 }
