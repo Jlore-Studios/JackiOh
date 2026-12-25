@@ -88,8 +88,7 @@ pub struct Env {
     /// (R1454). Off unless `on`, since the bots decide in this process (SPEC §9.12) and want a host
     /// with room for the AI's search.
     pub ladder_bots: bool,
-    /// R9249050: `BATTLEGROUNDS=on` opens the Battlegrounds mode (`crate::battlegrounds::is_open`). Off unless
-    /// `on`: every Battlegrounds route then answers as one that does not exist.
+    /// R9249050: `BATTLEGROUNDS=on`.
     pub battlegrounds: bool,
     /// `CREATE_ISSUES_TOKEN`: a token that may open issues in `github_issues_repo`, with which the
     /// server files a report of a match its own log does not reproduce (`bug_reports.rs`); unset, a
@@ -423,7 +422,7 @@ fn parse_ladder_bots(value: Option<&str>, problems: &mut Vec<String>) -> bool {
     }
 }
 
-/// R9249050: `BATTLEGROUNDS`, `on` or `off`; unset or blank is `off`, so a server nobody configured is closed.
+/// R9249050: unset or blank is `off`.
 fn parse_battlegrounds(value: Option<&str>, problems: &mut Vec<String>) -> bool {
     let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
         return false;

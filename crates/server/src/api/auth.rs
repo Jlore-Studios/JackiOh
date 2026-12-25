@@ -359,7 +359,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         // R1300000: `DEV_PROFILE_IDS` lists this account (R1310004: or it is a dev e2e fixture), so
         // the client shows the Dev tools panel. Every dev route checks again itself.
         "isDev": crate::api::dev::is_dev(app, profile),
-        // R9249051: whether to show the mode's door. A signed-out page asks its constants route, open to all.
+        // R9249051
         "battlegroundsOpen": crate::battlegrounds::is_open(app),
     });
     if let Some(name) = bot {

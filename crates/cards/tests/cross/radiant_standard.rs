@@ -113,9 +113,7 @@ fn later_rows(audit: &str) -> Vec<Vec<&str>> {
         .collect()
 }
 
-/// R9249054: a Battlegrounds card whose Radiant face is its base face with every number doubled: the same
-/// text and keywords, twice the stats and twice each declared number. The mode's rule is that a Radiant card
-/// is double, so such a card needs no row of its own; any other Battlegrounds card does.
+/// R9249054: a Battlegrounds card whose Radiant face doubles its base face needs no row of its own.
 fn plainly_double(card: &CardDef) -> bool {
     let doubled = |base: Option<i32>, radiant: Option<i32>| radiant == base.map(|value| STAT_FACTOR * value);
     card.set == SetName::Battlegrounds

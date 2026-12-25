@@ -192,7 +192,7 @@ fn r9249052_only_a_pool_naming_battlegrounds_reaches_it() {
     assert!(set.clone().all(|def| !jackioh_engine::catalog::deckable(def)), "no deck may hold one");
 }
 
-/// R9249053: a rewrite's `lookOf` names a card of another set, of its name, type, rarity and flavor, that wears its own look.
+/// R9249053.
 #[test]
 fn r9249053_a_battlegrounds_rewrite_wears_the_card_it_shares_its_name_with() {
     let rewrites: Vec<&CardDef> = CATALOG.values().filter(|def| def.look_of.is_some()).collect();

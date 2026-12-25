@@ -874,7 +874,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::runs::post_finished),
     ),
-    // R9249050, R9249051: public, a 404 while the mode is closed.
+    // R9249051
     (
         "GET",
         "/api/battlegrounds/constants",

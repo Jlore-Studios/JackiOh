@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #1 Plagiarized: Crash Test Dummy (R9249052, R9249053, R9249054).
-//! A rewrite of FvH #120 for a board no hero stands on: its Death is one hit on a random enemy Unit still
-//! standing (R59, E37).
+//! FvH #120's rewrite: one hit on a random enemy Unit still standing (R59, E37).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +17,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's 4 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -28,7 +26,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    /// Destroyed beside two enemy 1/9s, it hits one of them for the whole `hit`.
     fn crashed(radiant: bool, hit: i32) {
         let mut s = scenario(json!({
             "p1": { "field": [card_spec(ID, radiant)], "hand": [HIT_JOB], "mana": 10, "library": crate::filler(4) },

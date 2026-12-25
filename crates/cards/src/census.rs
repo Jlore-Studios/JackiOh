@@ -372,7 +372,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
-    // R9249052: Battlegrounds' own cards, single-player and held for good: in no total or tag count.
+    // R9249052: Battlegrounds' own cards are in no total or tag count.
     SetCensus {
         set: "Battlegrounds",
         segment: "battlegrounds",

@@ -1,5 +1,4 @@
-//! The Battlegrounds switch (`src/battlegrounds/`): `BATTLEGROUNDS`, its gate (R9249050) and what tells the
-//! client (R9249051).
+//! The `BATTLEGROUNDS` switch (R9249050) and what tells the client (R9249051).
 
 use std::sync::Arc;
 
@@ -13,7 +12,7 @@ use crate::support::store::account;
 const CONSTANTS: &str = "/api/battlegrounds/constants";
 const ME: &str = "/api/auth/me";
 
-/// An app with `BATTLEGROUNDS` as given, in end-to-end mode or, as a deployed server is, out of it.
+/// An app with `BATTLEGROUNDS` as given, in end-to-end mode or not.
 async fn app_with(switch: Option<&str>, e2e: bool) -> Arc<App> {
     let env = switch.map(|value| ("BATTLEGROUNDS".to_string(), value.to_string())).into_iter().collect();
     test_app_with(TestAppOptions { env, e2e, skip_fixtures: true, ..TestAppOptions::default() }).await

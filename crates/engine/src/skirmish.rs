@@ -17,7 +17,6 @@ use crate::triggers::{SettleOptions, settle};
 use crate::wire::{ActionType, GameEvent, PLAYER_IDS, PlayerId, Row};
 use crate::zones::{active_units_of, is_carried, slot_of};
 
-/// `GameState.skirmish`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -33,7 +32,7 @@ pub fn is_skirmish(state: &GameState) -> bool {
     state.skirmish.is_some()
 }
 
-/// `position` as a skirmish not yet begun, whatever turn and mana it says.
+/// `position` as a skirmish not yet begun.
 pub fn build_skirmish(position: &GamePosition) -> Result<GameState, String> {
     let mut position = position.clone();
     position.turn = SKIRMISH_TURN;
@@ -115,7 +114,7 @@ fn step(
     Ok(())
 }
 
-/// `player`'s start of turn (R62) without the refresh and the draw.
+/// R62 without the refresh and the draw.
 pub fn start_side(state: &mut GameState, player: PlayerId) -> Result<(), EngineError> {
     step(state, player, ActionType::EndTurn, |sink| {
         crate::turn::start_skirmish_side(sink, player);
@@ -149,7 +148,7 @@ pub fn thaw(state: &mut GameState, unit_id: &str) -> bool {
     .is_ok()
 }
 
-/// `attacker_id` attacks `target_id`, one of `unit_targets`: all of §4.2, trap window included.
+/// All of §4.2; `target_id` is one of `unit_targets`.
 pub fn attack(state: &mut GameState, attacker_id: &str, target_id: &str) -> Result<(), EngineError> {
     let Some(attacker) = find_instance(state, attacker_id).cloned() else {
         return Err(EngineError::new(format!("no unit {attacker_id}")));
