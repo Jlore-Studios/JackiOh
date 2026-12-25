@@ -34655,12 +34655,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9195,
-          9026
+          9272,
+          9195
         ],
-        "building": [
-          9026
-        ],
+        "building": [],
         "ends": "2026-12-25T06:20:59Z",
         "paths": [
           "crates/tools/src/fuzz.rs"
