@@ -24,8 +24,7 @@
 //!
 //! The policy draws from a stream of its own, never the run's `rng_cursor`, so the run's log still
 //! `run_fold`s to the same end; the command reads no clock, and results are kept in seed order, so the output is
-//! the same on any thread count. Only the daily test reads it: that plays the week's `DAILY_SEEDS` runs,
-//! week 0's from run 0 (R9227000), so its runs move each week.
+//! the same on any thread count. The daily test plays the week's own runs (R9227000).
 //!
 //! A pull request's tests also hold the enemy tiers to wide win-rate bands (R3586000, R3586001): they play
 //! fights one at a time from the first `BAND_SEEDS` runs' starts, the starting deck at full HP, and fail
@@ -1133,7 +1132,7 @@ mod tests {
     const PR_FIGHTS: usize = 3;
     /// The runs the daily sweep plays for each skill, at full budget.
     const DAILY_SEEDS: u32 = 4;
-    /// The first of the daily sweep's `DAILY_SEEDS` runs in `week` (R9227000), no run another week plays.
+    /// The daily sweep's first run in `week` (R9227000).
     fn daily_from(week: u32) -> u32 {
         week.saturating_mul(DAILY_SEEDS)
     }

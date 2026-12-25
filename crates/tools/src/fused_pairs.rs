@@ -207,8 +207,7 @@ fn daily_sample(day: u64, size: usize) -> Vec<(String, String)> {
     rng.shuffle(&all_pairs()).into_iter().take(size).collect()
 }
 
-/// Today's number: the days since the epoch. The one reading of the clock here and in the daily runs'
-/// weeks (`fuzz.rs`, R9227000), which only picks the pairs or the seeds.
+/// The days since the epoch. The one reading of the clock here and in `fuzz.rs`'s weeks.
 pub(crate) fn today() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

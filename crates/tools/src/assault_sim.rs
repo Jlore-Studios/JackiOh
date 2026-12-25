@@ -21,9 +21,7 @@
 //! levels where some day holds it, won with it and won without it at those same levels (R4583000). The
 //! AI plays better or worse than a person would, so the table is a guide to tuning the strawmen (IA2,
 //! IA3), not a target. The command reads no clock, and each day's results are kept in date order, so the
-//! output is the same on any thread count. Only the daily test reads it: that plays `DAILY_DAYS` days
-//! from the current week's Monday (R9227000), so its days move each week, on to days players are about
-//! to get.
+//! output is the same on any thread count. The daily test plays the current week's days (R9227000).
 //!
 //! A pull request's tests hold the difficulty to wide bands on `BAND_DAYS` days (R4583000): level 1
 //! clearly winnable, level 20 clearly hard, and each Commander harder than the level before it. A
@@ -515,10 +513,9 @@ mod tests {
     const LEVEL_TWENTY_WIN_PERCENT_MAX: usize = 20;
     /// The days the daily sweep walks, at full budget.
     const DAILY_DAYS: u32 = 4;
-    /// Week 0's Monday, `DAILY_FIRST_MONDAY`, as a date (R9227000).
     const FIRST_MONDAY_DATE: &str = "2026-12-21";
 
-    /// The daily sweep's days in `week` (R9227000): `DAILY_DAYS` from that week's Monday.
+    /// `DAILY_DAYS` from `week`'s Monday (R9227000).
     fn daily_days(week: u32) -> Vec<String> {
         let through = week * 7 + DAILY_DAYS;
         let mut days = dates(FIRST_MONDAY_DATE, through).expect("dates from week 0");

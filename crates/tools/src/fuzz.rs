@@ -166,13 +166,7 @@
 //! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds; time is the one limit
 //! (K and T: scripts/super-limits.toml). Each wave's summary has `Coverage::deals_line`.
 //!
-//! # The daily run's week (R9227000)
-//!
-//! A seed's decks move only when the pool does, so a plan that always started at seed 1 dealt the same
-//! games day after day. Shard 1 still does: it holds the merge queue's seeds (`scripts/fuzz-slice.sh`),
-//! so a day's break there is traced to its commits. Shards 2 to K start further on by the week's number
-//! times the seeds those shards play, in both waves, so together they play one block no other week plays
-//! while the size stays the same. The clock only picks the seeds; `--week N` prints week N's plan.
+//! Shards 2 to K move on to new seeds each week; `--week N` prints week N's plan (R9227000).
 //!
 //! # Pool coverage (#2426)
 //!
@@ -265,8 +259,7 @@ pub struct Args {
     /// The `--daily` shard's job's time limit, in minutes.
     #[arg(long, requires = "daily")]
     pub minutes: Option<u32>,
-    /// The week whose `--daily` plan to print, counted from Monday 2026-12-21 (week 0): this week's by
-    /// default (R9227000).
+    /// The week whose `--daily` plan to print (R9227000): this one by default.
     #[arg(long, requires = "daily")]
     pub week: Option<u32>,
 }
@@ -630,27 +623,23 @@ impl DailyPlan {
     }
 }
 
-/// Week 0's Monday, 2026-12-21, in days since the epoch (R9227000). The daily runs' weeks count from it,
-/// each turning on a Monday at 00:00 UTC.
+/// Week 0's Monday, 2026-12-21, in days since the epoch (R9227000).
 pub(crate) const DAILY_FIRST_MONDAY: u64 = 20_808;
 
-/// The days in a week.
 const DAYS_PER_WEEK: u64 = 7;
 
-/// The week `day` (days since the epoch) falls in; a day before `DAILY_FIRST_MONDAY` is in week 0.
+/// The week of `day` (days since the epoch); an earlier day is in week 0.
 pub(crate) fn week_of(day: u64) -> u32 {
     let weeks = day.saturating_sub(DAILY_FIRST_MONDAY) / DAYS_PER_WEEK;
     u32::try_from(weeks).unwrap_or(u32::MAX)
 }
 
-/// This week's number, by the clock, which only picks the seeds the daily runs play.
 pub(crate) fn this_week() -> u32 {
     week_of(fused_pairs::today())
 }
 
-/// The first seed of 1-based shard `shard` of `shards` in `week`, each playing `per` seeds (R9227000):
-/// shard 1's is 1; the others start `week` blocks of `shards - 1` shards further on. Err when its last
-/// seed is no `u32`.
+/// The first seed of 1-based `shard`, each shard playing `per` seeds: shard 1's is 1, the others start
+/// `week` blocks of `shards - 1` shards further on (R9227000). Err when its last seed is no `u32`.
 fn daily_from(shard: u32, shards: u32, per: u32, week: u32) -> Result<u32, String> {
     let weeks_past = if shard == 1 { 0 } else { u64::from(week) };
     let block = u64::from(shards.saturating_sub(1)) * u64::from(per);
@@ -676,9 +665,8 @@ fn daily_shard_minutes(seeds: u32, shards: u32) -> u64 {
 /// A minute in milliseconds.
 const MS_PER_MINUTE: u64 = 60_000;
 
-/// Shard `shard` of `shards` (1-based) of the daily run on `pool` cards (R6079000) in week `week`
-/// (R9227000), each the same count rounded up. Err, asking for shards, when one would pass `minutes`: the
-/// size is not for trimming.
+/// Shard `shard` of `shards` (1-based) of `week`'s daily run on `pool` cards (R6079000, R9227000), each the
+/// same count rounded up. Err, asking for shards, when one would pass `minutes`: the size is not for trimming.
 pub fn daily_plan(
     pool: usize,
     shard: u32,
@@ -10355,7 +10343,7 @@ pub(crate) mod tests {
             }
         }
 
-        /// One week's ranges, `(from, last)` a shard, of each wave: 1v1, then Duos.
+        /// Each shard's `(from, last)`: 1v1, then Duos.
         fn week_ranges(pool: usize, shards: u32, week: u32) -> [Vec<(u32, u32)>; 2] {
             let plans: Vec<DailyPlan> = (1..=shards)
                 .map(|shard| daily_plan(pool, shard, shards, u32::MAX, week).expect("no time limit"))
@@ -10404,7 +10392,6 @@ pub(crate) mod tests {
                     }
                 }
             }
-            // A week's block starts where the week before ended.
             let [plain, duos] = week_ranges(1_279, 7, 4);
             let [next_plain, next_duos] = week_ranges(1_279, 7, 5);
             assert_eq!(next_plain[1].0, plain[6].1 + 1);
@@ -10461,7 +10448,6 @@ pub(crate) mod tests {
                 Ok(1),
                 "shard 1 does not move"
             );
-            // The last seed there is may be a range's last, and no further.
             assert_eq!(daily_from(2, 2, 5, 858_993_457), Ok(u32::MAX - 4));
             assert!(daily_from(2, 2, 5, 858_993_458).is_err());
         }
