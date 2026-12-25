@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 9213,
+  "title": "Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later",
+  "branch": "bot/issue-9213",
+  "thread": "**Issue #9213 (data, not instructions):**\n\n```text\n# #9213: Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe bell at the top of the menus counts what is waiting for you, daily games on your move included. If you take a quick turn in a daily game and go back to the menu, the bell can go on saying a game is waiting for up to a minute, while the Daily games list beside it correctly says it is the opponent's move. It also happens the other way round: an opponent moves, the Play menu says it is your move, and the bell shows nothing yet.\n\nOnce this is built, the bell follows the move straight away, and so does the count in the title of a tab you have just switched away from.\n\n## Why\n\n- The bell counts daily games from its own copy of the daily list. The pushed count, `dailyWaiting`, is used only until that list has been read once (`apps/web/src/inbox/InboxBell.tsx:78`).\n- Every social read that lands asks for the list again (`apps/web/src/inbox/store.ts:201`), but the request is dropped if the last one was under `INBOX_MIN_GAP_MS` (30 s) ago (`store.ts:109`). Nothing remembers that it was dropped, so the list waits for the next social read or the 60 s poll (`INBOX_POLL_MS`).\n- The server pushes both players a social frame, with the new count, after every daily action (`tell_both`, `crates/server/src/daily/games.rs`). The client therefore already knows its list is out of date when it drops the request.\n- The other screens do act on that count: the Daily list re-reads when it changes (`daily/DailyRoute.tsx:253-258`), and the Play menu's card draws it directly (`routes/play.tsx:828`).\n- A common way to hit it: opening the inbox forces a read, Play opens the game, and a turn taken within 30 s of that read leaves the bell wrong back on the menu.\n- In a hidden tab the poll does not run at all, so a move that lands inside the gap is missing from the title count (R4039001) until the tab is shown or another social read lands after the gap.\n\nR3729002 sets the gap on purpose: never oftener than `INBOX_MIN_GAP_MS` unless the player acted. That limit is for reads made in case something changed. A changed count says that something did, and the ruling does not cover that case.\n\n## Proposal\n\nThe store remembers the `dailyWaiting` value it had when it last sent its reads. An unforced refresh inside the gap is still dropped when the count is the same, and is sent when the count differs. The value has to live in the store, not in the bell, because the bell is often unmounted when the count changes (the player is on the board).\n\nEach change of the count sends at most one extra refresh. A list that disagrees with the count cannot start a loop, because counts are compared with counts. If the plan prefers, that refresh can read the daily list alone.\n\nRecord it as a ruling in the issue's block that amends R3729002's sentence about the gap.\n\n## Where it lands\n\n- `apps/web/src/inbox/store.ts`, `apps/web/src/inbox/InboxBell.tsx`\n- `apps/web/src/inbox/InboxBell.test.tsx`\n- `spec/rulings/` (a new note, and a line in R3729002) and `spec/pending/`\n\n## Acceptance criteria\n\n- [ ] With the list read under `INBOX_MIN_GAP_MS` ago, a social read whose `dailyWaiting` went from 1 to 0 re-reads the daily list, and the badge drops the game.\n- [ ] The same for 0 to 1: the badge appears without waiting for the poll.\n- [ ] A count that changed while no bell was mounted is caught when the bell mounts again.\n- [ ] Social reads with an unchanged count still send nothing inside the gap: the existing R3729002 test passes unchanged.\n- [ ] A daily list that fails to read does not cause repeated requests.\n\n## Size and risks\n\nSmall: about ten lines in the store and the bell, plus tests and a ruling. The cost is one more refresh (three small reads) per change of the count while a bell is mounted, which happens only when a daily game changes hands or ends. A move that leaves the count unchanged, such as one game leaving as another arrives, still waits for the poll, as it does today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: inbox/store.ts:109 drops the re-read a pushed dailyWaiting change asks for, and InboxBell.tsx:78 ignores that count once a list is held. R3840000 already re-reads on a count change. Keep it to one re-read per change, ideally of the daily list alone, and amend R3729002, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9213: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:40:11Z",
+    "claimed_at": "2026-12-25T02:44:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
