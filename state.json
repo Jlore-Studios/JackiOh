@@ -32908,32 +32908,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/src/routes/patch-notes.test.tsx"
-          ],
-          "from": "d74157f9c659aec8dd16d9732005dbcea679d98f",
-          "main": "df1c36b2ef2cc8662399f99ebcdd495cdcfb7ff5"
-        },
+        "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "51763058049",
-            "tier": "strong"
-          }
-        ],
-        "sha": "13d569aac8ba3307bf7287debc4ba6395b8019ac",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "123d9c438198e4867238d3328e292c5319f21115",
+        "tiers": {}
       }
     },
     "9188": {
