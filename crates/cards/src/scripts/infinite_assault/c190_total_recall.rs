@@ -15,7 +15,7 @@ fn total_recall(radiant: bool) -> Script {
             };
             vec![add_play_copies(AddPlayCopiesArgs {
                 of: PlayerSpec::Enemy,
-                last: Some(5),
+                last: Some(param_or(&*ctx, "cards", 5).max(0) as _),
                 last_turn: None,
                 copies: None,
                 cost_mod,

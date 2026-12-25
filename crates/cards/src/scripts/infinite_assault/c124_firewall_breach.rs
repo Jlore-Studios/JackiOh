@@ -26,7 +26,7 @@ fn breach(count: i32) -> Script {
             FACE_DOWN,
             target_check(|args| args.candidate.is_some_and(|card| is_face_down(args.state, card))),
         )]),
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
             let mut effects: Vec<Effect> = (0..count)
                 .map(|index| {
                     destroy(json_as(json!({
@@ -34,7 +34,7 @@ fn breach(count: i32) -> Script {
                     })))
                 })
                 .collect();
-            effects.push(draw(json_as(json!({ "count": DRAWS }))));
+            effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", DRAWS) }))));
             effects
         })),
         ..Script::default()

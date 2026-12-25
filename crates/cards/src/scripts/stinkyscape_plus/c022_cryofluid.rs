@@ -96,10 +96,10 @@ mod tests {
         #[test]
         fn the_number_reads_through_param() {
             let mut s = board(false, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, CRYO, "buff"), 7);
+            assert_eq!(upgrade_number(&mut s, CRYO, "buff"), 8);
             let unit = s.unit_at(P1, 1);
             s.play(CRYO, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 11, "health": 11 }));
+            s.expect_stats(&unit, json!({ "attack": 12, "health": 12 }));
         }
     }
 
@@ -120,10 +120,10 @@ mod tests {
         #[test]
         fn the_number_reads_through_param() {
             let mut s = board(true, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, CRYO, "buff2"), 13);
+            assert_eq!(upgrade_number(&mut s, CRYO, "buff2"), 14);
             let unit = s.unit_at(P1, 1);
             s.play(CRYO, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 17, "health": 17 }));
+            s.expect_stats(&unit, json!({ "attack": 18, "health": 18 }));
         }
     }
 }

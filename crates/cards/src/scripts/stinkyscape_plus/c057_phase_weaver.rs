@@ -12,30 +12,26 @@ pub const ID: &str = "stinkyscapeplus-057";
 const PHASE_FABRIC: &str = "stinkyscapeplus-046";
 const FREE: i32 = 0;
 
-fn add_fabric(radiant: bool, free: bool) -> Vec<Effect> {
+fn add_fabric(ctx: &EffectContext<'_>, radiant: bool, free: bool) -> Vec<Effect> {
     let mut args = json!({ "defId": PHASE_FABRIC });
     if radiant {
         args["radiant"] = json!(true);
     }
     if free {
-        args["costOverride"] = json!(FREE);
+        args["costOverride"] = json!(param_or(ctx, "setCost", FREE));
     }
     vec![add_to_hand(json_as(args))]
 }
 
 fn at_end_of_turn() -> Script {
     Script {
-        end_of_turn: Some(hook(|_ctx| add_fabric(true, false))),
+        end_of_turn: Some(hook(|ctx| add_fabric(ctx, true, false))),
         ..Script::default()
     }
 }
 
 fn on_activate(free: bool) -> Script {
-    let label = if free {
-        "Add a Radiant Phase Fabric to your hand. It costs (0)"
-    } else {
-        "Add a Radiant Phase Fabric to your hand"
-    };
+    let label = "Add a Radiant Phase Fabric to your hand";
     Script {
         activations: vec![ActivationDecl {
             id: "weave".to_string(),
@@ -46,7 +42,7 @@ fn on_activate(free: bool) -> Script {
             modes: Vec::new(),
             can_activate: None,
             has: None,
-            run: hook(move |_ctx| add_fabric(true, free)),
+            run: hook(move |ctx| add_fabric(ctx, true, free)),
         }],
         ..Script::default()
     }
@@ -55,7 +51,7 @@ fn on_activate(free: bool) -> Script {
 /// Through v0.7.0: a plain Phase Fabric at end of turn, the Radiant's at (0).
 fn phase_weaver_before_5382(radiant: bool) -> Script {
     Script {
-        end_of_turn: Some(hook(move |_ctx| add_fabric(false, radiant))),
+        end_of_turn: Some(hook(move |ctx| add_fabric(ctx, false, radiant))),
         ..Script::default()
     }
 }

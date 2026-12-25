@@ -31,7 +31,7 @@ fn face(radiant: bool, float: bool, overload: bool) -> Script {
                     "radiant": true,
                 });
                 if radiant {
-                    args["costMod"] = json!(-DISCOUNT);
+                    args["costMod"] = json!(-param_or(&*ctx, "discount", DISCOUNT));
                 }
                 effects.push(add_random_from_catalog(json_as(args)));
             }

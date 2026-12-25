@@ -9,12 +9,12 @@ use crate::query::every_roll_lock_unit;
 pub const ID: &str = "vainglorious-173";
 
 /// R7779004: `count` random Roll Lock Units, made Radiant, `free` ones costing (0).
-pub(crate) fn tricks(count: i32, free: bool) -> Effect {
+pub(crate) fn tricks(count: i32, cost: Option<i32>) -> Effect {
     add_random_from_catalog(AddRandomFromCatalogArgs {
         query: Some(every_roll_lock_unit()),
         count: Some(count),
         radiant: Some(true),
-        cost_override: free.then_some(0),
+        cost_override: cost,
         ..AddRandomFromCatalogArgs::default()
     })
 }
@@ -22,11 +22,11 @@ pub(crate) fn tricks(count: i32, free: bool) -> Effect {
 pub fn script() -> CardScripts {
     CardScripts {
         base: Script {
-            cry: Some(hook(|_ctx| vec![tricks(1, false)])),
+            cry: Some(hook(|_ctx| vec![tricks(1, None)])),
             ..Script::default()
         },
         radiant: Script {
-            cry: Some(hook(|_ctx| vec![tricks(1, true)])),
+            cry: Some(hook(|ctx| vec![tricks(1, Some(param_or(&*ctx, "setCost", 0)))])),
             ..Script::default()
         },
     }
