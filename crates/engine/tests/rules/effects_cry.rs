@@ -20,7 +20,7 @@ use super::fixtures::prompt_harness::{
 use super::fixtures::prompts::{
     aimer, asker, crier, field_crier, grave_rewind, moder, quickdraw_of, rewind, spark, tribute_crier,
 };
-use crate::rules::fixtures::harness::{act_logged, json_of, live};
+use crate::rules::fixtures::harness::{act, act_logged, json_of, live};
 
 /// Rewind resolving with its declared target (R81), as the play pipeline hands it.
 fn rewind_on(state: &mut GameState, target: &CardInstance, player: PlayerId, radiant: bool) -> Vec<String> {
@@ -195,15 +195,20 @@ mod e13_trigger_a_cry {
         register_scripts(scripts);
         let first = put_at(&mut state, ECHOING, slot(P1, Units, 1));
         put_at(&mut state, ECHOING, slot(P1, Units, 2));
-        let again = format!("instance:{}", first.id);
         let cap = usize::try_from(CRY_TRIGGER_ACTION_CAP).expect("a cap that fits");
         for _ in 0..2 {
             rewind_on(&mut state, &first, P1, false);
             let mut asked = 0;
-            while state.pending.is_some() {
+            while let Some(pending) = &state.pending {
                 assert!(asked < cap, "the chain outran its cap");
                 asked += 1;
-                answer_keys(&mut state, &[again.as_str()]);
+                let answer = json!({
+                    "type": "answer",
+                    "playerId": "p1",
+                    "choiceId": pending.id,
+                    "selection": [{ "pick": "instance", "instanceId": first.id }],
+                });
+                state = act(&state, answer);
             }
             // Each trigger asks once.
             assert_eq!(asked, cap);
