@@ -34782,19 +34782,19 @@
           "conflicts": [
             "spec/09-architecture/9.9-practice-ai.md"
           ],
-          "from": "98dafaa20d13f05189430da11d49d949136e7871",
-          "main": "9252604a3c16ffafa376325c8d36c3676c8267b5"
+          "from": "236068aab2bce3114d2cc4a2dffb0e358b79ad73",
+          "main": "198a76750fa7929605950befaea13af1491dfba5"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "51744169005",
+            "run": "51778655127",
             "tier": "strong"
           }
         ],
-        "sha": "236068aab2bce3114d2cc4a2dffb0e358b79ad73",
+        "sha": "af7b64dfa7e7b30c25340eddc809bcfb4fcbdd53",
         "tiers": {
           "claude": "strong"
         }
