@@ -592,20 +592,6 @@
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
-    "49-dev-dashboard.cy.ts": [
-      "apps/web/src/game/",
-      "apps/web/src/game/deckbuilder/",
-      "apps/web/src/wire/",
-      "e2e/support/cards.ts",
-      "e2e/support/commands.ts",
-      "e2e/support/config.ts",
-      "e2e/support/deckable.ts",
-      "e2e/support/online.ts",
-      "e2e/support/tasks/awaitServer.ts",
-      "e2e/support/testids.ts",
-      "e2e/support/types.ts",
-      "e2e/support/ux.ts"
-    ],
     "50-busy-board-frames.cy.ts": [
       "apps/web/src/cards/",
       "apps/web/src/fx/",

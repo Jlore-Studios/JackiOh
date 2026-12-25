@@ -17,8 +17,8 @@
 # R6019000: each part's summary says the games it played, kept and lost to the deadline (the tool
 # lists each game as it finishes, `stats --played`), and R6020000: `ledger` writes those figures, a
 # line a part, to the gather ledger, `gather/<YYYY-MM>.jsonl` on the data branch `_pipeline-data`
-# (.github/ci/pipeline_data.py), where the filing adds a line a batch and the dev dashboard reads
-# both. That is one small commit a run, on a branch nothing builds, by the workflow's own token.
+# (.github/ci/pipeline_data.py), where the filing adds a line a batch.
+# That is one small commit a run, on a branch nothing builds, by the workflow's own token.
 #
 # Since #3740 it runs all the time, on five of the organization's 60 hosted jobs since 2026-11-26 (two
 # before); CI and the bots take the rest. A run is five parts side by side, each playing GATHER_HOURS
