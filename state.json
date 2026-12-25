@@ -32879,6 +32879,9 @@
       "question": "",
       "queued_at": "2026-12-25T07:19:20Z",
       "requested_by": "jgoetzmann-bot",
+      "requeued": {
+        "d74157f9c659aec8dd16d9732005dbcea679d98f": "df1c36b2ef2cc8662399f99ebcdd495cdcfb7ff5"
+      },
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
