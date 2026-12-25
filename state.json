@@ -37115,6 +37115,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9325,
           9293,
           9141,
           9065
@@ -37122,6 +37123,7 @@
         "building": [],
         "ends": "2026-12-25T16:19:59Z",
         "paths": [
+          "spec/08-catalog/8.16-vainglorious.md",
           "crates/cards/catalog.json",
           "crates/cards/card-text.yaml",
           "crates/cards/chinese.json",
