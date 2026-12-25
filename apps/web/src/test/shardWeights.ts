@@ -6,7 +6,7 @@
 //
 // A file not listed counts DEFAULT_WEIGHT_S and still runs. Refresh the table when a shard drifts, not the
 // count: run each shard of a clean checkout with
-//   pnpm exec vitest run --project web --project edge --project admin --shard=k/8 --reporter=json
+//   pnpm exec vitest run --project web --project edge --shard=k/8 --reporter=json
 //     --outputFile=before-k.json   (and ci.yml's `--exclude`s)
 // and list every file whose `endTime - startTime` is 3 s or more, in whole seconds. Only the ratios
 // matter, so the machine need not be CI's.
@@ -31,7 +31,6 @@ export const DEFAULT_WEIGHT_S = 1;
  * files sum to 233 s here before its change and took 131 s there).
  */
 export const WEIGHTS: Readonly<Record<string, number>> = {
-  "apps/admin/src/Dashboard.test.tsx": 5,
   "apps/web/src/assault/fight/FightScreen.test.tsx": 6,
   "apps/web/src/auth/UsernamePrompt.test.tsx": 6,
   "apps/web/src/cards/CardFace.test.tsx": 13,

@@ -559,7 +559,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   return server(env).fetch(forServer(request));
 }
 
-/** #6022: only the dashboard's binding reaches a named entrypoint; it adds the dashboard's API (`ADMIN_PREFIX`), `AWAKE_PATH` among it. */
+/** #6022: only another Worker's binding reaches a named entrypoint, and none does now (R9312000); it adds the dashboard's API (`ADMIN_PREFIX`), `AWAKE_PATH` among it. */
 export class Admin extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return handle(request, this.env, this.ctx, true);

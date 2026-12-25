@@ -32,10 +32,8 @@
 #
 # And the daily list of what waits on a person (#6078, scripts/waiting.py): every open issue a
 # workflow opened that is labelled `human` or `human required`, oldest first, in the run's summary
-# and on the data branch (`waiting.json`, .github/ci/pipeline_data.py), which the dev dashboard's
-# Pipeline tab shows; an unassigned one is assigned, and one that passes 2 days, and again 5, says
-# so once. The dashboard also reads this run's step "BOT_GITHUB_TOKEN is accepted" (#6012), by that
-# name, for whether the bot's token was accepted (apps/admin/worker/pipeline.ts, TOKEN_STEP).
+# and on the data branch (`waiting.json`, .github/ci/pipeline_data.py); an unassigned one is
+# assigned, and one that passes 2 days, and again 5, says so once.
 name: spec fold
 
 on:
@@ -240,8 +238,7 @@ jobs:
           path: ${{ runner.temp }}/waiting/waiting.json
           if-no-files-found: ignore
           retention-days: 90
-      # The same list on the data branch (#6078, #6009), where the dev dashboard's Pipeline tab reads
-      # it: `waiting.json`, replaced whole, with the time it was listed. Only a list the step above
+      # The same list on the data branch (#6078, #6009), `waiting.json`, replaced whole, with the time it was listed. Only a list the step above
       # finished is written, and a write that fails warns and leaves the run as it was.
       - name: write the list of what waits to the data branch
         if: ${{ !cancelled() && steps.waiting.outcome == 'success' }}

@@ -1,5 +1,4 @@
 packages:
-  - apps/admin
   - apps/edge
   - apps/web
   - e2e

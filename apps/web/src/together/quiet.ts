@@ -1,7 +1,5 @@
-// R3576000 and R4691001's waits, import-free so the dev dashboard can take them
-// through `apps/admin/src/wire.ts` (its README's one rule): no imports here,
-// only these two numbers. `together/config.ts` re-exports them, so the site's
-// client keeps its import path and no ruling changes.
+// R3576000 and R4691001's waits: no imports here, only these two numbers.
+// `together/config.ts` re-exports them, so their readers keep its import path.
 
 /**
  * R3576000: how long a tab stays hidden before it goes quiet, closing its social socket and sending no

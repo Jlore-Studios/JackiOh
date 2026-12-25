@@ -1519,50 +1519,7 @@ AB22 (AB for Abandon).
 
 ## 29. The dev dashboard's poll
 
-**Checked at** `21399d6f3`, plus #8870's pull request. Since `80a25850fa` (`git log 80a25850fa.. -- <its files>`, less `5bb594e85`, #8441's own pull request, #8453): `536c5dd826` (#8912, R7676001) rewords the replay box's label in `Live.tsx` and has `Game.tsx`'s replay offer the seats its answer names (state 32's DW16); `poll.tsx` and both polls are unchanged; it moves no row.
-
-**Files:** `apps/admin/src/poll.tsx` (`usePoll`: `doRead`, `startPoll`, `armIdle`, `refresh`, `stop`, `onInput`,
-`onVisibility`), and its callers `apps/admin/src/Live.tsx` (a read at its mount through `refresh`; `stop` once nobody but
-the dev is on, or on a 401 or 403 told to the dashboard; unmounted while a game is open) and `apps/admin/src/Game.tsx`
-(`LiveSeat`'s poll, every `GAME_POLL_MS`: its stops are [state 32](#32-a-devs-watched-game)'s rows, DW1 to DW14,
-cited here, not mapped again).
-
-**Fields:** `inFlight` (a read out); `stopped`; `hiddenPaused` and `idlePaused`; the poll's interval, the hidden timer
-(`HIDDEN_QUIET_MS`) and the idle timer (`IDLE_QUIET_MS`); `paused`, the React state that shows "Paused. Click to
-refresh"; and at Live, `lost` (a 401 or 403 told to the dashboard, since #7040) and `opened` (a game shown in place of
-the list, since #6417).
-
-**What moves it:** the mount (the interval and the idle timer start, and a page that starts hidden starts the hidden
-timer); a tick (it reads unless the tab is hidden or idle); a read's answer, failure or throw (`inFlight` cleared; at
-Live a 401 or 403 sets `lost`, which stops it); input (a pointer, a key, a wheel, a touch); the tab hiding or showing;
-either timer firing; a click on Paused or the view's own `refresh`; `stop`; a game opened (the list's poll unmounted)
-and Back (a fresh one); the unmount. Its rows are DP1 to DP23 (DP for the dashboard's poll).
-
-| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
-|---|---|---|---|---|
-| DP1 | shown, used, no read out | Reachable | A read every period (`apps/admin/README.md`: "runs while the tab is shown and used") | `apps/admin/src/poll.test.tsx` › "never runs two reads of one route at once" |
-| DP2 | a read out at a tick | Reachable: a read slower than the period | Skipped: never two reads at once (README) | › "never runs two reads of one route at once" |
-| DP3 | hidden less than `HIDDEN_QUIET_MS` | Reachable | No read, no Paused; shown, it reads once at once and the count starts over (R3576000, R3205000) | › "R3576000 hidden less than HIDDEN_QUIET_MS: no read, no Paused; shown, it reads once at once and the count starts over" (new) |
-| DP4 | hidden past `HIDDEN_QUIET_MS` | Reachable | Paused; shown, one read and Paused goes (R3576000, README) | › "stops on hidden and shows Paused, and reads once when shown again" |
-| DP5 | idle, shown | Reachable | Paused; input reads once and the pace starts over (R4691001) | › "stops after the idle wait with no input and resumes on input", › "reads again from the Paused control" |
-| DP6 | idle, then hidden past `HIDDEN_QUIET_MS`, then shown | Reachable | One read, Paused goes: "a tab turning visible counts as input" (R4691001) | › "R4691001 idle, then hidden past HIDDEN_QUIET_MS, then shown: it reads once and the Paused control goes" (new; **fixed**: it stayed Paused and read nothing until input) |
-| DP7 | idle, then a glance away shorter than `HIDDEN_QUIET_MS` | Reachable | As DP6 (R4691001) | › "R4691001 idle, then a glance away shorter than HIDDEN_QUIET_MS: turning visible counts as input" (new; **fixed**, as DP6) |
-| DP8 | hidden, then idle while still hidden, then quiet, then shown | Reachable: the idle timer runs on while hidden, so Paused shows before `HIDDEN_QUIET_MS` | One read, as a tab only hidden, not two (R4691001) | › "R4691001 hidden, then idle while still hidden, then quiet, then shown: one read, as a tab only hidden" (new; **fixed**, as DP6) |
-| DP9 | the idle clock across a glance away | Reachable | Looking at the tab counts as using it: the idle wait starts over on showing (R4691001) | › "counts looking at the tab as using it for the idle clock", › "keeps the socket across a glance away inside the idle wait" |
-| DP10 | Paused, a click while the last read is still out | Reachable: a slow read, then the idle wait | No second read (README: never two at once), yet Paused goes and the pace resumes; the next tick after the answer reads | › "R4691001 a click on Paused while the last read is still out runs no second read, yet resumes the pace" (new) |
-| DP11 | idle, input while the last read is still out | Reachable | As DP10 | › "R4691001 input after the idle wait while the last read is still out runs no second read, yet resumes the pace" (new) |
-| DP12 | a read that throws or rejects (at Live: a 404, a 429, a 500, no server) | Reachable | Not left in flight, and the next tick reads; at Live, error text over the last list, the poll going on (`apps/admin/README.md`: such a failure "stays error text on the tab", where a 401 or 403 ends the tab's polling, DP19; #7040). `usePoll` itself names no failed read | `apps/admin/src/poll.test.tsx` › "a read that throws or rejects is not left in flight: the next tick reads again"; `apps/admin/src/Live.test.tsx` › "a %i from a live poll shows its text, keeps the old value and keeps polling" (429, 500) |
-| DP13 | stopped, Paused showing | Reachable: Live's quiet while idle | Paused goes; no input, showing, hiding or time reads again (README: "stops when its view says so") | › "stops when its view says so", › "stopped while Paused shows: Paused goes, and no input, showing, hiding or time reads again" (new) |
-| DP14 | stopped, a read out | Reachable | Its answer starts nothing (README) | › "stopped while a read is out: its answer starts nothing" (new) |
-| DP15 | mounted hidden | Reachable: a dashboard opened in a background tab | One read at its mount (the view's `refresh`), then nothing; Paused `HIDDEN_QUIET_MS` after the mount; one read when shown (R3205000: "a page that starts hidden reads at its mount", R3576000: "counts from its mount") | › "R3576000 mounted hidden: one read at its mount, then nothing, Paused HIDDEN_QUIET_MS after the mount, and one read when shown" (new) |
-| DP16 | unmounted | Reachable | Nothing more read (README) | › "reads nothing more once unmounted" |
-| DP17 | `hiddenPaused` while shown | Unreachable: showing clears it, and the hidden timer sets it only while `isHidden()` | — | DP4's and DP6's tests see Paused go on showing |
-| DP18 | a click on Paused while hidden | Unreachable by a click (a hidden tab takes none); the view's own `refresh` while hidden reads once and leaves the pauses as they are (DP15) | — | DP15's test |
-| DP19 | Live, a 401 or 403 from a list read (`lost`) | Reachable: the session ends or the dev role goes while the list polls | Told to the dashboard once, and the poll stops (`apps/admin/README.md`: "either way ending that tab's polling"; #7040); the dashboard's sign-in or forbidden screen then unmounts the tab (DP16) | `apps/admin/src/Live.test.tsx` › "a %i from a live poll goes to the dashboard once, and the poll stops" (401, 403) |
-| DP20 | Live, a 401 or 403 with no dashboard handler | Unreachable: `Dashboard.tsx` wraps every tab's panel in `AuthLossProvider`; only a bare render (a test's) lacks it, where `useAuthLoss` reports nothing and the refusal is DP12's error text | — | — |
-| DP21 | Live, a game opened (a row's Open, or a finished match's id) | Reachable | The list's poll unmounts, so it reads nothing while the game is open, and the game's own `usePoll` (`GAME_POLL_MS`) runs; Back remounts the list, which asks awake again and polls afresh (`apps/admin/README.md`, An opened game; R6024000); since #7695 a co-op row opens too, its game polled through the co-op route (R7676000) | `apps/admin/src/Live.test.tsx` › "R6024000 clicking a match on the Live tab opens it and polls", › "R7676000 a co-op row opens the delayed seat view" |
-| DP22 | two polls at once (the list's and a game's) | Unreachable: `Live` renders the list or the game, never both | — | DP21's test (only the game is read while it is open) |
-| DP23 | the list Paused for idle, then a pointer down on a row's Open | Reachable | The input reads the list once (R4691001), then the click opens the game and unmounts the list, so that read's answer starts nothing. **Unspecified**: no source says whether opening a game should spend that list read | › "R4691001 idle on the list, a pointer down on a row's Open reads the list once before the game replaces it" (new) |
+Gone with the dev dashboard's app (R9312000). The number stays, so the others keep theirs.
 
 ## 30. The recent-games list's pages
 
@@ -1636,43 +1593,7 @@ the replay player).
 
 ## 32. A dev's watched game
 
-**Checked at** `21399d6f3`, plus #8870's pull request. Since `80a25850fa` (`git log 80a25850fa.. -- <its files>`, less `5bb594e85`, #8441's own pull request, #8453): `536c5dd826` (#8912, R7676001) has the co-op replay read name the seats people held and the replay offer them, and edited DW16 in its own pull request (checked: it says what the code does, a deleted account's seat still named); `bee71c4eb3` (#8843, R8803000) has the live list call a token's seat a bot's, `0d32bbd9be` (#8834, R8804000) sends no `rematch` frame for a token's match, `8e0810b6ff` (#8463) boxes the result's futures and `bdf2bf8e10` (#8682) changes when the co-op registry lets a finished game go for a clock behind its end; none touches `dev_look` or the opened game's reads. No other row moves.
-
-**Files:** `apps/admin/src/Game.tsx` (`Game`'s `kind`, `seat` and `round`; `LiveSeat`'s `LiveRead` through
-`settleLive`, and `lost`; `ReplaySeat`'s `froms`, `page`, `error` and `round`), over `crates/server/src/api/admin.rs`
-(`get_match`, `get_replay`, and since #7695 `get_duos_match` and `get_duos_replay`), `MatchActor::dev_look` and
-`DuosActor::dev_look`. The live read's poll is state 29's (`usePoll`, DP rows), cited
-here, not mapped again.
-
-**Fields:** live: the last good game (`answer`, its `view` null until one is `SPECTATE_DELAY_MS` old, its `result`),
-`error`, `missing` (a 404's message) and `lost` (a 401 told the dashboard); replay: `froms` (the page starts read so
-far, the last one the page asked for), `page` (the last page that answered), `error`, and `round` (Check again); since #7695 `Game`'s `seats` (p1 and p2, a co-op
-game's a1 to b2) and `ReplaySeat`'s `mayFallback` (a 1v1 404 may read the co-op route).
-
-**What moves it:** a read's answer (200, 404, 401, 403, any other failure); a seat button (the seat's view remounts,
-keyed by the seat, and the live one by its round too); Open its replay; Check again (live: a remount; replay: the same
-start again); Next and Previous; Back; a 1v1 replay read's 404, which reads the co-op route from a1 (R7676001). Its rows are DW1 to DW18 (DW for the dev's watch).
-
-| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
-|---|---|---|---|---|
-| DW1 | live, nothing read yet, then a seat switch | Reachable | `?seat=` of the picked seat read at once, the poll from it (R6024000) | `apps/admin/src/Game.test.tsx` › "R6024000 switching seat reads ?seat=p2 at once" |
-| DW2 | live, a game with no view yet | Reachable: the match is younger than `SPECTATE_DELAY_MS` | The waiting text; the poll goes on (R6024000: `view` and `behindMs` are null until one is that old) | › "R6024000 a null view shows the waiting text and keeps polling" |
-| DW3 | live, a view with a result | Reachable | The poll stops and the replay is offered (`apps/admin/README.md`, An opened game) | › "R6024000 the poll stops on a view with a result, and offers the replay" |
-| DW4 | live, `missing` (a 404), then Check again | Reachable | The server's message, the poll stopped, Open its replay and Check again, which remounts the read (README; R6024000's 404) | › "R6024000 a 404 shows the server's message, stops and offers the replay", › "R6024000 Check again re-reads after a 404, and a 200 shows the game and clears the notice", › "R6024000 a second 404 after Check again shows the notice and the button again" |
-| DW5 | live, a game, then a failure (`answer` and `error`) | Reachable | The last good view stays under the error text (`settleLive`'s contract) | › "R6024000 a 500 after a good read keeps the view and shows the error", › "R6024000 a failure keeps the last good view, and a 404 after an error clears the error" |
-| DW6 | live, a game, then a 404 | Reachable: the match is let go between reads | The missing notice and no stale view (R6024000) | › "R6024000 a good read then a 404 shows the missing notice with no stale view" |
-| DW7 | live, `missing` and `answer` or `error` at once | Unreachable: `settleLive` never keeps a game or an error beside a missing notice, and the poll stops on a 404 | — | › "R6024000 a 404 then a good read leaves the view alone, with no missing notice" |
-| DW8 | live, `lost` (a 401) | Reachable | The dashboard is told once and the poll stops (README: "only a 401 ends the session" here; #7014) | › "a 401 from the live game's poll goes to the dashboard once, and the poll stops" |
-| DW9 | live or replay, a 403 | Reachable: a dev seated in the match (R6024000), or one whose dev role went | Error text; the live poll goes on (README: "A game opened from Live is the one exception for a 403 … a 403 stays error text with Back") | › "the seated 403 from the live game's poll stays error text and the poll continues", › "the seated 403 from a replay page stays error text" |
-| DW10 | replay, the first page refused | Reachable: a match not finished (409), expired (410) | Its message with Previous and Next off, and Check again, which reads the same start (README) | › "R6024000 a failed first-page replay read shows the message with Previous and Next disabled plus the retry control", › "R6024000 Check again re-issues the same replay read and a 200 renders the page and clears both", › "R6024000 a second failed replay read keeps the message and the control", › "R6024000 a replay's refusal is shown word for word" |
-| DW11 | replay, a page shown, Next, then Previous | Reachable | Next reads the following start, Previous the one before; a seat switch starts over (README: "a page … with Next and Previous") | › "R6024000 Next asks for the following from, Previous the one before, and a seat switch starts over" |
-| DW12 | replay, Next's page out or refused: `froms` ends on a start `page` does not show | Reachable: Next on a slow or failing page | The page shown stays under the error; Check again re-reads that start; Previous goes back one page in one press (README; `froms`' own contract, "Previous walks back these"). **Was a mismatch, fixed:** Next stayed on, a second press stacked the same start in `froms`, which read nothing, and Previous then took two presses | › "R6024000 Next is off while its page is out or failed, so a second press never stacks the same start and Previous takes one press" (new; failed before the fix) |
-| DW13 | replay, the last page shown | Reachable | No Next (`next >= total`) | › "R6024000 the last page offers no Next, and a page answering after a seat switch is not shown" (new) |
-| DW14 | replay, a seat's page answering after a switch to the other seat | Reachable: switch seats while a page is out | Dropped: the new seat's view shows its own page (the read's `live` guard) | the same test (new) |
-| DW15 | live, a co-op game opened, a seat of a1 to b2 | Reachable since #7695: a co-op row's Open on Live | Its people's seats offered, `?seat=` read through the co-op route, the poll from it (R7676000) | `apps/admin/src/Live.test.tsx` › "R7676000 a co-op row opens the delayed seat view", `apps/admin/src/Game.test.tsx` › "R7676000 a duos seat switch reads the duos live route" |
-| DW16 | replay, the 1v1 read answering 404, the co-op read answering a page | Reachable: a finished co-op id opened as a replay | The co-op replay from a1, with the seats the answer's `seats` names to pick: four for a 2v2, a1 and a2 against the AI team or when the field is missing (R7676001). The seat change remounts `ReplaySeat` (keyed by the seat), so page 0 is read twice. **Unspecified**: the second read | › "R7676001 a finished duos id falls back to the duos replay" (it holds the two reads), "R7676001 a finished 2v2 offers all four seats, and B1 reads seat=b1", "R7676001 a finished game against the AI team offers two seats", "R7676001 an answer without seats falls back to a1 and a2" |
-| DW17 | replay, the 1v1 read answering 404, the co-op read refused | Reachable: an id that is no co-op match either, or a co-op replay expired | The co-op read's own message, the seats still p1 and p2, Check again (R7676001's fallback; README's refused page) | › "R7676001 a duos replay read that fails after the 1v1 404 shows its own message and keeps the 1v1 seats" (new in #7929) |
-| DW18 | replay, the 1v1 read refused other than 404 | Reachable: a match not finished (409), or expired (410) | That message, and no co-op read (R7676001) | › "R7676001 a non-404 refusal from the 1v1 replay read surfaces without the duos read" |
+Gone with the dev dashboard's app (R9312000). The number stays, so the others keep theirs.
 
 ## 33. The server's seat ledger
 
@@ -1781,31 +1702,7 @@ Its rows are AU1 to AU10 (AU for the app update).
 
 ## 36. The admin Worker's Access keys
 
-**Checked at** `21399d6f3`, plus #8870's pull request. Since `80a25850fa` (`git log 80a25850fa.. -- <its files>`, less `5bb594e85`, #8441's own pull request, #8453): `1eff66adf0` (#8672) hands the traffic report's cache write to `waitUntil`, after Access's check, and `dbf9aa5e69` (#8895) lists more alert titles; `access.ts` is unchanged; it moves no row. This check names the traffic and pipeline routes, which read the same keys.
-
-**Files:** `apps/admin/worker/access.ts` (`held`, `cachedAccessCerts`, `forgetAccessCerts`, `accessVerified`,
-`verifiedAgainst`), read by `apps/admin/worker/index.ts` (`accessRefused`: the awake, traffic and pipeline routes' check).
-
-**Fields:** H (`held`: none, or `{at, certs}`, `certs` a promise of the team's keys: in flight, answered, or failing);
-per call past the TTL, `warm` (the H it replaced); and, read with them, now and the token's `kid`.
-
-**What moves it:** a check of the awake, traffic or pipeline route (`accessVerified`: `certs()`, then on a `kid` miss `certs(true)` once);
-a call inside the TTL (H's promise answered, in flight or not); a call past it or a refresh (H := `{now, the
-download}`, the download falling back on failure to `warm`'s keys and putting `warm` back, or forgetting H with nothing
-held); a new isolate (H none: each isolate holds its own); `forgetAccessCerts` (tests). Its rows are AK1 to AK9 (AK for
-Access's keys).
-
-| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
-|---|---|---|---|---|
-| AK1 | no H | Reachable: an isolate's first check | One download, held (#6691; `apps/admin/README.md`: "held a few minutes") | `apps/admin/worker/index.test.ts` › "forwards a request carrying a token Access signed for this application" |
-| AK2 | H answered, inside the TTL | Reachable | Every check from it, one download (#6691) | › "serves several checks in the TTL from one fetch of the keys" |
-| AK3 | H past the TTL | Reachable | One refetch (#6691) | › "refetches an entry past its TTL" |
-| AK4 | a `kid` H lacks | Reachable: Access rotated its key | One refetch; it passes when the new set holds the key, else 403 (#6691) | › "refetches once on an unknown key id and passes when the new set holds it", › "refuses an unknown key id the refetch still does not hold, after one refetch" |
-| AK5 | a refetch that fails, H held before it | Reachable: Access's endpoint failing past the TTL | The held keys verify the check (`cachedAccessCerts`' doc: "a failed refetch falls back to the held set") | › "verifies against the warm entry when the refetch fails" |
-| AK6 | a refetch in flight, a second check inside the TTL, then the refetch fails | Reachable: two awake requests while the download is out | Every check that waited on the refetch falls back alike (the same doc) | **#7929: was a mismatch, fixed**: H's promise was the bare download, so the second check met its rejection and answered 403 while the first fell back and passed. H's promise is now the download with its fallback. › "#6691 a request that meets a failing refetch falls back to the held keys" (new; failed before the fix with `expected 403 to be 200`) |
-| AK7 | a download that fails, nothing held | Reachable: an isolate's first check while Access's endpoint fails | 403 ("Anything else … is a 403", `apps/admin/README.md`), H forgotten so the next check downloads again | › "#6691 a failed first download refuses, holds nothing, and the next check downloads again" (new) |
-| AK8 | `warm` put back after a failed refetch | Reachable: AK5 or AK6 | **Unspecified**: the entry put back keeps its old `at`, still past the TTL, so every later check downloads again until one succeeds, with no back-off; neither the README nor #6691 says | Not checked |
-| AK9 | a refetch failing after a later refresh replaced H | Reachable as a race: a check past the TTL, then a `kid` miss's refresh while the first download is out | **Unspecified**: the failing refetch puts its own `warm` back over the newer entry, so the next check downloads again | Not checked |
+Gone with the dev dashboard's app (R9312000). The number stays, so the others keep theirs.
 
 ## 37. A daily game's reminder email and push
 
@@ -2265,7 +2162,7 @@ Each reads an older record; nothing is removed.
 - **#7207's fixes,** each with a test that failed before it: RP5 (the replay player: a move to the step already on the
   board left an older move's late page free to land; #784's "the newest move asked for: an older one's answer is
   dropped") and DW12 (the dev's watched replay: Next stayed on while its page was out or refused, so a second press
-  stacked the same start and Previous took two presses; `apps/admin/README.md`'s Next and Previous, and `froms`' own
+  stacked the same start and Previous took two presses; the dashboard's Next and Previous, and `froms`' own
   "Previous walks back these") and RP14 (the replay player: a turn move refused after Play was pressed left Play running
   behind the failure; #1568, and RP9's "a failure stops Play"). F35 is #6670's fix, recorded.
 - **#7207's mismatches named, not fixed:** none new; K9b stands, narrower (resume compares the format since #6731, still

@@ -76,7 +76,7 @@
       },
       {
         "id": "server",
-        "focus": "online play: `crates/server`, `crates/shared`, `apps/edge`, `apps/admin` and `infra/`: matches, accounts, the store and its migrations, access rules, the site Worker and the admin app"
+        "focus": "online play: `crates/server`, `crates/shared`, `apps/edge` and `infra/`: matches, accounts, the store and its migrations, access rules, the site Worker"
       },
       {
         "id": "client",

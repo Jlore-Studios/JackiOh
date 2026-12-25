@@ -127,9 +127,9 @@ sh scripts/mutants.sh --in-diff    # cargo-mutants on the lines the branch chang
 sh scripts/build-wasm.sh           # the engine as WebAssembly into apps/web/src/wasm/pkg (the web's dev, build, build:e2e and test run it first)
 pnpm --dir apps/web dev            # http://localhost:5173: hotseat at /dev/hotseat, the AI at /practice
 pnpm --dir apps/web build          # the production bundle
-pnpm --dir apps/web typecheck      # CI also runs apps/edge's and apps/admin's typecheck, and e2e's typecheck and typecheck:component
+pnpm --dir apps/web typecheck      # CI also runs apps/edge's typecheck, and e2e's typecheck and typecheck:component
 pnpm --dir apps/web test           # the web's unit tests (vitest, jsdom)
-pnpm exec eslint apps/web apps/edge apps/admin e2e
+pnpm exec eslint apps/web apps/edge e2e
 cd bot/go && go test ./...                             # the bot selftest's harness suite, the skills' frontmatter included; inside a bot's run, unset HARNESS_HOME and HARNESS_DRY_RUN first
 cd bot && python3 -m unittest discover -s tests -t .   # the bot selftest's Python suites (bot/tests/)
 sh crates/server/tests/sql/run.sh          # schema, RLS and trigger invariants (Docker: a throwaway postgres:16)

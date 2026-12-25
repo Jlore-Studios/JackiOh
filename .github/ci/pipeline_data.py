@@ -33,8 +33,6 @@ write. Its files:
                               (#6078, scripts/waiting.py's `waiting`), and the time spec-fold.yml's
                               daily run listed them (`at`), replaced whole each run (`put`)
 
-The dev dashboard's Pipeline tab (apps/admin/worker/pipeline.ts) reads every one of them.
-
 A write is one commit pushed by the workflow's own token (GH_TOKEN, `contents: write`), fetched again
 and redone when another job pushed first, PUSH_TRIES times at most. The remote is
 PIPELINE_DATA_REMOTE when set (the tests' bare repository), else the repository on github.com.
@@ -55,7 +53,7 @@ BRANCH = "_pipeline-data"
 # its push: db-size.yml's two sites and cf-spend.yml may all write within the same minute.
 PUSH_TRIES = 5
 # hosts/usage.json keeps this many days before its newest row: over a year of four rows a day stays
-# under 250 KB, small enough for the dev dashboard's Worker to read whole.
+# under 250 KB, small enough to read whole.
 ROWS_KEPT_DAYS = 400
 AUTHOR = ("github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com")
 

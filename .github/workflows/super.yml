@@ -306,11 +306,8 @@ jobs:
         run: sh scripts/build-wasm.sh
       - name: the e2e client
         run: pnpm build:e2e
-      # R3074000: the dev dashboard's e2e client, which spec 49 drives on :5174.
-      - name: the dev dashboard's e2e client
-        run: pnpm --dir apps/admin build:e2e
       - name: pack them
-        run: tar -czf "$RUNNER_TEMP/web-build.tgz" apps/web/src/wasm/pkg apps/web/dist apps/admin/dist
+        run: tar -czf "$RUNNER_TEMP/web-build.tgz" apps/web/src/wasm/pkg apps/web/dist
       - uses: actions/upload-artifact@v7
         with:
           name: web-build
@@ -1312,7 +1309,7 @@ jobs:
           fi
 
   # The run's line (#6077, step 4) appended to `super/<YYYY-MM>.jsonl` on the data branch the alerts
-  # use (#6009, .github/ci/pipeline_data.py), where the dev dashboard's Pipeline tab reads it. Only a
+  # use (#6009, .github/ci/pipeline_data.py). Only a
   # run on `_staging` whose jobs ran has one (`report`'s run_line). A job of its own, so the token
   # that may write the repository never reaches `report`'s scripts, and it runs .github/ci alone.
   # It reports and holds nothing: each step goes on past a failure with a warning, so the run's
