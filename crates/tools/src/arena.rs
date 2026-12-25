@@ -2170,7 +2170,8 @@ mod tests {
         jackioh_cards::register_all();
         let a = self_entrant();
         let b = self_entrant();
-        let mut games = setups(&a, &b, 2, true, |d| format!("r850000-split:{d}"), None).unwrap();
+        // Picked for a short game.
+        let mut games = setups(&a, &b, 2, true, |d| format!("r850000-split-e:{d}"), None).unwrap();
         for game in &mut games {
             game.self_budget = TEST_BUDGET;
         }
@@ -2463,9 +2464,10 @@ mod tests {
         let torn = deal_save_path("torn-torn");
         let _ = std::fs::remove_file(&full);
         let _ = std::fs::remove_file(&torn);
-        let expected = deal_test_header("deal-save-torn", "", 4, true);
+        // Picked for short games.
+        let expected = deal_test_header("deal-save-h", "", 4, true);
 
-        let report = resume_deal_save(&full, &expected, "deal-save-torn", &a, &b, &play_games).unwrap();
+        let report = resume_deal_save(&full, &expected, "deal-save-h", &a, &b, &play_games).unwrap();
         let text = std::fs::read_to_string(&full).unwrap();
         let kept: Vec<&str> = text.lines().collect();
         assert_eq!(kept.len(), 3);
@@ -2479,7 +2481,7 @@ mod tests {
             calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
             play_games(games)
         };
-        let resumed = resume_deal_save(&torn, &expected, "deal-save-torn", &a, &b, &counting).unwrap();
+        let resumed = resume_deal_save(&torn, &expected, "deal-save-h", &a, &b, &counting).unwrap();
         assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 4);
         assert_eq!(resumed.tally, report.tally);
         let healed = read_deal_lines(&torn);

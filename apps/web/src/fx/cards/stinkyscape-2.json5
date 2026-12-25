@@ -90,7 +90,7 @@
   "stinkyscape-154": { setPiece: "diceOfDoom" }, // Dice of Doom
   "stinkyscape-155": { cast: { motif: "bind" }, death: { motif: "send", palette: "Hustle/ore" }, aura: { look: "ember", scope: "zone" } }, // Comet Crash
   "stinkyscape-156": { cast: { motif: "send" } }, // Catalyst Comet
-  "stinkyscape-157": { cast: { motif: "conjure" }, aura: { look: "storm", scope: "board" } }, // The Gauntlet
+  "stinkyscape-157": { cast: { motif: "conjure" }, aura: { look: "storm", palette: "Nerd", scope: "arena" } }, // The Gauntlet
   "stinkyscape-158": { bespoke: "stratosSwarm" }, // Stratos Swarm
   "stinkyscape-159": { cast: { motif: "send" } }, // Faction: ETHICS
   "stinkyscape-160": { cast: { motif: "send" } }, // Faction: Golden Accord

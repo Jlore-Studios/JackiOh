@@ -33,8 +33,10 @@ pub fn lasting_text_dormant(state: &GameState, card: &CardInstance) -> bool {
     // Its own marks first: most cards end here, and every unit read asks this of each backrow card.
     card.face_up != Some(true)
         && card.revealed != Some(true)
-        && crate::catalog::find_def(Some(state), &card.def_id).is_some()
-        && is_face_down(state, card)
+        && crate::catalog::find_def(Some(state), &card.def_id).is_some_and(|def| {
+            // `is_face_down`, by the definition in hand.
+            crate::catalog::TRAP_TYPES.contains(&crate::faces::card_type_with(state, card, || def))
+        })
         && !crate::scripts::script_of(state, card).live_face_down
 }
 

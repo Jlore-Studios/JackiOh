@@ -1720,7 +1720,8 @@ mod tests {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
-        let base = "r4607000-cut";
+        // Picked for short games.
+        let base = "r4607000-torn-g";
         let full = save_path("cut-full");
         let cut = save_path("cut-cut");
         let _ = std::fs::remove_file(&full);
@@ -1818,7 +1819,8 @@ mod tests {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
-        let base = "r4607000-torn";
+        // Picked for short games.
+        let base = "r4607000-torn-g";
         let full = save_path("torn-full");
         let torn = save_path("torn-torn");
         let _ = std::fs::remove_file(&full);
@@ -2014,14 +2016,14 @@ mod tests {
     #[test]
     fn r4607000_a_different_candidate_fails_the_identity_game() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         // Two deals, only the first saved: not finished, so the resume runs the identity game.
         let header = test_header(2);
         let base = "r4607000-identity";
         let path = save_path("identity");
         let _ = std::fs::remove_file(&path);
 
-        let game = trunk_game(&format!("{base}:1"), 1);
+        let game = random_trunk_game(&format!("{base}:1"), 1);
         let line = trunk_only_line(&game, late_fork);
         assert_eq!(line.forks.len(), 1, "deal {}", line.deal);
         write_save(&path, &header, &[line]);
@@ -2047,14 +2049,14 @@ mod tests {
     #[test]
     fn r4607000_a_rebuilt_trunk_fails_the_identity_game() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         // Two deals, only the first saved: not finished, so the resume runs the identity game.
         let header = test_header(2);
         let base = "r4607000-rebuilt";
         let path = save_path("rebuilt");
         let _ = std::fs::remove_file(&path);
 
-        let game = trunk_game(&format!("{base}:1"), 1);
+        let game = random_trunk_game(&format!("{base}:1"), 1);
         let line = trunk_only_line(&game, late_fork);
         assert_eq!(line.forks.len(), 1, "deal {}", line.deal);
         write_save(&path, &header, &[line]);
@@ -2080,9 +2082,10 @@ mod tests {
     #[test]
     fn r4607000_a_finished_save_plays_nothing_and_reprints_its_tally() {
         jackioh_cards::register_all();
-        let control = entrant(&AgentSpec::SelfAi).unwrap();
+        let control = entrant(&AgentSpec::Random).unwrap();
         let header = test_header(2);
-        let base = "r4607000-finished";
+        // Picked for short games.
+        let base = "r4607000-finished-b";
         let path = save_path("finished");
         let _ = std::fs::remove_file(&path);
 

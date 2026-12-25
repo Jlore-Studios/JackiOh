@@ -34,6 +34,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { choiceOf, rememberChallengeChoice } from "../together/challengeChoice.ts";
 import { usePolled } from "../together/session.ts";
 import { notificationAnswered, useSocialPoll } from "../together/socialPoll.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
@@ -159,7 +160,10 @@ function InviteRow({
   );
 }
 
-/** Accept with a deck (Best of 1) or a lean (All random), at the challenge's own mode, time and format. */
+/**
+ * Accept with a deck (Best of 1) or a lean (All random), at the challenge's own mode, time and format.
+ * R9176000: an accept the server takes keeps its deck, never its mode.
+ */
 function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () => void }): ReactElement {
   // R9175000: the challenger's format, never this device's; one this build does not know reads as All sets.
   const format = isFormatPick(invite.format) ? invite.format : FORMAT_ALL;
@@ -186,6 +190,8 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
     attempt(() => acceptDailyChallenge(invite.id, body))
       .then(
         (answer) => {
+          const taken = choiceOf(pick.mode, pick.deckId, null);
+          if (taken !== null) rememberChallengeChoice(taken, false);
           notificationAnswered("dailyChallenge", invite.id);
           navigate(paths.dailyGame(answer.matchId));
         },
